@@ -1,9 +1,11 @@
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
+import { createAutoScroll } from './gantt-autoscroll.js';
 import { applyChange } from './gantt-commit.js';
 import type { EditController } from './gantt-edit-controller.js';
 import { computeLayout, getData, getRows } from './gantt-state.js';
 import type { WarGanttChangeReason } from './gantt-types.js';
 import { measureLane } from './gantt-viewport.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Pixels a pointer moves before a press becomes a drag. */
 const DRAG_THRESHOLD = 3;
@@ -13,10 +15,20 @@ interface Drag {
   node: GanttNode;
   kind: string;
   x: number;
+  /** Horizontal scroll and first day drawn when the drag began. */
+  scrollX: number;
+  firstDay: number;
   dayWidth: number;
   /** Width of the bar, to turn pixels into progress. */
   width: number;
   isMoved: boolean;
+}
+
+/** The sideways scroll of the timeline and the first day it draws. */
+function measureOrigin(host: WarGanttChart): [number, number] {
+  const scroller = host.renderRoot.querySelector('.scroller');
+  const { range } = computeLayout(host, measureLane(host));
+  return [scroller?.scrollLeft ?? 0, range.start];
 }
 
 /** Follows the pointer until it is released, cancelled or Escape is pressed. */
@@ -27,9 +39,16 @@ function handlePointerDrag(
 ): void {
   const { editor } = drag;
   const window = editor.host.ownerDocument.defaultView!;
+  const scroll = createAutoScroll(
+    editor.host,
+    drag.kind.startsWith('link'),
+    handleMove,
+  );
   const move = (event: PointerEvent) => {
     if (Math.abs(event.clientX - drag.x) > DRAG_THRESHOLD) drag.isMoved = true;
-    if (drag.isMoved) handleMove(event);
+    if (!drag.isMoved) return;
+    handleMove(event);
+    scroll.handleMove(event);
   };
   const up = (event: PointerEvent) => {
     stop();
@@ -44,6 +63,7 @@ function handlePointerDrag(
     if (event.key === 'Escape') cancel();
   };
   const stop = () => {
+    scroll.stop();
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', cancel);
@@ -61,7 +81,11 @@ function handlePointerDrag(
 function handleBarMove(drag: Drag, event: PointerEvent): void {
   const { editor, node } = drag;
   const { isRtl } = editor.host.viewport;
-  const delta = (event.clientX - drag.x) * (isRtl ? -1 : 1);
+  // Pixels travelled over the dates: pointer, scroll and a range that grew.
+  const [scrollX, firstDay] = measureOrigin(editor.host);
+  const delta =
+    (event.clientX - drag.x + scrollX - drag.scrollX) * (isRtl ? -1 : 1) +
+    (firstDay - drag.firstDay) * drag.dayWidth;
   const reason = drag.kind as WarGanttChangeReason;
   const amount =
     reason === 'progress'
@@ -100,11 +124,14 @@ export function createDrag(
   const node = getData(host).model.byId.get(bar?.dataset['id'] ?? '');
   if (!grip || !node || node.task.readonly || editor.stopDrag) return;
   event.preventDefault();
+  const [scrollX, firstDay] = measureOrigin(host);
   const drag: Drag = {
     editor,
     node,
     kind: grip === bar ? 'move' : grip.dataset['drag']!,
     x: event.clientX,
+    scrollX,
+    firstDay,
     dayWidth: computeLayout(host, measureLane(host)).dayWidth,
     width: bar!.getBoundingClientRect().width || 1,
     isMoved: false,

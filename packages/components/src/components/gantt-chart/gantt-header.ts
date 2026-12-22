@@ -56,7 +56,8 @@ export function renderHeader(view: GanttView) {
                   role="columnheader"
                   style="width:${column.width ?? 120}px"
                 >
-                  ${getHeaderText(column, fmt)}
+                  <span class="text">${getHeaderText(column, fmt)}</span>
+                  ${host.renderPart('pane', view, column)}
                 </div>`,
             )}
           </div>`

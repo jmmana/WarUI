@@ -1,7 +1,6 @@
 import { parseDay } from '@warlockcode/warui-core/gantt/days';
-import { clampZoom, fitScale } from '@warlockcode/warui-core/gantt/scale';
 import { getColumns } from './gantt-cells.js';
-import { computeLayout, getData, getRows, getToday } from './gantt-state.js';
+import { computeLayout, getRows, getToday } from './gantt-state.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Below this width the chart shows one pane at a time. */
@@ -94,37 +93,6 @@ export function computeMiddleDay(host: WarGanttChart): number {
   return range.start + (host.viewport.left + space / 2) / dayWidth;
 }
 
-/** Changes scale or zoom and keeps the middle of the timeline in place. */
-export async function applyZoom(
-  host: WarGanttChart,
-  next: { scale?: WarGanttChart['scale']; zoom?: number },
-): Promise<void> {
-  const middle = computeMiddleDay(host);
-  if (next.scale) host.scale = next.scale;
-  if (next.zoom !== undefined) host.zoom = clampZoom(next.zoom);
-  await host.updateComplete;
-  const space = measureLane(host);
-  const { dayWidth } = computeLayout(host, space);
-  applyScrollDay(host, middle - space / 6 / dayWidth);
-  host.emitScale();
-}
-
-/** Picks the scale and zoom that show the whole project. */
-export async function applyFit(host: WarGanttChart): Promise<void> {
-  const [first, last] = getData(host).bounds;
-  const { scale, zoom } = fitScale(last - first + 2, measureLane(host));
-  host.scale = scale;
-  host.zoom = zoom;
-  await host.updateComplete;
-  const scroller = getScroller(host);
-  if (!scroller) return;
-  const { range, dayWidth } = computeLayout(host, measureLane(host));
-  const x = Math.max(0, (first - 1 - range.start) * dayWidth);
-  scroller.scrollLeft = host.viewport.isRtl ? -x : x;
-  if (measureViewport(host)) host.requestUpdate();
-  host.emitScale();
-}
-
 /** Scrolls to a date, or to today. */
 export function applyScrollDate(
   host: WarGanttChart,
@@ -162,48 +130,4 @@ function applyScrollBar(host: WarGanttChart, start: number): void {
   const x = (start - range.start) * dayWidth;
   const { left } = host.viewport;
   if (x < left || x > left + space - 40) applyScrollDay(host, start);
-}
-
-/** Resizes the table pane from a drag of the divider. */
-export function handleDividerDrag(
-  host: WarGanttChart,
-  event: PointerEvent,
-): void {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  const divider = event.currentTarget as HTMLElement;
-  const from = computePanes(host).tableWidth;
-  const start = event.clientX;
-  const move = (e: PointerEvent) => {
-    const delta = (e.clientX - start) * (host.viewport.isRtl ? -1 : 1);
-    host.tableWidth = Math.max(80, Math.round(from + delta));
-  };
-  const stop = () => {
-    divider.removeEventListener('pointermove', move);
-    divider.removeEventListener('pointerup', stop);
-    divider.removeEventListener('pointercancel', stop);
-  };
-  divider.setPointerCapture?.(event.pointerId);
-  divider.addEventListener('pointermove', move);
-  divider.addEventListener('pointerup', stop);
-  divider.addEventListener('pointercancel', stop);
-}
-
-/** Resizes the table pane with arrows, Home and End. */
-export function handleDividerKey(
-  host: WarGanttChart,
-  event: KeyboardEvent,
-): void {
-  const { tableWidth, sum } = computePanes(host);
-  const step = event.shiftKey ? 64 : 16;
-  const back = host.viewport.isRtl ? 'ArrowRight' : 'ArrowLeft';
-  const ahead = host.viewport.isRtl ? 'ArrowLeft' : 'ArrowRight';
-  let next: number;
-  if (event.key === back) next = tableWidth - step;
-  else if (event.key === ahead) next = tableWidth + step;
-  else if (event.key === 'Home') next = 80;
-  else if (event.key === 'End') next = sum;
-  else return;
-  event.preventDefault();
-  host.tableWidth = Math.max(80, Math.min(sum, next));
 }

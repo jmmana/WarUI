@@ -5,6 +5,7 @@ import type { GanttDraft } from './gantt-properties.js';
 import { getData } from './gantt-state.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
+import { getHistory } from './gantt-history.js';
 import type {
   WarGanttChangeReason,
   WarGanttDates,
@@ -15,7 +16,7 @@ import type * as Schedule from './features/schedule.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** `start` and last day of a span as `YYYY-MM-DD`. */
-function formatSpan(id: string, span: GanttSpan): WarGanttDates {
+export function formatSpan(id: string, span: GanttSpan): WarGanttDates {
   const last = span.end > span.start ? span.end - 1 : span.start;
   return { id, start: dayKey(span.start), end: dayKey(last) };
 }
@@ -81,7 +82,7 @@ export async function applyChange(
     tasks: patchTasks(host.tasks, patches),
   };
   if (!host.emitEvent('task-change', detail, true)) return false;
-  host.tasks = detail.tasks;
+  getHistory(host).applyData({ tasks: detail.tasks });
   emitChangeNotice(host, node.id, pushed.size);
   return true;
 }
@@ -121,7 +122,7 @@ export function applyLink(
   const dependencies = [...host.dependencies, dependency];
   const detail = { dependency, dependencies };
   if (!host.emitEvent('dependency-add', detail, true)) return false;
-  host.dependencies = dependencies;
+  getHistory(host).applyData({ dependencies });
   emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }
@@ -134,7 +135,7 @@ export function applyUnlink(
   const dependencies = host.dependencies.filter((item) => item !== dependency);
   const detail = { dependency, dependencies };
   if (!host.emitEvent('dependency-remove', detail, true)) return false;
-  host.dependencies = dependencies;
+  getHistory(host).applyData({ dependencies });
   emitLinkNotice(host, dependency, 'LinkRemoved');
   return true;
 }

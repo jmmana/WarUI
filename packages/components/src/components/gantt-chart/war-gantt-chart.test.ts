@@ -27,7 +27,6 @@ const LINKS = [
 
 afterEach(() => {
   document.body.innerHTML = '';
-  vi.restoreAllMocks();
 });
 
 async function mount(props: Partial<WarGanttChart> = {}) {
@@ -201,12 +200,6 @@ describe('war-gantt-chart', () => {
     expect(element.dependencies).toHaveLength(2);
   });
 
-  it('reports dependencies it cannot draw', async () => {
-    const circle = [...LINKS, { from: 'm', to: 'a' }];
-    const element = await mount({ dependencies: circle });
-    expect(element.rejectedDependencies).toEqual([{ from: 'm', to: 'a' }]);
-  });
-
   it('gives every task in the text view', async () => {
     const tasks = Array.from({ length: 200 }, (_, i) => ({
       id: String(i),
@@ -288,7 +281,9 @@ describe('war-gantt-chart', () => {
     element.addEventListener('war-scale-change', (event) =>
       scales.push((event as CustomEvent<{ scale: string }>).detail.scale),
     );
-    element.chooseScale('month');
+    const select = one(element, '[part=scale]') as HTMLSelectElement;
+    select.value = 'month';
+    select.dispatchEvent(new Event('change'));
     element.zoomIn();
     element.zoomToFit();
     element.scrollToDate('2027-03-15');

@@ -10,11 +10,7 @@ import type { GanttFormat } from './gantt-format.js';
 import { GanttProperties } from './gantt-properties.js';
 import { getData, getRows } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
-import {
-  createViewport,
-  computePanes,
-  applyScrollRow,
-} from './gantt-viewport.js';
+import { createViewport } from './gantt-viewport.js';
 import type * as Edit from './features/edit.js';
 import type { EditController } from './gantt-edit-controller.js';
 import type * as Schedule from './features/schedule.js';
@@ -26,6 +22,7 @@ import type { WarGanttChart } from './war-gantt-chart.js';
 /** What the parts of the chart share: features, focus, selection and announcements. */
 export class GanttBase extends GanttProperties {
   /** @internal */ viewport = createViewport();
+  /** @internal Sideways scroll of the table pane. */ tableScroll = 0;
   readonly #live = new LiveRegionController(this);
 
   get #self(): WarGanttChart {
@@ -82,14 +79,23 @@ export class GanttBase extends GanttProperties {
     return module;
   }
 
-  /** @internal Calls the editor, downloading it first when needed. */
-  runEdit(action: (editor: EditController) => void): void {
-    const editor = this.getEditor();
-    if (editor) return action(editor);
-    void this.loadPart('edit').then(() => {
-      const loaded = this.getEditor();
-      if (loaded) action(loaded);
+  /** @internal Calls a feature, downloading it first when needed. */
+  useFeature<T>(name: string, run: (module: T) => void): void {
+    const module = this.feature<T>(name);
+    if (module) return run(module);
+    void this.loadPart<T>(name).then((loaded) => {
+      if (loaded) run(loaded);
     });
+  }
+
+  /** @internal True once the code of a feature is here. */
+  hasPart(name: string): boolean {
+    return this.feature(name) !== undefined;
+  }
+
+  /** @internal The part of the template a feature draws. */
+  renderPart(name: string, ...args: unknown[]): unknown {
+    return renderFeature(this, name, args);
   }
 
   /** @internal */
@@ -125,39 +131,5 @@ export class GanttBase extends GanttProperties {
     const count =
       (view.showTable ? view.columns.length : 0) + (view.showLane ? 1 : 0);
     return Math.max(0, Math.min(this.activeCol, count - 1));
-  }
-
-  /** @internal Moves the tab stop to a cell, bringing it into view. */
-  focusCell(id: string, column: number): void {
-    this.activeId = id;
-    this.activeCol = column;
-    const panes = computePanes(this.#self);
-    const laneColumn = panes.showTable ? panes.columns.length : 0;
-    const isLane = panes.showLane && column === laneColumn;
-    applyScrollRow(this.#self, id, isLane);
-    void this.updateComplete.then(() => {
-      const row = [...this.renderRoot.querySelectorAll('.row')].find(
-        (item) => (item as HTMLElement).dataset['id'] === id,
-      );
-      row
-        ?.querySelector<HTMLElement>(`[data-col="${column}"]`)
-        ?.focus({ preventScroll: true });
-    });
-  }
-
-  /** @internal */
-  emitScale(): void {
-    this.emit('scale-change', { scale: this.scale, zoom: this.zoom });
-  }
-
-  /** @internal */
-  chooseView(pane: 'table' | 'timeline'): void {
-    this.narrowPane = pane;
-    if (this.view !== 'split') this.view = pane;
-  }
-
-  /** @internal */
-  toggleTextView(): void {
-    this.view = this.view === 'text' ? 'split' : 'text';
   }
 }

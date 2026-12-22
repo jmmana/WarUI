@@ -53,6 +53,8 @@ export class GanttProperties extends WarElement {
     activeCol: { state: true },
     draft: { state: true },
     linkFrom: { state: true },
+    renaming: { state: true },
+    columnWidths: { state: true },
     narrowPane: { state: true },
     hasFailed: { state: true },
   };
@@ -93,6 +95,10 @@ export class GanttProperties extends WarElement {
   /** @internal */ declare activeCol: number;
   /** @internal */ declare draft: GanttDraft | undefined;
   /** @internal */ declare linkFrom: GanttNode | undefined;
+  /** @internal Id of the task whose name is being typed. */
+  declare renaming: string;
+  /** @internal Widths the user gave to columns, by field. */
+  declare columnWidths: Readonly<Record<string, number>>;
   /** @internal */ declare narrowPane: 'table' | 'timeline';
   /** @internal */ declare hasFailed: boolean;
 
@@ -122,6 +128,8 @@ export class GanttProperties extends WarElement {
     this.activeCol = 0;
     this.draft = undefined;
     this.linkFrom = undefined;
+    this.renaming = '';
+    this.columnWidths = {};
     this.narrowPane = 'table';
     this.hasFailed = false;
   }

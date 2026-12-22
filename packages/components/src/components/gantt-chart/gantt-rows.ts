@@ -39,9 +39,13 @@ function renderCell(
       isName ? `--level:${node.level - 1}` : ''
     }"
   >
-    ${isName ? renderTwisty(view, node) : nothing}<span class="text" dir="auto"
-      >${formatCell(view.host, node, column, view.fmt)}</span
-    >
+    ${isName ? renderTwisty(view, node) : nothing}${
+      isName && view.host.renaming === node.id
+        ? view.host.renderPart('edit', node)
+        : html`<span class="text" dir="auto"
+            >${formatCell(view.host, node, column, view.fmt)}</span
+          >`
+    }
   </div>`;
 }
 

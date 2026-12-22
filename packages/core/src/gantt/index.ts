@@ -7,3 +7,4 @@ export * from './graph.js';
 export * from './schedule.js';
 export * from './critical.js';
 export * from './scale.js';
+export * from './edit.js';

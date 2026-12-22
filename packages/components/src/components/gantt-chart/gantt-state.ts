@@ -101,7 +101,12 @@ export function getRows(host: WarGanttChart): RowCache {
 export function computeLayout(host: WarGanttChart, space: number): GanttLayout {
   const scale: GanttScale = host.scale in DAY_WIDTH ? host.scale : 'day';
   const dayWidth = DAY_WIDTH[scale] * (host.zoom || 1);
-  const [first, last] = getData(host).bounds;
+  let [first, last] = getData(host).bounds;
+  // A drag past the project makes room for itself.
+  if (host.draft) {
+    first = Math.min(first, host.draft.start);
+    last = Math.max(last, host.draft.end + 1);
+  }
   const range = timelineRange(
     scale,
     first,

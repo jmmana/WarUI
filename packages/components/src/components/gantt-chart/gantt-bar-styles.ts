@@ -1,34 +1,6 @@
 import { css } from 'lit';
 
 export const ganttBarStyles = css`
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    padding: 6px;
-    border-block-end: 1px solid var(--war-color-border);
-  }
-  button,
-  select {
-    min-block-size: 32px;
-    min-inline-size: 32px;
-    padding-inline: 10px;
-    border: 1px solid var(--war-color-border);
-    border-radius: var(--war-radius-sm, 4px);
-    background: var(--war-color-surface);
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  button[aria-pressed='true'] {
-    border-color: var(--war-color-primary);
-    background: color-mix(
-      in srgb,
-      var(--war-color-primary) 14%,
-      var(--war-color-surface)
-    );
-  }
   .bar {
     --bar: var(--own, var(--war-gantt-bar-color, var(--war-color-primary)));
     position: absolute;

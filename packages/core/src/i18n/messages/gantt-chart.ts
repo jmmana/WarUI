@@ -61,8 +61,23 @@ export const en = {
   ganttChartLinkRejected:
     'That link is not possible: it would repeat or go in a circle',
   ganttChartLinkCancelled: 'Linking cancelled',
+  ganttChartAdd: 'Add task',
+  ganttChartDelete: 'Delete task',
+  ganttChartIndent: 'Indent',
+  ganttChartOutdent: 'Outdent',
+  ganttChartUndo: 'Undo',
+  ganttChartRedo: 'Redo',
+  ganttChartNewTask: 'New task',
+  ganttChartRename: 'Name of the task',
+  ganttChartAdded: '{name} added',
+  ganttChartRemoved: '{name} deleted',
+  ganttChartRenamed: 'Renamed to {name}',
+  ganttChartMoved: '{name} is now at level {level}',
+  ganttChartUndone: 'Undone',
+  ganttChartRedone: 'Redone',
+  ganttChartResized: '{name} column: {width} pixels',
   ganttChartKeys:
-    'Alt and arrows move the task, Shift and arrows change its end, Alt Shift and arrows change its start, plus and minus change progress, L links it.',
+    'Alt and arrows move the task, Shift and arrows change its end, Alt Shift and arrows change its start, plus and minus change progress, L links it. Insert adds a task, F2 renames, Delete removes, Alt Shift and arrows on the table indent and outdent, Control Z undoes, Control Shift and arrows resize the column.',
   ganttChartSelectedLink:
     'Link from {from} to {to}. Press Delete to remove it.',
 };
@@ -130,8 +145,23 @@ export const es: typeof en = {
   ganttChartLinkRejected:
     'Ese enlace no es posible: se repetiría o formaría un ciclo',
   ganttChartLinkCancelled: 'Enlace cancelado',
+  ganttChartAdd: 'Añadir tarea',
+  ganttChartDelete: 'Eliminar tarea',
+  ganttChartIndent: 'Aumentar sangría',
+  ganttChartOutdent: 'Reducir sangría',
+  ganttChartUndo: 'Deshacer',
+  ganttChartRedo: 'Rehacer',
+  ganttChartNewTask: 'Nueva tarea',
+  ganttChartRename: 'Nombre de la tarea',
+  ganttChartAdded: 'Se añadió {name}',
+  ganttChartRemoved: 'Se eliminó {name}',
+  ganttChartRenamed: 'Ahora se llama {name}',
+  ganttChartMoved: '{name} está ahora en el nivel {level}',
+  ganttChartUndone: 'Deshecho',
+  ganttChartRedone: 'Rehecho',
+  ganttChartResized: 'Columna {name}: {width} píxeles',
   ganttChartKeys:
-    'Alt y flechas mueven la tarea, Mayús y flechas cambian su fin, Alt Mayús y flechas cambian su inicio, más y menos cambian el avance, L la enlaza.',
+    'Alt y flechas mueven la tarea, Mayús y flechas cambian su fin, Alt Mayús y flechas cambian su inicio, más y menos cambian el avance, L la enlaza. Insertar añade una tarea, F2 cambia el nombre, Suprimir la quita, Alt Mayús y flechas en la tabla cambian la sangría, Control Z deshace, Control Mayús y flechas ajustan la columna.',
   ganttChartSelectedLink:
     'Enlace de {from} a {to}. Pulse Suprimir para quitarlo.',
 };

@@ -7,16 +7,20 @@ import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { ganttBarStyles } from './gantt-bar-styles.js';
 import { GanttBase } from './gantt-base.js';
+import {
+  applyInitialCollapse,
+  loadNeeded,
+  syncScrollDay,
+} from './gantt-updates.js';
 import { GanttFormat } from './gantt-format.js';
 import { renderChart } from './gantt-render.js';
 import { getData } from './gantt-state.js';
 import { ganttStyles } from './gantt-styles.js';
-import type { WarGanttScale, WarGanttView } from './gantt-types.js';
+import type { WarGanttView } from './gantt-types.js';
+import type * as Zoom from './features/zoom.js';
 import {
-  applyFit,
   applyScrollDate,
   applyScrollRow,
-  applyZoom,
   computeScrollKey,
   measureViewport,
   NARROW_WIDTH,
@@ -61,7 +65,12 @@ const watchWidth = createWidthWatcher();
  * @cssprop --war-gantt-critical-color - Critical bars and links.
  * @cssprop --war-gantt-today-color - Today line.
  * @cssprop --war-gantt-off-background - Days without work.
- * @fires {CustomEvent<WarGanttTaskChangeDetail>} war-task-change - Cancelable; the user moved or resized a task or changed its progress.
+ * @fires {CustomEvent<WarGanttTaskChangeDetail>} war-task-change - Cancelable; the user moved, resized or renamed a task or changed its progress.
+ * @fires {CustomEvent<WarGanttOutlineDetail>} war-task-add - Cancelable; the user is adding a task.
+ * @fires {CustomEvent<WarGanttOutlineDetail>} war-task-delete - Cancelable; the user is deleting a task and everything under it.
+ * @fires {CustomEvent<WarGanttOutlineDetail>} war-task-move - Cancelable; the user is indenting or outdenting a task.
+ * @fires {CustomEvent<WarGanttHistoryDetail>} war-history - Cancelable; undo or redo is about to be applied.
+ * @fires {CustomEvent<{field: string, width: number}>} war-column-resize - The user resized a column.
  * @fires {CustomEvent<WarGanttDependencyDetail>} war-dependency-add - Cancelable; the user linked two tasks.
  * @fires {CustomEvent<WarGanttDependencyDetail>} war-dependency-remove - Cancelable; the user removed a link.
  * @fires {CustomEvent<{id: string, expanded: boolean}>} war-task-toggle - Cancelable; a summary is about to open or close.
@@ -85,6 +94,11 @@ export class WarGanttChart extends GanttBase {
       load: () => import('./features/baseline.js'),
     },
     edit: { props: {}, load: () => import('./features/edit.js') },
+    keyboard: { props: {}, load: () => import('./features/keyboard.js') },
+    selection: { props: {}, load: () => import('./features/selection.js') },
+    toolbar: { props: {}, load: () => import('./features/toolbar.js') },
+    pane: { props: {}, load: () => import('./features/pane.js') },
+    zoom: { props: {}, load: () => import('./features/zoom.js') },
     text: { props: {}, load: () => import('./features/text.js') },
   });
 
@@ -92,6 +106,7 @@ export class WarGanttChart extends GanttBase {
   #scrollKey = '';
   #frame = 0;
   #isPlaced = false;
+  #rangeStart: number | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -159,16 +174,18 @@ export class WarGanttChart extends GanttBase {
   }
 
   zoomIn(): void {
-    void applyZoom(this, { zoom: this.zoom * 1.25 });
+    this.useFeature<typeof Zoom>('zoom', (zoom) => zoom.applyZoomStep(this, 1));
   }
 
   zoomOut(): void {
-    void applyZoom(this, { zoom: this.zoom / 1.25 });
+    this.useFeature<typeof Zoom>('zoom', (zoom) =>
+      zoom.applyZoomStep(this, -1),
+    );
   }
 
   /** Chooses the scale and zoom that show the whole project. */
   zoomToFit(): void {
-    void applyFit(this);
+    this.useFeature<typeof Zoom>('zoom', (zoom) => void zoom.applyFit(this));
   }
 
   /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
@@ -188,17 +205,6 @@ export class WarGanttChart extends GanttBase {
     for (let p = node.parent; p; p = p.parent) this.expand(p.id);
     this.activeId = id;
     void this.updateComplete.then(() => applyScrollRow(this, id, true));
-  }
-
-  /** @internal */
-  chooseScale(scale: string): void {
-    void applyZoom(this, { scale: scale as WarGanttScale });
-  }
-
-  /** @internal */
-  selectTask(id: string): void {
-    this.selectedId = id;
-    this.emit('task-select', { id });
   }
 
   #setCollapsed(id: string, isClosed: boolean): void {
@@ -223,34 +229,11 @@ export class WarGanttChart extends GanttBase {
   /** @internal */
   readonly handleRetry = (): void => {
     this.hasFailed = false;
-    this.#loadNeeded();
+    loadNeeded(this);
   };
 
-  /** Asks for the code the current properties need, to notice a failed download. */
-  #loadNeeded(): void {
-    if (this.dependencies?.length) void this.loadPart('links');
-    if (this.autoSchedule || this.criticalPath) void this.loadPart('schedule');
-    if (this.showBaseline) void this.loadPart('baseline');
-    if (this.view === 'text') void this.loadPart('text');
-  }
-
-  /** Summaries given with `expanded: false` start closed, once. */
-  #applyInitialCollapse(): void {
-    const fresh = getData(this).model.nodes.filter(
-      (node) => !this.#seen.has(node.id),
-    );
-    if (!fresh.length) return;
-    for (const node of fresh) this.#seen.add(node.id);
-    const closed = fresh.filter((node) => node.task.expanded === false);
-    if (closed.length)
-      this.collapsed = new Set([
-        ...this.collapsed,
-        ...closed.map((node) => node.id),
-      ]);
-  }
-
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('tasks')) this.#applyInitialCollapse();
+    if (changed.has('tasks')) applyInitialCollapse(this, this.#seen);
     this.#scrollKey = computeScrollKey(this);
   }
 
@@ -261,9 +244,11 @@ export class WarGanttChart extends GanttBase {
       'criticalPath',
       'showBaseline',
       'view',
+      'hideToolbar',
     ];
-    if (wanted.some((name) => changed.has(name))) this.#loadNeeded();
+    if (wanted.some((name) => changed.has(name))) loadNeeded(this);
     if (measureViewport(this)) this.requestUpdate();
+    this.#rangeStart = syncScrollDay(this, changed, this.#rangeStart);
     // The first picture with tasks starts at the beginning of the project.
     if (!this.#isPlaced && this.tasks?.length) {
       this.#isPlaced = true;

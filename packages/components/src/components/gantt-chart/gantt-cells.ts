@@ -26,8 +26,13 @@ const HEADERS: Readonly<Record<string, string>> = {
 };
 
 /** The columns of a chart. */
-export const getColumns = (host: WarGanttChart): readonly WarGanttColumn[] =>
-  host.columns?.length ? host.columns : DEFAULT_COLUMNS;
+export function getColumns(host: WarGanttChart): readonly WarGanttColumn[] {
+  const columns = host.columns?.length ? host.columns : DEFAULT_COLUMNS;
+  return columns.map((column) => {
+    const width = host.columnWidths[column.field];
+    return width ? { ...column, width } : column;
+  });
+}
 
 /** Header text of a column. */
 export function getHeaderText(

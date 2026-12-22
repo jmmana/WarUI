@@ -2,22 +2,17 @@ import { html, nothing } from 'lit';
 import { renderBackdrop } from './gantt-backdrop.js';
 import {
   handleGridClick,
+  handleGridDoubleClick,
   handleGridFocus,
+  handleGridKey,
   handleGridPress,
 } from './gantt-events.js';
 import type { GanttFormat } from './gantt-format.js';
 import { renderHeader } from './gantt-header.js';
-import { handleGridKey } from './gantt-keyboard.js';
 import { computeRowRange, renderRows } from './gantt-rows.js';
 import { computeLayout, getRows } from './gantt-state.js';
-import { renderToolbar } from './gantt-toolbar.js';
 import type { GanttView } from './gantt-view.js';
-import {
-  computePanes,
-  handleDividerDrag,
-  handleDividerKey,
-  measureLane,
-} from './gantt-viewport.js';
+import { computePanes, measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Works out the panes, the time layout and the visible days of one render. */
@@ -41,25 +36,6 @@ export function createView(host: WarGanttChart, fmt: GanttFormat): GanttView {
   };
 }
 
-/** The handle between the table and the timeline. */
-function renderDivider(view: GanttView) {
-  if (!view.showTable || !view.showLane) return nothing;
-  const { host } = view;
-  return html`<div
-    class="divider"
-    part="divider"
-    role="separator"
-    aria-orientation="vertical"
-    aria-label=${view.fmt.text('Divider')}
-    aria-valuemin="80"
-    aria-valuemax=${computePanes(host).sum}
-    aria-valuenow=${view.tableWidth}
-    tabindex="0"
-    @pointerdown=${(e: PointerEvent) => handleDividerDrag(host, e)}
-    @keydown=${(e: KeyboardEvent) => handleDividerKey(host, e)}
-  ></div>`;
-}
-
 /** The tree grid: headers, then the rows in view over the time background. */
 function renderGrid(view: GanttView) {
   const { host, fmt } = view;
@@ -81,6 +57,7 @@ function renderGrid(view: GanttView) {
     @scroll=${host.handleScroll}
     @keydown=${(e: KeyboardEvent) => handleGridKey(host, e)}
     @click=${(e: Event) => handleGridClick(host, e)}
+    @dblclick=${(e: Event) => handleGridDoubleClick(host, e)}
     @pointerdown=${(e: PointerEvent) => handleGridPress(host, e)}
     @focusin=${(e: Event) => handleGridFocus(host, e)}
   >
@@ -107,7 +84,13 @@ function renderGrid(view: GanttView) {
 /** The whole chart. */
 export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
   const view = createView(host, fmt);
-  return html`${renderToolbar(host, fmt)}
+  return html`${
+      host.hideToolbar
+        ? nothing
+        : html`<div class="toolbar" part="toolbar">
+            ${host.renderPart('toolbar', fmt)}<slot name="toolbar"></slot>
+          </div>`
+    }
     ${
       host.hasFailed
         ? html`<div class="failed" part="error" role="alert">
@@ -122,12 +105,12 @@ export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
     <div
       class="frame"
       part="frame"
-      style="--table:${view.tableWidth}px;--row:${host.rowHeight}px"
+      style="--table:${view.tableWidth}px;--row:${host.rowHeight}px;--tx:${host.tableScroll}px"
     >
       ${
         host.shownView === 'text'
           ? host.renderText(fmt)
-          : html`${renderGrid(view)}${renderDivider(view)}`
+          : html`${renderGrid(view)}${host.renderPart('pane', view)}`
       }
     </div>`;
 }

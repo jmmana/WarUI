@@ -26,7 +26,7 @@ export interface WarGanttColumn {
 }
 
 export type WarGanttChangeReason =
-  'move' | 'resize-start' | 'resize-end' | 'progress';
+  'move' | 'resize-start' | 'resize-end' | 'progress' | 'rename';
 
 /** New dates of one task; `end` is the last day worked. */
 export interface WarGanttDates {
@@ -50,5 +50,26 @@ export interface WarGanttTaskChangeDetail extends WarGanttDates {
 export interface WarGanttDependencyDetail {
   dependency: GanttDependency;
   /** The dependencies as they will be after the change. */
+  dependencies: GanttDependency[];
+}
+
+/** Detail of `war-task-add`, `war-task-delete` and `war-task-move`. */
+export interface WarGanttOutlineDetail {
+  /** The task list as it will be after the change. */
+  tasks: GanttTask[];
+  /** The task added (`war-task-add`). */
+  task?: GanttTask;
+  /** The task moved (`war-task-move`). */
+  id?: string;
+  parentId?: string | null;
+  /** Every task removed, children included (`war-task-delete`). */
+  ids?: string[];
+  dependencies?: GanttDependency[];
+}
+
+/** Detail of `war-history`. */
+export interface WarGanttHistoryDetail {
+  action: 'undo' | 'redo';
+  tasks: GanttTask[];
   dependencies: GanttDependency[];
 }

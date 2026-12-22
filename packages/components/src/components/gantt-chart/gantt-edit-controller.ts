@@ -12,6 +12,16 @@ import { GanttFormat } from './gantt-format.js';
 import { createDrag } from './gantt-drag.js';
 import type { GanttDraft } from './gantt-properties.js';
 import { getData } from './gantt-state.js';
+import type { GanttKeyPress } from './gantt-events.js';
+import { focusCell } from './gantt-focus.js';
+import { getHistory } from './gantt-history.js';
+import {
+  applyDelete,
+  applyLevel,
+  applyRename,
+  createTask,
+  openRename,
+} from './gantt-structure.js';
 import type {
   WarGanttChangeReason,
   WarGanttDependency,
@@ -35,6 +45,50 @@ export class EditController implements ReactiveController {
   stopDrag: (() => void) | undefined;
 
   constructor(readonly host: WarGanttChart) {}
+
+  addTask(afterId?: string): void {
+    createTask(this.host, afterId || undefined);
+  }
+
+  deleteTask(id: string): void {
+    applyDelete(this.host, id);
+  }
+
+  moveLevel(id: string, step: 1 | -1): void {
+    applyLevel(this.host, id, step);
+  }
+
+  startRename(id: string): void {
+    openRename(this.host, id);
+  }
+
+  /** Closes the name box, saving what was typed unless it was abandoned. */
+  finishRename(id: string, typed?: string): void {
+    if (this.host.renaming !== id) return;
+    this.host.renaming = '';
+    if (typed !== undefined) applyRename(this.host, id, typed);
+  }
+
+  canApply(action: 'undo' | 'redo'): boolean {
+    return getHistory(this.host).canApply(action);
+  }
+
+  /** Undo or redo, keeping the focus on a row that still exists. */
+  applyHistory(action: 'undo' | 'redo'): void {
+    if (this.host.readonly || !getHistory(this.host).applyStep(action)) return;
+    const row = this.host.activeRow();
+    if (row && this.host.shadowRoot?.activeElement)
+      focusCell(this.host, row.id, this.host.activeCol);
+  }
+
+  /** Puts the cursor in the name box once it is drawn. */
+  updated(changed: Map<PropertyKey, unknown>): void {
+    if (!changed.has('renaming') || !this.host.renaming) return;
+    const input =
+      this.host.renderRoot.querySelector<HTMLInputElement>('.rename');
+    input?.focus({ preventScroll: true });
+    input?.select();
+  }
 
   hostDisconnected(): void {
     this.stopDrag?.();
@@ -133,7 +187,7 @@ export class EditController implements ReactiveController {
   }
 
   /** The editing keys on the focused task. */
-  handleKey(event: KeyboardEvent, node: GanttNode): void {
+  handleKey(event: GanttKeyPress, node: GanttNode): void {
     const { host } = this;
     if (host.linkFrom) return this.#handleLinkKey(event.key, node);
     const fmt = new GanttFormat(host.languageTag);

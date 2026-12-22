@@ -33,6 +33,28 @@ export const ganttStyles = css`
     display: flex;
     inline-size: max-content;
   }
+  .toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 45px;
+    padding-inline: 6px;
+    overflow: auto hidden;
+    white-space: nowrap;
+    border-block-end: 1px solid var(--war-color-border);
+  }
+  .table > .cell:first-child {
+    margin-inline-start: calc(0px - var(--tx, 0px));
+  }
+  .head .cell {
+    position: relative;
+  }
+  .rename {
+    flex: 1;
+    min-inline-size: 0;
+    font: inherit;
+  }
   .head {
     position: sticky;
     inset-block-start: 0;
@@ -54,7 +76,7 @@ export const ganttStyles = css`
     display: flex;
     flex: none;
     inline-size: var(--table);
-    overflow: hidden;
+    overflow: clip;
     background: var(--war-color-surface);
     border-inline-end: 1px solid var(--war-color-border);
   }
@@ -179,19 +201,6 @@ export const ganttStyles = css`
   }
   .body {
     position: relative;
-  }
-  .divider {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: calc(var(--table) - 4px);
-    inline-size: 8px;
-    z-index: 5;
-    cursor: col-resize;
-    touch-action: none;
-  }
-  .divider:hover,
-  .divider:focus-visible {
-    background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
   }
   .empty,
   .failed {
