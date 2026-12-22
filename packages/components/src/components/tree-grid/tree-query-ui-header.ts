@@ -1,8 +1,8 @@
 import { type TemplateResult, nothing, html } from 'lit';
-import { TreeQueryUiMenu } from './tree-query-ui-menu.js';
+import { TreeQueryUiMenuState } from './tree-query-ui-menu-state.js';
 
 /** Sortable headers: clicks, keys, attributes and the menu button. */
-export abstract class TreeQueryUiHeader extends TreeQueryUiMenu {
+export abstract class TreeQueryUiHeader extends TreeQueryUiMenuState {
   onHeaderClick(event: MouseEvent, id: string): void {
     const target = event.target as HTMLElement;
     if (target.closest('[data-resize],[data-menu],button,input,select')) return;

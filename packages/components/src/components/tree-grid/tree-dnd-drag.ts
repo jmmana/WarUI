@@ -3,32 +3,29 @@ import type {
   TreeDropPosition,
   TreeMoveResult,
 } from './tree-dnd-types.js';
-import { TreeDndHistory } from './tree-dnd-history.js';
+import { TreeDndRows } from './tree-dnd-rows.js';
+import type { WarTreeGrid } from './war-tree-grid.js';
 
 /** Pointer drag session: start, over, drop and cancel. */
-export abstract class TreeDndDrag extends TreeDndHistory {
+export abstract class TreeDndDrag extends TreeDndRows {
+  abstract stopScroll(): void;
+  protected abstract winUp: (event: PointerEvent) => void;
+  protected abstract crossGridTarget(
+    event: PointerEvent,
+  ): { grid: WarTreeGrid; id: string; position: TreeDropPosition } | undefined;
+  protected abstract transferTo(
+    other: WarTreeGrid,
+    id: string,
+    position: TreeDropPosition,
+    event?: PointerEvent,
+  ): Promise<unknown>;
+
   // ------------------------------------------------------------ dragging
 
   protected touchOk(type: string): boolean {
     const types = this.g.pointerTypes ?? ['mouse', 'pen', 'touch'];
     if (!types.includes(type)) return false;
     return type !== 'touch' || this.g.touchDragEnabled !== false;
-  }
-
-  draggable(id: string): boolean {
-    if (!this.g.rowDragEnabled) return false;
-    const n = this.node(id);
-    if (!n) return false;
-    if (this.g.isRowDraggable && !this.g.isRowDraggable(n)) return false;
-    if (this.grid.edit.cell || this.grid.edit.rows.size) return false;
-    return true;
-  }
-
-  startIds(id: string): string[] {
-    const sel = this.grid.getSelectedKeys();
-    if (this.g.multiDragEnabled && sel.includes(id) && sel.length > 1)
-      return sel;
-    return [id];
   }
 
   startDrag(

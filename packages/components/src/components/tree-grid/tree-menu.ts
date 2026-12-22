@@ -6,19 +6,11 @@
 import { type PropertyDeclarations, type TemplateResult, nothing, html } from 'lit';
 import type { ContextMenuItem } from './tree-menu-types.js';
 import { TreeMenuKeys } from './tree-menu-keys.js';
+import { TREE_MENU_PROPERTIES } from './tree-menu-properties.js';
+import { renderColumnMenuButton } from './tree-menu-button.js';
 
 export class TreeMenu extends TreeMenuKeys {
-  static properties: PropertyDeclarations = {
-    contextMenu: { attribute: 'context-menu' },
-    getContextMenuItems: { attribute: false },
-    onContextMenuOpen: { attribute: false },
-    suppressBrowserContextMenu: {
-      attribute: 'suppress-browser-context-menu',
-      type: Boolean,
-    },
-    getColumnMenuItems: { attribute: false },
-    onColumnMenuOpen: { attribute: false },
-  };
+  static properties: PropertyDeclarations = TREE_MENU_PROPERTIES;
 
   sync(): void {
     if (this.open && !this.stillExists()) this.close(false);
@@ -54,29 +46,7 @@ export class TreeMenu extends TreeMenuKeys {
     columnId: string,
     label: string,
   ): TemplateResult | typeof nothing {
-    if (!this.columnMenuEnabled || this.columnSuppressed(columnId))
-      return nothing;
-    const open = this.open?.column && this.open.columnId === columnId;
-    return html`<button
-      type="button"
-      class="menu-btn col-menu-btn"
-      data-col-menu=${columnId}
-      aria-haspopup="menu"
-      aria-expanded=${String(!!open)}
-      aria-label=${this.msg('columnMenu.label', '{label} column options').replace('{label}', label)}
-      @click=${(e: Event) => {
-        e.stopPropagation();
-        if (open) this.close();
-        else
-          void this.showColumn(
-            columnId,
-            undefined,
-            e.currentTarget as HTMLElement,
-          );
-      }}
-    >
-      ⋮
-    </button>`;
+    return renderColumnMenuButton(this.grid, this, columnId, label);
   }
 
   // -------------------------------------------------------------- render
