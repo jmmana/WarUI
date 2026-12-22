@@ -2,6 +2,7 @@
  * WarAudioPlayer with every feature loaded synchronously.
  */
 import { provideFeatures } from '../../base/features.js';
+import * as extras from './features/extras.js';
 import * as panels from './features/panels.js';
 import * as playlist from './features/playlist.js';
 import * as transcript from './features/transcript.js';
@@ -15,6 +16,7 @@ provideFeatures(WarAudioPlayer, {
   visualizer,
   panels,
   variant,
+  extras,
 });
 
 export * from './war-audio-player.js';

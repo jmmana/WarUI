@@ -11,6 +11,10 @@ const internal = (host: WarAudioPlayer) =>
 
 
 export const styles = css`
+  li[data-active='true'] {
+    font-weight: 700;
+    border-inline-start: 3px solid var(--war-audio-accent);
+  }
   .captions {
     text-align: center;
   }

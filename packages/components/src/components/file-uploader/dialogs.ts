@@ -1,6 +1,7 @@
 /** Preview, editor and capture dialogs of WarFileUploader. */
 import { html, nothing } from 'lit';
 import { isRecording, type WarFileUploaderCaptureKind } from './capture.js';
+import { mediaKind, type EditOps } from './media-kind.js';
 import type { WarFileUploaderImageOps } from './processing.js';
 
 export type WarFileUploaderDialog =
@@ -15,23 +16,6 @@ export type WarFileUploaderDialog =
       url?: string;
     };
 
-type EditOps = Pick<
-  WarFileUploaderImageOps,
-  'rotate' | 'brightness' | 'contrast' | 'saturation' | 'grayscale'
-> & { left?: number; top?: number; right?: number; bottom?: number };
-
-export const EDIT_DEFAULTS: Required<EditOps> = {
-  rotate: 0,
-  brightness: 100,
-  contrast: 100,
-  saturation: 100,
-  grayscale: 0,
-  left: 0,
-  top: 0,
-  right: 0,
-  bottom: 0,
-};
-
 export function editOps(o: Required<EditOps>): WarFileUploaderImageOps {
   const { left, top, right, bottom, ...rest } = o;
   return {
@@ -45,20 +29,9 @@ export function editOps(o: Required<EditOps>): WarFileUploaderImageOps {
   };
 }
 
-type T = (key: string, params?: Record<string, string>) => string;
+export { EDIT_DEFAULTS, mediaKind } from './media-kind.js';
 
-export function mediaKind(
-  type: string,
-  name: string,
-): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'other' {
-  if (type.startsWith('image/')) return 'image';
-  if (type.startsWith('video/')) return 'video';
-  if (type.startsWith('audio/')) return 'audio';
-  if (type === 'application/pdf' || /\.pdf$/i.test(name)) return 'pdf';
-  if (type.startsWith('text/') || /\.(txt|md|csv|json|log)$/i.test(name))
-    return 'text';
-  return 'other';
-}
+type T = (key: string, params?: Record<string, string>) => string;
 
 /** Renders the preview dialog body. */
 export function renderViewBody(

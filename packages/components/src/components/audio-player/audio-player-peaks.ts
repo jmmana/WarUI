@@ -1,5 +1,5 @@
 /** Waveform peaks and ID3 tags read from the file; downloads on first use. */
-import { getAudioPlayerParseId3, getAudioPlayerPeaks } from './audio-player-model.js';
+import { getAudioPlayerParseId3, getAudioPlayerPeaks } from './audio-player-file-data.js';
 import { peakCache } from './audio-player-constants.js';
 import type { AudioPlayerHost } from './audio-player-host.js';
 

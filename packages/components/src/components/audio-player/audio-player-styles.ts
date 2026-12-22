@@ -95,9 +95,6 @@ const audioPlayerStylesFirst = css`
     position: relative;
     direction: ltr;
   }
-  :host([mirror-timeline]) .timeline {
-    direction: inherit;
-  }
   .wave {
     inline-size: 100%;
     block-size: 2.5rem;

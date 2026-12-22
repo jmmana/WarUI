@@ -1,7 +1,8 @@
 /**
- * Looks that are off by default: styles only.
+ * Looks that are off by default.
  */
-import { css } from 'lit';
+import { css, html, nothing } from 'lit';
+import type { AudioPlayerHost } from '../audio-player-host.js';
 
 export const styles = css`
   .title.marquee {
@@ -71,4 +72,19 @@ export const styles = css`
   :host([voice-note]) .root {
     border-radius: 1rem 1rem 1rem 0.25rem;
   }
+  :host([mirror-timeline]) .timeline {
+    direction: inherit;
+  }
+  @media print {
+    :host([print-mode='hide']) {
+      display: none;
+    }
+  }
 `;
+
+/** Renders the blurred artwork behind the player. */
+export function render(host: AudioPlayerHost) {
+  return host.ambientBackdrop && host.artwork
+    ? html`<img class="ambient" part="ambient" src=${host.artwork} alt="" aria-hidden="true" />`
+    : nothing;
+}

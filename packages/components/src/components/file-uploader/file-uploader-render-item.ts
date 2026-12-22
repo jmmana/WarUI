@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { formatBytes, formatDate } from './format.js';
-import { mediaKind } from './dialogs.js';
+import { mediaKind } from './media-kind.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
 

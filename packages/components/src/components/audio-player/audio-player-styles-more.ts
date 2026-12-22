@@ -2,35 +2,10 @@ import { css } from 'lit';
 
 /** Second block of the audioPlayerStyles styles. */
 export const audioPlayerStylesMore = css`
-  .tick {
-    position: absolute;
-    inset-block: -2px;
-    inline-size: 2px;
-    background: var(--war-audio-fg);
-  }
-  .pin {
-    position: absolute;
-    inline-size: 0.75rem;
-    block-size: 0.75rem;
-    border-radius: 50%;
-    border: 0;
-    background: var(--war-audio-accent);
-  }
   .hover-time {
     position: absolute;
     inset-block-start: -1.5rem;
     font-size: 0.75rem;
-  }
-  .spinner {
-    position: absolute;
-    inset-inline-end: 0;
-    inset-block-start: 0;
-    inline-size: 1rem;
-    block-size: 1rem;
-    border: 2px solid var(--war-audio-border-color);
-    border-block-start-color: var(--war-audio-accent);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
   }
   .row,
   .controls {
@@ -70,13 +45,6 @@ export const audioPlayerStylesMore = css`
     inline-size: 6rem;
     accent-color: var(--war-audio-accent);
   }
-  li[data-active='true'] {
-    font-weight: 700;
-    border-inline-start: 3px solid var(--war-audio-accent);
-  }
-  .meter.clip {
-    color: var(--war-color-danger, var(--war-audio-accent));
-  }
   .sr-only {
     position: absolute;
     inline-size: 1px;
@@ -96,9 +64,7 @@ export const audioPlayerStylesMore = css`
     overflow-wrap: anywhere;
   }
   @container (max-width: 360px) {
-    .volume,
-    .speed,
-    .head .badge {
+    .volume {
       display: none;
     }
     .root {
@@ -111,7 +77,6 @@ export const audioPlayerStylesMore = css`
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .spinner,
     .spin,
     .marquee {
       animation: none;
@@ -134,9 +99,6 @@ export const audioPlayerStylesMore = css`
     }
   }
   @media print {
-    :host([print-mode='hide']) {
-      display: none;
-    }
     :host([print-mode='summary-card']) .controls,
     :host([print-mode='summary-card']) .timeline {
       display: none;
