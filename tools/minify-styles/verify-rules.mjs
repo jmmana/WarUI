@@ -134,6 +134,13 @@ function listLiterals(minified) {
   });
 }
 
+// A dist that is already minified would compare equal to itself and prove nothing.
+if (modules.every((name) => {
+  const code = readFileSync(`${dist}${name}`, 'utf8');
+  return minifySourceStyles(code, name) === code;
+}))
+  throw new Error('dist is already minified: delete dist and .tsbuildinfo, run tsc again');
+
 const browser = await chromium.launch();
 const results = [];
 for (const minified of [false, true]) {
