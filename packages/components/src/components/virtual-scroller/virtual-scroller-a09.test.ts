@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
+import { setVirtualScrollerBuiltInTexts } from './virtual-scroller-a11y.js';
+import { texts } from './features/translations.js';
 import { runVirtualScrollerSpec } from '../../../../../apps/docs/src/lib/virtual-scroller-harness.js';
 import { virtualScrollerSpecsA09 } from '../../../../../apps/docs/src/lib/virtual-scroller-specs-a09.js';
+
+// A09-F09 reads Arabic and Russian texts right after it sets the locale.
+setVirtualScrollerBuiltInTexts(texts);
 
 afterEach(() => document.body.replaceChildren());
 
