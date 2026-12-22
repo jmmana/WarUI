@@ -184,18 +184,6 @@ export function warnings(host: RadioGroupHost): readonly string[] {
   );
 }
 
-/** Executes runAsyncValidator for WarRadioGroup. */
-export async function runAsyncValidator(host: RadioGroupHost): Promise<void> {
-  const value = host.value;
-  host.asyncError = '';
-  if (!host.asyncValidator) return;
-  const message = await host.asyncValidator(value).catch((error: unknown) => {
-    host.emit('error', { source: 'validator', error });
-    return '';
-  });
-  if (value === host.value) host.asyncError = message;
-}
-
 /** Executes focusFirstError for WarRadioGroup. */
 export function focusFirstError(host: RadioGroupHost): boolean {
   host.submitted = true;

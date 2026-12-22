@@ -3,8 +3,8 @@ import 'lit';
 import { formatMessage } from './logic.js';
 import type { WarRadioGroupCause, WarRadioGroupOption, WarRadioGroupState } from './types.js';
 import { getRadioGroupHost } from './radio-group-host.js';
-import { effectiveLocale, text, childOptions, items, visible, isOff, selected, labelOf, peer, followLinks, dirty, touched, booleanValue, valueAsNumber, errors, warnings, runAsyncValidator, focusFirstError } from './radio-group-items.js';
-import { log, interact, say, commit, choose, apply, save, select, clear, reset, forget, history, undo, applyPreset, focusOption, focus, getStats, resetStats, getEventLog, getState, describe, describeChanges, diagnostics, getTokenValues, retry, pause, destroy } from './radio-group-state.js';
+import { effectiveLocale, text, childOptions, items, visible, isOff, selected, labelOf, peer, followLinks, dirty, touched, booleanValue, valueAsNumber, errors, warnings, focusFirstError } from './radio-group-items.js';
+import { log, interact, say, commit, choose, apply, select, clear, reset, forget, history, undo, applyPreset, focusOption, focus, getStats, resetStats, getEventLog, getState, describe, describeChanges, diagnostics, getTokenValues, retry, pause, destroy } from './radio-group-state.js';
 import { inputs, moveTo, gridColumns } from './radio-group-interaction.js';
 import './radio-group-render.js';
 import type { WarRadioGroup } from './war-radio-group.js';
@@ -51,8 +51,6 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
   /** Soft warnings; they never block submission. */
   get warnings(): readonly string[] { return warnings(getRadioGroupHost(this)); }
 
-  private async runAsyncValidator(): Promise<void> { return runAsyncValidator(getRadioGroupHost(this)); }
-
   /** Marks the group as submitted so errors show, and focuses it if invalid. */
   focusFirstError(): boolean { return focusFirstError(getRadioGroupHost(this)); }
 
@@ -68,8 +66,6 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
   private choose(value: string): void { choose(getRadioGroupHost(this), value); }
 
   private apply(value: string): void { apply(getRadioGroupHost(this), value); }
-
-  private async save(value: string, previous: string): Promise<void> { return save(getRadioGroupHost(this), value, previous); }
 
   /** Chooses a value from code. Unknown or disabled values are ignored. */
   select(value: string): boolean { return select(getRadioGroupHost(this), value); }

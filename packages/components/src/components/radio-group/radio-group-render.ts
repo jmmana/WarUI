@@ -5,43 +5,6 @@ import 'lit/directives/live.js';
 import { pseudo } from './logic.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 
-/** Renders the confirmation alertdialog when a choice requires user acceptance. */
-function renderPendingConfirm(host: RadioGroupHost) {
-  return (
-      host.pending !== undefined
-        ? html`<div
-            class="confirm"
-            role="alertdialog"
-            aria-label=${host.text('confirm')}
-          >
-            ${host.text('confirm')}
-            <button
-              type="button"
-              data-action="accept"
-              @click=${() => {
-                const value = host.pending as string;
-                host.pending = undefined;
-                host.apply(value);
-                host.focus();
-              }}
-            >
-              ${host.text('accept')}
-            </button>
-            <button
-              type="button"
-              data-action="cancel"
-              @click=${() => {
-                host.pending = undefined;
-                host.focus();
-              }}
-            >
-              ${host.text('cancel')}
-            </button>
-          </div>`
-        : nothing
-    );
-}
-
 /** Executes renderExtras for WarRadioGroup. */
 export function renderExtras(host: RadioGroupHost): unknown {
   return html`
@@ -55,7 +18,7 @@ export function renderExtras(host: RadioGroupHost): unknown {
           </div>`
         : nothing
     }
-    ${renderPendingConfirm(host)}
+    ${host.pending !== undefined ? host.renderFeature('controls', 'confirm') : nothing}
     ${host.renderFeature('preview')}
     ${host.warnings.map(
       (message) =>
@@ -89,36 +52,7 @@ function renderRadioLegendAndHint(host: RadioGroupHost, hasHint: string | boolea
 /** Renders presets switcher, search filter, and low scale label above the radio options. */
 function renderRadioControls(host: RadioGroupHost) {
   return html`
-    ${
-      host.presets
-        ? html`<div>
-            ${Object.keys(host.presets).map(
-              (name) =>
-                html`<button
-                  type="button"
-                  data-preset=${name}
-                  @click=${() => host.applyPreset(name)}
-                >
-                  ${name}
-                </button>`,
-            )}
-          </div>`
-        : nothing
-    }
-    ${
-      host.searchable
-        ? html`<input
-            type="search"
-            aria-label=${host.text('search')}
-            .value=${host.query}
-            @change=${(event: Event) => event.stopPropagation()}
-            @input=${(event: Event) => {
-              host.query = (event.target as HTMLInputElement).value;
-              host.interact('search');
-            }}
-          />`
-        : nothing
-    }
+    ${host.presets || host.searchable ? host.renderFeature('controls', 'tools') : nothing}
     ${host.lowLabel ? html`<span class="note">${host.lowLabel}</span>` : nothing}
   `;
 }
@@ -199,18 +133,11 @@ function renderRadioFeedback(host: RadioGroupHost, items: readonly WarRadioGroup
         : nothing
     }
     ${host.renderExtras()}
-    ${
-      host.textAlternative === 'hidden' || host.textAlternative === 'visible'
-        ? html`<pre
-            class=${host.textAlternative === 'hidden' ? 'sr' : 'note'}
-          >
-${host.describe()}</pre>`
-        : nothing
-    }
+    ${host.textAlternative !== 'none' ? host.renderFeature('controls', 'text') : nothing}
     <div class="sr" aria-live="polite" role="status">
       ${host.announcement}
     </div>
-    ${host.debug ? html`<pre class="note">${host.panel}</pre>` : nothing}
+    ${host.debug ? host.renderFeature('controls', 'debug') : nothing}
     <slot name="footer"></slot>
   `;
 }

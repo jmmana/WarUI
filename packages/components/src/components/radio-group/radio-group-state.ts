@@ -1,5 +1,7 @@
 import { radioGroupLayoutStyles } from './radio-group-styles-layout.js';
 import { radioGroupVariantStyles } from './radio-group-styles-variants.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Save from './features/save.js';
 import type * as Remote from './features/remote.js';
 import type * as Persistence from './features/persistence.js';
 import { formatNumber } from './logic.js';
@@ -86,25 +88,7 @@ export function apply(host: RadioGroupHost, value: string): void {
   const cause = value ? 'user' : 'deselect';
   if (!host.commit(value, cause)) return;
   host.interact('select');
-  void host.runAsyncValidator();
-  void host.save(value, previous);
-}
-
-/** Executes save for WarRadioGroup. */
-export async function save(host: RadioGroupHost, value: string, previous: string): Promise<void> {
-  if (!host.saveChoice) return;
-  host.busy = true;
-  host.errorState = '';
-  host.say(host.text('saving'));
-  try {
-    await host.saveChoice(value);
-  } catch (error) {
-    host.errorState = error instanceof Error ? error.message : 'save';
-    if (!host.controlled) host.value = previous;
-    host.emit('error', { source: 'save', error, value });
-  } finally {
-    host.busy = false;
-  }
+  void runSaveFeature(host, value, previous);
 }
 
 /** Executes select for WarRadioGroup. */
@@ -269,3 +253,10 @@ export function destroy(host: RadioGroupHost): void {
 }
 
 export { getTokenValues as exportTokens };
+
+/** Validates and saves a choice; the code is there once either property is set. */
+async function runSaveFeature(host: RadioGroupHost, value: string, previous: string): Promise<void> {
+  const run = host.feature<typeof Save>('save') ?? (host.asyncValidator || host.saveChoice ? await loadFeature<typeof Save>(host, 'save') : undefined);
+  if (run) run.validateAndSave(host, value, previous);
+  else host.asyncError = '';
+}
