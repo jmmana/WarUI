@@ -1,6 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { motionCss } from './dist/motion-css.js';
-import { densities, scales, themes } from './dist/tokens/index.js';
+import { densities, scales, themes as palettes } from './dist/tokens/index.js';
+import { themeLayers } from './dist/tokens/theme-layers.js';
+
+/** The palettes the components embed, plus the tokens only the stylesheets carry. */
+const themes = Object.fromEntries(
+  Object.entries(palettes).map(([name, colors]) => [name, { ...colors, ...themeLayers[name] }]),
+);
 
 const dist = new URL('./dist/', import.meta.url);
 await mkdir(new URL('themes/', dist), { recursive: true });

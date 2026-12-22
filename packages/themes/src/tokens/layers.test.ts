@@ -3,7 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { contrastRatio } from './color.js';
-import { themes } from './palette.js';
+import { themes as palettes } from './palette.js';
+import { themeLayers } from './theme-layers.js';
+
+const themes = {
+  light: { ...palettes.light, ...themeLayers.light },
+  dark: { ...palettes.dark, ...themeLayers.dark },
+  'high-contrast': { ...palettes['high-contrast'], ...themeLayers['high-contrast'] },
+};
 
 test('every series colour reads on the surface levels of its theme', () => {
   for (const [name, colors] of Object.entries(themes))
