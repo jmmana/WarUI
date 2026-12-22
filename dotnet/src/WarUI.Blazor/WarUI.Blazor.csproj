@@ -19,4 +19,12 @@
     <None Update="icon.png" Pack="true" PackagePath="/" />
     <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
+  <!-- The browser files are generated, not committed: a package without them would ship dead components. -->
+  <Target Name="RequireBrowserFiles" BeforeTargets="GenerateNuspec">
+    <ItemGroup>
+      <RequiredBrowserFile Include="wwwroot/warui.mjs;wwwroot/warui-locale-es.mjs;wwwroot/warui-licenses.md" />
+      <MissingBrowserFile Include="@(RequiredBrowserFile)" Condition="!Exists('%(FullPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingBrowserFile)' != ''" Text="Missing @(MissingBrowserFile, ', '). Run 'pnpm run generate:blazor-assets' before packing WarUI.Blazor." />
+  </Target>
 </Project>
