@@ -16,6 +16,10 @@ export abstract class WarHierarchyElement extends HierarchyElementBaseProperties
       props: { lineage: false, topList: 0, insights: false, details: false },
       load: () => import('./features/extras.js'),
     },
+    gestures: {
+      props: { zoomable: false },
+      load: () => import('./features/gestures.js'),
+    },
   });
 
   constructor() {

@@ -10,7 +10,7 @@ import { RadarChartBaseGeometry } from './radar-chart-base-geometry.js';
 
 /** Rings, spokes and axis labels of the radar chart. */
 export abstract class RadarChartBaseGrid extends RadarChartBaseGeometry {
-  private gridLayer(): SVGTemplateResult[] {
+  private renderGrid(): SVGTemplateResult[] {
     const host = getRadarChartHost(this);
     const count = host.option('rings', host.rings, 4);
     const shared =
@@ -19,29 +19,14 @@ export abstract class RadarChartBaseGrid extends RadarChartBaseGeometry {
         (a) => a.min === undefined && a.max === undefined && !a.levels,
       );
     return [
-      ...this.renderZones(),
+      ...(this.feature<typeof import('./features/overlays.js')>(
+        'overlays',
+      )?.renderZones(host) ?? []),
       ...this.renderRings(count),
       ...(shared ? this.renderTicks(count) : []),
       ...this.renderAxes(shared),
       ...this.renderAxisGroups(),
     ];
-  }
-
-  /** Draws the shaded zones between two values of the first axis. */
-  private renderZones(): SVGTemplateResult[] {
-    const host = getRadarChartHost(this);
-    const out: SVGTemplateResult[] = [];
-    const ring = (f: number) =>
-      closed(host.axes.map((_, i) => host.point(i, f)));
-    for (const zone of host.zones ?? []) {
-      const first = host.axes[0]!;
-      const a = host.fraction(first, zone.from);
-      const b = host.fraction(first, zone.to);
-      out.push(
-        svg`<path part="zone" fill-rule="evenodd" d="${ring(b)}${a > 0 ? ring(a) : ''}" fill="${zone.color}" opacity="0.15"><title>${zone.label ?? ''}</title></path>`,
-      );
-    }
-    return out;
   }
 
   /** Draws the circle and polygon rings, shaded in bands when asked. */
