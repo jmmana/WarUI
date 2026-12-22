@@ -17,6 +17,10 @@ public partial class WarVirtualScroller : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public double? MaxPhysicalSize { get; set; }
+    [Parameter] public double? MeasurementCacheLimit { get; set; }
+    [Parameter] public double? ScrollInsetStart { get; set; }
+    [Parameter] public double? ScrollInsetEnd { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public JsonElement? ItemCount { get; set; }
     [Parameter] public double? ItemSize { get; set; }
@@ -45,6 +49,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? Role { get; set; }
     [Parameter] public bool? Debug { get; set; }
     [Parameter] public double? ActiveIndex { get; set; }
+    [Parameter] public JsonElement? KeepMounted { get; set; }
     [Parameter] public string? Layout { get; set; }
     [Parameter] public double? Columns { get; set; }
     [Parameter] public double? MinItemWidth { get; set; }
@@ -65,7 +70,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? PinnedStartColumns { get; set; }
     [Parameter] public double? PinnedEndColumns { get; set; }
     [Parameter] public JsonElement? RenderCell { get; set; }
-    [Parameter] public JsonElement? KeepMounted { get; set; }
     [Parameter] public string? AnchorStrategy { get; set; }
     [Parameter] public double? MaxCacheEntries { get; set; }
     [Parameter] public bool? DeferCorrections { get; set; }
@@ -275,11 +279,13 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public double? MinTargetSize { get; set; }
     [Parameter] public bool? CustomScrollbar { get; set; }
     [Parameter] public string? SelectionIndicator { get; set; }
+    [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
     [Parameter] public string? Skin { get; set; }
     [Parameter] public bool? PassiveListeners { get; set; }
     [Parameter] public bool? RenderBatching { get; set; }
     [Parameter] public JsonElement? Scheduler { get; set; }
     [Parameter] public bool? DevLayoutGuard { get; set; }
+    [Parameter] public string? Density { get; set; }
     [Parameter] public bool? OverscanDirectionBias { get; set; }
     [Parameter] public double? RecyclePoolSize { get; set; }
     [Parameter] public bool? UseIsScrolling { get; set; }
@@ -340,15 +346,9 @@ public partial class WarVirtualScroller : IAsyncDisposable
     [Parameter] public string? StyleHref { get; set; }
     [Parameter] public JsonElement? ItemTemplate { get; set; }
     [Parameter] public string? LoaderPosition { get; set; }
-    [Parameter] public JsonElement? ReorderKeyboardShortcut { get; set; }
-    [Parameter] public JsonElement? ActiveCell { get; set; }
-    [Parameter] public double? ScrollInsetStart { get; set; }
-    [Parameter] public double? ScrollInsetEnd { get; set; }
-    [Parameter] public double? MaxPhysicalSize { get; set; }
-    [Parameter] public double? MeasurementCacheLimit { get; set; }
-    [Parameter] public string? Density { get; set; }
     [Parameter] public string? Motion { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? ActiveCell { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -579,6 +579,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["passive-listeners"] = PassiveListeners,
         ["render-batching"] = RenderBatching,
         ["dev-layout-guard"] = DevLayoutGuard,
+        ["density"] = Density,
         ["overscan-direction-bias"] = OverscanDirectionBias,
         ["recycle-pool-size"] = RecyclePoolSize,
         ["use-is-scrolling"] = UseIsScrolling,
@@ -627,7 +628,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
         ["style-injection"] = StyleInjection,
         ["style-href"] = StyleHref,
         ["loader-position"] = LoaderPosition,
-        ["density"] = Density,
         ["motion"] = Motion,
         ["theme"] = Theme,
         ["label"] = Label,
@@ -674,6 +674,10 @@ public partial class WarVirtualScroller : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["maxPhysicalSize"] = MaxPhysicalSize,
+            ["measurementCacheLimit"] = MeasurementCacheLimit,
+            ["scrollInsetStart"] = ScrollInsetStart,
+            ["scrollInsetEnd"] = ScrollInsetEnd,
             ["items"] = Items,
             ["itemCount"] = ItemCount,
             ["itemSize"] = ItemSize,
@@ -702,6 +706,7 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["role"] = Role,
             ["debug"] = Debug,
             ["activeIndex"] = ActiveIndex,
+            ["keepMounted"] = KeepMounted,
             ["layout"] = Layout,
             ["columns"] = Columns,
             ["minItemWidth"] = MinItemWidth,
@@ -722,7 +727,6 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["pinnedStartColumns"] = PinnedStartColumns,
             ["pinnedEndColumns"] = PinnedEndColumns,
             ["renderCell"] = RenderCell,
-            ["keepMounted"] = KeepMounted,
             ["anchorStrategy"] = AnchorStrategy,
             ["maxCacheEntries"] = MaxCacheEntries,
             ["deferCorrections"] = DeferCorrections,
@@ -932,11 +936,13 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["minTargetSize"] = MinTargetSize,
             ["customScrollbar"] = CustomScrollbar,
             ["selectionIndicator"] = SelectionIndicator,
+            ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
             ["skin"] = Skin,
             ["passiveListeners"] = PassiveListeners,
             ["renderBatching"] = RenderBatching,
             ["scheduler"] = Scheduler,
             ["devLayoutGuard"] = DevLayoutGuard,
+            ["density"] = Density,
             ["overscanDirectionBias"] = OverscanDirectionBias,
             ["recyclePoolSize"] = RecyclePoolSize,
             ["useIsScrolling"] = UseIsScrolling,
@@ -997,15 +1003,9 @@ public partial class WarVirtualScroller : IAsyncDisposable
             ["styleHref"] = StyleHref,
             ["itemTemplate"] = ItemTemplate,
             ["loaderPosition"] = LoaderPosition,
-            ["reorderKeyboardShortcut"] = ReorderKeyboardShortcut,
-            ["activeCell"] = ActiveCell,
-            ["scrollInsetStart"] = ScrollInsetStart,
-            ["scrollInsetEnd"] = ScrollInsetEnd,
-            ["maxPhysicalSize"] = MaxPhysicalSize,
-            ["measurementCacheLimit"] = MeasurementCacheLimit,
-            ["density"] = Density,
             ["motion"] = Motion,
             ["theme"] = Theme,
+            ["activeCell"] = ActiveCell,
             ["label"] = Label,
             ["locale"] = Locale,
             ["messages"] = Messages,

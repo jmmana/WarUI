@@ -21,6 +21,10 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  maxPhysicalSize?: number;
+  measurementCacheLimit?: number;
+  scrollInsetStart?: number;
+  scrollInsetEnd?: number;
   items?: unknown[] | null;
   itemCount?: number | null;
   itemSize?: number;
@@ -58,6 +62,7 @@ type NativeElement = HTMLElement & {
   role?: string;
   debug?: boolean;
   activeIndex?: number;
+  keepMounted?: ((index: number) => boolean) | null;
   layout?: 'list' | 'masonry' | 'wrap' | 'grid';
   columns?: number;
   minItemWidth?: number;
@@ -83,7 +88,6 @@ type NativeElement = HTMLElement & {
         column: number,
       ) => WarVirtualScrollerTemplateResult | string)
     | null;
-  keepMounted?: ((index: number) => boolean) | null;
   anchorStrategy?: 'first' | 'focused' | 'center';
   maxCacheEntries?: number;
   deferCorrections?: boolean;
@@ -343,11 +347,13 @@ type NativeElement = HTMLElement & {
   minTargetSize?: number;
   customScrollbar?: boolean;
   selectionIndicator?: 'background' | 'checkmark' | 'both';
+  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
   skin?: 'default' | 'none';
   passiveListeners?: boolean;
   renderBatching?: boolean;
   scheduler?: ((callback: () => void) => () => void) | null;
   devLayoutGuard?: boolean;
+  density?: 'compact' | 'comfortable' | 'spacious';
   overscanDirectionBias?: boolean;
   recyclePoolSize?: number;
   useIsScrolling?: boolean;
@@ -428,15 +434,9 @@ type NativeElement = HTMLElement & {
       ) => WarVirtualScrollerTemplateResult | string)
     | null;
   loaderPosition?: 'end' | 'start';
-  reorderKeyboardShortcut?: 'space' | 'ctrl-arrow' | 'alt-arrow' | null;
-  activeCell?: [number, number];
-  scrollInsetStart?: number;
-  scrollInsetEnd?: number;
-  maxPhysicalSize?: number;
-  measurementCacheLimit?: number;
-  density?: 'compact' | 'comfortable' | 'spacious';
   motion?: 'auto' | 'reduce' | 'full';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  activeCell?: [number, number];
   label?: string;
   locale?: string;
   messages?: Record<string, string> | null;
@@ -478,6 +478,10 @@ export const WarVirtualScroller = defineComponent({
   name: 'WarVirtualScroller',
   inheritAttrs: false,
   props: {
+    maxPhysicalSize: Number,
+    measurementCacheLimit: Number,
+    scrollInsetStart: Number,
+    scrollInsetEnd: Number,
     items: { type: null as unknown as PropType<unknown[] | null> },
     itemCount: { type: null as unknown as PropType<number | null> },
     itemSize: Number,
@@ -529,6 +533,9 @@ export const WarVirtualScroller = defineComponent({
     role: String,
     debug: { type: Boolean, default: undefined },
     activeIndex: Number,
+    keepMounted: {
+      type: null as unknown as PropType<((index: number) => boolean) | null>,
+    },
     layout: {
       type: null as unknown as PropType<'list' | 'masonry' | 'wrap' | 'grid'>,
     },
@@ -564,9 +571,6 @@ export const WarVirtualScroller = defineComponent({
           ) => WarVirtualScrollerTemplateResult | string)
         | null
       >,
-    },
-    keepMounted: {
-      type: null as unknown as PropType<((index: number) => boolean) | null>,
     },
     anchorStrategy: {
       type: null as unknown as PropType<'first' | 'focused' | 'center'>,
@@ -1021,6 +1025,11 @@ export const WarVirtualScroller = defineComponent({
     selectionIndicator: {
       type: null as unknown as PropType<'background' | 'checkmark' | 'both'>,
     },
+    reorderKeyboardShortcut: {
+      type: null as unknown as PropType<
+        'space' | 'ctrl-arrow' | 'alt-arrow' | null
+      >,
+    },
     skin: { type: null as unknown as PropType<'default' | 'none'> },
     passiveListeners: { type: Boolean, default: undefined },
     renderBatching: { type: Boolean, default: undefined },
@@ -1030,6 +1039,9 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     devLayoutGuard: { type: Boolean, default: undefined },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
     overscanDirectionBias: { type: Boolean, default: undefined },
     recyclePoolSize: Number,
     useIsScrolling: { type: Boolean, default: undefined },
@@ -1170,25 +1182,13 @@ export const WarVirtualScroller = defineComponent({
       >,
     },
     loaderPosition: { type: null as unknown as PropType<'end' | 'start'> },
-    reorderKeyboardShortcut: {
-      type: null as unknown as PropType<
-        'space' | 'ctrl-arrow' | 'alt-arrow' | null
-      >,
-    },
-    activeCell: { type: null as unknown as PropType<[number, number]> },
-    scrollInsetStart: Number,
-    scrollInsetEnd: Number,
-    maxPhysicalSize: Number,
-    measurementCacheLimit: Number,
-    density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
-    },
     motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
     theme: {
       type: null as unknown as PropType<
         'auto' | 'light' | 'dark' | 'high-contrast'
       >,
     },
+    activeCell: { type: null as unknown as PropType<[number, number]> },
     label: String,
     locale: String,
     messages: {
@@ -1258,6 +1258,14 @@ export const WarVirtualScroller = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.maxPhysicalSize !== undefined)
+          node.maxPhysicalSize = props.maxPhysicalSize;
+        if (props.measurementCacheLimit !== undefined)
+          node.measurementCacheLimit = props.measurementCacheLimit;
+        if (props.scrollInsetStart !== undefined)
+          node.scrollInsetStart = props.scrollInsetStart;
+        if (props.scrollInsetEnd !== undefined)
+          node.scrollInsetEnd = props.scrollInsetEnd;
         if (props.items !== undefined) node.items = props.items;
         if (props.itemCount !== undefined) node.itemCount = props.itemCount;
         if (props.itemSize !== undefined) node.itemSize = props.itemSize;
@@ -1297,6 +1305,8 @@ export const WarVirtualScroller = defineComponent({
         if (props.debug !== undefined) node.debug = props.debug;
         if (props.activeIndex !== undefined)
           node.activeIndex = props.activeIndex;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
         if (props.layout !== undefined) node.layout = props.layout;
         if (props.columns !== undefined) node.columns = props.columns;
         if (props.minItemWidth !== undefined)
@@ -1328,8 +1338,6 @@ export const WarVirtualScroller = defineComponent({
         if (props.pinnedEndColumns !== undefined)
           node.pinnedEndColumns = props.pinnedEndColumns;
         if (props.renderCell !== undefined) node.renderCell = props.renderCell;
-        if (props.keepMounted !== undefined)
-          node.keepMounted = props.keepMounted;
         if (props.anchorStrategy !== undefined)
           node.anchorStrategy = props.anchorStrategy;
         if (props.maxCacheEntries !== undefined)
@@ -1695,6 +1703,8 @@ export const WarVirtualScroller = defineComponent({
           node.customScrollbar = props.customScrollbar;
         if (props.selectionIndicator !== undefined)
           node.selectionIndicator = props.selectionIndicator;
+        if (props.reorderKeyboardShortcut !== undefined)
+          node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
         if (props.skin !== undefined) node.skin = props.skin;
         if (props.passiveListeners !== undefined)
           node.passiveListeners = props.passiveListeners;
@@ -1703,6 +1713,7 @@ export const WarVirtualScroller = defineComponent({
         if (props.scheduler !== undefined) node.scheduler = props.scheduler;
         if (props.devLayoutGuard !== undefined)
           node.devLayoutGuard = props.devLayoutGuard;
+        if (props.density !== undefined) node.density = props.density;
         if (props.overscanDirectionBias !== undefined)
           node.overscanDirectionBias = props.overscanDirectionBias;
         if (props.recyclePoolSize !== undefined)
@@ -1816,20 +1827,9 @@ export const WarVirtualScroller = defineComponent({
           node.itemTemplate = props.itemTemplate;
         if (props.loaderPosition !== undefined)
           node.loaderPosition = props.loaderPosition;
-        if (props.reorderKeyboardShortcut !== undefined)
-          node.reorderKeyboardShortcut = props.reorderKeyboardShortcut;
-        if (props.activeCell !== undefined) node.activeCell = props.activeCell;
-        if (props.scrollInsetStart !== undefined)
-          node.scrollInsetStart = props.scrollInsetStart;
-        if (props.scrollInsetEnd !== undefined)
-          node.scrollInsetEnd = props.scrollInsetEnd;
-        if (props.maxPhysicalSize !== undefined)
-          node.maxPhysicalSize = props.maxPhysicalSize;
-        if (props.measurementCacheLimit !== undefined)
-          node.measurementCacheLimit = props.measurementCacheLimit;
-        if (props.density !== undefined) node.density = props.density;
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.theme !== undefined) node.theme = props.theme;
+        if (props.activeCell !== undefined) node.activeCell = props.activeCell;
         if (props.label !== undefined) node.label = props.label;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.messages !== undefined) node.messages = props.messages;

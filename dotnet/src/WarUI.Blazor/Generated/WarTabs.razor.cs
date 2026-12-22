@@ -124,6 +124,7 @@ public partial class WarTabs : IAsyncDisposable
     [Parameter] public string? IconPosition { get; set; }
     [Parameter] public JsonElement? TabTemplate { get; set; }
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public bool? EmptyState { get; set; }
     [Parameter] public JsonElement? BeforeLeave { get; set; }
     [Parameter] public JsonElement? SyncUrl { get; set; }
     [Parameter] public string? UrlParam { get; set; }
@@ -235,6 +236,7 @@ public partial class WarTabs : IAsyncDisposable
         ["wrap"] = Wrap,
         ["badge-max"] = BadgeMax,
         ["icon-position"] = IconPosition,
+        ["empty-state"] = EmptyState,
         ["url-param"] = UrlParam,
         ["persist-key"] = PersistKey,
         ["persist-ttl"] = PersistTtl,
@@ -368,6 +370,7 @@ public partial class WarTabs : IAsyncDisposable
             ["iconPosition"] = IconPosition,
             ["tabTemplate"] = TabTemplate,
             ["emptyTemplate"] = EmptyTemplate,
+            ["emptyState"] = EmptyState,
             ["beforeLeave"] = BeforeLeave,
             ["syncUrl"] = SyncUrl,
             ["urlParam"] = UrlParam,
