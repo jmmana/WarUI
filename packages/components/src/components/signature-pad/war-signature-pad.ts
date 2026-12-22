@@ -5,7 +5,7 @@ import { parseStrokes } from './signature-model.js';
 import { signaturePadReferenceStates } from './signature-extras.js';
 import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
 import { registerMessages } from '../../base/messages.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { signaturePadStyles } from './signature-pad-styles.js';
 
 registerMessages('signature-pad', 'en', signaturePadMessages);
@@ -62,6 +62,8 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     },
     review: { props: ['review'], load: () => import('./features/review.js') },
     signer: { props: ['signer'], load: () => import('./features/signer.js') },
+    modes: { props: { mode: 'draw' }, load: () => import('./features/modes.js') },
+    export: { props: [], load: () => import('./features/export.js') },
   });
 
   static override styles = [WarKitElement.styles, signaturePadStyles];
@@ -114,6 +116,8 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
       }
     }
     this.empty = this.isEmpty();
+    // Fetched once there is ink, so a later download() keeps the click's user gesture.
+    if (!this.empty) void loadFeature(this, 'export');
     const problem = this.validationText;
     this.invalid = Boolean(problem);
     host.internals?.setFormValue?.(

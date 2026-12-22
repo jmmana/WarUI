@@ -1,3 +1,4 @@
+import { loadFeature } from '../../base/features.js';
 import { type MessageValues, validateMessage, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { pseudoCheckboxGroupText } from './checkbox-group-locale.js';
 import type { WarCheckboxGroupOption } from './checkbox-group-types.js';
@@ -113,6 +114,8 @@ export abstract class CheckboxGroupBaseFormat extends CheckboxGroupBaseState {
       'data-loading': host.loading ? '' : undefined,
       'data-invalid': host.error || !host.valid ? '' : undefined,
     };
+    // A theme or density can also come from an ancestor.
+    if (theme || density) void loadFeature(this, 'appearance');
     for (const [name, value] of Object.entries(states)) {
       if (value === undefined) this.removeAttribute(name);
       else this.setAttribute(name, value);
