@@ -287,6 +287,8 @@ import type {
   WarBarChartTopN,
 } from './bar-chart-types.js';
 import { defineFeatures } from '../../base/features.js';
+import { formatLocaleCsv } from './bar-chart-locale-csv.js';
+import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 let nextId = 0;
 
@@ -2198,37 +2200,32 @@ export class WarBarChart extends WarElement {
   }
   /** CSV with locale numbers, an automatic delimiter and translated headers. */
   exportCSV(options: WarBarChartCsvOptions = {}): string {
-    const locale = this.tongue || undefined;
-    const decimal =
-      new Intl.NumberFormat(locale)
-        .formatToParts(1.5)
-        .find((p) => p.type === 'decimal')?.value ?? '.';
-    const wanted = options.delimiter ?? 'auto';
-    const delimiter =
-      wanted === 'auto'
-        ? decimal === ','
-          ? ';'
-          : (this.exportOptions?.delimiter ?? ',')
-        : wanted === 'tab'
-          ? '\t'
-          : wanted;
-    const header = options.translateHeaders
-      ? this.header().map((name) => {
-          const found = this.text(`header.${name}`);
-          return found === `header.${name}` ? name : found;
-        })
-      : this.header();
-    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
-    return toCsv(header, this.exportRows(), {
-      ...this.exportOptions,
-      delimiter,
-      ...(options.localeNumbers
-        ? {
-            numberFormatter: (value: number) => format.format(value),
-            valueFormatter: undefined,
-          }
-        : {}),
-    });
+    return formatLocaleCsv(
+      {
+        locale: this.tongue || undefined,
+        header: this.header(),
+        rows: this.exportRows(),
+        exportOptions: this.exportOptions,
+        text: (key) => this.text(key),
+      },
+      options,
+    );
+  }
+  /** Downloads the data table as CSV, safe against spreadsheet formulas. */
+  async exportCsv(options?: WarTableExportOptions): Promise<boolean> {
+    return this.createTableExport('csv', options);
+  }
+  /** Downloads the data table as an Excel workbook. */
+  async exportXlsx(options?: WarTableExportOptions): Promise<boolean> {
+    return this.createTableExport('xlsx', options);
+  }
+  private async createTableExport(
+    format: 'csv' | 'xlsx',
+    options?: WarTableExportOptions,
+  ): Promise<boolean> {
+    const code = await import('../chart-kit/features/table-export.js');
+    const table = { header: this.header(), rows: this.exportRows() };
+    return code.createTableDownload(table, format, this.label, options);
   }
   /** JSON of the processed data. */
   toJSONText(): string {

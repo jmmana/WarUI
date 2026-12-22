@@ -8,6 +8,7 @@ import { reload, records, grouped, readRecords, sortMarks, colorFor, resolvedLoc
 import { say, toggleItem, select, setSelection, clearSelection, drillDown, drillUp, goTo, focusItem, getState, setState, play, pause, showFrame, whenIdle, settle, moves, tween, shownValue } from './chart-element-state.js';
 import { toSVG, importFeature, loadFeature, loadedFeatures, exportTokens, toPNG, toCSV, download, print } from './chart-element-export.js';
 import './chart-element-interaction.js';
+import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 /** Delegadores de datos, formato, selección, reproducción y exportación de `WarChartElement`. */
 export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle {
@@ -114,6 +115,12 @@ export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle
   async toCSV(): Promise<string> { return toCSV(getChartElementHost(this)); }
 
   async download(kind: WarChartExportKind = 'png'): Promise<void> { return download(getChartElementHost(this), kind); }
+
+  /** Downloads the data table as CSV, safe against spreadsheet formulas. */
+  async exportCsv(options?: WarTableExportOptions): Promise<boolean> { return (await import('./features/table-export.js')).createChartDownload(this, 'csv', options); }
+
+  /** Downloads the data table as an Excel workbook. */
+  async exportXlsx(options?: WarTableExportOptions): Promise<boolean> { return (await import('./features/table-export.js')).createChartDownload(this, 'xlsx', options); }
 
   print(): void { print(getChartElementHost(this)); }
 
