@@ -2,7 +2,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { parseStrokes } from './signature-model.js';
-import { signaturePadReferenceStates } from './signature-extras.js';
+import { signaturePadReferenceStates } from './signature-reference-states.js';
 import { en as signaturePadMessages } from '@warlockcode/warui-core/i18n/messages/signature-pad';
 import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
@@ -62,6 +62,8 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     },
     review: { props: ['review'], load: () => import('./features/review.js') },
     signer: { props: ['signer'], load: () => import('./features/signer.js') },
+    modes: { props: { mode: 'draw' }, load: () => import('./features/modes.js') },
+    export: { props: [], load: () => import('./features/export.js') },
   });
 
   static override styles = [WarKitElement.styles, signaturePadStyles];

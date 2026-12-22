@@ -1,4 +1,11 @@
-import { defaultStylusButtons, stylusSlot, type WarSignaturePadStylusAction, isDoubleTap } from './signature-extras.js';
+import type * as Modes from './features/modes.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import {
+  defaultStylusButtons,
+  stylusSlot,
+  type WarSignaturePadStylusAction,
+  isDoubleTap,
+} from './signature-stylus.js';
 import { strokeLength } from './signature-model.js';
 import { getSignaturePadHost } from './signature-pad-host.js';
 import { SignaturePadBaseAssist } from './signature-pad-base-assist.js';
@@ -103,26 +110,17 @@ export abstract class SignaturePadBaseHandlers extends SignaturePadBaseAssist {
   };
 
 
-  private upload(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.useImage(file);
-  }
-
-
   /** Uses a picture of a signature; it stays in the browser. */
   useImage(file: Blob): void {
-    const host = getSignaturePadHost(this);
-    const reader = new FileReader();
-    reader.onload = () => {
-      host.uploaded = reader.result as string;
-      host.value = host.uploaded;
-      host.dirty = true;
-      this.send('change', { strokes: 0, empty: false });
-    };
-    reader.readAsDataURL(file);
+    handleFeatureCall<typeof Modes>(this, 'modes', (feature) =>
+      feature.useImage(getSignaturePadHost(this), file),
+    );
   }
 
 
+  /**
+   * @exception sync-public-contract: sets the value inside the public synchronous assist().
+   */
   private type_(name: string): void {
     const host = getSignaturePadHost(this);
     host.typedName = name;
