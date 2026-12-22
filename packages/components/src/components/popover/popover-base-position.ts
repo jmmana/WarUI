@@ -1,6 +1,7 @@
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { FOCUSABLE } from './popover-shared.js';
 import { getPopoverHost } from './popover-host.js';
+import { applyPanelRelease } from '../../controllers/overlay/floating-loader.js';
 import {
   getPopoverSurface,
   loadPopoverSurface,
@@ -52,8 +53,11 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
   }
   /** Recomputes the position of the open panel. */
   async reposition(): Promise<void> {
+    const host = getPopoverHost(this);
+    // Nothing to place (closed or inline): do not download the panel code for it.
+    if (!host.present || this.inline) return applyPanelRelease(host.panel);
     const surface = getPopoverSurface() ?? (await loadPopoverSurface());
-    await surface?.positionPanel(getPopoverHost(this));
+    await surface?.positionPanel(host);
   }
   private focusables(): HTMLElement[] {
     const host = getPopoverHost(this);
