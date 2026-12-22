@@ -84,12 +84,6 @@ export class WarChatShortcuts extends WarChatExtra {
     return this.t[SHORTCUT_TEXT_KEYS[shortcut.action as keyof typeof SHORTCUT_TEXT_KEYS]];
   }
 
-  /** Returns the shown description of a shortcut. */
-  private getShortcutText(shortcut: WarChatShortcut): string {
-    if (!defaultShortcuts.includes(shortcut)) return shortcut.label;
-    return this.t[SHORTCUT_TEXT_KEYS[shortcut.action as keyof typeof SHORTCUT_TEXT_KEYS]];
-  }
-
   protected override render() {
     return html`<span class="sr-only">${this.t.shortcutsHelp}</span>
       ${this.open
