@@ -5,7 +5,7 @@ import { formatText } from './bar-chart-series-text.js';
 import type { BarChartHost } from './bar-chart-host.js';
 
 /** Features that change what the chart draws, so a paint must not run without them. */
-const PAINT_FEATURES = ['annotations', 'encoding', 'drill', 'editing', 'controls'];
+const PAINT_FEATURES = ['annotations', 'encoding', 'drill', 'editing', 'controls', 'canvas'];
 
 type Element = Parameters<typeof loadFeature>[0];
 

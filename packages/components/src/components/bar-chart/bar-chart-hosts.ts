@@ -8,6 +8,7 @@ import type { BarChartHost } from './bar-chart-host.js';
 export function createPerfHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/canvas.js')>(chart, 'canvas'),
     get perf() {
       const { performance, pixelRatio } = current();
       return pixelRatio ? { ...performance, pixelRatio } : performance;

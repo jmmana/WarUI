@@ -158,6 +158,10 @@ export class WarBarChart extends BarChartLifecycle {
       props: { toolbar: undefined, contextMenu: undefined, accessibility: undefined },
       load: () => import('./features/controls.js'),
     },
+    canvas: {
+      props: { performance: undefined },
+      load: () => import('./features/canvas.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {

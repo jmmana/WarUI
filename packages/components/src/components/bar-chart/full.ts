@@ -10,6 +10,7 @@ import * as encoding from './features/encoding.js';
 import * as drill from './features/drill.js';
 import * as editing from './features/editing.js';
 import * as controls from './features/controls.js';
+import * as canvas from './features/canvas.js';
 
 provideFeatures(WarBarChart, {
   table,
@@ -18,6 +19,7 @@ provideFeatures(WarBarChart, {
   drill,
   editing,
   controls,
+  canvas,
 });
 
 export * from './war-bar-chart.js';
