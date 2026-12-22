@@ -5,7 +5,7 @@ import {
   check,
   choice,
 } from '../../lib/button-example.js';
-import * as adapters from '../../../../../packages/components/src/components/button/button-adapters.js';
+import * as adapters from '@warlockcode/warui/components/button/button-adapters';
 export default buttonExample(
   {
     featureId: 'BUTT-A12-F04',

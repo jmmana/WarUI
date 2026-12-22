@@ -14,7 +14,7 @@ import {
   validate,
   validateJson,
   type CodeToken,
-} from '../../../../packages/core/src/code-view/index.js';
+} from '@warlockcode/warui-core/code-view';
 import {
   expectTokens,
   tick,
@@ -1344,11 +1344,11 @@ import {
   tokenizeLines,
   tryFormatSql,
   handleTokenizeMessage,
-} from '../../../../packages/core/src/code-view/index.js';
+} from '@warlockcode/warui-core/code-view';
 import {
   drawCodeImage,
   type Ctx2D,
-} from '../../../../packages/components/src/components/code-view/code-view-image.js';
+} from '@warlockcode/warui/components/code-view/code-view-image';
 
 const view = (
   id: string,

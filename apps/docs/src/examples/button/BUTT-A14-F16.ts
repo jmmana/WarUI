@@ -11,7 +11,7 @@ import {
   warButtonCodemod,
   warButtonMigrationMap,
   type WarButtonMigrationLibrary,
-} from '../../../../../packages/components/src/components/button/button-migration.js';
+} from '@warlockcode/warui/components/button/button-migration';
 export default buttonExample(
   {
     featureId: 'BUTT-A14-F16',

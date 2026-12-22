@@ -20,7 +20,7 @@ import {
   unregisterLanguage,
   type CodeToken,
   type TokenCategory,
-} from '../../../../packages/core/src/code-view/index.js';
+} from '@warlockcode/warui-core/code-view';
 
 export type CodeViewEl = HTMLElement & {
   updateComplete: Promise<unknown>;

@@ -7,7 +7,10 @@ export interface WarFileUploaderItem {
   name: string;
   size?: number;
   file?: File;
-  status: 'checking' | 'pending' | 'uploading' | 'paused' | 'done' | 'error';
+  /** `verifying` is set by the application while its server checks a sent file. */
+  status: 'checking' | 'pending' | 'uploading' | 'verifying' | 'paused' | 'done' | 'error';
+  /** Replaces the built-in status text, for a step of the application's own. */
+  statusText?: string;
   /** Higher numbers upload first. */
   priority?: number;
   /** What the server answered. */

@@ -33,7 +33,7 @@ export function summarize(items: readonly WarFileUploaderItem[]): QueueSummary {
 }
 
 export type SortKey = '' | 'name' | 'size' | 'status';
-const ORDER = ['error', 'uploading', 'paused', 'checking', 'pending', 'done'];
+const ORDER = ['error', 'uploading', 'verifying', 'paused', 'checking', 'pending', 'done'];
 
 export function sortItems(
   items: readonly WarFileUploaderItem[],

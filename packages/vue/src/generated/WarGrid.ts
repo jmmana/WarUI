@@ -47,6 +47,7 @@ import type {
   WarGridValidationOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -308,69 +309,55 @@ export const WarGrid = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.rowData !== undefined) node.rowData = props.rowData;
-        if (props.config !== undefined) node.config = props.config;
-        if (props.gridOptions !== undefined)
-          node.gridOptions = props.gridOptions;
-        if (props.grid !== undefined) node.grid = props.grid;
-        if (props.viewOptions !== undefined)
-          node.viewOptions = props.viewOptions;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.pageIndex !== undefined) node.pageIndex = props.pageIndex;
-        if (props.pagination !== undefined) node.pagination = props.pagination;
-        if (props.filters !== undefined) node.filters = props.filters;
-        if (props.filterable !== undefined) node.filterable = props.filterable;
-        if (props.filterModel !== undefined)
-          node.filterModel = props.filterModel;
-        if (props.quickFilter !== undefined)
-          node.quickFilter = props.quickFilter;
-        if (props.grouping !== undefined) node.grouping = props.grouping;
-        if (props.treeData !== undefined) node.treeData = props.treeData;
-        if (props.detail !== undefined) node.detail = props.detail;
-        if (props.validation !== undefined) node.validation = props.validation;
-        if (props.changes !== undefined) node.changes = props.changes;
-        if (props.sideBar !== undefined) node.sideBar = props.sideBar;
-        if (props.commands !== undefined) node.commands = props.commands;
-        if (props.commandPalette !== undefined)
-          node.commandPalette = props.commandPalette;
-        if (props.menuOptions !== undefined)
-          node.menuOptions = props.menuOptions;
-        if (props.serverData !== undefined) node.serverData = props.serverData;
-        if (props.persistence !== undefined)
-          node.persistence = props.persistence;
-        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
-        if (props.statusBar !== undefined) node.statusBar = props.statusBar;
-        if (props.headerMenu !== undefined) node.headerMenu = props.headerMenu;
-        if (props.contextMenu !== undefined)
-          node.contextMenu = props.contextMenu;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.localeText !== undefined) node.localeText = props.localeText;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.columnVirtualization !== undefined)
-          node.columnVirtualization = props.columnVirtualization;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.access !== undefined) node.access = props.access;
-        if (props.formulas !== undefined) node.formulas = props.formulas;
-        if (props.pivot !== undefined) node.pivot = props.pivot;
-        if (props.spreadsheet !== undefined)
-          node.spreadsheet = props.spreadsheet;
-        if (props.syncGroup !== undefined) node.syncGroup = props.syncGroup;
-        if (props.syncOptions !== undefined)
-          node.syncOptions = props.syncOptions;
-        if (props.columnGroups !== undefined)
-          node.columnGroups = props.columnGroups;
-        if (props.emptyRows !== undefined) node.emptyRows = props.emptyRows;
-        if (props.autoHeight !== undefined) node.autoHeight = props.autoHeight;
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'rowData', props.rowData);
+        syncProp(node, 'config', props.config);
+        syncProp(node, 'gridOptions', props.gridOptions);
+        syncProp(node, 'grid', props.grid);
+        syncProp(node, 'viewOptions', props.viewOptions);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'rowHeight', props.rowHeight);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'pageIndex', props.pageIndex);
+        syncProp(node, 'pagination', props.pagination);
+        syncProp(node, 'filters', props.filters);
+        syncProp(node, 'filterable', props.filterable);
+        syncProp(node, 'filterModel', props.filterModel);
+        syncProp(node, 'quickFilter', props.quickFilter);
+        syncProp(node, 'grouping', props.grouping);
+        syncProp(node, 'treeData', props.treeData);
+        syncProp(node, 'detail', props.detail);
+        syncProp(node, 'validation', props.validation);
+        syncProp(node, 'changes', props.changes);
+        syncProp(node, 'sideBar', props.sideBar);
+        syncProp(node, 'commands', props.commands);
+        syncProp(node, 'commandPalette', props.commandPalette);
+        syncProp(node, 'menuOptions', props.menuOptions);
+        syncProp(node, 'serverData', props.serverData);
+        syncProp(node, 'persistence', props.persistence);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'statusBar', props.statusBar);
+        syncProp(node, 'headerMenu', props.headerMenu);
+        syncProp(node, 'contextMenu', props.contextMenu);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'localeText', props.localeText);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'columnVirtualization', props.columnVirtualization);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'access', props.access);
+        syncProp(node, 'formulas', props.formulas);
+        syncProp(node, 'pivot', props.pivot);
+        syncProp(node, 'spreadsheet', props.spreadsheet);
+        syncProp(node, 'syncGroup', props.syncGroup);
+        syncProp(node, 'syncOptions', props.syncOptions);
+        syncProp(node, 'columnGroups', props.columnGroups);
+        syncProp(node, 'emptyRows', props.emptyRows);
+        syncProp(node, 'autoHeight', props.autoHeight);
       },
       { flush: 'post' },
     );

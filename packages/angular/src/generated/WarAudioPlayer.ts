@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarAudioPlayerAnnotation,
   WarAudioPlayerBookmark,
@@ -512,473 +513,231 @@ export class WarAudioPlayer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const preload = this.preload();
-      if (preload !== undefined) control.preload = preload;
-      const enableHotkeys = this.enableHotkeys();
-      if (enableHotkeys !== undefined) control.enableHotkeys = enableHotkeys;
-      const keyboardSeekStep = this.keyboardSeekStep();
-      if (keyboardSeekStep !== undefined)
-        control.keyboardSeekStep = keyboardSeekStep;
-      const milestones = this.milestones();
-      if (milestones !== undefined) control.milestones = milestones;
-      const onAudioGraphReady = this.onAudioGraphReady();
-      if (onAudioGraphReady !== undefined)
-        control.onAudioGraphReady = onAudioGraphReady;
-      const crossOrigin = this.crossOrigin();
-      if (crossOrigin !== undefined) control.crossOrigin = crossOrigin;
-      const authHeaders = this.authHeaders();
-      if (authHeaders !== undefined) control.authHeaders = authHeaders;
-      const fetchAudio = this.fetchAudio();
-      if (fetchAudio !== undefined) control.fetchAudio = fetchAudio;
-      const sinkId = this.sinkId();
-      if (sinkId !== undefined) control.sinkId = sinkId;
-      const showOutputDeviceSelector = this.showOutputDeviceSelector();
-      if (showOutputDeviceSelector !== undefined)
-        control.showOutputDeviceSelector = showOutputDeviceSelector;
-      const extractMetadata = this.extractMetadata();
-      if (extractMetadata !== undefined)
-        control.extractMetadata = extractMetadata;
-      const allowFileDrop = this.allowFileDrop();
-      if (allowFileDrop !== undefined) control.allowFileDrop = allowFileDrop;
-      const cuePoints = this.cuePoints();
-      if (cuePoints !== undefined) control.cuePoints = cuePoints;
-      const skipSilence = this.skipSilence();
-      if (skipSilence !== undefined) control.skipSilence = skipSilence;
-      const silenceThresholdDb = this.silenceThresholdDb();
-      if (silenceThresholdDb !== undefined)
-        control.silenceThresholdDb = silenceThresholdDb;
-      const fadeDuration = this.fadeDuration();
-      if (fadeDuration !== undefined) control.fadeDuration = fadeDuration;
-      const cachePeaks = this.cachePeaks();
-      if (cachePeaks !== undefined) control.cachePeaks = cachePeaks;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const playButtonStyle = this.playButtonStyle();
-      if (playButtonStyle !== undefined)
-        control.playButtonStyle = playButtonStyle;
-      const thumbShape = this.thumbShape();
-      if (thumbShape !== undefined) control.thumbShape = thumbShape;
-      const showThumbOnHover = this.showThumbOnHover();
-      if (showThumbOnHover !== undefined)
-        control.showThumbOnHover = showThumbOnHover;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const mirrorTimeline = this.mirrorTimeline();
-      if (mirrorTimeline !== undefined) control.mirrorTimeline = mirrorTimeline;
-      const isolateBidi = this.isolateBidi();
-      if (isolateBidi !== undefined) control.isolateBidi = isolateBidi;
-      const publishedAt = this.publishedAt();
-      if (publishedAt !== undefined) control.publishedAt = publishedAt;
-      const accentInsensitiveSearch = this.accentInsensitiveSearch();
-      if (accentInsensitiveSearch !== undefined)
-        control.accentInsensitiveSearch = accentInsensitiveSearch;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const pauseVisualizerOffscreen = this.pauseVisualizerOffscreen();
-      if (pauseVisualizerOffscreen !== undefined)
-        control.pauseVisualizerOffscreen = pauseVisualizerOffscreen;
-      const warnOnUnloadWhileLive = this.warnOnUnloadWhileLive();
-      if (warnOnUnloadWhileLive !== undefined)
-        control.warnOnUnloadWhileLive = warnOnUnloadWhileLive;
-      const crossTabSync = this.crossTabSync();
-      if (crossTabSync !== undefined) control.crossTabSync = crossTabSync;
-      const syncChannel = this.syncChannel();
-      if (syncChannel !== undefined) control.syncChannel = syncChannel;
-      const devInspector = this.devInspector();
-      if (devInspector !== undefined) control.devInspector = devInspector;
-      const audioContextFactory = this.audioContextFactory();
-      if (audioContextFactory !== undefined)
-        control.audioContextFactory = audioContextFactory;
-      const audioDecoder = this.audioDecoder();
-      if (audioDecoder !== undefined) control.audioDecoder = audioDecoder;
-      const streamLoader = this.streamLoader();
-      if (streamLoader !== undefined) control.streamLoader = streamLoader;
-      const ariaLabelledby = this.ariaLabelledby();
-      if (ariaLabelledby !== undefined) control.ariaLabelledby = ariaLabelledby;
-      const trackTitle = this.trackTitle();
-      if (trackTitle !== undefined) control.trackTitle = trackTitle;
-      const artist = this.artist();
-      if (artist !== undefined) control.artist = artist;
-      const album = this.album();
-      if (album !== undefined) control.album = album;
-      const artwork = this.artwork();
-      if (artwork !== undefined) control.artwork = artwork;
-      const artworkAlt = this.artworkAlt();
-      if (artworkAlt !== undefined) control.artworkAlt = artworkAlt;
-      const artworkShape = this.artworkShape();
-      if (artworkShape !== undefined) control.artworkShape = artworkShape;
-      const spinArtwork = this.spinArtwork();
-      if (spinArtwork !== undefined) control.spinArtwork = spinArtwork;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const marqueeTitle = this.marqueeTitle();
-      if (marqueeTitle !== undefined) control.marqueeTitle = marqueeTitle;
-      const playlist = this.playlist();
-      if (playlist !== undefined) control.playlist = playlist;
-      const activeTrackIndex = this.activeTrackIndex();
-      if (activeTrackIndex !== undefined)
-        control.activeTrackIndex = activeTrackIndex;
-      const shuffle = this.shuffle();
-      if (shuffle !== undefined) control.shuffle = shuffle;
-      const reorderableQueue = this.reorderableQueue();
-      if (reorderableQueue !== undefined)
-        control.reorderableQueue = reorderableQueue;
-      const gapless = this.gapless();
-      if (gapless !== undefined) control.gapless = gapless;
-      const crossfadeDuration = this.crossfadeDuration();
-      if (crossfadeDuration !== undefined)
-        control.crossfadeDuration = crossfadeDuration;
-      const isLive = this.isLive();
-      if (isLive !== undefined) control.isLive = isLive;
-      const liveEdgeTolerance = this.liveEdgeTolerance();
-      if (liveEdgeTolerance !== undefined)
-        control.liveEdgeTolerance = liveEdgeTolerance;
-      const activeCodec = this.activeCodec();
-      if (activeCodec !== undefined) control.activeCodec = activeCodec;
-      const downloadFilename = this.downloadFilename();
-      if (downloadFilename !== undefined)
-        control.downloadFilename = downloadFilename;
-      const showSleepTimer = this.showSleepTimer();
-      if (showSleepTimer !== undefined) control.showSleepTimer = showSleepTimer;
-      const sleepTimerMinutes = this.sleepTimerMinutes();
-      if (sleepTimerMinutes !== undefined)
-        control.sleepTimerMinutes = sleepTimerMinutes;
-      const eqPreset = this.eqPreset();
-      if (eqPreset !== undefined) control.eqPreset = eqPreset;
-      const eqBands = this.eqBands();
-      if (eqBands !== undefined) control.eqBands = eqBands;
-      const showEq = this.showEq();
-      if (showEq !== undefined) control.showEq = showEq;
-      const onRefreshSource = this.onRefreshSource();
-      if (onRefreshSource !== undefined)
-        control.onRefreshSource = onRefreshSource;
-      const autoRetryCount = this.autoRetryCount();
-      if (autoRetryCount !== undefined) control.autoRetryCount = autoRetryCount;
-      const clipMode = this.clipMode();
-      if (clipMode !== undefined) control.clipMode = clipMode;
-      const clipStart = this.clipStart();
-      if (clipStart !== undefined) control.clipStart = clipStart;
-      const clipEnd = this.clipEnd();
-      if (clipEnd !== undefined) control.clipEnd = clipEnd;
-      const minClipDuration = this.minClipDuration();
-      if (minClipDuration !== undefined)
-        control.minClipDuration = minClipDuration;
-      const maxClipDuration = this.maxClipDuration();
-      if (maxClipDuration !== undefined)
-        control.maxClipDuration = maxClipDuration;
-      const searchablePlaylist = this.searchablePlaylist();
-      if (searchablePlaylist !== undefined)
-        control.searchablePlaylist = searchablePlaylist;
-      const showTrackFavorites = this.showTrackFavorites();
-      if (showTrackFavorites !== undefined)
-        control.showTrackFavorites = showTrackFavorites;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
-      const dismissible = this.dismissible();
-      if (dismissible !== undefined) control.dismissible = dismissible;
-      const voiceNote = this.voiceNote();
-      if (voiceNote !== undefined) control.voiceNote = voiceNote;
-      const unplayed = this.unplayed();
-      if (unplayed !== undefined) control.unplayed = unplayed;
-      const ambientBackdrop = this.ambientBackdrop();
-      if (ambientBackdrop !== undefined)
-        control.ambientBackdrop = ambientBackdrop;
-      const showShortcutsHelp = this.showShortcutsHelp();
-      if (showShortcutsHelp !== undefined)
-        control.showShortcutsHelp = showShortcutsHelp;
-      const visualizer = this.visualizer();
-      if (visualizer !== undefined) control.visualizer = visualizer;
-      const peaks = this.peaks();
-      if (peaks !== undefined) control.peaks = peaks;
-      const barWidth = this.barWidth();
-      if (barWidth !== undefined) control.barWidth = barWidth;
-      const barGap = this.barGap();
-      if (barGap !== undefined) control.barGap = barGap;
-      const barRadius = this.barRadius();
-      if (barRadius !== undefined) control.barRadius = barRadius;
-      const barAlign = this.barAlign();
-      if (barAlign !== undefined) control.barAlign = barAlign;
-      const autoGeneratePeaks = this.autoGeneratePeaks();
-      if (autoGeneratePeaks !== undefined)
-        control.autoGeneratePeaks = autoGeneratePeaks;
-      const peakSamples = this.peakSamples();
-      if (peakSamples !== undefined) control.peakSamples = peakSamples;
-      const fftSize = this.fftSize();
-      if (fftSize !== undefined) control.fftSize = fftSize;
-      const smoothingTimeConstant = this.smoothingTimeConstant();
-      if (smoothingTimeConstant !== undefined)
-        control.smoothingTimeConstant = smoothingTimeConstant;
-      const strokeWidth = this.strokeWidth();
-      if (strokeWidth !== undefined) control.strokeWidth = strokeWidth;
-      const liveMode = this.liveMode();
-      if (liveMode !== undefined) control.liveMode = liveMode;
-      const stereoChannels = this.stereoChannels();
-      if (stereoChannels !== undefined) control.stereoChannels = stereoChannels;
-      const showLevelMeter = this.showLevelMeter();
-      if (showLevelMeter !== undefined) control.showLevelMeter = showLevelMeter;
-      const clipThresholdDb = this.clipThresholdDb();
-      if (clipThresholdDb !== undefined)
-        control.clipThresholdDb = clipThresholdDb;
-      const annotations = this.annotations();
-      if (annotations !== undefined) control.annotations = annotations;
-      const zoomLevel = this.zoomLevel();
-      if (zoomLevel !== undefined) control.zoomLevel = zoomLevel;
-      const autoScrollZoom = this.autoScrollZoom();
-      if (autoScrollZoom !== undefined) control.autoScrollZoom = autoScrollZoom;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const chapters = this.chapters();
-      if (chapters !== undefined) control.chapters = chapters;
-      const showChapterTicks = this.showChapterTicks();
-      if (showChapterTicks !== undefined)
-        control.showChapterTicks = showChapterTicks;
-      const showChapterList = this.showChapterList();
-      if (showChapterList !== undefined)
-        control.showChapterList = showChapterList;
-      const transcriptSrc = this.transcriptSrc();
-      if (transcriptSrc !== undefined) control.transcriptSrc = transcriptSrc;
-      const cues = this.cues();
-      if (cues !== undefined) control.cues = cues;
-      const showTranscript = this.showTranscript();
-      if (showTranscript !== undefined) control.showTranscript = showTranscript;
-      const autoScrollTranscript = this.autoScrollTranscript();
-      if (autoScrollTranscript !== undefined)
-        control.autoScrollTranscript = autoScrollTranscript;
-      const searchableTranscript = this.searchableTranscript();
-      if (searchableTranscript !== undefined)
-        control.searchableTranscript = searchableTranscript;
-      const showCaptions = this.showCaptions();
-      if (showCaptions !== undefined) control.showCaptions = showCaptions;
-      const wordHighlight = this.wordHighlight();
-      if (wordHighlight !== undefined) control.wordHighlight = wordHighlight;
-      const tracks = this.tracks();
-      if (tracks !== undefined) control.tracks = tracks;
-      const activeTrackLang = this.activeTrackLang();
-      if (activeTrackLang !== undefined)
-        control.activeTrackLang = activeTrackLang;
-      const showSpeakers = this.showSpeakers();
-      if (showSpeakers !== undefined) control.showSpeakers = showSpeakers;
-      const speakerFilter = this.speakerFilter();
-      if (speakerFilter !== undefined) control.speakerFilter = speakerFilter;
-      const syncUrlParam = this.syncUrlParam();
-      if (syncUrlParam !== undefined) control.syncUrlParam = syncUrlParam;
-      const bookmarks = this.bookmarks();
-      if (bookmarks !== undefined) control.bookmarks = bookmarks;
-      const showTranscriptExport = this.showTranscriptExport();
-      if (showTranscriptExport !== undefined)
-        control.showTranscriptExport = showTranscriptExport;
-      const audioDescriptionSrc = this.audioDescriptionSrc();
-      if (audioDescriptionSrc !== undefined)
-        control.audioDescriptionSrc = audioDescriptionSrc;
-      const audioDescriptionActive = this.audioDescriptionActive();
-      if (audioDescriptionActive !== undefined)
-        control.audioDescriptionActive = audioDescriptionActive;
-      const enableMediaSession = this.enableMediaSession();
-      if (enableMediaSession !== undefined)
-        control.enableMediaSession = enableMediaSession;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const srcObject = this.srcObject();
-      if (srcObject !== undefined) control.srcObject = srcObject;
-      const file = this.file();
-      if (file !== undefined) control.file = file;
-      const sources = this.sources();
-      if (sources !== undefined) control.sources = sources;
-      const playing = this.playing();
-      if (playing !== undefined) control.playing = playing;
-      const currentTime = this.currentTime();
-      if (currentTime !== undefined) control.currentTime = currentTime;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const buffering = this.buffering();
-      if (buffering !== undefined) control.buffering = buffering;
-      const showBuffer = this.showBuffer();
-      if (showBuffer !== undefined) control.showBuffer = showBuffer;
-      const scrubMode = this.scrubMode();
-      if (scrubMode !== undefined) control.scrubMode = scrubMode;
-      const showHoverTime = this.showHoverTime();
-      if (showHoverTime !== undefined) control.showHoverTime = showHoverTime;
-      const skipBackwardSeconds = this.skipBackwardSeconds();
-      if (skipBackwardSeconds !== undefined)
-        control.skipBackwardSeconds = skipBackwardSeconds;
-      const skipForwardSeconds = this.skipForwardSeconds();
-      if (skipForwardSeconds !== undefined)
-        control.skipForwardSeconds = skipForwardSeconds;
-      const showSkipButtons = this.showSkipButtons();
-      if (showSkipButtons !== undefined)
-        control.showSkipButtons = showSkipButtons;
-      const playbackRate = this.playbackRate();
-      if (playbackRate !== undefined) control.playbackRate = playbackRate;
-      const playbackRates = this.playbackRates();
-      if (playbackRates !== undefined) control.playbackRates = playbackRates;
-      const preservesPitch = this.preservesPitch();
-      if (preservesPitch !== undefined) control.preservesPitch = preservesPitch;
-      const volume = this.volume();
-      if (volume !== undefined) control.volume = volume;
-      const muted = this.muted();
-      if (muted !== undefined) control.muted = muted;
-      const volumeCurve = this.volumeCurve();
-      if (volumeCurve !== undefined) control.volumeCurve = volumeCurve;
-      const showVolumeSlider = this.showVolumeSlider();
-      if (showVolumeSlider !== undefined)
-        control.showVolumeSlider = showVolumeSlider;
-      const showVolume = this.showVolume();
-      if (showVolume !== undefined) control.showVolume = showVolume;
-      const showSpeed = this.showSpeed();
-      if (showSpeed !== undefined) control.showSpeed = showSpeed;
-      const showTime = this.showTime();
-      if (showTime !== undefined) control.showTime = showTime;
-      const showArtwork = this.showArtwork();
-      if (showArtwork !== undefined) control.showArtwork = showArtwork;
-      const showDownloadButton = this.showDownloadButton();
-      if (showDownloadButton !== undefined)
-        control.showDownloadButton = showDownloadButton;
-      const timeDisplayMode = this.timeDisplayMode();
-      if (timeDisplayMode !== undefined)
-        control.timeDisplayMode = timeDisplayMode;
-      const loop = this.loop();
-      if (loop !== undefined) control.loop = loop;
-      const loopStart = this.loopStart();
-      if (loopStart !== undefined) control.loopStart = loopStart;
-      const loopEnd = this.loopEnd();
-      if (loopEnd !== undefined) control.loopEnd = loopEnd;
-      const autoplay = this.autoplay();
-      if (autoplay !== undefined) control.autoplay = autoplay;
-      const autoplayPolicy = this.autoplayPolicy();
-      if (autoplayPolicy !== undefined) control.autoplayPolicy = autoplayPolicy;
-      const lazyLoad = this.lazyLoad();
-      if (lazyLoad !== undefined) control.lazyLoad = lazyLoad;
-      const exclusivePlayback = this.exclusivePlayback();
-      if (exclusivePlayback !== undefined)
-        control.exclusivePlayback = exclusivePlayback;
-      const playbackGroup = this.playbackGroup();
-      if (playbackGroup !== undefined) control.playbackGroup = playbackGroup;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const persistPosition = this.persistPosition();
-      if (persistPosition !== undefined)
-        control.persistPosition = persistPosition;
-      const persistSettings = this.persistSettings();
-      if (persistSettings !== undefined)
-        control.persistSettings = persistSettings;
-      const searchHits = this.searchHits();
-      if (searchHits !== undefined) control.searchHits = searchHits;
-      const searchQuery = this.searchQuery();
-      if (searchQuery !== undefined) control.searchQuery = searchQuery;
-      const retries = this.retries();
-      if (retries !== undefined) control.retries = retries;
-      const timeSaved = this.timeSaved();
-      if (timeSaved !== undefined) control.timeSaved = timeSaved;
-      const visible = this.visible();
-      if (visible !== undefined) control.visible = visible;
-      const hovering = this.hovering();
-      if (hovering !== undefined) control.hovering = hovering;
-      const sleepRemaining = this.sleepRemaining();
-      if (sleepRemaining !== undefined) control.sleepRemaining = sleepRemaining;
-      const silent = this.silent();
-      if (silent !== undefined) control.silent = silent;
-      const queueFilter = this.queueFilter();
-      if (queueFilter !== undefined) control.queueFilter = queueFilter;
-      const menu = this.menu();
-      if (menu !== undefined) control.menu = menu;
-      const levelPeakDb = this.levelPeakDb();
-      if (levelPeakDb !== undefined) control.levelPeakDb = levelPeakDb;
-      const levelRmsDb = this.levelRmsDb();
-      if (levelRmsDb !== undefined) control.levelRmsDb = levelRmsDb;
-      const bars = this.bars();
-      if (bars !== undefined) control.bars = bars;
-      const trackHistory = this.trackHistory();
-      if (trackHistory !== undefined) control.trackHistory = trackHistory;
-      const metadata = this.metadata();
-      if (metadata !== undefined) control.metadata = metadata;
-      const stats2 = this.stats2();
-      if (stats2 !== undefined) control.stats2 = stats2;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const unitSystem = this.unitSystem();
-      if (unitSystem !== undefined) control.unitSystem = unitSystem;
-      const abbreviate = this.abbreviate();
-      if (abbreviate !== undefined) control.abbreviate = abbreviate;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const bidi = this.bidi();
-      if (bidi !== undefined) control.bidi = bidi;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const lineHeight = this.lineHeight();
-      if (lineHeight !== undefined) control.lineHeight = lineHeight;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const keymap = this.keymap();
-      if (keymap !== undefined) control.keymap = keymap;
-      const showKeymap = this.showKeymap();
-      if (showKeymap !== undefined) control.showKeymap = showKeymap;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const forcedColors = this.forcedColors();
-      if (forcedColors !== undefined) control.forcedColors = forcedColors;
-      const touchTargets = this.touchTargets();
-      if (touchTargets !== undefined) control.touchTargets = touchTargets;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const brand = this.brand();
-      if (brand !== undefined) control.brand = brand;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const fontScale = this.fontScale();
-      if (fontScale !== undefined) control.fontScale = fontScale;
-      const nonce = this.nonce();
-      if (nonce !== undefined) control.nonce = nonce;
-      const adapter = this.adapter();
-      if (adapter !== undefined) control.adapter = adapter;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const emptyContent = this.emptyContent();
-      if (emptyContent !== undefined) control.emptyContent = emptyContent;
-      const loadFeature = this.loadFeature();
-      if (loadFeature !== undefined) control.loadFeature = loadFeature;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const testid = this.testid();
-      if (testid !== undefined) control.testid = testid;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
+      syncProp(control, 'preload', this.preload());
+      syncProp(control, 'enableHotkeys', this.enableHotkeys());
+      syncProp(control, 'keyboardSeekStep', this.keyboardSeekStep());
+      syncProp(control, 'milestones', this.milestones());
+      syncProp(control, 'onAudioGraphReady', this.onAudioGraphReady());
+      syncProp(control, 'crossOrigin', this.crossOrigin());
+      syncProp(control, 'authHeaders', this.authHeaders());
+      syncProp(control, 'fetchAudio', this.fetchAudio());
+      syncProp(control, 'sinkId', this.sinkId());
+      syncProp(
+        control,
+        'showOutputDeviceSelector',
+        this.showOutputDeviceSelector(),
+      );
+      syncProp(control, 'extractMetadata', this.extractMetadata());
+      syncProp(control, 'allowFileDrop', this.allowFileDrop());
+      syncProp(control, 'cuePoints', this.cuePoints());
+      syncProp(control, 'skipSilence', this.skipSilence());
+      syncProp(control, 'silenceThresholdDb', this.silenceThresholdDb());
+      syncProp(control, 'fadeDuration', this.fadeDuration());
+      syncProp(control, 'cachePeaks', this.cachePeaks());
+      syncProp(control, 'surface', this.surface());
+      syncProp(control, 'playButtonStyle', this.playButtonStyle());
+      syncProp(control, 'thumbShape', this.thumbShape());
+      syncProp(control, 'showThumbOnHover', this.showThumbOnHover());
+      syncProp(control, 'printMode', this.printMode());
+      syncProp(control, 'mirrorTimeline', this.mirrorTimeline());
+      syncProp(control, 'isolateBidi', this.isolateBidi());
+      syncProp(control, 'publishedAt', this.publishedAt());
+      syncProp(
+        control,
+        'accentInsensitiveSearch',
+        this.accentInsensitiveSearch(),
+      );
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(
+        control,
+        'pauseVisualizerOffscreen',
+        this.pauseVisualizerOffscreen(),
+      );
+      syncProp(control, 'warnOnUnloadWhileLive', this.warnOnUnloadWhileLive());
+      syncProp(control, 'crossTabSync', this.crossTabSync());
+      syncProp(control, 'syncChannel', this.syncChannel());
+      syncProp(control, 'devInspector', this.devInspector());
+      syncProp(control, 'audioContextFactory', this.audioContextFactory());
+      syncProp(control, 'audioDecoder', this.audioDecoder());
+      syncProp(control, 'streamLoader', this.streamLoader());
+      syncProp(control, 'ariaLabelledby', this.ariaLabelledby());
+      syncProp(control, 'trackTitle', this.trackTitle());
+      syncProp(control, 'artist', this.artist());
+      syncProp(control, 'album', this.album());
+      syncProp(control, 'artwork', this.artwork());
+      syncProp(control, 'artworkAlt', this.artworkAlt());
+      syncProp(control, 'artworkShape', this.artworkShape());
+      syncProp(control, 'spinArtwork', this.spinArtwork());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'marqueeTitle', this.marqueeTitle());
+      syncProp(control, 'playlist', this.playlist());
+      syncProp(control, 'activeTrackIndex', this.activeTrackIndex());
+      syncProp(control, 'shuffle', this.shuffle());
+      syncProp(control, 'reorderableQueue', this.reorderableQueue());
+      syncProp(control, 'gapless', this.gapless());
+      syncProp(control, 'crossfadeDuration', this.crossfadeDuration());
+      syncProp(control, 'isLive', this.isLive());
+      syncProp(control, 'liveEdgeTolerance', this.liveEdgeTolerance());
+      syncProp(control, 'activeCodec', this.activeCodec());
+      syncProp(control, 'downloadFilename', this.downloadFilename());
+      syncProp(control, 'showSleepTimer', this.showSleepTimer());
+      syncProp(control, 'sleepTimerMinutes', this.sleepTimerMinutes());
+      syncProp(control, 'eqPreset', this.eqPreset());
+      syncProp(control, 'eqBands', this.eqBands());
+      syncProp(control, 'showEq', this.showEq());
+      syncProp(control, 'onRefreshSource', this.onRefreshSource());
+      syncProp(control, 'autoRetryCount', this.autoRetryCount());
+      syncProp(control, 'clipMode', this.clipMode());
+      syncProp(control, 'clipStart', this.clipStart());
+      syncProp(control, 'clipEnd', this.clipEnd());
+      syncProp(control, 'minClipDuration', this.minClipDuration());
+      syncProp(control, 'maxClipDuration', this.maxClipDuration());
+      syncProp(control, 'searchablePlaylist', this.searchablePlaylist());
+      syncProp(control, 'showTrackFavorites', this.showTrackFavorites());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'expanded', this.expanded());
+      syncProp(control, 'dismissible', this.dismissible());
+      syncProp(control, 'voiceNote', this.voiceNote());
+      syncProp(control, 'unplayed', this.unplayed());
+      syncProp(control, 'ambientBackdrop', this.ambientBackdrop());
+      syncProp(control, 'showShortcutsHelp', this.showShortcutsHelp());
+      syncProp(control, 'visualizer', this.visualizer());
+      syncProp(control, 'peaks', this.peaks());
+      syncProp(control, 'barWidth', this.barWidth());
+      syncProp(control, 'barGap', this.barGap());
+      syncProp(control, 'barRadius', this.barRadius());
+      syncProp(control, 'barAlign', this.barAlign());
+      syncProp(control, 'autoGeneratePeaks', this.autoGeneratePeaks());
+      syncProp(control, 'peakSamples', this.peakSamples());
+      syncProp(control, 'fftSize', this.fftSize());
+      syncProp(control, 'smoothingTimeConstant', this.smoothingTimeConstant());
+      syncProp(control, 'strokeWidth', this.strokeWidth());
+      syncProp(control, 'liveMode', this.liveMode());
+      syncProp(control, 'stereoChannels', this.stereoChannels());
+      syncProp(control, 'showLevelMeter', this.showLevelMeter());
+      syncProp(control, 'clipThresholdDb', this.clipThresholdDb());
+      syncProp(control, 'annotations', this.annotations());
+      syncProp(control, 'zoomLevel', this.zoomLevel());
+      syncProp(control, 'autoScrollZoom', this.autoScrollZoom());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'chapters', this.chapters());
+      syncProp(control, 'showChapterTicks', this.showChapterTicks());
+      syncProp(control, 'showChapterList', this.showChapterList());
+      syncProp(control, 'transcriptSrc', this.transcriptSrc());
+      syncProp(control, 'cues', this.cues());
+      syncProp(control, 'showTranscript', this.showTranscript());
+      syncProp(control, 'autoScrollTranscript', this.autoScrollTranscript());
+      syncProp(control, 'searchableTranscript', this.searchableTranscript());
+      syncProp(control, 'showCaptions', this.showCaptions());
+      syncProp(control, 'wordHighlight', this.wordHighlight());
+      syncProp(control, 'tracks', this.tracks());
+      syncProp(control, 'activeTrackLang', this.activeTrackLang());
+      syncProp(control, 'showSpeakers', this.showSpeakers());
+      syncProp(control, 'speakerFilter', this.speakerFilter());
+      syncProp(control, 'syncUrlParam', this.syncUrlParam());
+      syncProp(control, 'bookmarks', this.bookmarks());
+      syncProp(control, 'showTranscriptExport', this.showTranscriptExport());
+      syncProp(control, 'audioDescriptionSrc', this.audioDescriptionSrc());
+      syncProp(
+        control,
+        'audioDescriptionActive',
+        this.audioDescriptionActive(),
+      );
+      syncProp(control, 'enableMediaSession', this.enableMediaSession());
+      syncProp(control, 'src', this.src());
+      syncProp(control, 'srcObject', this.srcObject());
+      syncProp(control, 'file', this.file());
+      syncProp(control, 'sources', this.sources());
+      syncProp(control, 'playing', this.playing());
+      syncProp(control, 'currentTime', this.currentTime());
+      syncProp(control, 'duration', this.duration());
+      syncProp(control, 'buffering', this.buffering());
+      syncProp(control, 'showBuffer', this.showBuffer());
+      syncProp(control, 'scrubMode', this.scrubMode());
+      syncProp(control, 'showHoverTime', this.showHoverTime());
+      syncProp(control, 'skipBackwardSeconds', this.skipBackwardSeconds());
+      syncProp(control, 'skipForwardSeconds', this.skipForwardSeconds());
+      syncProp(control, 'showSkipButtons', this.showSkipButtons());
+      syncProp(control, 'playbackRate', this.playbackRate());
+      syncProp(control, 'playbackRates', this.playbackRates());
+      syncProp(control, 'preservesPitch', this.preservesPitch());
+      syncProp(control, 'volume', this.volume());
+      syncProp(control, 'muted', this.muted());
+      syncProp(control, 'volumeCurve', this.volumeCurve());
+      syncProp(control, 'showVolumeSlider', this.showVolumeSlider());
+      syncProp(control, 'showVolume', this.showVolume());
+      syncProp(control, 'showSpeed', this.showSpeed());
+      syncProp(control, 'showTime', this.showTime());
+      syncProp(control, 'showArtwork', this.showArtwork());
+      syncProp(control, 'showDownloadButton', this.showDownloadButton());
+      syncProp(control, 'timeDisplayMode', this.timeDisplayMode());
+      syncProp(control, 'loop', this.loop());
+      syncProp(control, 'loopStart', this.loopStart());
+      syncProp(control, 'loopEnd', this.loopEnd());
+      syncProp(control, 'autoplay', this.autoplay());
+      syncProp(control, 'autoplayPolicy', this.autoplayPolicy());
+      syncProp(control, 'lazyLoad', this.lazyLoad());
+      syncProp(control, 'exclusivePlayback', this.exclusivePlayback());
+      syncProp(control, 'playbackGroup', this.playbackGroup());
+      syncProp(control, 'storageKey', this.storageKey());
+      syncProp(control, 'persistPosition', this.persistPosition());
+      syncProp(control, 'persistSettings', this.persistSettings());
+      syncProp(control, 'searchHits', this.searchHits());
+      syncProp(control, 'searchQuery', this.searchQuery());
+      syncProp(control, 'retries', this.retries());
+      syncProp(control, 'timeSaved', this.timeSaved());
+      syncProp(control, 'visible', this.visible());
+      syncProp(control, 'hovering', this.hovering());
+      syncProp(control, 'sleepRemaining', this.sleepRemaining());
+      syncProp(control, 'silent', this.silent());
+      syncProp(control, 'queueFilter', this.queueFilter());
+      syncProp(control, 'menu', this.menu());
+      syncProp(control, 'levelPeakDb', this.levelPeakDb());
+      syncProp(control, 'levelRmsDb', this.levelRmsDb());
+      syncProp(control, 'bars', this.bars());
+      syncProp(control, 'trackHistory', this.trackHistory());
+      syncProp(control, 'metadata', this.metadata());
+      syncProp(control, 'stats2', this.stats2());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'dateFormat', this.dateFormat());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'currency', this.currency());
+      syncProp(control, 'unit', this.unit());
+      syncProp(control, 'unitSystem', this.unitSystem());
+      syncProp(control, 'abbreviate', this.abbreviate());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'bidi', this.bidi());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'lineHeight', this.lineHeight());
+      syncProp(control, 'announce', this.announce());
+      syncProp(control, 'announceLevel', this.announceLevel());
+      syncProp(control, 'textAlternative', this.textAlternative());
+      syncProp(control, 'keymap', this.keymap());
+      syncProp(control, 'showKeymap', this.showKeymap());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'forcedColors', this.forcedColors());
+      syncProp(control, 'touchTargets', this.touchTargets());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'brand', this.brand());
+      syncProp(control, 'palette', this.palette());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'fontScale', this.fontScale());
+      syncProp(control, 'nonce', this.nonce());
+      syncProp(control, 'adapter', this.adapter());
+      syncProp(control, 'persistKey', this.persistKey());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'error', this.error());
+      syncProp(control, 'emptyContent', this.emptyContent());
+      syncProp(control, 'loadFeature', this.loadFeature());
+      syncProp(control, 'renderBudget', this.renderBudget());
+      syncProp(control, 'testid', this.testid());
+      syncProp(control, 'clock', this.clock());
     });
   }
 
