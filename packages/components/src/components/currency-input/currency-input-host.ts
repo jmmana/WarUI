@@ -13,8 +13,6 @@ export interface CurrencyInputHostInternals {
   rejected: boolean;
   ownDecimals: boolean;
   autoDescription: boolean;
-  groupWhileTyping: (event: Event) => void;
-  scrubFrom: number | null;
 }
 
 /** The element with its private members visible to the base classes. */

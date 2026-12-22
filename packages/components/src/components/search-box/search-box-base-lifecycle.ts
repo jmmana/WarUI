@@ -57,7 +57,7 @@ export class SearchBoxBaseLifecycle extends WarElement {
     this.disposables.add(() => {
       doc.removeEventListener('keydown', this.handleShortcut);
       view?.removeEventListener('popstate', this.handlePop);
-      getSearchBoxHost(this).stopVoice();
+      getSearchBoxHost(this).closeVoice();
       getSearchBoxHost(this).releaseImage();
       getSearchBoxHost(this).clock.clearTimeout(getSearchBoxHost(this).timer);
       getSearchBoxHost(this).controller?.abort();

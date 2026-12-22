@@ -1,6 +1,6 @@
 import type { WarBackToTopScrollResult } from './back-to-top-types.js';
 import { validLocale, resolvedLocale, inheritedDirection, resolvedDirection, formatWhen, formatMeasure, pluralCategory, abbreviateLabel, pseudoText, labelDirection, scriptLineHeight, arrowMove } from './back-to-top-locale.js';
-import { type MessageValues, formatMessage as intlFormatMessage } from '@warlockcode/warui-core';
+import { type MessageValues, formatMessage as intlFormatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { formatNumber as intlFormatNumber, formatRelativeTime as intlFormatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { getBackToTopHost } from './back-to-top-host.js';

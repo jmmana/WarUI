@@ -116,36 +116,17 @@ function renderScatterPoint(host: ScatterChartHost, marks: WarChartMark[], m: Wa
           return renderScatterPointMark(host, marks, m, index, f, axis, x, y, r, d, image, dx, dy, odd, label);
 }
 
-/** Renders comparison trails connecting previous coordinates to current scatter points. */
-function renderCompareTrails(host: ScatterChartHost, marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
-  const before = host.compareData
-    ? host.compareData.flatMap((raw) => {
-        const name = field(raw, host.keyField) as string;
-        const now = marks.find((m) => m.label === name);
-        const x = toNumber(field(raw, host.xField));
-        const y = toNumber(field(raw, host.yField));
-        if (!now || x === null || y === null) return [];
-        return [
-          svg`<g part="before" aria-hidden="true"><line x1=${f.x.to(x)} y1=${f.y.to(y)} x2=${f.x.to(now.x!)} y2=${f.y.to(now.y!)} style="stroke:var(--war-color-on-surface)" marker-end="url(#${host.uid}-arrow)"></line>
-            <circle cx=${f.x.to(x)} cy=${f.y.to(y)} r=${host.radius} style="fill:none;stroke:${now.color}"></circle></g>`,
-        ];
-      })
-    : [];
-  return before;
-}
-
 /** Renders level-of-detail counter, interactive crosshair, and brush selection path. */
 function renderScatterChrome(host: ScatterChartHost, f: Frame, left: number, right: number, top: number, bottom: number, step: number, shown: WarChartMark[], marks: WarChartMark[]): SVGTemplateResult[] {
-  const cursor = host.crosshair && host.cursor;
   return [
     ...(step > 1 ? [svg`<text x=${right} y=${top} text-anchor="end">${shown.length} / ${marks.length}</text>`] : []),
-    ...(cursor ? [svg`<g part="crosshair" aria-hidden="true" style="pointer-events:none"><line class="grid-line" x1=${cursor[0]} x2=${cursor[0]} y1=${top} y2=${bottom}></line><line class="grid-line" x1=${left} x2=${right} y1=${cursor[1]} y2=${cursor[1]}></line><text x=${cursor[0] + 4} y=${top + 10}>${host.formatX(f.x.from(cursor[0]))}</text><text x=${right - 4} y=${cursor[1] - 4} text-anchor="end">${host.formatValue(Math.round(f.y.from(cursor[1]) * 100) / 100)}</text></g>`] : []),
+    ...(host.feature<typeof import('./features/overlays.js')>('overlays')?.renderCrosshair(host, f) ?? []),
     ...(host.band ? [svg`<path part="brush" d="${linePath(host.band)}Z" style="fill:var(--war-color-primary);fill-opacity:0.15;stroke:var(--war-color-primary);pointer-events:none"></path>`] : []),
   ];
 }
 
 /** Executes draw for WarScatterChart. */
-export function draw(host: ScatterChartHost, marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] {
+export function renderScatterPlot(host: ScatterChartHost, marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] {
   const { second, main, other, left, right, top, bottom, xDomain, yDomain, f } = computeScatterFrame(host, marks, box);
   const y2Domain = host.domain(
     other.map((m) => m.y!),
@@ -176,20 +157,19 @@ export function draw(host: ScatterChartHost, marks: WarChartMark[], box: ChartBo
   const points = host.heatCells
     ? (host.feature<typeof Density>('density')?.heat(host as unknown as WarScatterChart, marks, f) ?? [])
     : shown.map((m, index) => renderScatterPoint(host, marks, m, index, f, second, y2, maxSize, names, odd, ranked));
-  const before = renderCompareTrails(host, marks, f);
+  const extra =
+    host.feature<typeof import('./features/overlays.js')>('overlays');
+  const before = extra?.renderCompareTrails(host, marks, f) ?? [];
   return [
-    svg`<defs><clipPath id=${clip}><rect x=${left - 8} y=${top - 8} width=${right - left + 16} height=${bottom - top + 16}></rect></clipPath>
-      <marker id="${host.uid}-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" style="fill:var(--war-color-on-surface)"></path></marker></defs>`,
+    svg`<defs><clipPath id=${clip}><rect x=${left - 8} y=${top - 8} width=${right - left + 16} height=${bottom - top + 16}></rect></clipPath></defs>`,
     ...host.axes(f, box, y2, y2Domain),
     ...(host.marginals
       ? (host.feature<typeof Density>('density')?.histograms(marks, f) ?? [])
       : []),
     svg`<g clip-path="url(#${clip})">${host.overlays(main, f)}${before}${points}
-      ${(host.annotations ?? []).map(
-        (a) =>
-          svg`<g part="annotation"><line class="grid-line" x1=${f.x.to(a.x)} y1=${f.y.to(a.y)} x2=${f.x.to(a.x) + 24} y2=${f.y.to(a.y) - 24}></line>
-            <text x=${f.x.to(a.x) + 26} y=${f.y.to(a.y) - 26}>${a.text}</text></g>`,
-      )}</g>`,
+      ${extra?.renderAnnotations(host, f) ?? []}</g>`,
     ...renderScatterChrome(host, f, left, right, top, bottom, step, shown, marks),
   ];
 }
+
+export { renderScatterPlot as draw };

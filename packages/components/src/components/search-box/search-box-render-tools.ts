@@ -75,7 +75,7 @@ export function renderExtras(host: SearchBoxHost) {
       html`<pre part="debug">
 ${JSON.stringify(host.getState(), null, 1)}</pre>`,
     );
-  return [host.renderBuilderPanel(), host.renderFeature('dates'), ...parts];
+  return [host.renderFeature('media'), host.renderFeature('dates'), ...parts];
 }
 
 /** Handles showTip callback for WarSearchBox. */

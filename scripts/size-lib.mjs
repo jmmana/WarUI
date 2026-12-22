@@ -48,12 +48,12 @@ export function formatTable(rows) {
   return lines.join('\n');
 }
 
-export function replaceSection(text, body) {
-  const block = `${START}\n${body}\n${END}`;
-  const s = text.indexOf(START);
-  const e = text.indexOf(END);
+export function replaceSection(text, body, start = START, end = END) {
+  const block = `${start}\n${body}\n${end}`;
+  const s = text.indexOf(start);
+  const e = text.indexOf(end);
   if (s === -1 || e === -1 || e < s) {
     return `${text.replace(/\s*$/, '')}\n\n${block}\n`;
   }
-  return text.slice(0, s) + block + text.slice(e + END.length);
+  return text.slice(0, s) + block + text.slice(e + end.length);
 }

@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 

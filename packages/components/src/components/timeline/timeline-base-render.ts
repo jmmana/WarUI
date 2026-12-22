@@ -6,7 +6,6 @@ import { drawLinks, flags, renderCard, typeIndex } from './timeline-render-card.
 import { renderActions } from './timeline-render-actions.js';
 import { type WarTimelineItem, type WarTimelineAction } from './timeline-core.js';
 import { row, evenList, axisRow, renderCanvas, details } from './timeline-render-layout.js';
-import { renderScaledList } from './timeline-render-scaled.js';
 import { render } from './timeline-render.js';
 import { contextActions } from './timeline-interaction.js';
 import { TimelineNavigationBase } from './timeline-base-navigation.js';
@@ -39,7 +38,7 @@ export class TimelineRenderBase extends TimelineNavigationBase {
 
   protected evenList(items: WarTimelineItem[], flag: (i: WarTimelineItem) => string[],) { return evenList(getTimelineHost(this), items, flag); }
 
-  protected scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[],) { return renderScaledList(getTimelineHost(this), items, [from, to], flag); }
+  protected scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[],) { return this.renderFeature('scaled', items, [from, to], flag); }
 
   protected axisRow([from, to]: [number, number]) { return axisRow(getTimelineHost(this), [from, to]); }
 

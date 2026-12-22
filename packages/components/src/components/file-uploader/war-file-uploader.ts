@@ -3,6 +3,7 @@ import { FileUploaderProperties2 } from './file-uploader-properties-2.js';
 import { FileUploaderProperties3 } from './file-uploader-properties-3.js';
 import { FileUploaderProperties4 } from './file-uploader-properties-4.js';
 import type { CSSResultGroup } from 'lit';
+import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { uploaderStyles } from './styles.js';
@@ -46,6 +47,14 @@ export class WarFileUploader extends FileUploaderProperties4 {
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, uploaderStyles];
+
+  /** Loaded when first needed; `file-uploader/full` loads it up front. */
+  static override features = defineFeatures({
+    dialogs: {
+      props: { dialog: undefined },
+      load: () => import('./features/dialogs.js'),
+    },
+  });
 }
 
 defineWarElement('file-uploader', WarFileUploader);

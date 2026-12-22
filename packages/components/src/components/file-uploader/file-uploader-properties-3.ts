@@ -1,5 +1,5 @@
-import { type WarFileUploaderItem, type WarFileUploaderRequest, type WarFileUploaderResult } from './file-uploader-types.js';
-import { type PropertyDeclarations } from 'lit';
+import type { WarFileUploaderItem, WarFileUploaderRequest, WarFileUploaderResult } from './file-uploader-types.js';
+import type { PropertyDeclarations } from 'lit';
 import { FileUploaderProperties2 } from './file-uploader-properties-2.js';
 
 /** Reactive properties group 3 of the file-uploader. */

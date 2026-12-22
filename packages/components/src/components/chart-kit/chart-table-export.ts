@@ -1,6 +1,12 @@
 /* A chart's data table as a CSV or XLSX download. Loaded on the first export. */
 import { toCsv } from '../bar-chart/bar-chart-serialize.js';
-import { download, fileName } from '../bar-chart/bar-chart-export.js';
+import { fileName } from '../bar-chart/bar-chart-export.js';
+import { createDownload } from '../bar-chart/bar-chart-export-save.js';
+import {
+  getExportHeader,
+  getExportRows,
+} from '../bar-chart/bar-chart-feature-load.js';
+import type { BarChartHost } from '../bar-chart/bar-chart-host.js';
 import type { WarBarChartRow } from '../bar-chart/bar-chart-types.js';
 import type { LineChartHost } from '../line-chart/line-chart-host.js';
 import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
@@ -65,7 +71,7 @@ export async function createTableDownload(
           bom: options.bom === true,
         })], { type: 'text/csv;charset=utf-8' })
       : new Blob([(await createWorkbook(table)).bytes], { type: XLSX_TYPE });
-  download(blob, name);
+  createDownload(blob, name);
   return true;
 }
 
@@ -110,16 +116,10 @@ export function createLineDownload(
 
 /** `exportCsv()` and `exportXlsx()` of the bar chart. */
 export function createBarDownload(
-  element: object,
+  chart: BarChartHost,
   format: Format,
   options?: WarTableExportOptions,
 ): Promise<boolean> {
-  // Private members of the bar chart, read from its on-demand code.
-  const chart = element as {
-    header(): string[];
-    exportRows(): WarBarChartRow[];
-    readonly label: string;
-  };
-  const table = { header: chart.header(), rows: chart.exportRows() };
+  const table = { header: getExportHeader(chart), rows: getExportRows(chart) };
   return createTableDownload(table, format, chart.label, options);
 }

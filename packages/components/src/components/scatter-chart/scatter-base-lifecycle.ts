@@ -10,7 +10,7 @@ import { getScatterChartHost } from './scatter-host.js';
 import { skippedCount, coordinate, buildMarks, legendKey, legendEntries, formatX, compareValue, describe, tooltipContent, getTableData, movePoint, undo, addPoints, removePoint } from './scatter-data.js';
 import { stats, getFit, getOutliers, zoom, resetView, setView, domain, ticks, at, selectWithin, selectRange } from './scatter-analytics.js';
 import { axes, overlays } from './scatter-axes.js';
-import { draw } from './scatter-draw.js';
+import { renderScatterPlot } from './scatter-draw.js';
 import { importFeature, down, move, release, swallow, wheel, keys, handleExportTokens, styleReport, updated } from './scatter-interaction.js';
 
 /** Campos privados, ciclo de vida de Lit, eventos de puntero/teclado y delegadores de `WarScatterChart`. */
@@ -108,7 +108,7 @@ export class ScatterBaseLifecycle extends WarChartElement {
 
   private overlays(marks: WarChartMark[], f: Frame): SVGTemplateResult[] { return overlays(getScatterChartHost(this), marks, f); }
 
-  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] { return draw(getScatterChartHost(this), marks, box); }
+  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult[] { return renderScatterPlot(getScatterChartHost(this), marks, box); }
 
   private at(event: MouseEvent): XY { return at(getScatterChartHost(this), event); }
 
