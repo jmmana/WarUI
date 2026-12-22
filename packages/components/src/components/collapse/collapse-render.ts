@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { clamp } from '../../base/variants.js';
+import { positionText } from './collapse-accessibility.js';
 import { copy } from './collapse-constants.js';
 import type { CollapseHost } from './collapse-host.js';
 import { computeRenderState, type RenderState } from './collapse-render-state.js';
@@ -52,11 +53,17 @@ export function renderIcon(host: CollapseHost) {
 
 /** Renders the description and the text alternative. */
 function renderDescription(host: CollapseHost, spokenMeta: string) {
+  // The name comes from the trigger and the state from aria-expanded.
+  const described = [
+    positionText(host),
+    spokenMeta,
+    host.keyHelp ? host.i18n.message('collapseKeyHelp') : '',
+  ]
+    .filter(Boolean)
+    .join('. ');
   return html`
     <span id="description" part="description" class="visually-hidden"
-      >${host.summaryText}${spokenMeta ? `. ${spokenMeta}` : ''}${
-        host.keyHelp ? `. ${host.i18n.message('collapseKeyHelp')}` : ''
-      }</span
+      >${described}</span
     >
     ${
       host.textAlternative !== 'none'

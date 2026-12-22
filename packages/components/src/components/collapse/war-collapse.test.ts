@@ -422,7 +422,8 @@ test('COLL-A05-F01 names the trigger from label, aria-label or labelledby and de
   const { element, button } = await mount({ label: 'Shipping' });
   expect(button?.textContent).toContain('Shipping');
   expect(button?.getAttribute('aria-describedby')).toBe('description');
-  expect(description(element)).toBe('Shipping, collapsed');
+  expect(description(element)).toBe('');
+  expect(button?.getAttribute('aria-expanded')).toBe('false');
   expect(
     element.shadowRoot
       ?.querySelector('[part=panel]')
@@ -431,7 +432,8 @@ test('COLL-A05-F01 names the trigger from label, aria-label or labelledby and de
   element.open = true;
   element.label = 'Returns and a very long label '.repeat(5).trim();
   await element.updateComplete;
-  expect(description(element)).toBe(`${element.label}, expanded`);
+  expect(description(element)).toBe('');
+  expect(button?.getAttribute('aria-expanded')).toBe('true');
   const named = await mount({ label: '', accessibleLabel: 'From aria-label' });
   expect(named.button?.textContent).toContain('From aria-label');
   const title = document.createElement('h2');
@@ -634,7 +636,7 @@ test('COLL-A05-F06 exposes name, position and state for each item', async () => 
     position: 2,
     size: 4,
   });
-  expect(description(element)).toBe('Shipping, collapsed, 2 of 4');
+  expect(description(element)).toBe('2 of 4');
   element.open = true;
   element.disabled = true;
   await element.updateComplete;
