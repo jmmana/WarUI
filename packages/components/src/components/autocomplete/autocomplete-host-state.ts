@@ -117,7 +117,6 @@ export interface AutocompleteHostState {
   syncingValue: boolean;
   model: ValueModel<unknown>;
   handleConnectivity: () => void;
-  computeRefineLocally: (items: readonly unknown[], query: string) => readonly unknown[];
   scopeCountMap: Record<string, number>;
   styledParts: Set<HTMLElement>;
   handleSheetPointerDown: (event: PointerEvent) => void;

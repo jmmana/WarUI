@@ -1,6 +1,6 @@
 import type { AutoCompleteCompletion } from './autocomplete-completion.js';
 import { autoCompleteCompletionText } from './autocomplete-completion.js';
-import { autoCompleteTokenize } from './autocomplete-entry.js';
+import { getOptionalAutoCompleteFeature } from './autocomplete-features.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { computePopupPlacement, applyFixedPosition, applyPlacementState } from './autocomplete-reposition.js';
 import { isPortalActive, syncTopLayer, hasTransformedAncestor, syncPresentation } from './autocomplete-overlay-portal.js';
@@ -93,11 +93,5 @@ export function handlePaste(host: AutocompleteHost, event: ClipboardEvent): void
     return;
   }
   if (!host.multiple || !host.freeText || !host.tokenizeOnPaste) return;
-  const text = event.clipboardData?.getData('text') ?? '';
-  const seps = host.tokenSeparatorPattern ?? host.tokenSeparators;
-  const multi = autoCompleteTokenize(text, seps, { quote: host.quoteChar });
-  if (multi.length < 2 && !/[\n\r]/.test(text)) return;
-  event.preventDefault();
-  const added = host.tokenize(text);
-  host.emit('paste-tokens', { text, added });
+  getOptionalAutoCompleteFeature('tags')?.handleTokenPaste(host, event);
 }

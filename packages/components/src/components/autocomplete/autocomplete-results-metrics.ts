@@ -1,3 +1,4 @@
+import { autoCompleteFeature, hasAutoCompleteFeature } from './autocomplete-features.js';
 import { emitVirtualRange } from '../../functions/events/emit-virtual-range.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { PropertyValues } from 'lit';
@@ -18,7 +19,6 @@ import {
 import {
   applyInlineCompletion,
   emitHighlightChange,
-  applyObserveTagOverflow,
 } from './autocomplete-updated-observe.js';
 import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
 import { computeResultsCore } from './autocomplete-values-validation.js';
@@ -29,7 +29,8 @@ export function updated(host: AutocompleteHost, changed: PropertyValues<WarAutoc
   syncTopLayerAndHydration(host, changed);
   syncHostAttributes(host);
   syncViewportAndPending(host);
-  applyObserveTagOverflow(host);
+  if (host.multiple && host.tagOverflow === 'auto' && hasAutoCompleteFeature('tags'))
+    autoCompleteFeature('tags').applyObserveTagOverflow(host);
   applyInlineCompletion(host);
   emitHighlightChange(host);
   syncStateAttributes(host);

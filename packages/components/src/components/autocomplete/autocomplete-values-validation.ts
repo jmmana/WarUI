@@ -1,4 +1,3 @@
-import type { MultiChange } from '@warlockcode/warui-core/listbox/multi-value-model';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteFeature, hasAutoCompleteFeature } from './autocomplete-features.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -30,25 +29,6 @@ export function setScrollState(host: AutocompleteHost, state: { scrollTop: numbe
     host.tracker.setActiveIndex(state.activeIndex);
   const list = host.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
   if (list) list.scrollTop = state.scrollTop;
-  host.requestUpdate();
-}
-
-/** Executes handleMultiChange for WarAutocomplete. */
-export function handleMultiChange(host: AutocompleteHost, c: MultiChange<unknown>): void {
-  host.selection = [...c.value];
-  for (const a of c.added) host.emit('tag-add', { value: a });
-  for (const r of c.removed) host.emit('tag-remove', { value: r });
-  host.emit('change', {
-    value: [...c.value],
-    added: [...c.added],
-    removed: [...c.removed],
-    reason: c.reason,
-  });
-  host.announcement =
-    host.announcements?.enabled === false
-      ? ''
-      : `${c.added.length > 0 ? 'Added' : 'Removed'} ${host.tagText(c.added[0] ?? c.removed[0])}. ${c.value.length} selected.`;
-  host.syncForm();
   host.requestUpdate();
 }
 
