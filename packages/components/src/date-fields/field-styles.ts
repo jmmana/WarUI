@@ -74,11 +74,11 @@ export const fieldStyles = css`
     opacity: 0.55;
   }
   .is-invalid [part='control'] {
-    border-color: var(--war-color-danger, #b42318);
+    border-color: var(--war-color-danger);
   }
   [part='message'] {
     margin: var(--war-space-xs, 0.25rem) 0 0;
-    color: var(--war-color-danger, #b42318);
+    color: var(--war-color-danger);
     font-size: var(--war-font-size-sm, 0.875rem);
   }
   [part='message'] button {

@@ -12,7 +12,7 @@ export const popupStyles = css`
     padding: var(--war-space-sm, 0.5rem);
     border: 1px solid var(--war-color-border);
     border-radius: var(--war-radius-lg, 0.5rem);
-    box-shadow: var(--war-date-picker-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 0.18));
+    box-shadow: var(--war-date-picker-shadow, var(--war-elevation-md));
     background: var(--war-color-surface);
     color: var(--war-color-on-surface);
     text-align: start;
