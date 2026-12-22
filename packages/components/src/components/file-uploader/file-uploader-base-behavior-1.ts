@@ -62,8 +62,20 @@ export class FileUploaderBaseBehavior1 extends WarElement {
     const host = getFileUploaderHost(this);
     const page = () => this.feature<typeof PageInput>('pageInput');
     const paste = (event: ClipboardEvent) => page()?.handlePaste(host, event);
-    const over = (event: DragEvent) => page()?.handlePageDragOver(host, event);
-    const drop = (event: DragEvent) => page()?.handlePageDrop(host, event);
+    // Without the code (still loading or failed) the browser would open the dropped file.
+    const hold = (event: DragEvent) => {
+      if (host.pageDrop && event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    const over = (event: DragEvent) => {
+      const loaded = page();
+      if (loaded) loaded.handlePageDragOver(host, event);
+      else if (!host.disabled) hold(event);
+    };
+    const drop = (event: DragEvent) => {
+      const loaded = page();
+      if (loaded) loaded.handlePageDrop(host, event);
+      else hold(event);
+    };
     const leave = (event: DragEvent) => page()?.handlePageLeave(host, event);
     this.addEventListener('paste', paste);
     doc.addEventListener('dragover', over);
