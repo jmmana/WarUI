@@ -1,3 +1,4 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
 import { cssomText } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -5,6 +6,9 @@ import type { ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { WarHierarchyElement } from '../chart-kit/hierarchy-element.js';
 import { getArcPath } from './sunburst-arc-path.js';
+import { getCutLabel, getReadableTurn, renderArcText } from './sunburst-label.js';
+import type { SunburstArc } from './features/rings.js';
+import { defineFeatures } from '../../base/features.js';
 import { flatten, type WarHierarchyNode } from '../chart-kit/hierarchy.js';
 
 export type WarSunburstVariant = 'sunburst' | 'icicle';
@@ -55,6 +59,23 @@ export class WarSunburst extends WarHierarchyElement {
     labelPlacement: { type: String, attribute: 'label-placement' },
     labelRotation: { type: String, attribute: 'label-rotation' },
   };
+
+  /** Loaded when one of their properties leaves its default. */
+  static override features = defineFeatures({
+    ...WarHierarchyElement.features,
+    rings: {
+      props: {
+        variant: 'sunburst',
+        labelPlacement: 'inside',
+        labelRotation: 'radial',
+        radialScale: 'linear',
+        ringWeights: undefined,
+        padAngle: 0,
+        cornerRadius: 0,
+      },
+      load: () => import('./features/rings.js'),
+    },
+  });
 
   declare variant: WarSunburstVariant;
   /** Hole, as a share of the radius from 0 to 0.9. */
@@ -107,20 +128,9 @@ export class WarSunburst extends WarHierarchyElement {
     );
   }
 
-  /** Inner and outer position of every level, from 0 to `size`. */
-  private levels(count: number, from: number, size: number): number[] {
-    const weights = Array.from(
-      { length: count },
-      (_, i) => this.ringWeights?.[i] ?? 1,
-    );
-    const total = weights.reduce((a, b) => a + b, 0) || 1;
-    let at = 0;
-    const stops = [0, ...weights.map((w) => (at += w) / total)];
-    return stops.map((s) =>
-      this.radialScale === 'area'
-        ? Math.sqrt(from * from + s * (size * size - from * from))
-        : from + s * (size - from),
-    );
+  /** The optional ring code; absent until one of its properties is set. */
+  private get ringOptions() {
+    return this.feature<typeof import('./features/rings.js')>('rings');
   }
 
   /** Resets the arcs, then returns centre, outer radius, level stops and base depth; none without nodes. */
@@ -133,7 +143,8 @@ export class WarSunburst extends WarHierarchyElement {
     if (!all.length) return undefined;
     const base = roots[0]!.depth;
     const count = Math.max(...all.map((n) => n.depth)) - base + 1;
-    const icicle = this.variant === 'icicle';
+    const options = this.ringOptions;
+    const icicle = this.variant === 'icicle' && !!options;
     const outside = this.labelPlacement === 'outside' && !icicle;
     const half = this.sweep <= 180;
     const radius =
@@ -142,9 +153,14 @@ export class WarSunburst extends WarHierarchyElement {
       this.outerRadius;
     const cy =
       half && this.startAngle === -90 ? box.height - 4 : box.height / 2;
-    const stops = icicle
-      ? this.levels(count, 0, box.height)
-      : this.levels(count, radius * this.innerRadius, radius);
+    const from = icicle ? 0 : radius * this.innerRadius;
+    const size = icicle ? box.height : radius;
+    const stops =
+      options?.getLevelStops(this, count, from, size) ??
+      Array.from(
+        { length: count + 1 },
+        (_, i) => from + (i / count) * (size - from),
+      );
     return [box.width / 2, cy, radius, stops, base];
   }
 
@@ -153,12 +169,35 @@ export class WarSunburst extends WarHierarchyElement {
     marks: WarChartMark[],
     box: ChartBox,
   ): SVGTemplateResult[] {
+    const isShaping =
+      this.variant !== 'sunburst' ||
+      this.radialScale !== 'linear' ||
+      this.ringWeights ||
+      this.labelPlacement !== 'inside' ||
+      this.padAngle || this.cornerRadius;
+    return getSteadyPicture(this, isAwaitingChunk(this, isShaping), () =>
+      this.renderRings(roots, marks, box),
+    );
+  }
+
+  /** Draws every node of the tree. */
+  private renderRings(
+    roots: WarHierarchyNode[],
+    marks: WarChartMark[],
+    box: ChartBox,
+  ): SVGTemplateResult[] {
     const byKey = new Map(marks.map((m, i) => [m.key, [m, i] as const]));
     const layout = this.getRingLayout(roots, box);
     if (!layout) return [];
     const [cx, cy, radius, stops, base] = layout;
-    const icicle = this.variant === 'icicle';
-    const mirrored = this.counterClockwise !== (this.direction === 'rtl');
+    const icicle = this.variant === 'icicle' && !!this.ringOptions;
+    const ring = {
+      cx,
+      cy,
+      mirrored: this.counterClockwise !== (this.direction === 'rtl'),
+      width: box.width,
+      rtl: this.direction === 'rtl',
+    };
     const out: SVGTemplateResult[] = [];
     const place = (list: WarHierarchyNode[], from: number, size: number) => {
       const total = list.reduce((s, n) => s + n.value, 0);
@@ -179,17 +218,9 @@ export class WarSunburst extends WarHierarchyElement {
         this.arcs.set(node.key, [a0, a0 + part]);
         const level = node.depth - base;
         const r0 = stops[level]! + (level ? this.ringGap : 0);
-        const r1 = stops[level + 1]!;
-        const shape = icicle
-          ? svg`<rect class="shape" x=${this.direction === 'rtl' ? box.width - a0 - part : a0} y=${r0} width=${part} height=${Math.max(0, r1 - r0)} rx=${this.cornerRadius} style=${cssomText(this.shapeStyle(mark, index))}></rect>`
-          : svg`<path class="shape" d=${getArcPath(cx, cy, mirrored, a0, part, this.padAngle, r0, r1, this.cornerRadius)} style=${cssomText(this.shapeStyle(mark, index))}></path>`;
-        out.push(
-          this.nodeMark(
-            mark,
-            index,
-            svg`${shape}${this.arcLabel(mark, node, a0 + part / 2, part, r0, r1, radius, cx, cy, mirrored, box)}`,
-          ),
-        );
+        const arc = { ...ring, from: a0, part, r0, r1: stops[level + 1]! };
+        const content = this.renderArc(mark, index, arc, radius, !node.children.length);
+        out.push(this.nodeMark(mark, index, content));
         place(node.children, a0, part);
       }
     };
@@ -197,6 +228,30 @@ export class WarSunburst extends WarHierarchyElement {
     if (!icicle && this.centerText && this.innerRadius >= 0.2)
       out.push(this.renderCenterLabel(roots, cx, cy, radius));
     return out;
+  }
+
+  /** Shape and label of one node. */
+  private renderArc(
+    mark: WarChartMark,
+    index: number,
+    arc: SunburstArc,
+    radius: number,
+    isLeaf: boolean,
+  ): SVGTemplateResult {
+    const options = this.ringOptions;
+    const { cx, cy, mirrored, from, part, r0, r1 } = arc;
+    const style = this.shapeStyle(mark, index);
+    const to = from + part - (part >= 359.99 ? 0.01 : 0);
+    const shape =
+      options?.renderArcShape(this, arc, style) ??
+      svg`<path class="shape" d=${getArcPath(cx, cy, mirrored, from, to, r0, r1)} style=${cssomText(style)}></path>`;
+    const text = this.labelOf(mark);
+    const label = !text
+      ? ''
+      : options
+        ? options.renderStyledLabel(this, text, arc, { radius, isLeaf })
+        : this.renderArcLabel(text, arc);
+    return svg`${shape}${label}`;
   }
 
   /** Total of the shown roots in the hole of the rings. */
@@ -214,54 +269,25 @@ export class WarSunburst extends WarHierarchyElement {
           <text x=${cx} y=${cy + 12} font-weight="600">${this.formatValue(total)}</text></g>`;
   }
 
-  private arcLabel(
-    mark: WarChartMark,
-    node: WarHierarchyNode,
-    middle: number,
-    part: number,
-    r0: number,
-    r1: number,
-    radius: number,
-    cx: number,
-    cy: number,
-    mirrored: boolean,
-    box: ChartBox,
-  ): SVGTemplateResult | string {
-    const text = this.labelOf(mark);
-    if (!text) return '';
-    const halo =
-      'paint-order:stroke;stroke:var(--war-color-surface);stroke-width:3px';
-    const cut = (room: number) =>
-      text.length <= room
-        ? text
-        : room > 2
-          ? `${text.slice(0, room - 1)}…`
-          : '';
-    if (this.variant === 'icicle') {
-      const label = cut(Math.floor((part - 6) / 7));
-      const x = this.direction === 'rtl' ? box.width - middle : middle;
-      return svg`<text part="node-label" aria-hidden="true" x=${x} y=${(r0 + r1) / 2 + 4} text-anchor="middle" style=${cssomText(halo)}>${label}</text>`;
-    }
+  /** The default label: inside the arc, along its radius. */
+  private renderArcLabel(
+    text: string,
+    { cx, cy, mirrored, from, part, r0, r1 }: SunburstArc,
+  ): SVGTemplateResult | '' {
+    const middle = from + part / 2;
     const angle = mirrored ? -middle : middle;
     const a = (angle - 90) * (Math.PI / 180);
-    const outer = this.labelPlacement === 'outside' && !node.children.length;
-    const r = outer ? radius + 6 : (r0 + r1) / 2;
+    const r = (r0 + r1) / 2;
+    const label = getCutLabel(text, Math.floor((r1 - r0) / 7));
+    if (!label || (part * Math.PI * r) / 180 < 11) return '';
     const x = cx + r * Math.cos(a);
     const y = cy + r * Math.sin(a);
-    const arc = (part * Math.PI * r) / 180;
-    if (outer) {
-      if (arc < 11) return '';
-      const right = Math.cos(a) >= 0;
-      return svg`<text part="node-label" aria-hidden="true" x=${x} y=${y + 4} text-anchor=${right ? 'start' : 'end'}>${cut(6)}</text>`;
-    }
-    const radial = this.labelRotation === 'radial';
-    const label = cut(Math.floor((radial ? r1 - r0 : arc) / 7));
-    if (!label || (radial ? arc : r1 - r0) < 11) return '';
-    let turn = radial ? angle - 90 : angle;
-    turn = ((turn % 360) + 360) % 360;
-    if (turn > 90 && turn < 270) turn -= 180;
-    return svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor="middle" dominant-baseline="middle"
-      transform=${this.labelRotation === 'none' ? '' : `rotate(${turn} ${x} ${y})`} style=${cssomText(halo)}>${label}</text>`;
+    return renderArcText(
+      label,
+      x,
+      y,
+      `rotate(${getReadableTurn(angle, true)} ${x} ${y})`,
+    );
   }
 }
 

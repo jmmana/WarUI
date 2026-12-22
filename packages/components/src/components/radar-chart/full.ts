@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarRadarChart } from './war-radar-chart.js';
 import * as zoomcontrols from './features/zoomcontrols.js';
+import * as overlays from './features/overlays.js';
 
-provideFeatures(WarRadarChart, { zoomcontrols });
+provideFeatures(WarRadarChart, { zoomcontrols, overlays });
 
 export * from './war-radar-chart.js';
