@@ -409,6 +409,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarChat | Enterprise Productivity | [#3578](https://github.com/jmmana/warui/issues/3578) | 127 | 127 | **100.0 %** |
 | 🟢 WarCodeView | Enterprise Productivity | [#3690](https://github.com/jmmana/warui/issues/3690) | 364 | 364 | **100.0 %** |
 | 🟢 WarStat | Charts & Data Viz | [#3796](https://github.com/jmmana/warui/issues/3796) | 1 | 1 | **100.0 %** |
+| 🟢 WarIcon | Feedback & Indicators | [#3557](https://github.com/jmmana/warui/issues/3557) | 1 | 1 | **100.0 %** |
 
 </details>
 <!-- progress:end -->
