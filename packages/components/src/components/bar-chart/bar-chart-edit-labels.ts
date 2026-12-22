@@ -41,3 +41,6 @@ export function applyReorder(
 export function getEditCategories(c: EditController): string[] {
   return c.rows().map((d) => getDatumCategory(c, d));
 }
+
+/** Kept here for callers of the earlier location. */
+export { handleLabelDrag, handleLabelKey } from './bar-chart-edit-label-input.js';

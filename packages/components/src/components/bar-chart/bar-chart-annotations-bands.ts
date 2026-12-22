@@ -190,3 +190,6 @@ export function renderReferenceLines(
     .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))
     .map((line) => renderReferenceLine(g, line, axes, handlers));
 }
+
+/** Kept here for callers of the earlier location. */
+export { getOf } from './bar-chart-annotation-values.js';

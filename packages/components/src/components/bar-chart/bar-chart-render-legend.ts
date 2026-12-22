@@ -76,3 +76,6 @@ export function getOverlayEntries(chart: BarChartHost, bars: number) {
         }))
       : [];
 }
+
+/** Kept here for callers of the earlier location. */
+export { renderEncodingLegend } from './bar-chart-encoding-legend.js';

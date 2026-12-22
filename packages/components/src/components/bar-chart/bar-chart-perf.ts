@@ -133,7 +133,10 @@ export class PerfController {
 
   /** Picks the render mode for the bar count and announces downgrades. */
   select(bars: number): WarBarChartRenderMode {
-    const { wanted, mode } = chooseMode(this.perf, bars, this.capabilities());
+    const chosen = chooseMode(this.perf, bars, this.capabilities());
+    const { wanted } = chosen;
+    // Without the painter (still loading, or failed) the bars stay in SVG.
+    const mode = this.host.parts() ? chosen.mode : 'svg';
     if (mode !== this.mode) {
       this.report('render-mode-change', { previous: this.mode, mode });
       this.mode = mode;

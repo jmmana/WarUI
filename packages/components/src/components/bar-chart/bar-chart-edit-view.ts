@@ -91,3 +91,6 @@ export function renderEditOverlay(c: EditController) {
       : nothing
   }</g>`;
 }
+
+/** Kept here for callers of the earlier location. */
+export { renderEditBelow } from './bar-chart-edit-message.js';

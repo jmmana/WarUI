@@ -106,3 +106,32 @@ describe('calls before the drill code arrives', () => {
     expect(await done).toBe(false);
   });
 });
+
+describe('a feature asked for after the first paint', () => {
+  it('leaves a running stream painting and repaints when it arrives', async () => {
+    const { chart, gate } = mountGated('annotations', {});
+    await chart.updateComplete;
+    chart.referenceLines = [{ id: 'l', value: 2 }];
+    await wait();
+    chart.appendData({ label: 'z', value: 3 });
+    chart.flush();
+    await wait();
+    expect(chart.shadowRoot!.querySelectorAll('[part~="bar"]')).toHaveLength(3);
+    expect(find(chart, '[data-annotation]')).toBeNull();
+    gate.open();
+    await wait();
+    expect(find(chart, '[data-annotation]')).not.toBeNull();
+  });
+
+  it('shows the note again when Retry fails a second time', async () => {
+    const { chart, gate } = mountGated('annotations', { referenceLines: [{ id: 'l', value: 2 }] });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await wait();
+      gate.isBroken = true;
+      gate.open();
+      await wait();
+      expect(find(chart, '[role="alert"]')).not.toBeNull();
+      (find(chart, '.retry') as HTMLButtonElement).click();
+    }
+  });
+});

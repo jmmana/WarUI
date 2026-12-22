@@ -146,3 +146,6 @@ export function handleAnnotationDrag(
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 }
+
+/** Kept here for callers of the earlier location. */
+export { applyLineValue, applyThresholdValue, computeAnnotationValue } from './bar-chart-annotation-values.js';
