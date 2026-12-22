@@ -25,7 +25,6 @@ import {
   type WarAccordionSection,
 } from './accordion-sections.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { WarTheme, subscribeAccordionTheme } from './accordion-theme.js';
 import {
   accordionCollator,
   accordionSort,
@@ -94,6 +93,7 @@ import type {
   WarAccordionDefaults,
 } from './accordion-list-types.js';
 import { WarAccordionDisplayProps } from './accordion-list-props-display.js';
+type Theme = typeof import('./features/theme.js');
 type Persist = typeof import('./features/persist.js');
 
 const accordionDefaults: Partial<WarAccordionDefaults> = {};
@@ -136,20 +136,22 @@ type UnitOf =
  * @fires war-item-expand - An item opened.
  * @fires war-item-collapse - An item closed.
  * @fires war-items-change - A new `items` array was set.
+ * @fires {CustomEvent} themeChange
  */
 export class WarAccordion extends WarAccordionDisplayProps {
   /** Loaded when one of their properties is set; `accordion/full` loads all. */
   static override features = defineFeatures({
+    theme: {
+      props: { theme: '' },
+      load: () => import('./features/theme.js'),
+    },
     persist: {
       props: { persistKey: '', persistStorage: 'local' },
       load: () => import('./features/persist.js'),
     },
   });
   #missingMessages = new Map<string, Set<string>>();
-  #themeCleanup?: () => void;
-  #mediaCleanup?: () => void;
   #dateTimer?: ReturnType<typeof setInterval>;
-  #themeSource: 'api' | 'system' | 'registry' = 'api';
   #sortCache: WarAccordionData[] = [];
   #sorted = false;
   #reportMissing = (key: string, locale: string): void => {
@@ -206,51 +208,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
     return mode === 'vertical-rl' || mode === 'vertical-lr'
       ? mode
       : 'horizontal-tb';
-  }
-  #resolveTheme(): void {
-    const previous = this.resolvedTheme;
-    this.resolvedTheme =
-      this.theme === 'auto'
-        ? this.contrastMapping &&
-          globalThis.matchMedia?.('(prefers-contrast: more)').matches
-          ? 'high-contrast'
-          : globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-        : this.theme;
-    if (
-      this.theme &&
-      (previous !== this.resolvedTheme || this.#themeSource === 'registry')
-    ) {
-      const detail = {
-        theme: this.resolvedTheme,
-        source: this.theme === 'auto' ? 'system' : this.#themeSource,
-      };
-      this.emit('theme-change', detail);
-      this.dispatchEvent(
-        new CustomEvent('themeChange', {
-          detail,
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    }
-    this.#themeSource = 'api';
-  }
-  #themeCSS(): string {
-    if (!this.theme) return '';
-    const rule = (name: string) =>
-      Object.entries(WarTheme.resolve(name))
-        .map(([key, value]) => `${key}:${value}`)
-        .join(';');
-    try {
-      if (this.theme === 'auto')
-        return `:host{${rule('light')}}@media(prefers-color-scheme:dark){:host{${rule('dark')}}}${this.contrastMapping ? `@media(prefers-contrast:more){:host{${rule('high-contrast')}}}` : ''}`;
-      return `:host{${rule(this.resolvedTheme || this.theme)}}`;
-    } catch {
-      devWarn('war-accordion-list', `Unknown theme: ${this.theme}`);
-      return '';
-    }
   }
   #grouped(): boolean {
     return this.groups.length > 0 || !!this.groupBy;
@@ -2559,32 +2516,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
     const printView = this.ownerDocument.defaultView;
     printView?.addEventListener('beforeprint', this.#onBeforePrint);
     printView?.addEventListener('afterprint', this.#onAfterPrint);
-    this.#themeCleanup = subscribeAccordionTheme((removed, base) => {
-      if (removed === this.theme) {
-        devWarn(
-          'war-accordion-list',
-          `Theme ${removed} was removed; using ${base}.`,
-        );
-        this.theme = base ?? 'light';
-      }
-      this.#themeSource = 'registry';
-      this.requestUpdate();
-    });
-    const queries = [
-      '(prefers-color-scheme: dark)',
-      '(prefers-contrast: more)',
-    ].map((query) => globalThis.matchMedia?.(query));
-    const change = () => {
-      if (this.theme === 'auto') {
-        this.#themeSource = 'system';
-        this.requestUpdate();
-      }
-    };
-    queries.forEach((query) => query?.addEventListener?.('change', change));
-    this.#mediaCleanup = () =>
-      queries.forEach((query) =>
-        query?.removeEventListener?.('change', change),
-      );
     this.#dateTimer = setInterval(() => {
       if (this.metaFormat.dateStyle === 'relative') this.requestUpdate();
     }, 60_000);
@@ -2598,8 +2529,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.#themeCleanup?.();
-    this.#mediaCleanup?.();
     this.ownerDocument.defaultView?.removeEventListener(
       'beforeprint',
       this.#onBeforePrint,
@@ -3316,7 +3245,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
         'Server/client direction mismatch; align dir and ssrDirHint.',
       );
     if (this.ssrDirHint && !this.dir) this.dir = this.ssrDirHint;
-    this.#resolveTheme();
+    this.feature<Theme>('theme')?.resolveTheme(this);
     if (sortChanged) {
       const focused =
         this.#focusOwner &&
@@ -3649,7 +3578,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
           .join('')
       : '';
     const messages = this.localizedMessages;
-    return html`${this.theme ? unsafeHTML(`<style>${this.#themeCSS()}</style>`) : nothing}${this.#bulkControls()}
+    return html`${this.renderFeature('theme')}${this.#bulkControls()}
       <div
         class="sr-only"
         lang=${this.locale || 'en'}
