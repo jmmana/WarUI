@@ -2,6 +2,7 @@
  * DocumentViewer error and unsupported-format fallback overlay.
  * Roadmap IDs: DOCU-A01-F11, DOCU-A02-F14.
  */
+import { getViewerText } from '../viewer-texts.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarDocumentViewer } from '../war-document-viewer.js';
 import type { DocumentViewerInternals } from './internals.js';
@@ -17,9 +18,9 @@ function renderCustomFallback(host: WarDocumentViewer, custom: NonNullable<NonNu
       role="alert"
     >
       ${custom({
-        fileName: facts.fileName || 'Untitled',
+        fileName: facts.fileName || getViewerText(host, 'documentViewerUntitled', 'Untitled'),
         fileSize: size,
-        format: facts.format ?? 'unknown',
+        format: facts.format ?? getViewerText(host, 'documentViewerUnknown', 'unknown'),
         mimeType: facts.mimeType,
         reason,
         download: () => host.download(),
@@ -29,23 +30,24 @@ function renderCustomFallback(host: WarDocumentViewer, custom: NonNullable<NonNu
 }
 
 /** Renders the fallback metadata definition list (file name, size, type, reason). */
-function renderFallbackFacts(isFallback: boolean, facts: DocumentViewerInternals['lastFacts'], size: number, reason: string) {
+function renderFallbackFacts(host: WarDocumentViewer, isFallback: boolean, facts: DocumentViewerInternals['lastFacts'], size: number, reason: string) {
   return (
       isFallback
         ? html`<dl class="fallback-facts">
-            <dt>File</dt>
-            <dd class="fact-name">${facts.fileName || 'Untitled'}</dd>
-            <dt>Size</dt>
-            <dd class="fact-size">${size} bytes</dd>
-            <dt>Type</dt>
-            <dd class="fact-type">${facts.format ?? 'unknown'}</dd>
-            <dt>Reason</dt>
+            <dt>${getViewerText(host, 'documentViewerFile', 'File')}</dt>
+            <dd class="fact-name">${facts.fileName || getViewerText(host, 'documentViewerUntitled', 'Untitled')}</dd>
+            <dt>${getViewerText(host, 'documentViewerSize', 'Size')}</dt>
+            <dd class="fact-size">${getViewerText(host, 'documentViewerLoadedBytes', '{loaded} bytes', { loaded: size })}</dd>
+            <dt>${getViewerText(host, 'documentViewerType', 'Type')}</dt>
+            <dd class="fact-type">${facts.format ?? getViewerText(host, 'documentViewerUnknown', 'unknown')}</dd>
+            <dt>${getViewerText(host, 'documentViewerReason', 'Reason')}</dt>
             <dd class="fact-reason">${reason}</dd>
           </dl>`
         : nothing
     );
 }
 
+/** Renders the error overlay, with the file facts when the format cannot be shown. */
 export function render(host: WarDocumentViewer): TemplateResult {
   const error = host.lastError;
   if (!error) return html``;
@@ -60,7 +62,7 @@ export function render(host: WarDocumentViewer): TemplateResult {
   ].includes(error.code);
   const size = self.lastBytes?.byteLength ?? 0;
   const reason = error.subtype?.startsWith('policy:')
-    ? `policy ${error.subtype.slice(7)}`
+    ? getViewerText(host, 'documentViewerPolicy', 'policy {rule}', { rule: error.subtype.slice(7) })
     : self.message(error);
   const custom = host.fallback?.template;
   if (isFallback && custom) return renderCustomFallback(host, custom, facts, size, reason, error.code);
@@ -70,7 +72,7 @@ export function render(host: WarDocumentViewer): TemplateResult {
     role="alert"
   >
     <p>${self.message(error)}</p>
-    ${renderFallbackFacts(isFallback, facts, size, reason)}
+    ${renderFallbackFacts(host, isFallback, facts, size, reason)}
     <p class="error-code" data-code=${error.code}>
       ${error.code}${error.status ? ` ${error.status}` : ''}${
         error.subtype ? ` / ${error.subtype}` : ''
@@ -83,7 +85,7 @@ export function render(host: WarDocumentViewer): TemplateResult {
             data-action="download"
             @click=${() => host.download()}
           >
-            Download
+            ${getViewerText(host, 'documentViewerDownload', 'Download')}
           </button>`
         : nothing
     }
@@ -92,7 +94,7 @@ export function render(host: WarDocumentViewer): TemplateResult {
       data-action="retry"
       @click=${() => void host.reload().catch(() => undefined)}
     >
-      Retry
+      ${getViewerText(host, 'documentViewerRetry', 'Retry')}
     </button>
   </div>`;
 }

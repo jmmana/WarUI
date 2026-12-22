@@ -1,3 +1,4 @@
+import { getViewerText } from './viewer-texts.js';
 import { WarDocumentViewerError, type WarDocumentViewerDecoder, type WarDocumentViewerImageOptions, type WarDocumentViewerInfo } from './viewer-types.js';
 import { readImageFacts, sanitizeSvg } from './viewer-media.js';
 
@@ -10,7 +11,7 @@ import { type BuiltInContext, objectUrl, pageBox, singlePage } from './viewer-de
 function renderImagePage(host: HTMLElement, info: WarDocumentViewerInfo, options: WarDocumentViewerImageOptions, facts: ReturnType<typeof readImageFacts>, url: string, ctx: BuiltInContext): void {
   const img = host.ownerDocument.createElement('img');
   img.className = 'page-image';
-  img.alt = info.fileName || 'Document page 1';
+  img.alt = info.fileName || getViewerText(host, 'documentViewerFirstPage', 'Document page 1');
   img.src = url;
   if (
     options.respectExifOrientation !== false &&
@@ -104,7 +105,7 @@ export function createSvgDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder 
           (host) => {
             const img = host.ownerDocument.createElement('img');
             img.className = 'page-image';
-            img.alt = info.fileName || 'Vector image';
+            img.alt = info.fileName || getViewerText(host, 'documentViewerVectorImage', 'Vector image');
             img.src = handle.url;
             const page = pageBox(host, 1);
             page.append(img);
