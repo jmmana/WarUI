@@ -70,7 +70,10 @@ export abstract class WarToggleButtonBaseValueProperties extends WarToggleButton
     const host = getToggleButtonHost(this);
     return host.valueFor(host.pressedState);
   }
-  /** Alias that sets `pressedValue` (so `value="yes"` works like a native button). */
+  /**
+   * Alias that sets `pressedValue` (so `value="yes"` works like a native button).
+   * @exception sync-public-contract: public property WarToggleButton.value is read synchronously by forms.
+   */
   set value(next: string | undefined) {
     this.pressedValue = next ?? undefined;
   }
