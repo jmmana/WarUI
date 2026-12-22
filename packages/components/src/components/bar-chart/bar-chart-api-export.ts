@@ -1,13 +1,13 @@
 // Public methods: export.
 import { BarChartApiOverlay } from './bar-chart-api-overlay.js';
-import { exportCsvLarge } from './bar-chart-bigexport.js';
+import type { ExportProgress } from './bar-chart-bigexport.js';
 import type { WarBarChartPdf } from './bar-chart-pdf.js';
-import { printDocument, printPages } from './bar-chart-print.js';
-import { download, fileName, printSvg, embedAssets, toCsv, toJsonText, toPng, toSvgText } from './bar-chart-export.js';
+import { formatLocaleCsv } from './bar-chart-locale-csv.js';
+import { fileName, toCsv, toJsonText, toSvgText } from './bar-chart-export.js';
 import type { WarBarChartCsvOptions } from './bar-chart-types.js';
 import { formatValue } from './bar-chart-series-style.js';
 import { formatSummary, getTongue, formatText, emitAnnouncement } from './bar-chart-series-text.js';
-import { getExportHeader, getExportRows, applyExportShare } from './bar-chart-feature-load.js';
+import { getExportHeader, getExportRows } from './bar-chart-feature-load.js';
 import type { BarChartHost } from './bar-chart-host.js';
 
 /** Public methods: export. */
@@ -32,37 +32,16 @@ export class BarChartApiExport extends BarChartApiOverlay {
   /** CSV with locale numbers, an automatic delimiter and translated headers. */
   exportCSV(options: WarBarChartCsvOptions = {}): string {
     const chart = this as unknown as BarChartHost;
-    const locale = getTongue(chart) || undefined;
-    const decimal =
-      new Intl.NumberFormat(locale)
-        .formatToParts(1.5)
-        .find((p) => p.type === 'decimal')?.value ?? '.';
-    const wanted = options.delimiter ?? 'auto';
-    const delimiter =
-      wanted === 'auto'
-        ? decimal === ','
-          ? ';'
-          : (this.exportOptions?.delimiter ?? ',')
-        : wanted === 'tab'
-          ? '\t'
-          : wanted;
-    const header = options.translateHeaders
-      ? getExportHeader(chart).map((name) => {
-          const found = formatText(chart, `header.${name}`);
-          return found === `header.${name}` ? name : found;
-        })
-      : getExportHeader(chart);
-    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });
-    return toCsv(header, getExportRows(chart), {
-      ...this.exportOptions,
-      delimiter,
-      ...(options.localeNumbers
-        ? {
-            numberFormatter: (value: number) => format.format(value),
-            valueFormatter: undefined,
-          }
-        : {}),
-    });
+    return formatLocaleCsv(
+      {
+        locale: getTongue(chart) || undefined,
+        header: getExportHeader(chart),
+        rows: getExportRows(chart),
+        exportOptions: this.exportOptions,
+        text: (key) => formatText(chart, key),
+      },
+      options,
+    );
   }
 
   /** JSON of the processed data. */
@@ -79,15 +58,20 @@ export class BarChartApiExport extends BarChartApiOverlay {
   /** The chart in a format, without downloading it. */
   async toBlob(format: 'png' | 'svg' | 'csv' | 'json' | 'pdf'): Promise<Blob> {
     const chart = this as unknown as BarChartHost;
-    if (format === 'png') return toPng(chart.toSVG(), this.exportOptions?.scale);
+    if (format === 'png') {
+      const { toPng } = await import('./bar-chart-export-save.js');
+      return toPng(chart.toSVG(), this.exportOptions?.scale);
+    }
     if (format === 'pdf') return chart.exportPDF();
     if (
       format === 'svg' &&
       (this.exportOptions?.embedFonts || this.exportOptions?.embedImages)
-    )
-      return new Blob([await embedAssets(chart.toSVG(), this.exportOptions)], {
+    ) {
+      const { applyAssets } = await import('./bar-chart-export-assets.js');
+      return new Blob([await applyAssets(chart.toSVG(), this.exportOptions)], {
         type: 'image/svg+xml',
       });
+    }
     const [body, type] =
       format === 'svg'
         ? [chart.toSVG(), 'image/svg+xml']
@@ -126,13 +110,12 @@ export class BarChartApiExport extends BarChartApiOverlay {
             delimiter: '\t',
           }),
         );
-      else if (format === 'print' && this.print?.paginate)
-        printPages(await chart.getPrintPages(), this.label);
-      else if (format === 'print' && this.print)
-        printDocument(chart.printMarkup());
-      else if (format === 'print') printSvg(chart.toSVG(), this.label);
-      else if (format === 'share') await applyExportShare(chart, name('png'));
-      else download(await chart.toBlob(format), name(format));
+      else {
+        const { applyExportFormat } = await import(
+          './bar-chart-export-actions.js'
+        );
+        await applyExportFormat(chart, format, name);
+      }
       emitAnnouncement(chart, 'exported');
       this.emit('export-end', { format });
       this.emit('export-complete', { format });
@@ -175,15 +158,21 @@ export class BarChartApiExport extends BarChartApiOverlay {
     const exportId = `export-${++chart.exportSerial}`;
     const controller = new AbortController();
     chart.exports.set(exportId, controller);
-    const result = exportCsvLarge({
+    // The rows are those of the call, not of the moment the code arrives.
+    const header = getExportHeader(chart);
+    const rows = getExportRows(chart);
+    const input = {
       exportId,
-      header: getExportHeader(chart),
-      rows: getExportRows(chart),
+      header,
+      rows,
       options: this.exportOptions ?? {},
       signal: controller.signal,
       workerUrl: this.exportOptions?.workerUrl,
-      onProgress: (progress) => this.emit('export-progress', progress),
-    })
+      onProgress: (progress: ExportProgress) =>
+        this.emit('export-progress', progress),
+    };
+    const result = import('./bar-chart-bigexport.js')
+      .then(({ exportCsvLarge }) => exportCsvLarge(input))
       .then(({ blob }) => blob)
       .catch((error: unknown) => {
         if (controller.signal.aborted) this.emit('export-cancel', { exportId });

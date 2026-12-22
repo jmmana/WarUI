@@ -69,20 +69,6 @@ export function printHtml(
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${css}</style></head><body>${options.includeTitle === false ? '' : `<h1>${escapeHtml(title)}</h1>`}<div class="chart">${svg}</div>${key}${body}</body></html>`;
 }
 
-/** Prints an HTML document from a hidden frame. */
-export function printDocument(html: string): void {
-  const frame = document.createElement('iframe');
-  frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
-  document.body.append(frame);
-  const page = frame.contentDocument!;
-  page.open();
-  page.write(html);
-  page.close();
-  frame.contentWindow?.print();
-  setTimeout(() => frame.remove(), 1000);
-}
-
 /** Categories that fit a page of `pageHeight` pixels at `band` pixels per category. */
 export function autoRows(pageHeight = 720, band = 24): number {
   return Math.max(1, Math.floor(pageHeight / band));
@@ -108,36 +94,4 @@ export function pageCaption(
     .replaceAll('{total}', String(total));
 }
 
-/** Prints page frames from a hidden frame; each page breaks after itself and never inside. */
-export function printPages(
-  pages: { svg: string; caption: string }[],
-  title: string,
-): void {
-  const frame = document.createElement('iframe');
-  frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
-  document.body.append(frame);
-  const page = frame.contentDocument!;
-  page.title = title;
-  const sheet = page.createElement('style');
-  sheet.textContent =
-    '.page{break-inside:avoid;break-after:page}.page:last-child{break-after:auto}.page svg{max-width:100%;height:auto}';
-  page.head.append(sheet);
-  for (const item of pages) {
-    const holder = page.createElement('section');
-    holder.className = 'page';
-    holder.append(
-      page.importNode(
-        new DOMParser().parseFromString(item.svg, 'image/svg+xml')
-          .documentElement,
-        true,
-      ),
-    );
-    const caption = page.createElement('p');
-    caption.textContent = item.caption;
-    holder.append(caption);
-    page.body.append(holder);
-  }
-  frame.contentWindow?.print();
-  setTimeout(() => frame.remove(), 1000);
-}
+export { printDocument, printPages } from './bar-chart-print-window.js';

@@ -1,5 +1,4 @@
 // Lazy modules loaded when a property needs them.
-import { download } from './bar-chart-export.js';
 import type { PluginRunner } from './bar-chart-plugins.js';
 import { barPlugins } from './bar-chart-registry.js';
 import type { ComboController, WarBarChartCombo } from './bar-chart-combo.js';
@@ -16,16 +15,6 @@ import type { BarChartHost } from './bar-chart-host.js';
 /** Prefix of internal ids; `idSeed` keeps it stable between renders. */
 export function getUid(chart: BarChartHost): string {
   return chart.idSeed ? `war-bar-chart-${chart.idSeed}` : chart.instance;
-}
-
-/** Offers the chart image to the system share sheet, or downloads it. */
-export async function applyExportShare(chart: BarChartHost, name: string): Promise<void> {
-  const file = new File([await chart.toBlob('png')], name, {
-    type: 'image/png',
-  });
-  if (navigator.canShare?.({ files: [file] }))
-    await navigator.share({ files: [file], title: chart.label });
-  else download(file, file.name);
 }
 
 /** Returns the export header of the chart. */
