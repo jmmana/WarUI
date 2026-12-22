@@ -3,7 +3,7 @@ import { WarTextArea } from './war-text-area.js';
 
 describe('war-text-area without the pattern chunk', () => {
   it('keeps the textarea with the text of an inline box', async () => {
-    WarTextArea.features!.pattern!.load = () => Promise.reject(new Error('offline'));
+    WarTextArea.features.pattern.load = () => Promise.reject(new Error('offline'));
     const element = document.createElement('war-text-area');
     element.pattern = 'inline';
     element.value = 'Draft';

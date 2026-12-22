@@ -3,8 +3,8 @@ import { WarSelect } from './war-select.js';
 
 describe('war-select without the multiple chunk', () => {
   it('keeps the picks of a confirmed selection that has no Apply button', async () => {
-    WarSelect.features!.multiple!.load = () => Promise.reject(new Error('offline'));
-    const element = document.createElement('war-select');
+    WarSelect.features.multiple.load = () => Promise.reject(new Error('offline'));
+    const element = new WarSelect();
     element.multiple = true;
     element.confirmSelection = true;
     element.options = ['A', 'B'];
