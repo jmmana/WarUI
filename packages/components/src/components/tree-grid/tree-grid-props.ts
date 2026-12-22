@@ -34,7 +34,7 @@ import { TreeEditing } from './tree-editing.js';
 import { TREE_DND_PROPERTIES } from './tree-dnd-properties.js';
 import { TreeRows } from './tree-rows.js';
 import { TreeScale } from './tree-scale.js';
-import { TreeServer } from './tree-server.js';
+import { TREE_SERVER_PROPERTIES } from './tree-server-properties.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
@@ -104,7 +104,7 @@ export abstract class TreeGridProps extends WarElement {
     ...TREE_DND_PROPERTIES,
     ...TreeRows.properties,
     ...TreeScale.properties,
-    ...TreeServer.properties,
+    ...TREE_SERVER_PROPERTIES,
     ...TreeA11y.properties,
     ...TreeIntl.properties,
     ...TreeApiState.properties,

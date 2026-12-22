@@ -77,6 +77,10 @@ export class WarTreeGrid extends TreeGridCells {
       props: { rendererRecycling: undefined, rendererPoolSize: undefined },
       load: () => import('./features/renderers.js'),
     },
+    server: {
+      props: { rowModelType: undefined },
+      load: () => import('./features/server.js'),
+    },
     status: {
       props: { statusBar: undefined },
       load: () => import('./features/status.js'),

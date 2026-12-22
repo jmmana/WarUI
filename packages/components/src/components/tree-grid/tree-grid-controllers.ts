@@ -17,7 +17,8 @@ import type { TreeDnd } from './tree-dnd.js';
 import { TreeDndGate } from './tree-dnd-gate.js';
 import { TreeRows } from './tree-rows.js';
 import { TreeScale } from './tree-scale.js';
-import { TreeServer } from './tree-server.js';
+import type { TreeServer } from './tree-server.js';
+import { TreeServerGate } from './tree-server-gate.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
@@ -117,7 +118,14 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly scale: TreeScale;
 
-  readonly server: TreeServer;
+  private serverController!: TreeServerGate | TreeServer;
+
+  /** Server rows: the stand-in until the server code arrives, then all of it. */
+  get server(): TreeServerGate | TreeServer {
+    if (this.serverController instanceof TreeServerGate)
+      this.serverController = this.serverController.getController();
+    return this.serverController;
+  }
 
   readonly a11y: TreeA11y;
 
@@ -247,7 +255,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
     this.dndController = new TreeDndGate(this.gridSelf);
     this.rowx = new TreeRows(this.gridSelf);
     this.scale = new TreeScale(this.gridSelf);
-    this.server = new TreeServer(this.gridSelf);
+    this.serverController = new TreeServerGate(this.gridSelf);
     this.a11y = new TreeA11y(this.gridSelf);
     this.intl = new TreeIntl(this.gridSelf);
     this.apiState = new TreeApiState(this.gridSelf);

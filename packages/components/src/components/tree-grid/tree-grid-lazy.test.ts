@@ -149,3 +149,37 @@ test('a failed drag load shows Retry and programmatic moves still work', async (
   await el.updateComplete;
   expect(el.shadowRoot!.querySelector('[data-part-error]')).toBeNull();
 });
+
+const paged = () => ({
+  rowModelType: 'serverPaged',
+  data: undefined,
+  dataSource: {
+    getRoots: () => Promise.resolve({ rows: data(), totalCount: 1 }),
+  },
+});
+
+test('server rows show as loading until the server code arrives', async () => {
+  const held = createHeldTreeFeature('server');
+  const el = await make(paged());
+  expect(el.shadowRoot!.textContent).toContain('Loading');
+  expect(el.shadowRoot!.textContent).not.toContain('No data');
+  await held.release();
+  await el.updateComplete;
+  await tick();
+  expect(el.shadowRoot!.textContent).toContain('Alpha');
+});
+
+test('a failed server load shows an error, and Retry brings the rows', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const held = createHeldTreeFeature('server');
+  const el = await make(paged());
+  await held.fail();
+  await tick();
+  expect(el.shadowRoot!.querySelector('[data-part-error]')).not.toBeNull();
+  expect(el.shadowRoot!.textContent).not.toContain('No data');
+  el.shadowRoot!.querySelector<HTMLElement>('[data-retry-part]')!.click();
+  await held.release();
+  await el.updateComplete;
+  await tick();
+  expect(el.shadowRoot!.textContent).toContain('Alpha');
+});

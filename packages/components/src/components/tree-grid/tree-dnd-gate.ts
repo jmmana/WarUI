@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { TreeDndRows } from './tree-dnd-rows.js';
 import { TreeLazyPart } from './tree-lazy-part.js';
 import type { TreeDnd } from './tree-dnd.js';
@@ -82,12 +83,10 @@ export class TreeDndGate extends TreeDndRows {
   async transferNodes(
     ...args: Parameters<TreeDnd['transferNodes']>
   ): Promise<TreeMoveResult> {
-    await new Promise<void>((resolve) => {
-      this.part.load(() => resolve());
-    });
+    await loadFeature(this.grid, 'drag');
     const controller = this.grid.dnd;
     return controller instanceof TreeDndGate
-      ? { status: 'rejected', reason: 'busy', moves: [] }
+      ? { status: 'rejected', reason: 'unavailable', moves: [] }
       : controller.transferNodes(...args);
   }
 

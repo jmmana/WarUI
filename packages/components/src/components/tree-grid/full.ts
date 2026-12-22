@@ -7,6 +7,7 @@ import * as importing from './features/importing.js';
 import * as menu from './features/menu.js';
 import * as print from './features/print.js';
 import * as renderers from './features/renderers.js';
+import * as server from './features/server.js';
 import * as status from './features/status.js';
 import * as toolbar from './features/toolbar.js';
 
@@ -18,6 +19,7 @@ provideFeatures(WarTreeGrid, {
   menu,
   print,
   renderers,
+  server,
   status,
   toolbar,
 });
