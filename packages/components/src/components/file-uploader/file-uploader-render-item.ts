@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { formatBytes, formatDate } from './format.js';
+import { STATUS_KEYS } from './file-uploader-constants.js';
 import { getMediaKind } from './media-kind.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
@@ -180,16 +181,6 @@ aria-label=${t('fileEdit')}
 </button>`
         : nothing;
 }
-
-const STATUS_KEYS = {
-  checking: 'fileChecking',
-  paused: 'filePaused',
-  pending: 'filePending',
-  uploading: 'fileUploading',
-  verifying: 'fileVerifying',
-  done: 'fileDone',
-  error: 'fileError',
-};
 
 /** Executes renderItem for WarFileUploader. */
 export function renderItem(host: FileUploaderHost, item: WarFileUploaderItem) {

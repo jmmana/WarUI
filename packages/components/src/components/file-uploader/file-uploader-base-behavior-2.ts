@@ -2,7 +2,7 @@ import { handleFilesAdd } from './file-uploader-add.js';
 import { browse } from './file-uploader-interaction.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import type { WarFileUploaderReject, WarFileUploaderItem } from './file-uploader-types.js';
-import { willUpdate, handleAnnounceChange } from './file-uploader-lifecycle.js';
+import { willUpdate, announceChange } from './file-uploader-lifecycle.js';
 import { uploads, pump, startPending, start, uploadAll, pause, resume, cancel } from './file-uploader-queue-control.js';
 import { resumeStorageKey, handleUploadRun } from './file-uploader-runner.js';
 import { limitFor, getAsyncChecks } from './file-uploader-validation.js';
@@ -22,7 +22,7 @@ export class FileUploaderBaseBehavior2 extends FileUploaderBaseBehavior1 {
 
   override willUpdate(changed: Map<string, unknown>): void { willUpdate(getFileUploaderHost(this), changed); }
 
-  protected announceChange(before: WarFileUploaderItem[] | undefined): void { handleAnnounceChange(getFileUploaderHost(this), before); }
+  protected announceChange(before: WarFileUploaderItem[] | undefined): void { announceChange(getFileUploaderHost(this), before); }
 
   protected get uploads(): boolean { return uploads(getFileUploaderHost(this)); }
 

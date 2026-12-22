@@ -70,12 +70,12 @@ export function getDiagnostics(host: FileUploaderHost): WarFileUploaderDiagnosti
   };
 }
 
-/** Resolves when no file is being checked, sent or verified. */
-export async function handleWhenIdle(host: FileUploaderHost): Promise<void> {
+/** Executes whenIdle for WarFileUploader. */
+export async function whenIdle(host: FileUploaderHost): Promise<void> {
   while (
     host.runs.size > 0 ||
     host.items.some(
-      (i) => ['checking', 'uploading', 'verifying'].includes(i.status),
+      (i) => i.status === 'checking' || i.status === 'uploading',
     )
   )
     await new Promise((r) => setTimeout(r, 10));
@@ -183,7 +183,7 @@ export function willUpdate(host: FileUploaderHost, changed: Map<string, unknown>
     host.announceChange(
       changed.get('items') as WarFileUploaderItem[] | undefined,
     );
-  host.dataset.state = host.items.some((i) => i.status === 'uploading' || i.status === 'verifying')
+  host.dataset.state = host.items.some((i) => i.status === 'uploading')
     ? 'uploading'
     : host.items.some((i) => i.status === 'error')
       ? 'error'
@@ -203,14 +203,14 @@ export function willUpdate(host: FileUploaderHost, changed: Map<string, unknown>
   }
 }
 
-/** Writes the message that screen readers hear when rows change status. */
-export function handleAnnounceChange(host: FileUploaderHost, before: WarFileUploaderItem[] | undefined): void {
+/** Executes announceChange for WarFileUploader. */
+export function announceChange(host: FileUploaderHost, before: WarFileUploaderItem[] | undefined): void {
   const prev = new Map((before ?? []).map((i) => [i.id, i.status]));
   const lines: string[] = [];
   for (const item of host.items) {
     if (prev.get(item.id) === item.status) continue;
     if (host.announceLevel === 'errors' && item.status !== 'error') continue;
-    lines.push(`${item.name}: ${item.statusText ?? host.t(STATUS_KEYS[item.status])}`);
+    lines.push(`${item.name}: ${host.t(STATUS_KEYS[item.status])}`);
   }
   // Bursts become one message instead of one per file.
   if (lines.length > 0)
