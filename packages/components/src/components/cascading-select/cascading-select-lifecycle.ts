@@ -4,9 +4,7 @@ import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
 import { getConfig, syncFromValue } from './cascading-select-state.js';
 import { syncForm } from './cascading-select-form.js';
-import { featureModule } from '../../base/features.js';
-import type * as Popup from './features/popup.js';
-import { afterOpenChange } from './cascading-select-popup.js';
+import { afterOpenChange, place } from './cascading-select-popup.js';
 import './cascading-select-theme.js';
 import './cascading-select-render.js';
 
@@ -86,7 +84,7 @@ export function updated(host: CascadingSelectHost, changed: PropertyValues): voi
     changed.has('multiple')
   )
     syncForm(host);
-  if (host.open) featureModule<typeof Popup>(host, 'popup')?.place(host);
+  if (host.open) place(host);
   const target = host.renderRoot.querySelector<HTMLElement>(
     '[data-active="true"]',
   );
