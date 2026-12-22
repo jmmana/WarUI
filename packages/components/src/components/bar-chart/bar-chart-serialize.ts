@@ -1,5 +1,6 @@
 /** Pure serializers of `war-bar-chart` (CSV, JSON, SVG): no browser APIs, safe to import eagerly. */
 import type { WarBarChartExport, WarBarChartRow } from './bar-chart-types.js';
+import { isInjectionRisk } from '@warlockcode/warui-core/grid/formula-injection-guard';
 
 export function toCsv(
   header: readonly string[],
@@ -18,7 +19,7 @@ export function toCsv(
     if (
       typeof value !== 'number' &&
       options.escapeFormulas !== false &&
-      /^[=+\-@\t\r]/.test(text)
+      isInjectionRisk(text)
     )
       text = `'${text}`;
     return text.includes(delimiter) || /["\r\n]/.test(text)

@@ -1,6 +1,7 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewExportContext, WarDataViewItem, WarDataViewRowColumn } from './types.js';
 import { dataViewFeatures } from './features.js';
+import { isInjectionRisk } from '@warlockcode/warui-core/grid/formula-injection-guard';
 
 export interface WarDataViewCsvOptions {
   delimiter?: string;
@@ -101,7 +102,7 @@ export function csvField(
           : typeof value === 'string'
             ? value
             : (value as { toString(): string }).toString();
-  if (options.escapeFormulas !== false && /^[=+\-@\t\r]/.test(text))
+  if (options.escapeFormulas !== false && isInjectionRisk(text))
     text = `'${text}`;
   const quote =
     options.quoteAll ||

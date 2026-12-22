@@ -3,6 +3,7 @@
  * visible rows with expansion, lazy and paged children, filtering, sorting,
  * aggregation, selection, saved state, export and reparenting.
  */
+import { isInjectionRisk } from './formula-injection-guard.js';
 
 export type TreeFilterMode =
   'ancestors' | 'ancestorsAndDescendants' | 'leavesOnly' | 'strict';
@@ -155,7 +156,7 @@ const text = (v: unknown): string => {
 /** Quotes a CSV field and neutralises spreadsheet formulas. */
 const csv = (v: unknown): string => {
   let value = text(v);
-  if (/^[=+\-@\t\r]/u.test(value) && typeof v !== 'number') value = `'${value}`;
+  if (isInjectionRisk(value) && typeof v !== 'number') value = `'${value}`;
   return /[",\n\r]/u.test(value) ? `"${value.replace(/"/gu, '""')}"` : value;
 };
 
