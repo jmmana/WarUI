@@ -1,41 +1,10 @@
 import { html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
+import { getChartPart, getPendingParts } from './chart-parts.js';
 import { renderChartLegend } from './chart-legend.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartBox } from './chart-element-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
-
-/** Executes tooltipContent for WarChartElement. */
-export function tooltipContent(host: ChartElementHost, mark: WarChartMark): unknown {
-  if (host.tooltipFormat) return host.tooltipFormat(mark);
-  return html`<span
-      class="swatch"
-      style=${cssomStyle({ background: mark.color })}
-    ></span>
-    <strong>${mark.series ? `${mark.series} · ` : ''}${mark.label}</strong>
-    <div>
-      <bdi>${host.formatValue(mark.value)}</bdi>${
-        mark.percent === undefined
-          ? nothing
-          : html` · <bdi>${host.formatPercent(mark.percent)}</bdi>`
-      }${host.delta(mark)}
-    </div>`;
-}
-
-/** Executes renderTooltip for WarChartElement. */
-export function renderTooltip(host: ChartElementHost) {
-  const tip = host.tip;
-  const mark = tip && host.marks.find((m) => m.key === tip.key);
-  if (!tip || !mark || host.noTooltip) return nothing;
-  return html`<div
-    class="tooltip ${tip.pinned ? 'pinned' : ''}"
-    part="tooltip"
-    role="tooltip"
-    style=${cssomStyle({ left: `${tip.x}px`, top: `${tip.y}px` })}
-  >
-    ${host.tooltipContent(mark)}
-  </div>`;
-}
 
 /** Executes renderTable for WarChartElement. */
 export function renderTable(host: ChartElementHost) {
@@ -138,12 +107,7 @@ function renderChartHeader(host: ChartElementHost, text: ChartElementHost['text'
     : nothing}
     <slot name="header"></slot>
     <slot name="toolbar"></slot>
-    ${host.drillPath.length
-      ? html`<nav class="crumbs" part="breadcrumb">
-          <button type="button" @click=${() => host.drillUp()}>${text.back}</button>
-          <span>${[text.all, ...host.drillPath].join(' / ')}</span>
-        </nav>`
-      : nothing}`;
+    ${host.drillPath.length ? (getChartPart(host, 'breadcrumb')?.renderBreadcrumb(host, text) ?? nothing) : nothing}`;
 }
 
 /** Renders the chart SVG plot area, center slot, tooltip, and legend. */
@@ -185,30 +149,10 @@ function renderChartPlotBody(host: ChartElementHost, box: { width: number; heigh
   </div>`;
 }
 
-/** Renders the frame playback controls when animated frames are configured. */
-function renderChartPlayer(host: ChartElementHost, text: ChartElementHost['text']) {
-  if (!host.frames?.length) return nothing;
-  return html`<div class="player" part="player">
-    <button type="button" @click=${() => (host.playing ? host.pause() : host.play())}>
-      ${host.playing ? text.pause : text.play}
-    </button>
-    <input
-      type="range"
-      min="0"
-      max=${host.frames.length - 1}
-      .value=${String(host.frame)}
-      aria-label=${text.frame}
-      aria-valuetext=${host.frames[host.frame]?.label ?? ''}
-      @input=${(e: Event) => host.showFrame(Number((e.target as HTMLInputElement).value))}
-    />
-    <output>${host.frames[host.frame]?.label}</output>
-  </div>`;
-}
-
 /** Executes render for WarChartElement. */
 export function render(host: ChartElementHost) {
   const text = host.text;
-  const state = host.loading || host.sourceState === 'loading' ? 'loading' : host.error || host.failure || host.sourceState === 'error' ? 'error' : host.hasNoData() ? 'empty' : '';
+  const state = host.loading || host.sourceState === 'loading' ? 'loading' : host.error || host.failure || host.sourceState === 'error' ? 'error' : host.hasNoData() ? (getPendingParts(host) ? 'loading' : 'empty') : '';
   const box = host.plotBox();
   const name = host.label || host.heading || text.chart;
   const marks = state ? [] : host.visible();
@@ -224,7 +168,7 @@ export function render(host: ChartElementHost) {
         ? host.renderState(state)
         : renderChartPlotBody(host, box, name, marks, entries)
     }
-    ${renderChartPlayer(host, text)}
+    ${host.frames?.length ? (getChartPart(host, 'player')?.renderPlayer(host, text) ?? nothing) : nothing}
     ${
       host.caption
         ? html`<figcaption class="caption" part="caption">

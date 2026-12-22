@@ -56,6 +56,18 @@ export function keys(host: WarPieChart, event: KeyboardEvent): void {
   rotate(host, host.rotation + (event.key === ']' ? 15 : -15));
 }
 
+const listening = new WeakSet<WarPieChart>();
+
+/** Listens for drags, clicks and bracket keys, once per chart. */
+function setListeners(host: WarPieChart): void {
+  if (listening.has(host)) return;
+  listening.add(host);
+  const listeners = { pointerdown: down, pointermove: move, click: up, keydown: keys };
+  for (const [name, run] of Object.entries(listeners))
+    host.renderRoot.addEventListener(name, (event) => run(host, event as never), true);
+}
+
 export function apply(host: WarPieChart, node: SVGSVGElement): void {
+  setListeners(host);
   node.style.touchAction = host.rotatable ? 'none' : '';
 }

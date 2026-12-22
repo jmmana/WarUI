@@ -4,7 +4,7 @@ import type { ChartExportFeature, WarChartFeature } from './chart-features.js';
 import type { WarChartExportKind, WarChartItemDetail, WarChartMark, WarChartMessages, WarChartState, WarChartTableData } from './chart-types.js';
 import './chart-element-constants.js';
 import { getChartElementHost } from './chart-element-host.js';
-import { reload, records, grouped, readRecords, sortMarks, colorFor, resolvedLocale, text, formatValue, formatPercent, countText, describe, delta, compareValue, detail, legendKey, visible, legendEntries, getTableData, getItems, entryKey } from './chart-element-data.js';
+import { reload, records, readRecords, sortMarks, colorFor, resolvedLocale, text, formatValue, formatPercent, countText, describe, delta, compareValue, detail, legendKey, visible, legendEntries, getTableData, getItems, entryKey } from './chart-element-data.js';
 import { say, toggleItem, select, setSelection, clearSelection, drillDown, drillUp, goTo, focusItem, getState, setState, play, pause, showFrame, whenIdle, settle, moves, tween, shownValue } from './chart-element-state.js';
 import { importFeature, loadFeature, loadedFeatures } from './chart-element-export.js';
 import './chart-element-interaction.js';
@@ -17,8 +17,6 @@ export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle
   async reload(): Promise<void> { return reload(getChartElementHost(this)); }
 
   private records(): unknown[] { return records(getChartElementHost(this)); }
-
-  private grouped(records: unknown[]): unknown[] { return grouped(getChartElementHost(this), records); }
 
   /** Reads label, value, colour and children from any supported record shape. */
   protected readRecords(records: unknown[]): WarChartMark[] { return readRecords(getChartElementHost(this), records); }

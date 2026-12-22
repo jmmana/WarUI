@@ -1,6 +1,7 @@
 /** Slice label text, inside labels and outside labels with leader lines. */
 import { svg, type SVGTemplateResult } from 'lit';
-import { polar, spread } from '../pie-chart-geometry.js';
+import { spread } from '../label-spacing.js';
+import { polar } from '../pie-chart-geometry.js';
 import type { DrawContext } from '../pie-chart-marks.js';
 import type { PieChartHost } from '../pie-chart-host.js';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
