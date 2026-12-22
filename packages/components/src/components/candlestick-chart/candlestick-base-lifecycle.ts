@@ -8,7 +8,7 @@ import type { WarCandlestickChartModules } from './candle-modules.js';
 import type { CandlePaintItem } from './candle-canvas.js';
 import type { CandleWorkerLike } from './candlestick-types.js';
 import { getCandlestickChartHost } from './candlestick-host.js';
-import { readServerData, buildMarks, shape } from './candlestick-data.js';
+import { readServerData, createMarks, shape } from './candlestick-data.js';
 import { rendererUsed, paintCanvas, watch } from './candlestick-canvas.js';
 import './candlestick-navigation.js';
 import './candlestick-indicators-api.js';
@@ -187,7 +187,7 @@ export class CandlestickBaseLifecycle extends WarChartElement {
   /** Reads `<script type="application/json" data-war-candles>` sent by a server. */
   private readServerData(): void { readServerData(getCandlestickChartHost(this)); }
 
-  protected override buildMarks(records: unknown[]): WarChartMark[] { return buildMarks(getCandlestickChartHost(this), records); }
+  protected override buildMarks(records: unknown[]): WarChartMark[] { return createMarks(getCandlestickChartHost(this), records); }
 
   private shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[] { return shape(getCandlestickChartHost(this), c); }
 

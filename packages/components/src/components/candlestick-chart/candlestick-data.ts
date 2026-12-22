@@ -139,7 +139,7 @@ function createCandleMarks(host: CandlestickChartHost, view: WarCandlestickChart
 }
 
 /** Executes buildMarks. */
-export function buildMarks(host: CandlestickChartHost, records: unknown[]): WarChartMark[] {
+export function createMarks(host: CandlestickChartHost, records: unknown[]): WarChartMark[] {
   const start = performance.now();
   host.warnings = [];
   host.indicators.forEach((i, n) => (i.id ??= `${i.type}-${n}`));
