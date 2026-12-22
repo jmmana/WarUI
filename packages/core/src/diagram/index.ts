@@ -162,11 +162,9 @@ export {
   layoutErTables,
   refreshErTableNode,
   validateErRelationship,
-  type DiagramTableOptions,
   type ErCardinality,
-  type ErColumn,
-  type ErTable,
 } from './er.js';
+export type * from './er-types.js';
 export {
   DIAGRAM_SEARCH_MAX_QUERY,
   findDiagramElements,
