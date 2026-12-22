@@ -51,6 +51,7 @@ import { defineFeatures } from '../../base/features.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import { comboBoxFeatures } from './combo-box-features.js';
+import { applyEarlyEnter } from './combo-box-early-enter.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -241,6 +242,10 @@ export class WarComboBox extends WarAutocomplete {
 
   protected override groupingReady(): boolean {
     return hasAutoCompleteFeature('groups');
+  }
+
+  protected override handleMultiKeydown(event: KeyboardEvent): boolean {
+    return hasAutoCompleteFeature('tags') ? super.handleMultiKeydown(event) : applyEarlyEnter(this, event);
   }
 
   static override properties = {
