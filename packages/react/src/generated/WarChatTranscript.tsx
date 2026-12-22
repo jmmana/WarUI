@@ -47,5 +47,9 @@ export const WarChatTranscript = forwardRef<
     if (labels !== undefined) node.labels = labels;
   });
 
-  return createElement('war-chat-transcript', { ...attributes, ref: element });
+  return createElement('war-chat-transcript', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

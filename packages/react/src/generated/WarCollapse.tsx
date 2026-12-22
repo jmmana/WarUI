@@ -779,7 +779,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
 
     return createElement(
       'war-collapse',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

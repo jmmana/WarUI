@@ -540,6 +540,10 @@ export const WarImageViewer = forwardRef<HTMLElement, WarImageViewerProps>(
       };
     });
 
-    return createElement('war-image-viewer', { ...attributes, ref: element });
+    return createElement('war-image-viewer', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

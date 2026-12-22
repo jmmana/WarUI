@@ -471,6 +471,10 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       };
     });
 
-    return createElement('war-checkbox-group', { ...attributes, ref: element });
+    return createElement('war-checkbox-group', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

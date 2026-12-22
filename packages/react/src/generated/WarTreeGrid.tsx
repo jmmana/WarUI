@@ -307,6 +307,10 @@ export const WarTreeGrid = forwardRef<HTMLElement, WarTreeGridProps>(
       };
     });
 
-    return createElement('war-tree-grid', { ...attributes, ref: element });
+    return createElement('war-tree-grid', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

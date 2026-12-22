@@ -609,5 +609,9 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     };
   });
 
-  return createElement('war-grid', { ...attributes, ref: element });
+  return createElement('war-grid', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

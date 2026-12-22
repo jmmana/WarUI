@@ -863,7 +863,7 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
 
     return createElement(
       'war-range-slider',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       tooltipContent !== undefined
         ? createElement(

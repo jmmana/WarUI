@@ -641,7 +641,7 @@ export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
 
     return createElement(
       'war-treemap',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

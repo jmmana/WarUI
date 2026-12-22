@@ -624,6 +624,10 @@ export const WarSignaturePad = forwardRef<HTMLElement, WarSignaturePadProps>(
       };
     });
 
-    return createElement('war-signature-pad', { ...attributes, ref: element });
+    return createElement('war-signature-pad', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

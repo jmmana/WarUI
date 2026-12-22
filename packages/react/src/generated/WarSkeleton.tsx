@@ -257,7 +257,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
 
     return createElement(
       'war-skeleton',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       placeholderContent !== undefined
         ? createElement(

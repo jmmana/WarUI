@@ -852,7 +852,7 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
 
     return createElement(
       'war-spinner',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       artworkContent !== undefined
         ? createElement(

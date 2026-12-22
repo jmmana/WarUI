@@ -208,7 +208,7 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
 
     return createElement(
       'war-rating',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       iconContent !== undefined
         ? createElement(
