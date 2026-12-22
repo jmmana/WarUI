@@ -63,7 +63,7 @@ function placeStage(
 }
 
 /** Draws a stage: its shape, segments, icon and label. */
-function drawStageBody(
+function renderStageBody(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,
@@ -96,7 +96,7 @@ function drawStageBody(
     mark,
     index,
     svg`<path class="shape" d=${d} fill=${host.fill(mark, index)} stroke=${slow ? 'var(--war-color-danger)' : nothing} stroke-width=${slow ? '4px' : nothing}></path>
-            ${funnelExtras.module?.drawSegments(host, layout, stage)}
+            ${funnelExtras.module?.renderSegments(host, layout, stage)}
             ${icon ? svg`<image href=${icon} x=${rect.x + 4} y=${rect.y + rect.height / 2 - 8} width="16" height="16"></image>` : ''}
             ${label}`,
   );
@@ -119,7 +119,7 @@ function drawTargetMarks(
 }
 
 /** Draws every shown stage with its dropoff, ghost, target, connector and notes. */
-export function drawFunnel(
+export function renderFunnel(
   host: FunnelChartHost,
   marks: WarChartMark[],
   box: ChartBox,
@@ -133,13 +133,15 @@ export function drawFunnel(
     const stage = placeStage(host, layout, mark, index, cursor);
     cursor += stage.len + layout.gap;
     out.push(
-      ...(extras?.drawDropoff(host, layout, stage) ?? []),
-      drawStageBody(host, layout, stage),
-      ...(extras?.drawCompareGhost(host, layout, stage) ?? []),
+      ...(extras?.renderDropoff(host, layout, stage) ?? []),
+      renderStageBody(host, layout, stage),
+      ...(extras?.renderCompareGhost(host, layout, stage) ?? []),
       ...drawTargetMarks(host, layout, stage),
-      ...(extras?.drawConnector(host, layout, stage) ?? []),
-      ...(extras?.drawAnnotations(host, layout, stage) ?? []),
+      ...(extras?.renderConnector(host, layout, stage) ?? []),
+      ...(extras?.renderAnnotations(host, layout, stage) ?? []),
     );
   });
   return out;
 }
+
+export { renderFunnel as drawFunnel };

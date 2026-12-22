@@ -14,13 +14,13 @@ export interface FittedLabel {
   by: FunnelOverflow | '';
 }
 
-const average = 0.6;
+const AVERAGE = 0.6;
 
 /**
  * Fits a label into `available` pixels by trying the strategies in order.
  * Text width is estimated from the font size, so it is pure and testable.
  */
-export function fitLabel(
+export function formatFittedLabel(
   text: string,
   available: number,
   strategies: readonly FunnelOverflow[],
@@ -28,7 +28,7 @@ export function fitLabel(
   minScale = 0.65,
 ): FittedLabel {
   const width = (chars: number, scale = 1) =>
-    chars * fontSize * average * scale;
+    chars * fontSize * AVERAGE * scale;
   const plain: FittedLabel = {
     text,
     scale: 1,
@@ -55,3 +55,5 @@ export function fitLabel(
   }
   return plain;
 }
+
+export { formatFittedLabel as fitLabel };

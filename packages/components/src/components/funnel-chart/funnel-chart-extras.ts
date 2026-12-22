@@ -1,14 +1,14 @@
 import { nothing, svg, type SVGTemplateResult } from 'lit';
-import type { ChartBox } from '../../chart-kit/chart-element.js';
-import { field, seriesColor } from '../../chart-kit/chart-element.js';
-import type { FunnelChartHost } from '../funnel-chart-host.js';
-import { buildFunnelShape, formatFunnelPoint, type FunnelLayout } from '../funnel-chart-layout.js';
-import { fitLabel, type FunnelOverflow } from '../funnel-label-fit.js';
-import type { StagePlace } from '../funnel-chart-stage.js';
+import type { ChartBox } from '../chart-kit/chart-element.js';
+import { field, seriesColor } from '../chart-kit/chart-element.js';
+import type { FunnelChartHost } from './funnel-chart-host.js';
+import { buildFunnelShape, formatFunnelPoint, type FunnelLayout } from './funnel-chart-layout.js';
+import { fitLabel, type FunnelOverflow } from './funnel-label-fit.js';
+import type { StagePlace } from './funnel-chart-stage.js';
 
 /** Optional parts of a funnel stage: segments, dropoff, comparison, connectors, notes and fitted labels. */
 /** Draws the colored segments of a stage from its `segmentsField`. */
-export function drawSegments(
+export function renderSegments(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,
@@ -32,7 +32,7 @@ export function drawSegments(
 }
 
 /** Draws the lost part of a stage against the one before it. */
-export function drawDropoff(
+export function renderDropoff(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,
@@ -55,7 +55,7 @@ export function drawDropoff(
 }
 
 /** Draws the `compareData` ghost of a stage: an outline or a side bar. */
-export function drawCompareGhost(
+export function renderCompareGhost(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,
@@ -81,7 +81,7 @@ export function drawCompareGhost(
 }
 
 /** Draws the conversion text between a stage and the next one. */
-export function drawConnector(
+export function renderConnector(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,
@@ -98,7 +98,7 @@ export function drawConnector(
 }
 
 /** Draws the annotations that belong to a stage. */
-export function drawAnnotations(
+export function renderAnnotations(
   host: FunnelChartHost,
   layout: FunnelLayout,
   stage: StagePlace,

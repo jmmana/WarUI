@@ -30,7 +30,7 @@ export function funnelMetrics(
 }
 
 /** Stage values if the step conversion into `key` were `percent`. */
-export function forecastStages(
+export function computeForecast(
   metrics: readonly WarFunnelChartStageMetric[],
   key: string,
   percent: number,
