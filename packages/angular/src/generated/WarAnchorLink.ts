@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   href?: string;
@@ -45,16 +46,11 @@ export class WarAnchorLink {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const href = this.href();
-      if (href !== undefined) control.href = href;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
+      syncProp(control, 'href', this.href());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'disabled', this.disabled());
     });
   }
 

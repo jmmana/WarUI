@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -49,18 +50,12 @@ export class WarChatReadAloud {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const text = this.text();
-      if (text !== undefined) control.text = text;
-      const rate = this.rate();
-      if (rate !== undefined) control.rate = rate;
-      const speaking = this.speaking();
-      if (speaking !== undefined) control.speaking = speaking;
-      const synth = this.synth();
-      if (synth !== undefined) control.synth = synth;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'text', this.text());
+      syncProp(control, 'rate', this.rate());
+      syncProp(control, 'speaking', this.speaking());
+      syncProp(control, 'synth', this.synth());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

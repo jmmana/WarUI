@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   exclusive?: boolean;
@@ -50,24 +51,15 @@ export class WarToggleGroup {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const exclusive = this.exclusive();
-      if (exclusive !== undefined) control.exclusive = exclusive;
-      const allowEmpty = this.allowEmpty();
-      if (allowEmpty !== undefined) control.allowEmpty = allowEmpty;
-      const attached = this.attached();
-      if (attached !== undefined) control.attached = attached;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const equalWidth = this.equalWidth();
-      if (equalWidth !== undefined) control.equalWidth = equalWidth;
-      const wrap = this.wrap();
-      if (wrap !== undefined) control.wrap = wrap;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
+      syncProp(control, 'exclusive', this.exclusive());
+      syncProp(control, 'allowEmpty', this.allowEmpty());
+      syncProp(control, 'attached', this.attached());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'equalWidth', this.equalWidth());
+      syncProp(control, 'wrap', this.wrap());
+      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'label', this.label());
     });
   }
 

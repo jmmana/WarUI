@@ -7,6 +7,7 @@ import type {
   WarChatSourceItem,
   WarChatUrlKind,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -94,34 +95,24 @@ export const WarChatMarkdown = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.tableTools !== undefined) node.tableTools = props.tableTools;
-        if (props.blockRenderers !== undefined)
-          node.blockRenderers = props.blockRenderers;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.streaming !== undefined) node.streaming = props.streaming;
-        if (props.incompleteLinkMode !== undefined)
-          node.incompleteLinkMode = props.incompleteLinkMode;
-        if (props.linkTarget !== undefined) node.linkTarget = props.linkTarget;
-        if (props.linkBase !== undefined) node.linkBase = props.linkBase;
-        if (props.headingOffset !== undefined)
-          node.headingOffset = props.headingOffset;
-        if (props.allowedProtocols !== undefined)
-          node.allowedProtocols = props.allowedProtocols;
-        if (props.allowedImageOrigins !== undefined)
-          node.allowedImageOrigins = props.allowedImageOrigins;
-        if (props.allowDataImages !== undefined)
-          node.allowDataImages = props.allowDataImages;
-        if (props.urlTransform !== undefined)
-          node.urlTransform = props.urlTransform;
-        if (props.renderMarkdown !== undefined)
-          node.renderMarkdown = props.renderMarkdown;
-        if (props.strings !== undefined) node.strings = props.strings;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.sources !== undefined) node.sources = props.sources;
-        if (props.citationMap !== undefined)
-          node.citationMap = props.citationMap;
-        if (props.citationStyle !== undefined)
-          node.citationStyle = props.citationStyle;
+        syncProp(node, 'tableTools', props.tableTools);
+        syncProp(node, 'blockRenderers', props.blockRenderers);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'streaming', props.streaming);
+        syncProp(node, 'incompleteLinkMode', props.incompleteLinkMode);
+        syncProp(node, 'linkTarget', props.linkTarget);
+        syncProp(node, 'linkBase', props.linkBase);
+        syncProp(node, 'headingOffset', props.headingOffset);
+        syncProp(node, 'allowedProtocols', props.allowedProtocols);
+        syncProp(node, 'allowedImageOrigins', props.allowedImageOrigins);
+        syncProp(node, 'allowDataImages', props.allowDataImages);
+        syncProp(node, 'urlTransform', props.urlTransform);
+        syncProp(node, 'renderMarkdown', props.renderMarkdown);
+        syncProp(node, 'strings', props.strings);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'sources', props.sources);
+        syncProp(node, 'citationMap', props.citationMap);
+        syncProp(node, 'citationStyle', props.citationStyle);
       },
       { flush: 'post' },
     );

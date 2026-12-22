@@ -5,6 +5,7 @@ import type {
   WarCheckboxValidateOn,
   WarCheckboxValidator,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -182,92 +183,70 @@ export const WarCheckbox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.dirty !== undefined) node.dirty = props.dirty;
-        if (props.touched !== undefined) node.touched = props.touched;
-        if (props.checked !== undefined) node.checked = props.checked;
-        if (props.indeterminate !== undefined)
-          node.indeterminate = props.indeterminate;
-        if (props.defaultChecked !== undefined)
-          node.defaultChecked = props.defaultChecked;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.hideLabel !== undefined) node.hideLabel = props.hideLabel;
-        if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
-        if (props.ariaDescribedBy !== undefined)
-          node.ariaDescribedBy = props.ariaDescribedBy;
-        if (props.labelWrap !== undefined) node.labelWrap = props.labelWrap;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.helperText !== undefined) node.helperText = props.helperText;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.serverError !== undefined)
-          node.serverError = props.serverError;
-        if (props.validMessage !== undefined)
-          node.validMessage = props.validMessage;
-        if (props.showValid !== undefined) node.showValid = props.showValid;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.validator !== undefined) node.validator = props.validator;
-        if (props.validationSummary !== undefined)
-          node.validationSummary = props.validationSummary;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.checkedIcon !== undefined)
-          node.checkedIcon = props.checkedIcon;
-        if (props.indeterminateIcon !== undefined)
-          node.indeterminateIcon = props.indeterminateIcon;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.performanceMetrics !== undefined)
-          node.performanceMetrics = props.performanceMetrics;
-        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.animationDuration !== undefined)
-          node.animationDuration = props.animationDuration;
-        if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.hitTarget !== undefined) node.hitTarget = props.hitTarget;
-        if (props.debounceActivation !== undefined)
-          node.debounceActivation = props.debounceActivation;
-        if (props.activationThreshold !== undefined)
-          node.activationThreshold = props.activationThreshold;
-        if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
-        if (props.preventContextMenu !== undefined)
-          node.preventContextMenu = props.preventContextMenu;
-        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
-        if (props.parentId !== undefined) node.parentId = props.parentId;
-        if (props.childIds !== undefined) node.childIds = props.childIds;
-        if (props.minSelected !== undefined)
-          node.minSelected = props.minSelected;
-        if (props.maxSelected !== undefined)
-          node.maxSelected = props.maxSelected;
-        if (props.groupDisabled !== undefined)
-          node.groupDisabled = props.groupDisabled;
-        if (props.groupDisabledOverride !== undefined)
-          node.groupDisabledOverride = props.groupDisabledOverride;
-        if (props.groupVisible !== undefined)
-          node.groupVisible = props.groupVisible;
-        if (props.mirrorId !== undefined) node.mirrorId = props.mirrorId;
-        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.persist !== undefined) node.persist = props.persist;
-        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
-        if (props.triState !== undefined) node.triState = props.triState;
-        if (props.cycleOrder !== undefined) node.cycleOrder = props.cycleOrder;
+        syncProp(node, 'dirty', props.dirty);
+        syncProp(node, 'touched', props.touched);
+        syncProp(node, 'checked', props.checked);
+        syncProp(node, 'indeterminate', props.indeterminate);
+        syncProp(node, 'defaultChecked', props.defaultChecked);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'labelPosition', props.labelPosition);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'hideLabel', props.hideLabel);
+        syncProp(node, 'ariaLabel', props.ariaLabel);
+        syncProp(node, 'ariaDescribedBy', props.ariaDescribedBy);
+        syncProp(node, 'labelWrap', props.labelWrap);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'helperText', props.helperText);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'errorMessage', props.errorMessage);
+        syncProp(node, 'serverError', props.serverError);
+        syncProp(node, 'validMessage', props.validMessage);
+        syncProp(node, 'showValid', props.showValid);
+        syncProp(node, 'validateOn', props.validateOn);
+        syncProp(node, 'validator', props.validator);
+        syncProp(node, 'validationSummary', props.validationSummary);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'shape', props.shape);
+        syncProp(node, 'color', props.color);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'checkedIcon', props.checkedIcon);
+        syncProp(node, 'indeterminateIcon', props.indeterminateIcon);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'performanceMetrics', props.performanceMetrics);
+        syncProp(node, 'focusRing', props.focusRing);
+        syncProp(node, 'announceChanges', props.announceChanges);
+        syncProp(node, 'animated', props.animated);
+        syncProp(node, 'animationDuration', props.animationDuration);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'hitTarget', props.hitTarget);
+        syncProp(node, 'debounceActivation', props.debounceActivation);
+        syncProp(node, 'activationThreshold', props.activationThreshold);
+        syncProp(node, 'autoFocus', props.autoFocus);
+        syncProp(node, 'preventContextMenu', props.preventContextMenu);
+        syncProp(node, 'exclusive', props.exclusive);
+        syncProp(node, 'parentId', props.parentId);
+        syncProp(node, 'childIds', props.childIds);
+        syncProp(node, 'minSelected', props.minSelected);
+        syncProp(node, 'maxSelected', props.maxSelected);
+        syncProp(node, 'groupDisabled', props.groupDisabled);
+        syncProp(node, 'groupDisabledOverride', props.groupDisabledOverride);
+        syncProp(node, 'groupVisible', props.groupVisible);
+        syncProp(node, 'mirrorId', props.mirrorId);
+        syncProp(node, 'optimistic', props.optimistic);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'persist', props.persist);
+        syncProp(node, 'storageKey', props.storageKey);
+        syncProp(node, 'triState', props.triState);
+        syncProp(node, 'cycleOrder', props.cycleOrder);
       },
       { flush: 'post' },
     );

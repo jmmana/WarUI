@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatMessages,
   WarChatMotion,
@@ -78,36 +79,21 @@ export class WarChatComposer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const disabledReason = this.disabledReason();
-      if (disabledReason !== undefined) control.disabledReason = disabledReason;
-      const draftKey = this.draftKey();
-      if (draftKey !== undefined) control.draftKey = draftKey;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const minRows = this.minRows();
-      if (minRows !== undefined) control.minRows = minRows;
-      const maxRows = this.maxRows();
-      if (maxRows !== undefined) control.maxRows = maxRows;
-      const submitKey = this.submitKey();
-      if (submitKey !== undefined) control.submitKey = submitKey;
-      const busy = this.busy();
-      if (busy !== undefined) control.busy = busy;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const strings = this.strings();
-      if (strings !== undefined) control.strings = strings;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const attachments = this.attachments();
-      if (attachments !== undefined) control.attachments = attachments;
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'disabledReason', this.disabledReason());
+      syncProp(control, 'draftKey', this.draftKey());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'placeholder', this.placeholder());
+      syncProp(control, 'minRows', this.minRows());
+      syncProp(control, 'maxRows', this.maxRows());
+      syncProp(control, 'submitKey', this.submitKey());
+      syncProp(control, 'busy', this.busy());
+      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'strings', this.strings());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'attachments', this.attachments());
     });
   }
 

@@ -3,6 +3,9 @@ import { MultiValueModel, type MultiChange, type MultiChangeReason } from '@warl
 import { type OptionModelConfig } from '@warlockcode/warui-core/listbox/options';
 import { type ValueChangeDetail, type ValueModelProps } from '@warlockcode/warui-core/listbox/value-model';
 import { ComboBoxFormMethods } from './combo-box-base-form-methods.js';
+import { applyEarlyEnter } from './combo-box-early-enter.js';
+import { hasAutoCompleteFeature } from '../autocomplete/autocomplete-features.js';
+import type { WarComboBox } from './war-combo-box.js';
 
 /** Committed values, the multiple-value model and form reset. */
 export abstract class ComboBoxValueMethods extends ComboBoxFormMethods {
@@ -14,6 +17,17 @@ export abstract class ComboBoxValueMethods extends ComboBoxFormMethods {
   protected syncingValues = false;
 
   protected silent = false;
+
+  /** The tags module adds to the combo box's own values, where a 0 limit means none. */
+  protected override get multiModel(): MultiValueModel<unknown> {
+    return this.multi ?? super.multiModel;
+  }
+
+  protected override handleMultiKeydown(event: KeyboardEvent): boolean {
+    return hasAutoCompleteFeature('tags')
+      ? super.handleMultiKeydown(event)
+      : applyEarlyEnter(this as unknown as WarComboBox, event);
+  }
 
   override clear(): void {
     if (!this.multiple) {

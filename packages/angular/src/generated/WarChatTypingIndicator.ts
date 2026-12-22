@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatIndicatorVariant,
   WarChatMotion,
@@ -40,14 +41,10 @@ export class WarChatTypingIndicator {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'locale', this.locale());
     });
   }
 }

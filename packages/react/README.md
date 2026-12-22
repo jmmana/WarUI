@@ -20,6 +20,8 @@ import { WarButton, WarSwitch } from '@warlockcode/warui-react';
 <WarButton variant="solid">Save</WarButton>;
 ```
 
+Each wrapper also has its own subpath, the element tag without `war-`: `import { WarButton } from '@warlockcode/warui-react/button';`. Use it with esbuild and code splitting, which otherwise writes a chunk for every optional feature of every component reached from the package root. The root import keeps working, and Vite only needs that one.
+
 Named slots are filled with children (`<WarCard><h3 slot="header">Title</h3></WarCard>`) or with the matching `*Content` prop (`headerContent`, `footerContent`).
 
 Form wrappers are controlled with `value` (`values` for a multiple `WarComboBox`) and `onChange`, or uncontrolled with `defaultValue`; overlays with `open`, `controlled` and `onOpenChange`, or `defaultOpen`. On the server the wrappers render the bare element and its slots; the other props are applied in the browser. To test, see [Testing WarUI elements in your app](../../docs/product/testing-consumers.md).
