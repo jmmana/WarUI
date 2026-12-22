@@ -1,5 +1,4 @@
 /* Where points and flow ends are, without drawing them. */
-import type { ModelRegion } from './geo-map-model.js';
 import type { WarGeoMapFlow, WarGeoMapPoint } from './geo-map-types.js';
 
 /** The points that have usable coordinates. */
