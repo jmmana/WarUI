@@ -42,7 +42,7 @@ export abstract class TreeEditingUiDisplay extends TreeEditingUiParse {
         html`<span
           class="edit-pending"
           role="status"
-          aria-label="Validating"
+          aria-label=${this.grid.intl.getBuiltInText('ui.validating', 'Validating')}
         ></span>`,
       );
     if (issue && this.g.errorDisplay !== 'none')
@@ -56,7 +56,11 @@ export abstract class TreeEditingUiDisplay extends TreeEditingUiParse {
         >`,
       );
     if (ed.isCellDirty(id, col) && this.g.dirtyIndicator !== 'none')
-      parts.push(html`<span class="sr-only">modified</span>`);
+      parts.push(
+        html`<span class="sr-only"
+          >${this.grid.intl.getBuiltInText('ui.modified', 'modified')}</span
+        >`,
+      );
     return parts.length ? html`${parts}` : nothing;
   }
 
@@ -65,15 +69,19 @@ export abstract class TreeEditingUiDisplay extends TreeEditingUiParse {
     if (!this.ed.rows.has(id) || !this.g.rowEditActions) return nothing;
     const name = this.label(id);
     return html`<span class="row-actions">
-      <button type="button" data-row-action="save" aria-label=${`Save ${name}`}>
-        Save
+      <button
+        type="button"
+        data-row-action="save"
+        aria-label=${this.grid.intl.getBuiltInText('ui.saveRow', 'Save {name}', { name })}
+      >
+        ${this.grid.intl.getBuiltInText('ui.save', 'Save')}
       </button>
       <button
         type="button"
         data-row-action="cancel"
-        aria-label=${`Cancel editing ${name}`}
+        aria-label=${this.grid.intl.getBuiltInText('ui.cancelRow', 'Cancel editing {name}', { name })}
       >
-        Cancel
+        ${this.grid.intl.getBuiltInText('ui.cancel', 'Cancel')}
       </button>
     </span>`;
   }
@@ -89,16 +97,16 @@ export abstract class TreeEditingUiDisplay extends TreeEditingUiParse {
           class="batch-bar"
           part="batch-bar"
           role="toolbar"
-          aria-label="Pending changes"
+          aria-label=${this.grid.intl.getBuiltInText('ui.pendingChanges', 'Pending changes')}
         >
           <button type="button" data-batch="save" ?disabled=${n === 0}>
-            Save all
+            ${this.grid.intl.getBuiltInText('ui.saveAll', 'Save all')}
           </button>
           <button type="button" data-batch="discard" ?disabled=${n === 0}>
-            Discard all
+            ${this.grid.intl.getBuiltInText('ui.discardAll', 'Discard all')}
           </button>
           <span class="batch-count" role="status" aria-live="polite"
-            >${n} pending ${n === 1 ? 'change' : 'changes'}</span
+            >${this.grid.intl.getBuiltInText('ui.pendingCount', '{n, plural, one {# pending change} other {# pending changes}}', { n })}</span
           >
         </div>`,
       );
@@ -117,7 +125,7 @@ export abstract class TreeEditingUiDisplay extends TreeEditingUiParse {
             @click=${(e: MouseEvent) => this.onClick(e)}
             class="validation-summary"
             part="validation-summary"
-            aria-label="Validation issues"
+            aria-label=${this.grid.intl.getBuiltInText('ui.issues', 'Validation issues')}
           >
             ${list.map(
               (i) =>

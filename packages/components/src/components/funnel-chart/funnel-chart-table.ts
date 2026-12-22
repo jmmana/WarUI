@@ -1,8 +1,9 @@
+import { lookupMessage } from '../../base/messages.js';
 import type { WarChartTableData } from '../chart-kit/chart-types.js';
 import type { FunnelChartHost } from './funnel-chart-host.js';
 
 /** Builds the accessible data table: value, share of first and previous, and loss. */
-export function buildFunnelTableData(host: FunnelChartHost): WarChartTableData {
+export function createFunnelTableData(host: FunnelChartHost): WarChartTableData {
   const compare = !!host.compareData;
   const round = (v: number) =>
     Math.round(v * 10 ** host.percentPrecision) / 10 ** host.percentPrecision;
@@ -10,9 +11,9 @@ export function buildFunnelTableData(host: FunnelChartHost): WarChartTableData {
     header: [
       host.text.item,
       host.text.value,
-      '% of first',
-      '% of previous',
-      'Lost',
+      lookupMessage('funnelChartOfFirstColumn', host.resolvedLocale),
+      lookupMessage('funnelChartOfPreviousColumn', host.resolvedLocale),
+      lookupMessage('funnelChartLost', host.resolvedLocale),
       ...(compare ? [host.text.previous] : []),
     ],
     rows: host.visible().map((mark) => {

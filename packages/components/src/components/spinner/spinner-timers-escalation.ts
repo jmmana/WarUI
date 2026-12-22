@@ -36,16 +36,21 @@ export function resetEscalation(host: SpinnerHost): void {
   host.escalationIndex = -1;
 }
 
-/** Computes resolvedSteps for WarSpinner. */
-export function resolvedSteps(host: SpinnerHost): WarSpinnerEscalationStep[] {
-  return host.escalation
-    ? normalizeSteps(host.escalationSteps ?? DEFAULT_ESCALATION_STEPS)
-    : [];
+/** Computes getResolvedSteps for WarSpinner. */
+export function getResolvedSteps(host: SpinnerHost): WarSpinnerEscalationStep[] {
+  if (!host.escalation) return [];
+  if (host.escalationSteps !== undefined && host.escalationSteps !== null)
+    return normalizeSteps(host.escalationSteps);
+  const hints = [host.strings.patienceHint, host.strings.delayHint];
+  return DEFAULT_ESCALATION_STEPS.map((step, index) => ({
+    after: step.after,
+    message: hints[index] ?? step.message ?? '',
+  }));
 }
 
 /** Computes escalationMessage for WarSpinner. */
 export function getEscalationMessage(host: SpinnerHost): string {
-  const steps = resolvedSteps(host);
+  const steps = getResolvedSteps(host);
   for (let index = Math.min(host.escalationIndex, steps.length - 1); index >= 0; index -= 1) {
     const message = steps[index]?.message;
     if (message) return message;
@@ -77,7 +82,7 @@ export function syncSchedule(host: SpinnerHost): void {
       host.emit('timeout', { reason: 'timeout', elapsed: elapsed() });
     });
   }
-  resolvedSteps(host).forEach((step, index) => {
+  getResolvedSteps(host).forEach((step, index) => {
     if (host.firedSteps.has(step)) return;
     setTimer(host, `esc:${index}`, Math.max(0, step.after - elapsed()), () => {
       host.firedSteps.add(step);

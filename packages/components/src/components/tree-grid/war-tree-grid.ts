@@ -116,8 +116,9 @@ export class WarTreeGrid extends TreeGridCells {
         data-more=${id}
         @click=${() => void this.loadMoreChildren(id)}
       >
-        Load
-        more${this.server.remaining(id) === undefined ? '' : ` (${this.server.remaining(id)} remaining)`}
+        ${this.server.remaining(id) === undefined
+          ? this.intl.getBuiltInText('loadMore', 'Load more')
+          : this.intl.getBuiltInText('loadMoreRemaining', 'Load more ({count} remaining)', { count: this.server.remaining(id)! })}
       </button>`;
     return html`<span class="notice" role="status" aria-hidden="false"
       >${this.noItemsText !== 'No items' ? this.noItemsText : this.getMessage('noItems')}</span
@@ -146,14 +147,14 @@ export class WarTreeGrid extends TreeGridCells {
     const id = row.node.id;
     if (this.errorRowTemplate)
       return this.errorRowTemplate(row.node, () => void this.retryNodeLoad(id));
-    return html`<span class="notice" role="alert">Could not load</span>
+    return html`<span class="notice" role="alert">${this.intl.getBuiltInText('ui.loadFailed', 'Could not load')}</span>
       <button
         type="button"
         class="retry"
         data-retry=${id}
         @click=${() => void this.retryNodeLoad(id)}
       >
-        Retry
+        ${this.intl.getBuiltInText('ui.retry', 'Retry')}
       </button>`;
   }
 }

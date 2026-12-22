@@ -7,6 +7,7 @@ import { TriStateBaseHelpers } from './tri-state-base-helpers.js';
 
 /** Stepping and template of the tri-state checkbox. */
 export abstract class TriStateBaseRender extends TriStateBaseHelpers {
+  /** Moves to the next state for the public `toggle()`, `stepNext()` and `stepPrev()` methods. @exception sync-public-contract */
   private step(direction: 1 | -1, source: Source): void {
     const host = getTriStateHost(this);
     if (host.disabled || host.formDisabled || host.readOnly) return;

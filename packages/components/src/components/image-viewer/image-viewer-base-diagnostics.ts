@@ -3,7 +3,7 @@ import { ImageViewerBaseMetadata } from './image-viewer-base-metadata.js';
 
 /** Diagnostics, state snapshot and default keys of the image viewer. */
 export abstract class ImageViewerBaseDiagnostics extends ImageViewerBaseMetadata {
-  /** Local timings and warnings. Nothing is sent anywhere. */
+  /** Local timings and warnings. Nothing is sent anywhere. @exception sync-public-contract */
   diagnostics(): {
     renders: number;
     lastRenderMs: number;
@@ -29,6 +29,7 @@ export abstract class ImageViewerBaseDiagnostics extends ImageViewerBaseMetadata
   }
 
 
+  /** Stays in the core because the public API reads getState synchronously. @exception sync-public-contract */
   getState() {
     const host = getImageViewerHost(this);
     return {
@@ -41,6 +42,7 @@ export abstract class ImageViewerBaseDiagnostics extends ImageViewerBaseMetadata
   }
 
 
+  /** Stays in the core because the public API reads asText synchronously. @exception sync-public-contract */
   override asText(): string[] {
     const list = this.shown;
     return list.map((item, i) =>
@@ -53,6 +55,7 @@ export abstract class ImageViewerBaseDiagnostics extends ImageViewerBaseMetadata
   }
 
 
+  /** Stays in the core because the public API reads defaultKeys synchronously. @exception sync-public-contract */
   protected override get defaultKeys(): Record<string, string> {
     return {
       'Arrow keys': this.text('viewerKeyMove'),

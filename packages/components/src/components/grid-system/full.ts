@@ -4,8 +4,9 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarGridSystem } from './war-grid-system.js';
+import * as interaction from './features/interaction.js';
 import * as masonry from './features/masonry.js';
 
-provideFeatures(WarGridSystem, { masonry });
+provideFeatures(WarGridSystem, { interaction, masonry });
 
 export * from './war-grid-system.js';

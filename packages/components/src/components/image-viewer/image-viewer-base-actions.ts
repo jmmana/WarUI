@@ -4,7 +4,7 @@ import { ImageViewerBaseTransform } from './image-viewer-base-transform.js';
 
 /** Adding files and notes, download, print, share and fullscreen of the image viewer. */
 export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
-  /** Adds local files; they stay in the browser. */
+  /** Adds local files; they stay in the browser. @exception sync-public-contract */
   addFiles(files: Iterable<File>): void {
     const host = getImageViewerHost(this);
     const added = [...files]
@@ -14,6 +14,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Stays in the core because the public API reads addNote synchronously. @exception sync-public-contract */
   addNote(note: WarImageViewerNote): void {
     const host = getImageViewerHost(this);
     const src = this.current?.src;
@@ -23,6 +24,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Checks permission and emits the cancellable action event for the public `download()`, `print()` and `share()` methods. @exception sync-public-contract */
   private action(name: 'download' | 'print' | 'share'): boolean {
     const host = getImageViewerHost(this);
     const item = this.current;
@@ -33,6 +35,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Stays in the core because the public API reads download synchronously. @exception sync-public-contract */
   download(src = this.current?.src): void {
     if (!src || !this.action('download')) return;
     const link = this.ownerDocument.createElement('a');
@@ -42,7 +45,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
-  /** Prints the given images, one per page. */
+  /** Prints the given images, one per page. @exception sync-public-contract */
   print(items = this.current ? [this.current] : []): void {
     if (!this.action('print')) return;
     const win = this.ownerDocument.defaultView?.open('', '_blank');
@@ -63,6 +66,7 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Shares the link of the shown image; needs the user's click to call the browser API synchronously. @exception sync-public-contract */
   async share(): Promise<string> {
     const item = this.current;
     if (!item || !this.action('share')) return '';
@@ -74,9 +78,9 @@ export abstract class ImageViewerBaseActions extends ImageViewerBaseTransform {
   }
 
 
+  /** Enters or leaves fullscreen; needs the user's click to call the browser API synchronously. @exception sync-public-contract */
   async toggleFullscreen(): Promise<void> {
-    const doc = this.ownerDocument;
-    if (doc.fullscreenElement) await doc.exitFullscreen();
+    if (this.ownerDocument.fullscreenElement) await this.ownerDocument.exitFullscreen();
     else await this.requestFullscreen?.().catch(() => {});
   }
 }

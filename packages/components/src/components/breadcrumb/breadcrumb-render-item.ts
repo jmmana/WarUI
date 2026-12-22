@@ -123,7 +123,7 @@ function renderItemStep(href: string | undefined, item: WarBreadcrumbItem, limit
         @focus=${() => handlePrefetch(host, item, index)}
         >${content}${host.externalIcon && external
         ? html`<span part="external" aria-hidden="true"> ↗</span
-                ><span class="visually-hidden"> (external)</span>`
+                ><span class="visually-hidden"> ${host.getMessage('breadcrumbExternal')}</span>`
         : nothing}</a
       >`
     : html`<span

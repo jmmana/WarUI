@@ -13,22 +13,22 @@ export interface ResizableBoxHostInternals {
   chosen: WarResizableBoxSize | null;
   resizing: boolean;
   px: (value: string | number | null, axis: "x" | "y") => number | undefined;
-  bounds: () => WarResizableBoxSizeOptions;
+  getBounds: () => WarResizableBoxSizeOptions;
   sync: () => void;
   initial: { width: string; height: string; } | null;
   drag: { handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw"; startX: number; startY: number; from: WarResizableBoxSize; shift: { x: number; y: number; }; pointerId: number; source: Source; } | null;
   commit: (next: WarResizableBoxSize, source: Source, delta: { x: number; y: number; }, final: boolean, handle?: string) => WarResizableBoxSize;
   persist: () => void;
   announceTimer: number;
-  begin: (event: PointerEvent, handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw") => void;
-  move: (event: PointerEvent) => void;
-  finish: (event: PointerEvent) => void;
+  handleDragStart: (event: PointerEvent, handle: "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw", target: HTMLElement) => void;
+  handleDragMove: (event: PointerEvent) => void;
+  handleDragEnd: (event: PointerEvent) => void;
   constructed: boolean;
   readonly applyProvider: () => void;
   restored: boolean;
   sizes: ResizeObserver | undefined;
   readonly onWindow: () => void;
-  endDrag: (emit: boolean) => void;
+  handleDragStop: (emit: boolean) => void;
   warnedDiagnostics: boolean;
 }
 

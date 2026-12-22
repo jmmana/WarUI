@@ -15,10 +15,8 @@ export interface ImageViewerHostInternals {
   menu: { x: number; y: number; } | null;
   readonly pointers: Map<number, [number, number]>;
   readonly key: (event: KeyboardEvent) => void;
-  down: (event: PointerEvent) => void;
-  drag: (event: PointerEvent) => void;
-  inspect: (event: PointerEvent) => void;
   loadMetadata: () => Promise<void>;
+  action: (name: 'download' | 'print' | 'share') => boolean;
 }
 
 /** The element with its private members visible to the base classes. */

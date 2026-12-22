@@ -46,7 +46,8 @@ function handleCommentSubmit(
   event.preventDefault();
   const input = (event.target as HTMLFormElement).querySelector('input')!;
   if (!input.value.trim()) return;
-  const comment = { author: host.author, text: input.value.trim() };
+  const author = host.author === 'You' ? host.text.you : host.author;
+  const comment = { author, text: input.value.trim() };
   host.updateEvent(item.id, {
     comments: [...(item.source.comments ?? []), comment],
   });

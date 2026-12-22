@@ -34,9 +34,7 @@ export interface AnchorHostInternals {
   renders: number;
   lastSummary: string;
   applyInteraction: (type: string, id: string) => void;
-  getMeta: (item: WarAnchorItem) => string;
   folded: string[];
-  applyFollow: (event: MouseEvent, item: WarAnchorItem, href: string) => void;
   listScroll: number;
   getHeadingText: (count: number) => string;
   readonly applyKeys: (event: KeyboardEvent) => void;
@@ -53,7 +51,7 @@ export interface AnchorHostInternals {
 /** The element with its private members visible to the base classes. */
 export type AnchorHost = Pick<WarAnchor, keyof WarAnchor> & AnchorHostInternals;
 
-/** Returns the element typed with its private members, for the base classes only. */
+/** Returns the element typed with its private members, for the base classes only. @exception default-path */
 export function getAnchorHost(element: WarElement): AnchorHost {
   return element as unknown as AnchorHost;
 }

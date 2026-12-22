@@ -233,7 +233,12 @@ export class WarAvatar extends AvatarContentPropertiesBase {
     ];
 
   /** Keyboard path for every pointer action. */
-  get keyboardAlternatives(): readonly WarAvatarKeyboardAlternative[] { return WarAvatar.keyboardAlternatives; }
+  get keyboardAlternatives(): readonly WarAvatarKeyboardAlternative[] {
+    return WarAvatar.keyboardAlternatives.map((alternative) => ({
+      ...alternative,
+      label: this.formatMessage(alternative.pointer === 'click' ? 'avatarAlternativeClick' : 'avatarAlternativeHover'),
+    }));
+  }
 
   /** Every key the avatar responds to, for help screens. */
   static readonly keymap: readonly WarAvatarKeyBinding[] = [

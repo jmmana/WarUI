@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-resizable-box.js';
 import {
   boxClamp,
@@ -91,5 +91,19 @@ describe('war-resizable-box', () => {
     expect(localStorage.getItem('war-resizable-box:k')).toContain('"width"');
     box.clearSavedSize();
     expect(localStorage.getItem('war-resizable-box:k')).toBeNull();
+  });
+
+  it('finishes a tap that ends before the drag feature loads', async () => {
+    const box = document.createElement('war-resizable-box');
+    const ended = vi.fn();
+    box.addEventListener('war-resize-end', ended);
+    document.body.append(box);
+    await box.updateComplete;
+    const handle = box.shadowRoot!.querySelector<HTMLElement>('.handle.se')!;
+    const init = { pointerId: 7, bubbles: true, cancelable: true, button: 0 };
+    handle.dispatchEvent(new PointerEvent('pointerdown', init));
+    handle.dispatchEvent(new PointerEvent('pointerup', init));
+    await vi.waitFor(() => expect(ended).toHaveBeenCalled());
+    expect(box.hasAttribute('data-war-resizing')).toBe(false);
   });
 });

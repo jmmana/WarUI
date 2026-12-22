@@ -1,45 +1,51 @@
-import { GROUP_MS, STATUSES } from './avatar-constants.js';
+import { GROUP_MS } from './avatar-constants.js';
 import type { AvatarHost } from './avatar-host.js';
 import { getDisplayText, getInitialsText } from './avatar-initials.js';
 import type { Snapshot } from './avatar-types.js';
 
 /** Does changes between. */
-export function computeChanges(prev: Snapshot, next: Snapshot): string[] {
+export function computeChanges(host: AvatarHost, prev: Snapshot, next: Snapshot): string[] {
   const changes: string[] = [];
+  const read = (key: string, values?: Record<string, string>) =>
+    host.formatMessage(key, values);
   if (prev.name !== next.name)
-    changes.push(next.name ? `Name changed to ${next.name}` : 'Name removed');
+    changes.push(
+      next.name ? read('avatarNameChanged', { name: next.name }) : read('avatarNameRemoved'),
+    );
   if (prev.display !== next.display || prev.initials !== next.initials) {
     if (prev.display !== next.display || next.display === 'initials')
-      changes.push(`Now showing ${getDisplayText(next)}`);
+      changes.push(read('avatarNowShowing', { content: getDisplayText(host, next) }));
   }
   if (prev.status !== next.status) {
+    const status = (name: string) => read(`avatarStatus_${name}`);
     changes.push(
       next.status === undefined
-        ? 'Status removed'
+        ? read('avatarStatusRemoved')
         : prev.status === undefined
-          ? `Status is now ${STATUSES[next.status].text}`
-          : `Status changed from ${STATUSES[prev.status].text} to ${STATUSES[next.status].text}`,
+          ? read('avatarStatusSet', { status: status(next.status) })
+          : read('avatarStatusChanged', { from: status(prev.status), to: status(next.status) }),
     );
   }
   if (prev.selected !== next.selected)
-    changes.push(next.selected ? 'Selected' : 'No longer selected');
+    changes.push(read(next.selected ? 'avatarNowSelected' : 'avatarDeselected'));
   return changes;
 }
 
 /** Does summarize. */
-export function formatSummary(changes: readonly string[]): string {
-  if (!changes.length) return 'No changes.';
-  const shown = changes.slice(0, 3).join('. ');
+export function formatSummary(host: AvatarHost, changes: readonly string[]): string {
+  if (!changes.length) return host.formatMessage('avatarNoChanges');
+  const shown = `${changes.slice(0, 3).join('. ')}.`;
   const rest = changes.length - 3;
   return rest > 0
-    ? `${shown}. And ${rest} more change${rest > 1 ? 's' : ''}.`
-    : `${shown}.`;
+    ? `${shown} ${host.formatMessage('avatarMoreChanges', { count: rest })}`
+    : shown;
 }
 
 /** Computes changeSummary for WarAvatar. */
 export function getChangeSummary(host: AvatarHost): string {
   return formatSummary(
-    host.described ? computeChanges(host.described, createSnapshot(host)) : [],
+    host,
+    host.described ? computeChanges(host, host.described, createSnapshot(host)) : [],
   );
 }
 
@@ -78,9 +84,9 @@ export function updateAnnouncementQueue(host: AvatarHost): void {
     const current = createSnapshot(host);
     host.announced = current;
     if (!previous) return;
-    const changes = computeChanges(previous, current);
+    const changes = computeChanges(host, previous, current);
     if (!changes.length || host.announceLevel === 'off') return;
-    const summary = formatSummary(changes);
+    const summary = formatSummary(host, changes);
     host.live.announce(
       host.announceLevel === 'verbose'
         ? `${summary} ${host.describe()}`
