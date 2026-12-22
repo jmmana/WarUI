@@ -115,8 +115,6 @@ export const BUTTON_GROUP_STATES_STYLES = css`
       var(--war-button-group-focus-ring-color, var(--war-focus-ring-color, var(--war-color-focus-ring)));
     outline-offset: var(--war-focus-ring-offset, 2px);
   }
-
-  }
   @media (forced-colors: active) {
     [part='group'] ::slotted([data-war-group-separator]),
     [part='group'] .trigger[data-separator] {

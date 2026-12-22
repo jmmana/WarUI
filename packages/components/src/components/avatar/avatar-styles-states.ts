@@ -6,6 +6,11 @@ export const AVATAR_STATES_STYLES = css`
         0%,
         100% {
           opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
       .frame {
         --war-avatar-gap: var(--war-space-2xs);
         --war-avatar-ring-w: var(
@@ -247,4 +252,5 @@ export const AVATAR_STATES_STYLES = css`
         [part='image'] {
           transition: none;
         }
+      }
 `;

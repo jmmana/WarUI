@@ -25,4 +25,10 @@ export const styles = css`
   [part='group'][data-axis='y'] .trigger[data-separator] {
     border-block-start: var(--war-button-group-border-width, var(--war-border-width)) solid
       var(--war-button-group-separator, var(--war-color-border));
+  }
+  @media (forced-colors: active) {
+    [part='separator'] {
+      background: CanvasText;
+    }
+  }
 `;

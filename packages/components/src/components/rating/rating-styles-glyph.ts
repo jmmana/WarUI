@@ -27,7 +27,6 @@ export const ratingStylesGlyph = css`
         svg {
           transition-duration: 0ms;
         }
-        }
       }
       .on {
         color: var(--_active);
