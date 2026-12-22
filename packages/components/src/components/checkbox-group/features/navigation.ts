@@ -134,3 +134,16 @@ function extendRange(
       [nextIndex]?.focus();
   }
 }
+
+/** The selection after Shift-click: the enabled options of the range are added or removed. */
+export function getRangeValues(
+  inRange: readonly WarCheckboxGroupOption[],
+  selected: readonly unknown[],
+  checked: boolean,
+): unknown[] {
+  const next = selected.filter(
+    (item) => !inRange.some((option) => Object.is(option.value, item)),
+  );
+  if (checked) next.push(...inRange.map((option) => option.value));
+  return next;
+}

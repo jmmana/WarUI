@@ -36,6 +36,14 @@ export class WarCheckboxGroup extends CheckboxGroupBaseOptionProperties {
 
   /** Loaded when one of their properties is set; `checkbox-group/full` loads all. */
   static override features = defineFeatures({
+    validators: {
+      props: { validators: [] },
+      load: () => import('./features/validators.js'),
+    },
+    truncate: {
+      props: { truncate: 0 },
+      load: () => import('./features/truncate.js'),
+    },
     navigation: {
       props: { roving: false, rangeSelect: false },
       load: () => import('./features/navigation.js'),

@@ -61,16 +61,17 @@ export abstract class CheckboxGroupBaseToggle extends CheckboxGroupBaseOptions {
     const anchorIndex = options.findIndex((option) =>
       Object.is(option.value, host.rangeAnchor),
     );
-    if (range && host.rangeSelect && targetIndex >= 0 && anchorIndex >= 0) {
-      const start = Math.min(anchorIndex, targetIndex);
-      const end = Math.max(anchorIndex, targetIndex);
-      const inRange = options
-        .slice(start, end + 1)
-        .filter((option) => !host.isDisabled(option));
-      const next = this.selectedValues.filter(
-        (item) => !inRange.some((option) => Object.is(option.value, item)),
+    const navigation =
+      range && host.rangeSelect
+        ? this.feature<typeof Navigation>('navigation')
+        : undefined;
+    if (navigation && targetIndex >= 0 && anchorIndex >= 0) {
+      const next = navigation.getRangeValues(
+        options.slice(Math.min(anchorIndex, targetIndex), Math.max(anchorIndex, targetIndex) + 1)
+          .filter((option) => !host.isDisabled(option)),
+        this.selectedValues,
+        checked,
       );
-      if (checked) next.push(...inRange.map((option) => option.value));
       host.applyValue(next, 'range');
       return;
     }
