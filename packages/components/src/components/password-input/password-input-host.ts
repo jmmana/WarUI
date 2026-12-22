@@ -34,6 +34,7 @@ export interface PasswordInputHostInternals {
   focused: boolean;
   ruleText: (rule: WarPasswordInputRule) => string;
   measure: () => WarPasswordInputEstimate;
+  lockMessage: () => string;
   readonly paste: (event: Event) => void;
   readonly blockCopy: (event: Event) => void;
   readonly fieldBlur: () => void;

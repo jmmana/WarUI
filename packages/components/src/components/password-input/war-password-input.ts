@@ -49,6 +49,10 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
 
   /** Loaded when one of their properties is set; `password-input/full` loads all. */
   static override features = defineFeatures({
+    lockout: {
+      props: { lockedUntil: 0, retryAfter: 0 },
+      load: () => import('./features/lockout.js'),
+    },
     meter: {
       props: { strengthMeter: false },
       load: () => import('./features/meter.js'),
@@ -60,23 +64,6 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
     keyboard: {
       props: { virtualKeyboard: false },
       load: () => import('./features/keyboard.js'),
-    },
-    extras: {
-      props: {
-        confirm: false,
-        showEstimate: false,
-        lastUsed: '',
-        rememberMe: false,
-        forgotHref: '',
-        passkey: false,
-        twoStep: false,
-        help: '',
-      },
-      load: () => import('./features/extras.js'),
-    },
-    lockout: {
-      props: { maxAttempts: 0, lockedUntil: 0, retryAfter: 0 },
-      load: () => import('./features/lockout.js'),
     },
   });
 

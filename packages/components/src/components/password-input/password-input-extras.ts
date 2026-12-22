@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { crackTime } from './password-input-crack-time.js';
+import { crackTime } from './strength.js';
 import type { PasswordInputHost } from './password-input-host.js';
 
 /** Sends a custom event of the element. */
@@ -159,4 +159,14 @@ export function renderHelp(host: PasswordInputHost): TemplateResult | typeof not
     </button>
     <span id="tip" role="tooltip" ?hidden=${!host.helpOpen}>${host.help}</span>
   </span>`;
+}
+
+/** Renders the status messages: notice, caution and breach check. @exception default-path */
+export function renderNotices(host: PasswordInputHost): TemplateResult {
+  return html`
+    ${host.notice === 'passwordPasteBlocked' || host.notice === 'passwordTrimmed' || host.notice === 'passwordCopied' ? html`<div part="notice">${host.text(host.notice)}</div>` : nothing}
+    ${host.caution && host.type === 'text' ? html`<div part="caution">${host.text('passwordExposed')}</div>` : nothing}
+    ${host.check === 'checking' ? html`<div part="checking">${host.text('passwordChecking')}</div>` : nothing}
+    ${host.check === 'failed' ? html`<div part="check-failed">${host.text('passwordCheckFailed')}</div>` : nothing}
+  `;
 }

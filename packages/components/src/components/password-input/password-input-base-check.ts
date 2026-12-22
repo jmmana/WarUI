@@ -1,7 +1,7 @@
 import { getPasswordInputHost } from './password-input-host.js';
 import { PasswordInputBaseActions } from './password-input-base-actions.js';
 
-/** Breach check of the password input. */
+/** Timers and the breach check of the password input. */
 export abstract class PasswordInputBaseCheck extends PasswordInputBaseActions {
   /** Runs the breach check for the current value and keeps only the latest result. @exception default-path */
   private async runCheck(): Promise<void> {
