@@ -18,6 +18,7 @@ export interface GroupPanelApi {
 export interface GridGroupPanelHost {
   readonly grid: GroupPanelApi | undefined;
   readonly announcement: string;
+  getText(key: string, values?: Readonly<Record<string, string | number>>): string;
   readonly direction: 'ltr' | 'rtl';
   readonly handleTouchCancel: () => void;
   readonly handleTouchEnd: (event: PointerEvent) => void;

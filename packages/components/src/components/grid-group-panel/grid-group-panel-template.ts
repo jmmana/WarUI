@@ -36,7 +36,7 @@ function renderGroupChip(
       type="button"
       data-chip=${id}
       draggable="true"
-      aria-label=${`Grouped by ${id}, level ${index + 1}`}
+      aria-label=${host.getText('gridGroupPanelChip', { column: id, level: index + 1 })}
       @dragstart=${(event: DragEvent) => host.handleDragStart(event, { id }, true)}
       @dragend=${host.handleDragEnd}
       @pointerdown=${(event: PointerEvent) =>
@@ -50,7 +50,7 @@ function renderGroupChip(
     </button>
     <button
       type="button"
-      aria-label=${`Remove ${id} grouping`}
+      aria-label=${host.getText('gridGroupPanelRemove', { column: id })}
       @click=${() => host.handleColumnRemove(id, index)}
     >
       ×
@@ -66,12 +66,12 @@ function renderGroupToolbar(
 ): TemplateResult {
   return html`<div
     role="toolbar"
-    aria-label="Group columns"
+    aria-label=${host.getText('gridGroupPanelToolbar')}
     @dragover=${host.handleDragOver}
     @drop=${(event: DragEvent) => host.handleDrop(event)}
   >
     ${ids.length === 0
-      ? html`<span>${placeholder ?? 'Drag a column here to group'}</span>`
+      ? html`<span>${placeholder ?? host.getText('gridGroupPanelPlaceholder')}</span>`
       : html`<ol>
           ${repeat(
             ids,
@@ -88,14 +88,14 @@ function renderGroupColumns(
   ids: readonly string[],
 ): TemplateResult {
   const grid = host.grid;
-  return html`<div class="columns" role="group" aria-label="Column grouping actions">
+  return html`<div class="columns" role="group" aria-label=${host.getText('gridGroupPanelActions')}>
     ${grid?.getColumns().map(
       (column) =>
         html` <button
           type="button"
           data-column=${column.id}
           draggable="true"
-          aria-label=${`Group by ${column.id}`}
+          aria-label=${host.getText('gridGroupPanelAdd', { column: column.id })}
           aria-disabled=${String(column.groupable === false || ids.includes(column.id))}
           @click=${() => host.handleColumnActivate(column)}
           @pointerdown=${(event: PointerEvent) =>
