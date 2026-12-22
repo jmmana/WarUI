@@ -6,6 +6,7 @@ import type {
   DiagramPoint,
   DiagramPort,
 } from './model.js';
+import type { ErColumn, ErTable } from './er-types.js';
 
 /** Relationship end notation (crow's foot). */
 export type ErCardinality =
@@ -34,24 +35,7 @@ export const ER_SQL_TYPES: readonly string[] = [
   'JSON',
 ];
 
-export interface ErColumn {
-  id: string;
-  name: string;
-  type: string;
-  pk?: boolean;
-  fk?: boolean;
-  unique?: boolean;
-  nullable?: boolean;
-}
-
-export interface ErTable {
-  id: string;
-  name: string;
-  x: number;
-  y: number;
-  width?: number;
-  columns: ErColumn[];
-}
+export type { ErColumn, ErTable };
 
 export const ER_HEADER_HEIGHT = 32;
 export const ER_ROW_HEIGHT = 26;

@@ -106,6 +106,9 @@ export const audioPlayerLabels: Record<string, Record<string, string>> = {
     retry: 'Retry',
     player: 'Audio player',
     tapToUnmute: 'Tap to unmute',
+    expand: 'Expand',
+    of: 'of',
+    mediaError: 'Media error',
     ad: 'Audio description',
     untitled: 'Untitled',
     space: 'Space',
@@ -131,14 +134,14 @@ export const audioPlayerLabels: Record<string, Record<string, string>> = {
     mute: 'Silenciar',
     unmute: 'Activar sonido',
     volume: 'Volumen',
-    speed: 'Velocidad',
     seek: 'Buscar',
-    download: 'Descargar',
     player: 'Reproductor de audio',
     untitled: 'Sin título',
-    space: 'Espacio',
-    scPlay: 'Reproducir o pausar',
-    scMute: 'Silenciar',
+    retry: 'Reintentar',
+    tapToUnmute: 'Toca para activar el sonido',
+    expand: 'Expandir',
+    of: 'de',
+    mediaError: 'Error multimedia',
   },
   fr: {
     play: 'Lire',
@@ -181,7 +184,7 @@ export function renderAudioPlayerToString(
       v === true ? k : `${k}="${String(v).replace(/"/g, '&quot;')}"`,
     )
     .join(' ');
-  return `<war-audio-player ${attrs}><template shadowrootmode="open"><div class="root" part="base" role="region" aria-label="${audioPlayerLabels.en!.player}"><div class="skeleton"></div></div></template></war-audio-player>`;
+  return `<war-audio-player ${attrs}><template shadowrootmode="open"><div class="root" part="base" role="region" aria-label="${audioPlayerLabels[String(props.locale)]?.player ?? audioPlayerLabels.en!.player}"><div class="skeleton"></div></div></template></war-audio-player>`;
 }
 
 /** Keeps the original public name audioPlayerContrastRole as an alias of getAudioPlayerContrastRole. */

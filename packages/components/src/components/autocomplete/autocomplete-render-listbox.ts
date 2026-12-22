@@ -1,9 +1,10 @@
+import { autoCompleteFeature } from './autocomplete-features.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { renderCreateRow, renderSelectAll } from './autocomplete-create-groups.js';
+import { renderCreateRow } from './autocomplete-create-groups.js';
 
 /** Renders the loading, error or empty message for a list with no rows. */
 export function renderEmptyState(host: AutocompleteHost) {
@@ -105,7 +106,7 @@ export function renderListbox(
         ${host.source?.offlineFallback ? html`<div part="offline" role="presentation">${host.offlineText}</div>` : nothing}
         ${host.renderSections()}
         ${host.createPosition === 'top' ? renderCreateRow(host) : nothing}
-        ${renderSelectAll(host)} ${host.renderListStart()}
+        ${host.multiple && host.showSelectAll ? autoCompleteFeature('multi').renderSelectAll(host) : nothing} ${host.renderListStart()}
         ${results.length === 0 ? renderEmptyState(host) : renderResultRows(host, results, active, custom)}
         ${host.createPosition === 'bottom' ? renderCreateRow(host) : nothing}
         ${host.renderListEnd()} ${host.renderPaging(results.length)}

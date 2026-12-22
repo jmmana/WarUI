@@ -12,6 +12,7 @@ import type {
 import { loadFeature } from '../../base/features.js';
 import { dev } from './data-view-constants.js';
 import { applyStream } from './data-view-stream-control.js';
+import { handleRemoteLoad } from './data-view-remote-load.js';
 import { reindex } from './data-view-masonry-strip-index.js';
 
 /** Executes start for WarDataView. */
@@ -77,9 +78,7 @@ export function handleRequest(
     host.loadQueued = false;
     return m.request.call(host, source, refresh, query, revalidate);
   };
-  if (loaded) return run(loaded);
-  host.loadQueued = true;
-  return remoteModule(host).then(run);
+  return loaded ? run(loaded) : handleRemoteLoad(host, query, run);
 }
 /** Executes fail for WarDataView. */
 export function fail(host: DataViewHost, error: WarDataViewError): void {

@@ -1,4 +1,5 @@
 // Hosts of the performance, stream and edit controllers.
+import { getChartPart } from './bar-chart-feature-gate.js';
 import { type BarShape } from './bar-chart-layout.js';
 import { formatValue, getSeriesList, getSeriesLabel, getShapeColor } from './bar-chart-series-style.js';
 import type { BarChartHost } from './bar-chart-host.js';
@@ -7,6 +8,7 @@ import type { BarChartHost } from './bar-chart-host.js';
 export function createPerfHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/canvas.js')>(chart, 'canvas'),
     get perf() {
       const { performance, pixelRatio } = current();
       return pixelRatio ? { ...performance, pixelRatio } : performance;
@@ -91,6 +93,7 @@ export function createStreamHost(chart: BarChartHost) {
 export function createEditHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/editing.js')>(chart, 'editing'),
     get options() {
       return current().editing;
     },
@@ -128,11 +131,8 @@ export function createEditHost(chart: BarChartHost) {
     get updateComplete() {
       return current().updateComplete;
     },
-    emit: (
-      name: string,
-      detail: unknown,
-      options?: { cancelable: boolean },
-    ) => chart.emit(name, detail, options),
+    emit: (name: string, detail: unknown, options?: { cancelable: boolean }) =>
+      chart.emit(name, detail, options),
     format: (value: number) => formatValue(chart, value),
     announce: (message: string) => (chart.notice = message),
     requestUpdate: () => chart.requestUpdate(),

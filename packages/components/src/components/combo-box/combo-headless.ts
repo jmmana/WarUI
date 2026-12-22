@@ -51,25 +51,97 @@ function merge<E extends { defaultPrevented?: boolean }>(
   };
 }
 
+/** Creates the framework-free combo box core: state, actions and prop getters. */
 export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
   const id = config.id ?? 'war-combo';
-  let options = [...config.options];
+  const store = { options: [...config.options] };
   const state: HeadlessState<T> = {
     open: false,
     query: '',
     highlighted: -1,
     selected: [],
-    visible: options,
+    visible: store.options,
   };
+  const actions = createHeadlessActions(config, state, store);
+  const key = createHeadlessKeyHandler(state, actions);
+  return {
+    get state(): HeadlessState<T> {
+      return { ...state };
+    },
+    actions,
+    ...createHeadlessProps(id, config, state, actions, key),
+  };
+}
+
+type HeadlessActions<T> = ReturnType<typeof createHeadlessActions<T>>;
+
+/** Narrows the visible options to those matching the query. */
+function applyHeadlessFilter<T>(
+  state: HeadlessState<T>,
+  store: { options: HeadlessOption<T>[] },
+): void {
+  const q = state.query.trim().toLowerCase();
+  state.visible = q
+    ? store.options.filter((o) => o.label.toLowerCase().includes(q))
+    : store.options;
+  state.highlighted = Math.min(state.highlighted, state.visible.length - 1);
+}
+
+/** Selects or toggles an option and reports the new selection. */
+function applyHeadlessSelection<T>(
+  config: HeadlessConfig<T>,
+  state: HeadlessState<T>,
+  option: HeadlessOption<T>,
+  refilter: () => void,
+): void {
+  if (config.multiple) {
+    const at = state.selected.indexOf(option.value);
+    if (at >= 0) state.selected.splice(at, 1);
+    else state.selected.push(option.value);
+  } else {
+    state.selected = [option.value];
+    state.query = option.label;
+    state.open = false;
+    refilter();
+  }
+  config.onChange?.([...state.selected]);
+}
+
+/** Builds the getter for the combobox input props. */
+function createHeadlessInputProps<T>(
+  id: string,
+  state: HeadlessState<T>,
+  actions: HeadlessActions<T>,
+  key: (event: KeyEventLike) => void,
+) {
+  return (user: { onKeyDown?: Handler<KeyEventLike> } = {}): InputProps => ({
+    id: `${id}-input`,
+    role: 'combobox',
+    'aria-expanded': state.open,
+    'aria-controls': `${id}-list`,
+    'aria-autocomplete': 'list',
+    'aria-activedescendant':
+      state.open && state.highlighted >= 0
+        ? `${id}-opt-${state.highlighted}`
+        : undefined,
+    value: state.query,
+    onInput: (e) => actions.setQuery(e.target.value),
+    onKeyDown: merge(
+      key,
+      user.onKeyDown as Handler<KeyEventLike & { defaultPrevented?: boolean }>,
+    ),
+  });
+}
+
+/** Builds the state-changing actions over the shared headless state. */
+function createHeadlessActions<T>(
+  config: HeadlessConfig<T>,
+  state: HeadlessState<T>,
+  store: { options: HeadlessOption<T>[] },
+) {
   const emit = () => config.onStateChange?.({ ...state });
-  const refilter = () => {
-    const q = state.query.trim().toLowerCase();
-    state.visible = q
-      ? options.filter((o) => o.label.toLowerCase().includes(q))
-      : options;
-    state.highlighted = Math.min(state.highlighted, state.visible.length - 1);
-  };
-  const actions = {
+  const refilter = () => applyHeadlessFilter(state, store);
+  return {
     open() {
       state.open = true;
       emit();
@@ -95,17 +167,7 @@ export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
     select(index: number) {
       const option = state.visible[index];
       if (!option || option.disabled) return;
-      if (config.multiple) {
-        const at = state.selected.indexOf(option.value);
-        if (at >= 0) state.selected.splice(at, 1);
-        else state.selected.push(option.value);
-      } else {
-        state.selected = [option.value];
-        state.query = option.label;
-        state.open = false;
-        refilter();
-      }
-      config.onChange?.([...state.selected]);
+      applyHeadlessSelection(config, state, option, refilter);
       emit();
     },
     clear() {
@@ -116,11 +178,18 @@ export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
       emit();
     },
     setOptions(next: readonly HeadlessOption<T>[]) {
-      options = [...next];
+      store.options = [...next];
       refilter();
       emit();
     },
   };
+}
+
+/** Builds the keyboard handler: arrows move, Enter selects, Escape closes. */
+function createHeadlessKeyHandler<T>(
+  state: HeadlessState<T>,
+  actions: HeadlessActions<T>,
+) {
   const key = (event: KeyEventLike) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -134,36 +203,21 @@ export function createWarComboBox<T = unknown>(config: HeadlessConfig<T>) {
       actions.select(state.highlighted);
     } else if (event.key === 'Escape') actions.close();
   };
+  return key;
+}
+
+/** Builds the prop getters that frameworks spread onto their elements. */
+function createHeadlessProps<T>(
+  id: string,
+  config: HeadlessConfig<T>,
+  state: HeadlessState<T>,
+  actions: HeadlessActions<T>,
+  key: (event: KeyEventLike) => void,
+) {
   const optionId = (index: number) => `${id}-opt-${index}`;
   return {
-    get state(): HeadlessState<T> {
-      return { ...state };
-    },
-    actions,
     getLabelProps: () => ({ id: `${id}-label`, htmlFor: `${id}-input` }),
-    getInputProps(
-      user: { onKeyDown?: Handler<KeyEventLike> } = {},
-    ): InputProps {
-      return {
-        id: `${id}-input`,
-        role: 'combobox',
-        'aria-expanded': state.open,
-        'aria-controls': `${id}-list`,
-        'aria-autocomplete': 'list',
-        'aria-activedescendant':
-          state.open && state.highlighted >= 0
-            ? optionId(state.highlighted)
-            : undefined,
-        value: state.query,
-        onInput: (e) => actions.setQuery(e.target.value),
-        onKeyDown: merge(
-          key,
-          user.onKeyDown as Handler<
-            KeyEventLike & { defaultPrevented?: boolean }
-          >,
-        ),
-      };
-    },
+    getInputProps: createHeadlessInputProps(id, state, actions, key),
     getListboxProps: () => ({
       id: `${id}-list`,
       role: 'listbox' as const,

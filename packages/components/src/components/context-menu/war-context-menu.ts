@@ -1,10 +1,15 @@
 import { type CSSResultGroup, type PropertyValues } from 'lit';
-import { defineFeatures } from '../../base/features.js';
+import {
+  defineFeatures,
+  featureModule,
+  loadFeature,
+} from '../../base/features.js';
+import type * as Activation from './features/activation.js';
 import { defineWarElement } from '../../base/registration.js';
 
 import { contextMenuStyles } from './context-menu-styles.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
-
+import { findItem } from '../dropdown/dropdown-model.js';
 
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseItems } from './context-menu-base-items.js';
@@ -39,6 +44,10 @@ export class WarContextMenu extends ContextMenuBaseItems {
   /** Diagnostics load when `contrastReport()` or `validate()` is called. */
   static override features = defineFeatures({
     ...WarDropdown.features,
+    activation: {
+      props: [] as string[],
+      load: () => import('./features/activation.js'),
+    },
     diagnostics: {
       props: [] as string[],
       load: () => import('./features/diagnostics.js'),
@@ -87,7 +96,6 @@ export class WarContextMenu extends ContextMenuBaseItems {
     super.connectedCallback();
     host.bindOwnTriggers();
     host.bindDelegatedTrigger();
-    host.bindContrastWarning();
   }
 
   override visibleItems(items?: readonly WarDropdownItem[]): WarDropdownItem[] {
@@ -121,77 +129,50 @@ export class WarContextMenu extends ContextMenuBaseItems {
 
   override async activateItem(item: WarDropdownItem | string): Promise<void> {
     const host = getContextMenuHost(this);
-    const id = typeof item === 'string' ? item : item.id;
-    if (id === '__undo' && host.undoStack) {
-      const { item: done, context } = host.undoStack;
-      host.undoStack = undefined;
-      await host.run(done, done.undo, context);
-      void this.hide('select');
-      return;
-    }
     const found: WarContextMenuItem | undefined =
       typeof item === 'string'
-        ? this.visibleItems().find((i) => i.id === id)
+        ? this.visibleItems().find((i) => i.id === item)
         : item;
     if (!found) return;
-    if (!found.disabled && !found.children && !found.load) {
-      if (!this.fire('before-select', { id }, true)) return;
-      if (
-        this.confirmDestructive &&
-        found.tone === 'danger' &&
-        host.pending !== id
-      ) {
-        host.pending = id;
-        this.warn(this.confirmLabel || `${found.label}? ↵`);
-        return;
-      }
-    }
+    const { id } = found;
+    const undo = id === '__undo' && host.undoStack;
+    const leaf = !(found.disabled || found.children || found.load);
+    if (!undo && leaf && !this.fire('before-select', { id }, true)) return;
+    const confirms = this.confirmDestructive && found.tone === 'danger';
+    if (undo || (leaf && (found.action || confirms)))
+      return this.handleActivationLoad(id, (feature) =>
+        feature.handleActivation(host, found, (chosen) =>
+          super.activateItem(chosen),
+        ),
+      );
+    // A plain choice needs no extra code: it works even if that fails.
     host.pending = '';
-    if (found.load) {
-      this.openSubmenu(found.id, true);
-      return;
-    }
-    await super.activateItem(found);
-    if (found.disabled || found.children) return;
-    if (found.action) {
-      this.lastCommand = found.id;
-      if (await host.run(found, found.action, this.contextData))
-        if (found.undo)
-          host.undoStack = { item: found, context: this.contextData };
-    }
+    if (found.load) return this.openSubmenu(id, true);
+    return super.activateItem(found);
   }
 
   protected override openSubmenu(id: string, focusChild: boolean): void {
+    const open = (next: string, focus: boolean) =>
+      super.openSubmenu(next, focus);
     const host = getContextMenuHost(this);
-    const find = (
-      items: readonly WarContextMenuItem[],
-    ): WarContextMenuItem | undefined => {
-      for (const item of items) {
-        if (item.id === id) return item;
-        const child = item.children && find(item.children);
-        if (child) return child;
-      }
-      return undefined;
-    };
-    const item = find(this.source);
-    if (item?.load && !item.children?.length) {
-      if (host.loadingChildren.has(id)) return;
-      host.loadingChildren.add(id);
-      item.children = [{ id: `${id}-loading`, label: '…', disabled: true }];
-      void item
-        .load()
-        .catch((error: unknown) => {
-          this.fire('action-error', { id, error: String(error) });
-          return [];
-        })
-        .then((children) => {
-          item.children = children;
-          host.loadingChildren.delete(id);
-          this.requestUpdate();
-          if (focusChild) super.openSubmenu(id, true);
-        });
-    }
-    super.openSubmenu(id, focusChild);
+    const source = host.source as readonly WarDropdownItem[];
+    const item: WarContextMenuItem | undefined = findItem(source, id);
+    if (!item?.load || item.children?.length) return open(id, focusChild);
+    void this.handleActivationLoad(id, (feature) =>
+      feature.handleSubmenu(host, item, focusChild, open),
+    );
+  }
+
+  /** Runs `run` at once when the code is loaded; a failed load is an `action-error`. */
+  private async handleActivationLoad(
+    id: string,
+    run: (feature: typeof Activation) => unknown,
+  ): Promise<void> {
+    const feature =
+      featureModule<typeof Activation>(this, 'activation') ??
+      (await loadFeature<typeof Activation>(this, 'activation'));
+    if (feature) await run(feature);
+    else this.fire('action-error', { id, error: 'load' });
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -202,10 +183,11 @@ export class WarContextMenu extends ContextMenuBaseItems {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (this.stagger)
-      this.renderRoot.querySelectorAll('li').forEach((row, index) => {
-        row.style.animationDelay = `${index * this.stagger}ms`;
-      });
+    // Ready before the first choice: an action may need the user's gesture.
+    if ((changed.has('open') && this.open) || this.stagger)
+      void loadFeature<typeof Activation>(this, 'activation').then((feature) =>
+        feature?.handleRendered(getContextMenuHost(this)),
+      );
   }
 
   /** A context menu has no button of its own. */

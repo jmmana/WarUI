@@ -1,6 +1,4 @@
-import * as codeView from '@warlockcode/warui-core/code-view';
-
-export const {
+export {
   tokenizeLines,
   resolveLanguage,
   splitLines,
@@ -20,7 +18,7 @@ export const {
   classifyWithSchema,
   stripInvisible,
   applyOverlays,
-} = codeView;
+} from '@warlockcode/warui-core/code-view';
 
 export const brandThemes = new Map<string, Record<string, string>>();
 

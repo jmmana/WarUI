@@ -7,6 +7,7 @@ export {
   createTheme,
   cssVar,
   definePalette,
+  erTableTokens,
   densities,
   exportTokens,
   fontScale,

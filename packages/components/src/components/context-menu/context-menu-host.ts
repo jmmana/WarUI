@@ -8,11 +8,17 @@ export interface ContextMenuHostInternals {
   capture: (target: Element, data?: unknown) => void;
   bindOwnTriggers: () => void;
   bindDelegatedTrigger: () => void;
-  bindContrastWarning: () => void;
   undoStack: { item: WarContextMenuItem; context: unknown; } | undefined;
-  run: (item: WarContextMenuItem, action: ((context: unknown) => unknown) | undefined, context: unknown) => Promise<boolean>;
   pending: string;
   readonly loadingChildren: Set<string>;
+  anchorPoint: { x: number; y: number } | undefined;
+  readonly renderRoot: HTMLElement | DocumentFragment;
+  requestUpdate: () => void;
+  lastCommand: string;
+  readonly source: readonly unknown[];
+  fire: (name: string, detail?: unknown, cancelable?: boolean) => boolean;
+  warn: (text: string) => void;
+  openSubmenu: (id: string, focusChild: boolean) => void;
 }
 
 /** The element with its private members visible to the base classes. */

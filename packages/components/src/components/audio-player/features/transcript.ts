@@ -5,6 +5,23 @@
 import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
+import { setAudioPlayerLabelDefaults } from '../audio-player-feature-labels.js';
+
+setAudioPlayerLabelDefaults(
+  {
+    searchTranscript: 'Search transcript',
+    copy: 'Copy',
+    speaker: 'Speaker',
+    all: 'All',
+  },
+  {
+    transcript: 'Transcripción',
+    searchTranscript: 'Buscar en la transcripción',
+    copy: 'Copiar',
+    speaker: 'Hablante',
+    all: 'Todos',
+  },
+);
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
@@ -36,7 +53,7 @@ function renderSearch(host: WarAudioPlayer, self: ReturnType<typeof internal>) {
   return host.searchableTranscript
               ? html`<input
 type="search"
-aria-label="Search transcript"
+aria-label=${self.lbl('searchTranscript')}
 .value=${self.searchQuery}
 @input=${(e: Event) =>
                     host.searchTranscript((e.target as HTMLInputElement).value)}
@@ -105,7 +122,7 @@ type="button"
 class="export"
 @click=${() => void host.copyTranscript()}
 >
-Copy
+${self.lbl('copy')}
 </button>`
               : nothing
           }
@@ -113,13 +130,13 @@ ${
             host.showSpeakers && self.speakers.length
               ? html`<select
 class="speakers"
-aria-label="Speaker"
+aria-label=${self.lbl('speaker')}
 @change=${(e: Event) =>
                     host.setSpeakerFilter(
                       (e.target as HTMLSelectElement).value,
                     )}
 >
-<option value="">All</option>
+<option value="">${self.lbl('all')}</option>
 ${self.speakers.map(
                     (s) => html`<option value=${s}>${s}</option>`,
                   )}

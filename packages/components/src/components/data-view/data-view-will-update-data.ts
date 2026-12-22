@@ -5,8 +5,10 @@ import type { WarDataView } from './war-data-view.js';
 import { setFlip } from './data-view-flip-media-hooks.js';
 import { reindex } from './data-view-masonry-strip-index.js';
 import { callProvider, loadRequery } from './data-view-remote-requery.js';
-import { applyPersisted, setPersisted } from './data-view-persisted-highlight.js';
+import type * as PersistedModule from './features/persisted-layout.js';
 import { queryStateChanged } from './data-view-facets-search-layout.js';
+
+type PersistedLayout = typeof PersistedModule;
 
 /** Reacts to changed data, source and query properties before an update. */
 export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
@@ -79,11 +81,12 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
     if (host.sortDescriptors.length > cap)
       host.setSort(host.getSort().slice(0, cap), 'api');
   }
-  if (changes.has('persistLayout')) applyPersisted(host);
+  if (changes.has('persistLayout'))
+    host.feature<PersistedLayout>('persistedLayout')?.applyPersisted(host);
   if ((changes.has('layout') && changes.get('layout') !== undefined) ||
     (changes.has('density') && changes.get('density') !== undefined) ||
     (changes.has('gridColumns') && changes.get('gridColumns') !== undefined))
-    setPersisted(host);
+    host.feature<PersistedLayout>('persistedLayout')?.setPersisted(host);
   if (changes.has('layout') && changes.get('layout') !== undefined) {
     setFlip(host);
     const active = host.shadowRoot?.activeElement as HTMLElement | null;
