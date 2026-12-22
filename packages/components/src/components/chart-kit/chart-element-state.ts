@@ -1,4 +1,4 @@
-import { themes } from '@warlockcode/warui-themes';
+import { getChartPart } from './chart-parts.js';
 import type { PropertyValues } from 'lit';
 import type { WarChartMark, WarChartState } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
@@ -225,16 +225,6 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
 
 /** Executes applyTheme for WarChartElement. */
 export function applyTheme(host: ChartElementHost): void {
-  for (const name of host.appliedTheme) host.style.removeProperty(name);
-  host.appliedTheme = [];
-  const dark = host.ownerDocument.defaultView?.matchMedia?.(
-    '(prefers-color-scheme: dark)',
-  ).matches;
-  const name = host.theme === 'auto' ? (dark ? 'dark' : 'light') : host.theme;
-  const palette = (themes as Record<string, Record<string, string>>)[name];
-  for (const [key, value] of Object.entries(palette ?? {})) {
-    host.style.setProperty(`--war-color-${key}`, value);
-    host.appliedTheme.push(`--war-color-${key}`);
-  }
-  if (host.hasUpdated) host.emit('theme-change', { theme: name });
+  // A first picture without a theme has no tokens to write and no palette to load.
+  if (host.theme || host.hasUpdated) getChartPart(host, 'theme')?.handleThemeApply(host);
 }
