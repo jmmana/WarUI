@@ -7,7 +7,7 @@ export const SHIMMER_PERIOD_MS = 1600;
 
 const EPOCH = Date.now();
 
-/** Non-negative whole milliseconds; anything invalid becomes `fallback`. */
+/** Non-negative whole milliseconds; anything invalid becomes `fallback`. @exception default-path */
 export function sanitizeMs(value: unknown, fallback = 0): number {
   const n =
     typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
@@ -16,7 +16,7 @@ export function sanitizeMs(value: unknown, fallback = 0): number {
     : fallback;
 }
 
-/** Whole number in `1..max`; anything invalid becomes `fallback`. */
+/** Whole number in `1..max`; anything invalid becomes `fallback`. @exception default-path */
 export function sanitizeCount(
   value: unknown,
   max: number,
@@ -31,7 +31,7 @@ export function sanitizeCount(
 const LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|vh|vmin|vmax)$/;
 const RATIO = /^\d*\.?\d+(\s*\/\s*\d*\.?\d+)?$/;
 
-/** A CSS length: bare numbers mean pixels, unsafe or unknown values are dropped. */
+/** A CSS length: bare numbers mean pixels, unsafe or unknown values are dropped. @exception default-path */
 export function sanitizeLength(value: unknown): string | undefined {
   if (typeof value === 'number')
     return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
@@ -42,7 +42,7 @@ export function sanitizeLength(value: unknown): string | undefined {
   return LENGTH.test(text) ? text : undefined;
 }
 
-/** A safe CSS `aspect-ratio` such as `16/9` or `1`; `none`, empty and unsafe values give `undefined`. */
+/** A safe CSS `aspect-ratio` such as `16/9` or `1`; `none`, empty and unsafe values give `undefined`. @exception default-path */
 export function sanitizeRatio(value: unknown): string | undefined {
   if (typeof value === 'number')
     return Number.isFinite(value) && value > 0 ? String(value) : undefined;
@@ -113,7 +113,7 @@ export function resolveResponsiveLines(
   return fallback;
 }
 
-/** A size bound (`max-*`, `min-*`); null, undefined, empty and invalid values clear it. `none` is kept when `allowNone`. */
+/** A size bound (`max-*`, `min-*`); null, undefined, empty and invalid values clear it. `none` is kept when `allowNone`. @exception default-path */
 export function sanitizeBound(
   value: unknown,
   allowNone = false,
@@ -132,7 +132,7 @@ const GAP_PRESETS: Readonly<Record<string, string>> = {
   xl: 'var(--war-space-xl, 2rem)',
 };
 
-/** Space between repeated items: a preset (`none | sm | md | lg | xl`) or a CSS length; `0` means none. */
+/** Space between repeated items: a preset (`none | sm | md | lg | xl`) or a CSS length; `0` means none. @exception default-path */
 export function sanitizeGap(value: unknown): string | undefined {
   if (typeof value === 'string') {
     const preset = GAP_PRESETS[value.trim().toLowerCase()];
@@ -142,7 +142,7 @@ export function sanitizeGap(value: unknown): string | undefined {
   return length === 'auto' ? undefined : length;
 }
 
-/** Parses `lineWidths` from an array, a JSON array or a comma separated list. */
+/** Parses `lineWidths` from an array, a JSON array or a comma separated list. @exception default-path */
 export function parseLineWidths(value: unknown): string[] {
   let list: unknown = value;
   if (typeof value === 'string') {
@@ -167,7 +167,7 @@ export function sharedPhase(now = Date.now()): string {
 export const FOCUSABLE_SELECTOR =
   'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex^="-"])';
 
-/** Focusable elements inside (or equal to) the given nodes. */
+/** Focusable elements inside (or equal to) the given nodes. @exception default-path */
 export function findFocusable(nodes: readonly Node[]): Element[] {
   const found: Element[] = [];
   for (const node of nodes) {

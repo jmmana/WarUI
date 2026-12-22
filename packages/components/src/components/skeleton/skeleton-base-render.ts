@@ -8,10 +8,12 @@ import { SkeletonBaseReveal } from './skeleton-base-reveal.js';
 
 /** Item and main templates of the skeleton. */
 export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
+  /** Render shimmer, run by the default mount. @exception default-path */
   private renderShimmer(): TemplateResult {
     return html`<span class="shimmer" part="shimmer"></span>`;
   }
 
+  /** Render lines, run by the default mount. @exception default-path */
   private renderLines(lines: number): TemplateResult[] {
     const host = getSkeletonHost(this);
     const shimmer = this.renderShimmer();
@@ -31,6 +33,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     });
   }
 
+  /** Render item, run by the default mount. @exception default-path */
   private renderItem(
     variant: (typeof VARIANTS)[number],
     lines: number,
@@ -71,6 +74,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
   }
 
 
+  /** Get placeholder style, run by the default mount. @exception default-path */
   private getPlaceholderStyle(ratio: string | undefined) {
     const host = getSkeletonHost(this);
     const width = sanitizeLength(host.width);
@@ -92,6 +96,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     };
   }
 
+  /** Render placeholder, run by the default mount. @exception default-path */
   private renderPlaceholder() {
     const host = getSkeletonHost(this);
     const variant = this.getVariant();
@@ -124,6 +129,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     </div>`;
   }
 
+  /** Render notices, run by the default mount. @exception default-path */
   private renderNotices() {
     const host = getSkeletonHost(this);
     const direction = this.resolvedDirection;
@@ -154,6 +160,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     }`;
   }
 
+  /** Render content, run by the default mount. @exception default-path */
   private renderContent() {
     const host = getSkeletonHost(this);
     const height = sanitizeLength(host.height);
@@ -178,6 +185,7 @@ export abstract class SkeletonBaseRender extends SkeletonBaseReveal {
     </div>`;
   }
 
+  /** Render, run by the default mount. @exception default-path */
   protected override render(): TemplateResult {
     return html`
       ${this.renderPlaceholder()} ${this.renderNotices()}

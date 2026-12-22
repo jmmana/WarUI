@@ -17,6 +17,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Clear announce, run by the default mount. @exception default-path */
   private clearAnnounce(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.announceTimer);
@@ -25,7 +26,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
-  /** Decides whether placeholders show, wait for `delay` or are held by `min-duration`. */
+  /** Decides whether placeholders show, wait for `delay` or are held by `min-duration`. @exception default-path */
   private reconcile(): void {
     const host = getSkeletonHost(this);
     if (host.loading) {
@@ -57,6 +58,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Show, run by the default mount. @exception default-path */
   private show(): void {
     const host = getSkeletonHost(this);
     this.clearAnnounce();
@@ -81,6 +83,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Clear delay, run by the default mount. @exception default-path */
   private clearDelay(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.delayTimer);
@@ -88,6 +91,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Clear hold, run by the default mount. @exception default-path */
   private clearHold(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.holdTimer);
@@ -95,6 +99,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Clear fade, run by the default mount. @exception default-path */
   private clearFade(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.fadeTimer);
@@ -102,6 +107,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Clear timers, run by the default mount. @exception default-path */
   private clearTimers(): void {
     this.clearDelay();
     this.clearHold();
