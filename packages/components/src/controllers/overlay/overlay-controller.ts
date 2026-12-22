@@ -8,6 +8,7 @@ import { updateOverlayPosition } from './overlay-position.js';
 import {
   syncWithAnchor,
   applyPanelHold,
+  applyPanelRelease,
   loadFloatingOnUse,
 } from './floating-loader.js';
 import type {
@@ -46,7 +47,8 @@ export class OverlayController implements ReactiveController {
     });
     host.addController(this);
     // A plain controller host (in tests) may not be an event target.
-    if (host instanceof EventTarget) loadFloatingOnUse(host);
+    if (options.position !== false && host instanceof EventTarget)
+      loadFloatingOnUse(host);
   }
 
   get isOpen(): boolean {
@@ -80,7 +82,9 @@ export class OverlayController implements ReactiveController {
     panel.hidden = false;
     if (this.options.mode === 'hint') panel.inert = true;
     this.openLayer(layer, panel, wasHidden);
-    applyPanelHold(panel);
+    // Only a panel that will be positioned waits hidden for the library.
+    if (this.options.position === false) applyPanelRelease(panel);
+    else applyPanelHold(panel);
 
     const document = panel.ownerDocument;
     stackFor(document).push(this);
@@ -92,8 +96,9 @@ export class OverlayController implements ReactiveController {
     if (this.options.position === false) this.active.cleanup = () => undefined;
     else if (this.options.autoReposition === false) {
       this.updatePosition();
-      this.active.cleanup = () => undefined;
-    } else this.active.cleanup = syncWithAnchor(anchor, panel, this.updatePosition);
+      this.active.cleanup = () => applyPanelRelease(panel);
+    } else
+      this.active.cleanup = syncWithAnchor(anchor, panel, this.updatePosition);
     this.host.requestUpdate();
     this.emit('open', { anchor });
     return true;
@@ -271,7 +276,7 @@ export class OverlayController implements ReactiveController {
 
   private readonly updatePosition = (): void => {
     const layer = this.active;
-    if (!layer) return;
+    if (!layer || this.options.position === false) return;
     const request = ++this.positionRequest;
     updateOverlayPosition({
       layer,

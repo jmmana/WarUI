@@ -23,7 +23,8 @@ function mount() {
 }
 
 test('a panel is held only until the library is there', async () => {
-  const { loadFloatingLibrary, applyPanelHold, applyPanelRelease } = await load();
+  const { loadFloatingLibrary, applyPanelHold, applyPanelRelease } =
+    await load();
   const { panel } = mount();
   applyPanelHold(panel);
   expect(panel.style.clipPath).toBe('inset(100%)');
@@ -44,7 +45,11 @@ test('a failed download places the panel below its anchor', async () => {
     placement: 'bottom-start',
     middleware: [library.offset(6)],
   });
-  expect([result.x, result.y, result.placement]).toEqual([40, 76, 'bottom-start']);
+  expect([result.x, result.y, result.placement]).toEqual([
+    40,
+    76,
+    'bottom-start',
+  ]);
 });
 
 test('a download that never ends falls back after the timeout', async () => {
@@ -68,4 +73,44 @@ test('nothing is tracked when the panel closes before the library arrives', asyn
   syncWithAnchor(anchor, panel, update)();
   await loadFloatingLibrary();
   expect(update).toHaveBeenCalledTimes(1);
+});
+
+test('a controller with position false neither hides its panel nor downloads', async () => {
+  const download = vi.fn();
+  vi.doMock('./floating-library.js', () => {
+    download();
+    return {};
+  });
+  const { OverlayController } = await import('./overlay-controller.js');
+  const host = Object.assign(document.createElement('div'), {
+    addController: () => undefined,
+    removeController: () => undefined,
+    requestUpdate: () => undefined,
+    updateComplete: Promise.resolve(true),
+  });
+  const panel = document.createElement('section');
+  host.append(panel);
+  document.body.append(host);
+  const controller = new OverlayController(host, {
+    mode: 'popover',
+    position: false,
+    anchor: () => host,
+    panel: () => panel,
+  });
+  host.dispatchEvent(new Event('pointerover'));
+  controller.open();
+  controller.update();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(panel.style.clipPath).toBe('');
+  expect(download).not.toHaveBeenCalled();
+  controller.close();
+});
+
+test('a panel closed before the library arrives is not left hidden', async () => {
+  vi.doMock('./floating-library.js', () => new Promise(() => {}));
+  const { applyPanelHold, syncWithAnchor } = await load();
+  const { anchor, panel } = mount();
+  applyPanelHold(panel);
+  syncWithAnchor(anchor, panel, () => undefined)();
+  expect(panel.style.clipPath).toBe('');
 });

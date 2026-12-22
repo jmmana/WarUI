@@ -58,7 +58,9 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     const host = getPopoverHost(this);
     const panel = host.panel;
     const reference = host.reference();
-    if (!panel || !reference || !host.present || this.inline) return;
+    // A panel that stops being positioned (inline, no anchor) must not stay hidden.
+    if (!panel || !reference || !host.present || this.inline)
+      return applyPanelRelease(panel);
     const sheet =
       this.sheetBelow > 0 &&
       (this.ownerDocument.defaultView?.innerWidth ?? Infinity) <

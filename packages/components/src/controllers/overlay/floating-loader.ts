@@ -81,7 +81,9 @@ export function applyPanelRelease(panel: HTMLElement | null | undefined): void {
  * once (it must wait for or skip the library) and tracking starts on arrival.
  */
 export function syncWithAnchor(
-  ...[reference, floating, update, options]: Parameters<FloatingLibrary['autoUpdate']>
+  ...[reference, floating, update, options]: Parameters<
+    FloatingLibrary['autoUpdate']
+  >
 ): () => void {
   if (library) return library.autoUpdate(reference, floating, update, options);
   let dispose: (() => void) | undefined;
@@ -93,6 +95,8 @@ export function syncWithAnchor(
   });
   return () => {
     isStopped = true;
+    // Closed before arrival: the panel may be shown again without a position update.
+    applyPanelRelease(floating);
     dispose?.();
   };
 }

@@ -11,7 +11,7 @@ function replaceSegmentsLoader(load: () => Promise<object>): void {
 
 /** Mounts a countdown that needs the segments chunk. */
 function mountUnitsCountdown(): WarCountdown {
-  const element = document.createElement<WarCountdown>('war-countdown');
+  const element = document.createElement('war-countdown');
   element.format = 'units';
   element.duration = 90_000;
   document.body.append(element);
