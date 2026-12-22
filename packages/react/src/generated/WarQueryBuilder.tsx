@@ -129,6 +129,10 @@ export const WarQueryBuilder = forwardRef<HTMLElement, WarQueryBuilderProps>(
       };
     });
 
-    return createElement('war-query-builder', { ...attributes, ref: element });
+    return createElement('war-query-builder', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );
