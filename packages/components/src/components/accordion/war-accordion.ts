@@ -276,25 +276,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
         : section.label;
     const empty = found === 0;
     if (empty && this.hideEmptySections) return nothing;
-    const selectable = this.#selectableIn(section.id);
-    const chosen = selectable.filter((id) => this.selectedIds.includes(id));
-    const box =
-      this.sectionSelection &&
-      this.selectionMode === 'multiple' &&
-      selectable.length > 0
-        ? html`<input
-            type="checkbox"
-            class="section-select"
-            part="section-select"
-            .checked=${chosen.length === selectable.length}
-            .indeterminate=${chosen.length > 0 && chosen.length < selectable.length}
-            aria-label=${`Select all in ${section.label}`}
-            @change=${(event: Event) =>
-              (event.target as HTMLInputElement).checked
-                ? this.selectSection(section.id)
-                : this.deselectSection(section.id)}
-          />`
-        : nothing;
     return html`<div
       class="section"
       part="section"
@@ -302,7 +283,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
       aria-level=${level}
       data-section=${section.id}
     >
-      ${box}
+      ${this.#sectionCheckbox(section)}
       ${
         this.sectionCollapsible
           ? html`<button
@@ -316,6 +297,26 @@ export class WarAccordion extends WarAccordionDisplayProps {
       }
       ${empty ? html`<span class="section-empty" role="note">${this.localizedMessages.empty}</span>` : nothing}
     </div>`;
+  }
+  #sectionCheckbox(section: WarAccordionSection) {
+    const selectable = this.#selectableIn(section.id);
+    const chosen = selectable.filter((id) => this.selectedIds.includes(id));
+    return this.sectionSelection &&
+      this.selectionMode === 'multiple' &&
+      selectable.length > 0
+      ? html`<input
+          type="checkbox"
+          class="section-select"
+          part="section-select"
+          .checked=${chosen.length === selectable.length}
+          .indeterminate=${chosen.length > 0 && chosen.length < selectable.length}
+          aria-label=${`Select all in ${section.label}`}
+          @change=${(event: Event) =>
+            (event.target as HTMLInputElement).checked
+              ? this.selectSection(section.id)
+              : this.deselectSection(section.id)}
+        />`
+      : nothing;
   }
   #isSelectable(id: string): boolean {
     const item = this.getItems().find((candidate) => candidate.value === id);
@@ -605,73 +606,11 @@ export class WarAccordion extends WarAccordionDisplayProps {
     const items = this.getItems();
     const at =
       this.#grab?.value === item.value ? this.#grab.at : items.indexOf(item);
-    if (!this.#grab) {
-      if (key !== ' ' && key !== 'Enter') return;
-      const section = this.#sectionOf.get(item.value);
-      this.#grab = {
-        value: item.value,
-        from: at,
-        at,
-        section,
-        sectionIndex: this.#siblings(section).indexOf(item.value),
-      };
-      item.grabbed = true;
-      this.#say('grab', item, at + 1);
-      return;
-    }
+    if (!this.#grab) return this.#startGrab(item, key, at);
     if (this.#grab.value !== item.value) return;
-    const finish = (commit: boolean) => {
-      const grab = this.#grab!;
-      this.#grab = undefined;
-      item.grabbed = false;
-      if (commit) {
-        const index = grab.at;
-        if (index !== grab.from && !grab.crossed)
-          this.emit('item-reorder', {
-            itemId: item.value,
-            fromIndex: grab.from,
-            toIndex: index,
-            order: this.order,
-            source: 'keyboard',
-          });
-        this.#say('drop', item, index + 1);
-      } else {
-        if (grab.crossed && grab.section !== undefined)
-          this.moveToSection(item.value, grab.section, grab.sectionIndex);
-        else this.move(item.value, grab.from);
-        grab.at = grab.from;
-        this.#say('cancel', item, grab.from + 1);
-        this.#refocus(item);
-      }
-    };
-    if (key === ' ' || key === 'Enter') return finish(true);
-    if (key === 'Escape') return finish(false);
-    if (
-      this.crossSectionReorder &&
-      this.#grouped() &&
-      (key === 'ArrowUp' || key === 'ArrowDown')
-    ) {
-      const current = this.#sectionOf.get(item.value)!;
-      const siblings = this.#siblings(current);
-      const edge = key === 'ArrowDown' ? siblings.length - 1 : 0;
-      if (siblings.indexOf(item.value) === edge) {
-        const next =
-          this.#sectionIds[
-            this.#sectionIds.indexOf(current) + (key === 'ArrowDown' ? 1 : -1)
-          ];
-        if (next !== undefined) {
-          const index = key === 'ArrowDown' ? 0 : this.#siblings(next).length;
-          if (this.moveToSection(item.value, next, index)) {
-            this.#grab.crossed = true;
-            this.#grab.at = at;
-            this.#say('move', item, index + 1);
-            this.stateAnnouncement = `${this.stateAnnouncement} (${next})`;
-            this.#refocus(item);
-          }
-          return;
-        }
-      }
-    }
+    if (key === ' ' || key === 'Enter') return this.#finishGrab(item, true);
+    if (key === 'Escape') return this.#finishGrab(item, false);
+    if (this.#applySectionStep(item, key, at)) return;
     const target =
       key === 'ArrowUp'
         ? at - 1
@@ -685,6 +624,82 @@ export class WarAccordion extends WarAccordionDisplayProps {
     this.#grab.at = target;
     this.#say('move', item, target + 1);
     this.#refocus(item);
+  }
+  /** Picks an item up with space or enter. */
+  #startGrab(item: WarAccordionItem, key: string, at: number): void {
+    if (key !== ' ' && key !== 'Enter') return;
+    const section = this.#sectionOf.get(item.value);
+    this.#grab = {
+      value: item.value,
+      from: at,
+      at,
+      section,
+      sectionIndex: this.#siblings(section).indexOf(item.value),
+    };
+    item.grabbed = true;
+    this.#say('grab', item, at + 1);
+  }
+  /** Drops the grabbed item, or puts it back. */
+  #finishGrab(item: WarAccordionItem, commit: boolean): void {
+    const grab = this.#grab!;
+    this.#grab = undefined;
+    item.grabbed = false;
+    if (!commit) return this.#cancelGrab(item, grab);
+    const index = grab.at;
+    if (index !== grab.from && !grab.crossed)
+      this.emit('item-reorder', {
+        itemId: item.value,
+        fromIndex: grab.from,
+        toIndex: index,
+        order: this.order,
+        source: 'keyboard',
+      });
+    this.#say('drop', item, index + 1);
+  }
+  /** Moves a grabbed item back where it was picked up. */
+  #cancelGrab(
+    item: WarAccordionItem,
+    grab: {
+      from: number;
+      at: number;
+      section?: string;
+      sectionIndex: number;
+      crossed?: boolean;
+    },
+  ): void {
+    if (grab.crossed && grab.section !== undefined)
+      this.moveToSection(item.value, grab.section, grab.sectionIndex);
+    else this.move(item.value, grab.from);
+    grab.at = grab.from;
+    this.#say('cancel', item, grab.from + 1);
+    this.#refocus(item);
+  }
+  /** Moves the grabbed item into the next section at an edge; true when handled. */
+  #applySectionStep(item: WarAccordionItem, key: string, at: number): boolean {
+    if (
+      !this.crossSectionReorder ||
+      !this.#grouped() ||
+      (key !== 'ArrowUp' && key !== 'ArrowDown')
+    )
+      return false;
+    const current = this.#sectionOf.get(item.value)!;
+    const siblings = this.#siblings(current);
+    const edge = key === 'ArrowDown' ? siblings.length - 1 : 0;
+    if (siblings.indexOf(item.value) !== edge) return false;
+    const next =
+      this.#sectionIds[
+        this.#sectionIds.indexOf(current) + (key === 'ArrowDown' ? 1 : -1)
+      ];
+    if (next === undefined) return false;
+    const index = key === 'ArrowDown' ? 0 : this.#siblings(next).length;
+    if (this.moveToSection(item.value, next, index)) {
+      this.#grab!.crossed = true;
+      this.#grab!.at = at;
+      this.#say('move', item, index + 1);
+      this.stateAnnouncement = `${this.stateAnnouncement} (${next})`;
+      this.#refocus(item);
+    }
+    return true;
   }
   #pointerDown(event: PointerEvent): void {
     if (!this.#canReorder() || event.button > 0) return;
@@ -701,7 +716,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
       (node) => node instanceof Element && node.classList.contains('heading'),
     );
     if (this.dragHandle === 'handle' ? !handle : !heading) return;
-    const doc = this.ownerDocument;
     const state: DragState = {
       item,
       startX: event.clientX,
@@ -712,56 +726,71 @@ export class WarAccordion extends WarAccordionDisplayProps {
     this.#drag = state;
     if (!state.touchReady)
       state.timer = setTimeout(() => (state.touchReady = true), 300);
-    const move = (e: PointerEvent) => {
-      if (!state.started) {
-        const distance = Math.hypot(
-          e.clientX - state.startX,
-          e.clientY - state.startY,
-        );
-        if (!state.touchReady) {
-          if (distance > 8) end(false);
-          return;
-        }
-        if (distance < 4) return;
-        state.started = true;
-        item.setAttribute('data-dragging', '');
-      }
-      const drop = this.#dropAt(e.clientY, item);
-      this.#markDrop(
-        drop,
-        this.#crossAllowed(item, drop) ? undefined : 'invalid',
-      );
-      this.#hoverHeading(e.clientY);
-    };
+    this.#trackDrag(state);
+  }
+  /** Follows the pointer until it is released or cancelled. */
+  #trackDrag(state: DragState): void {
+    const doc = this.ownerDocument;
+    const move = (e: PointerEvent) => this.#moveDrag(state, e, end);
     const end = (commit: boolean, e?: PointerEvent) => {
-      clearTimeout(state.timer);
       doc.removeEventListener('pointermove', move);
       doc.removeEventListener('pointerup', up);
       doc.removeEventListener('pointercancel', cancel);
-      item.removeAttribute('data-dragging');
-      const drop =
-        state.started && e ? this.#dropAt(e.clientY, item) : undefined;
-      this.#markDrop(undefined);
-      clearTimeout(this.#hoverTimer);
-      this.#drag = undefined;
-      if (state.started) {
-        const swallow = (c: Event) => c.stopPropagation();
-        this.addEventListener('click', swallow, { capture: true });
-        setTimeout(() => this.removeEventListener('click', swallow, true), 0);
-      }
-      if (commit && drop) {
-        const target = this.#sectionOf.get(drop.over.value);
-        if (this.#crossing(item, drop)) {
-          if (this.#crossAllowed(item, drop))
-            this.moveToSection(item.value, target!, this.#indexIn(drop));
-        } else this.reorderItem(item.value, drop.index, 'pointer');
-      }
+      this.#endDrag(state, commit, e);
     };
     const up = (e: PointerEvent) => end(true, e);
     const cancel = () => end(false);
     doc.addEventListener('pointermove', move);
     doc.addEventListener('pointerup', up);
     doc.addEventListener('pointercancel', cancel);
+  }
+  /** Starts the drag past the threshold and marks the drop position. */
+  #moveDrag(
+    state: DragState,
+    e: PointerEvent,
+    end: (commit: boolean) => void,
+  ): void {
+    const item = state.item;
+    if (!state.started) {
+      const distance = Math.hypot(
+        e.clientX - state.startX,
+        e.clientY - state.startY,
+      );
+      if (!state.touchReady) {
+        if (distance > 8) end(false);
+        return;
+      }
+      if (distance < 4) return;
+      state.started = true;
+      item.setAttribute('data-dragging', '');
+    }
+    const drop = this.#dropAt(e.clientY, item);
+    this.#markDrop(
+      drop,
+      this.#crossAllowed(item, drop) ? undefined : 'invalid',
+    );
+    this.#hoverHeading(e.clientY);
+  }
+  /** Ends a drag and moves the item when it was released over a target. */
+  #endDrag(state: DragState, commit: boolean, e?: PointerEvent): void {
+    const item = state.item;
+    clearTimeout(state.timer);
+    item.removeAttribute('data-dragging');
+    const drop = state.started && e ? this.#dropAt(e.clientY, item) : undefined;
+    this.#markDrop(undefined);
+    clearTimeout(this.#hoverTimer);
+    this.#drag = undefined;
+    if (state.started) {
+      const swallow = (c: Event) => c.stopPropagation();
+      this.addEventListener('click', swallow, { capture: true });
+      setTimeout(() => this.removeEventListener('click', swallow, true), 0);
+    }
+    if (!commit || !drop) return;
+    const target = this.#sectionOf.get(drop.over.value);
+    if (this.#crossing(item, drop)) {
+      if (this.#crossAllowed(item, drop))
+        this.moveToSection(item.value, target!, this.#indexIn(drop));
+    } else this.reorderItem(item.value, drop.index, 'pointer');
   }
   /** Target index and edge for a pointer position. */
   #dropAt(
@@ -881,39 +910,16 @@ export class WarAccordion extends WarAccordionDisplayProps {
     const fromSection = this.#sectionOf.get(id);
     if (!entry || fromSection === undefined || fromSection === section)
       return false;
-    const siblings = (target: string) =>
-      list.flatMap((candidate, i) =>
-        candidate &&
-        this.#sectionOf.get(text(candidate.value) || `item-${i}`) === target
-          ? [text(candidate.value) || `item-${i}`]
-          : [],
-      );
-    const toIndex = Math.max(
-      0,
-      Math.min(index ?? Infinity, siblings(section).length),
-    );
+    const anchors = this.#sectionMembers(list, section);
+    const toIndex = Math.max(0, Math.min(index ?? Infinity, anchors.length));
     if (!this.#mayMove(entry, id, section, toIndex)) return false;
-    const fromIndex = siblings(fromSection).indexOf(id);
-    const anchors = siblings(section);
+    const fromIndex = this.#sectionMembers(list, fromSection).indexOf(id);
     const moved = {
       ...entry,
       [this.groupField]: section === OTHER_SECTION ? undefined : section,
     };
     list.splice(at, 1);
-    const before = anchors[toIndex];
-    const position = before
-      ? list.findIndex(
-          (candidate, i) =>
-            candidate && (text(candidate.value) || `item-${i}`) === before,
-        )
-      : anchors.length > 0
-        ? list.findIndex(
-            (candidate, i) =>
-              candidate &&
-              (text(candidate.value) || `item-${i}`) ===
-                anchors[anchors.length - 1],
-          ) + 1
-        : list.length;
+    const position = this.#insertPosition(list, anchors, toIndex);
     list.splice(position < 0 ? list.length : position, 0, moved);
     this.items = list;
     this.emit('item-move', {
@@ -924,6 +930,35 @@ export class WarAccordion extends WarAccordionDisplayProps {
       toIndex,
     });
     return true;
+  }
+  /** The ids of the entries of one section, in order. */
+  #sectionMembers(
+    list: ReadonlyArray<WarAccordionData | null>,
+    target: string,
+  ): string[] {
+    return list.flatMap((candidate, i) =>
+      candidate &&
+      this.#sectionOf.get(text(candidate.value) || `item-${i}`) === target
+        ? [text(candidate.value) || `item-${i}`]
+        : [],
+    );
+  }
+  /** Where to insert a moved entry so it lands at its index in the section. */
+  #insertPosition(
+    list: ReadonlyArray<WarAccordionData | null>,
+    anchors: string[],
+    toIndex: number,
+  ): number {
+    const find = (id: string) =>
+      list.findIndex(
+        (candidate, i) =>
+          candidate && (text(candidate.value) || `item-${i}`) === id,
+      );
+    const before = anchors[toIndex];
+    if (before) return find(before);
+    return anchors.length > 0
+      ? find(anchors[anchors.length - 1]!) + 1
+      : list.length;
   }
   #unitKey(unit: UnitOf): string {
     return unit.kind === 'section'
@@ -1520,6 +1555,16 @@ export class WarAccordion extends WarAccordionDisplayProps {
 
   constructor() {
     super();
+    this.#listenInvalid();
+    this.#listenItemRequests();
+    this.#listenPanels();
+    this.addEventListener('keydown', this.#navigate);
+    this.#listenFocus();
+    this.#listenToggle();
+    Object.assign(this, accordionDefaults);
+  }
+  /** Keeps the invalid field count of items. */
+  #listenInvalid(): void {
     this.addEventListener('invalid', (event) => this.#onInvalid(event), true);
     const recount = (event: Event) => {
       const item = (event.target as Element | null)?.closest?.(
@@ -1530,6 +1575,9 @@ export class WarAccordion extends WarAccordionDisplayProps {
     };
     this.addEventListener('input', recount);
     this.addEventListener('change', recount);
+  }
+  /** Listens for selection, drag, reorder keys, find and intent. */
+  #listenItemRequests(): void {
     this.addEventListener('war-accordion-select', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
@@ -1558,6 +1606,9 @@ export class WarAccordion extends WarAccordionDisplayProps {
       'touchstart',
     ])
       this.addEventListener(name, this.#intent);
+  }
+  /** Listens for panels opening and closing. */
+  #listenPanels(): void {
     this.addEventListener('war-collapse-end', (event) => {
       const item = event.composedPath()[0];
       if (
@@ -1587,7 +1638,9 @@ export class WarAccordion extends WarAccordionDisplayProps {
         this.remeasure();
     });
     this.addEventListener('war-collapse-end', () => this.#observePanels());
-    this.addEventListener('keydown', this.#navigate);
+  }
+  /** Tracks which header has focus. */
+  #listenFocus(): void {
     this.addEventListener('focusin', (event) => {
       this.#focusOwner = this.getItems().find((item) =>
         event.composedPath().includes(item),
@@ -1621,6 +1674,9 @@ export class WarAccordion extends WarAccordionDisplayProps {
         });
       }
     });
+  }
+  /** Opens or closes the item whose header was used. */
+  #listenToggle(): void {
     this.addEventListener('war-accordion-item-toggle', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
@@ -1633,7 +1689,6 @@ export class WarAccordion extends WarAccordionDisplayProps {
           item.scrollIntoView?.({ block: 'start' }),
         );
     });
-    Object.assign(this, accordionDefaults);
   }
 
   /** Arrow keys, Home and End move between the headers of this accordion. */
@@ -1652,57 +1707,50 @@ export class WarAccordion extends WarAccordionDisplayProps {
       return;
     if (path.find((node) => node instanceof WarAccordion) !== this) return;
     const owner = path.find((node) => node instanceof WarAccordionItem);
-    const values =
-      this.virtualize && this.items
-        ? this.items.flatMap((entry, index) =>
-            entry && !entry.disabled ? [this.#key(entry, index)] : [],
-          )
-        : this.getItems()
-            .filter((item) => !item.disabled && !item.hidden)
-            .map((item) => item.value);
+    const values = this.#navigableValues();
     const index = values.indexOf(owner?.value ?? '');
     if (index < 0 || event.defaultPrevented) return;
-    const rtl =
-      getComputedStyle(this).direction === 'rtl' || this.dir === 'rtl';
-    const forward =
-      this.orientation === 'horizontal'
-        ? rtl
-          ? 'ArrowLeft'
-          : 'ArrowRight'
-        : this.writingModeAware && this.getWritingMode() !== 'horizontal-tb'
-          ? this.getWritingMode() === 'vertical-rl'
-            ? 'ArrowLeft'
-            : 'ArrowRight'
-          : 'ArrowDown';
-    const backward =
-      this.orientation === 'horizontal'
-        ? rtl
-          ? 'ArrowRight'
-          : 'ArrowLeft'
-        : this.writingModeAware && this.getWritingMode() !== 'horizontal-tb'
-          ? this.getWritingMode() === 'vertical-rl'
-            ? 'ArrowRight'
-            : 'ArrowLeft'
-          : 'ArrowUp';
-    const next =
-      event.key === forward
-        ? this.loopFocus
-          ? (index + 1) % values.length
-          : Math.min(index + 1, values.length - 1)
-        : event.key === backward
-          ? this.loopFocus
-            ? (index - 1 + values.length) % values.length
-            : Math.max(index - 1, 0)
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? values.length - 1
-              : undefined;
+    const next = this.#getNextIndex(event.key, index, values.length);
     if (next === undefined) return;
     event.preventDefault();
     event.stopPropagation();
     this.focusItem(values[next]!);
   };
+  /** The values the arrow keys move between. */
+  #navigableValues(): string[] {
+    return this.virtualize && this.items
+      ? this.items.flatMap((entry, index) =>
+          entry && !entry.disabled ? [this.#key(entry, index)] : [],
+        )
+      : this.getItems()
+          .filter((item) => !item.disabled && !item.hidden)
+          .map((item) => item.value);
+  }
+  /** The keys that move forward and back for the orientation and direction. */
+  #getArrowKeys(): [forward: string, backward: string] {
+    const rtl =
+      getComputedStyle(this).direction === 'rtl' || this.dir === 'rtl';
+    if (this.orientation === 'horizontal')
+      return rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    if (this.writingModeAware && this.getWritingMode() !== 'horizontal-tb')
+      return this.getWritingMode() === 'vertical-rl'
+        ? ['ArrowLeft', 'ArrowRight']
+        : ['ArrowRight', 'ArrowLeft'];
+    return ['ArrowDown', 'ArrowUp'];
+  }
+  /** The index a key moves to, or undefined for other keys. */
+  #getNextIndex(key: string, index: number, count: number): number | undefined {
+    const [forward, backward] = this.#getArrowKeys();
+    if (key === forward)
+      return this.loopFocus
+        ? (index + 1) % count
+        : Math.min(index + 1, count - 1);
+    if (key === backward)
+      return this.loopFocus
+        ? (index - 1 + count) % count
+        : Math.max(index - 1, 0);
+    return key === 'Home' ? 0 : key === 'End' ? count - 1 : undefined;
+  }
 
   /** Items of this accordion, markup items first. */
   getItems(): WarAccordionItem[] {
@@ -1809,63 +1857,88 @@ export class WarAccordion extends WarAccordionDisplayProps {
               (!item.disabled || options.includeDisabled) &&
               item.expanded !== open,
           );
+    const completion = this.#applyBulk(
+      items,
+      open,
+      options,
+      generation,
+      result,
+    );
+    return Object.defineProperty(result, 'then', {
+      value: completion.then.bind(completion),
+    }) as WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult>;
+  }
+  /** The pause between items of a bulk action; none with reduced motion. */
+  #getStaggerDelay(count: number): number {
     const reduced = window.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
-    const delay = reduced
+    return reduced
       ? 0
       : Math.max(
           0,
           Math.min(
             this.staggerDelay,
-            this.maxStaggerTotal / Math.max(1, items.length - 1),
+            this.maxStaggerTotal / Math.max(1, count - 1),
           ),
         );
+  }
+  async #applyBulk(
+    items: WarAccordionItem[],
+    open: boolean,
+    options: {
+      includeDisabled?: boolean;
+      deep?: boolean;
+      source?: WarAccordionSource;
+    },
+    generation: number,
+    result: WarAccordionBulkResult,
+  ): Promise<WarAccordionBulkResult> {
+    const delay = this.#getStaggerDelay(items.length);
     const transitions: Promise<void>[] = [];
-    const run = async (): Promise<WarAccordionBulkResult> => {
-      for (const [index, item] of items.entries()) {
-        if (index && delay)
-          await new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, delay);
-            this.#cancelStagger = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-          });
-        if (generation !== this.#bulkGeneration || !this.isConnected) break;
-        const response = this.#request(item, open, options.source ?? 'api');
-        if (response.status === 'pending')
-          await new Promise<void>((resolve) => {
-            this.#cancelStagger = resolve;
-            void this.#pendingGuards.get(item)?.then(resolve);
-          });
-        if (generation !== this.#bulkGeneration) break;
-        if (item.expanded === open) result.changed.push(item.value);
-        else result.blocked.push(item.value);
-        transitions.push(item.updateComplete.then(() => item.transitionEnd()));
-      }
-      if (options.deep && generation === this.#bulkGeneration) {
-        for (const item of this.getItems()) {
-          const nested = [
-            ...item.querySelectorAll<WarAccordion>('war-accordion-list'),
-          ].filter(
-            (list) =>
-              list.parentElement?.closest('war-accordion-item') === item,
-          );
-          await Promise.all(
-            nested.map((list) =>
-              open ? list.expandAll(options) : list.collapseAll(options),
-            ),
-          );
-        }
-      }
-      await Promise.all(transitions);
-      return { changed: result.changed, blocked: result.blocked };
-    };
-    const completion = run();
-    return Object.defineProperty(result, 'then', {
-      value: completion.then.bind(completion),
-    }) as WarAccordionBulkResult & PromiseLike<WarAccordionBulkResult>;
+    for (const [index, item] of items.entries()) {
+      if (index && delay)
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, delay);
+          this.#cancelStagger = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      if (generation !== this.#bulkGeneration || !this.isConnected) break;
+      const response = this.#request(item, open, options.source ?? 'api');
+      if (response.status === 'pending')
+        await new Promise<void>((resolve) => {
+          this.#cancelStagger = resolve;
+          void this.#pendingGuards.get(item)?.then(resolve);
+        });
+      if (generation !== this.#bulkGeneration) break;
+      if (item.expanded === open) result.changed.push(item.value);
+      else result.blocked.push(item.value);
+      transitions.push(item.updateComplete.then(() => item.transitionEnd()));
+    }
+    if (options.deep && generation === this.#bulkGeneration)
+      await this.#applyDeep(open, options);
+    await Promise.all(transitions);
+    return { changed: result.changed, blocked: result.blocked };
+  }
+  /** Repeats a bulk action in the accordions nested inside the items. */
+  async #applyDeep(
+    open: boolean,
+    options: { includeDisabled?: boolean; deep?: boolean },
+  ): Promise<void> {
+    for (const item of this.getItems()) {
+      const nested = [
+        ...item.querySelectorAll<WarAccordion>('war-accordion-list'),
+      ].filter(
+        (list) => list.parentElement?.closest('war-accordion-item') === item,
+      );
+      await Promise.all(
+        nested.map((list) =>
+          open ? list.expandAll(options) : list.collapseAll(options),
+        ),
+      );
+    }
   }
 
   /** Snapshot of the open values and the item values. */
@@ -2139,30 +2212,10 @@ export class WarAccordion extends WarAccordionDisplayProps {
     if (item.expanded === open) return { status: 'unchanged' };
     if (source === 'user' && this.#snapshot) this.#touched.add(item.value);
     const current = this.getExpanded();
-    const refuse = (code: WarAccordionErrorCode): WarAccordionResult => {
-      this.emit('error', { code, value: item.value, message: code });
-      return { status: 'blocked', code };
-    };
-    let next: string[];
-    if (open) {
-      next =
-        this.expandMode === 'multiple'
-          ? [...current, item.value]
-          : [item.value];
-      const max = this.maxExpanded;
-      if (this.expandMode === 'multiple' && max > 0 && current.length >= max) {
-        if (this.overflowPolicy === 'block') return refuse('blocked-by-limit');
-        const oldest = this.#order.filter((value) => current.includes(value));
-        const kept =
-          this.overflowPolicy === 'close-newest'
-            ? oldest.slice(0, max - 1)
-            : oldest.slice(oldest.length - max + 1);
-        next = [...kept, item.value];
-      }
-    } else {
-      next = current.filter((value) => value !== item.value);
-      if (!this.collapsible && next.length === 0)
-        return refuse('not-collapsible');
+    const next = this.#getNextExpanded(item, open, current);
+    if (typeof next === 'string') {
+      this.emit('error', { code: next, value: item.value, message: next });
+      return { status: 'blocked', code: next };
     }
     const detail: WarAccordionChangeDetail = {
       value: item.value,
@@ -2171,40 +2224,9 @@ export class WarAccordion extends WarAccordionDisplayProps {
       source,
     };
     const waits: Array<Promise<unknown>> = [];
-    if (
-      !silent &&
-      !this.emit(
-        open ? 'before-expand' : 'before-collapse',
-        {
-          ...detail,
-          waitUntil: (task: Promise<unknown>) => {
-            waits.push(Promise.resolve(task));
-          },
-        },
-        { cancelable: true },
-      )
-    )
+    if (!silent && !this.#emitBefore(detail, waits))
       return { status: 'blocked' };
-    const commit = (): void => {
-      const values = this.getItems()
-        .filter((other) => next.includes(other.value))
-        .map((other) => other.value);
-      this.#lifecycle(() => {
-        if (!this.expanded) this.#apply(next, source);
-        this.emit<WarAccordionExpandedDetail>('expanded-change', {
-          ...detail,
-          reason: source,
-          values,
-        });
-        this.emit('value-change', {
-          value: this.expandMode === 'multiple' ? values : (values[0] ?? null),
-          previousValue:
-            this.expandMode === 'multiple' ? current : (current[0] ?? null),
-          source: source === 'user' ? 'user' : 'api',
-        });
-        this.emit('item-toggle', { itemId: item.value, expanded: open });
-      });
-    };
+    const commit = () => this.#commitChange(item, detail, next, current);
     const guarded = silent ? undefined : this.guard?.(detail);
     const verdict =
       waits.length > 0
@@ -2213,31 +2235,104 @@ export class WarAccordion extends WarAccordionDisplayProps {
             () => false,
           )
         : guarded;
-    if (verdict instanceof Promise) {
-      item.pending = true;
-      const version = (this.#guardVersions.get(item) ?? 0) + 1;
-      this.#guardVersions.set(item, version);
-      const task = verdict.then(
-        (allowed) => {
-          if (this.#guardVersions.get(item) !== version) return;
-          item.pending = false;
-          if (allowed) commit();
-        },
-        () => {
-          item.pending = false;
-          this.emit('error', {
-            code: 'guard-failed' satisfies WarAccordionErrorCode,
-            value: item.value,
-            message: 'The guard rejected.',
-          });
-        },
-      );
-      this.#pendingGuards.set(item, task);
-      return { status: 'pending' };
-    }
+    if (verdict instanceof Promise)
+      return this.#awaitGuard(item, verdict, commit);
     if (verdict === false) return { status: 'blocked' };
     commit();
     return { status: open ? 'opened' : 'closed' };
+  }
+  /** The values open after the change, or why it is refused. */
+  #getNextExpanded(
+    item: WarAccordionItem,
+    open: boolean,
+    current: string[],
+  ): string[] | WarAccordionErrorCode {
+    if (!open) {
+      const rest = current.filter((value) => value !== item.value);
+      return !this.collapsible && rest.length === 0 ? 'not-collapsible' : rest;
+    }
+    if (this.expandMode !== 'multiple') return [item.value];
+    const max = this.maxExpanded;
+    if (max > 0 && current.length >= max) {
+      if (this.overflowPolicy === 'block') return 'blocked-by-limit';
+      const oldest = this.#order.filter((value) => current.includes(value));
+      const kept =
+        this.overflowPolicy === 'close-newest'
+          ? oldest.slice(0, max - 1)
+          : oldest.slice(oldest.length - max + 1);
+      return [...kept, item.value];
+    }
+    return [...current, item.value];
+  }
+  /** Emits the cancelable before event; false when a listener cancelled it. */
+  #emitBefore(
+    detail: WarAccordionChangeDetail,
+    waits: Array<Promise<unknown>>,
+  ): boolean {
+    return this.emit(
+      detail.expanded ? 'before-expand' : 'before-collapse',
+      {
+        ...detail,
+        waitUntil: (task: Promise<unknown>) => {
+          waits.push(Promise.resolve(task));
+        },
+      },
+      { cancelable: true },
+    );
+  }
+  /** Applies a change that passed its guards and announces it. */
+  #commitChange(
+    item: WarAccordionItem,
+    detail: WarAccordionChangeDetail,
+    next: string[],
+    current: string[],
+  ): void {
+    const { source, expanded: open } = detail;
+    const values = this.getItems()
+      .filter((other) => next.includes(other.value))
+      .map((other) => other.value);
+    this.#lifecycle(() => {
+      if (!this.expanded) this.#apply(next, source);
+      this.emit<WarAccordionExpandedDetail>('expanded-change', {
+        ...detail,
+        reason: source,
+        values,
+      });
+      this.emit('value-change', {
+        value: this.expandMode === 'multiple' ? values : (values[0] ?? null),
+        previousValue:
+          this.expandMode === 'multiple' ? current : (current[0] ?? null),
+        source: source === 'user' ? 'user' : 'api',
+      });
+      this.emit('item-toggle', { itemId: item.value, expanded: open });
+    });
+  }
+  /** Holds an item pending while an asynchronous guard decides. */
+  #awaitGuard(
+    item: WarAccordionItem,
+    verdict: Promise<boolean>,
+    commit: () => void,
+  ): WarAccordionResult {
+    item.pending = true;
+    const version = (this.#guardVersions.get(item) ?? 0) + 1;
+    this.#guardVersions.set(item, version);
+    const task = verdict.then(
+      (allowed) => {
+        if (this.#guardVersions.get(item) !== version) return;
+        item.pending = false;
+        if (allowed) commit();
+      },
+      () => {
+        item.pending = false;
+        this.emit('error', {
+          code: 'guard-failed' satisfies WarAccordionErrorCode,
+          value: item.value,
+          message: 'The guard rejected.',
+        });
+      },
+    );
+    this.#pendingGuards.set(item, task);
+    return { status: 'pending' };
   }
 
   #apply(values: readonly string[], source: WarAccordionSource): void {
@@ -2404,7 +2499,15 @@ export class WarAccordion extends WarAccordionDisplayProps {
     };
     this.#printOverride = undefined;
     this.emit('before-print', { mode: this.printMode });
-    const state = this.#printState;
+    this.#applyPrintScope(items);
+    const printed = items.filter((item) => !item.hidden);
+    this.#applyPrintLayout(items, printed);
+    this.setAttribute('data-printing', '');
+    await Promise.all(items.map((item) => item.updateComplete));
+  }
+  /** Hides what is out of scope and opens what prints. */
+  #applyPrintScope(items: WarAccordionItem[]): void {
+    const state = this.#printState!;
     const inScope = (item: WarAccordionItem): boolean =>
       this.printScope === 'selected'
         ? this.selectedIds.includes(item.value)
@@ -2431,16 +2534,13 @@ export class WarAccordion extends WarAccordionDisplayProps {
           state.nested.push([nested, nested.printMode]);
           nested.printMode = 'none';
         }
-    const printed = items.filter((item) => !item.hidden);
-    if (this.#grouped()) {
-      const counts: Record<string, number> = {};
-      for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
-      for (const item of printed) {
-        const id = this.#sectionOf.get(item.value);
-        if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
-      }
-      this.sectionCounts = counts;
-    }
+  }
+  /** Section counts, table of contents and page breaks of the print view. */
+  #applyPrintLayout(
+    items: WarAccordionItem[],
+    printed: WarAccordionItem[],
+  ): void {
+    if (this.#grouped()) this.sectionCounts = this.#countSections(printed);
     this.printTocEntries = this.printToc
       ? printed.map((item) => ({
           section: this.#sectionLabels.get(
@@ -2462,8 +2562,16 @@ export class WarAccordion extends WarAccordionDisplayProps {
           this.printPageBreak === 'section' && index > 0,
         ),
       );
-    this.setAttribute('data-printing', '');
-    await Promise.all(items.map((item) => item.updateComplete));
+  }
+  /** How many of these items each section holds. */
+  #countSections(items: WarAccordionItem[]): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
+    for (const item of items) {
+      const id = this.#sectionOf.get(item.value);
+      if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
   }
   #afterPrint(): void {
     const state = this.#printState;
@@ -2589,6 +2697,27 @@ export class WarAccordion extends WarAccordionDisplayProps {
     const count = this.virtualize ? (this.items?.length ?? 0) : items.length;
     // Deferred: setting reactive state inside updated() makes Lit warn about a change after the update.
     if (count !== this.count) queueMicrotask(() => (this.count = count));
+    this.#updateSharedMessages();
+    for (const item of items) {
+      // Shared references keep untouched items from re-rendering on every toggle.
+      item.messages = this.#sharedMessages!.messages;
+      item.messageLocales = this.#sharedMessages!.locales;
+      this.#syncItemHeader(item, items, count);
+      this.#syncItemContent(item);
+      this.#syncItemBehaviour(item);
+      this.#syncItemOpen(item);
+    }
+    this.#syncExpanded(items);
+    this.#tabStops();
+    this.#remember();
+    this.#lock();
+    if (!this.#restored && items.length > 0) {
+      this.#restored = true;
+      void this.#restore();
+    }
+  };
+  /** Keeps one shared messages object until a text changes. */
+  #updateSharedMessages(): void {
     const messages = this.localizedMessages;
     const locales = Object.fromEntries(
       ['loading', 'error', 'retry', 'itemCount'].map((key) => [
@@ -2601,94 +2730,101 @@ export class WarAccordion extends WarAccordionDisplayProps {
       this.#messageKey = messageKey;
       this.#sharedMessages = { messages, locales };
     }
-    for (const item of items) {
-      // Shared references keep untouched items from re-rendering on every toggle.
-      item.messages = this.#sharedMessages!.messages;
-      item.messageLocales = this.#sharedMessages!.locales;
-      item.headerWrap = this.headerWrap;
-      item.headerTextOverflow = this.headerTextOverflow;
-      item.headerMaxLines = this.headerMaxLines;
+  }
+  /** Header layout and the accessible labels of one item. */
+  #syncItemHeader(
+    item: WarAccordionItem,
+    items: WarAccordionItem[],
+    count: number,
+  ): void {
+    item.headerWrap = this.headerWrap;
+    item.headerTextOverflow = this.headerTextOverflow;
+    item.headerMaxLines = this.headerMaxLines;
+    item.setAttribute('data-orientation', this.orientation);
+    item.toggleAttribute('data-writing-mode-aware', this.writingModeAware);
+    item.regionRole = this.regionRole && count <= 6;
+    item.regionLabel =
+      this.regionLabelTemplate || this.ariaMessages.region
+        ? accordionTemplate(
+            this.regionLabelTemplate ?? this.ariaMessages.region!,
+            {
+              title: item.header,
+              index: this.#indices.get(item.value) ?? items.indexOf(item),
+              count: this.count,
+            },
+          )
+        : '';
+    item.toggleLabel =
+      this.toggleLabelTemplate || this.ariaMessages.toggle
+        ? accordionTemplate(
+            this.toggleLabelTemplate ?? this.ariaMessages.toggle!,
+            {
+              title: item.header,
+              index: this.#indices.get(item.value) ?? items.indexOf(item),
+              count: this.count,
+            },
+          )
+        : '';
+    if (!item.hasAttribute('heading-level'))
+      item.headingLevel = this.#heading();
+  }
+  /** Mounting, renderers and test ids of one item. */
+  #syncItemContent(item: WarAccordionItem): void {
+    if (this.mountStrategy) item.mount = this.mountStrategy;
+    item.hiddenUntilFound = this.hiddenUntilFound;
+    if (item.parentNode === this)
+      item.disabled =
+        item.hasAttribute('disabled') ||
+        this.disabledItems.includes(item.value);
+    if (this.renderHeader) item.renderHeader = this.renderHeader;
+    if (this.renderIndicator) item.renderIndicator = this.renderIndicator;
+    item.instant = this.testMode;
+    item.testIdsEnabled = this.#testIdsOn();
+    item.testIdPrefix = this.testIdPrefix;
+    if (!item.hasAttribute('data-orientation'))
       item.setAttribute('data-orientation', this.orientation);
-      item.toggleAttribute('data-writing-mode-aware', this.writingModeAware);
-
-      item.regionRole = this.regionRole && count <= 6;
-      item.regionLabel =
-        this.regionLabelTemplate || this.ariaMessages.region
-          ? accordionTemplate(
-              this.regionLabelTemplate ?? this.ariaMessages.region!,
-              {
-                title: item.header,
-                index: this.#indices.get(item.value) ?? items.indexOf(item),
-                count: this.count,
-              },
-            )
-          : '';
-      item.toggleLabel =
-        this.toggleLabelTemplate || this.ariaMessages.toggle
-          ? accordionTemplate(
-              this.toggleLabelTemplate ?? this.ariaMessages.toggle!,
-              {
-                title: item.header,
-                index: this.#indices.get(item.value) ?? items.indexOf(item),
-                count: this.count,
-              },
-            )
-          : '';
-      if (!item.hasAttribute('heading-level'))
-        item.headingLevel = this.#heading();
-      if (this.mountStrategy) item.mount = this.mountStrategy;
-      item.hiddenUntilFound = this.hiddenUntilFound;
-      if (item.parentNode === this)
-        item.disabled =
-          item.hasAttribute('disabled') ||
-          this.disabledItems.includes(item.value);
-      if (this.renderHeader) item.renderHeader = this.renderHeader;
-      if (this.renderIndicator) item.renderIndicator = this.renderIndicator;
-      item.instant = this.testMode;
-      item.testIdsEnabled = this.#testIdsOn();
-      item.testIdPrefix = this.testIdPrefix;
-      if (!item.hasAttribute('data-orientation'))
-        item.setAttribute('data-orientation', this.orientation);
-      item.sticky = this.stickyHeaders;
-      item.selectionMode = this.selectionMode;
-      item.selectionPosition = this.selectionPosition;
-      item.selected = this.selectedIds.includes(item.value);
-      if (!item.hasAttribute('selectable'))
-        item.selectable = this.#entry(item.value)?.selectable !== false;
-      item.style.setProperty(
-        '--war-accordion-sticky-offset',
-        this.#itemOffset(),
+  }
+  /** Selection, dragging and motion of one item. */
+  #syncItemBehaviour(item: WarAccordionItem): void {
+    item.sticky = this.stickyHeaders;
+    item.selectionMode = this.selectionMode;
+    item.selectionPosition = this.selectionPosition;
+    item.selected = this.selectedIds.includes(item.value);
+    if (!item.hasAttribute('selectable'))
+      item.selectable = this.#entry(item.value)?.selectable !== false;
+    item.style.setProperty('--war-accordion-sticky-offset', this.#itemOffset());
+    item.dragHandle =
+      this.reorderable &&
+      (this.dragHandle === 'handle' || this.keyboardReorder);
+    item.keepMounted = this.keepMounted;
+    item.animationStrategy = this.animationStrategy;
+    item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
+    item.toggleAttribute('data-scroll-anchoring', this.scrollAnchoring);
+    item.toggleAttribute(
+      'data-instant-height',
+      this.heightTransition === 'instant',
+    );
+    if (this.contentRendering) item.contentRendering = this.contentRendering;
+    if (this.keepAlive) item.mount = this.#cacheable(item) ? 'lazy' : 'unmount';
+  }
+  /** Gives an item its value and the open state it starts with. */
+  #syncItemOpen(item: WarAccordionItem): void {
+    item.value ||= `war-accordion-${++generated}`;
+    if (this.virtualize && this.#virtualOpen.has(item.value))
+      item.expanded = true;
+    if (this.#seen.has(item)) return;
+    this.#seen.add(item);
+    if (this.disableInitialAnimation) {
+      item.setAttribute('data-no-animation', '');
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => item.removeAttribute('data-no-animation')),
       );
-      item.dragHandle =
-        this.reorderable &&
-        (this.dragHandle === 'handle' || this.keyboardReorder);
-      item.keepMounted = this.keepMounted;
-      item.animationStrategy = this.animationStrategy;
-      item.scrollIntoViewOnExpand = this.scrollIntoViewOnExpand;
-      item.toggleAttribute('data-scroll-anchoring', this.scrollAnchoring);
-      item.toggleAttribute(
-        'data-instant-height',
-        this.heightTransition === 'instant',
-      );
-      if (this.contentRendering) item.contentRendering = this.contentRendering;
-      if (this.keepAlive)
-        item.mount = this.#cacheable(item) ? 'lazy' : 'unmount';
-      item.value ||= `war-accordion-${++generated}`;
-      if (this.virtualize && this.#virtualOpen.has(item.value))
-        item.expanded = true;
-      if (this.#seen.has(item)) continue;
-      this.#seen.add(item);
-      if (this.disableInitialAnimation) {
-        item.setAttribute('data-no-animation', '');
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() =>
-            item.removeAttribute('data-no-animation'),
-          ),
-        );
-      }
-      if (item.defaultOpen || (this.defaultExpanded ?? []).includes(item.value))
-        item.expanded = true;
     }
+    if (item.defaultOpen || (this.defaultExpanded ?? []).includes(item.value))
+      item.expanded = true;
+  }
+  /** Applies the controlled value, the expand mode and collapsibility. */
+  #syncExpanded(items: WarAccordionItem[]): void {
     if (this.#printState) {
       // The print layout keeps every panel open until afterprint.
     } else if (this.expanded) {
@@ -2702,14 +2838,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
       const first = items.find((item) => !item.disabled);
       if (first && !this.expanded) first.expanded = true;
     }
-    this.#tabStops();
-    this.#remember();
-    this.#lock();
-    if (!this.#restored && items.length > 0) {
-      this.#restored = true;
-      void this.#restore();
-    }
-  };
+  }
 
   #slotChange = (): void => {
     this.#sync();
@@ -2888,7 +3017,48 @@ export class WarAccordion extends WarAccordionDisplayProps {
   #runFilter(): void {
     const items = this.getItems();
     const active = this.#searching();
-    const signature = JSON.stringify([
+    const signature = this.#getFilterSignature(items);
+    if (signature === this.#signature && !this.#force) return;
+    this.#signature = signature;
+    const source = this.#force ?? 'query';
+    this.#force = undefined;
+
+    unwrap(this.#marks);
+    this.#marks = [];
+    if (active && !this.#wasActive) {
+      this.#snapshot = this.getExpanded();
+      this.#touched.clear();
+    }
+    const visible = this.#applyVisibility(items, active);
+    if (
+      active &&
+      !this.keepHiddenSelection &&
+      this.selectedIds.some((id) => !visible.some((item) => item.value === id))
+    )
+      this.#setSelection(
+        this.selectedIds.filter((id) =>
+          visible.some((item) => item.value === id),
+        ),
+      );
+    if (this.#grouped()) this.#applySectionCounts(visible, active);
+    if (active && this.autoExpandMatches !== 'none')
+      this.#expandMatches(visible);
+    if (!active && this.#wasActive) this.#restoreExpanded(items);
+    this.#wasActive = active;
+
+    const total = items.length;
+    this.announcement = this.announceResults && active ? this.#summary() : '';
+    this.#markActive(false);
+    const ids = visible.map((item) => item.value);
+    const key = ids.join('\u0000');
+    if (key !== this.#lastIds || source === 'predicate') {
+      this.#lastIds = key;
+      this.emit('filter-change', { ids, total, source });
+    }
+  }
+  /** Everything that changes the result of the filter. */
+  #getFilterSignature(items: WarAccordionItem[]): string {
+    return JSON.stringify([
       this.searchQuery,
       this.searchScope,
       this.searchContentSelector,
@@ -2909,17 +3079,12 @@ export class WarAccordion extends WarAccordionDisplayProps {
       this.announceResults,
       items.map((item) => item.value),
     ]);
-    if (signature === this.#signature && !this.#force) return;
-    this.#signature = signature;
-    const source = this.#force ?? 'query';
-    this.#force = undefined;
-
-    unwrap(this.#marks);
-    this.#marks = [];
-    if (active && !this.#wasActive) {
-      this.#snapshot = this.getExpanded();
-      this.#touched.clear();
-    }
+  }
+  /** Hides what does not match, highlights the rest and counts. */
+  #applyVisibility(
+    items: WarAccordionItem[],
+    active: boolean,
+  ): WarAccordionItem[] {
     let matches = 0;
     const visible: WarAccordionItem[] = [];
     const terms = active
@@ -2934,73 +3099,50 @@ export class WarAccordion extends WarAccordionDisplayProps {
     }
     this.visibleCount = visible.length;
     this.matchCount = matches;
+    return visible;
+  }
+  /** Section counts of the matches; opens the sections that have some. */
+  #applySectionCounts(visible: WarAccordionItem[], active: boolean): void {
+    const counts = this.#countSections(visible);
+    this.sectionCounts = counts;
     if (
       active &&
-      !this.keepHiddenSelection &&
-      this.selectedIds.some((id) => !visible.some((item) => item.value === id))
+      this.autoExpandSections &&
+      !this.restoreSectionsOnClear &&
+      this.sectionCollapsible
     )
-      this.#setSelection(
-        this.selectedIds.filter((id) =>
-          visible.some((item) => item.value === id),
-        ),
+      this.collapsedSections = this.collapsedSections.filter(
+        (id) => !(counts[id]! > 0),
       );
-    if (this.#grouped()) {
-      const counts: Record<string, number> = {};
-      for (const id of new Set(this.#sectionOf.values())) counts[id] = 0;
-      for (const item of visible) {
-        const id = this.#sectionOf.get(item.value);
-        if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
-      }
-      this.sectionCounts = counts;
-      if (
-        active &&
-        this.autoExpandSections &&
-        !this.restoreSectionsOnClear &&
-        this.sectionCollapsible
-      )
-        this.collapsedSections = this.collapsedSections.filter(
-          (id) => !(counts[id]! > 0),
-        );
-    }
-
-    if (active && this.autoExpandMatches !== 'none') {
-      const limit = this.maxAutoExpanded > 0 ? this.maxAutoExpanded : Infinity;
-      const wanted = visible.filter(
-        (item) =>
-          this.autoExpandMatches === 'all' ||
-          this.#itemMatches(item, ['content']),
+  }
+  /** Opens matching items up to the limit. */
+  #expandMatches(visible: WarAccordionItem[]): void {
+    const limit = this.maxAutoExpanded > 0 ? this.maxAutoExpanded : Infinity;
+    const wanted = visible.filter(
+      (item) =>
+        this.autoExpandMatches === 'all' ||
+        this.#itemMatches(item, ['content']),
+    );
+    for (const item of wanted.slice(0, limit))
+      this.#request(item, true, 'search');
+  }
+  /** Puts the open items back when the search ends. */
+  #restoreExpanded(items: WarAccordionItem[]): void {
+    if (this.restoreExpandedOnClear && this.#snapshot && !this.expanded) {
+      const before = this.#snapshot;
+      this.#apply(
+        items
+          .filter((item) =>
+            this.#touched.has(item.value)
+              ? item.expanded
+              : before.includes(item.value),
+          )
+          .map((item) => item.value),
+        'search',
       );
-      for (const item of wanted.slice(0, limit))
-        this.#request(item, true, 'search');
     }
-    if (!active && this.#wasActive) {
-      if (this.restoreExpandedOnClear && this.#snapshot && !this.expanded) {
-        const before = this.#snapshot;
-        this.#apply(
-          items
-            .filter((item) =>
-              this.#touched.has(item.value)
-                ? item.expanded
-                : before.includes(item.value),
-            )
-            .map((item) => item.value),
-          'search',
-        );
-      }
-      this.#snapshot = undefined;
-      this.#touched.clear();
-    }
-    this.#wasActive = active;
-
-    const total = items.length;
-    this.announcement = this.announceResults && active ? this.#summary() : '';
-    this.#markActive(false);
-    const ids = visible.map((item) => item.value);
-    const key = ids.join('\u0000');
-    if (key !== this.#lastIds || source === 'predicate') {
-      this.#lastIds = key;
-      this.emit('filter-change', { ids, total, source });
-    }
+    this.#snapshot = undefined;
+    this.#touched.clear();
   }
 
   #summary(): string {
@@ -3098,52 +3240,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
   };
 
   #renderSearch() {
-    return html`${
-      this.searchable
-        ? html`<div class="search" part="search">
-            <input
-              type="search"
-              part="search-input"
-              .value=${this.searchQuery}
-              lang=${this.resolveMessage('search').locale}
-              placeholder=${this.searchPlaceholder === 'Search' ? this.localizedMessages.search : this.searchPlaceholder}
-              aria-label=${this.searchPlaceholder === 'Search' ? this.localizedMessages.search : this.searchPlaceholder}
-              @input=${this.#onSearchInput}
-              @keydown=${this.#onSearchKey}
-            />
-            ${
-              this.matchNavigation
-                ? html`<button
-                      type="button"
-                      part="previous-match"
-                      lang=${this.resolveMessage('previous').locale}
-                      aria-label=${this.localizedMessages.previous}
-                      ?disabled=${
-                        !this.#marks.length ||
-                        (!this.wrapMatches && this.activeMatchIndex === 0)
-                      }
-                      @click=${() => this.prevMatch()}
-                    >
-                      ↑</button
-                    ><button
-                      type="button"
-                      part="next-match"
-                      lang=${this.resolveMessage('next').locale}
-                      aria-label=${this.localizedMessages.next}
-                      ?disabled=${
-                        !this.#marks.length ||
-                        (!this.wrapMatches &&
-                          this.activeMatchIndex >= this.#marks.length - 1)
-                      }
-                      @click=${() => this.nextMatch()}
-                    >
-                      ↓
-                    </button>`
-                : nothing
-            }
-          </div>`
-        : nothing
-    }
+    return html`${this.#renderSearchInput()}
     ${
       this.searchable || this.#searching()
         ? html`<div
@@ -3157,24 +3254,72 @@ export class WarAccordion extends WarAccordionDisplayProps {
           </div>`
         : nothing
     }
-    ${
-      this.#searching() && this.count > 0 && this.visibleCount === 0
-        ? html`<div class="no-results" part="no-results">
-            <slot
-              name="no-results"
-              lang=${this.resolveMessage('noResults').locale}
-              >${this.noResultsText === 'No results' ? this.localizedMessages.noResults : this.noResultsText}</slot
-            >
-            <button
-              lang=${this.resolveMessage('clear').locale}
-              type="button"
-              @click=${() => this.clearSearch()}
-            >
-              ${this.localizedMessages.clear}
-            </button>
-          </div>`
-        : nothing
-    }`;
+    ${this.#renderNoResults()}`;
+  }
+  #renderSearchInput() {
+    if (!this.searchable) return nothing;
+    const label =
+      this.searchPlaceholder === 'Search'
+        ? this.localizedMessages.search
+        : this.searchPlaceholder;
+    return html`<div class="search" part="search">
+      <input
+        type="search"
+        part="search-input"
+        .value=${this.searchQuery}
+        lang=${this.resolveMessage('search').locale}
+        placeholder=${label}
+        aria-label=${label}
+        @input=${this.#onSearchInput}
+        @keydown=${this.#onSearchKey}
+      />
+      ${this.matchNavigation ? this.#renderMatchButtons() : nothing}
+    </div>`;
+  }
+  #renderMatchButtons() {
+    return html`<button
+        type="button"
+        part="previous-match"
+        lang=${this.resolveMessage('previous').locale}
+        aria-label=${this.localizedMessages.previous}
+        ?disabled=${
+          !this.#marks.length ||
+          (!this.wrapMatches && this.activeMatchIndex === 0)
+        }
+        @click=${() => this.prevMatch()}
+      >
+        ↑</button
+      ><button
+        type="button"
+        part="next-match"
+        lang=${this.resolveMessage('next').locale}
+        aria-label=${this.localizedMessages.next}
+        ?disabled=${
+          !this.#marks.length ||
+          (!this.wrapMatches && this.activeMatchIndex >= this.#marks.length - 1)
+        }
+        @click=${() => this.nextMatch()}
+      >
+        ↓
+      </button>`;
+  }
+  #renderNoResults() {
+    return this.#searching() && this.count > 0 && this.visibleCount === 0
+      ? html`<div class="no-results" part="no-results">
+          <slot
+            name="no-results"
+            lang=${this.resolveMessage('noResults').locale}
+            >${this.noResultsText === 'No results' ? this.localizedMessages.noResults : this.noResultsText}</slot
+          >
+          <button
+            lang=${this.resolveMessage('clear').locale}
+            type="button"
+            @click=${() => this.clearSearch()}
+          >
+            ${this.localizedMessages.clear}
+          </button>
+        </div>`
+      : nothing;
   }
 
   #heading(): number {
@@ -3192,25 +3337,37 @@ export class WarAccordion extends WarAccordionDisplayProps {
       this.defaultExpanded = Array.isArray(this.defaultValue)
         ? this.defaultValue
         : [this.defaultValue];
-    if (changed.has('value')) {
-      const before = changed.get('value') as unknown;
-      if (
-        this.hasUpdated &&
-        (before === undefined || before === null) !==
-          (this.value === undefined || this.value === null)
-      )
-        devWarn(
-          'war-accordion-list',
-          'value switched between controlled and uncontrolled.',
-        );
-      this.expanded =
-        this.value === undefined || this.value === null
-          ? undefined
-          : Array.isArray(this.value)
-            ? this.value
-            : [this.value];
-    }
-    const sortChanged = [
+    if (changed.has('value')) this.#syncControlledValue(changed);
+    const sortChanged = this.#hasSortChange(changed);
+    if (sortChanged) this.#updateSortCache();
+    this.#warnDirection();
+    this.feature<Theme>('theme')?.resolveTheme(this);
+    if (sortChanged) this.#reindexEntries();
+    if (changed.has('expandedIds')) this.expanded = this.expandedIds;
+    if (changed.has('searchQuery') && changed.get('searchQuery') !== undefined)
+      this.activeMatchIndex = 0;
+  }
+  /** Follows `value`, warning when it switches between controlled and not. */
+  #syncControlledValue(changed: PropertyValues): void {
+    const before = changed.get('value') as unknown;
+    if (
+      this.hasUpdated &&
+      (before === undefined || before === null) !==
+        (this.value === undefined || this.value === null)
+    )
+      devWarn(
+        'war-accordion-list',
+        'value switched between controlled and uncontrolled.',
+      );
+    this.expanded =
+      this.value === undefined || this.value === null
+        ? undefined
+        : Array.isArray(this.value)
+          ? this.value
+          : [this.value];
+  }
+  #hasSortChange(changed: PropertyValues): boolean {
+    return [
       'items',
       'sortBy',
       'sortDirection',
@@ -3219,21 +3376,24 @@ export class WarAccordion extends WarAccordionDisplayProps {
       'sortCollatorOptions',
       'sortCompare',
     ].some((key) => changed.has(key));
-    if (sortChanged) {
-      this.#sortCache = accordionSort(
-        (this.items ?? []).filter(
-          (entry): entry is WarAccordionData => entry !== null,
-        ),
-        this.sortBy,
-        this.sortDirection,
-        accordionCollator(
-          this.sortLocale || this.locale || 'en',
-          this.sortCollatorOptions,
-        ),
-        this.sortCompare,
-      );
-      this.#sorted = true;
-    }
+  }
+  #updateSortCache(): void {
+    this.#sortCache = accordionSort(
+      (this.items ?? []).filter(
+        (entry): entry is WarAccordionData => entry !== null,
+      ),
+      this.sortBy,
+      this.sortDirection,
+      accordionCollator(
+        this.sortLocale || this.locale || 'en',
+        this.sortCollatorOptions,
+      ),
+      this.sortCompare,
+    );
+    this.#sorted = true;
+  }
+  /** Warns when server and client directions cannot agree. */
+  #warnDirection(): void {
     if (!this.#hydrated && !this.ssrDirHint && this.dir === 'rtl')
       devWarn(
         'war-accordion-list',
@@ -3245,23 +3405,20 @@ export class WarAccordion extends WarAccordionDisplayProps {
         'Server/client direction mismatch; align dir and ssrDirHint.',
       );
     if (this.ssrDirHint && !this.dir) this.dir = this.ssrDirHint;
-    this.feature<Theme>('theme')?.resolveTheme(this);
-    if (sortChanged) {
-      const focused =
-        this.#focusOwner &&
-        (this.ownerDocument.activeElement === this ||
-          this.contains(this.ownerDocument.activeElement))
-          ? this.#focusOwner
-          : undefined;
-      if (focused) this.#restoreFocus = focused.value;
-      this.#indices.clear();
-      this.#sortCache.forEach((entry, index) => {
-        if (entry) this.#indices.set(this.#key(entry, index), index);
-      });
-    }
-    if (changed.has('expandedIds')) this.expanded = this.expandedIds;
-    if (changed.has('searchQuery') && changed.get('searchQuery') !== undefined)
-      this.activeMatchIndex = 0;
+  }
+  /** Rebuilds the value to index map and keeps the focused item. */
+  #reindexEntries(): void {
+    const focused =
+      this.#focusOwner &&
+      (this.ownerDocument.activeElement === this ||
+        this.contains(this.ownerDocument.activeElement))
+        ? this.#focusOwner
+        : undefined;
+    if (focused) this.#restoreFocus = focused.value;
+    this.#indices.clear();
+    this.#sortCache.forEach((entry, index) => {
+      if (entry) this.#indices.set(this.#key(entry, index), index);
+    });
   }
 
   #stickyScroller(): { target: EventTarget; top: number } {
@@ -3470,31 +3627,7 @@ export class WarAccordion extends WarAccordionDisplayProps {
       );
       this.arrowNavigation = true;
     }
-    if (
-      [
-        'items',
-        'sortBy',
-        'sortDirection',
-        'sortLocale',
-        'locale',
-        'sortCollatorOptions',
-        'sortCompare',
-      ].some((key) => changed.has(key)) &&
-      (this.sortBy || this.sortCompare)
-    ) {
-      const detail = {
-        field: this.sortBy,
-        direction: this.sortDirection,
-        locale: accordionCollator(
-          this.sortLocale || this.locale || 'en',
-          this.sortCollatorOptions,
-        ).resolvedOptions().locale,
-      };
-      this.emit('sort', detail);
-      this.dispatchEvent(
-        new CustomEvent('sort', { detail, bubbles: true, composed: true }),
-      );
-    }
+    this.#emitSort(changed);
     this.#motion();
     if (
       changed.get('expandMode') === 'multiple' &&
@@ -3515,32 +3648,49 @@ export class WarAccordion extends WarAccordionDisplayProps {
       this.#hydrated = true;
       this.emit('hydrated', {});
     }
-    if (this.#restoreFocus) {
-      const key = this.#restoreFocus;
-      this.#restoreFocus = undefined;
-      const items = this.getItems();
-      const target =
-        items.find((item) => item.value === key) ??
-        (this.focusOnRemove === 'container'
-          ? undefined
-          : items[
-              Math.min(
-                items.length - 1,
-                Math.max(
-                  0,
-                  this.focusedIndex -
-                    (this.focusOnRemove === 'previous' ? 1 : 0),
-                ),
-              )
-            ]);
-      if (target) void target.updateComplete.then(() => target.focus());
-      else {
-        this.tabIndex = -1;
-        this.focus();
-      }
-    }
+    if (this.#restoreFocus) this.#focusAfterSort();
     if (changed.has('deferMount') || changed.has('deferMountTimeout'))
       void this.updateComplete.then(() => this.#scheduleMounts());
+  }
+  #emitSort(changed: PropertyValues): void {
+    if (!this.#hasSortChange(changed) || !(this.sortBy || this.sortCompare))
+      return;
+    const detail = {
+      field: this.sortBy,
+      direction: this.sortDirection,
+      locale: accordionCollator(
+        this.sortLocale || this.locale || 'en',
+        this.sortCollatorOptions,
+      ).resolvedOptions().locale,
+    };
+    this.emit('sort', detail);
+    this.dispatchEvent(
+      new CustomEvent('sort', { detail, bubbles: true, composed: true }),
+    );
+  }
+  /** Focuses the item that had focus before the entries were reordered. */
+  #focusAfterSort(): void {
+    const key = this.#restoreFocus;
+    this.#restoreFocus = undefined;
+    const items = this.getItems();
+    const target =
+      items.find((item) => item.value === key) ??
+      (this.focusOnRemove === 'container'
+        ? undefined
+        : items[
+            Math.min(
+              items.length - 1,
+              Math.max(
+                0,
+                this.focusedIndex - (this.focusOnRemove === 'previous' ? 1 : 0),
+              ),
+            )
+          ]);
+    if (target) void target.updateComplete.then(() => target.focus());
+    else {
+      this.tabIndex = -1;
+      this.focus();
+    }
   }
 
   override render() {
@@ -3550,33 +3700,10 @@ export class WarAccordion extends WarAccordionDisplayProps {
         if (item.expanded) this.#virtualOpen.add(item.value);
         else this.#virtualOpen.delete(item.value);
       }
-    const range = this.#range();
-    const indices = this.virtualize
-      ? Array.from(
-          { length: range.end - range.start },
-          (_, i) => i + range.start,
-        )
-      : Array.from({ length: all.length }, (_, i) => i);
-    if (
-      this.virtualize &&
-      this.focusedIndex >= 0 &&
-      this.focusedIndex < all.length &&
-      !indices.includes(this.focusedIndex)
-    )
-      indices.push(this.focusedIndex);
-    const data = indices.flatMap((index) =>
+    const data = this.#getRenderIndices(all.length).flatMap((index) =>
       all[index] ? [{ entry: all[index], index }] : [],
     );
     const units = this.#units(data);
-    const rules = this.virtualize
-      ? `.virtual-viewport{height:${Math.max(1, this.viewportHeight)}px;overflow:auto;position:relative}.virtual-space{height:${this.#offset(all.length)}px;position:relative}.virtual-space>war-accordion-item{position:absolute;inset-inline:0}` +
-        data
-          .map(
-            ({ index }) =>
-              `.virtual-space>[data-index="${index}"]{top:${this.#offset(index)}px;min-height:${Math.max(1, this.estimatedItemHeight || this.itemHeight)}px}`,
-          )
-          .join('')
-      : '';
     const messages = this.localizedMessages;
     return html`${this.renderFeature('theme')}${this.#bulkControls()}
       <div
@@ -3590,42 +3717,8 @@ export class WarAccordion extends WarAccordionDisplayProps {
       ${this.#renderSearch()}${this.#bulkBar()}${this.#toc()}<slot
         @slotchange=${this.#slotChange}
       ></slot>
-      ${unsafeHTML(`<style>${rules}</style>`)}
-      <div
-        class=${this.virtualize ? 'virtual-viewport' : 'items'}
-        dir=${ifDefined(this.dir || this.ssrDirHint)}
-        role="group"
-        aria-orientation=${this.orientation}
-        lang=${this.locale || 'en'}
-        @scroll=${this.#virtualScroll}
-      >
-        <div class=${this.virtualize ? 'virtual-space' : 'item-list'}>
-          ${
-            this.#grouped()
-              ? this.#blocks(units, all)
-              : repeat(
-                  units,
-                  (unit) => this.#unitKey(unit),
-                  (unit) => this.#renderUnit(unit, all),
-                )
-          }
-        </div>
-      </div>
-      ${
-        this.loading
-          ? html`<div class="skeletons" role="status" aria-busy="true">
-              <span
-                class="sr-only"
-                lang=${this.resolveMessage('loading').locale}
-                >${messages.loading}</span
-              >
-              ${Array.from(
-                { length: this.skeletonCount },
-                () => html`<div class="skeleton" aria-hidden="true"></div>`,
-              )}
-            </div>`
-          : nothing
-      }
+      ${unsafeHTML(`<style>${this.#getVirtualRules(data, all.length)}</style>`)}
+      ${this.#renderList(units, all)} ${this.#renderSkeletons()}
       ${
         this.count === 0
           ? html`<div class="empty" lang=${this.resolveMessage('empty').locale}>
@@ -3635,6 +3728,73 @@ export class WarAccordion extends WarAccordionDisplayProps {
             </div>`
           : nothing
       }`;
+  }
+  /** The entry indexes to render: all, or the virtual window. */
+  #getRenderIndices(total: number): number[] {
+    const range = this.#range();
+    const indices = this.virtualize
+      ? Array.from(
+          { length: range.end - range.start },
+          (_, i) => i + range.start,
+        )
+      : Array.from({ length: total }, (_, i) => i);
+    if (
+      this.virtualize &&
+      this.focusedIndex >= 0 &&
+      this.focusedIndex < total &&
+      !indices.includes(this.focusedIndex)
+    )
+      indices.push(this.focusedIndex);
+    return indices;
+  }
+  /** Position rules of the virtual rows. */
+  #getVirtualRules(
+    data: ReadonlyArray<{ index: number }>,
+    total: number,
+  ): string {
+    return this.virtualize
+      ? `.virtual-viewport{height:${Math.max(1, this.viewportHeight)}px;overflow:auto;position:relative}.virtual-space{height:${this.#offset(total)}px;position:relative}.virtual-space>war-accordion-item{position:absolute;inset-inline:0}` +
+          data
+            .map(
+              ({ index }) =>
+                `.virtual-space>[data-index="${index}"]{top:${this.#offset(index)}px;min-height:${Math.max(1, this.estimatedItemHeight || this.itemHeight)}px}`,
+            )
+            .join('')
+      : '';
+  }
+  #renderList(units: UnitOf[], all: ReadonlyArray<WarAccordionData | null>) {
+    return html`<div
+      class=${this.virtualize ? 'virtual-viewport' : 'items'}
+      dir=${ifDefined(this.dir || this.ssrDirHint)}
+      role="group"
+      aria-orientation=${this.orientation}
+      lang=${this.locale || 'en'}
+      @scroll=${this.#virtualScroll}
+    >
+      <div class=${this.virtualize ? 'virtual-space' : 'item-list'}>
+        ${
+          this.#grouped()
+            ? this.#blocks(units, all)
+            : repeat(
+                units,
+                (unit) => this.#unitKey(unit),
+                (unit) => this.#renderUnit(unit, all),
+              )
+        }
+      </div>
+    </div>`;
+  }
+  #renderSkeletons() {
+    if (!this.loading) return nothing;
+    return html`<div class="skeletons" role="status" aria-busy="true">
+      <span class="sr-only" lang=${this.resolveMessage('loading').locale}
+        >${this.localizedMessages.loading}</span
+      >
+      ${Array.from(
+        { length: this.skeletonCount },
+        () => html`<div class="skeleton" aria-hidden="true"></div>`,
+      )}
+    </div>`;
   }
 }
 
