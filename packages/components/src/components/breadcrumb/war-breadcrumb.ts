@@ -4,7 +4,7 @@ import { en as breadcrumbEnglish } from '@warlockcode/warui-core/i18n/messages/b
 import { defineFeatures } from '../../base/features.js';
 import { BREADCRUMB_CORE_STYLES } from './breadcrumb-base-styles.js';
 import { BREADCRUMB_LAYOUT_STYLES } from './breadcrumb-styles-layout.js';
-import { handleShortcut } from './breadcrumb-keyboard.js';
+import { handleShortcut } from './breadcrumb-shortcuts.js';
 import { getBreadcrumbHost } from './breadcrumb-host.js';
 import { defineWarElement } from '../../base/registration.js';
 import { BreadcrumbContentPropertiesBase } from './breadcrumb-base-content-properties.js';
@@ -40,9 +40,15 @@ export class WarBreadcrumb extends BreadcrumbContentPropertiesBase {
   /** Loaded when one of their properties is set; `breadcrumb/full` loads all. */
   static override features = defineFeatures({
     menu: {
-      props: { siblingsMenu: false, childrenMenu: false, favorites: [] },
+      props: { siblingsMenu: false, childrenMenu: false, favorites: [], contextMenu: false },
       load: () => import('./features/menu.js'),
     },
+    // `startEdit()` asks for it too.
+    editor: { props: { editable: false }, load: () => import('./features/editor.js') },
+    shortcutHelp: { props: { shortcuts: false }, load: () => import('./features/shortcut-help.js') },
+    dragDrop: { props: { dropTarget: false }, load: () => import('./features/drag-drop.js') },
+    sections: { props: { prefetch: false, sectionTrail: false }, load: () => import('./features/sections.js') },
+    labels: { props: { labelResolver: undefined }, load: () => import('./features/labels.js') },
     // No trigger property: the first render that draws a tooltip asks for it.
     tooltip: { props: [], load: () => import('./features/tooltip.js') },
   });
