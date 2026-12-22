@@ -4,7 +4,6 @@ import {
   sanitizeHeaderHtml,
   formatLocaleYearRange,
   mypFormatLocaleNumber,
-  formatLocaleMonth,
 } from './month-year-picker-views.js';
 import {
   resolveFiscalCalendarYears,

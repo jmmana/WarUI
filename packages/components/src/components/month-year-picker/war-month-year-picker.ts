@@ -111,7 +111,7 @@ export class WarMonthYearPicker extends MonthYearPickerRenderBase {
   /** Holds the first update until a server painted calendar can hydrate. */
   protected override scheduleUpdate(): void {
     const host = getMonthYearPickerHost(this);
-    if (!isPanelHeld(host)) super.scheduleUpdate();
+    if (!isPanelHeld(host)) void super.scheduleUpdate();
     else void handlePanelHold(host).then(() => super.scheduleUpdate());
   }
 }

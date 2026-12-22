@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarMonthYearPicker } from './war-month-year-picker.js';
 
-const feature = WarMonthYearPicker.features['panel']!;
+const feature = WarMonthYearPicker.features['panel'];
 const real = feature.load;
 
 /** A subclass with its own panel feature, so a loaded module is not reused. */
-function define(tag: string, load: () => Promise<object>): typeof WarMonthYearPicker {
+function define(tag: string, load: typeof real): typeof WarMonthYearPicker {
   class Custom extends WarMonthYearPicker {
     static override features = { ...WarMonthYearPicker.features, panel: { ...feature, load } };
   }
@@ -57,6 +57,6 @@ describe('panel feature loading', () => {
     await el.updateComplete;
     expect(query(el, '[part=load-error]')).toBeNull();
     expect(query(el, '.myp-grid')).not.toBeNull();
-    expect((el.value as { key: string }).key ?? el.value).toBeTruthy();
+    expect(el.value).toBeTruthy();
   });
 });

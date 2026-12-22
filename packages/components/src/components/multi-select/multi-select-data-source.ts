@@ -115,7 +115,7 @@ function createPendingSource(host: MultiSelectHost) {
     if ((host.source as unknown) !== pending) return;
     if (module) {
       module.syncNewSource(host);
-      if (query !== undefined) (host.source as AsyncSource<unknown> | undefined)?.input(query);
+      if (query !== undefined) host.source?.input(query);
     } else pending.state = 'error';
     host.requestUpdate();
   };

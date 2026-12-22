@@ -1,20 +1,15 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 export { getHeaderTitle as _headerTitle, renderNavigationIcon as _renderNavIcon } from './month-year-picker-header-title.js';
 import {
-  sanitizeHeaderHtml,
-  formatLocaleYearRange,
-  mypFormatLocaleNumber,
   formatLocaleMonth,
 } from './month-year-picker-views.js';
 import {
-  resolveFiscalCalendarYears,
   type WarMonthYearPickerTemplateResult,
   DEFAULT_MODE_LABELS,
   createYearValue,
   createMonthYearValue,
 } from './month-year-picker-model.js';
 import { nothing, html } from 'lit';
-import type { WarMonthYearPickerIconRenderFn } from './month-year-picker-nav.js';
 import { _todayDate } from './month-year-picker-view-api.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
 import { _getAllowedModes } from './month-year-picker-mode-storage.js';

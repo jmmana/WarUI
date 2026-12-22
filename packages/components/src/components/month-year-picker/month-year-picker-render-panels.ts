@@ -17,9 +17,9 @@ import {
 } from './month-year-picker-views.js';
 import { _todayDate } from './month-year-picker-view-api.js';
 import { _scheduleNavAnnouncement } from './month-year-picker-nav-announce.js';
-import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
+import { handleGridWheel, handleGridTouchStart, handleGridTouchEnd } from './month-year-picker-grid-gestures.js';
 import { _isDisabledPeriod } from './month-year-picker-constraint-reconcile.js';
-import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
+import { handleGridKeyDown } from './month-year-picker-grid-keys.js';
 import { applyPeriodSelection } from './month-year-picker-view-stepping.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 
@@ -223,10 +223,10 @@ export function _renderMultiPanels(
               aria-label=${String(yr)}
               data-cols=${String(cols)}
               data-view="month"
-              @keydown=${(e: KeyboardEvent) => _handleGridKeyDown(host, e)}
-              @wheel=${(e: WheelEvent) => _handleGridWheel(host, e)}
-              @touchstart=${(e: TouchEvent) => _handleGridTouchStart(host, e)}
-              @touchend=${(e: TouchEvent) => _handleGridTouchEnd(host, e)}
+              @keydown=${(e: KeyboardEvent) => handleGridKeyDown(host, e)}
+              @wheel=${(e: WheelEvent) => handleGridWheel(host, e)}
+              @touchstart=${(e: TouchEvent) => handleGridTouchStart(host, e)}
+              @touchend=${(e: TouchEvent) => handleGridTouchEnd(host, e)}
             >
               ${applyRenderMultiPanels(yr, host, selectedVal, todayY, todayM)}
             </div>

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarMultiSelect } from './war-multi-select.js';
 
-const feature = WarMultiSelect.features['source']!;
+const feature = WarMultiSelect.features['source'];
 const real = feature.load;
 
 /** A subclass with its own source feature, so a loaded module is not reused. */
-function define(tag: string, load: () => Promise<object>): typeof WarMultiSelect {
+function define(tag: string, load: typeof real): typeof WarMultiSelect {
   class Custom extends WarMultiSelect {
     static override features = { ...WarMultiSelect.features, source: { ...feature, load } };
   }
@@ -27,13 +27,13 @@ describe('source feature loading', () => {
     const queries: string[] = [];
     const el = new Delayed();
     el.debounce = 0;
-    el.dataSource = async ({ query: text }) => {
+    el.dataSource = ({ query: text }) => {
       queries.push(text);
-      return ['ana'];
+      return Promise.resolve(['ana']);
     };
     document.body.append(el);
     await flush();
-    el.open = true;
+    el.show();
     el.setSearchQuery('an');
     await flush();
     expect(query(el, '[part~=loading]')).not.toBeNull();
@@ -53,9 +53,9 @@ describe('source feature loading', () => {
     );
     const el = new Failing();
     el.debounce = 0;
-    el.dataSource = async () => ['ana'];
+    el.dataSource = () => Promise.resolve(['ana']);
     document.body.append(el);
-    el.open = true;
+    el.show();
     await el.updateComplete;
     await flush();
     await el.updateComplete;
