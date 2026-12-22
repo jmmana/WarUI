@@ -5,7 +5,7 @@ import type { MindMapBase } from './mind-map-base.js';
 import { getArrowRole } from './navigation.js';
 
 /** Alt and an arrow: reorder among siblings, or move a level in or out. */
-function moveByArrow(
+function handleMoveKey(
   editing: EditingController,
   host: MindMapBase,
   id: string,
@@ -32,7 +32,7 @@ function moveByArrow(
 }
 
 /** Undo and redo; true when the key was one of them. */
-function runHistoryKey(
+function handleHistoryKey(
   editing: EditingController,
   event: KeyboardEvent,
 ): boolean {
@@ -45,15 +45,15 @@ function runHistoryKey(
 }
 
 /** Runs one editing key on a topic; true when it was used. */
-export function runEditingKey(
+export function handleEditingKey(
   editing: EditingController,
   host: MindMapBase,
   id: string,
   event: KeyboardEvent,
 ): boolean {
-  if (runHistoryKey(editing, event)) return true;
+  if (handleHistoryKey(editing, event)) return true;
   if (event.ctrlKey || event.metaKey) return false;
-  if (event.altKey) return moveByArrow(editing, host, id, event.key);
+  if (event.altKey) return handleMoveKey(editing, host, id, event.key);
   if (event.shiftKey && event.key === 'Tab') return false;
   if (event.key === 'Tab' || event.key === 'Insert')
     editing.addAndRename(id, 'child');

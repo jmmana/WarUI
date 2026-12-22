@@ -19,10 +19,10 @@ import type {
   WarMindMapTopic,
   WarMindMapTopicPatch,
 } from '@warlockcode/warui-core/mind-map/types';
-import { startTopicDrag } from './drag.js';
-import { runEditingKey } from './editing-keys.js';
+import { handleTopicDrag } from './drag.js';
+import { handleEditingKey } from './editing-keys.js';
 import type { MindMapBase } from './mind-map-base.js';
-import { focusItem, revealTopic } from './view-actions.js';
+import { focusItem, updateReveal } from './view-actions.js';
 
 export class EditingController implements ReactiveController {
   /** The renaming of a just added topic is one undo step with the adding. */
@@ -38,15 +38,15 @@ export class EditingController implements ReactiveController {
 
   /** A value set by the application starts a new history. */
   #syncHistory(): void {
-    if (this.host.value !== this.host.appliedValue) this.#history.clear();
+    if (!this.host.isOwnValue) this.#history.clear();
   }
 
   get canUndo(): boolean {
-    return this.host.value === this.host.appliedValue && this.#history.canUndo;
+    return this.host.isOwnValue && this.#history.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.host.value === this.host.appliedValue && this.#history.canRedo;
+    return this.host.isOwnValue && this.#history.canRedo;
   }
 
   /** Applies a new tree and records how to take it back. */
@@ -80,23 +80,29 @@ export class EditingController implements ReactiveController {
   }
 
   undo(): void {
-    this.#step('mindMapUndone', () => this.canUndo && this.#history.undo());
+    this.#handleStep(
+      'mindMapUndone',
+      () => this.canUndo && this.#history.undo(),
+    );
   }
 
   redo(): void {
-    this.#step('mindMapRedone', () => this.canRedo && this.#history.redo());
+    this.#handleStep(
+      'mindMapRedone',
+      () => this.canRedo && this.#history.redo(),
+    );
   }
 
-  #step(message: string, run: () => boolean): void {
+  #handleStep(message: string, run: () => boolean): void {
     this.host.ui.editingId = '';
     this.#newId = '';
     if (!run()) return;
     this.host.ui.message = this.host.getText(message);
-    void this.#refocus();
+    void this.#focusSelected();
   }
 
   /** Keeps the focus on the selected topic when a change moved or removed it. */
-  async #refocus(): Promise<void> {
+  async #focusSelected(): Promise<void> {
     const { host } = this;
     const hadFocus = host.matches(':focus-within');
     const [id] = host.selectedIds;
@@ -106,7 +112,7 @@ export class EditingController implements ReactiveController {
   }
 
   /** Inserts a new topic, selects it and returns its id. */
-  #add(
+  #createTopic(
     parentId: string,
     index: number | undefined,
     data?: WarMindMapTopicPatch,
@@ -126,7 +132,7 @@ export class EditingController implements ReactiveController {
   }
 
   addChild(parentId: string, data?: WarMindMapTopicPatch): string | undefined {
-    return this.#add(parentId, undefined, data);
+    return this.#createTopic(parentId, undefined, data);
   }
 
   /** A sibling after the topic; the central topic gets a subtopic. */
@@ -134,7 +140,7 @@ export class EditingController implements ReactiveController {
     const place = findTopic(this.host.root, id);
     if (!place) return undefined;
     if (!place.parent) return this.addChild(id, data);
-    return this.#add(place.parent.id, place.index + 1, data);
+    return this.#createTopic(place.parent.id, place.index + 1, data);
   }
 
   /** Adds by the user: the new topic opens for renaming. */
@@ -163,7 +169,7 @@ export class EditingController implements ReactiveController {
       name: host.getName(place.topic),
     });
     host.select(next.id);
-    void this.#refocus();
+    void this.#focusSelected();
   }
 
   move(id: string, parentId: string, index?: number): void {
@@ -178,7 +184,7 @@ export class EditingController implements ReactiveController {
       position: place.index + 1,
     });
     host.select(id);
-    void this.#refocus();
+    void this.#focusSelected();
   }
 
   startRename(id: string): void {
@@ -192,7 +198,7 @@ export class EditingController implements ReactiveController {
       input?.select();
       // The field changed the size of its topic.
       host.canvas.place();
-      revealTopic(host.canvas, id);
+      updateReveal(host.canvas, id);
     });
   }
 
@@ -243,10 +249,10 @@ export class EditingController implements ReactiveController {
   }
 
   handleKey(id: string, event: KeyboardEvent): boolean {
-    return runEditingKey(this, this.host, id, event);
+    return handleEditingKey(this, this.host, id, event);
   }
 
   startDrag(id: string, target: Element, event: PointerEvent): void {
-    startTopicDrag(this, this.host, id, target, event);
+    handleTopicDrag(this, this.host, id, target, event);
   }
 }

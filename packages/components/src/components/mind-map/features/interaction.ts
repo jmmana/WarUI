@@ -7,7 +7,7 @@ import { getFeatureController } from '../../../base/features.js';
 import type { MindMapBase } from '../mind-map-base.js';
 import { handleNavigationKey } from '../navigation.js';
 import { PointerView } from '../pointer.js';
-import { fitView, focusItem, zoomView } from '../view-actions.js';
+import { updateFit, focusItem, updateZoom } from '../view-actions.js';
 
 /** Creates the pan and pinch state of one map. */
 export function createController(host: MindMapBase) {
@@ -24,7 +24,11 @@ const getId = (target: Element) =>
   target.closest<HTMLElement>('.topic')?.dataset.id;
 
 /** A key on a topic: moving first, then editing. */
-export function key(host: MindMapBase, id: string, event: KeyboardEvent): void {
+export function handleKey(
+  host: MindMapBase,
+  id: string,
+  event: KeyboardEvent,
+): void {
   if (!findTopic(host.root, id)) return;
   if (handleNavigationKey(host, id, event)) event.preventDefault();
   else if (host.isEditable)
@@ -43,7 +47,8 @@ export async function focusTopic(host: MindMapBase, id: string): Promise<void> {
   focusItem(host, id);
 }
 
-export function click(host: MindMapBase, target: Element): void {
+/** A click: folds with the toggle, else selects. */
+export function handleClick(host: MindMapBase, target: Element): void {
   const id = getId(target);
   if (!id || target.closest('a, input')) return;
   if (target.closest('.toggle'))
@@ -51,13 +56,14 @@ export function click(host: MindMapBase, target: Element): void {
   void focusTopic(host, id);
 }
 
-export function doubleClick(host: MindMapBase, target: Element): void {
+/** A double click renames. */
+export function handleDoubleClick(host: MindMapBase, target: Element): void {
   const id = getId(target);
   if (id && !target.closest('a, input, .toggle')) void host.startRename(id);
 }
 
 /** A press on the background pans; on a topic it may start a drag. */
-export function pointerDown(
+export function handlePointerDown(
   host: MindMapBase,
   target: Element,
   event: PointerEvent,
@@ -69,14 +75,17 @@ export function pointerDown(
     host.edit((editing) => editing.startDrag(id, target, event));
 }
 
-export function wheel(host: MindMapBase, event: WheelEvent): void {
+/** Zooms or pans with the wheel. */
+export function handleWheel(host: MindMapBase, event: WheelEvent): void {
   getPointer(host).wheel(getViewport(host), event);
 }
 
-export function fit(host: MindMapBase): void {
-  fitView(host.canvas);
+/** Shows the whole map. */
+export function applyFit(host: MindMapBase): void {
+  updateFit(host.canvas);
 }
 
-export function zoom(host: MindMapBase, factor: number): void {
-  zoomView(host.canvas, factor);
+/** Zooms around the middle of the view. */
+export function applyZoom(host: MindMapBase, factor: number): void {
+  updateZoom(host.canvas, factor);
 }

@@ -13,7 +13,7 @@ import type {
 import type { MindMapBase } from '../mind-map-base.js';
 
 /** Puts an imported map in place; undoable while the user may edit. */
-async function replaceMap(
+async function applyMap(
   host: MindMapBase,
   next: WarMindMapTopic,
 ): Promise<boolean> {
@@ -22,7 +22,11 @@ async function replaceMap(
   return (await host.getEditing())?.commit(next, 'import') ?? false;
 }
 
-export function importJson(host: MindMapBase, text: string): Promise<boolean> {
+/** Replaces the map from JSON text. */
+export function parseJsonMap(
+  host: MindMapBase,
+  text: string,
+): Promise<boolean> {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -31,18 +35,20 @@ export function importJson(host: MindMapBase, text: string): Promise<boolean> {
   }
   if (!data || typeof data !== 'object' || !('text' in data))
     return Promise.resolve(false);
-  return replaceMap(host, readMindMap(data));
+  return applyMap(host, readMindMap(data));
 }
 
-export function importOutline(
+/** Replaces the map from an outline. */
+export function parseOutlineMap(
   host: MindMapBase,
   text: string,
 ): Promise<boolean> {
   if (!text.trim()) return Promise.resolve(false);
-  return replaceMap(host, readOutline(text));
+  return applyMap(host, readOutline(text));
 }
 
-export function exportOutline(
+/** The map as an outline. */
+export function formatOutline(
   host: MindMapBase,
   format?: WarMindMapOutlineFormat,
 ): string {
@@ -68,7 +74,7 @@ function createColorResolver(host: MindMapBase): (color: string) => string {
 }
 
 /** The picture of the placed map as SVG source. */
-function writeSvg(host: MindMapBase): string {
+function formatSvg(host: MindMapBase): string {
   const placement = host.canvas.placement;
   if (!placement) throw new Error('war-mind-map: the map is not shown yet');
   const resolveColor = createColorResolver(host);
@@ -114,7 +120,7 @@ function getDrawnLines(host: MindMapBase, id: string): string[] | undefined {
 }
 
 /** Draws SVG source on a canvas at twice its size. */
-async function drawPng(source: string, host: MindMapBase): Promise<Blob> {
+async function renderPng(source: string, host: MindMapBase): Promise<Blob> {
   const { width, height } = host.canvas.placement!;
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
@@ -133,13 +139,14 @@ async function drawPng(source: string, host: MindMapBase): Promise<Blob> {
   );
 }
 
-export async function exportImage(
+/** A picture of the map. */
+export async function createImage(
   host: MindMapBase,
   format: WarMindMapImageFormat = 'svg',
 ): Promise<Blob> {
   await host.updateComplete;
-  const source = writeSvg(host);
+  const source = formatSvg(host);
   return format === 'png'
-    ? drawPng(source, host)
+    ? renderPng(source, host)
     : new Blob([source], { type: 'image/svg+xml' });
 }

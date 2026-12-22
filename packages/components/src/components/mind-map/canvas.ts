@@ -12,7 +12,8 @@ import type { MindMapBase } from './mind-map-base.js';
 const READABLE_ZOOM = 0.7;
 const SVG = 'http://www.w3.org/2000/svg';
 
-export const clamp = (value: number, low: number, high: number) =>
+/** `value` kept between two limits. */
+export const computeClamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
 export class MapCanvas {
@@ -28,20 +29,20 @@ export class MapCanvas {
 
   constructor(private readonly host: MindMapBase) {}
 
-  #find<T extends Element = HTMLElement>(selector: string): T | null {
+  #getElement<T extends Element = HTMLElement>(selector: string): T | null {
     return this.host.renderRoot.querySelector<T>(selector);
   }
 
   /** The topic elements by id. */
-  #listElements(): Map<string, HTMLElement> {
+  #getElements(): Map<string, HTMLElement> {
     const all = this.host.renderRoot.querySelectorAll<HTMLElement>('.topic');
     return new Map([...all].map((element) => [element.dataset.id!, element]));
   }
 
   /** Measures the topics, places them and draws the branches. */
   place(): void {
-    const world = this.#find('.world');
-    const elements = this.#listElements();
+    const world = this.#getElement('.world');
+    const elements = this.#getElements();
     const sizes = new Map(
       [...elements].map(([id, el]) => [
         id,
@@ -57,12 +58,15 @@ export class MapCanvas {
       isRtl,
       getSize: (id) => sizes.get(id) ?? { width: 0, height: 0 },
     });
-    this.#paint(world, elements);
-    this.#keepView(before, `${this.host.layout} ${isRtl}`);
+    this.#applyPlacement(world, elements);
+    this.#syncView(before, `${this.host.layout} ${isRtl}`);
   }
 
   /** Writes the placement to the topics and the branch drawing. */
-  #paint(world: HTMLElement, elements: Map<string, HTMLElement>): void {
+  #applyPlacement(
+    world: HTMLElement,
+    elements: Map<string, HTMLElement>,
+  ): void {
     const { boxes, width, height } = this.placement!;
     const paths: SVGPathElement[] = [];
     for (const [id, box] of boxes) {
@@ -81,7 +85,7 @@ export class MapCanvas {
       path.dataset.depth = String(box.depth);
       paths.push(path);
     }
-    const svg = this.#find<SVGSVGElement>('.branches')!;
+    const svg = this.#getElement<SVGSVGElement>('.branches')!;
     svg.setAttribute('width', String(width));
     svg.setAttribute('height', String(height));
     svg.replaceChildren(...paths);
@@ -89,7 +93,7 @@ export class MapCanvas {
   }
 
   /** After placing: the first view, or the same spot under the anchor topic. */
-  #keepView(before: MindMapBox | undefined, layout: string): void {
+  #syncView(before: MindMapBox | undefined, layout: string): void {
     const after = this.placement!.boxes.get(this.anchor);
     if (this.#layout !== layout) {
       this.#layout = layout;
@@ -104,7 +108,7 @@ export class MapCanvas {
   }
 
   getViewSize(): { width: number; height: number } {
-    const view = this.#find('.viewport');
+    const view = this.#getElement('.viewport');
     return { width: view?.clientWidth ?? 0, height: view?.clientHeight ?? 0 };
   }
 
@@ -116,7 +120,7 @@ export class MapCanvas {
       return;
     }
     const { width, height, boxes } = this.placement;
-    this.zoom = clamp(
+    this.zoom = computeClamp(
       Math.min(view.width / width, view.height / height),
       READABLE_ZOOM,
       1,
@@ -130,7 +134,7 @@ export class MapCanvas {
     ): number => {
       if (size * this.zoom <= room) return (room - size * this.zoom) / 2;
       const centred = room / 2 - (start + length / 2) * this.zoom;
-      return clamp(centred, room - size * this.zoom, 0);
+      return computeClamp(centred, room - size * this.zoom, 0);
     };
     this.x = place(view.width, width, root.x, root.width);
     this.y = place(view.height, height, root.y, root.height);
@@ -140,7 +144,7 @@ export class MapCanvas {
 
   /** Applies pan and zoom to the drawing. */
   transform(): void {
-    const world = this.#find('.world');
+    const world = this.#getElement('.world');
     if (world)
       world.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.zoom})`;
   }

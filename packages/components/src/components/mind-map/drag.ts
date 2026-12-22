@@ -11,7 +11,7 @@ interface Drop {
 }
 
 /** The topic under the pointer and which part of it. */
-function findDrop(
+function getDrop(
   host: MindMapBase,
   id: string,
   event: PointerEvent,
@@ -35,7 +35,7 @@ function findDrop(
 }
 
 /** Moves the topic to where it was dropped. */
-function finishDrop(
+function applyDrop(
   editing: EditingController,
   host: MindMapBase,
   id: string,
@@ -54,7 +54,7 @@ function finishDrop(
 }
 
 /** Follows the pointer from a press on a topic until it is released. */
-export function startTopicDrag(
+export function handleTopicDrag(
   editing: EditingController,
   host: MindMapBase,
   id: string,
@@ -63,7 +63,7 @@ export function startTopicDrag(
 ): void {
   if (down.button !== 0 || host.ui.editingId) return;
   const source = target.closest<HTMLElement>('.topic')!;
-  let dragging = false;
+  let isDragging = false;
   let drop: Drop | undefined;
   const mark = (next: Drop | undefined) => {
     delete drop?.element.dataset.drop;
@@ -75,11 +75,11 @@ export function startTopicDrag(
     if (!event.buttons) return stop(event);
     const dx = event.clientX - down.clientX;
     const dy = event.clientY - down.clientY;
-    if (!dragging && Math.hypot(dx, dy) < THRESHOLD) return;
-    dragging = true;
+    if (!isDragging && Math.hypot(dx, dy) < THRESHOLD) return;
+    isDragging = true;
     source.classList.add('dragging');
     source.style.translate = `${dx / host.canvas.zoom}px ${dy / host.canvas.zoom}px`;
-    mark(findDrop(host, id, event));
+    mark(getDrop(host, id, event));
   };
   const stop = (event: Event) => {
     const found = drop;
@@ -90,8 +90,8 @@ export function startTopicDrag(
     window.removeEventListener('pointerup', stop);
     window.removeEventListener('pointercancel', stop);
     window.removeEventListener('keydown', cancel, true);
-    if (dragging && found && event.type === 'pointerup')
-      finishDrop(editing, host, id, found);
+    if (isDragging && found && event.type === 'pointerup')
+      applyDrop(editing, host, id, found);
   };
   const cancel = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;

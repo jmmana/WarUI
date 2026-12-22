@@ -98,7 +98,7 @@ describe('war-mind-map', () => {
       map.shadowRoot!.querySelectorAll('[role="treeitem"][tabindex="0"]'),
     ).toHaveLength(1);
     const label = item(map, 'a').getAttribute('aria-labelledby')!;
-    expect(map.shadowRoot!.getElementById(label)!.textContent!.trim()).toBe(
+    expect(map.shadowRoot!.getElementById(label)!.textContent.trim()).toBe(
       'Alpha',
     );
   });
@@ -194,6 +194,16 @@ describe('war-mind-map', () => {
     await map.removeTopic('a');
     map.value = sample();
     await map.updateComplete;
+    await map.undo();
+    expect(childIds(map)).toEqual(['a', 'b', 'c']);
+  });
+
+  test('keeps the history when the same map comes back as another object', async () => {
+    const map = await create();
+    map.addEventListener('war-value-change', (event) => {
+      map.value = structuredClone((event as CustomEvent<WarMindMap['value']>).detail);
+    });
+    await map.removeTopic('a');
     await map.undo();
     expect(childIds(map)).toEqual(['a', 'b', 'c']);
   });

@@ -104,6 +104,16 @@ export class MindMapBase extends WarElement {
     return (key, values) => lookupMessage(key, locale, values);
   }
 
+  /** @internal False once the application set a different map. */
+  get isOwnValue(): boolean {
+    const own = this.appliedValue;
+    if (!own) return false;
+    // A wrapper may hand the same map back as another object, such as a proxy.
+    return (
+      this.value === own || JSON.stringify(this.root) === JSON.stringify(own)
+    );
+  }
+
   /** @internal The text of a topic as it is shown. */
   getName(topic: WarMindMapTopic): string {
     return topic.text || this.getText('mindMapCentral');
@@ -116,7 +126,8 @@ export class MindMapBase extends WarElement {
     const detail = { value, previous, reason };
     if (!this.emit('change', detail, { cancelable: true })) return false;
     this.value = this.appliedValue = value;
-    this.emit('value-change', { value });
+    // The detail is the map itself, as the two-way bindings of the wrappers read it.
+    this.emit('value-change', value);
     return true;
   }
 
@@ -167,17 +178,17 @@ export class MindMapBase extends WarElement {
 
   /** Shows the whole map. */
   fit(): void {
-    this.interact((module) => module.fit(this));
+    this.interact((module) => module.applyFit(this));
   }
 
   /** Makes the topics larger. */
   zoomIn(): void {
-    this.interact((module) => module.zoom(this, 1.2));
+    this.interact((module) => module.applyZoom(this, 1.2));
   }
 
   /** Makes the topics smaller. */
   zoomOut(): void {
-    this.interact((module) => module.zoom(this, 1 / 1.2));
+    this.interact((module) => module.applyZoom(this, 1 / 1.2));
   }
 
   /** @internal The editing feature, loaded. */
@@ -241,27 +252,27 @@ export class MindMapBase extends WarElement {
   }
 
   /** The map as JSON text. */
-  async exportJson(): Promise<string> {
-    return JSON.stringify(this.root, null, 2);
+  exportJson(): Promise<string> {
+    return Promise.resolve(JSON.stringify(this.root, null, 2));
   }
 
   /** Replaces the map from JSON text; false when it is not a topic. */
   async importJson(text: string): Promise<boolean> {
-    return (await this.#getIo()).importJson(this, text);
+    return (await this.#getIo()).parseJsonMap(this, text);
   }
 
   /** The map as a Markdown or plain indented outline. */
   async exportOutline(format?: WarMindMapOutlineFormat): Promise<string> {
-    return (await this.#getIo()).exportOutline(this, format);
+    return (await this.#getIo()).formatOutline(this, format);
   }
 
   /** Replaces the map from a Markdown or indented outline; false when it has no topic. */
   async importOutline(text: string): Promise<boolean> {
-    return (await this.#getIo()).importOutline(this, text);
+    return (await this.#getIo()).parseOutlineMap(this, text);
   }
 
   /** A picture of the visible topics. */
   async exportImage(format?: WarMindMapImageFormat): Promise<Blob> {
-    return (await this.#getIo()).exportImage(this, format);
+    return (await this.#getIo()).createImage(this, format);
   }
 }

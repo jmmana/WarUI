@@ -31,7 +31,7 @@ export function getArrowRole(
 }
 
 /** The nearest topic of the same level and side, before or after in the picture. */
-function findNeighbor(
+function getNeighbor(
   host: MindMapBase,
   id: string,
   step: -1 | 1,
@@ -46,7 +46,7 @@ function findNeighbor(
 }
 
 /** The first child that lies in the direction of an arrow; unfolds a folded topic. */
-function enterChild(
+function getChild(
   host: MindMapBase,
   id: string,
   key: string,
@@ -76,13 +76,13 @@ function getArrowTarget(
   const box = host.canvas.placement?.boxes.get(id);
   const role = box && getArrowRole(key, box);
   if (!role) return undefined;
-  if (role === 'child') return enterChild(host, id, key);
+  if (role === 'child') return getChild(host, id, key);
   if (role === 'parent') return box.parentId;
-  return findNeighbor(host, id, role === 'previous' ? -1 : 1);
+  return getNeighbor(host, id, role === 'previous' ? -1 : 1);
 }
 
 /** The next topic whose text starts with a typed letter. */
-function findByLetter(
+function getByLetter(
   host: MindMapBase,
   id: string,
   letter: string,
@@ -97,7 +97,7 @@ function findByLetter(
 }
 
 /** Zoom keys, folding and links; true when the key was used. */
-function runViewKey(
+function handleViewKey(
   host: MindMapBase,
   id: string,
   event: KeyboardEvent,
@@ -131,10 +131,10 @@ export function handleNavigationKey(
   } else if (event.key === 'Home') target = host.root.id;
   else if (event.key === 'End')
     target = [...(host.canvas.placement?.boxes.keys() ?? [])].at(-1);
-  else if (runViewKey(host, id, event)) return true;
+  else if (handleViewKey(host, id, event)) return true;
   else if (event.ctrlKey || event.metaKey || !/^\p{L}$/u.test(event.key))
     return false;
-  else target = findByLetter(host, id, event.key);
+  else target = getByLetter(host, id, event.key);
   if (target) void host.focusTopic(target);
   return true;
 }

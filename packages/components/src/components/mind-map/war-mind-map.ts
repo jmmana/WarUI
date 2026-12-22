@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/mind-map';
 import { findTopic, readMindMap } from '@warlockcode/warui-core/mind-map/tree';
-import type { WarMindMapTopic } from '@warlockcode/warui-core/mind-map/types';
 import { defineFeatures } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
@@ -42,7 +41,7 @@ const watchWidth = createWidthWatcher();
  * @cssprop --war-mind-map-branch-width - Width of the curves.
  * @cssprop --war-mind-map-topic-radius - Corner radius of a topic.
  * @fires {CustomEvent<{value: WarMindMapTopic, previous: WarMindMapTopic, reason: WarMindMapChangeReason}>} war-change - Cancelable; the user or a method is about to change the map.
- * @fires {CustomEvent<{value: WarMindMapTopic}>} war-value-change - The map changed.
+ * @fires {CustomEvent<WarMindMapTopic>} war-value-change - The map changed; the detail is the new map.
  * @fires {CustomEvent<{selectedIds: string[]}>} war-select - The selection changed.
  */
 export class WarMindMap extends MindMapBase {
@@ -75,15 +74,15 @@ export class WarMindMap extends MindMapBase {
   }
 
   /** Downloads what using the map needs, at the first sign of use. */
-  #warm(): void {
+  #loadOnUse(): void {
     if (this.isInert) return;
     void this.getInteraction();
     if (this.isEditable) this.edit(() => {});
   }
 
-  #retry(): void {
+  #handleRetry(): void {
     this.hasFailed = false;
-    this.#warm();
+    this.#loadOnUse();
   }
 
   /** The topic that holds the Tab stop: the selected one when it is shown. */
@@ -119,7 +118,7 @@ export class WarMindMap extends MindMapBase {
   }
 
   /** Lets Tab leave after Escape, so that the keyboard is never trapped. */
-  #trackEscape(event: KeyboardEvent): boolean {
+  #handleEscape(event: KeyboardEvent): boolean {
     if (event.key === 'Tab') return this.#isTabFree;
     if (event.key === 'Shift') return false;
     this.#isTabFree = event.key === 'Escape' && this.isEditable;
@@ -132,10 +131,10 @@ export class WarMindMap extends MindMapBase {
     const id = target.closest<HTMLElement>('[role="treeitem"]')?.dataset.id;
     if (!id || event.defaultPrevented || event.isComposing || this.isInert)
       return;
-    if (this.#trackEscape(event)) return;
+    if (this.#handleEscape(event)) return;
     // Before the code is here the page must already not scroll or move on.
     if (this.#isOwnKey(event)) event.preventDefault();
-    this.interact((module) => module.key(this, id, event));
+    this.interact((module) => module.handleKey(this, id, event));
   }
 
   #isOwnKey({ key, shiftKey }: KeyboardEvent): boolean {
@@ -145,8 +144,8 @@ export class WarMindMap extends MindMapBase {
   }
 
   /** Hands a pointer event to the interaction code, keeping what it happened on. */
-  #forward(
-    type: 'click' | 'doubleClick' | 'pointerDown',
+  #handleForward(
+    type: 'handleClick' | 'handleDoubleClick' | 'handlePointerDown',
     event: MouseEvent,
   ): void {
     if (this.isInert) return;
@@ -160,7 +159,7 @@ export class WarMindMap extends MindMapBase {
     const isZoom = event.ctrlKey || event.metaKey;
     if (isZoom) event.preventDefault();
     if (isZoom || this.matches(':focus-within'))
-      this.interact((module) => module.wheel(this, event));
+      this.interact((module) => module.handleWheel(this, event));
   }
 
   #renderNote() {
@@ -178,10 +177,10 @@ export class WarMindMap extends MindMapBase {
     return html` <div
       class="viewport"
       part="canvas"
-      @pointerdown=${(event: PointerEvent) => this.#forward('pointerDown', event)}
+      @pointerdown=${(event: PointerEvent) => this.#handleForward('handlePointerDown', event)}
       @wheel=${this.#handleWheel}
-      @click=${(event: MouseEvent) => this.#forward('click', event)}
-      @dblclick=${(event: MouseEvent) => this.#forward('doubleClick', event)}
+      @click=${(event: MouseEvent) => this.#handleForward('handleClick', event)}
+      @dblclick=${(event: MouseEvent) => this.#handleForward('handleDoubleClick', event)}
     >
       <div class="world">
         <svg class="branches" aria-hidden="true"></svg>
@@ -204,14 +203,14 @@ export class WarMindMap extends MindMapBase {
     const label = this.label || t('mindMapLabel');
     return html`<div
       class="frame"
-      @pointerenter=${() => this.#warm()}
-      @focusin=${() => this.#warm()}
+      @pointerenter=${() => this.#loadOnUse()}
+      @focusin=${() => this.#loadOnUse()}
     >
       ${
         this.hasFailed
           ? html`<div class="failure" role="alert">
               ${t('mindMapLoadError')}
-              <button type="button" @click=${() => this.#retry()}>
+              <button type="button" @click=${() => this.#handleRetry()}>
                 ${t('mindMapRetry')}
               </button>
             </div>`

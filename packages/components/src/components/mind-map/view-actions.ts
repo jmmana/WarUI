@@ -1,5 +1,5 @@
 /** Fit, zoom, pan and focus: moving the view after its first paint. */
-import { clamp, type MapCanvas } from './canvas.js';
+import { computeClamp, type MapCanvas } from './canvas.js';
 import type { MindMapBase } from './mind-map-base.js';
 
 const MIN_ZOOM = 0.1;
@@ -7,11 +7,11 @@ const MAX_ZOOM = 2.5;
 const MARGIN = 16;
 
 /** Shows the whole map. */
-export function fitView(canvas: MapCanvas): void {
+export function updateFit(canvas: MapCanvas): void {
   const view = canvas.getViewSize();
   if (!canvas.placement || !view.width) return;
   const { width, height } = canvas.placement;
-  canvas.zoom = clamp(
+  canvas.zoom = computeClamp(
     Math.min(view.width / width, view.height / height),
     MIN_ZOOM,
     1,
@@ -23,14 +23,14 @@ export function fitView(canvas: MapCanvas): void {
 }
 
 /** Zooms around a point of the viewport, its centre when omitted. */
-export function zoomView(
+export function updateZoom(
   canvas: MapCanvas,
   factor: number,
   at?: { x: number; y: number },
 ): void {
   const view = canvas.getViewSize();
   const point = at ?? { x: view.width / 2, y: view.height / 2 };
-  const zoom = clamp(canvas.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+  const zoom = computeClamp(canvas.zoom * factor, MIN_ZOOM, MAX_ZOOM);
   const ratio = zoom / canvas.zoom;
   canvas.x = point.x - (point.x - canvas.x) * ratio;
   canvas.y = point.y - (point.y - canvas.y) * ratio;
@@ -39,7 +39,8 @@ export function zoomView(
   canvas.transform();
 }
 
-export function panView(canvas: MapCanvas, dx: number, dy: number): void {
+/** Moves the view. */
+export function updatePan(canvas: MapCanvas, dx: number, dy: number): void {
   canvas.x += dx;
   canvas.y += dy;
   canvas.isMoved = true;
@@ -47,7 +48,7 @@ export function panView(canvas: MapCanvas, dx: number, dy: number): void {
 }
 
 /** Pans as little as needed to show a topic. */
-export function revealTopic(canvas: MapCanvas, id: string): void {
+export function updateReveal(canvas: MapCanvas, id: string): void {
   const box = canvas.placement?.boxes.get(id);
   const view = canvas.getViewSize();
   if (!box || !view.width) return;
@@ -69,5 +70,5 @@ export function focusItem(host: MindMapBase, id: string): void {
     .find((item) => item.dataset.id === id)
     ?.focus({ preventScroll: true });
   host.canvas.anchor = id;
-  revealTopic(host.canvas, id);
+  updateReveal(host.canvas, id);
 }

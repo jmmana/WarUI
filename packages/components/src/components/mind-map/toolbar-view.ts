@@ -63,6 +63,7 @@ function renderViewTools(host: MindMapBase) {
   ${button('mindMapFit', '⛶', () => host.fit())}`;
 }
 
+/** The whole toolbar, with the slot of the application. */
 export function renderToolbar(host: MindMapBase) {
   return html`<div
     class="toolbar"
