@@ -1,8 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 
-import { action } from './combo-box-actions.js';
 import type { WarComboBoxColumn, WarComboBoxSourceOptions } from './combo-box-types.js';
-import { text } from './combo-box-values.js';
 import { ComboBoxMessagesProperties } from './combo-box-base-messages-properties.js';
 
 /** Icon, grouping, loading and layout properties of the combo box. */

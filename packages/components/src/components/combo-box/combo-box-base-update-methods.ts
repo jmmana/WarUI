@@ -3,6 +3,19 @@ import { ComboTree } from './combo-tree.js';
 import { STRATEGY } from './combo-box-values.js';
 import { ComboBoxFastFilterMethods } from './combo-box-base-fast-filter-methods.js';
 
+const ACCESSORS = [
+  'textAccessor',
+  'valueAccessor',
+  'disabledAccessor',
+  'descriptionAccessor',
+  'compareWith',
+];
+
+/** Whether a property that changes how options are read has changed. */
+function hasAccessorChange(changed: Map<string, unknown>): boolean {
+  return ACCESSORS.some((key) => changed.has(key));
+}
+
 /** Derived state computed before each render. */
 export abstract class ComboBoxUpdateMethods extends ComboBoxFastFilterMethods {
   protected abstract get serving(): boolean;
@@ -23,16 +36,7 @@ export abstract class ComboBoxUpdateMethods extends ComboBoxFastFilterMethods {
       (!this.serving || this.ssrRenderPopup)
     )
       this.open = true;
-    if (this.treeMode) {
-      if (this.treeDirty) {
-        this.treeDirty = false;
-        (changed as Map<string, unknown>).set('options', this.options);
-      }
-      if (changed.has('expandedKeys') && this.expandedKeys.length) {
-        const tree = this.syncTree();
-        for (const key of this.expandedKeys) tree.expand(key);
-      }
-    }
+    if (this.treeMode) this.syncTreeChanges(changed);
     if (!this.hasUpdated && this.value === '' && this.defaultValue !== '') {
       this.value = this.defaultValue;
       (changed as Map<string, unknown>).set('value', '');
@@ -52,10 +56,7 @@ export abstract class ComboBoxUpdateMethods extends ComboBoxFastFilterMethods {
       }
     }
     this.syncMulti(changed);
-    if (this.testMode) {
-      this.debounce = 0;
-      this.animated = false;
-    }
+    if (this.testMode) Object.assign(this, { debounce: 0, animated: false });
     if (this.locale || this.messages || this.pseudo) {
       this.noResultsText = this.t('noResults');
       this.loadingText = this.t('loading');
@@ -63,14 +64,8 @@ export abstract class ComboBoxUpdateMethods extends ComboBoxFastFilterMethods {
     }
     if (!this.hasUpdated && !this.options.length) this.readMarkup();
     this.checkConfig();
-    const rebuilt = [
-      'textAccessor',
-      'valueAccessor',
-      'disabledAccessor',
-      'descriptionAccessor',
-      'compareWith',
-    ].some((key) => changed.has(key as keyof ComboBoxUpdateMethods));
-    if (rebuilt) (changed as Map<string, unknown>).set('options', []);
+    if (hasAccessorChange(changed as Map<string, unknown>))
+      (changed as Map<string, unknown>).set('options', []);
     super.willUpdate(changed);
     if (
       (this.locale || this.messages || this.pseudo) &&
@@ -81,5 +76,16 @@ export abstract class ComboBoxUpdateMethods extends ComboBoxFastFilterMethods {
       this.announcement = this.t('results', { count: this.matchCount });
     this.baseline ??= this.snapshot();
     if (this.spoken) this.announcement = this.spoken;
+  }
+
+  protected syncTreeChanges(changed: PropertyValues<this>): void {
+    if (this.treeDirty) {
+      this.treeDirty = false;
+      (changed as Map<string, unknown>).set('options', this.options);
+    }
+    if (changed.has('expandedKeys') && this.expandedKeys.length) {
+      const tree = this.syncTree();
+      for (const key of this.expandedKeys) tree.expand(key);
+    }
   }
 }

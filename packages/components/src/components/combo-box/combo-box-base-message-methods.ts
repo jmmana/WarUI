@@ -1,5 +1,4 @@
 import { formatMessage, pseudoLocalize, type WarComboBoxMessages } from './combo-messages.js';
-import { field, text } from './combo-box-values.js';
 import { ComboBoxSelectionProperties } from './combo-box-base-selection-properties.js';
 
 /** Built-in texts, configuration warnings, styles and announcements. */

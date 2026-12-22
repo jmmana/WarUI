@@ -2,7 +2,6 @@ import type { PropertyDeclarations } from 'lit';
 
 import { type WarComboBoxMessages } from './combo-messages.js';
 
-import { field, text } from './combo-box-values.js';
 import { ComboBoxValidationProperties } from './combo-box-base-validation-properties.js';
 
 /** Chip, selection and form-text properties of the combo box. */

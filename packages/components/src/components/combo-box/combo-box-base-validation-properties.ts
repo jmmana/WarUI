@@ -3,7 +3,6 @@ import type { PropertyDeclarations } from 'lit';
 import { type WarComboBoxMiddleware, type WarComboBoxStateReducer } from './combo-extend.js';
 
 import type { WarComboBoxColumn, WarComboBoxRow } from './combo-box-types.js';
-import { field } from './combo-box-values.js';
 import { ComboBoxPopupProperties } from './combo-box-base-popup-properties.js';
 
 /** Validation, state and popup properties of the combo box. */

@@ -1,5 +1,13 @@
-import { placePopup } from './combo-popup.js';
-import { supports } from './combo-platform.js';
+import {
+  applyMobileStyle,
+  applyPopupSize,
+  applySpot,
+  isOutside,
+  openInTopLayer,
+  placePopup,
+  viewBounds,
+  visibleHeight,
+} from './combo-popup.js';
 import { field } from './combo-box-values.js';
 import { ComboBoxValueMethods } from './combo-box-base-value-methods.js';
 
@@ -161,55 +169,18 @@ export abstract class ComboBoxPopupMethods extends ComboBoxValueMethods {
         ? 'fullscreen'
         : this.mobileMode;
     const small = mode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
-    const viewport = Math.max(
-      0,
-      (view.visualViewport?.height ?? view.innerHeight) - this.keyboardInset,
-    );
-    const popover = list as HTMLElement & {
-      showPopover?: () => void;
-    };
-    if (
-      this.strategy === 'top-layer' &&
-      popover.showPopover &&
-      supports('popover', view)
-    ) {
-      list.setAttribute('popover', 'manual');
-      if (!list.matches(':popover-open')) popover.showPopover();
-    }
-    const style = list.style;
+    const viewport = visibleHeight(view, this.keyboardInset);
+    openInTopLayer(list, this.strategy, view);
     this.toggleAttribute('data-mobile', small);
     if (small) {
-      Object.assign(style, {
-        position: 'fixed',
-        left: '0',
-        right: '0',
-        top: mode === 'fullscreen' ? '0' : 'auto',
-        width: 'auto',
-        bottom: `${this.keyboardInset}px`,
-        maxHeight:
-          mode === 'fullscreen' ? 'none' : `${Math.round(viewport * 0.6)}px`,
-        margin: '0',
-      });
+      applyMobileStyle(list.style, mode, viewport, this.keyboardInset);
       return;
     }
-    style.width =
-      this.popupWidth === 'anchor'
-        ? `${base.offsetWidth}px`
-        : this.popupWidth === 'auto'
-          ? 'max-content'
-          : this.popupWidth;
-    style.maxHeight = this.popupMaxHeight ? `${this.popupMaxHeight}px` : '';
+    applyPopupSize(list.style, base, this.popupWidth, this.popupMaxHeight);
     const anchor = base.getBoundingClientRect();
-    const bounds = this.boundary?.getBoundingClientRect() ?? {
-      top: 0,
-      left: 0,
-      width: view.innerWidth,
-      height: viewport,
-    };
-    if (
-      this.closeWhenHidden &&
-      (anchor.bottom < bounds.top || anchor.top > bounds.top + bounds.height)
-    ) {
+    const bounds =
+      this.boundary?.getBoundingClientRect() ?? viewBounds(view, viewport);
+    if (this.closeWhenHidden && isOutside(anchor, bounds)) {
       this.setOpen(false);
       return;
     }
@@ -232,18 +203,7 @@ export abstract class ComboBoxPopupMethods extends ComboBoxValueMethods {
       },
     );
     const host = this.getBoundingClientRect();
-    const fixed = this.strategy !== 'inline';
-    if (natural > spot.maxHeight && spot.maxHeight > 80)
-      style.maxHeight = `${spot.maxHeight}px`;
-    list.dataset.side = spot.side;
-    Object.assign(style, {
-      position: fixed ? 'fixed' : 'absolute',
-      margin: '0',
-      right: 'auto',
-      bottom: 'auto',
-      left: `${spot.left - (fixed ? 0 : host.left)}px`,
-      top: `${spot.top - (fixed ? 0 : host.top)}px`,
-    });
+    applySpot(list, spot, natural, host, this.strategy !== 'inline');
   }
 
   protected watchPopup(): void {

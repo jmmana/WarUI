@@ -1,7 +1,7 @@
 import { MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
 import { type AsyncSourceOptions } from '@warlockcode/warui-core/listbox/async-source';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { fold, text } from './combo-box-values.js';
+import { fold } from './combo-box-values.js';
 import { ComboBoxUpdateMethods } from './combo-box-base-update-methods.js';
 
 /** Matching, ordering and filtering of the options. */

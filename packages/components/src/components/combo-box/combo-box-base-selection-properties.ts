@@ -3,7 +3,6 @@ import type { PropertyDeclarations } from 'lit';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 
 import type { WarComboBoxFilterMode, WarComboBoxPredicate } from './combo-box-types.js';
-import { field, text } from './combo-box-values.js';
 import { ComboBoxChipsProperties } from './combo-box-base-chips-properties.js';
 
 /** Filter, accessor, selection and creation properties of the combo box. */

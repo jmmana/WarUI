@@ -1,5 +1,5 @@
+import { groupLabelRow, stickyHeader, virtualWindow } from './combo-virtual-templates.js';
 import { html, nothing } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
 import { RowLayout, rowsOf, type VirtualRow } from './combo-virtual.js';
@@ -182,52 +182,19 @@ export abstract class ComboBoxVirtualMethods extends ComboBoxTreeMethods {
     const fixed = !this.autoItemHeight;
     return html`${
         sticky && first?.group
-          ? html`<div
-              part="sticky-wrap"
-              role="presentation"
-              style=${styleMap({
-                position: 'sticky',
-                insetBlockStart: '0',
-                blockSize: '0',
-                zIndex: '1',
-              })}
-            >
-              <div part="sticky-header" role="presentation">
-                ${this.groupTemplate?.(first.group, 0) ?? first.group}
-              </div>
-            </div>`
+          ? stickyHeader(this.groupTemplate?.(first.group, 0) ?? first.group)
           : nothing
       }
-      <div
-        part="spacer"
-        role="presentation"
-        style=${styleMap({
-          position: 'relative',
-          blockSize: `${layout.total}px`,
-        })}
-      >
-        <div
-          part="window"
-          role="presentation"
-          style=${styleMap({
-            position: 'absolute',
-            insetInline: '0',
-            insetBlockStart: `${layout.offset(start)}px`,
-          })}
-        >
-          ${rows.slice(start, end).map((row, i) =>
+      ${virtualWindow(
+        layout.total,
+        layout.offset(start),
+        rows.slice(start, end).map((row, i) =>
             row.kind === 'header'
-              ? html`<div
-                  part="group-label"
-                  role="presentation"
-                  data-vrow=${start + i}
-                  style=${styleMap({
-                    blockSize: `${this.groupHeaderHeight || 28}px`,
-                    boxSizing: 'border-box',
-                  })}
-                >
-                  ${this.groupTemplate?.(row.group, 0) ?? row.group}
-                </div>`
+              ? groupLabelRow(
+                  this.groupTemplate?.(row.group, 0) ?? row.group,
+                  start + i,
+                  this.groupHeaderHeight || 28,
+                )
               : html`<div
                   part="virtual-row"
                   role="presentation"
@@ -239,9 +206,8 @@ export abstract class ComboBoxVirtualMethods extends ComboBoxTreeMethods {
                     height: fixed ? this.rowHeight(row) : undefined,
                   })}
                 </div>`,
-          )}
-        </div>
-      </div>`;
+          ),
+      )}`;
   }
 
   protected override revealActive(): void {

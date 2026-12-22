@@ -2,7 +2,6 @@ import type { PropertyDeclarations } from 'lit';
 
 import { type WarComboBoxPlugin } from './combo-extend.js';
 
-import { field, text } from './combo-box-values.js';
 import { ComboBoxIconsProperties } from './combo-box-base-icons-properties.js';
 
 /** Popup placement and mobile properties of the combo box. */

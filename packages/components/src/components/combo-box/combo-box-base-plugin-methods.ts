@@ -1,6 +1,6 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { DebugLog, composeMiddleware, type MiddlewareContext, type MiddlewareOperation, type PluginContext, type StateChangeAction, type WarComboBoxMiddleware, type WarComboBoxPlugin, type WarComboBoxState } from './combo-extend.js';
-import { ALL, CREATE, MORE, action } from './combo-box-actions.js';
+import { ALL, CREATE, MORE } from './combo-box-actions.js';
 import { field } from './combo-box-values.js';
 import { ComboBoxMessageMethods } from './combo-box-base-message-methods.js';
 

@@ -1,3 +1,4 @@
+import { sideArrows } from './combo-key-names.js';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core/listbox/tree-model';
@@ -209,32 +210,12 @@ export abstract class ComboBoxTreeMethods extends ComboBoxPopupMethods {
   protected popupKey(event: KeyboardEvent): boolean {
     const key = event.key;
     const active = this.tracker.active;
-    if (this.gridMode) {
-      const rtl = this.direction === 'rtl';
-      const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-      const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-      if (key === forward || key === back) {
-        event.preventDefault();
-        const next = this.activeCell + (key === forward ? 1 : -1);
-        this.activeCell = Math.max(0, Math.min(this.cellCount() - 1, next));
-        this.requestUpdate();
-        return true;
-      }
-      const column = this.columns?.[this.activeCell];
-      if (key === 'Enter' && active && column?.action) {
-        event.preventDefault();
-        this.activateCell(active, column);
-        return true;
-      }
-      return false;
-    }
+    if (this.gridMode) return this.gridKey(event);
     if (!this.treeMode || !active) return false;
     const row = this.treeByOption.get(active.id);
     if (!row) return false;
     const at = this.results.indexOf(active);
-    const rtl = this.direction === 'rtl';
-    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    const { forward, back } = sideArrows(this.direction === 'rtl');
     if (key === forward) {
       event.preventDefault();
       if (row.hasChildren && !row.expanded) this.toggleNode(row);
@@ -264,6 +245,26 @@ export abstract class ComboBoxTreeMethods extends ComboBoxPopupMethods {
       const tree = this.syncTree();
       for (const sibling of row.node.parent?.children ?? tree.nodes)
         if (sibling.children.length || sibling.lazy) tree.expandNode(sibling);
+      return true;
+    }
+    return false;
+  }
+
+  protected gridKey(event: KeyboardEvent): boolean {
+    const key = event.key;
+    const active = this.tracker.active;
+    const { forward, back } = sideArrows(this.direction === 'rtl');
+    if (key === forward || key === back) {
+      event.preventDefault();
+      const next = this.activeCell + (key === forward ? 1 : -1);
+      this.activeCell = Math.max(0, Math.min(this.cellCount() - 1, next));
+      this.requestUpdate();
+      return true;
+    }
+    const column = this.columns?.[this.activeCell];
+    if (key === 'Enter' && active && column?.action) {
+      event.preventDefault();
+      this.activateCell(active, column);
       return true;
     }
     return false;

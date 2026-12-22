@@ -1,7 +1,8 @@
+import { keyChord } from './combo-key-names.js';
 import { tokenize } from '@warlockcode/warui-core/listbox/tokenizer';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { ACTIONS, ALL, CREATE, MORE } from './combo-box-actions.js';
-import { field, text } from './combo-box-values.js';
+import { field } from './combo-box-values.js';
 import { ComboBoxChipMethods } from './combo-box-base-chip-methods.js';
 
 /** Keyboard, paste, creation and choosing an option. */
@@ -19,28 +20,7 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
       this.chooseDepth === 0 &&
       (this.pipeline.length || this.stateReducer || this.devtools)
     ) {
-      this.chooseDepth = 1;
-      this.action = 'select';
-      try {
-        const ctx = this.through('select', option, undefined, () =>
-          this.choose(option),
-        );
-        if (!ctx.stopped && this.stateReducer) {
-          const final = this.reduce('select', {
-            inputValue: this.inputValue,
-          });
-          if (
-            final.inputValue !== undefined &&
-            final.inputValue !== this.inputValue
-          ) {
-            this.model.setInputValue(final.inputValue, { emitEvent: false });
-            this.requestUpdate();
-          }
-        }
-      } finally {
-        this.chooseDepth = 0;
-        this.action = undefined;
-      }
+      this.chooseThrough(option);
       return;
     }
     if (this.treeMode && this.treeChoose(option)) return;
@@ -61,18 +41,7 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
     if (option.id === CREATE) {
       this.createFrom(this.inputValue);
     } else if (option.id === ALL) {
-      const rows = this.results.filter(
-        (o) => ![ALL, CREATE, MORE].includes(o.id) && !o.disabled,
-      );
-      const values = rows.map((o) => this.optionModel.committedOf(o));
-      if (rows.every((o) => this.isSelected(o)))
-        this.multi?.setValue(
-          this.selectedValues.filter(
-            (v) => this.multi?.isLocked(v) || !values.includes(v),
-          ),
-          { reason: 'clear' },
-        );
-      else this.multi?.selectMany(values, 'selectAll');
+      this.toggleAll();
     } else if (!this.multiple) {
       super.choose(option);
       if (this.closeOnSelect === 'false') this.setOpen(true);
@@ -90,16 +59,50 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
     this.requestUpdate();
   }
 
+  protected chooseThrough(option: OptionItem<unknown>): void {
+    this.chooseDepth = 1;
+    this.action = 'select';
+    try {
+      const ctx = this.through('select', option, undefined, () =>
+        this.choose(option),
+      );
+      if (!ctx.stopped && this.stateReducer) {
+        const final = this.reduce('select', {
+          inputValue: this.inputValue,
+        });
+        if (
+          final.inputValue !== undefined &&
+          final.inputValue !== this.inputValue
+        ) {
+          this.model.setInputValue(final.inputValue, { emitEvent: false });
+          this.requestUpdate();
+        }
+      }
+    } finally {
+      this.chooseDepth = 0;
+      this.action = undefined;
+    }
+  }
+
+  protected toggleAll(): void {
+    const rows = this.results.filter(
+      (o) => ![ALL, CREATE, MORE].includes(o.id) && !o.disabled,
+    );
+    const values = rows.map((o) => this.optionModel.committedOf(o));
+    if (rows.every((o) => this.isSelected(o)))
+      this.multi?.setValue(
+        this.selectedValues.filter(
+          (v) => this.multi?.isLocked(v) || !values.includes(v),
+        ),
+        { reason: 'clear' },
+      );
+    else this.multi?.selectMany(values, 'selectAll');
+  }
+
   /** Keys handled here; `false` leaves them to the base field. */
   protected handleKey(event: KeyboardEvent): boolean {
     if (this.disabled || this.readonly || event.isComposing) return false;
-    const combo = [
-      event.ctrlKey || event.metaKey ? 'ctrl+' : '',
-      event.altKey ? 'alt+' : '',
-      event.shiftKey ? 'shift+' : '',
-      event.key.toLowerCase(),
-    ].join('');
-    const bound = this.keyBindings?.[combo];
+    const bound = this.keyBindings?.[keyChord(event)];
     if (bound) {
       event.preventDefault();
       if (typeof bound === 'function') bound();
@@ -113,62 +116,17 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
     const empty = !input?.value;
     const last = this.results.length - 1;
     const key = event.key;
-    if (this.multiple && this.selectedValues.length) {
-      const atStart = (input?.selectionStart ?? 0) === 0;
-      const back = this.direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-      if (key === back && atStart) {
-        event.preventDefault();
-        this.chips().at(-1)?.focus();
-        return true;
-      }
-      if (key === 'Backspace' && empty && this.backspace !== 'none') {
-        event.preventDefault();
-        if (this.backspace === 'highlight') this.chips().at(-1)?.focus();
-        else {
-          const value = [...this.selectedValues]
-            .reverse()
-            .find((v) => !this.multi?.isLocked(v));
-          if (value !== undefined) this.multi?.deselect(value, 'backspace');
-        }
-        return true;
-      }
-    }
-    if (this.noWrap && this.open) {
-      const at = this.tracker.index;
-      if (
-        (key === 'ArrowDown' && at === last) ||
-        (key === 'ArrowUp' && at <= 0)
-      ) {
-        event.preventDefault();
-        return true;
-      }
-    }
-    if (this.open && (key === 'PageDown' || key === 'PageUp')) {
-      event.preventDefault();
-      const to = this.tracker.index + (key === 'PageDown' ? 10 : -10);
-      this.tracker.setActiveIndex(Math.min(last, Math.max(0, to)));
-      this.revealActive();
-      this.requestUpdate();
-      return true;
-    }
+    if (this.multiple && this.selectedValues.length)
+      if (this.handleChipKey(event, empty)) return true;
+    if (this.open && this.handleListKey(event, last)) return true;
     if (key === 'Tab' && this.commitOnTab && this.open && this.tracker.active)
       this.choose(this.tracker.active);
     if (
-      key === 'Enter' &&
       this.multiple &&
       this.creatable &&
-      !this.tracker.active &&
-      !empty
-    ) {
-      event.preventDefault();
-      this.createFrom(this.inputValue);
-      return true;
-    }
-    if (
-      this.multiple &&
-      this.creatable &&
-      this.delimiters.includes(key) &&
-      !empty
+      !empty &&
+      ((key === 'Enter' && !this.tracker.active) ||
+        this.delimiters.includes(key))
     ) {
       event.preventDefault();
       this.createFrom(this.inputValue);
@@ -183,6 +141,52 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
     ) {
       event.preventDefault();
       this.jump(key);
+      return true;
+    }
+    return false;
+  }
+
+  protected handleChipKey(event: KeyboardEvent, empty: boolean): boolean {
+    const key = event.key;
+    const atStart = (this.input?.selectionStart ?? 0) === 0;
+    const back = this.direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    if (key === back && atStart) {
+      event.preventDefault();
+      this.chips().at(-1)?.focus();
+      return true;
+    }
+    if (key === 'Backspace' && empty && this.backspace !== 'none') {
+      event.preventDefault();
+      if (this.backspace === 'highlight') this.chips().at(-1)?.focus();
+      else {
+        const value = [...this.selectedValues]
+          .reverse()
+          .find((v) => !this.multi?.isLocked(v));
+        if (value !== undefined) this.multi?.deselect(value, 'backspace');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  protected handleListKey(event: KeyboardEvent, last: number): boolean {
+    const key = event.key;
+    if (this.noWrap) {
+      const at = this.tracker.index;
+      if (
+        (key === 'ArrowDown' && at === last) ||
+        (key === 'ArrowUp' && at <= 0)
+      ) {
+        event.preventDefault();
+        return true;
+      }
+    }
+    if ((key === 'PageDown' || key === 'PageUp')) {
+      event.preventDefault();
+      const to = this.tracker.index + (key === 'PageDown' ? 10 : -10);
+      this.tracker.setActiveIndex(Math.min(last, Math.max(0, to)));
+      this.revealActive();
+      this.requestUpdate();
       return true;
     }
     return false;

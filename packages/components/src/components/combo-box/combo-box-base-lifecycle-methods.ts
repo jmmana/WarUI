@@ -2,7 +2,6 @@ import { type PropertyValues } from 'lit';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { applyClassNames } from './combo-class-names.js';
 import { ALL, CREATE, MORE, action } from './combo-box-actions.js';
-import { text } from './combo-box-values.js';
 import { ComboBoxInputMethods } from './combo-box-base-input-methods.js';
 
 /** Reactive update cycle, connection and touch handling. */
