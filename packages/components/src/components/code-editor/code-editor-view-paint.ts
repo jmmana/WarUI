@@ -67,7 +67,7 @@ function syncRowCount(holder: Element, count: number): void {
 }
 
 /** Writes the visible lines into their rows. */
-function paintRows(
+function renderRows(
   host: CodeEditorHost,
   holder: Element,
   lines: readonly string[],
@@ -97,7 +97,7 @@ function paintRows(
 }
 
 /** Places the layer and the rows where the text area shows its text. */
-function placeRows(
+function applyRowPlacement(
   input: HTMLTextAreaElement,
   layer: HTMLElement,
   holder: HTMLElement,
@@ -110,7 +110,7 @@ function placeRows(
 }
 
 /** Paints the lines the reader can see over the text area. */
-export function paintLayer(host: CodeEditorHost, cache: PaintCache): void {
+export function renderLayer(host: CodeEditorHost, cache: PaintCache): void {
   const input = host.bridge.input();
   const layer = host.renderRoot.querySelector<HTMLElement>('.layer');
   if (!input || !layer) return;
@@ -126,7 +126,7 @@ export function paintLayer(host: CodeEditorHost, cache: PaintCache): void {
   }
   const box = getBox(input);
   const range = getRange(host, input, box, cache.lines.length);
-  paintRows(host, holder, cache.lines, range);
-  placeRows(input, layer, holder, box.top + range[0] * box.lineHeight);
+  renderRows(host, holder, cache.lines, range);
+  applyRowPlacement(input, layer, holder, box.top + range[0] * box.lineHeight);
   input.parentElement!.toggleAttribute('data-painted', input.value !== '');
 }

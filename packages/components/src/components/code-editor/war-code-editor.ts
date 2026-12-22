@@ -1,5 +1,7 @@
 import { html, type PropertyDeclarations } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/code-editor';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 import { loadFeature } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
@@ -69,10 +71,10 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
 
   /** @internal */
   readonly bridge: EditorBridge = createBridge(
-    this as unknown as CodeEditorHost,
+    this,
     (name, detail, cancelable = false) =>
       this.emit(name, detail, { cancelable }),
-    (text) => this.#commit(text),
+    (text) => this.#applyText(text),
   );
 
   #customMessage = '';
@@ -109,13 +111,13 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
   /** Checks the constraints and fires `invalid` when they fail. */
   checkValidity(): boolean {
     this.#syncValidity();
-    return this.internals?.checkValidity() ?? true;
+    return isInternalsValid(this.internals) ?? true;
   }
 
   /** Checks the constraints and shows the browser message. */
   reportValidity(): boolean {
     this.#syncValidity();
-    return this.internals?.reportValidity() ?? true;
+    return handleInternalsReport(this.internals) ?? true;
   }
 
   #syncValidity(): void {
@@ -131,7 +133,7 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
   }
 
   /** Takes the text of an edit made by the user. */
-  #commit(text: string): void {
+  #applyText(text: string): void {
     if (text === this.value) return;
     this.value = text;
     this.emit('input', { value: text });
@@ -183,7 +185,7 @@ export class WarCodeEditor extends CodeEditorCommandsBase {
       caret: this.caret,
       isLoadFailed: this.isLoadFailed,
       handleInput: (event) => {
-        this.#commit((event.target as HTMLTextAreaElement).value);
+        this.#applyText((event.target as HTMLTextAreaElement).value);
         for (const listen of this.bridge.editListeners)
           listen(event.inputType ?? '', event.data ?? '');
       },

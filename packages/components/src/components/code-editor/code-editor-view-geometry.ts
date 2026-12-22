@@ -35,7 +35,7 @@ export function getCaretRect(host: CodeEditorHost): DOMRect | undefined {
 }
 
 /** Scrolls the text area so that a line and column can be seen. */
-export function revealPosition(
+export function applyReveal(
   host: CodeEditorHost,
   line: number,
   column: number,

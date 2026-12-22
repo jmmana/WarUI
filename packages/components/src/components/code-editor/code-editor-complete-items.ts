@@ -29,7 +29,7 @@ export function getContext(
 }
 
 /** Entries of a fixed list that match the word: starts first, then contains. */
-function filterList(
+function getMatching(
   list: readonly WarCodeCompletion[],
   word: string,
 ): WarCodeCompletion[] {
@@ -55,7 +55,7 @@ export async function loadItems(
   const items =
     typeof source === 'function'
       ? await source(context)
-      : filterList(source, context.word);
+      : getMatching(source, context.word);
   return Array.from(items ?? [])
     .filter((item) => typeof item?.label === 'string')
     .slice(0, LIMIT);

@@ -18,20 +18,22 @@ export const styles = css`
 
 const COMPLETERS = new WeakMap<CodeEditorHost, Completer>();
 
+/** The list under the caret. */
 export function render(host: CodeEditorHost): TemplateResult | '' {
   const completer = COMPLETERS.get(host);
   return completer
-    ? renderCompletions(host.bridge, completer.state, completer.accept)
+    ? renderCompletions(host.bridge, completer.state, (i) => completer.accept(i))
     : '';
 }
 
-export function showCompletions(host: CodeEditorHost): void {
+/** Opens the list because the reader asked. */
+export function openCompletions(host: CodeEditorHost): void {
   host.bridge.input()?.focus();
   void COMPLETERS.get(host)?.request(true);
 }
 
 /** Closes the list when the caret is moved away or the text scrolls. */
-function watchInput(host: CodeEditorHost, completer: Completer): void {
+function syncListeners(host: CodeEditorHost, completer: Completer): void {
   const input = host.bridge.input()!;
   for (const type of ['blur', 'pointerdown', 'scroll'])
     input.addEventListener(type, () => completer.close());
@@ -45,14 +47,14 @@ function watchInput(host: CodeEditorHost, completer: Completer): void {
 export function createController(host: CodeEditorHost): WarFeatureController {
   const completer = createCompleter(host);
   COMPLETERS.set(host, completer);
-  host.bridge.keys.set('complete', completer.handleKey);
+  host.bridge.keys.set('complete', (e) => completer.handleKey(e));
   host.bridge.editListeners.add((type) => completer.handleEdit(type));
   let isWatching = false;
   return {
     hostUpdated: () => {
       if (!isWatching && host.bridge.input()) {
         isWatching = true;
-        watchInput(host, completer);
+        syncListeners(host, completer);
       }
       syncPopup(host, completer.state);
     },

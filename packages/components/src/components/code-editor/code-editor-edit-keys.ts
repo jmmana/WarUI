@@ -2,9 +2,9 @@
 import { mdIndent, type MdState } from '../markdown-editor/md-commands.js';
 import type { CodeEditorHost } from './code-editor-bridge.js';
 import {
-  duplicateLines,
+  applyDuplicate,
   getCommentToken,
-  moveLines,
+  applyMove,
   toggleComment,
 } from './code-editor-edit-commands.js';
 import type { EditorHistory } from './code-editor-history.js';
@@ -39,8 +39,8 @@ function applyLineKey(
     return null;
   const step = code === 'ArrowUp' ? -1 : 1;
   return shiftKey
-    ? duplicateLines(host.bridge.state(), step)
-    : moveLines(host.bridge.state(), step);
+    ? applyDuplicate(host.bridge.state(), step)
+    : applyMove(host.bridge.state(), step);
 }
 
 /** Tab indents unless the reader asked to leave or Tab is set to move focus. */

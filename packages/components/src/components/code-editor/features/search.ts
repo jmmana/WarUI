@@ -26,6 +26,7 @@ const SEARCHES = new WeakMap<
   { state: SearchState; actions: SearchActions }
 >();
 
+/** The bar over the text. */
 export function render(host: CodeEditorHost): TemplateResult | '' {
   const search = SEARCHES.get(host);
   return search
@@ -34,7 +35,7 @@ export function render(host: CodeEditorHost): TemplateResult | '' {
 }
 
 /** Shows the bar and puts the focus in its first field. */
-function showPanel(host: CodeEditorHost): void {
+function openPanel(host: CodeEditorHost): void {
   host.requestUpdate();
   void host.updateComplete.then(() => {
     const field = host.renderRoot.querySelector<HTMLInputElement>('.find input');
@@ -54,15 +55,16 @@ export function openFind(host: CodeEditorHost, isReplace: boolean): void {
   state.mode = isReplace && !host.readOnly ? 'replace' : 'find';
   updateMatches(host, state);
   syncSearchMarks(host, state);
-  showPanel(host);
+  openPanel(host);
 }
 
+/** Opens the line number field. */
 export function openGoToLine(host: CodeEditorHost): void {
   const search = SEARCHES.get(host);
   if (!search) return;
   search.state.mode = 'goto';
   syncSearchMarks(host, search.state);
-  showPanel(host);
+  openPanel(host);
 }
 
 /** Keeps the matches right while the text changes and closes on Escape. */

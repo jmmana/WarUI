@@ -37,7 +37,7 @@ export function getDiagnosticMarks(
 }
 
 /** The words that say one diagnostic. */
-export function describeDiagnostic(
+export function formatDiagnostic(
   host: CodeEditorHost,
   d: CodeDiagnostic,
 ): string {
@@ -53,7 +53,7 @@ export function describeDiagnostic(
 }
 
 /** Selects a diagnostic, scrolls to it and says so. */
-export function selectDiagnostic(
+export function focusDiagnostic(
   host: CodeEditorHost,
   d: CodeDiagnostic,
 ): void {
@@ -68,12 +68,12 @@ export function selectDiagnostic(
   input.focus();
   input.setSelectionRange(from, Math.max(from, to));
   host.bridge.reveal?.(d.line - 1, d.column - 1);
-  host.bridge.announce(describeDiagnostic(host, d));
+  host.bridge.announce(formatDiagnostic(host, d));
   host.bridge.emit('diagnostic-select', { diagnostic: d });
 }
 
 /** The diagnostic after (1) or before (-1) the caret, around the ends. */
-export function goToDiagnostic(host: CodeEditorHost, step: number): void {
+export function applyDiagnosticStep(host: CodeEditorHost, step: number): void {
   const list = getDiagnostics(host);
   if (!list.length) return;
   const { text, start } = host.bridge.state();
@@ -83,5 +83,5 @@ export function goToDiagnostic(host: CodeEditorHost, step: number): void {
       ? offsets.findIndex((at) => at > start)
       : offsets.filter((at) => at < start).length - 1;
   const index = found >= 0 ? found : step > 0 ? 0 : list.length - 1;
-  selectDiagnostic(host, list[index]!);
+  focusDiagnostic(host, list[index]!);
 }

@@ -3,7 +3,7 @@ import type { CodeEditorHost } from './code-editor-bridge.js';
 import type { CompleteState } from './code-editor-complete-render.js';
 
 /** Below the caret, or above it when there is no room. */
-function placePopup(host: CodeEditorHost, popup: HTMLElement): void {
+function applyPopupPosition(host: CodeEditorHost, popup: HTMLElement): void {
   const caret = host.bridge.caretRect?.();
   const view = popup.ownerDocument.defaultView;
   if (!caret || !view) return;
@@ -36,7 +36,7 @@ export function syncPopup(host: CodeEditorHost, state: CompleteState): void {
     input.removeAttribute('aria-activedescendant');
   }
   if (!popup) return;
-  placePopup(host, popup);
+  applyPopupPosition(host, popup);
   popup
     .querySelector('[aria-selected="true"]')
     ?.scrollIntoView?.({ block: 'nearest' });

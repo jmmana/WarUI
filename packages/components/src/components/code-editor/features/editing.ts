@@ -26,7 +26,7 @@ export function applyHistory(host: CodeEditorHost, step: number): void {
 }
 
 /** Writes text over the selection as one undo step. */
-export function insertText(host: CodeEditorHost, text: string): void {
+export function applyInsertion(host: CodeEditorHost, text: string): void {
   const state = host.bridge.state();
   const end = state.start + text.length;
   HISTORIES.get(host)?.record();
@@ -83,7 +83,7 @@ function syncBrackets(host: CodeEditorHost): void {
 }
 
 /** Listens to the text area once it exists. */
-function watchInput(host: CodeEditorHost, history: EditorHistory): () => void {
+function syncListeners(host: CodeEditorHost, history: EditorHistory): () => void {
   const input = host.bridge.input()!;
   const before = (event: InputEvent): void =>
     handleBeforeInput(host, history, event);
@@ -109,7 +109,7 @@ export function createController(host: CodeEditorHost): WarFeatureController {
     if (history || !host.bridge.input()) return;
     history = createHistory(host);
     HISTORIES.set(host, history);
-    watchInput(host, history);
+    syncListeners(host, history);
     // Keys typed before this code arrived become one step.
     history.record();
   };

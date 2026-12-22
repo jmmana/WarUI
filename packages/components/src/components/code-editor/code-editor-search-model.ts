@@ -21,6 +21,7 @@ export interface SearchState {
   text: string | undefined;
 }
 
+/** The state of a closed find bar. */
 export function createSearchState(): SearchState {
   return {
     mode: '',
@@ -70,7 +71,7 @@ export function updateMatches(
 }
 
 /** Selects the current match and scrolls to it. */
-export function revealMatch(host: CodeEditorHost, state: SearchState): void {
+export function focusMatch(host: CodeEditorHost, state: SearchState): void {
   const match = state.matches[state.index];
   const input = host.bridge.input();
   if (!match || !input) return;
@@ -80,7 +81,7 @@ export function revealMatch(host: CodeEditorHost, state: SearchState): void {
 }
 
 /** The replacement of one match, with `$1` groups when searching by expression. */
-function expandReplacement(
+function computeReplacement(
   state: SearchState,
   line: string,
   match: SearchMatch,
@@ -94,7 +95,7 @@ function expandReplacement(
 }
 
 /** Replaces the current match, or all of them, as one undo step. */
-export function replaceMatches(
+export function applyReplacements(
   host: CodeEditorHost,
   state: SearchState,
   isAll: boolean,
@@ -106,7 +107,7 @@ export function replaceMatches(
   let caret = 0;
   for (const match of [...list].reverse()) {
     const line = lines[match.line - 1]!;
-    const text = expandReplacement(state, line, match);
+    const text = computeReplacement(state, line, match);
     lines[match.line - 1] =
       line.slice(0, match.start) + text + line.slice(match.end);
     caret = match.start + text.length;

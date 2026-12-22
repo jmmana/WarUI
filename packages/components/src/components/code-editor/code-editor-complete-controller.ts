@@ -21,7 +21,7 @@ interface Session {
 }
 
 /** Shows a new state of the list. */
-function show(
+function setList(
   session: Session,
   status: CompleteState['status'],
   items: CompleteState['items'] = [],
@@ -32,11 +32,11 @@ function show(
 
 function close(session: Session): void {
   session.abort?.abort();
-  if (session.state.status) show(session, '');
+  if (session.state.status) setList(session, '');
 }
 
 /** Asks for suggestions; typing asks only after a word or a dot. */
-async function request(session: Session, isAsked: boolean): Promise<void> {
+async function loadSuggestions(session: Session, isAsked: boolean): Promise<void> {
   const { host } = session;
   session.abort?.abort();
   const abort = (session.abort = new AbortController());
@@ -44,25 +44,25 @@ async function request(session: Session, isAsked: boolean): Promise<void> {
   const isWorthy = context.word || context.before.endsWith('.');
   if (host.readOnly || !(isAsked || isWorthy)) return close(session);
   const wait = setTimeout(() => {
-    if (!abort.signal.aborted) show(session, 'loading');
+    if (!abort.signal.aborted) setList(session, 'loading');
   }, 200);
   try {
     const items = await loadItems(host, context);
     if (abort.signal.aborted) return;
-    show(session, items.length ? 'open' : '', items);
+    setList(session, items.length ? 'open' : '', items);
     if (items.length)
       host.bridge.announce(
         host.bridge.text('codeEditorSuggestionCount', { count: items.length }),
       );
   } catch {
-    if (!abort.signal.aborted) show(session, 'error');
+    if (!abort.signal.aborted) setList(session, 'error');
   } finally {
     clearTimeout(wait);
   }
 }
 
 /** Writes a suggestion over the typed word. */
-function accept(session: Session, index: number): void {
+function applySuggestion(session: Session, index: number): void {
   const { host } = session;
   const item = session.state.items[index];
   if (!item) return;
@@ -99,24 +99,25 @@ function handleKey(session: Session, event: KeyboardEvent): boolean {
   }
   if (event.shiftKey || (event.key !== 'Enter' && event.key !== 'Tab'))
     return false;
-  accept(session, state.active);
+  applySuggestion(session, state.active);
   return true;
 }
 
+/** Creates the autocomplete behaviour of one editor. */
 export function createCompleter(host: CodeEditorHost): Completer {
   const state: CompleteState = { status: '', items: [], active: 0 };
   const session: Session = { host, state, isAccepting: false };
   return {
     state,
-    request: (isAsked) => request(session, isAsked),
+    request: (isAsked) => loadSuggestions(session, isAsked),
     close: () => close(session),
-    accept: (index) => accept(session, index),
+    accept: (index) => applySuggestion(session, index),
     handleKey: (event) => handleKey(session, event),
     handleEdit: (type) => {
       if (session.isAccepting) return;
       const isTyping = type === 'insertText' || type === 'type';
       const isDeleting = type.startsWith('delete') && !!state.status;
-      if (isTyping || isDeleting) void request(session, false);
+      if (isTyping || isDeleting) void loadSuggestions(session, false);
       else close(session);
     },
   };

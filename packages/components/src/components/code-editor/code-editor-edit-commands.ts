@@ -107,7 +107,7 @@ export function toggleComment(
 }
 
 /** Copies the selected lines above or below. */
-export function duplicateLines(state: MdState, step: number): MdState {
+export function applyDuplicate(state: MdState, step: number): MdState {
   const [from, to] = mdSelectedLines(state);
   const block = state.text.slice(from, to);
   const text = `${state.text.slice(0, to)}\n${block}${state.text.slice(to)}`;
@@ -116,7 +116,7 @@ export function duplicateLines(state: MdState, step: number): MdState {
 }
 
 /** Moves the selected lines one line up or down. */
-export function moveLines(state: MdState, step: number): MdState | undefined {
+export function applyMove(state: MdState, step: number): MdState | undefined {
   const { text } = state;
   const [from, to] = mdSelectedLines(state);
   if (step < 0 ? from === 0 : to === text.length) return undefined;

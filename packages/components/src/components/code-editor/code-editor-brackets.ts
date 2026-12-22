@@ -24,7 +24,7 @@ function isQuiet(tokens: LineTokens, { line, column }: Spot): boolean {
 }
 
 /** Walks from a bracket to its partner, counting the pairs on the way. */
-function findPartner(
+function getPartner(
   lines: readonly string[],
   tokens: LineTokens,
   from: Spot,
@@ -68,7 +68,7 @@ export function computeBracketMarks(host: CodeEditorHost): EditorMark[] {
     host.bridge.tokenize?.(lines, Math.min(lines.length, spot.line + REACH)) ??
     [];
   if (isQuiet(tokens, spot)) return [];
-  const partner = findPartner(lines, tokens, spot);
+  const partner = getPartner(lines, tokens, spot);
   if (!partner) return [];
   return [spot, partner].map(({ line, column }) => ({
     line,

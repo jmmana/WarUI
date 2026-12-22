@@ -4,13 +4,13 @@ import { css, html, type TemplateResult } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { CodeEditorHost } from '../code-editor-bridge.js';
 import {
-  describeDiagnostic,
+  formatDiagnostic,
   getDiagnosticMarks,
   getDiagnostics,
-  selectDiagnostic,
+  focusDiagnostic,
 } from '../code-editor-diagnostics-model.js';
 
-export { goToDiagnostic } from '../code-editor-diagnostics-model.js';
+export { applyDiagnosticStep } from '../code-editor-diagnostics-model.js';
 
 export const styles = css`
   .problems {
@@ -63,9 +63,9 @@ export function render(host: CodeEditorHost): TemplateResult | '' {
             type="button"
             part="problem"
             data-severity=${d.severity}
-            @click=${() => selectDiagnostic(host, d)}
+            @click=${() => focusDiagnostic(host, d)}
           >
-            ${describeDiagnostic(host, d)}
+            ${formatDiagnostic(host, d)}
           </button>
         </li>`,
     )}

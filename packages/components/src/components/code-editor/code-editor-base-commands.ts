@@ -11,13 +11,13 @@ interface CommandModules {
     openFind(host: CodeEditorHost, isReplace: boolean): void;
     openGoToLine(host: CodeEditorHost): void;
   };
-  diagnostics: { goToDiagnostic(host: CodeEditorHost, step: number): void };
+  diagnostics: { applyDiagnosticStep(host: CodeEditorHost, step: number): void };
   format: { applyFormat(host: CodeEditorHost): boolean };
   editing: {
     applyHistory(host: CodeEditorHost, step: number): void;
-    insertText(host: CodeEditorHost, text: string): void;
+    applyInsertion(host: CodeEditorHost, text: string): void;
   };
-  complete: { showCompletions(host: CodeEditorHost): void };
+  complete: { openCompletions(host: CodeEditorHost): void };
   view: object;
 }
 
@@ -61,7 +61,7 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
 
   /** @internal */
   get #host(): CodeEditorHost {
-    return this as unknown as CodeEditorHost;
+    return this;
   }
 
   /** The selected text; empty when nothing is selected. */
@@ -115,26 +115,26 @@ export abstract class CodeEditorCommandsBase extends CodeEditorPropertiesBase {
   /** Moves to the next diagnostic. */
   async nextDiagnostic(): Promise<void> {
     const module = await this.useFeature('diagnostics', 'view');
-    module?.goToDiagnostic(this.#host, 1);
+    module?.applyDiagnosticStep(this.#host, 1);
   }
 
   /** Moves to the previous diagnostic. */
   async previousDiagnostic(): Promise<void> {
     const module = await this.useFeature('diagnostics', 'view');
-    module?.goToDiagnostic(this.#host, -1);
+    module?.applyDiagnosticStep(this.#host, -1);
   }
 
   /** Opens the suggestion list at the caret. */
   async showCompletions(): Promise<void> {
     if (!this.completions) return;
     const module = await this.useFeature('complete', 'view');
-    module?.showCompletions(this.#host);
+    module?.openCompletions(this.#host);
   }
 
   /** Writes text over the selection, as one undo step. */
   async insertText(text: string): Promise<void> {
     const module = await this.useFeature('editing');
-    module?.insertText(this.#host, text);
+    module?.applyInsertion(this.#host, text);
   }
 
   /** Undoes the last edit. */
