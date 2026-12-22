@@ -5,7 +5,7 @@ import type { WarHeatmapGrid, WarHeatmapMerge } from './heatmap-data.js';
 import type { CrunchJob } from './heatmap-crunch.js';
 import type { TileManager } from './heatmap-tiles.js';
 import { getHeatmapHost } from './heatmap-host.js';
-import { parseGrid, arrange, buildMarks, category } from './heatmap-grid.js';
+import { parseGrid, arrange, createGridMarks, category } from './heatmap-grid.js';
 import './heatmap-selection.js';
 import { paintCanvas } from './heatmap-tiles-runner.js';
 import { draw, renderScale } from './heatmap-render.js';
@@ -132,12 +132,12 @@ export class HeatmapBaseLifecycle extends WarChartElement {
     }`;
   }
 
-  private read(records: unknown[]): WarHeatmapGrid { return parseGrid(getHeatmapHost(this), records); }
+  private parseRecords(records: unknown[]): WarHeatmapGrid { return parseGrid(getHeatmapHost(this), records); }
 
   /** Applies windowing, collapsed groups, ordering and clustering. */
   private arrange(grid: WarHeatmapGrid): WarHeatmapGrid { return arrange(getHeatmapHost(this), grid); }
 
-  protected override buildMarks(records: unknown[]): WarChartMark[] { return buildMarks(getHeatmapHost(this), records); }
+  protected override buildMarks(records: unknown[]): WarChartMark[] { return createGridMarks(getHeatmapHost(this), records); }
 
   /** Text of a categorical cell. */
   private category(row: string, column: string, source: unknown[],): { row: string; column: string; category: string } | undefined { return category(getHeatmapHost(this), row, column, source); }

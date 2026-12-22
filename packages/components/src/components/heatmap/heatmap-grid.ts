@@ -5,7 +5,7 @@ import { coarsen, combineValues, matrixGrid, pivotGrid, type WarHeatmapGrid } fr
 import type { WarHeatmapLine } from './heatmap-types.js';
 import type { HeatmapHost } from './heatmap-host.js';
 
-/** Executes read for WarHeatmap. */
+/** Parses records into the grid. */
 export function parseGrid(host: HeatmapHost, records: unknown[]): WarHeatmapGrid {
   if (!records.length) return { rows: [], columns: [], values: [], second: [], warnings: [] };
   if (host.variant !== 'matrix') {
@@ -166,12 +166,12 @@ function buildHeatmapCellMarks(host: HeatmapHost, g: WarHeatmapGrid, source: unk
 }
 
 /** Executes buildMarks for WarHeatmap. */
-export function buildMarks(host: HeatmapHost, records: unknown[]): WarChartMark[] {
+export function createGridMarks(host: HeatmapHost, records: unknown[]): WarChartMark[] {
   const start = performance.now();
   const detail = host.detail_ as { records: unknown[] } | null;
   const source = detail?.records ?? records;
-  let grid = host.read(source);
-  host.baseline = host.compareData ? host.read(host.compareData) : undefined;
+  let grid = host.parseRecords(source);
+  host.baseline = host.compareData ? host.parseRecords(host.compareData) : undefined;
   if (host.baseline && host.compareMode !== 'current') {
     const base = host.baseline;
     grid = {
