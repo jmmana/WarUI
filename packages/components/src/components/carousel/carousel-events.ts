@@ -1,3 +1,4 @@
+import type * as Controls from './features/controls.js';
 import type * as Zoom from './features/zoom.js';
 import type * as Lightbox from './features/lightbox.js';
 import { INTERACTIVE } from './carousel-types.js';
@@ -98,23 +99,8 @@ export function onLeave(host: CarouselHost): void {
 }
 
 /** Handles onWheel callback for WarCarousel. */
-export function onWheel(host: CarouselHost, event: WheelEvent): void {
-  if (!host.mousewheel || !host.owns(event)) return;
-  const delta = host.vertical
-    ? event.deltaY
-    : Math.abs(event.deltaX) > Math.abs(event.deltaY)
-      ? event.deltaX
-      : event.shiftKey
-        ? event.deltaY
-        : 0;
-  if (Math.abs(delta) < 4) return;
-  const now = host.now();
-  event.preventDefault();
-  if (now - host.lastWheel < 350) return;
-  host.lastWheel = now;
-  const forward = host.rtl && !host.vertical ? delta < 0 : delta > 0;
-  if (forward) host.next('wheel');
-  else host.prev('wheel');
+export function handleWheel(host: CarouselHost, event: WheelEvent): void {
+  if (host.mousewheel) host.feature<typeof Controls>('controls')?.handleWheel(host, event);
 }
 
 /** Handles onPointerDown callback for WarCarousel. */

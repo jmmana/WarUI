@@ -1,7 +1,6 @@
-import type {
-  WarInputGroupSuggestion,
-  WarInputGroupToggle,
-} from './input-group-model.js';
+import type * as Suggest from './features/suggest.js';
+import { loadFeature } from '../../base/features.js';
+import type { WarInputGroupToggle } from './input-group-model.js';
 import { getInputGroupHost } from './input-group-host.js';
 import { WarInputGroupBaseActions } from './input-group-base-actions.js';
 
@@ -9,47 +8,13 @@ import { WarInputGroupBaseActions } from './input-group-base-actions.js';
 export abstract class WarInputGroupBaseSuggestions extends WarInputGroupBaseActions {
   private lastMenu = '';
   private matches_ = 0;
-  private async suggest(query: string): Promise<void> {
-    const host = getInputGroupHost(this);
-    if (!this.suggestions && !this.provider) return;
-    const id = ++host.requestId;
-    let found: readonly WarInputGroupSuggestion[] = [];
-    try {
-      if (this.provider) found = query ? await this.provider(query) : [];
-      else {
-        const source = this.suggestions!;
-        const list =
-          typeof source === 'function'
-            ? await source(query)
-            : source.filter((item) =>
-                item.toLowerCase().includes(query.toLowerCase()),
-              );
-        const recent = this.recent && !query ? host.recentValues : [];
-        const sorted = this.locale
-          ? [...list].sort(new Intl.Collator(this.locale).compare)
-          : list;
-        found = [...new Set([...recent, ...sorted])].map((label) => ({
-          label,
-        }));
-      }
-    } catch (error) {
-      this.errorState = error instanceof Error ? error.message : String(error);
-      return;
-    }
-    if (id !== host.requestId) return;
-    this.matches_ = found.length;
-    host.options_ = found.slice(0, 8);
-    host.active = -1;
-    host.open = found.length ? 'suggest' : '';
-  }
-  private pick(item: WarInputGroupSuggestion): void {
-    const host = getInputGroupHost(this);
-    for (const [part, value] of Object.entries(
-      item.values ?? { [this.parts[0]!.name]: item.label },
-    ))
-      host.write(part, value);
-    host.open = '';
-    host.fire('change', host.detail(this.parts[0]!.name, 'user'));
+  private updateSuggestions(query: string): Promise<void> {
+    const feature = this.feature<typeof Suggest>('suggest');
+    return feature
+      ? feature.updateSuggestions(getInputGroupHost(this), query)
+      : loadFeature<typeof Suggest>(this, 'suggest').then((loaded) =>
+          loaded?.updateSuggestions(getInputGroupHost(this), query),
+        );
   }
   addTag(text: string): void {
     const host = getInputGroupHost(this);

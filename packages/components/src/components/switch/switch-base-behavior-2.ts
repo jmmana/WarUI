@@ -4,7 +4,7 @@ import type * as Persistence from './features/persistence.js';
 import { toggle, setChecked, reset, next, detail, commit } from './switch-toggle.js';
 import { getSwitchHost } from './switch-host.js';
 import { focus, blur } from './switch-interaction.js';
-import { validate, checkValidity, reportValidity, setCustomValidity, formResetCallback, formDisabledCallback, formStateRestoreCallback } from './switch-form.js';
+import { checkValidity, reportValidity, setCustomValidity, formResetCallback, formDisabledCallback, formStateRestoreCallback } from './switch-form.js';
 import { now, diagnostics, pause, resume, shouldUpdate, destroy, loadFeature, fail, failure, retry, eventLog, activeAdapter, toData, fromData } from './switch-diagnostics.js';
 import { historySummary } from './switch-persistence.js';
 import { type WarSwitchAdapter } from './switch-adapters.js';
@@ -75,7 +75,7 @@ export class SwitchBaseBehavior2 extends SwitchBaseBehavior1 {
   override blur(): void { blur(getSwitchHost(this)); }
 
   /** Shows validation now and returns whether the switch is valid. */
-  validate(): boolean { return validate(getSwitchHost(this)); }
+  validate(): boolean { getSwitchHost(this).shown = true; return checkValidity(getSwitchHost(this)); }
 
   checkValidity(): boolean { return checkValidity(getSwitchHost(this)); }
 

@@ -4,6 +4,9 @@ import type { WarListBoxState } from './list-box-types.js';
 import { catalog } from './list-box-constants.js';
 import type { ListBoxHost } from './list-box-host.js';
 import type { WarListBox } from './war-list-box.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes now for WarListBox. */
 export function now(host: ListBoxHost): number {
@@ -170,16 +173,18 @@ export function updated(host: ListBoxHost, changed: PropertyValues<WarListBox>):
     host.scrollTo_(host.value[0]);
   const data = new FormData();
   for (const value of host.value) data.append(host.name, value);
-  host.internals?.setFormValue?.(
+  setInternalsFormValue(
+    host.internals,
     host.disabled || !host.name ? null : data,
     host.value.join(','),
   );
   const errors = host.errors;
-  host.internals?.setValidity?.(
+  setInternalsValidity(
+    host.internals,
     errors.length ? { customError: true } : {},
     errors[0] ?? '',
   );
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   if (states)
     for (const [name, on] of [
       ['dirty', host.dirty],

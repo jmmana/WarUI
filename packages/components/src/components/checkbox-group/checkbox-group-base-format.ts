@@ -1,3 +1,4 @@
+import { loadFeature } from '../../base/features.js';
 import { type MessageValues, validateMessage, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { pseudoCheckboxGroupText } from './checkbox-group-locale.js';
 import type { WarCheckboxGroupOption } from './checkbox-group-types.js';
@@ -5,6 +6,8 @@ import { formatNumber, formatRelativeTime, formatDate } from '@warlockcode/warui
 import { formatOptionValue } from './checkbox-group-options.js';
 import { getCheckboxGroupHost } from './checkbox-group-host.js';
 import { CheckboxGroupBaseState } from './checkbox-group-base-state.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Texts, locale formatting, appearance and form sync of the checkbox group. */
 export abstract class CheckboxGroupBaseFormat extends CheckboxGroupBaseState {
@@ -113,6 +116,8 @@ export abstract class CheckboxGroupBaseFormat extends CheckboxGroupBaseState {
       'data-loading': host.loading ? '' : undefined,
       'data-invalid': host.error || !host.valid ? '' : undefined,
     };
+    // A theme or density can also come from an ancestor.
+    if (theme || density) void loadFeature(this, 'appearance');
     for (const [name, value] of Object.entries(states)) {
       if (value === undefined) this.removeAttribute(name);
       else this.setAttribute(name, value);
@@ -145,31 +150,33 @@ export abstract class CheckboxGroupBaseFormat extends CheckboxGroupBaseState {
   private syncForm(): void {
     const host = getCheckboxGroupHost(this);
     if (!host.internals) return;
-    if (host.disabled || !host.name) host.internals.setFormValue(null);
+    if (host.disabled || !host.name) setInternalsFormValue(host.internals, null);
     else {
       const formData = new FormData();
       for (const value of host.selectedValues)
         formData.append(host.name, formatOptionValue(value));
-      host.internals.setFormValue(formData);
+      setInternalsFormValue(host.internals, formData);
     }
     const anchor =
       this.renderRoot.querySelector<HTMLInputElement>(
         'input[type="checkbox"]',
       ) ?? undefined;
-    if (host.disabled) host.internals.setValidity({});
+    if (host.disabled) setInternalsValidity(host.internals, {});
     else if (host.selectedCount < host.effectiveMinimum) {
       const valueMissing = host.required && host.selectedCount === 0;
-      host.internals.setValidity(
+      setInternalsValidity(
+        host.internals,
         valueMissing ? { valueMissing: true } : { rangeUnderflow: true },
         host.limitMessage(),
         anchor,
       );
     } else if (host.selectedCount > host.effectiveMaximum) {
-      host.internals.setValidity(
+      setInternalsValidity(
+        host.internals,
         { rangeOverflow: true },
         host.limitMessage(),
         anchor,
       );
-    } else host.internals.setValidity({});
+    } else setInternalsValidity(host.internals, {});
   }
 }

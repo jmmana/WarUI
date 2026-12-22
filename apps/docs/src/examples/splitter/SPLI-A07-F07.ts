@@ -6,7 +6,7 @@ export default warSplitterExample(
   'Everything a drag does has a button or key.',
   {
     attributes: [['collapse-buttons', true]],
-    setup: ({ s, log, button }) => {
+    setup: async ({ s, log, button }) => {
       const sizes = () =>
         log(
           `${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`,
@@ -21,6 +21,8 @@ export default warSplitterExample(
           }),
         );
       };
+      // The collapse buttons load on demand; wait while the element is connected.
+      await s.updateComplete;
       button('Collapse by button', async () => {
         s.shadowRoot!.querySelector<HTMLButtonElement>(
           '.toggles button',
@@ -35,6 +37,6 @@ export default warSplitterExample(
         sizes();
       });
     },
-    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nconst press = (name: string, shiftKey = false) => { s.shadowRoot!.querySelector('[role=separator]')!.dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, composed: true })); };\nbutton('Collapse by button', async () => { s.shadowRoot!.querySelector<HTMLButtonElement>('.toggles button')!.click(); await s.updateComplete; sizes(); });\nbutton('Resize by key', async () => { press('Enter'); press('ArrowRight', true); await s.updateComplete; sizes(); });",
+    code: "const sizes = () => log(`${s.getState().orientation}: ${s.getState().pixels.join(' | ')} px`);\nconst press = (name: string, shiftKey = false) => { s.shadowRoot!.querySelector('[role=separator]')!.dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, composed: true })); };\nawait s.updateComplete;\nbutton('Collapse by button', async () => { s.shadowRoot!.querySelector<HTMLButtonElement>('.toggles button')!.click(); await s.updateComplete; sizes(); });\nbutton('Resize by key', async () => { press('Enter'); press('ArrowRight', true); await s.updateComplete; sizes(); });",
   },
 );

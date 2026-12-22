@@ -12,6 +12,7 @@ import { applyThemeSheet } from './tooltip-theme.js';
 import { type WarTooltipScheme, TOOLTIP_DENSITIES, resolveRegionDensity, resolveTooltipTheme, parseTooltipTokens, type WarTooltipCssState, TOOLTIP_STATES } from './tooltip-theme-model.js';
 import { SELECTED, DISABLED } from './tooltip-theme-styles.js';
 import { isTooltipEmpty, getTooltipSlotText, hasTooltipEmptyContent } from './tooltip-theme-slots.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Theme, density, state and token plumbing of `war-tooltip`; it owns no other behaviour. */
 export class TooltipThemeController implements ReactiveController {
@@ -265,7 +266,7 @@ export class TooltipThemeController implements ReactiveController {
       if (host.getAttribute('data-state') !== text)
         host.setAttribute('data-state', text);
     } else host.removeAttribute('data-state');
-    const set = this.#internals?.states;
+    const set = getCustomStates(this.#internals);
     if (!set) return;
     try {
       for (const name of TOOLTIP_STATES)
