@@ -384,7 +384,7 @@
       "id": "EPIC-CMP-054",
       "name": "WarClock",
       "family": "M05",
-      "epic": null
+      "epic": 1050
     },
     {
       "id": "EPIC-CMP-055",
@@ -822,7 +822,7 @@
       "id": "EPIC-CMP-127",
       "name": "WarCodeEditor",
       "family": "M11",
-      "epic": null
+      "epic": 1190
     },
     {
       "id": "EPIC-CMP-128",

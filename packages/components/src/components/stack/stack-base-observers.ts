@@ -1,4 +1,5 @@
 import type * as Container from './features/container.js';
+import type * as Dividers from './features/dividers.js';
 import { getStackHost } from './stack-host.js';
 import { WarStackBaseState } from './stack-base-state.js';
 
@@ -27,7 +28,9 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
     try {
       host.layoutObserver?.disconnect();
       if (!host.hasDivider()) return;
-      host.layoutObserver ??= new ResizeObserver(() => host.measureDividers());
+      host.layoutObserver ??= new ResizeObserver(() =>
+        this.feature<typeof Dividers>('dividers')?.measureDividers(host),
+      );
       const base = this.renderRoot.querySelector('.base');
       if (base) host.layoutObserver.observe(base);
       for (const item of host.visibleItems()) host.layoutObserver.observe(item);

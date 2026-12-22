@@ -1,24 +1,12 @@
 import { css, unsafeCSS } from 'lit';
-import * as codeView from '@warlockcode/warui-core/code-view';
-import { tokenStyles } from './code-view-theme.js';
+import { getTokenRules } from './code-view-theme.js';
 import { codeViewBaseStyles } from './code-view-styles-base.js';
 import { codeViewCodeStyles } from './code-view-styles-code.js';
 import { codeViewFooterStyles } from './code-view-styles-footer.js';
 import { codeViewAnnotationsStyles } from './code-view-styles-annotations.js';
 import { codeViewDiffStyles } from './code-view-styles-diff.js';
 
-const tokenRules = codeView.tokenCategories
-  .map((cat) => {
-    const s = tokenStyles[cat];
-    return `.t-${cat}{color:var(--war-code-view-token-${cat},var(--war-color-${s.role}));${
-      s.weight
-        ? `font-weight:var(--war-code-view-token-${cat}-weight,${s.weight});`
-        : ''
-    }${s.style ? `font-style:var(--war-code-view-token-${cat}-style,${s.style});` : ''}${
-      s.decoration ? `text-decoration:${s.decoration};` : ''
-    }}`;
-  })
-  .join('\n');
+const tokenRules = getTokenRules('--war-code-view-token-');
 
 /** Styles of the code view: the purpose files, then density, theme, inline, media query, focus and token color rules. */
 export const codeViewStyles = css`
