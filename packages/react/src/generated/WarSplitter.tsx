@@ -478,6 +478,10 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       };
     });
 
-    return createElement('war-splitter', { ...attributes, ref: element });
+    return createElement('war-splitter', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

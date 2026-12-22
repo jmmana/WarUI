@@ -2477,7 +2477,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
 
     return createElement(
       'war-select',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prefixContent !== undefined
         ? createElement(

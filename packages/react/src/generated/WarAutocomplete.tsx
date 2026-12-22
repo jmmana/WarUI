@@ -2724,6 +2724,10 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       };
     });
 
-    return createElement('war-autocomplete', { ...attributes, ref: element });
+    return createElement('war-autocomplete', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

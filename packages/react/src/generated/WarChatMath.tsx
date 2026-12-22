@@ -45,6 +45,10 @@ export const WarChatMath = forwardRef<HTMLElement, WarChatMathProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-math', { ...attributes, ref: element });
+    return createElement('war-chat-math', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

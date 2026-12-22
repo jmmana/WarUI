@@ -9,7 +9,20 @@ const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
   'war-text-area': 'war-change',
 };
 
-/** Generates a React wrapper whose public surface comes from the manifest. */
+/** Puts a controlled form value back after a change the parent may refuse. */
+function controlledSync({ tag }: ElementModel): string {
+  const value = `\n        if (value !== undefined) node.value = value;`;
+  // The chips of a multiple combo box live in `values`, not in `value`.
+  return tag === 'war-combo-box'
+    ? `${value}\n        if (values !== undefined) node.values = values;`
+    : value;
+}
+
+/**
+ * Generates a React wrapper whose public surface comes from the manifest. The
+ * element reflects its own attributes once it upgrades, often before React
+ * hydrates, so the wrapper suppresses that warning on the host.
+ */
 export function renderReact(source: ElementModel): string {
   const element: ElementModel = VALUE_CHANGE_EVENTS[source.tag]
     ? {
@@ -70,7 +83,7 @@ export function renderReact(source: ElementModel): string {
     .map(({ name, callback, type }) => {
       const valueSync =
         element.formAssociated && name === 'war-change'
-          ? `\n        if (value !== undefined) node.value = value;`
+          ? controlledSync(element)
           : '';
       // The DOM event keeps the secret out of its detail; only the React
       // callback sees it, the same way WarTextBox reports its value.
@@ -146,7 +159,7 @@ export const ${element.name} = forwardRef<${element.nativeModule ? 'NativeElemen
 ${sync}
 ${cleanup ? `      return () => {\n${cleanup}\n      };\n` : ''}    });
 
-    return createElement(${JSON.stringify(element.tag)}, { ...attributes, ref: element }${slotChildren ? `,\n      children,\n${slotChildren}` : ''});
+    return createElement(${JSON.stringify(element.tag)}, { suppressHydrationWarning: true, ...attributes, ref: element }${slotChildren ? `,\n      children,\n${slotChildren}` : ''});
   },
 );
 `;

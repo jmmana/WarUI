@@ -161,7 +161,7 @@ export const WarChatComposer = forwardRef<HTMLElement, WarChatComposerProps>(
 
     return createElement(
       'war-chat-composer',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

@@ -42,6 +42,10 @@ export const WarChatFormat = forwardRef<HTMLElement, WarChatFormatProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-format', { ...attributes, ref: element });
+    return createElement('war-chat-format', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

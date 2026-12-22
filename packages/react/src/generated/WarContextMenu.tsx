@@ -1182,7 +1182,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
 
     return createElement(
       'war-context-menu',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       triggerContent !== undefined
         ? createElement(

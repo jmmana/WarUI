@@ -458,6 +458,10 @@ export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
       };
     });
 
-    return createElement('war-grid-system', { ...attributes, ref: element });
+    return createElement('war-grid-system', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

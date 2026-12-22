@@ -844,5 +844,9 @@ export const WarCascadingSelect = forwardRef<
     };
   });
 
-  return createElement('war-cascading-select', { ...attributes, ref: element });
+  return createElement('war-cascading-select', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

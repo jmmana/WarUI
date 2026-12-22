@@ -856,7 +856,7 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
 
   return createElement(
     'war-chip',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     labelContent !== undefined
       ? createElement(

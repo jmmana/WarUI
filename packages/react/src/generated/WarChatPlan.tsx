@@ -39,6 +39,10 @@ export const WarChatPlan = forwardRef<HTMLElement, WarChatPlanProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-plan', { ...attributes, ref: element });
+    return createElement('war-chat-plan', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

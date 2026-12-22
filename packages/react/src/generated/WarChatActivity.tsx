@@ -66,6 +66,10 @@ export const WarChatActivity = forwardRef<HTMLElement, WarChatActivityProps>(
       };
     });
 
-    return createElement('war-chat-activity', { ...attributes, ref: element });
+    return createElement('war-chat-activity', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

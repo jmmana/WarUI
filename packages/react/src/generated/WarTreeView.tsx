@@ -258,6 +258,10 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       };
     });
 
-    return createElement('war-tree-view', { ...attributes, ref: element });
+    return createElement('war-tree-view', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

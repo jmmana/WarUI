@@ -726,7 +726,7 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
 
     return createElement(
       'war-window',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

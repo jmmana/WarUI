@@ -45,6 +45,10 @@ export const WarChatProgress = forwardRef<HTMLElement, WarChatProgressProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-progress', { ...attributes, ref: element });
+    return createElement('war-chat-progress', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

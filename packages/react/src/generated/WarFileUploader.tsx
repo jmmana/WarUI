@@ -713,6 +713,10 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       };
     });
 
-    return createElement('war-file-uploader', { ...attributes, ref: element });
+    return createElement('war-file-uploader', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

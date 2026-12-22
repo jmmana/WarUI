@@ -534,7 +534,7 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
 
     return createElement(
       'war-progress-bar',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       labelContent !== undefined
         ? createElement(

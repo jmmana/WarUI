@@ -863,7 +863,7 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
 
     return createElement(
       'war-list-box',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       tooltipContent !== undefined
         ? createElement(

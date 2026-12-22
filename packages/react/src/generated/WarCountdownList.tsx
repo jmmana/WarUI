@@ -83,6 +83,10 @@ export const WarCountdownList = forwardRef<HTMLElement, WarCountdownListProps>(
       };
     });
 
-    return createElement('war-countdown-list', { ...attributes, ref: element });
+    return createElement('war-countdown-list', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

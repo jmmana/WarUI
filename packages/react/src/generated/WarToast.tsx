@@ -81,6 +81,10 @@ export const WarToast = forwardRef<HTMLElement, WarToastProps>(
       };
     });
 
-    return createElement('war-toast', { ...attributes, ref: element });
+    return createElement('war-toast', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

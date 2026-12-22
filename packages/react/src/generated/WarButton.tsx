@@ -1280,7 +1280,7 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
 
     return createElement(
       'war-button',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

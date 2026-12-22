@@ -58,6 +58,10 @@ export const WarAnchorLink = forwardRef<HTMLElement, WarAnchorLinkProps>(
       };
     });
 
-    return createElement('war-anchor-link', { ...attributes, ref: element });
+    return createElement('war-anchor-link', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

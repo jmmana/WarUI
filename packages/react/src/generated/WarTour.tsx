@@ -730,7 +730,7 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
 
   return createElement(
     'war-tour',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     bodyContent !== undefined
       ? createElement(

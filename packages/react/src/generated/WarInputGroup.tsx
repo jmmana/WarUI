@@ -810,7 +810,7 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
 
     return createElement(
       'war-input-group',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

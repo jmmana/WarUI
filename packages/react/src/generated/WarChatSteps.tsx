@@ -52,6 +52,10 @@ export const WarChatSteps = forwardRef<HTMLElement, WarChatStepsProps>(
       if (open !== undefined) node.open = open;
     });
 
-    return createElement('war-chat-steps', { ...attributes, ref: element });
+    return createElement('war-chat-steps', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

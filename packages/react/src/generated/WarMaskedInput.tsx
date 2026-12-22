@@ -1087,7 +1087,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
 
     return createElement(
       'war-masked-input',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prefixContent !== undefined
         ? createElement(
