@@ -30,16 +30,13 @@ export abstract class WarPopoverBaseText extends WarPopoverBaseState {
       timeZone: this.timeZone,
     });
   }
-  /** @exception default-path */
   protected now(): number {
     return this.clock ? this.clock() : Date.now();
   }
-  /** @exception default-path */
   private record(type: string, detail: unknown): void {
     this.eventLog.push({ type, detail, at: this.now() });
     if (this.eventLog.length > 50) this.eventLog.shift();
   }
-  /** @exception default-path */
   protected fire(name: string, detail: unknown, cancelable = false): boolean {
     this.record(`war-${name}`, detail);
     return this.emit(name, detail, { cancelable });

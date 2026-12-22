@@ -8,7 +8,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `subscribeSkeletonLocales` (skeleton-i18n.ts): runs on every default mount (proved by core-honest).
 - `sharedSheetFor` (skeleton-styles.ts): runs on every default mount (proved by core-honest).
 - `adoptSharedSheet` (skeleton-styles.ts): runs on every default mount (proved by core-honest).
-- `fromAttribute` (skeleton-converters.ts): runs on every default mount (proved by core-honest).
 - `toAttribute` (skeleton-converters.ts): runs on every default mount (proved by core-honest).
 - `ancestorsOf` (skeleton-theme.ts): runs on every default mount (proved by core-honest).
 - `resolveSkeletonTheme` (skeleton-theme.ts): runs on every default mount (proved by core-honest).
@@ -26,7 +25,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `resolvedDensity` (skeleton-base-theme.ts): runs on every default mount (proved by core-honest).
 - `syncVisuals` (skeleton-base-theme.ts): runs on every default mount (proved by core-honest).
 - `watchTheme` (skeleton-base-theme.ts): runs on every default mount (proved by core-honest).
-- `checkAccessibility` (skeleton-base-diagnostics.ts): runs on every default mount (proved by core-honest).
 - `reconcile` (skeleton-base-reveal.ts): runs on every default mount (proved by core-honest).
 - `createRenderRoot` (war-skeleton.ts): runs on every default mount (proved by core-honest).
 - `requestUpdate` (war-skeleton.ts): runs on every default mount (proved by core-honest).
@@ -37,4 +35,3 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `sanitizeBound` (skeleton-loading.ts): runs on every default mount (proved by core-honest).
 - `sanitizeGap` (skeleton-loading.ts): runs on every default mount (proved by core-honest).
 - `parseLineWidths` (skeleton-loading.ts): runs on every default mount (proved by core-honest).
-- `findFocusable` (skeleton-loading.ts): runs on every default mount (proved by core-honest).

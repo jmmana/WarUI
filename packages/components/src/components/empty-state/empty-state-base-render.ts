@@ -78,7 +78,7 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected readonly onSlotClick = (event: MouseEvent): void => onSlotClick(getEmptyStateHost(this), event);
 
-  /** Safe url. @exception default-path */
+  /** Safe url. */
   protected safeUrl(input: unknown): string { return safeUrl(getEmptyStateHost(this), input); }
 
   /** Replace the instance catalog and update the displayed copy. */

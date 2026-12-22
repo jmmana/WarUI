@@ -58,7 +58,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
-  /** Show, run by the default mount. @exception default-path */
+  /** Show, run by the default mount. */
   private show(): void {
     const host = getSkeletonHost(this);
     this.clearAnnounce();

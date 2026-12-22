@@ -186,7 +186,7 @@ export function onSlotClick(host: EmptyStateHost, event: MouseEvent): void {
     host.action('custom', 'user');
 }
 
-/** Executes safeUrl for WarEmptyState. @exception default-path */
+/** Executes safeUrl for WarEmptyState. */
 export function safeUrl(host: EmptyStateHost, input: unknown): string {
   const value = text(input).trim();
   if (!value) return '';

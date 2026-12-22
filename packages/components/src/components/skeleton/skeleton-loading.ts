@@ -167,7 +167,7 @@ export function sharedPhase(now = Date.now()): string {
 export const FOCUSABLE_SELECTOR =
   'a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex^="-"])';
 
-/** Focusable elements inside (or equal to) the given nodes. @exception default-path */
+/** Focusable elements inside (or equal to) the given nodes. */
 export function findFocusable(nodes: readonly Node[]): Element[] {
   const found: Element[] = [];
   for (const node of nodes) {

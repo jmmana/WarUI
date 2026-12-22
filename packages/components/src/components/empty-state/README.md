@@ -4,7 +4,6 @@
 
 These functions stay in the core on purpose. Each one is tagged `@exception default-path` in its JSDoc.
 
-- `limitGuidance` (reliability.ts): runs on every default mount (proved by core-honest).
 - `resolveScopedTheme` (theming.ts): runs on every default mount (proved by core-honest).
 - `resolvedTheme` (empty-state-content.ts): runs on every default mount (proved by core-honest).
 - `clearFeedAnimations` (empty-state-content.ts): runs on every default mount (proved by core-honest).
@@ -13,7 +12,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `canRender` (empty-state-content.ts): runs on every default mount (proved by core-honest).
 - `startActionTimers` (empty-state-actions.ts): runs on every default mount (proved by core-honest).
 - `dataState` (empty-state-actions.ts): runs on every default mount (proved by core-honest).
-- `safeUrl` (empty-state-actions.ts): runs on every default mount (proved by core-honest).
 - `applyFeedAnimation` (empty-state-lifecycle.ts): runs on every default mount (proved by core-honest).
 - `applyLayoutEnums` (empty-state-lifecycle.ts): runs on every default mount (proved by core-honest).
 - `handleBackOnline` (empty-state-lifecycle.ts): runs on every default mount (proved by core-honest).
@@ -74,7 +72,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `canRender` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `updated` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `willUpdate` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
-- `safeUrl` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `activeLocale` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `messageDirection` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `numberOptions` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).

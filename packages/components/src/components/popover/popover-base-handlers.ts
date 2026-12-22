@@ -54,7 +54,6 @@ export abstract class WarPopoverBaseHandlers extends WarPopoverBaseOverlay {
     const path = event.composedPath();
     if (!path.includes(host.panel!) && !path.includes(this)) this.focusPanel();
   };
-  /** @exception default-path */
   private say(message: string): void {
     const host = getPopoverHost(this);
     const level = this.variant === 'validation' ? 'assertive' : this.announce;
@@ -73,7 +72,6 @@ export abstract class WarPopoverBaseHandlers extends WarPopoverBaseOverlay {
       host.text('popoverLabel')
     );
   }
-  /** @exception default-path */
   private describeAnchor(): void {
     const host = getPopoverHost(this);
     if (this.variant === 'tooltip')

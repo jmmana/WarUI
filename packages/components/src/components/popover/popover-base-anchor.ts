@@ -6,7 +6,6 @@ import { WarPopoverBaseOpening } from './popover-base-opening.js';
 
 /** Anchor resolution and listener helpers of the popover. */
 export abstract class WarPopoverBaseAnchor extends WarPopoverBaseOpening {
-  /** @exception default-path */
   protected get panel(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('[part="panel"]');
   }

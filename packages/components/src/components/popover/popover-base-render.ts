@@ -6,7 +6,6 @@ import { WarPopoverBaseItems } from './popover-base-items.js';
 
 /** Body, items, picker, footer and trigger rendering of the popover. */
 export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
-  /** @exception default-path */
   protected renderBody(): unknown {
     const host = getPopoverHost(this);
     if (this.error)

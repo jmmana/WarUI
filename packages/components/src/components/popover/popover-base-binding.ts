@@ -184,12 +184,10 @@ export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
     });
     store.push(() => clearTimeout(timer));
   }
-  /** @exception default-path */
   protected containsNode(node: Node | null): boolean {
     if (!node) return false;
     return this.contains(node) || !!this.shadowRoot?.contains(node);
   }
-  /** @exception default-path */
   private reference(): Element | VirtualElement | null {
     const host = getPopoverHost(this);
     const rect =

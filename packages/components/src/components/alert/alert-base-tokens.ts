@@ -26,7 +26,7 @@ export class AlertTokensBase extends AlertStateBase {
 
   formatDate(value: string): string { return formatDate(getAlertHost(this), value); }
 
-  /** Locale. @exception default-path */
+  /** Locale. */
   protected get locale(): string { return getLocale(getAlertHost(this)); }
 
   /** Sync tokens. @exception default-path */

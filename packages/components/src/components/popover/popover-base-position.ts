@@ -12,7 +12,7 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     const value = this.density ?? WarUIConfig.get().density;
     return value === 'compact' || value === 'spacious' ? value : 'comfortable';
   }
-  /** The element that limits collision detection, or `undefined` for the viewport. @exception default-path */
+  /** The element that limits collision detection, or `undefined` for the viewport. */
   boundaryElement(): Element | undefined {
     if (!this.boundary) return undefined;
     if (typeof this.boundary !== 'string') return this.boundary;
@@ -49,7 +49,6 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     probe.remove();
     return out;
   }
-  /** @exception default-path */
   async reposition(): Promise<void> {
     const host = getPopoverHost(this);
     const panel = host.panel;
@@ -84,7 +83,6 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       '0.5rem',
     );
   }
-  /** @exception default-path */
   private async computePanelPosition(
     reference: Parameters<typeof computePosition>[0],
     panel: HTMLElement,
@@ -131,7 +129,6 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       };
     }
   }
-  /** @exception default-path */
   private applyPosition(
     reference: Parameters<typeof computePosition>[0],
     panel: HTMLElement,

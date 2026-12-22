@@ -25,7 +25,7 @@ export function formatDate(host: AlertHost, value: string): string {
   return formatAlertDate(value, host.locale, host.timeZone, host.calendar);
 }
 
-/** Computes locale for WarAlert. @exception default-path */
+/** Computes locale for WarAlert. */
 export function getLocale(host: AlertHost): string {
   return (
     host.closest('[lang]')?.getAttribute('lang') ??

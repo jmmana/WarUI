@@ -20,7 +20,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `effectiveSeverity` (alert-base-queue.ts): runs on every default mount (proved by core-honest).
 - `focusOnOpen` (alert-accessibility.ts): runs on every default mount (proved by core-honest).
 - `severityTokenPackage` (tokens.ts): runs on every default mount (proved by core-honest).
-- `getLocale` (alert-theming.ts): runs on every default mount (proved by core-honest).
 - `syncTokens` (alert-theming.ts): runs on every default mount (proved by core-honest).
 - `getPartTestId` (alert-theming.ts): runs on every default mount (proved by core-honest).
 - `getEffectiveSeverity` (alert-theming.ts): runs on every default mount (proved by core-honest).
@@ -34,7 +33,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `detach` (severity-context.ts): runs on every default mount (proved by core-honest).
 - `rules` (alert-base-state.ts): runs on every default mount (proved by core-honest).
 - `placer` (alert-base-state.ts): runs on every default mount (proved by core-honest).
-- `locale` (alert-base-tokens.ts): runs on every default mount (proved by core-honest).
 - `syncTokens` (alert-base-tokens.ts): runs on every default mount (proved by core-honest).
 - `partTestId` (alert-base-tokens.ts): runs on every default mount (proved by core-honest).
 - `run` (alert-base-tokens.ts): runs on every default mount (proved by core-honest).

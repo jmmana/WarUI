@@ -166,15 +166,12 @@ export class PageCache<T = unknown> {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /**
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-accessibility-properties.ts, data-pager-perf.ts.
-   */
   get size(): number {
     return this.entries.size;
   }
 
   /**
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-cache.ts, data-pager-base-change.ts.
+   * @exception sync-public-contract PageCache member behind the synchronous `cacheGet()`.
    */
   get(key: string): T | undefined {
     const hit = this.entries.get(key);
@@ -189,7 +186,7 @@ export class PageCache<T = unknown> {
   }
 
   /**
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-cache.ts, data-pager-base-config.ts.
+   * @exception sync-public-contract PageCache member behind the synchronous `cachePut()`.
    */
   set(key: string, value: T): void {
     if (this.limit <= 0) return;
@@ -200,7 +197,7 @@ export class PageCache<T = unknown> {
   }
 
   /**
-   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-cache.ts, war-data-pager.test.ts.
+   * @exception sync-public-contract PageCache member behind the synchronous `clearCache()`.
    */
   clear(): void {
     this.entries.clear();

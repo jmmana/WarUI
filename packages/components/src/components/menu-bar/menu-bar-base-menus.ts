@@ -12,7 +12,6 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
   }
 
 
-  /** @exception sync-public-contract: run by close(), which starts hiding the open menu at once. */
   private menuOf(id: string): WarContextMenu | null {
     return this.renderRoot.querySelector<WarContextMenu>(
       `war-context-menu[data-menu="${id}"]`,
@@ -42,7 +41,6 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
 
   /**
    * Closes any open menu.
-   * @exception sync-public-contract: starts hiding the menu that is open when close() is called.
    */
   async close(): Promise<void> {
     const host = getMenuBarHost(this);
@@ -50,7 +48,6 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
   }
 
 
-  /** @exception sync-public-contract: reads which menu is open at the time toggle() is called. */
   toggle(id: string): Promise<unknown> {
     const host = getMenuBarHost(this);
     return host.opened === id ? this.close() : this.openMenu(id);
