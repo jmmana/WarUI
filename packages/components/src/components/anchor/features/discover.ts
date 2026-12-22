@@ -1,6 +1,6 @@
 /** `auto-discover`: the list built from the headings of the content. */
 import type { AnchorHost } from '../anchor-host.js';
-import { nestAnchorHeadings } from '../anchor-headings.js';
+import { nestAnchorHeadings } from '../anchor-model.js';
 
 /** The id of a heading, made from its label when it has none. */
 function getId(heading: HTMLElement, label: string, index: number): string {
