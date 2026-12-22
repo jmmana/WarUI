@@ -1,15 +1,6 @@
 import { css } from 'lit';
 
 export const sidebarStyles = css`
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    flex: none;
-    inline-size: var(--war-pdf-viewer-sidebar-inline-size, 13rem);
-    min-block-size: 0;
-    border-inline-end: 1px solid var(--_border);
-    background: var(--_surface);
-  }
   .tabs {
     display: flex;
     align-items: center;
@@ -130,14 +121,5 @@ export const sidebarStyles = css`
   .note {
     padding: 0.5rem;
     font-size: 0.8125rem;
-  }
-  @container (max-width: 30rem) {
-    .sidebar {
-      position: absolute;
-      z-index: 1;
-      inset-block: 0;
-      inset-inline-start: 0;
-      box-shadow: 0 0 12px rgb(0 0 0 / 30%);
-    }
   }
 `;

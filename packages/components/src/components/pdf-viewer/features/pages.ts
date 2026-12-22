@@ -4,6 +4,7 @@ import type { WarPdfViewer } from '../war-pdf-viewer.js';
 import { PagesController } from '../pages-controller.js';
 
 export { pagesStyles as styles } from '../pages-styles.js';
+export { handleViewerKey } from '../pdf-viewer-keys.js';
 
 /** Creates the controller that fills the viewport. */
 export function createController(host: WarPdfViewer): PagesController {

@@ -4,7 +4,6 @@ import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { PdfViewerApi } from './pdf-viewer-api.js';
-import { handleViewerKey } from './pdf-viewer-keys.js';
 import { closeDocument, isStale, openDocument } from './pdf-viewer-load.js';
 import { renderStatus } from './pdf-viewer-status.js';
 import { pdfViewerStyles } from './pdf-viewer-styles.js';
@@ -97,8 +96,11 @@ export class WarPdfViewer extends PdfViewerApi {
     this.failedChunk = !(await loadFeature(this, 'toolbar'));
   }
 
+  /** Shortcuts arrive with the pages: before that there is nothing to move. */
   readonly #handleKey = (event: KeyboardEvent): void =>
-    handleViewerKey(this, event);
+    this.feature<typeof import('./features/pages.js')>(
+      'pages',
+    )?.handleViewerKey(this, event);
 
   override firstUpdated(): void {
     void this.loadToolbar();
@@ -126,13 +128,20 @@ export class WarPdfViewer extends PdfViewerApi {
       ${this.hideToolbar ? nothing : this.#renderToolbar()}
       ${this.isSearchOpen && ready ? this.renderFeature('search') : nothing}
       <div class="body">
-        ${this.sidebar && ready ? this.renderFeature('sidebar') : nothing}
+        ${this.sidebar && ready ? this.#renderSidebar() : nothing}
         <div class="stage">
           ${ready ? this.renderFeature('pages') : renderStatus(this)}
         </div>
       </div>
       ${this.renderFeature('output')}
     </div>`;
+  }
+
+  /** The side panel, or an empty one of the same width while it loads. */
+  #renderSidebar() {
+    return this.feature('sidebar')
+      ? this.renderFeature('sidebar')
+      : html`<div class="sidebar"></div>`;
   }
 
   /** The toolbar, its placeholder while it loads, or Retry. */

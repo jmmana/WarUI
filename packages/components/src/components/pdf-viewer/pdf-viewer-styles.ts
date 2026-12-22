@@ -49,6 +49,29 @@ export const pdfViewerStyles = css`
     padding: 0.375rem 0.5rem;
     border-block-end: 1px solid var(--_border);
   }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    inline-size: var(--war-pdf-viewer-sidebar-inline-size, 13rem);
+    min-block-size: 0;
+    border-inline-end: 1px solid var(--_border);
+    background: var(--_surface);
+  }
+  @container (max-width: 30rem) {
+    .sidebar {
+      position: absolute;
+      z-index: 1;
+      inset-block: 0;
+      inset-inline-start: 0;
+      box-shadow: 0 0 12px rgb(0 0 0 / 30%);
+    }
+  }
+  @container (max-width: 38rem) {
+    .toolbar {
+      min-block-size: 5.5rem;
+    }
+  }
   .status {
     display: grid;
     flex: 1;
