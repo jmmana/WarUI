@@ -4,6 +4,7 @@ import {
   isFeatureRequested,
   loadFailedFeatures,
 } from '../../base/feature-failure.js';
+import { clamp } from '../../base/variants.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
@@ -51,7 +52,17 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   /** Starts the retry countdown and the undo window of the current state. */
   protected startActionTimers(): void {
-    this.feature<typeof Timers>('timers')?.handleActionTimers(getEmptyStateHost(this));
+    const host = getEmptyStateHost(this);
+    host.retryTimer?.();
+    host.undoTimer?.();
+    // The shown countdown and undo offer are computed here: server render has them too.
+    const retry = clamp(host.retryIn, 0, 3_600_000);
+    const undo = clamp(host.undo, 0, 3_600_000);
+    host.remaining =
+      host.type === 'error' && !host.loading ? Math.ceil(retry / 1000) : 0;
+    host.undoActive = undo > 0 && !host.loading;
+    if (host.isConnected)
+      this.feature<typeof Timers>('timers')?.handleActionTimers(host, retry, undo);
   }
 
   /** Register or replace a preset scoped to this component. */
