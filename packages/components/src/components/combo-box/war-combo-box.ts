@@ -244,6 +244,11 @@ export class WarComboBox extends WarAutocomplete {
     return hasAutoCompleteFeature('groups');
   }
 
+  /** The tags module adds to the combo box's own values, where a 0 limit means none. */
+  protected override get multiModel(): MultiValueModel<unknown> {
+    return this.multi ?? super.multiModel;
+  }
+
   protected override handleMultiKeydown(event: KeyboardEvent): boolean {
     return hasAutoCompleteFeature('tags') ? super.handleMultiKeydown(event) : applyEarlyEnter(this, event);
   }
