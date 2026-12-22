@@ -1,0 +1,241 @@
+/** Drawing, selecting, moving and reshaping with a pointer or the keyboard. */
+import {
+  dragAnnotationHandle,
+  handlePoints,
+  hitAnnotation,
+  moveAnnotation,
+} from '@warlockcode/warui-core/image-editor/annotations';
+import {
+  apply,
+  type Point,
+} from '@warlockcode/warui-core/image-editor/geometry';
+import type { EditAnnotation } from '@warlockcode/warui-core/image-editor/state';
+import {
+  addAtCentre,
+  choicesOf,
+  createAnnotation,
+  focusObject,
+  matrixOf,
+  nudge,
+  removeSelected,
+  saveAnnotation,
+  selectedOf,
+  toSource,
+  withAnnotation,
+} from './annotate-model.js';
+import { measureText } from './annotate-overlay.js';
+import type { EditorController } from './editor-controller.js';
+
+const ARROWS: Record<string, Point> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** Previews a gesture and records it when the pointer lifts. */
+function gesture(
+  editor: EditorController,
+  event: PointerEvent,
+  shape: (dx: number, dy: number, at: Point) => EditAnnotation,
+): void {
+  let last: EditAnnotation | undefined;
+  editor.stage.drag(
+    event,
+    (dx, dy, at) => {
+      if (!dx && !dy) return;
+      last = shape(dx, dy, at);
+      editor.preview(withAnnotation(editor, last));
+    },
+    (cancelled) => {
+      editor.draft = null;
+      if (last && !cancelled) saveAnnotation(editor, last);
+      else editor.host.requestUpdate();
+    },
+  );
+}
+
+/** The topmost annotation under a point; only the selected one while drawing. */
+function hitAt(
+  editor: EditorController,
+  point: Point,
+): EditAnnotation | undefined {
+  const { mode } = choicesOf(editor);
+  const matrix = matrixOf(editor);
+  const tolerance = 8 * editor.stage.unit;
+  return [...editor.state.annotations]
+    .reverse()
+    .filter((a) => mode === 'select' || a.id === editor.selected)
+    .find((a) => hitAnnotation(a, point, matrix, tolerance, measureText));
+}
+
+function moveBy(editor: EditorController, a: EditAnnotation) {
+  const origin = toSource(editor, [0, 0]);
+  return (dx: number, dy: number) => {
+    const [x, y] = toSource(editor, [dx, dy]);
+    return moveAnnotation(a, x - origin[0], y - origin[1]);
+  };
+}
+
+/** Draws a new shape from where the press was. */
+function draw(
+  editor: EditorController,
+  event: PointerEvent,
+  start: Point,
+): boolean {
+  const { mode } = choicesOf(editor);
+  if (mode === 'select') return false;
+  const from = toSource(editor, start);
+  if (mode === 'text') {
+    const added = createAnnotation(editor, mode, from, from);
+    editor.selected = added.id;
+    saveAnnotation(editor, added);
+    void focusText(editor);
+    return true;
+  }
+  const added = createAnnotation(editor, mode, from, from);
+  editor.selected = added.id;
+  const points: [number, number][] = [from];
+  gesture(editor, event, (_dx, _dy, at) => {
+    const to = toSource(editor, at);
+    if (mode !== 'freehand') return { ...added, x2: to[0], y2: to[1] };
+    points.push(to);
+    return { ...added, points: [...points] };
+  });
+  return true;
+}
+
+async function focusText(editor: EditorController): Promise<void> {
+  await editor.host.updateComplete;
+  const field = editor.host.renderRoot.querySelector('textarea');
+  field?.focus();
+  field?.select();
+}
+
+export function annotatePointerDown(
+  editor: EditorController,
+  event: PointerEvent,
+): boolean {
+  const target = event.composedPath()[0] as HTMLElement;
+  const selected = selectedOf(editor);
+  const handle = target.dataset?.handle;
+  if (handle !== undefined && selected) {
+    target.focus({ preventScroll: true });
+    gesture(editor, event, (_dx, _dy, at) =>
+      dragAnnotationHandle(selected, Number(handle), toSource(editor, at)),
+    );
+    return true;
+  }
+  const start = editor.stage.framePoint(event);
+  const hit = hitAt(editor, start);
+  if (hit) {
+    editor.selected = hit.id;
+    editor.host.requestUpdate();
+    void focusObject(editor, hit.id);
+    gesture(editor, event, moveBy(editor, hit));
+    return true;
+  }
+  if (draw(editor, event, start)) return true;
+  editor.selected = null;
+  editor.host.requestUpdate();
+  return false;
+}
+
+/** Enter starts and ends a freehand stroke that the arrows draw. */
+function penKey(editor: EditorController, event: KeyboardEvent): boolean {
+  const choice = choicesOf(editor);
+  const onObject = (event.composedPath()[0] as HTMLElement).dataset?.object;
+  if (!choice.pen) {
+    if (event.key !== 'Enter' || choice.mode === 'select' || onObject)
+      return false;
+    if (choice.mode !== 'freehand') {
+      addAtCentre(editor);
+      return true;
+    }
+    const view = editor.stage.view;
+    choice.pen = [view.x + view.width / 2, view.y + view.height / 2];
+    editor.selected = null;
+    editor.announce('imageEditorPenStart');
+    return true;
+  }
+  const arrow = ARROWS[event.key];
+  if (arrow) {
+    const step = editor.stage.unit * (event.shiftKey ? 50 : 10);
+    const from = toSource(editor, choice.pen);
+    choice.pen = [
+      choice.pen[0] + arrow[0] * step,
+      choice.pen[1] + arrow[1] * step,
+    ];
+    extendPen(editor, from, toSource(editor, choice.pen));
+    return true;
+  }
+  if (event.key !== 'Enter' && event.key !== 'Escape') return false;
+  finishPen(editor, event.key === 'Enter');
+  return true;
+}
+
+function extendPen(editor: EditorController, from: Point, to: Point): void {
+  const stroke =
+    editor.draft?.annotations.at(-1) ??
+    createAnnotation(editor, 'freehand', from, from);
+  editor.preview(
+    withAnnotation(editor, {
+      ...stroke,
+      points: [...(stroke.points ?? [from]), to],
+    }),
+  );
+}
+
+function finishPen(editor: EditorController, keep: boolean): void {
+  choicesOf(editor).pen = null;
+  const stroke = editor.draft?.annotations.at(-1);
+  editor.draft = null;
+  if (!stroke || !keep) return editor.host.requestUpdate();
+  editor.selected = stroke.id;
+  saveAnnotation(editor, stroke);
+  void focusObject(editor, stroke.id);
+}
+
+/** Arrows on a handle drag it. */
+function handleKey(
+  editor: EditorController,
+  a: EditAnnotation,
+  index: number,
+  [dx, dy]: Point,
+): void {
+  const matrix = matrixOf(editor);
+  const [x, y] = apply(matrix, handlePoints(a)[index]!);
+  const to = toSource(editor, [x + dx, y + dy]);
+  saveAnnotation(
+    editor,
+    dragAnnotationHandle(a, index, to),
+    `handle-${a.id}-${index}`,
+  );
+}
+
+export function annotateKeyDown(
+  editor: EditorController,
+  event: KeyboardEvent,
+): boolean {
+  if (penKey(editor, event)) return true;
+  const selected = selectedOf(editor);
+  if (!selected) return false;
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    removeSelected(editor);
+    return true;
+  }
+  if (event.key === 'Escape') {
+    editor.selected = null;
+    editor.host.requestUpdate();
+    editor.host.renderRoot.querySelector<HTMLElement>('.stage')?.focus();
+    return true;
+  }
+  const arrow = ARROWS[event.key];
+  if (!arrow) return false;
+  const step = editor.stage.unit * (event.shiftKey ? 20 : 2);
+  const move: Point = [arrow[0] * step, arrow[1] * step];
+  const handle = (event.composedPath()[0] as HTMLElement).dataset.handle;
+  if (handle === undefined) nudge(editor, selected, ...move);
+  else handleKey(editor, selected, Number(handle), move);
+  return true;
+}

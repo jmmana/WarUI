@@ -85,7 +85,7 @@ export const en = {
   imageEditorSolid: 'Solid',
   imageEditorPixelate: 'Pixelate',
   imageEditorObject: '{name} {number}',
-  imageEditorPoint: '{name} {number}, point {point}',
+  imageEditorPoint: '{name}, point {point}',
   imageEditorPenStart:
     'Drawing. Arrow keys draw, Enter finishes, Escape cancels.',
   imageEditorKeys:
@@ -141,7 +141,8 @@ export const es: typeof en = {
   imageEditorZoomIn: 'Acercar',
   imageEditorZoomOut: 'Alejar',
   imageEditorFit: 'Ajustar a la vista',
-  imageEditorStage: 'Imagen. Más y menos cambian el zoom, las flechas la mueven.',
+  imageEditorStage:
+    'Imagen. Más y menos cambian el zoom, las flechas la mueven.',
   imageEditorCropArea:
     'Área de recorte, {width} por {height} píxeles en {x}, {y}',
   imageEditorHandle: 'Cambiar tamaño: {side}',
@@ -204,7 +205,7 @@ export const es: typeof en = {
   imageEditorSolid: 'Sólido',
   imageEditorPixelate: 'Pixelado',
   imageEditorObject: '{name} {number}',
-  imageEditorPoint: '{name} {number}, punto {point}',
+  imageEditorPoint: '{name}, punto {point}',
   imageEditorPenStart:
     'Dibujando. Las flechas dibujan, Intro termina, Escape cancela.',
   imageEditorKeys:

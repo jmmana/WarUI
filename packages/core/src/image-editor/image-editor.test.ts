@@ -152,7 +152,9 @@ describe('image editor state', () => {
     const state = {
       ...createEditState(),
       rotate: 270 as const,
-      annotations: [{ ...box, type: 'redact' as const, mode: 'solid' as const }],
+      annotations: [
+        { ...box, type: 'redact' as const, mode: 'solid' as const },
+      ],
     };
     expect(parseEditState(JSON.stringify(state))).toEqual(state);
   });
@@ -188,8 +190,7 @@ describe('image editor pixels', () => {
   it('blurs and sharpens an edge', () => {
     const edge = () => {
       const data = new Uint8ClampedArray(8 * 4).fill(255);
-      for (let x = 0; x < 8; x++)
-        data.fill(x < 4 ? 60 : 180, x * 4, x * 4 + 3);
+      for (let x = 0; x < 8; x++) data.fill(x < 4 ? 60 : 180, x * 4, x * 4 + 3);
       return data;
     };
     const soft = edge();
@@ -218,8 +219,9 @@ describe('image editor pixels', () => {
         ],
         { mode, color: '#00ff00', block: 16 },
       );
-      const at = (x: number, y: number) =>
-        [...data.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 4)];
+      const at = (x: number, y: number) => [
+        ...data.slice((y * 32 + x) * 4, (y * 32 + x) * 4 + 4),
+      ];
       for (const [x, y] of [
         [8, 4],
         [27, 9],

@@ -3,15 +3,23 @@ export function startPan(
   event: PointerEvent,
   from: readonly [number, number],
   set: (pan: [number, number]) => void,
+  done?: (cancelled: boolean) => void,
 ): void {
   if (event.button !== 0) return;
   const start: [number, number] = [event.clientX, event.clientY];
-  const move = (e: PointerEvent) =>
+  const id = event.pointerId;
+  const move = (e: PointerEvent) => {
+    if (e.pointerId !== id) return;
     set([from[0] + e.clientX - start[0], from[1] + e.clientY - start[1]]);
-  const stop = () => {
+  };
+  const stop = (e: PointerEvent) => {
+    if (e.pointerId !== id) return;
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', stop);
+    window.removeEventListener('pointercancel', stop);
+    done?.(e.type === 'pointercancel');
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', stop);
+  window.addEventListener('pointercancel', stop);
 }

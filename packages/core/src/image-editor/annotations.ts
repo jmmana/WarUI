@@ -104,8 +104,7 @@ export function hitAnnotation(
     return segmentDistance(p, [a.x1, a.y1], [a.x2, a.y2]) <= reach;
   if (a.type === 'freehand')
     return (a.points ?? []).some(
-      (from, i, all) =>
-        segmentDistance(p, from, all[i + 1] ?? from) <= reach,
+      (from, i, all) => segmentDistance(p, from, all[i + 1] ?? from) <= reach,
     );
   const corners = handlePoints(a);
   const [left, top] = corners[0]!;
@@ -158,7 +157,10 @@ export function dragAnnotationHandle(
     ...a,
     points: (a.points ?? []).map(
       ([x, y]) =>
-        [fixed[0] + (x - fixed[0]) * sx, fixed[1] + (y - fixed[1]) * sy] as Point,
+        [
+          fixed[0] + (x - fixed[0]) * sx,
+          fixed[1] + (y - fixed[1]) * sy,
+        ] as Point,
     ),
   };
 }
