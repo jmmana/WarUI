@@ -35,6 +35,7 @@ export function handleTipLeave(host: TooltipHost, event: PointerEvent): void {
 /** Handles focusTrigger callback for WarTooltip. */
 export function focusTrigger(host: TooltipHost, event: FocusEvent): void {
   const internals = getTooltipInternals(host);
+  void internals.position.preload();
   if (internals.returning) return;
   const focusTarget = event
     .composedPath()
@@ -120,6 +121,7 @@ export function handleClick(host: TooltipHost, event: MouseEvent): void {
 /** Handles pointerDown callback for WarTooltip. */
 export function handlePointerDown(host: TooltipHost, event: PointerEvent): void {
   const internals = getTooltipInternals(host);
+  void internals.position.preload();
   if (event.pointerType !== 'touch') {
     internals.recentTouch = -Infinity;
     return;

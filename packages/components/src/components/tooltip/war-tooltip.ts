@@ -5,10 +5,8 @@ import { en as tooltipIntegrationEnglish } from '@warlockcode/warui-core/i18n/me
 import { en as tooltipLocaleEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-locale';
 import { defineFeatures } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
-import { tooltipSurfaceStyles } from './tooltip-surface.js';
 import { tooltipLocaleStyles } from './tooltip-locale.js';
 import { TOOLTIP_CORE_STYLES } from './tooltip-base-styles.js';
-import { tooltipAppearanceStyles } from './tooltip-appearance.js';
 import { tooltipThemeStyles } from './tooltip-theme.js';
 import { tooltipReliabilityStyles } from './tooltip-reliability.js';
 import { getTooltipInternals } from './tooltip-internals.js';
@@ -106,6 +104,10 @@ export class WarTooltip extends TooltipContentPropertiesBase {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    surface: {
+      props: {},
+      load: () => import('./features/surface.js'),
+    },
     chart: {
       props: {
         chartPoints: [],
@@ -129,10 +131,8 @@ export class WarTooltip extends TooltipContentPropertiesBase {
 
   static override styles = [
     WarElement.styles,
-    tooltipSurfaceStyles,
     tooltipLocaleStyles,
     TOOLTIP_CORE_STYLES,
-    tooltipAppearanceStyles,
     tooltipThemeStyles,
     tooltipReliabilityStyles,
   ];
