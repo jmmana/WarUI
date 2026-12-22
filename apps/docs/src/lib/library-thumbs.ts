@@ -1004,6 +1004,7 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     ink(76, 39, 38),
     bar(30, 53, 20),
     bar(76, 53, 30),
+  ),
   WarCommandPalette: j(
     box(22, 8, 100, 56),
     bar(30, 17, 60),

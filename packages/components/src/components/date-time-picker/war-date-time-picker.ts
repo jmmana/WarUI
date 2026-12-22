@@ -151,6 +151,15 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
 
   static readonly formAssociated = true;
 
+  /** @internal */
+  formError = '';
+
+  /** A form's message, shown instead of the field's own ones; '' removes it. */
+  setFormError(message: string): void {
+    this.formError = message;
+    this.requestUpdate();
+  }
+
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
     panel: {
