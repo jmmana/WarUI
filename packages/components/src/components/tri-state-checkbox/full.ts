@@ -5,8 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarTriStateCheckbox } from './war-tri-state-checkbox.js';
 import * as appearance from './features/appearance.js';
-import * as badge from './features/badge.js';
+import * as extras from './features/extras.js';
 
-provideFeatures(WarTriStateCheckbox, { appearance, badge });
+provideFeatures(WarTriStateCheckbox, { appearance, extras });
 
 export * from './war-tri-state-checkbox.js';

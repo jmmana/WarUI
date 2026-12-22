@@ -8,7 +8,7 @@ import { TriStateBaseHelpers } from './tri-state-base-helpers.js';
 /** Stepping and template of the tri-state checkbox. */
 export abstract class TriStateBaseRender extends TriStateBaseHelpers {
   /** Moves to the next state for the public `toggle()`, `stepNext()` and `stepPrev()` methods. @exception sync-public-contract */
-  private step(direction: 1 | -1, source: Source): void {
+  private applyStep(direction: 1 | -1, source: Source): void {
     const host = getTriStateHost(this);
     if (host.disabled || host.formDisabled || host.readOnly) return;
     const configured = Array.isArray(host.cycleOrder)
@@ -35,7 +35,7 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
     const user = source === 'pointer' || source === 'keyboard';
     host.interacting = true;
     try {
-      const detail = host.detail(next, current, source);
+      const detail = host.getDetail(next, current, source);
       if (user && !this.emit('input', detail, { cancelable: true })) return;
       if (!this.emit('change', detail, { cancelable: user })) return;
       if (host.controlled === undefined) host.active = next;
@@ -52,7 +52,7 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
     const host = getTriStateHost(this);
     const state = this.getState();
     const label = host.label || host.localize.message('triStateCheckboxLabel');
-    const stateText = host.stateText(state);
+    const stateText = host.getStateText(state);
     return html`<div part="base" class="base"><button
       part="control"
       type="button"
@@ -61,10 +61,10 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
       aria-readonly=${String(host.readOnly)}
       aria-invalid=${String(host.showError() && !this.validity.valid)}
       aria-required=${String(host.required)}
-      aria-label=${this.getAttribute('aria-label') || this.getAttribute('aria-labelledby') || host.internals?.labels?.length ? host.accessibleName() : nothing}
+      aria-label=${this.getAttribute('aria-label') || this.getAttribute('aria-labelledby') || host.internals?.labels?.length ? host.getAccessibleName() : nothing}
       aria-describedby=${[host.description || this.querySelector(':scope > [slot=description]') ? 'desc' : '', host.showError() && !this.validity.valid ? 'err' : '', this.getAttribute('aria-describedby') ?? ''].filter(Boolean).join(' ') || nothing}
       ?disabled=${host.disabled || host.formDisabled}
-      @click=${(event: MouseEvent) => this.step(event.shiftKey ? -1 : 1, event.detail ? 'pointer' : 'keyboard')}
+      @click=${(event: MouseEvent) => this.applyStep(event.shiftKey ? -1 : 1, event.detail ? 'pointer' : 'keyboard')}
       @keydown=${(event: KeyboardEvent) => {
         if (event.key === 'Enter') event.preventDefault();
       }}
@@ -76,13 +76,9 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
     >
       <span part="box" class="box"><span part="indicator" aria-hidden="true"
         style=${`transition: all ${host.animated && !WarTriStateCheckbox.testMode ? host.transitionDuration : 0}ms`}
-        >${state === 'checked'
-          ? html`<slot name="checked-icon">${host.checkedIcon}</slot>`
-          : state === 'indeterminate'
-            ? html`<slot name="indeterminate-icon">${host.indeterminateIcon}</slot>`
-            : ''}</span></span
+        >${state === 'unchecked' ? '' : html`<slot name=${`${state}-icon`}>${host[`${state}Icon`]}</slot>`}</span></span
       >
-      ${this.renderFeature('badge', state)}
+      ${this.renderFeature('extras', state)}
       <span part="label" dir="auto"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${host.required && host.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${host.description || this.querySelector(':scope > [slot=description]')
       ? html`<div id="desc" part="description" dir="auto"><slot name="description" @slotchange=${() => this.requestUpdate()}>${host.description}</slot></div>`

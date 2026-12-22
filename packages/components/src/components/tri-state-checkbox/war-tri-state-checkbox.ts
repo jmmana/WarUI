@@ -34,14 +34,18 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
       },
       load: () => import('./features/appearance.js'),
     },
-    badge: {
+    extras: {
       props: { showStateBadge: false },
-      load: () => import('./features/badge.js'),
+      development: true,
+      load: () => import('./features/extras.js'),
     },
   });
 
 
   static override styles = triStateStyles;
+
+  /** Passed to the extras feature so its chunk imports nothing more from here. */
+  private readonly warn = devWarn;
 
   /** When true every transition collapses to 0ms so tests never wait on timers. */
   static testMode = false;
@@ -54,22 +58,6 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
     host.active = this.getState();
     this.recorded = host.active;
     host.initialized = true;
-  }
-
-
-  /** Warns in development when the checkbox has no accessible name. @exception default-path */
-  protected override firstUpdated(): void {
-    const host = getTriStateHost(this);
-    if (
-      !this.label &&
-      !this.getAttribute('aria-label') &&
-      !this.getAttribute('aria-labelledby') &&
-      !host.internals?.labels?.length
-    )
-      devWarn(
-        'war-tri-state-checkbox',
-        'No accessible name: set label, aria-label, aria-labelledby or a <label for>.',
-      );
   }
 
 
