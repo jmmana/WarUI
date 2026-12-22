@@ -108,10 +108,11 @@ export abstract class TreeGridControllers extends TreeGridProps {
   private dndController!: TreeDndGate | TreeDnd;
 
   /** Drag and drop: the stand-in until the drag code arrives, then all of it. */
-  get dnd(): TreeDndGate | TreeDnd {
+  get dnd(): TreeDnd {
     if (this.dndController instanceof TreeDndGate)
       this.dndController = this.dndController.getController();
-    return this.dndController;
+    // The stand-in answers every call the grid makes before the code arrives.
+    return this.dndController as TreeDnd;
   }
 
   readonly rowx: TreeRows;
@@ -121,10 +122,11 @@ export abstract class TreeGridControllers extends TreeGridProps {
   private serverController!: TreeServerGate | TreeServer;
 
   /** Server rows: the stand-in until the server code arrives, then all of it. */
-  get server(): TreeServerGate | TreeServer {
+  get server(): TreeServer {
     if (this.serverController instanceof TreeServerGate)
       this.serverController = this.serverController.getController();
-    return this.serverController;
+    // The stand-in answers every call the grid makes before the code arrives.
+    return this.serverController as TreeServer;
   }
 
   readonly a11y: TreeA11y;
