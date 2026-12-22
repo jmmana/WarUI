@@ -413,6 +413,10 @@ describe('CHIP-A08-F11 lazy loading and tree-shaking', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/components/**/full.js',
+      './dist/components/avatar/avatar-group-leaf.js',
+      './dist/components/chat/extras/*.js',
+      './dist/components/gauge/gauge-*.js',
       './dist/ssr.js',
       './dist/autocomplete.js',
       './dist/components/autocomplete/autocomplete-feature-*.js',

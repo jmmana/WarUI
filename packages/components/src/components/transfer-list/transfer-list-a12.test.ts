@@ -252,11 +252,21 @@ test('TRAN-A12-F09 every subpath exposes its conditions and the gaps are reporte
 });
 
 test('TRAN-A12-F10 side effects are limited, budgets are enforced and modules register', async () => {
+  // Files that register elements or features; never a barrel, which would pull the whole library.
+  const registering =
+    /war-[^/]*\.js$|\/index\.js$|\/ssr\.js$|\/autocomplete(?:-feature-[^/]*)?\.js$|\/(?:features|locales|chat\/extras)\/[^/]*\.js$|\/full\.js$|\/avatar-group-leaf\.js$|\/gauge-\*\.js$/;
   expect(
     transferSideEffectsCheck(
       await readJson('packages/components/package.json'),
+      registering,
     ),
   ).toBe(true);
+  expect(
+    transferSideEffectsCheck(
+      { sideEffects: ['./dist/components.generated.js'] },
+      registering,
+    ),
+  ).toBe(false);
   expect(transferSideEffectsCheck({ sideEffects: ['./dist/leak.js'] })).toBe(
     false,
   );
