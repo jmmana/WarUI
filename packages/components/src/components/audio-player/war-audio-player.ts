@@ -97,6 +97,19 @@ export class WarAudioPlayer extends AudioPlayerProperties4 {
       },
       load: () => import('./features/panels.js'),
     },
+    variant: {
+      props: {
+        variant: 'standard',
+        voiceNote: false,
+        thumbShape: 'circle',
+        showThumbOnHover: false,
+        artworkShape: 'rounded',
+        spinArtwork: false,
+        marqueeTitle: false,
+        ambientBackdrop: false,
+      },
+      load: () => import('./features/variant.js'),
+    },
   });
   static override properties = {
     ...AudioPlayerProperties4.properties,

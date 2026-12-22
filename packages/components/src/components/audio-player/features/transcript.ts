@@ -2,12 +2,30 @@
  * AudioPlayer interactive transcript, captions overlay, speaker filter, search and export.
  * Roadmap IDs: AUDI-A04-F01, AUDI-A04-F02, AUDI-A04-F03, AUDI-A04-F04, AUDI-A04-F05, AUDI-A04-F06.
  */
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
+
+
+export const styles = css`
+  .captions {
+    text-align: center;
+  }
+  .transcript {
+    max-block-size: 12rem;
+    overflow: auto;
+  }
+  li[data-hit='true'] {
+    text-decoration: underline;
+  }
+  .word.on {
+    background: var(--war-audio-accent);
+    color: var(--war-audio-bg);
+  }
+`;
 
 /** Renders the transcript search box. */
 function renderSearch(host: WarAudioPlayer, self: ReturnType<typeof internal>) {

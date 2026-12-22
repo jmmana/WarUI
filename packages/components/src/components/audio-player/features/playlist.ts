@@ -2,12 +2,20 @@
  * AudioPlayer playlist queue with search, keyboard reordering and favorites.
  * Roadmap IDs: AUDI-A05-F01, AUDI-A05-F02, AUDI-A05-F03, AUDI-A05-F04.
  */
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
+
+
+export const styles = css`
+  .queue {
+    max-block-size: 12rem;
+    overflow: auto;
+  }
+`;
 
 /** Renders one queue entry with its select, reorder and favorite controls. */
 function renderQueueItem(

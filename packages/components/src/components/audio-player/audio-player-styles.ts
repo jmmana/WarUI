@@ -80,14 +80,6 @@ const audioPlayerStylesFirst = css`
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .title.marquee {
-    animation: marquee 12s linear infinite;
-  }
-  @keyframes marquee {
-    to {
-      transform: translateX(-30%);
-    }
-  }
   .art {
     inline-size: 3.5rem;
     block-size: 3.5rem;
@@ -98,31 +90,6 @@ const audioPlayerStylesFirst = css`
   }
   .art[data-shape='rounded'] {
     border-radius: var(--war-audio-radius);
-  }
-  .art[data-shape='circle'] {
-    border-radius: 50%;
-  }
-  .art.spin {
-    animation: spin 8s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  :host([data-reduced]) .spin,
-  :host([data-reduced]) .marquee {
-    animation: none;
-  }
-  .ambient {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    filter: blur(24px);
-    opacity: var(--war-audio-ambient-opacity);
-    z-index: 0;
   }
   .timeline {
     position: relative;
@@ -181,10 +148,6 @@ const audioPlayerStylesFirst = css`
     transform: translate(-50%, -50%);
     background: var(--war-audio-accent);
     border-radius: 50%;
-  }
-  :host([thumb-shape='pill']) .thumb {
-    border-radius: 999px;
-    inline-size: 1.25rem;
   }
 `;
 

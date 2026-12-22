@@ -2,18 +2,6 @@ import { css } from 'lit';
 
 /** Second block of the audioPlayerStyles styles. */
 export const audioPlayerStylesMore = css`
-  :host([thumb-shape='bar']) .thumb {
-    border-radius: 1px;
-    inline-size: 0.25rem;
-    block-size: 1.25rem;
-  }
-  :host([thumb-shape='none']) .thumb,
-  :host([show-thumb-on-hover]) .thumb {
-    opacity: 0;
-  }
-  :host([show-thumb-on-hover]) .track:hover .thumb {
-    opacity: 1;
-  }
   .tick {
     position: absolute;
     inset-block: -2px;
@@ -82,24 +70,9 @@ export const audioPlayerStylesMore = css`
     inline-size: 6rem;
     accent-color: var(--war-audio-accent);
   }
-  .captions {
-    text-align: center;
-  }
-  .transcript,
-  .queue {
-    max-block-size: 12rem;
-    overflow: auto;
-  }
   li[data-active='true'] {
     font-weight: 700;
     border-inline-start: 3px solid var(--war-audio-accent);
-  }
-  li[data-hit='true'] {
-    text-decoration: underline;
-  }
-  .word.on {
-    background: var(--war-audio-accent);
-    color: var(--war-audio-bg);
   }
   .meter.clip {
     color: var(--war-color-danger, var(--war-audio-accent));
@@ -110,24 +83,6 @@ export const audioPlayerStylesMore = css`
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .v-compact .meta,
-  .v-minimal .meta,
-  .v-minimal .art {
-    display: none;
-  }
-  .v-card {
-    justify-items: center;
-    text-align: center;
-  }
-  :host([variant='floating']) {
-    position: fixed;
-    inset-inline: 0.5rem;
-    inset-block-end: 0.5rem;
-    z-index: 10;
-  }
-  :host([voice-note]) .root {
-    border-radius: 1rem 1rem 1rem 0.25rem;
   }
   :host(:lang(ar)),
   :host(:lang(he)) {
