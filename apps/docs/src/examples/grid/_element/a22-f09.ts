@@ -7,6 +7,7 @@ interface Sale {
   status: string;
   units: number;
   revenue: number;
+  closed: string;
 }
 
 export function mount(target: HTMLElement) {
@@ -19,15 +20,33 @@ export function mount(target: HTMLElement) {
     { id: 'rep', field: 'rep', header: 'Rep', width: 130 },
     { id: 'status', field: 'status', header: 'Status', width: 130 },
     { id: 'units', field: 'units', header: 'Units', width: 110 },
-    { id: 'revenue', field: 'revenue', header: 'Revenue', width: 130 },
+    {
+      id: 'revenue',
+      field: 'revenue',
+      header: 'Revenue',
+      width: 130,
+      // The workbook keeps a typed number with this format.
+      format: { type: 'currency', currency: 'USD' },
+    },
+    {
+      id: 'closed',
+      field: 'closed',
+      header: 'Closed',
+      width: 130,
+      // ISO text becomes a real Excel date.
+      format: { type: 'date' },
+    },
   ];
-  const rows: Sale[] = Array.from({ length: 60 }, (_, i) => ({
+  const rows: Sale[] = Array.from({ length: 10_000 }, (_, i) => ({
     id: i + 1,
     region: ['North', 'South', 'East', 'West'][i % 4]!,
     rep: ['Ana', 'Ben', 'Cleo', 'Dev', 'Eli'][i % 5]!,
     status: ['Open', 'Won', 'Lost'][i % 3]!,
     units: 1 + ((i * 7) % 12),
     revenue: 100 + ((i * 137) % 900),
+    closed: new Date(Date.UTC(2026, i % 12, 1 + (i % 28)))
+      .toISOString()
+      .slice(0, 10),
   }));
   grid.rowData = rows;
   const log = document.createElement('output');
@@ -48,5 +67,17 @@ export function mount(target: HTMLElement) {
     ).detail;
     log.textContent = `Exported ${rows} rows as ${format} (${fileName})`;
   });
+  // The same exports from code; `bom` lets Excel read accents in CSV.
+  const buttons = [
+    ['Export CSV', () => grid.exportCsv({ fileName: 'sales', bom: true })],
+    ['Export XLSX', () => grid.exportXlsx({ fileName: 'sales' })],
+  ] as const;
+  for (const [label, run] of buttons) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', () => void run());
+    target.append(button);
+  }
   target.append(grid, log);
 }
