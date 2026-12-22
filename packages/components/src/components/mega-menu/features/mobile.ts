@@ -47,7 +47,7 @@ function renderItem(host: Host, item: any, menu: boolean) {
                 >${host.mobileMode === 'drilldown' ? '›' : open ? '▴' : '▾'}</span
               >
             </button>
-            ${open && host.mobileMode !== 'drilldown' ? html`<div class="panel-inline">${host.panelBody({ ...item, columns: 1 })}</div>` : nothing}`
+            ${open && host.mobileMode !== 'drilldown' ? html`<div class="panel-inline">${host.renderPanelBody({ ...item, columns: 1 })}</div>` : nothing}`
         : html`<a
             class="item"
             part="item"
@@ -72,7 +72,7 @@ function renderDrilled(host: Host, drilled: any) {
       ‹ ${host.text('megaBack')}
     </button>
     <h3>${host.textFor(drilled.label)}</h3>
-    ${host.panelBody({ ...drilled, columns: 1 })}`;
+    ${host.renderPanelBody({ ...drilled, columns: 1 })}`;
 }
 
 /** Render the mobile drawer. */
@@ -104,7 +104,7 @@ export function render(host: Host, model: any) {
           </button>`
         : nothing
     }
-    ${host.searchable ? host.searchBox() : nothing}
+    ${host.searchable ? host.renderSearchBox() : nothing}
     ${
       drilled
         ? renderDrilled(host, drilled)
