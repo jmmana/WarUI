@@ -1,5 +1,7 @@
 import type { WarScrollAreaEdge, WarScrollAreaCommand, WarScrollAreaScrollState, WarScrollAreaEdgeDetail } from './scroll-area-types.js';
 import type { ScrollAreaHost } from './scroll-area-host.js';
+import type * as Settle from './features/settle.js';
+import type * as Links from './features/links.js';
 
 /** Executes setPinned for WarScrollArea. */
 export function setPinned(host: ScrollAreaHost, pinned: boolean): void {
@@ -26,7 +28,7 @@ export function setActivity(host: ScrollAreaHost): void {
 }
 
 /** Handles onScroll callback for WarScrollArea. */
-export function onScroll(host: ScrollAreaHost) {
+export function handleScroll(host: ScrollAreaHost) {
   host.scrolling = true;
   host.setActivity();
   const state = host.getScrollState();
@@ -46,54 +48,19 @@ export function onScroll(host: ScrollAreaHost) {
   if (host.tip) host.tip = host.tipText(state);
   clearTimeout(host.endTimer);
   host.endTimer = setTimeout(
-    () => host.onScrollEnd(),
+    () => host.handleScrollEnd(),
     Math.max(host.autoHideDelay, 0),
   );
 }
 
 /** Executes onScrollEnd for WarScrollArea. */
-export function onScrollEnd(host: ScrollAreaHost): void {
+export function handleScrollEnd(host: ScrollAreaHost): void {
   host.scrolling = false;
   host.setActivity();
   const state = host.getScrollState();
   host.recalculate();
   host.emit<WarScrollAreaScrollState>('scroll-end', state);
-  if (host.persistKey)
-    host.storage?.setItem(
-      `war-scroll-area:${host.persistKey}`,
-      JSON.stringify({ top: state.top, left: state.left }),
-    );
-  if (host.snap !== 'none') {
-    const horizontal = host.orientation === 'horizontal';
-    const box = host.viewport!.getBoundingClientRect();
-    const distances = host.items().map((item) => {
-      const rect = item.getBoundingClientRect();
-      return Math.abs(horizontal ? rect.left - box.left : rect.top - box.top);
-    });
-    const index = distances.indexOf(Math.min(...distances));
-    if (index !== host.snapped) {
-      host.snapped = index;
-      host.emit('snap-change', { index });
-    }
-  }
-  if (host.announceBoundaries && !state.atTop && !state.atBottom) {
-    const items = host.itemSelector ? host.items() : [];
-    host.announce(
-      items.length
-        ? host.text.position
-            .replace(
-              '{item}',
-              host.formatNumber(
-                Math.round(state.progressY * (items.length - 1)) + 1,
-              ),
-            )
-            .replace('{count}', host.formatNumber(items.length))
-        : host.text.progress.replace(
-            '{percent}',
-            host.formatNumber(state.progressY, { style: 'percent' }),
-          ),
-    );
-  }
+  host.feature<typeof Settle>('settle')?.handleScrollSettled(host, state);
 }
 
 /** Executes checkEdges for WarScrollArea. */
@@ -185,13 +152,8 @@ export function run(host: ScrollAreaHost, command: WarScrollAreaCommand): void {
 }
 
 /** Executes followHash for WarScrollArea. */
-export function followHash(host: ScrollAreaHost, hash: string): boolean {
-  if (!host.hashScroll || hash.length < 2) return false;
-  const id = decodeURIComponent(hash.slice(1));
-  const node = [...host.querySelectorAll('[id]')].find((n) => n.id === id);
-  return node
-    ? host.scrollToElement(node, { offset: host.anchorOffset })
-    : false;
+export function handleHashFollow(host: ScrollAreaHost, hash: string): boolean {
+  return host.feature<typeof Links>('links')?.handleHashLink(host, hash) ?? false;
 }
 
 /** Executes tipText for WarScrollArea. */

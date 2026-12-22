@@ -8,8 +8,8 @@ import type { WarScrollAreaAxis, WarScrollAreaController } from './scroll-area-c
 import { asScrollArea, getScrollAreaHost } from './scroll-area-host.js';
 import { pinned, viewport, getViewport, viewportElement, firstUpdated, updated } from './scroll-area-lifecycle.js';
 import './scroll-area-navigation.js';
-import { onScroll } from './scroll-area-activity.js';
-import { onWheel, onKeyDown, onClick, onThumbDown, onTrackDown, onPointerDown, onPointerUp } from './scroll-area-input.js';
+import { handleScroll as onScroll } from './scroll-area-activity.js';
+import { onWheel, onKeyDown, handleClick as onClick, onThumbDown, onTrackDown, onPointerDown, onPointerUp } from './scroll-area-input.js';
 import { arrow, bar, render } from './scroll-area-render.js';
 
 /** Campos privados, ciclo de vida de Lit, handlers de entrada y renderizado de `WarScrollArea`. */

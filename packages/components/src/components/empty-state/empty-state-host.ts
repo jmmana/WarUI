@@ -57,7 +57,6 @@ export interface EmptyStateInternals {
   tutorialStatus: "closed" | "loading" | "open" | "failed";
   tutorialGeneration: number;
   renderTutorial: ((src: string, label: string) => import("lit").TemplateResult<1>) | undefined;
-  openTutorial: () => Promise<void>;
   hadFocus: boolean;
   clearFeedAnimations(): void;
   recordEvent(event: WarEmptyStateEventName): void;
@@ -72,8 +71,6 @@ export interface EmptyStateInternals {
   persistedFor: string | undefined;
   syncDismissal(): void;
   startActionTimers(): void;
-  onDrop: (event: DragEvent) => void;
-  importFiles(files: FileList | null | undefined): void;
   onBinding: (event: Event) => void;
   bindTarget(): void;
   readonly dataState: WarEmptyStateDataState | undefined;

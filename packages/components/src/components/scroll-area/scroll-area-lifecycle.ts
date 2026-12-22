@@ -45,7 +45,7 @@ export function release(host: ScrollAreaHost): void {
 }
 
 /** Executes observe for WarScrollArea. */
-export function observe(host: ScrollAreaHost): void {
+export function syncObservers(host: ScrollAreaHost): void {
   const viewport = host.viewport;
   const view = host.ownerDocument.defaultView;
   if (!viewport || !view) return;
@@ -71,7 +71,7 @@ export function observe(host: ScrollAreaHost): void {
     characterData: true,
   });
   host.disposables.add(() => mutation.disconnect());
-  const hash = () => host.followHash(view.location.hash);
+  const hash = () => host.handleHashFollow(view.location.hash);
   view.addEventListener('hashchange', hash);
   host.disposables.add(() => view.removeEventListener('hashchange', hash));
   host.bindWheel();
@@ -92,8 +92,11 @@ export function bindWheel(host: ScrollAreaHost): void {
 export function firstUpdated(host: ScrollAreaHost): void {
   host.observe();
   if (host.persistKey) host.restoreScroll();
+  // `updateComplete` waits for the feature that `hash-scroll` loads.
   if (host.hashScroll)
-    host.followHash(host.ownerDocument.defaultView?.location.hash ?? '');
+    void host.updateComplete.then(() =>
+      host.handleHashFollow(host.ownerDocument.defaultView?.location.hash ?? ''),
+    );
   host.restored = true;
 }
 

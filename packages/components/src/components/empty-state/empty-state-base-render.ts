@@ -4,15 +4,18 @@ import {
   isFeatureRequested,
   loadFailedFeatures,
 } from '../../base/feature-failure.js';
+import { clamp } from '../../base/variants.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
 import { type Persist, type WarEmptyStatePreset, type WarEmptyStateDataState, type WarEmptyStateActionDetail } from './empty-state-types.js';
-import { startActionTimers, onDrop, importFiles, onBinding, bindTarget, dataState, action as actionMethod, onSlotClick, safeUrl } from './empty-state-actions.js';
+import { onBinding, dataState, action as actionMethod, onSlotClick, safeUrl } from './empty-state-actions.js';
 import { updated, willUpdate } from './empty-state-lifecycle.js';
 import { type WarEmptyStateMessages, type WarEmptyStateMessageKey } from './empty-state-messages.js';
 import { setMessages, activeLocale, messageDirection, numberOptions, getMessageText, formattedMetric, formatIsolate, formattedDate } from './empty-state-locale.js';
 import type * as Guidance from './features/guidance.js';
+import type * as Timers from './features/timers.js';
+import type * as Binding from './features/binding.js';
 import { render, renderView } from './empty-state-render.js';
 import { EmptyStateBaseLifecycle } from './empty-state-base-lifecycle.js';
 
@@ -48,11 +51,19 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
   }
 
   /** Starts the retry countdown and the undo window of the current state. */
-  protected startActionTimers(): void { startActionTimers(getEmptyStateHost(this)); }
-
-  protected readonly onDrop = (event: DragEvent): void => onDrop(getEmptyStateHost(this), event);
-
-  protected importFiles(files: FileList | null | undefined): void { importFiles(getEmptyStateHost(this), files); }
+  protected startActionTimers(): void {
+    const host = getEmptyStateHost(this);
+    host.retryTimer?.();
+    host.undoTimer?.();
+    // The shown countdown and undo offer are computed here: server render has them too.
+    const retry = clamp(host.retryIn, 0, 3_600_000);
+    const undo = clamp(host.undo, 0, 3_600_000);
+    host.remaining =
+      host.type === 'error' && !host.loading ? Math.ceil(retry / 1000) : 0;
+    host.undoActive = undo > 0 && !host.loading;
+    if (host.isConnected)
+      this.feature<typeof Timers>('timers')?.handleActionTimers(host, retry, undo);
+  }
 
   /** Register or replace a preset scoped to this component. */
   registerPreset(key: string, preset: WarEmptyStatePreset): void { registerPreset(getEmptyStateHost(this), key, preset); }
@@ -65,7 +76,9 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected readonly onBinding = (event: Event): void => onBinding(getEmptyStateHost(this), event);
 
-  protected bindTarget(): void { bindTarget(getEmptyStateHost(this)); }
+  protected bindTarget(): void {
+    this.feature<typeof Binding>('binding')?.syncBindingTarget(getEmptyStateHost(this));
+  }
 
   /** Where the data stands: ready, loading, empty, invalid or partial. */
   protected get dataState(): WarEmptyStateDataState | undefined { return dataState(getEmptyStateHost(this)); }
