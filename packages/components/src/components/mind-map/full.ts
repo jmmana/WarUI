@@ -4,9 +4,10 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import * as editing from './features/editing.js';
+import * as interaction from './features/interaction.js';
 import * as io from './features/io.js';
 import { WarMindMap } from './war-mind-map.js';
 
-provideFeatures(WarMindMap, { editing, io });
+provideFeatures(WarMindMap, { interaction, editing, io });
 
 export * from './war-mind-map.js';

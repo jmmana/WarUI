@@ -13,11 +13,16 @@ import type {
   WarMindMapTopic,
   WarMindMapTopicPatch,
 } from '@warlockcode/warui-core/mind-map/types';
-import { getFeatureController, loadFeature } from '../../base/features.js';
+import {
+  featureModule,
+  getFeatureController,
+  loadFeature,
+} from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage } from '../../base/messages.js';
 import { WarElement } from '../../base/war-element.js';
 import { MapCanvas } from './canvas.js';
+import { MapUi } from './ui-state.js';
 import type { EditingController } from './features/editing.js';
 
 export type Translate = (
@@ -25,6 +30,7 @@ export type Translate = (
   values?: Record<string, string | number>,
 ) => string;
 
+type InteractionModule = typeof import('./features/interaction.js');
 type IoModule = typeof import('./features/io.js');
 
 const valueConverter = {
@@ -43,8 +49,6 @@ export class MindMapBase extends WarElement {
     selectedIds: { attribute: false },
     hasFailed: { state: true },
     formDisabled: { state: true },
-    editingId: { state: true },
-    message: { state: true },
   };
 
   /** The central topic with its subtopics. Set a new object to change it; it is never changed in place. */
@@ -58,13 +62,10 @@ export class MindMapBase extends WarElement {
   declare selectedIds: string[];
   declare protected hasFailed: boolean;
   declare protected formDisabled: boolean;
-  /** @internal The topic being renamed. */
-  declare editingId: string;
-  /** @internal What screen readers are told last. */
-  declare message: string;
-
   /** @internal */
   readonly internals = this.attachInternals?.();
+  /** @internal State of the view that is not part of the API. */
+  readonly ui = new MapUi(() => this.requestUpdate());
   /** @internal Pan, zoom and the placed boxes. */
   readonly canvas = new MapCanvas(this);
   /** @internal The value this element set itself. */
@@ -76,7 +77,7 @@ export class MindMapBase extends WarElement {
     this.value = { id: 'topic-1', text: '' };
     this.layout = 'both';
     this.readOnly = this.disabled = this.formDisabled = this.hasFailed = false;
-    this.name = this.label = this.editingId = this.message = '';
+    this.name = this.label = '';
     this.selectedIds = [];
   }
 
@@ -134,29 +135,49 @@ export class MindMapBase extends WarElement {
     this.apply(patchTopic(this.root, id, { collapsed }), 'toggle');
   }
 
+  /** @internal The interaction code, loaded on the first use. */
+  async getInteraction(): Promise<InteractionModule | undefined> {
+    const module = await loadFeature<InteractionModule>(this, 'interaction');
+    if (!module) this.hasFailed = true;
+    return module;
+  }
+
+  /** @internal Runs with the interaction code, at once when it is here; calls keep their order. */
+  interact(run: (module: InteractionModule) => void): void {
+    const loaded = featureModule<InteractionModule>(this, 'interaction');
+    if (loaded) run(loaded);
+    else void this.getInteraction().then((module) => module && run(module));
+  }
+
+  /** @internal Runs with the editing code, at once when it is here. */
+  edit(run: (editing: EditingController) => void): void {
+    const loaded = getFeatureController<EditingController>(this, 'editing');
+    if (loaded) run(loaded);
+    else
+      void this.getEditing().then((editing) => {
+        if (editing) run(editing);
+        else this.hasFailed = true;
+      });
+  }
+
   /** Unfolds the ancestors of a topic, selects it, focuses it and brings it into view. */
   async focusTopic(id: string): Promise<void> {
-    for (const topic of findTopic(this.root, id)?.ancestors ?? [])
-      this.setCollapsed(topic.id, false);
-    if (!findTopic(this.root, id)) return;
-    this.select(id);
-    await this.updateComplete;
-    this.canvas.focus(id);
+    await (await this.getInteraction())?.focusTopic(this, id);
   }
 
   /** Shows the whole map. */
   fit(): void {
-    this.canvas.fit();
+    this.interact((module) => module.fit(this));
   }
 
   /** Makes the topics larger. */
   zoomIn(): void {
-    this.canvas.zoomBy(1.2);
+    this.interact((module) => module.zoom(this, 1.2));
   }
 
   /** Makes the topics smaller. */
   zoomOut(): void {
-    this.canvas.zoomBy(1 / 1.2);
+    this.interact((module) => module.zoom(this, 1 / 1.2));
   }
 
   /** @internal The editing feature, loaded. */

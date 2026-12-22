@@ -8,14 +8,11 @@ import {
 } from '@warlockcode/warui-core/mind-map/layout';
 import type { MindMapBase } from './mind-map-base.js';
 
-const MIN_ZOOM = 0.1;
-const MAX_ZOOM = 2.5;
 /** The first view never shrinks the text below this. */
 const READABLE_ZOOM = 0.7;
-const MARGIN = 16;
 const SVG = 'http://www.w3.org/2000/svg';
 
-const clamp = (value: number, low: number, high: number) =>
+export const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
 export class MapCanvas {
@@ -103,17 +100,17 @@ export class MapCanvas {
       this.x += (before.x - after.x) * this.zoom;
       this.y += (before.y - after.y) * this.zoom;
     }
-    this.#transform();
+    this.transform();
   }
 
-  #getViewSize(): { width: number; height: number } {
+  getViewSize(): { width: number; height: number } {
     const view = this.#find('.viewport');
     return { width: view?.clientWidth ?? 0, height: view?.clientHeight ?? 0 };
   }
 
   /** The first view: everything when it stays readable, else the central topic. */
   reset(): void {
-    const view = this.#getViewSize();
+    const view = this.getViewSize();
     if (!this.placement || !view.width) {
       this.#layout = '';
       return;
@@ -138,72 +135,11 @@ export class MapCanvas {
     this.x = place(view.width, width, root.x, root.width);
     this.y = place(view.height, height, root.y, root.height);
     this.isMoved = false;
-    this.#transform();
+    this.transform();
   }
 
-  /** Shows the whole map. */
-  fit(): void {
-    const view = this.#getViewSize();
-    if (!this.placement || !view.width) return;
-    const { width, height } = this.placement;
-    this.zoom = clamp(
-      Math.min(view.width / width, view.height / height),
-      MIN_ZOOM,
-      1,
-    );
-    this.x = (view.width - width * this.zoom) / 2;
-    this.y = (view.height - height * this.zoom) / 2;
-    this.isMoved = false;
-    this.#transform();
-  }
-
-  /** Zooms around a point of the viewport, its centre when omitted. */
-  zoomBy(factor: number, at?: { x: number; y: number }): void {
-    const view = this.#getViewSize();
-    const point = at ?? { x: view.width / 2, y: view.height / 2 };
-    const zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-    const ratio = zoom / this.zoom;
-    this.x = point.x - (point.x - this.x) * ratio;
-    this.y = point.y - (point.y - this.y) * ratio;
-    this.zoom = zoom;
-    this.isMoved = true;
-    this.#transform();
-  }
-
-  pan(dx: number, dy: number): void {
-    this.x += dx;
-    this.y += dy;
-    this.isMoved = true;
-    this.#transform();
-  }
-
-  /** Pans as little as needed to show a topic. */
-  reveal(id: string): void {
-    const box = this.placement?.boxes.get(id);
-    const view = this.#getViewSize();
-    if (!box || !view.width) return;
-    const shift = (start: number, length: number, room: number): number => {
-      const size = length * this.zoom;
-      if (start < MARGIN || size > room - 2 * MARGIN) return MARGIN - start;
-      return Math.min(0, room - MARGIN - start - size);
-    };
-    this.x += shift(this.x + box.x * this.zoom, box.width, view.width);
-    this.y += shift(this.y + box.y * this.zoom, box.height, view.height);
-    this.#transform();
-  }
-
-  /** Moves the focus to a topic and shows it. */
-  focus(id: string): void {
-    const items =
-      this.host.renderRoot.querySelectorAll<HTMLElement>('[role="treeitem"]');
-    [...items]
-      .find((item) => item.dataset.id === id)
-      ?.focus({ preventScroll: true });
-    this.anchor = id;
-    this.reveal(id);
-  }
-
-  #transform(): void {
+  /** Applies pan and zoom to the drawing. */
+  transform(): void {
     const world = this.#find('.world');
     if (world)
       world.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.zoom})`;

@@ -1,28 +1,17 @@
 import { html, nothing } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/mind-map';
-import {
-  findTopic,
-  getSafeLink,
-  readMindMap,
-} from '@warlockcode/warui-core/mind-map/tree';
+import { findTopic, readMindMap } from '@warlockcode/warui-core/mind-map/tree';
 import type { WarMindMapTopic } from '@warlockcode/warui-core/mind-map/types';
-import {
-  defineFeatures,
-  getFeatureController,
-  loadFeature,
-  renderFeature,
-} from '../../base/features.js';
+import { defineFeatures } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
-import type { EditingController } from './features/editing.js';
 import { MindMapBase } from './mind-map-base.js';
 import { mindMapStyles } from './mind-map-styles.js';
-import { handleNavigationKey } from './navigation.js';
-import { PointerView } from './pointer.js';
+import { renderToolbar } from './toolbar-view.js';
 import { renderTree } from './tree-view.js';
 
 registerMessages('mindMap', 'en', en);
@@ -62,11 +51,14 @@ export class WarMindMap extends MindMapBase {
   static override styles = [WarElement.styles, mindMapStyles];
 
   static override features = defineFeatures({
+    interaction: {
+      props: [],
+      load: () => import('./features/interaction.js'),
+    },
     editing: { props: [], load: () => import('./features/editing.js') },
     io: { props: [], load: () => import('./features/io.js') },
   });
 
-  readonly #pointer = new PointerView(this);
   /** True after Escape: the next Tab leaves the map. */
   #isTabFree = false;
 
@@ -82,11 +74,16 @@ export class WarMindMap extends MindMapBase {
     void this.ownerDocument.fonts?.ready.then(() => this.canvas.place());
   }
 
-  /** Loads the editing code while the user may edit; a failure offers a retry. */
-  async #loadEditing(): Promise<void> {
-    if (!this.isEditable || this.feature('editing')) return;
+  /** Downloads what using the map needs, at the first sign of use. */
+  #warm(): void {
+    if (this.isInert) return;
+    void this.getInteraction();
+    if (this.isEditable) this.edit(() => {});
+  }
+
+  #retry(): void {
     this.hasFailed = false;
-    this.hasFailed = !(await loadFeature(this, 'editing'));
+    this.#warm();
   }
 
   /** The topic that holds the Tab stop: the selected one when it is shown. */
@@ -109,7 +106,6 @@ export class WarMindMap extends MindMapBase {
     super.updated(changed);
     this.canvas.place();
     this.canvas.anchor = this.#activeId;
-    void this.#loadEditing();
   }
 
   /** @internal The form is reset to the value attribute. */
@@ -122,84 +118,49 @@ export class WarMindMap extends MindMapBase {
     this.formDisabled = disabled;
   }
 
-  /** The topic id of the element an event came from. */
-  #getEventId(event: Event, selector: string): string | undefined {
-    return (event.target as Element).closest<HTMLElement>(selector)?.dataset.id;
-  }
-
   /** Lets Tab leave after Escape, so that the keyboard is never trapped. */
   #trackEscape(event: KeyboardEvent): boolean {
     if (event.key === 'Tab') return this.#isTabFree;
     if (event.key === 'Shift') return false;
     this.#isTabFree = event.key === 'Escape' && this.isEditable;
-    if (this.#isTabFree) this.message = this.getText('mindMapTabFree');
+    if (this.#isTabFree) this.ui.message = this.getText('mindMapTabFree');
     return false;
   }
 
   #handleKeydown(event: KeyboardEvent): void {
-    const id = this.#getEventId(event, '[role="treeitem"]');
+    const target = event.target as Element;
+    const id = target.closest<HTMLElement>('[role="treeitem"]')?.dataset.id;
     if (!id || event.defaultPrevented || event.isComposing || this.isInert)
       return;
     if (this.#trackEscape(event)) return;
-    if (handleNavigationKey(this, id, event)) event.preventDefault();
-    else if (this.isEditable) this.#runEditingKey(id, event);
+    // Before the code is here the page must already not scroll or move on.
+    if (this.#isOwnKey(event)) event.preventDefault();
+    this.interact((module) => module.key(this, id, event));
   }
 
-  /** Hands a key to the editing code, waiting for it when it is still loading. */
-  #runEditingKey(id: string, event: KeyboardEvent): void {
-    const loaded = getFeatureController<EditingController>(this, 'editing');
-    if (loaded) {
-      if (loaded.handleKey(id, event)) event.preventDefault();
-      return;
-    }
-    if (!['Tab', 'Enter', 'F2', 'Delete', 'Insert'].includes(event.key)) return;
-    if (event.key === 'Tab' && event.shiftKey) return;
-    event.preventDefault();
-    void this.getEditing().then((editing) => editing?.handleKey(id, event));
+  #isOwnKey({ key, shiftKey }: KeyboardEvent): boolean {
+    if (/^(Arrow.*| |Home|End)$/.test(key)) return true;
+    if (!this.isEditable || (key === 'Tab' && shiftKey)) return false;
+    return /^(Tab|Enter|F2|Delete|Insert)$/.test(key);
   }
 
-  #handleClick(event: Event): void {
-    const id = this.#getEventId(event, '.topic');
+  /** Hands a pointer event to the interaction code, keeping what it happened on. */
+  #forward(
+    type: 'click' | 'doubleClick' | 'pointerDown',
+    event: MouseEvent,
+  ): void {
+    if (this.isInert) return;
     const target = event.target as Element;
-    if (!id || this.isInert || target.closest('a, input')) return;
-    if (target.closest('.toggle')) {
-      const topic = findTopic(this.root, id)!.topic;
-      this.setCollapsed(id, !topic.collapsed);
-    }
-    void this.focusTopic(id);
+    this.interact((module) =>
+      module[type](this, target, event as PointerEvent),
+    );
   }
 
-  #handlePointerDown(event: PointerEvent): void {
-    if (this.isInert || (event.target as Element).closest('a, input, .toggle'))
-      return;
-    const id = this.#getEventId(event, '.topic');
-    if (!id) return this.#pointer.start(event);
-    if (this.isEditable && id !== this.root.id)
-      getFeatureController<EditingController>(this, 'editing')?.startDrag(
-        id,
-        event,
-      );
-  }
-
-  #handleDoubleClick(event: Event): void {
-    const id = this.#getEventId(event, '.topic');
-    if (id && !(event.target as Element).closest('a, input, .toggle'))
-      void this.startRename(id);
-  }
-
-  /** The buttons that only change the view. */
-  #renderZoom(t: (key: string) => string) {
-    const button = (label: string, text: string, run: () => void) =>
-      html`<button
-        type="button"
-        title=${t(label)}
-        aria-label=${t(label)}
-        ?disabled=${this.isInert}
-        @click=${run}
-      >
-        ${text}
-      </button>`;
-    return html`${button('mindMapZoomOut', '−', () => this.zoomOut())}${button('mindMapZoomIn', '+', () => this.zoomIn())}${button('mindMapFit', '⛶', () => this.fit())}`;
+  #handleWheel(event: WheelEvent): void {
+    const isZoom = event.ctrlKey || event.metaKey;
+    if (isZoom) event.preventDefault();
+    if (isZoom || this.matches(':focus-within'))
+      this.interact((module) => module.wheel(this, event));
   }
 
   #renderNote() {
@@ -217,10 +178,10 @@ export class WarMindMap extends MindMapBase {
     return html` <div
       class="viewport"
       part="canvas"
-      @pointerdown=${this.#handlePointerDown}
-      @wheel=${this.#pointer.wheel.bind(this.#pointer)}
-      @click=${this.#handleClick}
-      @dblclick=${this.#handleDoubleClick}
+      @pointerdown=${(event: PointerEvent) => this.#forward('pointerDown', event)}
+      @wheel=${this.#handleWheel}
+      @click=${(event: MouseEvent) => this.#forward('click', event)}
+      @dblclick=${(event: MouseEvent) => this.#forward('doubleClick', event)}
     >
       <div class="world">
         <svg class="branches" aria-hidden="true"></svg>
@@ -241,33 +202,26 @@ export class WarMindMap extends MindMapBase {
   override render() {
     const t = this.getText;
     const label = this.label || t('mindMapLabel');
-    return html`<div class="frame">
+    return html`<div
+      class="frame"
+      @pointerenter=${() => this.#warm()}
+      @focusin=${() => this.#warm()}
+    >
       ${
         this.hasFailed
           ? html`<div class="failure" role="alert">
               ${t('mindMapLoadError')}
-              <button type="button" @click=${() => void this.#loadEditing()}>
+              <button type="button" @click=${() => this.#retry()}>
                 ${t('mindMapRetry')}
               </button>
             </div>`
           : nothing
       }
-      <div
-        class="toolbar"
-        part="toolbar"
-        role="group"
-        aria-label=${t('mindMapToolbar')}
-      >
-        ${this.isEditable ? renderFeature(this, 'editing', []) : nothing}
-        <span class="spacer"></span>${this.#renderZoom(t)}<slot
-          name="toolbar"
-        ></slot>
-      </div>
-      ${this.#renderCanvas(label)} ${this.#renderNote()}
+      ${renderToolbar(this)} ${this.#renderCanvas(label)} ${this.#renderNote()}
       <p class="hint" id="hint">
         ${t(this.isEditable ? 'mindMapHint' : 'mindMapReadHint')}
       </p>
-      <div class="hidden" role="status">${this.message}</div>
+      <div class="hidden" role="status">${this.ui.message}</div>
     </div>`;
   }
 }

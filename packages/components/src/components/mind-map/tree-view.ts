@@ -47,7 +47,7 @@ function renderTopicBox(
   const t = host.getText;
   const name = host.getName(topic);
   const editing =
-    host.editingId === topic.id &&
+    host.ui.editingId === topic.id &&
     getFeatureController<EditingController>(host, 'editing');
   const isSelected = host.selectedIds.includes(topic.id);
   const isRoot = topic === host.root;

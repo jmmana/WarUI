@@ -22,6 +22,7 @@ import type {
 import { startTopicDrag } from './drag.js';
 import { runEditingKey } from './editing-keys.js';
 import type { MindMapBase } from './mind-map-base.js';
+import { focusItem, revealTopic } from './view-actions.js';
 
 export class EditingController implements ReactiveController {
   /** The renaming of a just added topic is one undo step with the adding. */
@@ -87,9 +88,10 @@ export class EditingController implements ReactiveController {
   }
 
   #step(message: string, run: () => boolean): void {
-    this.host.editingId = this.#newId = '';
+    this.host.ui.editingId = '';
+    this.#newId = '';
     if (!run()) return;
-    this.host.message = this.host.getText(message);
+    this.host.ui.message = this.host.getText(message);
     void this.#refocus();
   }
 
@@ -100,7 +102,7 @@ export class EditingController implements ReactiveController {
     const [id] = host.selectedIds;
     if (!id || !findTopic(host.root, id)) host.select(host.root.id);
     await host.updateComplete;
-    if (hadFocus) host.canvas.focus(host.selectedIds[0]!);
+    if (hadFocus) focusItem(host, host.selectedIds[0]!);
   }
 
   /** Inserts a new topic, selects it and returns its id. */
@@ -119,7 +121,7 @@ export class EditingController implements ReactiveController {
     this.host.canvas.anchor = parentId;
     if (!this.commit(next, 'add', `new-${id}`)) return undefined;
     this.host.select(id);
-    this.host.message = this.host.getText('mindMapAdded');
+    this.host.ui.message = this.host.getText('mindMapAdded');
     return id;
   }
 
@@ -157,7 +159,7 @@ export class EditingController implements ReactiveController {
       siblings[place.index + 1] ?? siblings[place.index - 1] ?? place.parent;
     host.canvas.anchor = place.parent.id;
     if (!this.commit(deleteTopic(host.root, id), 'remove')) return;
-    host.message = host.getText('mindMapRemoved', {
+    host.ui.message = host.getText('mindMapRemoved', {
       name: host.getName(place.topic),
     });
     host.select(next.id);
@@ -170,7 +172,7 @@ export class EditingController implements ReactiveController {
     if (!this.commit(relocateTopic(host.root, id, parentId, index), 'move'))
       return;
     const place = findTopic(host.root, id)!;
-    host.message = host.getText('mindMapMoved', {
+    host.ui.message = host.getText('mindMapMoved', {
       name: host.getName(place.topic),
       parent: host.getName(place.parent!),
       position: place.index + 1,
@@ -183,23 +185,23 @@ export class EditingController implements ReactiveController {
     const { host } = this;
     if (!findTopic(host.root, id)) return;
     host.select(id);
-    host.editingId = id;
+    host.ui.editingId = id;
     void host.updateComplete.then(() => {
       const input = host.renderRoot.querySelector<HTMLInputElement>('.editor');
       input?.focus({ preventScroll: true });
       input?.select();
       // The field changed the size of its topic.
       host.canvas.place();
-      host.canvas.reveal(id);
+      revealTopic(host.canvas, id);
     });
   }
 
   /** Ends renaming; an empty or unchanged text keeps the old one. */
   endRename(text: string | undefined, refocus: boolean): void {
     const { host } = this;
-    const id = host.editingId;
+    const id = host.ui.editingId;
     if (!id) return;
-    host.editingId = '';
+    host.ui.editingId = '';
     const next = text?.trim();
     if (next && next !== findTopic(host.root, id)?.topic.text) {
       const merge = id === this.#newId ? `new-${id}` : undefined;
@@ -207,7 +209,7 @@ export class EditingController implements ReactiveController {
       this.commit(patchTopic(host.root, id, { text: next }), 'rename', merge);
     }
     this.#newId = '';
-    if (refocus) void host.updateComplete.then(() => host.canvas.focus(id));
+    if (refocus) void host.updateComplete.then(() => focusItem(host, id));
   }
 
   #handleEditorKey(event: KeyboardEvent): void {
@@ -216,7 +218,7 @@ export class EditingController implements ReactiveController {
       return;
     if (event.key === 'Tab' && event.shiftKey) return;
     event.preventDefault();
-    const id = this.host.editingId;
+    const id = this.host.ui.editingId;
     const input = event.target as HTMLInputElement;
     this.endRename(
       event.key === 'Escape' ? undefined : input.value,
@@ -244,7 +246,7 @@ export class EditingController implements ReactiveController {
     return runEditingKey(this, this.host, id, event);
   }
 
-  startDrag(id: string, event: PointerEvent): void {
-    startTopicDrag(this, this.host, id, event);
+  startDrag(id: string, target: Element, event: PointerEvent): void {
+    startTopicDrag(this, this.host, id, target, event);
   }
 }

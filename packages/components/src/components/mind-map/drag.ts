@@ -58,10 +58,11 @@ export function startTopicDrag(
   editing: EditingController,
   host: MindMapBase,
   id: string,
+  target: Element,
   down: PointerEvent,
 ): void {
-  if (down.button !== 0 || host.editingId) return;
-  const source = (down.target as Element).closest<HTMLElement>('.topic')!;
+  if (down.button !== 0 || host.ui.editingId) return;
+  const source = target.closest<HTMLElement>('.topic')!;
   let dragging = false;
   let drop: Drop | undefined;
   const mark = (next: Drop | undefined) => {
@@ -70,6 +71,8 @@ export function startTopicDrag(
     if (drop) drop.element.dataset.drop = drop.zone;
   };
   const move = (event: PointerEvent) => {
+    // Released while the code was loading.
+    if (!event.buttons) return stop(event);
     const dx = event.clientX - down.clientX;
     const dy = event.clientY - down.clientY;
     if (!dragging && Math.hypot(dx, dy) < THRESHOLD) return;
