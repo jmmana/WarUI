@@ -3,14 +3,9 @@ import type { WarCopyResetOptions, WarCopyState } from './copy-button-types.js';
 import {
   type WarCopyDensity,
   inheritedCopyDensity,
-  parseBrandInput,
-  createCopyButtonTheme,
-  paletteThemeTokens,
-  fontScale as buildFontScaleTokens,
-  tokensToCss,
-  applyNonceSheet,
   COPY_STATES,
 } from './copy-theming.js';
+import { featureModule } from '../../base/features.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { DEFAULT_SUCCESS_DURATION } from './copy-button-base-appearance-properties.js';
 import {
@@ -91,42 +86,10 @@ export function syncThemeAndDensity(host: CopyButtonHost): void {
   if (density) host.setAttribute('data-density', density);
   else host.removeAttribute('data-density');
 }
-/** Executes syncCustomSheet for WarCopyButton. */
+/** Writes the per-instance theme sheet; the `theme` feature loads when a theming property is set. */
 export function syncCustomSheet(host: CopyButtonHost): void {
-  const collected: Record<string, string> = {};
-  const brandInput = parseBrandInput(host.brand);
-  if (brandInput) {
-    try {
-      Object.assign(collected, createCopyButtonTheme(brandInput).tokens);
-    } catch {
-      // invalid brand input ignored safely
-    }
-  }
-  const activePalette = host.customPalette ?? host.palette;
-  if (activePalette) {
-    try {
-      Object.assign(collected, paletteThemeTokens(activePalette));
-    } catch {
-      // unknown palette ignored safely
-    }
-  }
-  if (
-    host.fontScale !== undefined &&
-    Number.isFinite(host.fontScale) &&
-    host.fontScale > 0
-  ) {
-    Object.assign(collected, buildFontScaleTokens(host.fontScale));
-  }
-  if (host.tokens) {
-    Object.assign(collected, host.tokens);
-  }
-  const cssText = tokensToCss(':host', collected);
-  host.clearInstanceSheet = applyNonceSheet(
-    host.shadowRoot ?? host.ownerDocument,
-    'war-copy-button-instance',
-    cssText,
-    host.nonce || undefined,
-  );
+  featureModule<typeof import('./features/theme.js')>(host, 'theme')
+    ?.applyInstanceSheet(host);
 }
 /** Executes syncStates for WarCopyButton. */
 export function syncStates(host: CopyButtonHost): void {

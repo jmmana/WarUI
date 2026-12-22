@@ -38,6 +38,24 @@ export class WarTreeGrid extends TreeGridCells {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = defineFeatures({
+    columnFilter: {
+      props: {},
+      load: () => import('./features/column-filter.js'),
+    },
+    drag: {
+      props: {
+        rowDragEnabled: undefined,
+        externalDropEnabled: undefined,
+        externalDragEnabled: undefined,
+        keyboardMoveEnabled: undefined,
+        dragGroup: undefined,
+      },
+      load: () => import('./features/drag.js'),
+    },
+    editing: {
+      props: { editMode: undefined },
+      load: () => import('./features/editing.js'),
+    },
     exporting: {
       props: { exportOptions: undefined },
       load: () => import('./features/exporting.js'),
@@ -46,6 +64,15 @@ export class WarTreeGrid extends TreeGridCells {
       props: { importOptions: undefined },
       load: () => import('./features/importing.js'),
     },
+    menu: {
+      props: {
+        contextMenu: undefined,
+        getContextMenuItems: undefined,
+        getColumnMenuItems: undefined,
+        columnMenu: undefined,
+      },
+      load: () => import('./features/menu.js'),
+    },
     print: {
       props: { printOptions: undefined },
       load: () => import('./features/print.js'),
@@ -53,6 +80,10 @@ export class WarTreeGrid extends TreeGridCells {
     renderers: {
       props: { rendererRecycling: undefined, rendererPoolSize: undefined },
       load: () => import('./features/renderers.js'),
+    },
+    server: {
+      props: { rowModelType: undefined },
+      load: () => import('./features/server.js'),
     },
     status: {
       props: { statusBar: undefined },

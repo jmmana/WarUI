@@ -40,9 +40,9 @@ export function renderParts(
           return renderMarkdownOrText(element, m, part, index);
         const shown = Math.min(part.text.length, remaining);
         remaining -= shown;
-        return html`<div part="content">
-          ${renderText(element, part, index, typewriter ? shown : undefined)}
-        </div>`;
+        // The bubble is `pre-wrap`: no whitespace around the text.
+        // prettier-ignore
+        return html`<div part="content">${renderText(element, part, index, typewriter ? shown : undefined)}</div>`;
       }
       case 'reasoning':
         return renderMarkdownOrText(element, m, part, index);

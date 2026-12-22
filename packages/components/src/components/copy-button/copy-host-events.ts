@@ -12,7 +12,10 @@ export function setEmptyContent(host: CopyButtonHost, value: string): void {
 }
 /** Handles a click on the copy button. */
 export function handleCopyClick(host: CopyButtonHost): void {
-  host.renderRoot?.querySelector<HTMLElement>('[part=base]')?.click();
+  const base = host.renderRoot?.querySelector<HTMLElement>('[part=base]');
+  if (base) return base.click();
+  // Not painted yet (theme code on its way): copy at once, inside the same gesture.
+  if (host.isConnected && !host.hasUpdated) void host.copy();
 }
 /** Executes focus for WarCopyButton. */
 export function focus(host: CopyButtonHost, options?: FocusOptions): void {

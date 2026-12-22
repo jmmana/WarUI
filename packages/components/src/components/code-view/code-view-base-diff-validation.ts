@@ -11,7 +11,7 @@ import { getWhitespace, renderText } from './code-view-segments.js';
 import { getBrackets } from './code-view-tokens.js';
 import type { TokenOverlay } from './code-view-types.js';
 import { handleValidationNow } from './code-view-validation.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine } from './code-view-engine.js';
 import type { TemplateResult } from 'lit';
 import { CodeViewFindNavigationBase } from './code-view-base-find-navigation.js';
 
@@ -68,13 +68,14 @@ export class CodeViewDiffValidationBase extends CodeViewFindNavigationBase {
 
   private getEmbeddedOverlays(): TokenOverlay[] {
     const key = `${getCodeViewHost(this)._rev}|${getCodeViewHost(this).langDef.id}|${getCodeViewHost(this).visible.length}|${getCodeViewHost(this).embeddedSql}|${getCodeViewHost(this).dialect}`;
-    if (key !== getCodeViewHost(this).embKey) {
+    const engine = getEngine(this);
+    if (engine && key !== getCodeViewHost(this).embKey) {
       getCodeViewHost(this).embKey = key;
       try {
         const host = getCodeViewHost(this).langDef.id;
         getCodeViewHost(this).embCache = [
           ...(getCodeViewHost(this).embeddedLanguages?.length
-            ? codeView.embeddedOverlays(
+            ? engine.embeddedOverlays(
                 getCodeViewHost(this).visible,
                 { language: host, dialect: getCodeViewHost(this).dialect },
                 getCodeViewHost(this).embeddedLanguages,
@@ -82,7 +83,7 @@ export class CodeViewDiffValidationBase extends CodeViewFindNavigationBase {
             : []),
           ...(getCodeViewHost(this).embeddedSql &&
           (host === 'csharp' || host === 'python')
-            ? codeView.embeddedSqlOverlays(
+            ? engine.embeddedSqlOverlays(
                 getCodeViewHost(this).visible,
                 host,
                 getCodeViewHost(this).dialect
