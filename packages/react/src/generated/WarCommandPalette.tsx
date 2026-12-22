@@ -119,7 +119,7 @@ export const WarCommandPalette = forwardRef<
 
   return createElement(
     'war-command-palette',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     triggerContent !== undefined
       ? createElement(

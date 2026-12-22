@@ -1,4 +1,14 @@
-import { timeDemos1 } from '../../lib/time-demos-1.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
 
-export default featureExample('TIME-A04-F03', timeDemos1['TIME-A04-F03']!);
+export default datePickerExample({
+  featureId: 'TIME-A04-F03',
+  tag: 'war-time-picker',
+  title: 'Clock of the language',
+  description: 'Without hour-cycle the language decides between AM/PM and 24 hours.',
+  expectedBehavior: 'An en-US field shows 02:30 PM.',
+  attributes: {
+    label: 'Departure',
+    value: '14:30',
+    lang: 'en-US',
+  },
+});

@@ -8,6 +8,8 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-bottom-sheet': openModel,
   'war-command-palette': openModel,
   'war-context-menu': openModel,
+  'war-date-picker': { property: 'value', event: 'war-change' },
+  'war-date-range-picker': { property: 'value', event: 'war-change' },
   'war-drawer': openModel,
   'war-lightbox': { property: 'opened', event: 'war-open-change' },
   'war-tour': { property: 'opened', event: 'war-open-change' },
@@ -20,6 +22,7 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-window': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
   'war-gauge': { property: 'value', event: 'war-value-change' },
+  'war-time-picker': { property: 'value', event: 'war-change' },
   'war-timeline': { property: 'value', event: 'war-value-change' },
 };
 

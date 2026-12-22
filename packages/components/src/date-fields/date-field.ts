@@ -67,7 +67,11 @@ export abstract class WarDateField extends WarDateFieldValidity {
 
   /** The language of texts, formats and typed input. */
   get locale(): string {
-    return resolveLocale(closestAttribute(this, 'lang'), WarUIConfig.get().locale);
+    // The own attribute first: server rendering has no ancestors to look at.
+    return resolveLocale(
+      this.getAttribute('lang') || closestAttribute(this, 'lang'),
+      WarUIConfig.get().locale,
+    );
   }
 
   /** A text of the pickers in the element's language. */
