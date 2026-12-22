@@ -11,6 +11,8 @@ import type {
 export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling {
   protected renderStates(): WarVirtualScrollerTemplateResult | typeof nothing {
     const reason = this.emptyReason;
+    // The loader did not arrive: its error and Retry show instead of a wait.
+    if (this.fetchRange && this.src.isIdle) return nothing;
     if (this.error && !this.isLoading)
       return html`<div
         class="state"

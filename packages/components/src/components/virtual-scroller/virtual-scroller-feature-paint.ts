@@ -5,6 +5,7 @@ import {
   setVirtualScrollerBuiltInTexts,
   isVirtualScrollerTranslated,
 } from './virtual-scroller-a11y.js';
+import type * as Source from './features/source.js';
 import type * as Translations from './features/translations.js';
 import type { WarVirtualScrollerTemplateResult } from './virtual-scroller-api-types.js';
 
@@ -20,15 +21,38 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
     const missing = this.getNeededFeatures().filter(
       (name) => !this.failedFeatures.has(name) && !this.feature(name),
     );
-    if (!missing.length) return super.scheduleUpdate();
+    if (!missing.length) return this.startPaint();
     return Promise.all(missing.map((name) => this.loadPaintFeature(name))).then(
-      () => super.scheduleUpdate(),
+      () => this.startPaint(),
+    );
+  }
+
+  /** Swaps in the block loader once it has arrived, then renders. */
+  private startPaint(): void | Promise<unknown> {
+    const source =
+      this.fetchRange && this.src.isIdle
+        ? this.feature<typeof Source>('source')
+        : undefined;
+    if (source) {
+      this.src = source.createSource(...this.sourceWiring());
+      this.needKey = '';
+    }
+    return super.scheduleUpdate();
+  }
+
+  /** Whether the scroll track is drawn by the list. */
+  private needsTrack(): boolean {
+    return (
+      this.customScrollbar ||
+      (this.scrollbar !== null && this.resolvedScrollbar === 'overlay')
     );
   }
 
   /** The features the current properties need before they can be drawn. */
   private getNeededFeatures(): string[] {
     const needed: [string, boolean][] = [
+      ['source', !!this.fetchRange],
+      ['fallback', !!this.fallbackStrategy || this.needsTrack()],
       ['grid', this.layout === 'grid'],
       ['rail', this.indexRail],
       ['reorder', this.reorderable],

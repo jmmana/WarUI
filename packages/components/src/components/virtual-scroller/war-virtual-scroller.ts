@@ -73,6 +73,14 @@ export class WarVirtualScroller extends VirtualScrollerFeaturePaint {
       props: { swipeActions: null },
       load: () => import('./features/swipe.js'),
     },
+    fallback: {
+      props: { fallbackStrategy: null, customScrollbar: false },
+      load: () => import('./features/fallback.js'),
+    },
+    source: {
+      props: { fetchRange: null },
+      load: () => import('./features/source.js'),
+    },
     grid: { props: [], load: () => import('./features/grid.js') },
     rail: {
       props: { indexRail: false },

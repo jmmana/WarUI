@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
 import { virtualScrollerText } from './virtual-scroller-a11y.js';
 
-type Name = 'grid' | 'rail' | 'reorder' | 'translations';
+type Name =
+  'source' | 'fallback' | 'grid' | 'rail' | 'reorder' | 'translations';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -100,5 +101,34 @@ describe('virtual scroller: features that hold the paint', () => {
     await list.updateComplete;
     expect(virtualScrollerText('de', 'noData')).toBe('Keine Daten');
     expect(find(list, '[part="empty"]')!.textContent).toContain('Keine Daten');
+  });
+
+  it('does not look loading or empty when the source fails, then fetches', async () => {
+    const fetchRange = vi.fn(({ start, end }: { start: number; end: number }) =>
+      Promise.resolve({ items: items.slice(start, end), total: items.length }),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const load = controlLoad('source');
+    const list = mount({ items: null, fetchRange, skeleton: true });
+    await list.updateComplete;
+    expect(find(list, '[part="empty"], [part~="loader"]')).toBeNull();
+    list.purgeCache();
+    expect(list.getCacheState()).toEqual([]);
+    load.recover();
+    find(list, '[data-kind="featureerror"] button')!.click();
+    load.release();
+    await tick();
+    await list.updateComplete;
+    expect(fetchRange).toHaveBeenCalled();
+    expect(find(list, '.item')!.textContent).toContain('Row 0');
+  });
+
+  it('keeps the rows when the fallback fails, then shows the search box', async () => {
+    const { list, load } = await failThenRetry('fallback', {
+      fallbackStrategy: 'search-box',
+    });
+    load.release();
+    await list.updateComplete;
+    expect(find(list, '.fallbacksearch')).not.toBeNull();
   });
 });

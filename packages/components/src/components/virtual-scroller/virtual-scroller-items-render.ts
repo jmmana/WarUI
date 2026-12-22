@@ -1,4 +1,5 @@
 import type * as Swipe from './features/swipe.js';
+import type * as Fallback from './features/fallback.js';
 import type * as Rail from './features/rail.js';
 import type * as Reorder from './features/reorder.js';
 import type { WarVirtualScroller } from './war-virtual-scroller.js';
@@ -34,7 +35,7 @@ export abstract class VirtualScrollerItemsRender extends VirtualScrollerStatesRe
             : this.slotFor(i, range),
         (i) => this.renderItemNode(i, range, tabRow),
       )}
-      ${this.renderFound(indices)}${this.feature<typeof Reorder>('reorder')?.renderDragLayer(this as unknown as WarVirtualScroller)}
+      ${this.feature<typeof Fallback>('fallback')?.renderFound(this as unknown as WarVirtualScroller, indices)}${this.feature<typeof Reorder>('reorder')?.renderDragLayer(this as unknown as WarVirtualScroller)}
       ${this.renderMode === 'static' && this.totalItems > staticTotal ? html`<p class="staticnote" part="static-note" role="note">${this.totalItems - staticTotal} more items</p>` : nothing}
     </div>`;
   }
@@ -106,7 +107,7 @@ export abstract class VirtualScrollerItemsRender extends VirtualScrollerStatesRe
     range: WarVirtualScrollerRange,
   ): WarVirtualScrollerTemplateResult {
     const total = this.totalItems;
-    return html`${this.renderStyleLink()}${this.renderFallback()}${this.renderTrack()}
+    return html`${this.renderStyleLink()}${this.feature<typeof Fallback>('fallback')?.renderFallback(this as unknown as WarVirtualScroller)}${this.feature<typeof Fallback>('fallback')?.renderTrack(this as unknown as WarVirtualScroller)}
     ${this.renderLiveRegions()} ${this.renderPrint()} ${this.renderSelectAll()}
     ${this.renderRefresh()}
     ${this.feature<typeof Rail>('rail')?.renderRail(this as unknown as WarVirtualScroller)}

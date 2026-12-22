@@ -1,12 +1,12 @@
 import { html, nothing } from 'lit';
 import { virtualScrollerGroupId } from './virtual-scroller-groups.js';
-import { VirtualScrollerSearch } from './virtual-scroller-search.js';
+import { VirtualScrollerPrint } from './virtual-scroller-print.js';
 import type { PropertyValues } from 'lit';
 import type { WarVirtualScrollerRow } from './virtual-scroller-groups.js';
 import type { WarVirtualScrollerTemplateResult } from './virtual-scroller-api-types.js';
 
 /** Roles, footer and node content after a render. */
-export abstract class VirtualScrollerA11yView extends VirtualScrollerSearch {
+export abstract class VirtualScrollerA11yView extends VirtualScrollerPrint {
   protected a11yUpdated(changed: PropertyValues): void {
     if (this.refocus >= 0) {
       const at = this.refocus;
