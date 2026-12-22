@@ -39,10 +39,6 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     copy: { props: [], load: () => import('./features/copy.js') },
     list: { props: [], load: () => import('./features/list.js') },
     scroll: { props: [], load: () => import('./features/scroll.js') },
-    discover: {
-      props: { autoDiscover: false },
-      load: () => import('./features/discover.js'),
-    },
   });
 
   /** Registers the element under another prefix, for micro frontends. @exception sync-public-contract */
