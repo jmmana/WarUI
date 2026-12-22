@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { clamp } from '../../base/variants.js';
-import { limitGuidance } from './reliability.js';
+import { limitGuidance } from './guidance-sampling.js';
 import type {
   WarEmptyStateLink,
   WarEmptyStateStep,
