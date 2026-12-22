@@ -195,6 +195,14 @@ export class WarDataPager extends DataPagerBasePageProperties {
       props: { variant: 'default' },
       load: () => import('./features/variants.js'),
     },
+    target: {
+      props: { forId: undefined },
+      load: () => import('./features/target.js'),
+    },
+    prefetch: {
+      props: { prefetch: false },
+      load: () => import('./features/prefetch.js'),
+    },
   });
 
 
