@@ -1,11 +1,10 @@
 import './viewer-types.js';
-import './viewer-render-worker.js';
 import './viewer-render-math.js';
 
 /** The built-in layers from the bottom of the stack to the top. */
 import type { WarDocumentViewerRenderer } from './viewer-render.js';
 import { LAYER_ORDER, getRendererInternals, type PageFrame } from './viewer-render-internals.js';
-import { buildPageCanvas } from './viewer-render-canvas.js';
+import { createPageCanvas } from './viewer-render-canvas.js';
 import { ensurePageLayer } from './viewer-render-frames.js';
 
 /** Executes buildOverlayLayer for WarDocumentViewerRenderer. */
@@ -96,10 +95,10 @@ export function syncLayers(host: WarDocumentViewerRenderer): void {
 }
 
 /** Executes rebuild for WarDocumentViewerRenderer. */
-export async function rebuild(host: WarDocumentViewerRenderer, frame: PageFrame, only: readonly string[]): Promise<void> {
+export async function updatePageLayers(host: WarDocumentViewerRenderer, frame: PageFrame, only: readonly string[]): Promise<void> {
   const page = frame.page;
   if (!page) return;
   if (only.includes('canvas'))
-    await buildPageCanvas(host, frame, page, new AbortController().signal);
+    await createPageCanvas(host, frame, page, new AbortController().signal);
 
 }

@@ -1,5 +1,5 @@
 import './viewer-types.js';
-import { WarDocumentViewerRenderWorkerClient } from './viewer-render-worker.js';
+import type { WarDocumentViewerRenderWorkerClient } from './viewer-render-worker.js';
 import type { WarDocumentViewerWorkerOptions, WarDocumentViewerPageHandle } from './viewer-types.js';
 import { type TileSpec } from './viewer-render-math.js';
 import type { WarDocumentViewerTiling, WarDocumentViewerProgressive, WarDocumentViewerLayerName, WarDocumentViewerLayers, WarDocumentViewerRenderTimings } from './viewer-render-types.js';
