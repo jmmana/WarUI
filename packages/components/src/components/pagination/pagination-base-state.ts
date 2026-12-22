@@ -50,15 +50,20 @@ export class PaginationStateBase extends WarElement {
 
   protected readonly onViewport = (): void => onViewport(getPaginationHost(this));
 
-  /** The narrowest breakpoint rule that currently applies. */
+  /** The narrowest breakpoint rule that currently applies. @exception default-path */
   get activeBreakpoint(): WarPaginationBreakpoint | undefined { return activeBreakpoint(getPaginationHost(this)); }
 
   getDirection(): 'ltr' | 'rtl' { return getDirection(getPaginationHost(this)); }
 
-  /** Instance, then full tag, then language, then built-in message. */
+  /**
+   * Instance, then full tag, then language, then built-in message.
+   * @exception sync-public-contract Synchronous element member; callers: war-pagination.test.ts.
+   */
   getMessage(key: string, values: Record<string, string | number> = {},): string { return getMessage(getPaginationHost(this), key, values); }
 
+  /** @exception default-path */
   protected text(key: string, values: Record<string, string | number> = {},): string { return text(getPaginationHost(this), key, values); }
 
+  /** @exception default-path */
   protected loadLocale(): void { loadLocale(getPaginationHost(this)); }
 }

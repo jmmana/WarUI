@@ -48,7 +48,7 @@ export function renderJumper(host: PaginationHost) {
   return host.renderFeature('jumper');
 }
 
-/** Renders the page items as a list, with the summary item in the compact variant. */
+/** Renders the page items as a list, with the summary item in the compact variant. @exception default-path */
 function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
   return html`<ul @keydown=${(event: KeyboardEvent) => host.onKeydown(event)}>
         ${repeat(
@@ -67,7 +67,7 @@ function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
       </ul>`;
 }
 
-/** Renders the load error message with its retry button. */
+/** Renders the load error message with its retry button. @exception default-path */
 function renderLoadError(host: PaginationHost) {
   return host.error
     ? html`<span part="error" role="alert"
@@ -79,7 +79,7 @@ function renderLoadError(host: PaginationHost) {
     : nothing;
 }
 
-/** Executes render for WarPagination. */
+/** Executes render for WarPagination. @exception default-path */
 export function render(host: PaginationHost) {
   if (host.isEmpty && host.hideWhenEmpty) return nothing;
   if (host.hideOnSinglePage && host.pageCount <= 1) return nothing;

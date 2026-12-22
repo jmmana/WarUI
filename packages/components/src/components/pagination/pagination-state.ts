@@ -10,7 +10,7 @@ export function onViewport(host: PaginationHost): void {
     host.requestUpdate();
 }
 
-/** Computes activeBreakpoint for WarPagination. */
+/** Computes activeBreakpoint for WarPagination. @exception default-path */
 export function activeBreakpoint(host: PaginationHost): WarPaginationBreakpoint | undefined {
   const width =
     host.breakpointTarget === 'viewport' ? window.innerWidth : host.width;
@@ -20,7 +20,7 @@ export function activeBreakpoint(host: PaginationHost): WarPaginationBreakpoint 
     .find((rule) => width <= rule.maxWidth);
 }
 
-/** Computes unknownTotal for WarPagination. */
+/** Computes unknownTotal for WarPagination. @exception default-path */
 export function unknownTotal(host: PaginationHost): boolean {
   return (
     host.totalItems === undefined &&
@@ -29,7 +29,7 @@ export function unknownTotal(host: PaginationHost): boolean {
   );
 }
 
-/** Computes rowsPerPage for WarPagination. */
+/** Computes rowsPerPage for WarPagination. @exception default-path */
 export function rowsPerPage(host: PaginationHost): number {
   if (host.allSelected && host.totalItems) return host.totalItems;
   const raw = Math.floor(Number(host.pageSize));
@@ -81,7 +81,7 @@ export function getPrecisionWarning(host: PaginationHost): string | undefined {
     : precisionWarning(toBig(host.bigTotal));
 }
 
-/** Executes getState for WarPagination. */
+/** Executes getState for WarPagination. @exception default-path */
 export function getState(host: PaginationHost): WarPaginationState {
   return {
     page: host.clampPage(host.page),
@@ -91,7 +91,7 @@ export function getState(host: PaginationHost): WarPaginationState {
   };
 }
 
-/** Executes getRangeInfo for WarPagination. */
+/** Executes getRangeInfo for WarPagination. @exception default-path */
 export function getRangeInfo(host: PaginationHost): WarPaginationRangeInfo {
   const state = host.getState();
   const total =
@@ -111,12 +111,12 @@ export function canNext(host: PaginationHost): boolean {
   return !host.disabled && host.clampPage(host.page) < host.pageCount;
 }
 
-/** Computes isEmpty for WarPagination. */
+/** Computes isEmpty for WarPagination. @exception default-path */
 export function isEmpty(host: PaginationHost): boolean {
   return host.totalItems !== undefined && !(host.totalItems > 0);
 }
 
-/** Computes pageCount for WarPagination. */
+/** Computes pageCount for WarPagination. @exception default-path */
 export function pageCount(host: PaginationHost): number {
   if (host.isEmpty) return host.emptyPageCount === 1 ? 1 : 0;
   if (host.unknownTotal) {
@@ -130,7 +130,7 @@ export function pageCount(host: PaginationHost): number {
   return count > 0 ? count : 0;
 }
 
-/** Computes items for WarPagination. */
+/** Computes items for WarPagination. @exception default-path */
 export function items(host: PaginationHost): WarPaginationItem[] {
   const count = host.pageCount;
   const page = host.clampPage(host.page);

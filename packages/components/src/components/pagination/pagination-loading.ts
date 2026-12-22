@@ -90,7 +90,7 @@ export async function load(host: PaginationHost, from: number | undefined): Prom
   }
 }
 
-/** Handles readUrl callback for WarPagination. */
+/** Handles readUrl callback for WarPagination. @exception default-path */
 export function readUrl(host: PaginationHost): void {
   if (!host.urlSync) return;
   const { page, pageSize } = parseUrlState(
@@ -136,7 +136,7 @@ export function write(host: PaginationHost): void {
     );
 }
 
-/** Executes restore for WarPagination. */
+/** Executes restore for WarPagination. @exception default-path */
 export function restore(host: PaginationHost): void {
   if (!host.persistKey) return;
   // Unreadable state is ignored.
@@ -196,7 +196,7 @@ export function loadMore(host: PaginationHost): boolean {
   return host.loading ? false : host.goTo(host.page + 1, 'click');
 }
 
-/** Executes watchSentinel for WarPagination. */
+/** Executes watchSentinel for WarPagination. @exception default-path */
 export function watchSentinel(host: PaginationHost): void {
   const target = host.shadowRoot?.querySelector('.sentinel') ?? undefined;
   if (target === host.watched) return;

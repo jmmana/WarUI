@@ -5,7 +5,7 @@ import type { ControlType } from './pagination-types.js';
 import { GLYPHS, SHORT, NAMES } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes name for WarPagination. */
+/** Executes name for WarPagination. @exception default-path */
 export function name(host: PaginationHost): string {
   if (host.labelledby) {
     const root = host.getRootNode() as Document | ShadowRoot;
@@ -26,7 +26,7 @@ export function pageText(host: PaginationHost, page: number): string {
   }).format(page);
 }
 
-/** Executes isOff for WarPagination. */
+/** Executes isOff for WarPagination. @exception default-path */
 export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   if (host.disabled || host.loading) return true;
   if (item.type === 'page') return false;
@@ -49,12 +49,12 @@ export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   </li>`;
 }
 
-/** Executes slots for WarPagination. */
+/** Executes slots for WarPagination. @exception default-path */
 export function slots(host: PaginationHost, item: WarPaginationItem, current: boolean): string[] {
   return ['item', item.type, ...(current ? ['current'] : [])];
 }
 
-/** Executes slotClass for WarPagination. */
+/** Executes slotClass for WarPagination. @exception default-path */
 export function slotClass(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   const names = host.slots(item, current)
     .map((slot) => host.classNames?.[slot])
@@ -63,7 +63,7 @@ export function slotClass(host: PaginationHost, item: WarPaginationItem, current
   return names || nothing;
 }
 
-/** Executes slotStyle for WarPagination. */
+/** Executes slotStyle for WarPagination. @exception default-path */
 export function slotStyle(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   const style = host.slots(item, current)
     .map((slot) => host.partStyles?.[slot])
@@ -72,7 +72,7 @@ export function slotStyle(host: PaginationHost, item: WarPaginationItem, current
   return style || nothing;
 }
 
-/** Executes renderContent for WarPagination. */
+/** Executes renderContent for WarPagination. @exception default-path */
 export function renderContent(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   if (host.renderItemContent) return host.renderItemContent(item, current);
   if (item.type === 'page')
@@ -92,7 +92,7 @@ export function renderContent(host: PaginationHost, item: WarPaginationItem, cur
   return icon;
 }
 
-/** Computes the accessible label of a page or control item. */
+/** Computes the accessible label of a page or control item. @exception default-path */
 function computeItemLabel(
   host: PaginationHost,
   item: WarPaginationItem,
@@ -154,7 +154,7 @@ function renderItemLink(host: PaginationHost, item: WarPaginationItem, p: ItemPa
   </li>`;
 }
 
-/** Executes renderItem for WarPagination. */
+/** Executes renderItem for WarPagination. @exception default-path */
 export function renderItem(host: PaginationHost, item: WarPaginationItem) {
   if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
     return host.renderEllipsis(item);
