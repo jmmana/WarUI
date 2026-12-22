@@ -1,5 +1,6 @@
 export {
   WarKanban,
+  type BoardTemplate,
   type KanbanAssignee,
   type KanbanAsyncDetail,
   type KanbanBoardContext,
@@ -10,6 +11,7 @@ export {
   type KanbanCardEditDetail,
   type KanbanCardFilter,
   type KanbanCardMoveDetail,
+  type KanbanCardTemplate,
   type KanbanColumn,
   type KanbanColumnChangeDetail,
   type KanbanColumnContext,

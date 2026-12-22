@@ -76,6 +76,9 @@ export type KanbanSelectionMode = 'none' | 'multiple';
 
 export type KanbanWipMode = 'warn' | 'block';
 
+/** Draws the content of a card in place of the default anatomy. */
+export type KanbanCardTemplate = (card: KanbanCard) => TemplateResult;
+
 export type KanbanCardFilter = (card: KanbanCard) => boolean;
 
 /** Lets a listener accept a change later: a rejected or `false` result rolls it back. */

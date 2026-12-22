@@ -2,6 +2,25 @@
 'use client';
 import '@warlockcode/warui/components/kanban/war-kanban';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import type {
+  BoardTemplate,
+  KanbanCard,
+  KanbanCardAddDetail,
+  KanbanCardDeleteDetail,
+  KanbanCardEditDetail,
+  KanbanCardFilter,
+  KanbanCardMoveDetail,
+  KanbanCardTemplate,
+  KanbanColumn,
+  KanbanColumnChangeDetail,
+  KanbanColumnTemplate,
+  KanbanHeightMode,
+  KanbanHistoryDetail,
+  KanbanSelectionMode,
+  KanbanSwimlane,
+  KanbanWidthMode,
+  KanbanWipMode,
+} from '@warlockcode/warui';
 import {
   createElement,
   forwardRef,
@@ -34,7 +53,7 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
-  cardTemplate?: ((card: KanbanCard) => TemplateResult) | undefined;
+  cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
   selectionMode?: KanbanSelectionMode | undefined;
@@ -134,7 +153,7 @@ export interface WarKanbanProps extends Omit<
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
-  cardTemplate?: ((card: KanbanCard) => TemplateResult) | undefined;
+  cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
   selectionMode?: KanbanSelectionMode | undefined;

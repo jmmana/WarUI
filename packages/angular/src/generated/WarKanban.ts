@@ -9,6 +9,25 @@ import {
   viewChild,
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import type {
+  BoardTemplate,
+  KanbanCard,
+  KanbanCardAddDetail,
+  KanbanCardDeleteDetail,
+  KanbanCardEditDetail,
+  KanbanCardFilter,
+  KanbanCardMoveDetail,
+  KanbanCardTemplate,
+  KanbanColumn,
+  KanbanColumnChangeDetail,
+  KanbanColumnTemplate,
+  KanbanHeightMode,
+  KanbanHistoryDetail,
+  KanbanSelectionMode,
+  KanbanSwimlane,
+  KanbanWidthMode,
+  KanbanWipMode,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   columns?: readonly KanbanColumn[];
@@ -33,7 +52,7 @@ type NativeElement = HTMLElement & {
   headerSticky?: boolean;
   footerSticky?: boolean;
   announceFooter?: boolean;
-  cardTemplate?: ((card: KanbanCard) => TemplateResult) | undefined;
+  cardTemplate?: KanbanCardTemplate | undefined;
   reorderable?: boolean | undefined;
   editable?: boolean | undefined;
   selectionMode?: KanbanSelectionMode | undefined;
@@ -104,9 +123,7 @@ export class WarKanban {
   readonly headerSticky = input<boolean>();
   readonly footerSticky = input<boolean>();
   readonly announceFooter = input<boolean>();
-  readonly cardTemplate = input<
-    ((card: KanbanCard) => TemplateResult) | undefined
-  >();
+  readonly cardTemplate = input<KanbanCardTemplate | undefined>();
   readonly reorderable = input<boolean | undefined>();
   readonly editable = input<boolean | undefined>();
   readonly selectionMode = input<KanbanSelectionMode | undefined>();

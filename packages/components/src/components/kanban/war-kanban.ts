@@ -9,6 +9,7 @@ import type {
   BoardTemplate,
   KanbanCard,
   KanbanCardFilter,
+  KanbanCardTemplate,
   KanbanColumn,
   KanbanColumnTemplate,
   KanbanHeightMode,
@@ -19,6 +20,7 @@ import type {
 } from './kanban-types.js';
 
 export type {
+  BoardTemplate,
   KanbanAssignee,
   KanbanAsyncDetail,
   KanbanBoardContext,
@@ -29,6 +31,7 @@ export type {
   KanbanCardEditDetail,
   KanbanCardFilter,
   KanbanCardMoveDetail,
+  KanbanCardTemplate,
   KanbanColumn,
   KanbanColumnChangeDetail,
   KanbanColumnContext,
@@ -182,7 +185,7 @@ export class WarKanban extends WarElement {
   declare headerSticky: boolean;
   declare footerSticky: boolean;
   declare announceFooter: boolean;
-  declare cardTemplate: ((card: KanbanCard) => TemplateResult) | undefined;
+  declare cardTemplate: KanbanCardTemplate | undefined;
   /** Cards and columns can be dragged by pointer, touch and keyboard. */
   declare reorderable: boolean | undefined;
   /** Cards and columns can be added, renamed and deleted. */

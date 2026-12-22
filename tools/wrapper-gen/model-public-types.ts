@@ -80,6 +80,13 @@ function addFamilyTypes(componentTypes: string[], prefix: string, source: string
     addMissingTypes(componentTypes, source, /\b(?:Transfer[A-Z][A-Za-z0-9_]*|WarTransferTokenOverrides)\b/g);
 }
 
+/** Adds the types of the elements whose public names do not start with the element name. */
+function addBoardTypes(componentTypes: string[], prefix: string, source: string): void {
+  // WarKanban public types are named Kanban* (plus BoardTemplate).
+  if (prefix === 'WarKanban')
+    addMissingTypes(componentTypes, source, /\b(?:Kanban[A-Z][A-Za-z0-9_]*|BoardTemplate)\b/g);
+}
+
 /** Adds the types of the select, picker and autocomplete families, which ship from the components package. */
 function addInputFamilyTypes(componentTypes: string[], prefix: string, source: string): void {
   // WarMultiSelect public types are named MultiSelect* / Ms* and ship from the components package.
@@ -145,6 +152,7 @@ export function publicTypeImport(element: ElementModel): string {
   const prefix = element.name;
   const componentTypes = listOwnTypes(element, source);
   addFamilyTypes(componentTypes, prefix, source);
+  addBoardTypes(componentTypes, prefix, source);
   const diagramTypes = splitDiagramTypes(componentTypes, prefix, source);
   addDockComponentTypes(componentTypes, prefix, source);
   addInputFamilyTypes(componentTypes, prefix, source);
