@@ -94,6 +94,10 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
       props: { tableOptions: undefined },
       load: () => import('./features/er-tables.js'),
     },
+    minimap: {
+      props: { showMinimap: false },
+      load: () => import('./features/minimap.js'),
+    },
     erEditor: {
       props: { editor: undefined, effect: undefined },
       load: () => import('./features/er-editor.js'),

@@ -15,7 +15,7 @@ export { createController, styles } from '../connector-editing-controller.js';
  * Routes a connector honouring its sides and waypoints, and moves its labels.
  * `connector` is the renderer's own copy, so its labels may be replaced.
  */
-export function route(
+export function computeRoute(
   connector: DiagramConnector,
   source: DiagramNode,
   target: DiagramNode,

@@ -31,7 +31,7 @@ export class TableExtras implements WarFeatureController {
   #colors = new Map<string, string>();
   #report = '';
   #legend: HTMLElement | undefined;
-  #sized = false;
+  #isSized = false;
 
   constructor(private readonly host: DiagramHost) {}
 
@@ -39,20 +39,20 @@ export class TableExtras implements WarFeatureController {
   hostUpdate() {
     const limit = this.host.tableOptions?.collapsedColumns ?? 0;
     // A table that was never collapsed keeps whatever size it has.
-    if (limit || this.#sized) this.#resize(limit);
-    this.#sized = limit > 0;
-    this.#color();
+    if (limit || this.#isSized) this.#updateSizes(limit);
+    this.#isSized = limit > 0;
+    this.#applyColors();
   }
 
   hostUpdated() {
     for (const element of this.host.shadowRoot?.querySelectorAll<SVGGElement>('.er-node') ?? []) {
       const node = this.host.model.getNode(element.getAttribute('data-node-id') ?? '');
-      if (node) this.#decorate(element, node);
+      if (node) this.#renderExtras(element, node);
     }
-    this.#drawLegend();
+    this.#renderLegend();
   }
 
-  #resize(limit: number) {
+  #updateSizes(limit: number) {
     for (const node of this.host.model.nodes.filter(isTable)) {
       const size = measureTable(node, limit);
       if (size.height !== node.height || JSON.stringify(size.ports) !== JSON.stringify(node.ports))
@@ -60,7 +60,7 @@ export class TableExtras implements WarFeatureController {
     }
   }
 
-  #color() {
+  #applyColors() {
     const { colors, autoColors } = this.host.tableOptions ?? {};
     const ids = this.host.model.nodes.filter(isTable).map((n) => n.id);
     const connectors = this.host.model.connectors;
@@ -75,7 +75,7 @@ export class TableExtras implements WarFeatureController {
     this.host.emit('table-colors', detail);
   }
 
-  #decorate(element: SVGGElement, node: DiagramNode) {
+  #renderExtras(element: SVGGElement, node: DiagramNode) {
     const wanted = this.#colors.get(node.id);
     // The browser's own parser decides what is a colour: no url() or var() gets through.
     const color = wanted && globalThis.CSS?.supports?.('color', wanted) !== false && !/url|var\(/i.test(wanted) ? wanted : undefined;
@@ -129,7 +129,7 @@ export class TableExtras implements WarFeatureController {
     </g>`;
   }
 
-  #drawLegend() {
+  #renderLegend() {
     const text = this.host.tableOptions?.flowLegend;
     const frame = this.host.shadowRoot?.querySelector('.frame');
     if (!frame || (!text && !this.#legend)) return;

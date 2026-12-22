@@ -72,7 +72,7 @@ function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
 export function renderNode(host: DiagramHost, node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
   if (node.type === ER_NODE_TYPE) {
     const tables = host.feature<typeof import('./features/er-tables.js')>('erTables');
-    return renderErTable(host, tables ? tables.prepare(host, node) : node);
+    return renderErTable(host, tables ? tables.resolveShownNode(host, node) : node);
   }
   const geometry = getDiagramNodeGeometry(node, (host.constructor as unknown as typeof WarDiagram).shapes);
   if (geometry.pending) loadShapeSet(host, geometry.pending);

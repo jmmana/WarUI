@@ -1,4 +1,4 @@
-import { createDiagramModel, createErTableNode } from '@warlockcode/warui-core';
+import { createDiagramModel, createErRelationship, createErTableNode } from '@warlockcode/warui-core';
 import { getDiagramPointAlongRoute as along } from '@warlockcode/warui-core/diagram/edges';
 import { deserializeDiagram } from '@warlockcode/warui-core/diagram/serialization';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -95,5 +95,16 @@ describe('war-diagram connector editing', () => {
     await el.updateComplete;
     press(el.shadowRoot!.querySelector('.diagram-connector')!, 'w');
     expect(el.model.connectors[0]!.points).toBeUndefined();
+  });
+
+  it('keeps the dash of a non-identifying relationship', async () => {
+    const el = await mount();
+    el.model.addConnector(createErRelationship('optional', { nodeId: 'a' } as never, { nodeId: 'b' } as never, { identifying: false }));
+    el.requestUpdate();
+    await el.updateComplete;
+    const line = el.shadowRoot!.querySelector<SVGPathElement>('[data-connector-id="optional"] .connector')!;
+    expect(line.style.strokeDasharray).not.toBe('');
+    // pathLength=1 would stretch the first dash over the whole line.
+    expect(line.hasAttribute('pathLength')).toBe(false);
   });
 });

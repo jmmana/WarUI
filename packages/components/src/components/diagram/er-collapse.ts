@@ -5,7 +5,7 @@ import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
 export const isCollapsible = (node: DiagramNode, limit: number): boolean => limit > 0 && erColumnsOf(node).length > limit;
 
 /** Primary keys, then foreign keys, then the rest, each in their own order. */
-function sortKeysFirst(columns: readonly ErColumn[]): ErColumn[] {
+function getKeyFirstColumns(columns: readonly ErColumn[]): ErColumn[] {
   const rank = (c: ErColumn) => (c.pk ? 0 : c.fk ? 1 : 2);
   return [...columns].sort((a, b) => rank(a) - rank(b));
 }
@@ -13,7 +13,7 @@ function sortKeysFirst(columns: readonly ErColumn[]): ErColumn[] {
 /** The columns a table draws: all of them, or the first `limit` while collapsed. */
 export function getShownColumns(node: DiagramNode, limit: number): ErColumn[] {
   if (!isCollapsible(node, limit)) return erColumnsOf(node);
-  const sorted = sortKeysFirst(erColumnsOf(node));
+  const sorted = getKeyFirstColumns(erColumnsOf(node));
   return node.data?.expanded === true ? sorted : sorted.slice(0, limit);
 }
 

@@ -96,33 +96,6 @@ export const DIAGRAM_CORE_STYLES = css`
         inline-size: 5rem;
         transform: rotate(-90deg);
       }
-      .minimap {
-        position: absolute;
-        inset-block-end: 3.75rem;
-        inset-inline-end: 0.75rem;
-        inline-size: 10rem;
-        block-size: 6rem;
-        border: 1px solid var(--war-diagram-color-border-subtle);
-        border-radius: var(--war-diagram-radius-small);
-        background: var(--war-diagram-color-surface);
-        cursor: crosshair;
-      }
-      .minimap svg {
-        inline-size: 100%;
-        block-size: 100%;
-        touch-action: none;
-      }
-      .minimap-node {
-        fill: var(--war-diagram-color-primary-container);
-        stroke: var(--war-diagram-color-primary);
-        stroke-width: 0.75;
-      }
-      .minimap-viewport {
-        fill: var(--war-diagram-color-surface);
-        fill-opacity: 0.35;
-        stroke: var(--war-diagram-color-focus-ring);
-        stroke-width: 1.5;
-      }
       .find-bar {
         position: absolute;
         inset-block-start: 8px;

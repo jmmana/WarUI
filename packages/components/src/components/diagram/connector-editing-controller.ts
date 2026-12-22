@@ -49,7 +49,7 @@ interface Drag {
   moved: boolean;
 }
 
-const findConnector = (host: DiagramHost, id: string) => host.model.connectors.find((c) => c.id === id);
+const getConnector = (host: DiagramHost, id: string) => host.model.connectors.find((c) => c.id === id);
 
 /** Swaps one connector, keeping the drawing order. */
 function setConnector(host: DiagramHost, next: DiagramConnector) {
@@ -70,7 +70,7 @@ export function updateWaypoints(host: DiagramHost, connector: DiagramConnector, 
 
 /** Inserts a waypoint where the route passes closest to `at`; returns its index. */
 function createWaypoint(host: DiagramHost, id: string, at: DiagramPoint): number | undefined {
-  const connector = findConnector(host, id);
+  const connector = getConnector(host, id);
   const route = host.getConnectorRoute(id);
   if (!connector || !route) return undefined;
   const full = [route.points[0]!, ...(connector.points ?? []), route.points.at(-1)!];
@@ -83,24 +83,24 @@ function createWaypoint(host: DiagramHost, id: string, at: DiagramPoint): number
 class ConnectorEditing implements WarFeatureController {
   #drag: Drag | undefined;
   #layer: SVGGElement | undefined;
-  #listening = false;
+  #isListening = false;
 
   constructor(private readonly host: DiagramHost) {}
 
   hostConnected() {
-    this.#listen();
+    this.#syncListeners();
   }
 
   // Lit's own controller hook: the diagram's `updated` does not forward to features.
   hostUpdated() {
-    this.#listen();
-    this.#draw();
+    this.#syncListeners();
+    this.#renderLayer();
   }
 
-  #listen() {
+  #syncListeners() {
     const root = this.host.shadowRoot;
-    if (!root || this.#listening) return;
-    this.#listening = true;
+    if (!root || this.#isListening) return;
+    this.#isListening = true;
     // Capture phase: a gesture on a connector must not also pan the diagram.
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'dblclick'])
       root.addEventListener(type, this, true);
@@ -140,11 +140,11 @@ class ConnectorEditing implements WarFeatureController {
       if (drag.index === undefined) drag.index = createWaypoint(this.host, drag.id, at);
       else this.host.setSnapshot();
     }
-    this.#move(drag.id, drag.index!, at);
+    this.#updateWaypoint(drag.id, drag.index!, at);
   }
 
-  #move(id: string, index: number, at: DiagramPoint) {
-    const connector = findConnector(this.host, id);
+  #updateWaypoint(id: string, index: number, at: DiagramPoint) {
+    const connector = getConnector(this.host, id);
     if (!connector?.points?.[index]) return;
     const points = connector.points.map((p, i) => (i === index ? { x: Math.round(at.x), y: Math.round(at.y) } : p));
     updateWaypoints(this.host, connector, points, false);
@@ -158,18 +158,18 @@ class ConnectorEditing implements WarFeatureController {
     if (!drag.moved) return;
     event.stopPropagation();
     this.host.pointerSelectedAt = event.timeStamp;
-    this.host.emit('connector-route-change', { id: drag.id, points: findConnector(this.host, drag.id)?.points ?? [] });
+    this.host.emit('connector-route-change', { id: drag.id, points: getConnector(this.host, drag.id)?.points ?? [] });
   }
 
   #handleDoubleClick(event: MouseEvent) {
     const handle = (event.target as Element).closest('.war-waypoint');
     if (!handle) return;
     event.stopPropagation();
-    this.#remove(handle);
+    this.#handleRemove(handle);
   }
 
-  #remove(handle: Element) {
-    const connector = findConnector(this.host, handle.getAttribute('data-connector-id') ?? '');
+  #handleRemove(handle: Element) {
+    const connector = getConnector(this.host, handle.getAttribute('data-connector-id') ?? '');
     if (!connector?.points) return;
     updateWaypoints(this.host, connector, diagramRemoveWaypoint(connector.points, Number(handle.getAttribute('data-waypoint'))));
   }
@@ -177,13 +177,13 @@ class ConnectorEditing implements WarFeatureController {
   #handleKey(event: KeyboardEvent) {
     const target = event.target as Element;
     const id = target.getAttribute('data-connector-id');
-    const connector = id ? findConnector(this.host, id) : undefined;
+    const connector = id ? getConnector(this.host, id) : undefined;
     if (!connector || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     if (target.matches('.war-waypoint')) this.#handleWaypointKey(event, target, connector);
     else if (target.matches('.war-reset-path') ? key === 'enter' || key === ' ' : key === 'r') {
       updateWaypoints(this.host, connector, []);
-    } else if (key === 'w' && target.matches('.diagram-connector')) this.#addAtMiddle(connector.id);
+    } else if (key === 'w' && target.matches('.diagram-connector')) this.#createMiddleWaypoint(connector.id);
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -193,7 +193,7 @@ class ConnectorEditing implements WarFeatureController {
     const index = Number(handle.getAttribute('data-waypoint'));
     const point = connector.points?.[index];
     const step = STEPS[event.key];
-    if (event.key === 'Delete' || event.key === 'Backspace') this.#remove(handle);
+    if (event.key === 'Delete' || event.key === 'Backspace') this.#handleRemove(handle);
     else if (step && point) {
       const size = event.shiftKey ? 1 : 10;
       const points = connector.points!.map((p, i) => (i === index ? { x: p.x + step.x * size, y: p.y + step.y * size } : p));
@@ -201,18 +201,18 @@ class ConnectorEditing implements WarFeatureController {
     }
   }
 
-  #addAtMiddle(id: string) {
+  #createMiddleWaypoint(id: string) {
     const route = this.host.getConnectorRoute(id);
     if (!route) return;
     const a = route.points[Math.floor((route.points.length - 1) / 2)]!;
     const b = route.points[Math.ceil((route.points.length - 1) / 2) || 1]!;
     const at = a === b ? a : { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) };
     if (createWaypoint(this.host, id, at) !== undefined)
-      this.host.emit('connector-route-change', { id, points: findConnector(this.host, id)?.points ?? [] });
+      this.host.emit('connector-route-change', { id, points: getConnector(this.host, id)?.points ?? [] });
   }
 
   /** Draws the handles of the selected connectors and of those with waypoints. */
-  #draw() {
+  #renderLayer() {
     const viewport = this.host.shadowRoot?.querySelector('.viewport-group');
     const editable = this.host.connectorEditing && !this.host.readOnly;
     const shown = editable

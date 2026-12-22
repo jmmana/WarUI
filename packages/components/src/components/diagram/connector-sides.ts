@@ -9,8 +9,8 @@ type Sides = [DiagramSide, DiagramSide];
 /** Picks the sides that face each other from the relative position of two nodes. */
 export function resolveAutoSides(source: DiagramNode, target: DiagramNode, connector?: DiagramConnector): Sides {
   if (source.id === target.id) {
-    const from = connector && portOffset(source, connector.source);
-    const to = connector && portOffset(source, connector.target);
+    const from = connector && getPortOffset(source, connector.source);
+    const to = connector && getPortOffset(source, connector.target);
     // Two different rows loop out of one side; otherwise take a corner.
     return from !== undefined && to !== undefined && from !== to ? ['right', 'right'] : ['right', 'top'];
   }
@@ -22,15 +22,15 @@ export function resolveAutoSides(source: DiagramNode, target: DiagramNode, conne
 }
 
 /** The height of the endpoint's port, if it has one. */
-function portOffset(node: DiagramNode, endpoint: DiagramEndpoint): number | undefined {
+function getPortOffset(node: DiagramNode, endpoint: DiagramEndpoint): number | undefined {
   return node.ports?.find((port) => port.id === endpoint.portId)?.y;
 }
 
 /** Puts a virtual port on the wanted side; left and right keep the height of the own port. */
-function attachSide(node: DiagramNode, endpoint: DiagramEndpoint, side: DiagramSide): [DiagramNode, DiagramEndpoint] {
+function createSidePort(node: DiagramNode, endpoint: DiagramEndpoint, side: DiagramSide): [DiagramNode, DiagramEndpoint] {
   const sideways = side === 'left' || side === 'right';
   const x = sideways ? (side === 'left' ? 0 : node.width) : node.width / 2;
-  const y = sideways ? (portOffset(node, endpoint) ?? node.height / 2) : side === 'top' ? 0 : node.height;
+  const y = sideways ? (getPortOffset(node, endpoint) ?? node.height / 2) : side === 'top' ? 0 : node.height;
   const id = `${SIDE_PORT}-${side}`;
   return [
     { ...node, ports: [...(node.ports ?? []), { id, x, y }] },
@@ -52,7 +52,7 @@ export function applyAttachSides(connector: DiagramConnector, source: DiagramNod
     const side = wanted[index];
     if (!side) return;
     const resolved = side === 'auto' ? auto[index]! : side;
-    const [node, endpoint] = attachSide(nodes[index]!, next[end], resolved);
+    const [node, endpoint] = createSidePort(nodes[index]!, next[end], resolved);
     nodes[index] = node;
     next[end] = endpoint;
     if (source.id === target.id && end === 'source') next.loopSide ??= resolved;

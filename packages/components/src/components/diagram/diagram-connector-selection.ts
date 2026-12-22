@@ -23,7 +23,7 @@ export function getConnectorRoute(host: DiagramHost, id: string): DiagramRoute |
   const connector = connectors.find((item) => item.id === id);
   if (!connector) return undefined;
   const nodes = new Map(host.model.nodes.map((node) => [node.id, node]));
-  return layoutConnector(host, 
+  return computeConnectorLayout(host, 
     connector,
     nodes,
     groupDiagramParallelConnectors(connectors),
@@ -113,8 +113,8 @@ export function userMaySelect(host: DiagramHost, id?: string): boolean {
   return node?.data?.selectable !== false && host.can(id, 'select');
 }
 
-/** Executes layoutConnector for WarDiagram. */
-export function layoutConnector(host: DiagramHost, connector: DiagramConnector, nodes: Map<string, DiagramNode>, parallel: Map<string, { index: number; count: number }>,) {
+/** Computes the merged settings, decorators and route of one connector. */
+export function computeConnectorLayout(host: DiagramHost, connector: DiagramConnector, nodes: Map<string, DiagramNode>, parallel: Map<string, { index: number; count: number }>,) {
   const source = nodes.get(connector.source.nodeId);
   const target = nodes.get(connector.target.nodeId);
   if (!source || !target) return undefined;
@@ -140,7 +140,7 @@ export function layoutConnector(host: DiagramHost, connector: DiagramConnector, 
   );
   const position = parallel.get(connector.id);
   const routing = host.feature<typeof import('./features/connector-routing.js')>('connectorRouting');
-  const route = (routing?.route ?? routeDiagramConnector)(merged, source, target, {
+  const route = (routing?.computeRoute ?? routeDiagramConnector)(merged, source, target, {
     registry: (host.constructor as unknown as typeof WarDiagram).shapes,
     parallelIndex: position?.index,
     parallelCount: position?.count,
@@ -158,3 +158,6 @@ export function layoutConnector(host: DiagramHost, connector: DiagramConnector, 
     target,
   };
 }
+
+/** Former name, kept for deep imports. */
+export { computeConnectorLayout as layoutConnector };

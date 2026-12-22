@@ -13,7 +13,7 @@ import { TableExtras } from '../er-table-controller.js';
 export { styles } from '../er-table-styles.js';
 
 /** The node the renderer draws: only the columns that are shown. */
-export function prepare(host: DiagramHost, node: DiagramNode): DiagramNode {
+export function resolveShownNode(host: DiagramHost, node: DiagramNode): DiagramNode {
   const limit = host.tableOptions?.collapsedColumns ?? 0;
   if (!limit || node.type !== ER_NODE_TYPE) return node;
   return { ...node, data: { ...node.data, columns: getShownColumns(node, limit) as never } };
