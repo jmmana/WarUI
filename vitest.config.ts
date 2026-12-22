@@ -70,6 +70,12 @@ const packageAliases: Record<string, Record<string, string>> = {
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
+    'react-dom/server': fileURLToPath(
+      new URL(
+        './node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/server.node.js',
+        import.meta.url,
+      ),
+    ),
     'react-dom/client': fileURLToPath(
       new URL(
         './node_modules/.pnpm/react-dom@19.3.1_react@19.3.1/node_modules/react-dom/client.js',
