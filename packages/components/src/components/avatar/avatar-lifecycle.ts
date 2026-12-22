@@ -66,7 +66,7 @@ export function updated(host: AvatarHost, changed: PropertyValues): void {
   const current = createSnapshot(host);
   host.described ??= current;
   if (!host.announced) host.announced = current;
-  else if (computeChanges(host.announced, current).length)
+  else if (computeChanges(host, host.announced, current).length)
     updateAnnouncementQueue(host);
 }
 

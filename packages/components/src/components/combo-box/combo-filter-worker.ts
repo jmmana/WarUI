@@ -1,4 +1,4 @@
-import { workerBrain, type WorkerRequest } from './combo-filter.js';
+import { createWorkerHandler, type WorkerRequest } from './combo-filter.js';
 
 /**
  * Self-hosted filter worker for `WarComboBox`. Load it with
@@ -12,5 +12,5 @@ const scope = self as unknown as {
     listener: (e: MessageEvent<WorkerRequest>) => void,
   ): void;
 };
-const handle = workerBrain((message) => scope.postMessage(message));
+const handle = createWorkerHandler((message) => scope.postMessage(message));
 scope.addEventListener('message', (event) => handle(event.data));

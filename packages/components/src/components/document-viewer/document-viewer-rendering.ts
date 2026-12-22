@@ -1,3 +1,4 @@
+import { getViewerText } from './viewer-texts.js';
 import { handleFilePick, handleDragEnter, handleDragOver, handleDragLeave, handleFileDrop } from './document-viewer-files.js';
 import { html, nothing } from 'lit';
 import '../../base/registration.js';
@@ -21,7 +22,10 @@ import './document-viewer-controls.js';
 
 /** Executes formatErrorMessage for WarDocumentViewer. */
 export function formatErrorMessage(host: DocumentViewerHost, error: WarDocumentViewerError): string {
-  return host.errorMessages?.[error.code] ?? DEFAULT_MESSAGES[error.code];
+  return (
+    host.errorMessages?.[error.code] ??
+    getViewerText(host, `documentViewerError_${error.code}`, DEFAULT_MESSAGES[error.code])
+  );
 
 }
 
@@ -39,13 +43,16 @@ export function createTemplateContext(host: DocumentViewerHost): WarDocumentView
 export function renderLoadProgress(host: DocumentViewerHost): WarDocumentViewerTemplateResult {
   const p = host.loadProgress;
   if (host.progressTemplate) return host.progressTemplate(p);
-  const text = p.percent !== null ? `${p.percent}%` : `${p.loaded} bytes`;
+  const text =
+    p.percent !== null
+      ? `${p.percent}%`
+      : getViewerText(host, 'documentViewerLoadedBytes', '{loaded} bytes', { loaded: p.loaded });
   return host.progressStyle === 'text'
     ? html`<span class="progress-text">${text}</span>`
     : html`<progress
           class="progress-bar"
           max="100"
-          aria-label="Loading progress"
+          aria-label=${getViewerText(host, 'documentViewerLoadingProgress', 'Loading progress')}
           value=${p.percent ?? nothing}
         ></progress
         ><span class="progress-text">${text}</span>`;
@@ -61,7 +68,7 @@ export function renderLoadingOverlay(host: DocumentViewerHost): WarDocumentViewe
     part="loading"
     role="status"
   >
-    <span>Loading document</span>${renderLoadProgress(host)}
+    <span>${getViewerText(host, 'documentViewerLoading', 'Loading document')}</span>${renderLoadProgress(host)}
   </div>`;
 
 }
@@ -105,7 +112,7 @@ function renderViewerBar(host: DocumentViewerHost, state: WarDocumentViewerLoadS
   return html`
     <div class="bar" part="bar">
       <span class="title" part="title"
-        >${info ? info.fileName || 'Untitled' : ''}</span
+        >${info ? info.fileName || getViewerText(host, 'documentViewerUntitled', 'Untitled') : ''}</span
       >
       ${Object.entries(host.capabilities ?? {})
         .filter(([, on]) => on)
@@ -121,7 +128,7 @@ function renderViewerBar(host: DocumentViewerHost, state: WarDocumentViewerLoadS
               data-action="cancel"
               @click=${() => host.cancelLoad()}
             >
-              Cancel
+              ${getViewerText(host, 'documentViewerCancel', 'Cancel')}
             </button>`
           : nothing
       }
@@ -159,7 +166,7 @@ export function renderViewer(host: DocumentViewerHost): WarDocumentViewerTemplat
     <div class="pages" part="pages"></div>
     ${
       state === 'idle'
-        ? html`<div class="empty" part="empty">No document is open.</div>`
+        ? html`<div class="empty" part="empty">${getViewerText(host, 'documentViewerEmpty', 'No document is open.')}</div>`
         : nothing
     }
     ${state === 'loading' ? renderLoadingOverlay(host) : nothing}
@@ -167,7 +174,7 @@ export function renderViewer(host: DocumentViewerHost): WarDocumentViewerTemplat
     ${state === 'error' ? renderErrorState(host) : nothing}
     ${host.renderFeature('fileDrop')}
     <span class="visually-hidden" role="status" aria-live="polite"
-      >${state}</span
+      >${getViewerText(host, `documentViewerState_${state}`, state)}</span
     >
   </div>`;
 
@@ -187,7 +194,7 @@ function renderErrorState(host: DocumentViewerHost): unknown {
       data-action="retry"
       @click=${() => void host.reload().catch(() => undefined)}
     >
-      Retry
+      ${getViewerText(host, 'documentViewerRetry', 'Retry')}
     </button>
   </div>`;
 }

@@ -77,7 +77,6 @@ export const triStateStyles = css`
     place-items: center;
     border: 1px solid var(--war-tris-border-color, currentColor);
     color: var(--war-tris-indicator-color, inherit);
-    border-radius: 0.2em;
     inline-size: var(--_size);
     block-size: var(--_size);
     border-radius: var(--war-tris-radius, 0.2em);

@@ -179,7 +179,7 @@ export class WarChatLauncher extends WarChatExtra {
             @click=${() => this.setOpen(!this.open)}
           >
             ${this.label}${this.unread
-              ? html`<span part="badge" aria-label=${`${this.unread} unread`}>${this.unread}</span>`
+              ? html`<span part="badge" aria-label=${this.f(this.t.unreadCount, { count: this.unread })}>${this.unread}</span>`
               : nothing}
           </button>`}
       <div

@@ -55,6 +55,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
@@ -129,6 +132,14 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarComboBoxColumn[] | undefined;
   stateReducer?: WarComboBoxStateReducer | undefined;
   middleware?: readonly WarComboBoxMiddleware[];
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   devtools?: boolean;
   debugLabel?: string;
@@ -179,14 +190,6 @@ type NativeElement = HTMLElement & {
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
   groupHeaderHeight?: number;
-  iconField?: string | undefined;
-  avatarField?: string | undefined;
-  badgeField?: string | undefined;
-  separatorField?: string | undefined;
-  readonlyField?: string | undefined;
-  stickyGroups?: boolean;
-  collapsibleGroups?: boolean;
-  selectableGroups?: boolean;
   sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
@@ -225,9 +228,6 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
-  lastFilter?:
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined;
   fuzzyMaxDistance?: number | undefined;
   searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
   fieldWeights?: readonly number[] | undefined;
@@ -682,6 +682,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarComboBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'lastFilter'
   | 'defaultValue'
   | 'filterMode'
   | 'caseSensitive'
@@ -755,6 +756,14 @@ export interface WarComboBoxProps extends Omit<
   | 'columns'
   | 'stateReducer'
   | 'middleware'
+  | 'iconField'
+  | 'avatarField'
+  | 'badgeField'
+  | 'separatorField'
+  | 'readonlyField'
+  | 'stickyGroups'
+  | 'collapsibleGroups'
+  | 'selectableGroups'
   | 'plugins'
   | 'devtools'
   | 'debugLabel'
@@ -802,14 +811,6 @@ export interface WarComboBoxProps extends Omit<
   | 'estimatedItemHeight'
   | 'estimateItemHeight'
   | 'groupHeaderHeight'
-  | 'iconField'
-  | 'avatarField'
-  | 'badgeField'
-  | 'separatorField'
-  | 'readonlyField'
-  | 'stickyGroups'
-  | 'collapsibleGroups'
-  | 'selectableGroups'
   | 'sourceOptions'
   | 'sourceParams'
   | 'prepareRequest'
@@ -839,7 +840,6 @@ export interface WarComboBoxProps extends Omit<
   | 'testMode'
   | 'devWarnings'
   | 'suppressWarnings'
-  | 'lastFilter'
   | 'fuzzyMaxDistance'
   | 'searchFields'
   | 'fieldWeights'
@@ -1252,6 +1252,9 @@ export interface WarComboBoxProps extends Omit<
   | 'prefixContent'
   | 'suffixContent'
 > {
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
@@ -1326,6 +1329,14 @@ export interface WarComboBoxProps extends Omit<
   columns?: readonly WarComboBoxColumn[] | undefined;
   stateReducer?: WarComboBoxStateReducer | undefined;
   middleware?: readonly WarComboBoxMiddleware[];
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   devtools?: boolean;
   debugLabel?: string;
@@ -1376,14 +1387,6 @@ export interface WarComboBoxProps extends Omit<
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
   groupHeaderHeight?: number;
-  iconField?: string | undefined;
-  avatarField?: string | undefined;
-  badgeField?: string | undefined;
-  separatorField?: string | undefined;
-  readonlyField?: string | undefined;
-  stickyGroups?: boolean;
-  collapsibleGroups?: boolean;
-  selectableGroups?: boolean;
   sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
@@ -1422,9 +1425,6 @@ export interface WarComboBoxProps extends Omit<
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
-  lastFilter?:
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined;
   fuzzyMaxDistance?: number | undefined;
   searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
   fieldWeights?: readonly number[] | undefined;
@@ -1978,6 +1978,7 @@ export interface WarComboBoxProps extends Omit<
 export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
   function WarComboBox(
     {
+      lastFilter,
       defaultValue,
       filterMode,
       caseSensitive,
@@ -2051,6 +2052,14 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       columns,
       stateReducer,
       middleware,
+      iconField,
+      avatarField,
+      badgeField,
+      separatorField,
+      readonlyField,
+      stickyGroups,
+      collapsibleGroups,
+      selectableGroups,
       plugins,
       devtools,
       debugLabel,
@@ -2098,14 +2107,6 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       estimatedItemHeight,
       estimateItemHeight,
       groupHeaderHeight,
-      iconField,
-      avatarField,
-      badgeField,
-      separatorField,
-      readonlyField,
-      stickyGroups,
-      collapsibleGroups,
-      selectableGroups,
       sourceOptions,
       sourceParams,
       prepareRequest,
@@ -2135,7 +2136,6 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       testMode,
       devWarnings,
       suppressWarnings,
-      lastFilter,
       fuzzyMaxDistance,
       searchFields,
       fieldWeights,
@@ -2558,6 +2558,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (lastFilter !== undefined) node.lastFilter = lastFilter;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (filterMode !== undefined) node.filterMode = filterMode;
       if (caseSensitive !== undefined) node.caseSensitive = caseSensitive;
@@ -2634,6 +2635,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (columns !== undefined) node.columns = columns;
       if (stateReducer !== undefined) node.stateReducer = stateReducer;
       if (middleware !== undefined) node.middleware = middleware;
+      if (iconField !== undefined) node.iconField = iconField;
+      if (avatarField !== undefined) node.avatarField = avatarField;
+      if (badgeField !== undefined) node.badgeField = badgeField;
+      if (separatorField !== undefined) node.separatorField = separatorField;
+      if (readonlyField !== undefined) node.readonlyField = readonlyField;
+      if (stickyGroups !== undefined) node.stickyGroups = stickyGroups;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (selectableGroups !== undefined)
+        node.selectableGroups = selectableGroups;
       if (plugins !== undefined) node.plugins = plugins;
       if (devtools !== undefined) node.devtools = devtools;
       if (debugLabel !== undefined) node.debugLabel = debugLabel;
@@ -2692,16 +2703,6 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         node.estimateItemHeight = estimateItemHeight;
       if (groupHeaderHeight !== undefined)
         node.groupHeaderHeight = groupHeaderHeight;
-      if (iconField !== undefined) node.iconField = iconField;
-      if (avatarField !== undefined) node.avatarField = avatarField;
-      if (badgeField !== undefined) node.badgeField = badgeField;
-      if (separatorField !== undefined) node.separatorField = separatorField;
-      if (readonlyField !== undefined) node.readonlyField = readonlyField;
-      if (stickyGroups !== undefined) node.stickyGroups = stickyGroups;
-      if (collapsibleGroups !== undefined)
-        node.collapsibleGroups = collapsibleGroups;
-      if (selectableGroups !== undefined)
-        node.selectableGroups = selectableGroups;
       if (sourceOptions !== undefined) node.sourceOptions = sourceOptions;
       if (sourceParams !== undefined) node.sourceParams = sourceParams;
       if (prepareRequest !== undefined) node.prepareRequest = prepareRequest;
@@ -2732,7 +2733,6 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (devWarnings !== undefined) node.devWarnings = devWarnings;
       if (suppressWarnings !== undefined)
         node.suppressWarnings = suppressWarnings;
-      if (lastFilter !== undefined) node.lastFilter = lastFilter;
       if (fuzzyMaxDistance !== undefined)
         node.fuzzyMaxDistance = fuzzyMaxDistance;
       if (searchFields !== undefined) node.searchFields = searchFields;

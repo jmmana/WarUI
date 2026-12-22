@@ -7,6 +7,7 @@ import { ResizableBoxBaseProvider } from './resizable-box-base-provider.js';
 export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider {
   // ------------------------------------------------------------ sizes
 
+  /** Reads the unit context of an axis for the public `setSize()` method. @exception sync-public-contract */
   private context(axis: 'x' | 'y'): WarResizableBoxContext {
     const view = this.ownerDocument.defaultView;
     const root = view?.getComputedStyle(this.ownerDocument.documentElement);
@@ -22,6 +23,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
+  /** Converts a length to pixels for the public `setSize()` method. @exception sync-public-contract */
   private px(
     value: string | number | null,
     axis: 'x' | 'y',
@@ -30,13 +32,8 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
-  private get ratio(): number {
-    const host = getResizableBoxHost(this);
-    return boxParseRatio(host.aspectRatio);
-  }
-
-
-  private bounds(): WarResizableBoxSizeOptions {
+  /** Collects the size limits for the public `setSize()` method. @exception sync-public-contract */
+  private getBounds(): WarResizableBoxSizeOptions {
     const host = getResizableBoxHost(this);
     let maxWidth = this.px(host.maxWidth, 'x') ?? Infinity;
     let maxHeight = this.px(host.maxHeight, 'y') ?? Infinity;
@@ -44,16 +41,15 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
       const parent = this.parentElement;
       const box = this.getBoundingClientRect();
       const outer = parent.getBoundingClientRect();
-      const room = (edge: number, size: number) => Math.max(size, edge);
       maxWidth = Math.min(
         maxWidth,
-        room(outer.right - box.left - host.shift.x, 0),
+        Math.max(0, outer.right - box.left - host.shift.x),
       );
       maxHeight = Math.min(
         maxHeight,
-        room(outer.bottom - box.top - host.shift.y, 0),
+        Math.max(0, outer.bottom - box.top - host.shift.y),
       );
-      if (!this.parentElement.clientHeight)
+      if (!parent.clientHeight)
         maxHeight = this.px(host.maxHeight, 'y') ?? Infinity;
     }
     return {
@@ -61,7 +57,7 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
       maxWidth,
       minHeight: this.px(host.minHeight, 'y') ?? 0,
       maxHeight,
-      ratio: this.ratio,
+      ratio: boxParseRatio(host.aspectRatio),
       stepSize: 0,
       snapPoints: host.snapPoints,
       snapThreshold: host.snapThreshold,
@@ -109,18 +105,20 @@ export abstract class ResizableBoxBaseGeometry extends ResizableBoxBaseProvider 
   }
 
 
+  /** Stays in the core because the public API reads getWidth synchronously. @exception sync-public-contract */
   getWidth(): number {
     return this.getSize().width;
   }
 
 
+  /** Stays in the core because the public API reads getHeight synchronously. @exception sync-public-contract */
   getHeight(): number {
     return this.getSize().height;
   }
 
 
+  /** Stays in the core because the public API reads isResizing synchronously. @exception sync-public-contract */
   isResizing(): boolean {
-    const host = getResizableBoxHost(this);
-    return host.resizing;
+    return getResizableBoxHost(this).resizing;
   }
 }

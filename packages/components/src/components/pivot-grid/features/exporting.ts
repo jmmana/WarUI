@@ -8,6 +8,7 @@ import type {
   WarPivotGrid,
   WarPivotGridExportOptions,
 } from '../war-pivot-grid.js';
+import type { createExportServices } from '../pivot-grid-export-sources.js';
 import {
   MIME,
   createCsv,
@@ -18,13 +19,9 @@ import {
   type WarPivotGridExportRow,
 } from '../pivot-export.js';
 
-interface ExportServices {
-  emit(name: string, detail: unknown): boolean;
-  exportTable: WarPivotGrid['exportTable'];
-  configRows: WarPivotGrid['configRows'];
-  sourceRows: WarPivotGrid['sourceRows'];
-  download: WarPivotGrid['download'];
-}
+export { createExportServices } from '../pivot-grid-export-sources.js';
+
+type ExportServices = ReturnType<typeof createExportServices>;
 
 type ExportTable = Awaited<ReturnType<ExportServices['exportTable']>>;
 type ExportData = string | Uint8Array | object;

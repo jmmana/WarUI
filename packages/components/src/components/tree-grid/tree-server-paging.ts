@@ -96,14 +96,14 @@ export abstract class TreeServerPaging extends TreeServerBase {
     if (this.loadError !== undefined)
       return html`<div class="row notice-row" role="row" data-load-error>
         <div role="gridcell" class="cell">
-          <span class="notice" role="alert">Could not load this page</span>
+          <span class="notice" role="alert">${this.grid.intl.getBuiltInText('ui.pageFailed', 'Could not load this page')}</span>
           <button
             type="button"
             class="retry"
             data-retry-page
             @click=${() => void this.retryPage()}
           >
-            Retry
+            ${this.grid.intl.getBuiltInText('ui.retry', 'Retry')}
           </button>
         </div>
       </div>`;
@@ -118,7 +118,7 @@ export abstract class TreeServerPaging extends TreeServerBase {
                 <span class="skeleton" aria-hidden="true"></span>
               </div>
             </div>`,
-        )}<span class="sr-only" role="status">Loading</span>`;
+        )}<span class="sr-only" role="status">${this.grid.intl.getBuiltInText('loadingText', 'Loading')}</span>`;
     }
     return nothing;
   }

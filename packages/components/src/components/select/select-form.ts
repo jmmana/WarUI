@@ -2,6 +2,8 @@ import type { WarSelectCloseDetail } from './select-types.js';
 import type { PropertyValues } from 'lit';
 import { same } from './select-model.js';
 import { SelectPersist } from './select-persist.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 
 
 /** Form participation, validity and imperative methods of war-select. */
@@ -85,13 +87,13 @@ export abstract class SelectForm extends SelectPersist {
 
   checkValidity(): boolean {
     this.syncForm();
-    return this.internals?.checkValidity?.() ?? !this.problem;
+    return isInternalsValid(this.internals) ?? !this.problem;
   }
 
 
   reportValidity(): boolean {
     this.syncForm();
-    return this.internals?.reportValidity?.() ?? !this.problem;
+    return handleInternalsReport(this.internals) ?? !this.problem;
   }
 
 

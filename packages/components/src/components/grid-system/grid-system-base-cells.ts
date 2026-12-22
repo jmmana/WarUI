@@ -70,6 +70,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
+  /** Reads the key of a cell for the public `getLayout()` and `move()` methods. @exception sync-public-contract */
   private keyOf(element: HTMLElement): string {
     const data = this.payload.get(element);
     if (data) return String(data.id);
@@ -79,6 +80,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
+  /** Reads one cell setting from its attribute or data for the public `getLayout()` method. @exception sync-public-contract */
   private read(element: HTMLElement, name: string): string | undefined {
     const data = this.payload.get(element);
     if (data) {
@@ -104,6 +106,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
+  /** Parses a cell number for the public `getLayout()` method. @exception sync-public-contract */
   private num(value: string | undefined): number | undefined {
     if (value === undefined || value === '') return undefined;
     const parsed = Number(value);
@@ -111,6 +114,7 @@ export abstract class GridSystemBaseCells extends WarKitElement {
   }
 
 
+  /** Ranks a breakpoint name to compare it with the current one. */
   private rank(name: string): number {
     const host = getGridSystemHost(this);
     if (name === 'base') return 0;

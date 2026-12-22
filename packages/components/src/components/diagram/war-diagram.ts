@@ -65,6 +65,14 @@ import { DIAGRAM_STATES_STYLES } from './diagram-styles-states.js';
  * @csspart connector - The visible line of a connector.
  * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
+ * @fires {CustomEvent<{id: string, expanded: boolean}>} war-table-toggle - A long table was expanded or collapsed.
+ * @fires {CustomEvent<{colors: Record<string, string>, conflicts: [string, string][]}>} war-table-colors - Table colours changed; `conflicts` lists connected tables that share one.
+ * @csspart table-toggle - The "show more / show less" control of a long table.
+ * @csspart note - The "has note" marker of a table or column.
+ * @csspart legend - The flow legend.
+ * @fires {CustomEvent<{id: string, points: DiagramPoint[]}>} war-connector-route-change - With `connector-editing`, the user added, moved or removed waypoints of a connector; `points` is empty after "Reset path".
+ * @csspart waypoint - A draggable waypoint handle, with `connector-editing`.
+ * @csspart reset-path - The button that removes the waypoints of the selected connector.
  */
 
 export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
@@ -77,6 +85,22 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
     findBar: {
       props: { searchEnabled: false, findOpen: false },
       load: () => import('./features/find-bar.js'),
+    },
+    connectorRouting: {
+      props: { connectorEditing: false },
+      load: () => import('./features/connector-routing.js'),
+    },
+    erTables: {
+      props: { tableOptions: undefined },
+      load: () => import('./features/er-tables.js'),
+    },
+    minimap: {
+      props: { showMinimap: false },
+      load: () => import('./features/minimap.js'),
+    },
+    exportFiles: {
+      props: [],
+      load: () => import('./features/export-files.js'),
     },
     erEditor: {
       props: { editor: undefined, effect: undefined },
@@ -127,7 +151,7 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
   }
 }
 
-export type { DiagramPngOptions,DiagramSvgOptions } from './diagram-types.js';
+export type { DiagramPngOptions,DiagramSvgOptions,DiagramTableOptions } from './diagram-types.js';
 
 if (!globalThis.customElements?.get('war-diagram'))
   defineWarElement('diagram', WarDiagram);

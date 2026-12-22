@@ -63,6 +63,23 @@ export class WarDataView extends DataViewRenderBase {
       props: [],
       load: () => import('./features/remote.js'),
     },
+    breakpoints: {
+      props: { breakpoints: undefined },
+      load: () => import('./features/breakpoints.js'),
+    },
+    persistedLayout: {
+      props: { persistLayout: false },
+      load: () => import('./features/persisted-layout.js'),
+    },
+    hooks: {
+      props: {
+        itemRendered: undefined,
+        itemUpdated: undefined,
+        itemRemoved: undefined,
+        viewRendered: undefined,
+      },
+      load: () => import('./features/hooks.js'),
+    },
     masonry: {
       props: [],
       load: () => import('./features/masonry.js'),

@@ -1,22 +1,17 @@
+import { loadFeature } from '../../base/features.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseScrolling } from './anchor-base-scrolling.js';
+
+type CopyFeature = typeof import('./features/copy.js');
 
 /** Copying links, read tracking and events of the anchor. */
 export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
   /** Copies the address of a section. */
   async copy(id: string): Promise<boolean> {
-    const host = getAnchorHost(this);
-    try {
-      await navigator.clipboard.writeText(this.hrefOf(id));
-      host.note = host.getText('copied');
-      this.applyInteraction('copy', id);
-      return true;
-    } catch (error) {
-      this.emitValue('error', { id, error: String(error) });
-      return false;
-    }
+    return (await loadFeature<CopyFeature>(this, 'copy'))!.handleLinkCopy(this as never, id);
   }
 
+  /** Marks a section as read after the scroll handler passed it. */
   private applyMarkRead(id: string): void {
     const host = getAnchorHost(this);
     if (host.read.has(id)) return;
@@ -48,7 +43,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     }
   }
 
-  /** Forgets which sections were read. */
+  /** Forgets which sections were read. @exception sync-public-contract */
   resetRead(): void {
     const host = getAnchorHost(this);
     host.read.clear();
@@ -72,6 +67,7 @@ export abstract class AnchorBaseReadState extends AnchorBaseScrolling {
     return this.emit(name, detail, { cancelable });
   }
 
+  /** Records a click or copy interaction on a link. */
   private applyInteraction(type: string, id: string): void {
     const host = getAnchorHost(this);
     host.stats.set(id, (host.stats.get(id) ?? 0) + 1);

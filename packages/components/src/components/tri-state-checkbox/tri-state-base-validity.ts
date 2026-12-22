@@ -18,6 +18,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     return { valueMissing, customError, valid: !valueMissing && !customError };
   }
 
+  /** Stays in the core because the public API reads validationMessage synchronously. @exception sync-public-contract */
   get validationMessage(): string {
     const host = getTriStateHost(this);
     const v = this.validity;
@@ -40,7 +41,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     return typeof result === 'string' ? result : 'Invalid value';
   }
 
-  /** Recorded transitions while `trackHistory` is on. */
+  /** Recorded transitions while `trackHistory` is on. @exception sync-public-contract */
   getStateHistory(): readonly {
     from: WarTriState;
     to: WarTriState;
@@ -55,20 +56,24 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     this.requestUpdate();
   }
 
+  /** Stays in the core because the public API reads focus synchronously. @exception sync-public-contract */
   override focus(options?: FocusOptions): void {
     this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.focus(options);
   }
 
+  /** Stays in the core because the public API reads blur synchronously. @exception sync-public-contract */
   override blur(): void {
     this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.blur();
   }
 
+  /** Stays in the core because the public API reads checkValidity synchronously. @exception sync-public-contract */
   checkValidity(): boolean {
     const valid = this.validity.valid;
     if (!valid) this.emitInvalid('programmatic');
     return valid;
   }
 
+  /** Stays in the core because the public API reads reportValidity synchronously. @exception sync-public-contract */
   reportValidity(): boolean {
     const host = getTriStateHost(this);
     const valid = this.validity.valid;
@@ -80,12 +85,14 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     return valid;
   }
 
+  /** Stays in the core because the public API reads setCustomValidity synchronously. @exception sync-public-contract */
   setCustomValidity(message: string): void {
     const host = getTriStateHost(this);
     host.customMessage = message ?? '';
     this.requestUpdate();
   }
 
+  /** Emits the invalid event for the public `checkValidity()` and `reportValidity()` methods. @exception sync-public-contract */
   private emitInvalid(source: string): void {
     const host = getTriStateHost(this);
     this.emit('invalid', {
@@ -96,6 +103,7 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     });
   }
 
+  /** Stays in the core because the public API reads getFormSnapshot synchronously. @exception sync-public-contract */
   getFormSnapshot(): Record<string, unknown> {
     const host = getTriStateHost(this);
     return {
@@ -110,17 +118,19 @@ export abstract class TriStateBaseValidity extends TriStateBaseState {
     };
   }
 
+  /** Stays in the core because the public API reads toJSON synchronously. @exception sync-public-contract */
   toJSON(): Record<string, unknown> {
     return this.getFormSnapshot();
   }
 
+  /** Stays in the core because the public API reads formStateRestoreCallback synchronously. @exception sync-public-contract */
   formStateRestoreCallback(restored: string | File | FormData | null): void {
     const host = getTriStateHost(this);
     const value = typeof restored === 'string' ? restored : '';
-    const state = ([...defaultOrder] as string[]).find(
-      (s) => host.valueFor(s as WarTriState) === value || s === value,
+    const state = defaultOrder.find(
+      (s) => host.getValueFor(s) === value || s === value,
     );
-    if (state) host.setState(state as WarTriState);
+    if (state) host.setState(state);
   }
 
   /** Returns the form value for the current state, or null when disabled. @exception default-path */

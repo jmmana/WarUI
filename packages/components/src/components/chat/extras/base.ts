@@ -21,7 +21,8 @@ export abstract class WarChatExtra extends WarElement {
   }
 
   protected get t(): WarChatExtraMessages {
-    return extraMessages(this.tongue, this.labels);
+    // A table an app registered may predate newer keys, so English fills the gaps.
+    return { ...extraMessages('en'), ...extraMessages(this.tongue, this.labels) };
   }
 
   protected f(

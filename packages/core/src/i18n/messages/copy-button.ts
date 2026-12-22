@@ -64,6 +64,8 @@ export const en = {
   copyUnsupported: 'Copying is not supported here',
   copyEmpty: 'Nothing to copy',
   copyManual: 'Select the text and copy it',
+  copyButtonDataInvalid: 'Invalid value — fix before copying',
+  copyButtonDataPartial: 'Partial data loaded',
 } as const;
 
 export const es = {
@@ -133,4 +135,6 @@ export const es = {
   copyUnsupported: 'Copiar no es compatible aquí',
   copyEmpty: 'Nada que copiar',
   copyManual: 'Selecciona el texto y cópialo',
+  copyButtonDataInvalid: 'Valor no válido: corrígelo antes de copiar',
+  copyButtonDataPartial: 'Datos cargados parcialmente',
 } as const;

@@ -1,3 +1,4 @@
+import { loadFeature } from '../../base/features.js';
 import { field } from '../chart-kit/chart-element.js';
 import { chainOf } from './org-tree.js';
 import type { WarOrgChartTourStep } from './org-types.js';
@@ -111,19 +112,14 @@ export function endTour(host: OrgChartHost): void {
   host.highlightKeys = [];
 }
 
-/** Executes startEdit for WarOrgChart. */
-export function startEdit(host: OrgChartHost, key: string): void {
-  if (host.inlineEdit && host.node(key)) host.editing = key;
-}
-
-/** Executes finishEdit for WarOrgChart. */
-export function finishEdit(host: OrgChartHost, key: string, value: string | undefined): void {
-  if (host.editing !== key) return;
-  host.editing = '';
-  const name = value?.trim();
-  if (name && name !== host.nameOf(host.node(key)!))
-    host.edit(key, { [host.labelField]: name });
-  host.focusItem(key);
+/** Opens the inline editor of a node. */
+export function handleEditStart(host: OrgChartHost, key: string): void {
+  if (!host.inlineEdit || !host.node(key)) return;
+  host.editing = key;
+  // Without its code there is no editor on screen: do not stay in editing.
+  void loadFeature(host, 'editing').then((feature) => {
+    if (!feature) host.editing = '';
+  });
 }
 
 /** Executes highlightPath for WarOrgChart. */
@@ -144,3 +140,7 @@ export function search(host: OrgChartHost, query: string): string[] {
   host.highlightKeys = found.map((n) => n.key);
   return host.highlightKeys;
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { handleEditStart as startEdit };
+export { setNodeName as finishEdit } from './features/editing.js';

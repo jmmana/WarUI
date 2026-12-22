@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarCollapse } from './war-collapse.js';
 import * as persist from './features/persist.js';
+import * as options from './features/options.js';
 
-provideFeatures(WarCollapse, { persist });
+provideFeatures(WarCollapse, { persist, options });
 
 export * from './war-collapse.js';

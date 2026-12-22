@@ -58,7 +58,7 @@ function onAction(host: WarBottomSheet, action: WarBottomSheetAction): void {
 function renderDiscardConfirm(host: WarBottomSheet, self: BottomSheetInternals) {
   return (
     self.confirming
-      ? html`<div class="state" role="alertdialog" aria-label="confirm">
+      ? html`<div class="state" role="alertdialog" aria-label=${self.getText('bottomSheetConfirmName')}>
           <span>${self.getText('bottomSheetDiscard')}</span>
           <button
             type="button"
@@ -136,7 +136,7 @@ export function render(
           ?disabled=${action.disabled || host.pending || self.expired}
           @click=${() => onAction(host, action)}
         >
-          ${action.label}
+          ${host.actions.length ? action.label : self.getText(action.id === 'cancel' ? 'bottomSheetCancel' : 'bottomSheetConfirm')}
         </button>`,
     );
   }

@@ -4,7 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 import { fileSeparator } from './breadcrumb-data.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
-import { shortcutHelp } from './breadcrumb-menu.js';
+import { renderShortcutHelp } from './breadcrumb-menu.js';
 import type { WarBreadcrumbItem } from './breadcrumb-types.js';
 import { renderEditor } from './breadcrumb-editor.js';
 import { getEntries, getListStyle } from './breadcrumb-layout.js';
@@ -50,7 +50,7 @@ export function render(host: BreadcrumbHost) {
             ${renderEntries(host, items, currentIndex)}
           </ol>`
     }
-    ${renderTools(host)} ${shortcutHelp(host.shortcuts && host.isHelpOpen)}
+    ${renderTools(host)} ${renderShortcutHelp(host.shortcuts && host.isHelpOpen, (key) => host.getMessage(key))}
     <span
       class="visually-hidden"
       part="announcer"

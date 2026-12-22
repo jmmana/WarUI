@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { findBadDefaults } from './defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './duplicates.mjs';
+import { findDirectCalls, findInternalsViolations } from './internals.mjs';
 import { findUndeclared } from './lazy-declared.mjs';
 import { findOrphans } from './orphans.mjs';
 import { findUnbalancedStyles } from './style-braces.mjs';
@@ -96,4 +97,22 @@ test('style braces: a rule cut across two literals fails, comments and interpola
     'components/a/fine.ts': 'export const s = css`/* } */ ${tone({ a: 1 })} .a { content: "}"; }`;\n',
   });
   assert.deepEqual(findUnbalancedStyles(src), ['components/a/cut.ts', 'components/a/stray.ts']);
+});
+
+test('internals: direct calls are found, helpers and host methods are not', () => {
+  const found = findDirectCalls(
+    [
+      'host.internals?.setFormValue(null);',
+      'const i = host.internals; i.setValidity({});',
+      'host.internals?.states?.add("on");',
+      'function f(x: ElementInternals) { x.reportValidity(); }',
+      'host.setValidity({}); field.checkValidity(); if (internals?.setFormValue) {}',
+      'setInternalsFormValue(host.internals, null);',
+    ].join('\n'),
+  );
+  assert.deepEqual(found, ['1: setFormValue', '2: setValidity', '3: states', '4: reportValidity']);
+});
+
+test('internals: current source has no direct call outside the helpers and the allow list', () => {
+  assert.deepEqual(findInternalsViolations(), []);
 });

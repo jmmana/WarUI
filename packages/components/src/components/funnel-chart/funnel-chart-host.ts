@@ -11,6 +11,7 @@ export interface FunnelChartInternals {
   readonly metrics: WarFunnelChartStageMetric[];
   readonly direction: 'ltr' | 'rtl';
   readonly text: WarChartMessages;
+  readonly resolvedLocale: string;
   visible(): WarChartMark[];
   shownValue(mark: WarChartMark): number;
   compareValue(mark: WarChartMark): number | undefined;

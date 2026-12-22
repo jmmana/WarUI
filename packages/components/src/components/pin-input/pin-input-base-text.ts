@@ -5,6 +5,7 @@ import { formatPinInputNumber, pinInputMessage, pinInputPseudo } from './pin-inp
 import type * as Options from './features/options.js';
 import { getPinInputHost } from './pin-input-host.js';
 import { PinInputBaseDescribe } from './pin-input-base-describe.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Assist text, states, messages and expiry text of the pin input. */
 export abstract class PinInputBaseText extends PinInputBaseDescribe {
@@ -31,7 +32,7 @@ export abstract class PinInputBaseText extends PinInputBaseDescribe {
       filled === 0 ? 'empty' : this.complete ? 'complete' : 'partial';
     const current = host.state === 'idle' ? progress : host.state;
     this.dataset.state = current;
-    const states = host.internals?.states;
+    const states = getCustomStates(host.internals);
     if (!states) return;
     for (const name of PIN_INPUT_STATES) {
       if (name === current || name === progress) states.add(name);

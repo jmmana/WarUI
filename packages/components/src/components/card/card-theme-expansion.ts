@@ -290,7 +290,7 @@ function handleHas(changed: Map<PropertyKey, unknown>, host: CardHost) {
       message === host.announcement ? `${message}\u200b` : message;
     applyFlash(host, false);
   }
-  if (changed.has('actionResult')) host.actions.syncResult();
+  if (changed.has('actionResult')) host.actions?.syncResult();
   if (changed.has('titleLines') ||
     changed.has('bodyLines') ||
     changed.has('lineClamp'))

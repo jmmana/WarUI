@@ -55,6 +55,29 @@ export class WarOrgChart extends OrgBaseInteractionProperties {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    panels: {
+      props: {
+        summary: false,
+        detailPanel: false,
+        breadcrumbs: false,
+        tourIndex: -1,
+      },
+      load: () => import('./features/panels.js'),
+    },
+    decorations: {
+      props: {
+        levelBands: false,
+        groupField: '',
+        links: undefined,
+        avatarStack: false,
+        nodeActions: false,
+      },
+      load: () => import('./features/decorations.js'),
+    },
+    editing: {
+      props: { inlineEdit: false, draggable: false },
+      load: () => import('./features/editing.js'),
+    },
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),
