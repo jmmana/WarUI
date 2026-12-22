@@ -29,10 +29,8 @@ export interface SkeletonHostInternals {
   unwatchRegistry: (() => void) | undefined;
   watchTheme: () => void;
   reconcile: () => void;
-  syncGroup: () => void;
   unwatchTheme: () => void;
   clearTimers: () => void;
-  propagate: () => void;
   containerWidth: number;
 }
 

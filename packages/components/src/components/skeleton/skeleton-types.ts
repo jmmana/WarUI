@@ -22,3 +22,6 @@ export interface WarLoadingChangeDetail {
 
 /** The lazy responsive feature module. */
 export type Responsive = typeof import('./features/responsive.js');
+
+/** What the lazily loaded group feature exports. */
+export type Group = typeof import('./features/group.js');

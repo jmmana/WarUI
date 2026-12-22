@@ -4,10 +4,9 @@ import { WarElement } from '../../base/war-element.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { registerSkeletonLocale, subscribeSkeletonLocales, type WarSkeletonI18n, type WarSkeletonStrings } from './skeleton-i18n.js';
-import { leaveGroup } from './skeleton-loading.js';
 import { adoptSharedSheet } from './skeleton-styles.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarLoadingChangeDetail, type Responsive } from './skeleton-types.js';
+import { type WarLoadingChangeDetail, type Responsive, type Group } from './skeleton-types.js';
 import { skeletonCssBase } from './skeleton-css-base.js';
 import { skeletonCssThemes } from './skeleton-css-themes.js';
 import { skeletonCssLayout } from './skeleton-css-layout.js';
@@ -122,6 +121,10 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
       props: { unstyled: false },
       load: () => import('./features/unstyled.js'),
     },
+    group: {
+      props: { group: undefined },
+      load: () => import('./features/group.js'),
+    },
   });
 
 
@@ -196,7 +199,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
       host.shown = false;
       host.revealing = false;
       host.reconcile();
-      host.syncGroup();
+      this.feature<Group>('group')?.sync(this);
     }
     host.syncHooks();
   }
@@ -214,8 +217,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
     host.unwatchRegistry?.();
     host.unwatchRegistry = undefined;
     this.feature<Responsive>('responsive')?.stop(this);
-    if (host.joinedGroup) leaveGroup(host.joinedGroup, this);
-    host.joinedGroup = undefined;
+    this.feature<Group>('group')?.leave(this);
     this.removeAttribute('aria-busy');
     super.disconnectedCallback();
   }
@@ -230,7 +232,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
       if (this.hasUpdated || previous !== undefined) {
         const previousLoading = previous === true;
         if (previous !== undefined && previousLoading !== this.loading) {
-          host.propagate();
+          this.feature<Group>('group')?.propagate(this);
           this.emit<WarLoadingChangeDetail>('loading-change', {
             loading: this.loading,
             previousLoading,
@@ -238,7 +240,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
         }
       }
     }
-    if (changed.has('group')) host.syncGroup();
+    if (changed.has('group')) this.feature<Group>('group')?.sync(this);
     host.syncHooks();
     if (changed.has('theme') && this.hasUpdated && this.isConnected)
       host.watchTheme();
