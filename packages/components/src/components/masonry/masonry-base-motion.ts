@@ -4,6 +4,7 @@ import { MasonryBaseWindow } from './masonry-base-window.js';
 
 /** Motion specs, removal and morph animations of the masonry. */
 export abstract class MasonryBaseMotion extends MasonryBaseWindow {
+  /** Motion spec, run by the default mount. @exception default-path */
   private motionSpec(): {
     duration: number;
     easing: string;

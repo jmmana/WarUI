@@ -8,6 +8,7 @@ import { MasonryBaseState } from './masonry-base-state.js';
 export abstract class MasonryBaseHandlers extends MasonryBaseState {
   // ------------------------------------------------- environment handlers
 
+  /** On compose, run by the default mount. @exception default-path */
   private readonly onCompose = (event: Event): void => {
     const host = getMasonryHost(this);
     host.composing = event.type === 'compositionstart';
@@ -57,6 +58,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     });
   };
 
+  /** Join, run by the default mount. @exception default-path */
   private join(): void {
     const host = getMasonryHost(this);
     if (!host.animationGroup) return;
@@ -65,6 +67,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     groups.set(host.animationGroup, set);
   }
 
+  /** Leave, run by the default mount. @exception default-path */
   private leave(): void {
     const host = getMasonryHost(this);
     for (const [name, set] of groups) {
@@ -80,6 +83,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     return out.filter((peer) => peer !== host);
   }
 
+  /** Create size observer, run by the default mount. @exception default-path */
   private createSizeObserver(): void {
     const host = getMasonryHost(this);
     if (typeof ResizeObserver !== 'undefined') {
@@ -110,6 +114,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Create mutation observer, run by the default mount. @exception default-path */
   private createMutationObserver(): void {
     const host = getMasonryHost(this);
     if (typeof MutationObserver !== 'undefined') {
@@ -133,6 +138,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Create visibility observer, run by the default mount. @exception default-path */
   private createVisibilityObserver(): void {
     const host = getMasonryHost(this);
     if (typeof IntersectionObserver !== 'undefined') {
@@ -153,6 +159,7 @@ export abstract class MasonryBaseHandlers extends MasonryBaseState {
     }
   }
 
+  /** Has layout change, run by the default mount. @exception default-path */
   private hasLayoutChange(changed: PropertyValues): boolean {
     return [...changed.keys()].some((name) =>
       LAYOUT_PROPERTIES.includes(String(name)),

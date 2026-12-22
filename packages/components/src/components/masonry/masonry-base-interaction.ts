@@ -5,6 +5,7 @@ import { MasonryBaseReorder } from './masonry-base-reorder.js';
 export abstract class MasonryBaseInteraction extends MasonryBaseReorder {
   // ----------------------------------------------------------- keyboard
 
+  /** Update roving, run by the default mount. @exception default-path */
   private updateRoving(sequence: HTMLElement[]): void {
     const host = getMasonryHost(this);
     host.active = Math.min(host.active, Math.max(0, sequence.length - 1));
@@ -15,6 +16,7 @@ export abstract class MasonryBaseInteraction extends MasonryBaseReorder {
   }
 
 
+  /** On focus in, run by the default mount. @exception default-path */
   private readonly onFocusIn = (event: FocusEvent): void => {
     const host = getMasonryHost(this);
     const list = host.sequence();

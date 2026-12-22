@@ -3,6 +3,7 @@ import { MasonryBasePack } from './masonry-base-pack.js';
 
 /** Scheduling, sorting and sequence of the masonry layout. */
 export abstract class MasonryBaseSchedule extends MasonryBasePack {
+  /** Schedule, run by the default mount. @exception default-path */
   private schedule(): void {
     const host = getMasonryHost(this);
     if (host.frame || !this.isConnected) return;
@@ -94,7 +95,7 @@ export abstract class MasonryBaseSchedule extends MasonryBasePack {
   }
 
 
-  /** Items that take part in the layout, in packing order. */
+  /** Items that take part in the layout, in packing order. @exception default-path */
   private sequence(): HTMLElement[] {
     const host = getMasonryHost(this);
     const all = host.everyItem();
@@ -123,6 +124,7 @@ export abstract class MasonryBaseSchedule extends MasonryBasePack {
   }
 
 
+  /** Effective gap, run by the default mount. @exception default-path */
   private effectiveGap(width: number): { column: number; row: number } {
     const host = getMasonryHost(this);
     const scale =

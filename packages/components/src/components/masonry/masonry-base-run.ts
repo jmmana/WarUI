@@ -11,6 +11,7 @@ import { MasonryBaseApply } from './masonry-base-apply.js';
 
 /** Layout run: reads, packs and applies the item positions of the masonry. */
 export abstract class MasonryBaseRun extends MasonryBaseApply {
+  /** Runs one layout pass. @exception default-path */
   private run(): void {
     const host = getMasonryHost(this);
     if (!this.isConnected) return;
@@ -37,6 +38,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     this.syncAfterLayout(view, grid, packed, moves, started);
   }
 
+  /** Measure viewport, run by the default mount. @exception default-path */
   private measureViewport(container: HTMLElement): MasonryRunView {
     const host = getMasonryHost(this);
     const horizontal =
@@ -60,6 +62,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     return { container, horizontal, rtl, width, gaps, sequence, total, full };
   }
 
+  /** Apply item labels, run by the default mount. @exception default-path */
   private applyItemLabels(sequence: MasonryRunView['sequence']) {
     const host = getMasonryHost(this);
     const total = sequence.length;
@@ -78,6 +81,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     host.updateRoving(sequence);
   }
 
+  /** Resolve grid, run by the default mount. @exception default-path */
   private resolveGrid(view: MasonryRunView): MasonryRunGrid {
     const host = getMasonryHost(this);
     const { horizontal, width, gaps, sequence } = view;
@@ -114,6 +118,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     return { spans, tracks, trackSize };
   }
 
+  /** Sync after layout, run by the default mount. @exception default-path */
   private syncAfterLayout(
     view: MasonryRunView,
     grid: MasonryRunGrid,

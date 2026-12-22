@@ -34,7 +34,7 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** Chooses the number of tracks for a given width. */
+/** Chooses the number of tracks for a given width. @exception default-path */
 export function resolveTracks(
   width: number,
   options: {
@@ -70,7 +70,7 @@ export function resolveTracks(
   return Math.max(1, tracks);
 }
 
-/** Packs items into tracks so that no gaps stay between them. */
+/** Packs items into tracks so that no gaps stay between them. @exception default-path */
 export function pack(
   items: readonly WarMasonryPackItem[],
   options: WarMasonryPackOptions,
