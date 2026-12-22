@@ -1,5 +1,5 @@
 import { GroupModel } from '@warlockcode/warui-core/listbox/group-model';
-const implementation = { GroupModel };
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
+import { getGroupConfig, getGroupStorage } from './autocomplete-group-config.js';
 
-registerAutoCompleteFeature('groups', implementation);
+registerAutoCompleteFeature('groups', { GroupModel, getGroupConfig, getGroupStorage });

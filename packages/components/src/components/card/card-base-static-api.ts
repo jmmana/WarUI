@@ -5,7 +5,6 @@ import type { CSSResultGroup } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import { surfaceStyles } from './card-surface.js';
 import { interactionStyles } from './card-interaction.js';
-import { actionStyles } from './card-actions.js';
 import { accessibilityStyles } from './card-a11y.js';
 import { CARD_CORE_STYLES } from './card-styles-host-validation.js';
 import { CARD_LAYOUT_STYLES } from './card-styles-layout.js';
@@ -44,7 +43,6 @@ export class CardStaticApiBase extends WarElement {
     WarElement.styles,
     surfaceStyles,
     interactionStyles,
-    actionStyles,
     accessibilityStyles,
     CARD_CORE_STYLES,
     CARD_LAYOUT_STYLES,

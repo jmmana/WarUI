@@ -55,7 +55,9 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
                 this.grid.requestUpdate();
               }}
             >
-              ${t === 'filter' ? 'Filter' : 'Values'}
+              ${t === 'filter'
+                ? this.grid.intl.getBuiltInText('ui.filterTab', 'Filter')
+                : this.grid.intl.getBuiltInText('ui.valuesTab', 'Values')}
             </button>`,
         )}
       </div>
@@ -72,7 +74,7 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
       <input
         data-mset-search
         type="search"
-        aria-label="Search values"
+        aria-label=${this.grid.intl.getBuiltInText('ui.searchValues', 'Search values')}
         .value=${q.menuSetSearch}
         @input=${(e: Event) => {
           q.menuSetSearch = (e.target as HTMLInputElement).value;
@@ -120,7 +122,7 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
                   this.closeMenu();
                 }}
               >
-                Apply
+                ${this.grid.intl.getBuiltInText('ui.apply', 'Apply')}
               </button>`
             : nothing
         }
@@ -137,10 +139,10 @@ export abstract class TreeQueryUiMenu extends TreeQueryUiMenuState {
             this.closeMenu();
           }}
         >
-          Reset
+          ${this.grid.intl.getBuiltInText('ui.reset', 'Reset')}
         </button>
         <button type="button" data-mclose @click=${() => this.closeMenu()}>
-          Close
+          ${this.grid.intl.getBuiltInText('ui.close', 'Close')}
         </button>
       </div>
     `;

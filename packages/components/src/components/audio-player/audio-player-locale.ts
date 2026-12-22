@@ -69,5 +69,5 @@ export function applySay(host: AudioPlayerHost, message: string): void {
 
 /** Computes valueText for WarAudioPlayer. */
 export function getValueText(host: AudioPlayerHost): string {
-  return `${getAudioPlayerSpokenTime(host.currentTime, host.locale || host.language)} of ${getAudioPlayerSpokenTime(host.duration, host.locale || host.language)}`;
+  return `${getAudioPlayerSpokenTime(host.currentTime, host.locale || host.language)} ${host.lbl('of')} ${getAudioPlayerSpokenTime(host.duration, host.locale || host.language)}`;
 }

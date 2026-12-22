@@ -1,3 +1,5 @@
+import type {} from '@warlockcode/warui-core/i18n/messages/tree-grid';
+import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
 import { TREE_MESSAGES } from './tree-intl-messages.js';
 import { treeFormat } from './tree-a11y.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -61,6 +63,8 @@ export abstract class TreeIntlLocale extends TreeIntlBase {
   template(key: string): string {
     const own = this.resolve(key);
     if (own !== undefined) return own;
+    const built = registeredMessage(`treeGrid.${key}`, this.locale);
+    if (typeof built === 'string') return built;
     if (this.expectsBundle()) this.noteMissing(key);
     const fb = this.g.messageFallback;
     if (fb && Object.hasOwn(fb, key)) return fb[key]!;
@@ -93,6 +97,17 @@ export abstract class TreeIntlLocale extends TreeIntlBase {
   /** A formatted message in the active locale. */
   getMessage(key: string, vars: Record<string, string | number> = {}): string {
     return this.formatMessage(this.template(key), vars);
+  }
+
+
+  /** A built-in text of one key; `fallback` is its English form. */
+  getBuiltInText(
+    key: string,
+    fallback: string,
+    vars: Record<string, string | number> = {},
+  ): string {
+    const found = this.getMessage(key, vars);
+    return found === key ? this.formatMessage(fallback, vars) : found;
   }
 
 

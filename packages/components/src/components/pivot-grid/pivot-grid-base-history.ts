@@ -13,7 +13,7 @@ import { ChartBinding } from './pivot-chart.js';
 import type { WarPivotGridExportTable, WarPivotGridExportFormat, WarPivotGridExportResult, WarPivotGridXlsxBuild, WarPivotGridPdfBuild } from './pivot-export.js';
 import type { WarPivotGridExportOptions, WarPivotGridExportReport, WarPivotGridSheetModel } from './pivot-grid-render-types.js';
 import { handleReadTable, handleShapeTable } from './pivot-grid-table-source.js';
-import { formatExportTable, handleDownload, handleRunExport, handleConfigRows, handleSourceRows, handleLegacy, formatExportToCsv, formatExportToXlsx, formatExportToJson, formatExportToPdf, formatExportAs } from './pivot-grid-export-formats.js';
+import { handleRunExport, handleLegacy, formatExportToCsv, formatExportToXlsx, formatExportToJson, formatExportToPdf, formatExportAs } from './pivot-grid-export-formats.js';
 import { getSelectedRange } from './pivot-grid-selection-range.js';
 import type { WarPivotGridRangeInfo } from './pivot-interact.js';
 import { PivotGridConditionalBase } from './pivot-grid-base-conditional.js';
@@ -207,13 +207,6 @@ export abstract class PivotGridHistoryBase extends PivotGridConditionalBase {
   protected shapeTable(base: { table: WarPivotGridExportTable; lis: number[] }, o: WarPivotGridExportOptions, scope: string,): WarPivotGridExportTable { return handleShapeTable(getPivotGridHost(this), base, o, scope); }
 
 
-  protected async exportTable(o: WarPivotGridExportOptions, warnings: string[], fills = false,): Promise<WarPivotGridExportTable> { return formatExportTable(getPivotGridHost(this), o, warnings, fills); }
-
-
-  /** Downloads a blob through a temporary link; a missing DOM API is ignored. */
-  protected download(blob: Blob, name: string): void { handleDownload(getPivotGridHost(this), blob, name); }
-
-
   protected async runExport(format: WarPivotGridExportFormat, options: WarPivotGridExportOptions,): Promise<WarPivotGridExportResult> { return handleRunExport(getPivotGridHost(this), format, options); }
 
 
@@ -223,12 +216,6 @@ export abstract class PivotGridHistoryBase extends PivotGridConditionalBase {
 
   /** @internal */
   lastPdf: WarPivotGridPdfBuild | undefined;
-
-
-  protected configRows(): (string | number | null)[][] { return handleConfigRows(getPivotGridHost(this)); }
-
-
-  protected sourceRows(): (string | number | null)[][] { return handleSourceRows(getPivotGridHost(this)); }
 
 
   protected legacy<T extends object>(format: WarPivotGridExportFormat, options: WarPivotGridExportOptions, extra: T,): Promise<WarPivotGridExportResult> & T { return handleLegacy<T>(getPivotGridHost(this), format, options, extra); }

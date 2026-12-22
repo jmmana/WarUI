@@ -19,6 +19,8 @@ import type {
 import type { WarDiagram } from '../war-diagram.js';
 import type { DiagramInternals } from './internals.js';
 
+export { styles } from '../er-editor-styles.js';
+
 const internal = (host: WarDiagram) => host as unknown as DiagramInternals;
 
 function nodeLabel(node: DiagramNode): string {

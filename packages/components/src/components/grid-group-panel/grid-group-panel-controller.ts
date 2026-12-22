@@ -1,4 +1,7 @@
+import { en } from '@warlockcode/warui-core/i18n/messages/grid-group-panel';
 import type { WarFeatureController } from '../../base/features.js';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
 import type {
   GridGroupPanelHost,
   GroupColumn,
@@ -9,6 +12,8 @@ import type { WarGridGroupPanel } from './war-grid-group-panel.js';
 const COLUMN_DRAG_TYPE = 'application/x-war-grid-group-column';
 const TOUCH_MIN_MILLISECONDS = 350;
 const TOUCH_MIN_DISTANCE = 8;
+
+registerMessages('grid-group-panel', 'en', en);
 
 type TouchStart = {
   id: number;
@@ -29,7 +34,16 @@ export class GridGroupPanelController
   #touch: TouchStart | undefined;
   #shouldSuppressTouchClick = false;
 
-  constructor(private readonly element: WarGridGroupPanel) {}
+  readonly #language: LocaleController;
+
+  constructor(private readonly element: WarGridGroupPanel) {
+    this.#language = new LocaleController(element);
+  }
+
+  /** Reads one built-in text in the language of the panel. */
+  getText(key: string, values?: Readonly<Record<string, string | number>>): string {
+    return lookupMessage(key, this.#language.locale, values);
+  }
 
   get grid(): GroupPanelApi | undefined {
     return this.element.grid;
@@ -54,8 +68,8 @@ export class GridGroupPanelController
     if (!this.element.isConnected || this.#unsubscribe || !this.grid) return;
     this.#unsubscribe = this.grid.on('groupingChanged', ({ groupBy }) => {
       this.announcement = groupBy.length
-        ? `Grouped by ${groupBy.join(', ')}`
-        : 'Grouping cleared';
+        ? this.getText('gridGroupPanelGrouped', { columns: groupBy.join(', ') })
+        : this.getText('gridGroupPanelCleared');
       this.element.requestUpdate();
     });
   }

@@ -1,4 +1,3 @@
-import { STATUSES } from './avatar-constants.js';
 import type { AvatarHost } from './avatar-host.js';
 import type { WarAvatarKeyboardAlternative } from './avatar-types.js';
 import type { WarAvatar } from './war-avatar.js';
@@ -15,12 +14,12 @@ export function getAccessibleName(host: AvatarHost): string {
   const base = host.baseName;
   if (host.anonymous) return base;
   const parts = [base];
-  if (host.status) parts.push(host.status);
+  if (host.status) parts.push(host.formatMessage(`avatarState_${host.status}`));
   const badge = host.badgeText;
-  if (badge) parts.push(`${badge} notifications`);
+  if (badge) parts.push(host.formatMessage('avatarNotifications', { count: badge }));
   if (host.roleMark) parts.push(host.roleMark);
   if (host.ring === 'gradient')
-    parts.push(host.seen ? 'story seen' : 'new story');
+    parts.push(host.formatMessage(host.seen ? 'avatarStorySeen' : 'avatarStoryNew'));
   return parts.filter(Boolean).join(', ');
 }
 
@@ -50,7 +49,7 @@ export function getComputedName(host: AvatarHost): string {
 /** Computes keymapHelp for WarAvatar. */
 export function getKeymapHelp(host: AvatarHost): string {
   return (host.constructor as unknown as typeof WarAvatar).keymap
-    .map(({ key, description }) => `${key}: ${description}`)
+    .map(({ key, action }) => `${key}: ${host.formatMessage(action === 'dismiss' ? 'avatarKeyDismiss' : 'avatarKeyActivate')}`)
     .join(' ');
 }
 
@@ -64,14 +63,14 @@ export function getDescription(host: AvatarHost): string {
   const snapshot = createSnapshot(host);
   const parts: string[] = [
     snapshot.display === 'image'
-      ? 'Showing the image.'
+      ? host.formatMessage('avatarShowingImage')
       : snapshot.display === 'initials'
-        ? `Showing initials ${snapshot.initials}.`
-        : 'No image or initials.',
+        ? host.formatMessage('avatarShowingInitials', { initials: snapshot.initials })
+        : host.formatMessage('avatarShowingNone'),
   ];
   if (snapshot.status)
-    parts.push(`Status: ${STATUSES[snapshot.status].text}.`);
-  if (snapshot.selected) parts.push('Selected.');
+    parts.push(host.formatMessage('avatarStatusLine', { status: host.formatMessage(`avatarStatus_${snapshot.status}`) }));
+  if (snapshot.selected) parts.push(host.formatMessage('avatarSelectedLine'));
   const extra = host.description?.trim();
   if (extra) parts.push(extra);
   return parts.join(' ');

@@ -5,6 +5,7 @@
  */
 
 import { SPANISH_DIAGRAM_MESSAGES } from './i18n-es.js';
+import { DIAGRAM_OVERLAY_TEXTS } from './i18n-overlays.js';
 import { DIAGRAM_TOOLBAR_TEXTS } from './i18n-toolbar.js';
 
 export { SPANISH_DIAGRAM_MESSAGES };
@@ -15,6 +16,7 @@ export type DiagramTextDirectionOption = DiagramTextDirection | 'auto';
 
 export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   ...DIAGRAM_TOOLBAR_TEXTS.en,
+  ...DIAGRAM_OVERLAY_TEXTS.en,
   'toolbar.label': 'Diagram viewport controls',
   'toolbar.zoomOut': 'Zoom out',
   'toolbar.zoomIn': 'Zoom in',
@@ -38,6 +40,10 @@ export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'find.count': '{index} of {total}',
   'minimap.label': 'Diagram overview',
   'selection.count': '{count, plural, =0 {Nothing selected} one {# item selected} other {# items selected}}',
+  'selection.selected': '{count} selected',
+  'selection.cleared': 'Selection cleared',
+  'export.loadFailed': 'Could not load the export code.',
+  'import.loadFailed': 'Could not load the import code.',
   'nodes.count': '{count, plural, one {# node} other {# nodes}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'The diagram is empty',

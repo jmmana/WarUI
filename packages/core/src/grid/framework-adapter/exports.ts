@@ -8,7 +8,7 @@ export {
   type GridAdapterProps,
   type GridAdapterStats,
 } from './adapter.js';
-export { type GridAdapterView } from './dom-view.js';
+export type { GridAdapterView } from './dom-view.js';
 export {
   gridConformanceProps,
   gridConformanceRows,

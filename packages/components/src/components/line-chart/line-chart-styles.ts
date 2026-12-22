@@ -1,5 +1,6 @@
 import { css, unsafeCSS } from 'lit';
-import { LINE_PALETTES, type LinePaletteName } from './line-chart-core.js';
+import type { LinePaletteName } from './line-chart-core-types.js';
+import { LINE_PALETTES } from './line-chart-colors.js';
 
 const tokens = (colors: string[]): string =>
   colors.map((c, i) => `--war-linechart-series-${i + 1}:${c};`).join('');

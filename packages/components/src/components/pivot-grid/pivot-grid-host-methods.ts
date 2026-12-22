@@ -171,11 +171,7 @@ export interface PivotGridHostMethods {
   activePayload(): WarPivotGridStatePayload | undefined;
   readTable(o: WarPivotGridExportOptions, fills?: boolean): { table: WarPivotGridExportTable; lis: number[]; };
   shapeTable(base: { table: WarPivotGridExportTable; lis: number[] }, o: WarPivotGridExportOptions, scope: string): WarPivotGridExportTable;
-  exportTable(o: WarPivotGridExportOptions, warnings: string[], fills?: boolean): Promise<WarPivotGridExportTable>;
-  download(blob: Blob, name: string): void;
   runExport(format: WarPivotGridExportFormat, options: WarPivotGridExportOptions): Promise<WarPivotGridExportResult>;
-  configRows(): (string | number | null)[][];
-  sourceRows(): (string | number | null)[][];
   legacy<T extends object>(format: WarPivotGridExportFormat, options: WarPivotGridExportOptions, extra: T): Promise<WarPivotGridExportResult> & T;
   pickExport(f: WarPivotGridExportMenuItem): void;
   endPrint(saved: { rv: boolean; cv: boolean }, scrollTop: number, focused: Element | null): void;

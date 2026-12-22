@@ -114,13 +114,14 @@ export class WarChatStepTree extends WarChatExtra {
     );
   }
 
-  private summary(node: ChatStepNode): string {
+  private formatSummary(node: ChatStepNode): string {
     const n = countDescendants(node);
     const failed = (node.children ?? []).filter((c) => deriveStepStatus(c) === 'error').length;
-    return `${n} ${n === 1 ? 'step' : 'steps'}${failed ? ` · ${failed} failed` : ''}`;
+    const steps = this.f(this.t.stepCount, { count: n });
+    return failed ? `${steps} · ${this.f(this.t.stepsFailed, { count: failed })}` : steps;
   }
 
-  private list(nodes: readonly ChatStepNode[], prefix: string, level: number): TemplateResult {
+  private renderList(nodes: readonly ChatStepNode[], prefix: string, level: number): TemplateResult {
     return html`<ul role=${level === 1 ? 'tree' : 'group'}>
       ${nodes.map((n, i) => {
         const path = prefix ? `${prefix}.${i}` : `${i}`;
@@ -133,19 +134,19 @@ export class WarChatStepTree extends WarChatExtra {
             ${n.agent ? html`<strong>${n.agent}</strong> ` : nothing}${n.label}
             <span part="status">(${words[status]})</span>
             ${parent
-              ? html`<button type="button" part="toggle" aria-label=${`${open ? 'Collapse' : 'Expand'} ${n.label}`} @click=${() => this.toggle(path)}>
-                  <span part="summary">${this.summary(n)}</span>
+              ? html`<button type="button" part="toggle" aria-label=${this.f(open ? this.t.collapseStep : this.t.expandStep, { label: n.label })} @click=${() => this.toggle(path)}>
+                  <span part="summary">${this.formatSummary(n)}</span>
                 </button>`
               : nothing}
             ${n.detail && !parent ? html`<small part="detail">${n.detail}</small>` : nothing}</span
-          >${open ? this.list(n.children!, path, level + 1) : nothing}
+          >${open ? this.renderList(n.children!, path, level + 1) : nothing}
         </li>`;
       })}
     </ul>`;
   }
 
   protected override render() {
-    return this.steps.length ? this.list(this.steps, '', 1) : nothing;
+    return this.steps.length ? this.renderList(this.steps, '', 1) : nothing;
   }
 }
 

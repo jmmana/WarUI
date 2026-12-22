@@ -2,19 +2,6 @@ import { css } from 'lit';
 
 /** States styles for WarDiagram. */
 export const DIAGRAM_STATES_STYLES = css`
-      .er-editor input[type='text'],
-      .er-editor select,
-      .er-editor button {
-        font: inherit;
-        padding: 0.25rem 0.375rem;
-        color: var(--war-diagram-color-on-surface);
-        background: var(--war-diagram-color-surface);
-        border: 1px solid var(--war-diagram-color-border);
-        border-radius: var(--war-diagram-radius-small);
-      }
-      .er-editor button {
-        cursor: pointer;
-      }
       .er-preview {
         pointer-events: none;
         fill: none;

@@ -1,50 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
-import type {
-  WarDataViewGroupState,
-  WarDataViewTemplateResult,
-  WarDataViewGroup,
-} from './types.js';
-import { normalizeError } from './errors.js';
-import { html, nothing } from 'lit';
 import { setGroups } from './data-view-virtual-groups-detail.js';
 
-/** Executes loadGroup for WarDataView. */
-export async function loadGroup(
-  host: DataViewHost,
-  key: string,
-): Promise<void> {
-  const provider = host.dataProvider;
-  const existing = host.groupStates.get(key);
-  if (
-    !provider ||
-    existing?.state === 'loading' ||
-    existing?.state === 'loaded'
-  )
-    return;
-  const entry: WarDataViewGroupState = { state: 'loading', items: [] };
-  host.groupStates.set(key, entry);
-  host.requestUpdate();
-  try {
-    const response = await provider.load(
-      {
-        signal: new AbortController().signal,
-        query: {
-          version: 1,
-          ...host.query,
-          ...host.remoteQuery(),
-          groupKey: key,
-        },
-      },
-      { reason: 'group' },
-    );
-    entry.items = Array.isArray(response) ? response : response.items;
-    entry.state = 'loaded';
-  } catch (cause) {
-    entry.state = 'error';
-    entry.error = normalizeError(cause);
-  }
-  host.requestUpdate();
-}
 /** Executes toggleGroup for WarDataView. */
 export function toggleGroup(host: DataViewHost, key: string | string[]): void {
   if (Array.isArray(key)) return setGroups(host, [key], 'toggle', 'api');
@@ -57,55 +13,6 @@ export function toggleGroup(host: DataViewHost, key: string | string[]): void {
     host.emit('group-expand', { key });
     void host.loadGroup(key);
   }
-}
-/** Executes groupRows for WarDataView. */
-export function groupRows(host: DataViewHost): WarDataViewTemplateResult {
-  return html`${host.rows.map((item) => {
-    const group = item as unknown as WarDataViewGroup;
-    const key = String(group.groupKey);
-    const open = host.expandedGroupKeys.includes(key);
-    const entry = host.groupStates.get(key);
-    return html`<div role="row" aria-expanded=${String(open)}>
-        <div role="gridcell">
-          <button type="button" @click=${() => host.toggleGroup(key)}>
-            ${key} (${group.count ?? 0})
-          </button>
-          ${
-            group.aggregates
-              ? html`<span data-part="aggregates"
-                  >${Object.entries(group.aggregates)
-                    .map(([name, value]) => `${name}: ${value}`)
-                    .join(', ')}</span
-                >`
-              : nothing
-          }
-        </div>
-      </div>
-      ${
-        open && entry?.state === 'loading'
-          ? html`<div role="status">
-              ${host.safeTemplate(host.loadingTemplate)}
-            </div>`
-          : nothing
-      }
-      ${
-        open && entry?.state === 'error'
-          ? html`<div role="alert">${entry.error?.message}</div>`
-          : nothing
-      }
-      ${
-        open && entry?.state === 'loaded'
-          ? entry.items.map(
-              (child, index) =>
-                html`<div role="row">
-                  <div role="gridcell">
-                    ${host.itemTemplate(child, index, host.templateContext(child, index))}
-                  </div>
-                </div>`,
-            )
-          : nothing
-      }`;
-  })}`;
 }
 /** Computes pageCount for WarDataView. */
 export function pageCount(host: DataViewHost): number | null {
@@ -195,28 +102,6 @@ export function refresh(host: DataViewHost): Promise<void> {
     host.query,
   );
 }
-/** Executes loadFacetOptions for WarDataView. */
-export async function loadFacetOptions(
-  host: DataViewHost,
-  id: string,
-  query: string,
-): Promise<void> {
-  if (host.mode !== 'server' || !host.dataSource) return;
-  try {
-    const response = await host.dataSource.query(
-      { facetOptions: { facet: id, query } },
-      { signal: new AbortController().signal },
-    );
-    const options = response.facets?.[id]?.options;
-    if (options)
-      host.serverFacets = {
-        ...host.serverFacets,
-        [id]: { ...host.serverFacets[id], options },
-      };
-  } catch (error) {
-    host.onQueryError?.(error);
-  }
-}
 /** Executes retryQuery for WarDataView. */
 export function retryQuery(host: DataViewHost): Promise<void> {
   return host.retry();
@@ -226,3 +111,10 @@ export function retry(host: DataViewHost): Promise<void> {
   if (host.runs.size) return Promise.resolve();
   return host.start(false, host.lastQuery);
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export {
+  loadGroup,
+  renderGroupRows as groupRows,
+  loadFacetOptions,
+} from './data-view-remote-groups.js';

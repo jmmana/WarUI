@@ -6,11 +6,14 @@ import {
   applyPointDeselect,
   applySelectionClear,
   togglePoint,
+} from './line-chart-point-selection.js';
+import {
   handleClick,
-  handleMove,
-  handleLeave,
+  handleEnter,
   handleKey,
-} from './line-chart-selection.js';
+  handleLeave,
+  handleMove,
+} from './line-chart-events.js';
 import { LineChartSeriesApiBase } from './line-chart-base-series-api.js';
 
 /** Exposes the point selection and pointer handlers of the line chart. */
@@ -51,6 +54,8 @@ export class LineChartSelectionBase extends LineChartSeriesApiBase {
 
   private handleMove = (event: PointerEvent): void =>
     handleMove(getLineChartHost(this), event);
+
+  private handleEnter = (): void => handleEnter(getLineChartHost(this));
 
   private handleLeave = (): void => handleLeave(getLineChartHost(this));
 

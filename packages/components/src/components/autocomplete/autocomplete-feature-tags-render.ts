@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { applyDropTag } from './autocomplete-feature-tags-layout.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
@@ -43,7 +45,7 @@ function renderTag(h: WarAutocomplete, value: unknown, index: number) {
       }}
       @drop=${(e: DragEvent) => {
         e.preventDefault();
-        h['applyDropTag'](index);
+        applyDropTag(getAutocompleteHost(h), index);
       }}
       @dragend=${() => {
         h['dragFrom'] = -1;

@@ -67,6 +67,7 @@ export interface BarChartHost extends Omit<WarBarChart, never> {
   motionStart: WarBarChart['motionStart'];
   moving: WarBarChart['moving'];
   notes: WarBarChart['notes'];
+  failedParts: WarBarChart['failedParts'];
   observer: WarBarChart['observer'];
   overlays: WarBarChart['overlays'];
   pendingView: WarBarChart['pendingView'];

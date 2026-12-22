@@ -18,7 +18,7 @@ export abstract class WarAccordionSelection extends WarAccordionBulk {
           part="section-select"
           .checked=${chosen.length === selectable.length}
           .indeterminate=${chosen.length > 0 && chosen.length < selectable.length}
-          aria-label=${`Select all in ${section.label}`}
+          aria-label=${accordionTemplate(this.localizedMessages.selectSection, { title: section.label })}
           @change=${(event: Event) =>
             (event.target as HTMLInputElement).checked
               ? this.selectSection(section.id)
@@ -62,7 +62,7 @@ export abstract class WarAccordionSelection extends WarAccordionBulk {
   }
   protected renderPrintToc() {
     if (this.printTocEntries.length === 0) return nothing;
-    return html`<nav class="print-toc" part="print-toc" aria-label="Contents">
+    return html`<nav class="print-toc" part="print-toc" aria-label=${this.localizedMessages.contents}>
       <ol>
         ${this.printTocEntries.map(
           (entry) =>
@@ -80,15 +80,15 @@ export abstract class WarAccordionSelection extends WarAccordionBulk {
     const summary = accordionTemplate(
       this.bulkSummary ??
         (hidden > 0
-          ? '{count} selected ({hidden} hidden by filter)'
-          : '{count} selected'),
+          ? this.localizedMessages.bulkHidden
+          : this.localizedMessages.bulkSelected),
       { count: this.selectedIds.length, hidden },
     );
     return html`<div
       class="bulk-bar"
       part="bulk-bar"
       role="toolbar"
-      aria-label="Bulk actions"
+      aria-label=${this.localizedMessages.bulkActions}
     >
       <span role="status">${summary}</span>
       ${this.bulkActions.map(

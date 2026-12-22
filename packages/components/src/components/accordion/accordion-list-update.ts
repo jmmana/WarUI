@@ -1,4 +1,5 @@
 import type { WarAccordion } from './war-accordion.js';
+import type * as Sticky from './features/sticky.js';
 import { WarAccordionSync } from './accordion-list-sync.js';
 import { html, nothing, type PropertyValues } from 'lit';
 import { accordionCollator, accordionSort } from './accordion-intl.js';
@@ -103,11 +104,10 @@ export abstract class WarAccordionUpdate extends WarAccordionSync {
   }
   protected override updated(changed: PropertyValues): void {
     this.createItemsFromDetails();
-    this.syncStickyListeners(changed);
+    this.feature<typeof Sticky>('sticky')?.sync(this, changed);
     this.syncTestIds();
     if (changed.has('idSeed') && this.idSeed)
       this.idPrefix = `war-accordion-${this.idSeed}`;
-    this.syncSectionState(changed);
     if (this.focusMode === 'roving' && !this.arrowNavigation) {
       devWarn(
         'war-accordion-list',

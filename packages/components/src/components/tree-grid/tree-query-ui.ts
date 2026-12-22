@@ -14,7 +14,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <input
         data-qs
         type="search"
-        aria-label="Search"
+        aria-label=${this.grid.intl.getBuiltInText('ui.search', 'Search')}
         .value=${g.quickSearch ?? ''}
         @input=${(e: Event) => {
           const v = (e.target as HTMLInputElement).value;
@@ -39,7 +39,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <button
         type="button"
         data-qs-prev
-        aria-label="Previous match"
+        aria-label=${this.grid.intl.getBuiltInText('ui.previousMatch', 'Previous match')}
         @click=${() => this.q.searchPrevious()}
       >
         ‹
@@ -47,7 +47,7 @@ export class TreeQueryUi extends TreeQueryUiInputs {
       <button
         type="button"
         data-qs-next
-        aria-label="Next match"
+        aria-label=${this.grid.intl.getBuiltInText('ui.nextMatch', 'Next match')}
         @click=${() => this.q.searchNext()}
       >
         ›
@@ -79,9 +79,9 @@ export class TreeQueryUi extends TreeQueryUiInputs {
         ${
           g.emptyFilterTemplate
             ? g.emptyFilterTemplate({ clear })
-            : html`<span>No rows match the filters.</span>
+            : html`<span>${this.grid.intl.getBuiltInText('ui.noFilterMatches', 'No rows match the filters.')}</span>
                 <button type="button" data-clear @click=${clear}>
-                  Clear filters
+                  ${this.grid.intl.getBuiltInText('ui.clearFilters', 'Clear filters')}
                 </button>`
         }
       </div>

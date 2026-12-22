@@ -39,8 +39,8 @@ export interface Geometry {
 export {
   renderBands,
   renderReferenceLines,
-  getOf as axisOf,
 } from './bar-chart-annotations-bands.js';
+export { getOf as axisOf } from './bar-chart-annotation-values.js';
 export type { Handlers } from './bar-chart-annotations-bands.js';
 export {
   renderGrid,

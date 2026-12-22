@@ -106,6 +106,9 @@ export class BarChartControllers extends BarChartStore {
 
   protected requested = new Set<string>();
 
+  /** Lazy features whose load failed; the chart draws without them and offers Retry. */
+  protected failedParts = new Set<string>();
+
   protected scaleOf?: (value: number) => number;
 
   protected plotBox = { x: 0, y: 0, width: 0, height: 0 };

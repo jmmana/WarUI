@@ -78,7 +78,7 @@ export class TreeSelection extends TreeSelectionSync {
       data-select=${id}
       aria-checked=${st === 'indeterminate' ? 'mixed' : String(st === 'checked')}
       aria-disabled=${ok ? nothing : 'true'}
-      aria-label=${`Select ${label}`}
+      aria-label=${this.grid.intl.getBuiltInText('ui.selectRow', 'Select {label}', { label })}
       title=${reason ?? nothing}
       @click=${(e: Event) => {
         e.stopPropagation();
@@ -102,7 +102,7 @@ export class TreeSelection extends TreeSelectionSync {
       tabindex="0"
       data-select-all
       aria-checked=${st === 'indeterminate' ? 'mixed' : String(st === 'checked')}
-      aria-label=${this.g.ariaLabelSelectionColumn ?? 'Select all rows'}
+      aria-label=${this.g.ariaLabelSelectionColumn ?? this.grid.intl.getBuiltInText('ui.selectAllRows', 'Select all rows')}
       @click=${(e: Event) => {
         e.stopPropagation();
         this.toggleHeader();
@@ -132,11 +132,11 @@ export class TreeSelection extends TreeSelectionSync {
       ? html`<span
           class="sel-dot"
           role="img"
-          aria-label=${`${n} selected inside`}
+          aria-label=${this.grid.intl.getBuiltInText('ui.selectedInside', '{n} selected inside', { n })}
           >•</span
         >`
       : html`<span class="sel-count" part="selected-count"
-          >${n} selected</span
+          >${this.grid.intl.getBuiltInText('ui.selectedShort', '{n} selected', { n })}</span
         >`;
   }
 
@@ -151,8 +151,8 @@ export class TreeSelection extends TreeSelectionSync {
       <span data-sel-status
         >${this.grid.getMessage('selectedCount', { count: s.selected })}</span
       >
-      Selected:
-      ${s.selected}${counts.hidden ? ` (hidden: ${counts.hidden})` : ''}${s.partial ? ' (partial)' : ''}
+      ${this.grid.intl.getBuiltInText('ui.selectedLabel', 'Selected:')}
+      ${s.selected}${counts.hidden ? ` (${this.grid.intl.getBuiltInText('ui.hidden', 'hidden')}: ${counts.hidden})` : ''}${s.partial ? ` (${this.grid.intl.getBuiltInText('ui.partial', 'partial')})` : ''}
       ${Object.entries(s.columns).map(([id, c]) => html`<span data-sum=${id}>${id}: ${c['sum']}</span>`)}
     </div>`;
   }
@@ -173,7 +173,7 @@ export class TreeSelection extends TreeSelectionSync {
       g.page = next;
       this.fire('page-changed', { page: next, pageSize: size });
     };
-    return html`<div class="pager" role="navigation" aria-label="Pages">
+    return html`<div class="pager" role="navigation" aria-label=${this.grid.intl.getBuiltInText('ui.pages', 'Pages')}>
       <button
         type="button"
         data-page-prev

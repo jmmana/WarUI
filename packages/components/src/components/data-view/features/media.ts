@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import type { WarDataViewTemplateResult } from '../types.js';
 import type { WarDataViewItem } from '../types.js';
+import type { DataViewHost } from '../data-view-host.js';
 
 export function render(host: WarDataView,  item: WarDataViewItem, ): WarDataViewTemplateResult | typeof nothing {
   if (
@@ -73,4 +74,36 @@ function emit(host: WarDataView, name: string, detail: unknown): void {
   host.dispatchEvent(
     new CustomEvent(`war-${name}`, { detail, bubbles: true, composed: true }),
   );
+}
+
+/** Loads each lazy image as it comes into view. */
+export function setMediaObserver(host: DataViewHost): void {
+  if (!host.mediaLazy || typeof IntersectionObserver === 'undefined') return;
+  if (host.mediaObserverMargin !== host.mediaRootMargin) {
+    host.mediaObserver?.disconnect();
+    host.mediaObserver = undefined;
+  }
+  host.mediaObserver ??= new IntersectionObserver(
+    (entries) => {
+      let isChanged = false;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const image = entry.target as HTMLImageElement;
+        host.mediaObserver?.unobserve(image);
+        const src = image.dataset.src ?? '';
+        host.mediaLoaded.add(src);
+        for (const [key, item] of host.keyed)
+          if (display(item[host.mediaField ?? '']) === src)
+            host.rowCache.delete(key);
+        isChanged = true;
+      }
+      if (isChanged) host.requestUpdate();
+    },
+    { rootMargin: host.mediaRootMargin },
+  );
+  host.mediaObserverMargin = host.mediaRootMargin;
+  for (const image of host.renderRoot.querySelectorAll<HTMLImageElement>(
+    '.media img[data-src]:not([src])',
+  ))
+    host.mediaObserver.observe(image);
 }

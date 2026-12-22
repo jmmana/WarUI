@@ -1,3 +1,4 @@
+import { getMessage } from './markdown-editor-messages.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import type { MdBlock } from './md-parse.js';
 import type { WarMarkdownEditorMode } from './markdown-editor-types.js';
@@ -29,7 +30,7 @@ export function renderRich(
       editor.unsupportedSyntaxStrategy === 'raw-block'
         ? 'plaintext-only'
         : 'false';
-    return `<div class="raw-island" data-raw data-line="${b.line}" data-end="${b.end}" contenteditable="${editable}" role="group" aria-label="Raw markdown block" tabindex="0">${mdEscape(src)}</div>`;
+    return `<div class="raw-island" data-raw data-line="${b.line}" data-end="${b.end}" contenteditable="${editable}" role="group" aria-label="${mdEscape(getMessage(editor, 'rawBlock', 'Raw markdown block'))}" tabindex="0">${mdEscape(src)}</div>`;
   };
   const out = mdRenderDoc(editor.parsed, {
     ...getRenderOptions(editor),
@@ -170,7 +171,7 @@ export function handleRichKey(
       execCommand?: (c: string) => boolean;
     };
     if (typeof doc.execCommand === 'function') doc.execCommand(cmd);
-    internals.richStatus = `${cmd} toggled`;
+    internals.richStatus = getMessage(editor, cmd, `${cmd} toggled`);
     editor.requestUpdate();
     handleRichInput(editor);
     return;
