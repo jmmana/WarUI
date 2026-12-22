@@ -1,0 +1,153 @@
+import { css } from 'lit';
+
+/** The frame and the outline: what paints first. */
+export const workflowStyles = css`
+  :host {
+    display: block;
+    block-size: var(--war-workflow-designer-height, 36rem);
+    min-inline-size: 0;
+    font-size: var(--war-font-size-sm, 0.875rem);
+    --_line: var(--war-color-outline, #767b85);
+    --_surface: var(--war-color-surface, #fff);
+    --_accent: var(--war-color-primary, #3156d3);
+    --_running: var(
+      --war-workflow-designer-running,
+      var(--war-color-primary, #3156d3)
+    );
+    --_done: var(
+      --war-workflow-designer-done,
+      var(--war-color-success, #1a7f46)
+    );
+    --_failed: var(
+      --war-workflow-designer-failed,
+      var(--war-color-danger, #b3261e)
+    );
+  }
+  .frame {
+    display: grid;
+    block-size: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar' 'note note' 'main side' 'problems side';
+    gap: 0.5rem;
+    background: var(--_surface);
+  }
+  .frame.editable {
+    grid-template-columns: 12rem minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar bar' 'note note note' 'tools main side' 'tools problems side';
+  }
+  .main {
+    grid-area: main;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow: auto;
+    border: 1px solid var(--_line);
+    border-radius: var(--war-radius-md, 0.5rem);
+  }
+  .failure {
+    grid-area: note;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    background: var(--_surface);
+    border: 1px solid var(--_line);
+    border-radius: var(--war-radius-sm, 0.25rem);
+    min-block-size: 1.75rem;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .hint {
+    margin: 0.75rem;
+  }
+  .outline {
+    margin: 0;
+    padding: 0.5rem;
+    list-style: none;
+  }
+  .outline > li {
+    margin-block-end: 0.5rem;
+  }
+  .outline-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    text-align: start;
+  }
+  .outline-step[aria-current] {
+    border-color: var(--_accent);
+    box-shadow: inset 0 0 0 1px var(--_accent);
+  }
+  .name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .type {
+    opacity: 0.8;
+  }
+  .links {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 2.25rem;
+    list-style: none;
+    opacity: 0.85;
+  }
+  .status,
+  .badge {
+    border: 1px solid currentColor;
+    border-radius: 1rem;
+    padding-inline: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status[data-status='running'] {
+    color: var(--_running);
+  }
+  .status[data-status='done'] {
+    color: var(--_done);
+  }
+  .status[data-status='failed'] {
+    color: var(--_failed);
+  }
+  .status[data-status='skipped'] {
+    border-style: dashed;
+  }
+  .badge {
+    color: var(--_failed);
+  }
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .frame.narrow {
+    display: flex;
+    flex-direction: column;
+    block-size: auto;
+    min-block-size: 100%;
+  }
+  .narrow .main {
+    flex: none;
+    block-size: 22rem;
+  }
+  :host:has(.narrow) {
+    overflow: auto;
+  }
+`;
