@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
 import { clampPanes, offsetOfMonth, shiftPanesOnSelect, topMonthAt } from './range-more.js';
@@ -13,7 +14,9 @@ export function handleScrollToMonth(host: DateTimePickerHost, target: number | s
   const el = host.renderRoot.querySelector<HTMLElement>(
     '.months[data-scroll]',
   );
-  if (!el || !host.scrollMode) return false;
+  if (!host.scrollMode) return false;
+  if (!el)
+    return handlePanelCall(host, () => handleScrollToMonth(host, target));
   let index = target;
   if (typeof target === 'string') {
     const base_ = host.scrollBase ?? host.cursor;

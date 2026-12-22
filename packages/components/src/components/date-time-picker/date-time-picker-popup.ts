@@ -88,25 +88,20 @@ export function syncMedia(host: DateTimePickerHost): void {
   host.mobile = host.mediaQuery?.matches === true;
 }
 
-/** Moves focus into a modal popup, once its cells exist. */
-function focusModalCell(host: DateTimePickerHost): void {
-  const focus = (): void =>
-    host.renderRoot
-      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
-      ?.focus();
-  if (getPanelModule(host)) return focus();
-  void host.updateComplete.then(focus);
-}
-
 /** Executes reportOpen for WarDateTimePicker. */
 export function handleReportOpen(host: DateTimePickerHost): void {
   if (host.open === host.wasOpen) return;
+  // Reported with the panel in place, as listeners expect.
+  if (host.open && !getPanelModule(host)) return;
   host.wasOpen = host.open;
   host.emit('open-change', { open: host.open });
   if (host.open) host.mountedOnce = true;
   if (host.open) focusOnOpenTarget(host);
   else host.discardAsk = false;
-  if (host.open && host.modalPopup) focusModalCell(host);
+  if (host.open && host.modalPopup)
+    host.renderRoot
+      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
+      ?.focus();
 }
 
 /** Handles onConfirm callback for WarDateTimePicker. */

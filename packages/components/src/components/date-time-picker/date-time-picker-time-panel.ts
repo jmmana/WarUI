@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -98,7 +99,7 @@ export function focusColumn(host: DateTimePickerHost, name: 'hour' | 'minute' | 
     `[role=listbox][aria-label=${label}] [role=option][tabindex="0"], [role=listbox][aria-label=${label}] [role=option]`,
   );
   option?.focus();
-  return !!option;
+  return !!option || handlePanelCall(host, () => focusColumn(host, name));
 }
 
 /** Executes pickTime for WarDateTimePicker. */
@@ -145,5 +146,8 @@ export function handleScrollToTime(host: DateTimePickerHost, time: string): bool
       ),
     ].find((o) => o.textContent.trim() === pad(h));
   target?.scrollIntoView?.({ block: 'center' });
-  return target !== undefined;
+  return (
+    target !== undefined ||
+    handlePanelCall(host, () => handleScrollToTime(host, time))
+  );
 }

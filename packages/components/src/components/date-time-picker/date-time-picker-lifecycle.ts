@@ -7,7 +7,7 @@ import { resolveRelative } from './date-time-picker-relative-dates.js';
 import { loadPack } from './date-time-picker-locale.js';
 import { handleReadUrl } from './date-time-picker-url-state.js';
 import { syncMobile, syncTheme } from './date-time-picker-theme.js';
-import { getPanelModule, syncPanelLoad } from './date-time-picker-panel-loader.js';
+import { getPanelModule, syncPanelLoad, syncPanelPending } from './date-time-picker-panel-loader.js';
 import { loadMonth } from './date-time-picker-month-navigation.js';
 import { syncForm } from './date-time-picker-form-state.js';
 import { handleReportContext } from './date-time-picker-availability.js';
@@ -90,6 +90,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
 
 /** Executes willUpdate for WarDateTimePicker. */
 export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
+  syncPanelPending(host);
   if (changed.has('presetStorage')) loadPresetState(host);
   if (changed.has('minRelative') || changed.has('maxRelative'))
     host.reevaluateBounds();

@@ -7,7 +7,7 @@ import { canShowClear, isFieldInvalid, renderClearButton, renderField, renderTri
 import { getNative, handleAccessibleName, handleHintText, handlePreviewText } from './date-time-picker-native-input.js';
 import { handleRelativeText } from './date-time-picker-relative-dates.js';
 import { renderComparison } from './date-time-picker-comparison.js';
-import { getPanelModule, renderPanelError } from './date-time-picker-panel-loader.js';
+import { renderPanelError, renderPanelSlot } from './date-time-picker-panel-loader.js';
 import { handlePopupMounted } from './date-time-picker-popup.js';
 
 export let nextId = 0;
@@ -69,7 +69,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
     ${renderInputStatus(host)}
     ${host.renderFeature('zones')} ${renderComparison(host)}
     ${showError ? html`<div part="error" id=${ids.error} role="alert">${message}</div>` : nothing}
-    ${renderAsyncStatus(host)} ${renderPanelError(host)} ${renderLiveRegion(host)}`;
+    ${renderAsyncStatus(host)} ${renderLiveRegion(host)}`;
 }
 
 /** Renders the relative text, range count and parse preview. */
@@ -175,7 +175,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       ${host.dialogLabel ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${host.dialogLabel}</h2>` : nothing}
       ${
         handlePopupMounted(host) && desktop && !getNative(host)
-          ? getPanelModule(host)?.renderPanel(host)
+          ? renderPanelSlot(host)
           : nothing
       }
       ${host.showArrow ? html`<span part="arrow" aria-hidden="true"></span>` : nothing}
@@ -187,7 +187,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       aria-label=${host.label || host.getUi('choose', 'Choose date')}
       hidden
     >
-      ${host.open && !desktop && !getNative(host) ? getPanelModule(host)?.renderPanel(host) : nothing}
+      ${host.open && !desktop && !getNative(host) ? renderPanelSlot(host) : nothing}
     </dialog>`;
 }
 
@@ -216,8 +216,9 @@ export function render(host: DateTimePickerHost) {
       role="group"
       aria-label=${ifDefined(handleAccessibleName(host))}
     >
-      ${host.showInput ? input : nothing} ${host.renderChips()}
-      ${getPanelModule(host)?.renderPanel(host) ?? nothing}
+      ${host.showInput ? input : nothing} ${renderPanelError(host)}
+      ${host.renderChips()}
+      ${renderPanelSlot(host)}
     </div>`;
-  return html`${input}${renderPopupBlock(host, ids.panel)}`;
+  return html`${input}${renderPanelError(host)}${renderPopupBlock(host, ids.panel)}`;
 }

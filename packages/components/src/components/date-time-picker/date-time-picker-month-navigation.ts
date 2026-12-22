@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import { monthNames } from '@warlockcode/warui-core/datetime/format';
 import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
@@ -189,6 +190,8 @@ export function focusDate(host: DateTimePickerHost, date: Date | number | string
   host.cursor = handleClampWall(host, startOfDay(host.model.toWall(ms)));
   host.pendingFocus = true;
   host.requestUpdate();
+  // The cell takes focus once the panel is there.
+  handlePanelCall(host, () => focusDate(host, date));
   return true;
 }
 

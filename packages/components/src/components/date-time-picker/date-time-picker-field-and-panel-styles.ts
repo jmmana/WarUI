@@ -5,7 +5,8 @@ export const dateTimePickerFieldAndPanelStyles = css`
       :host {
         display: inline-block;
       }
-      :host([hidden]) {
+      :host([hidden]),
+      :host([data-panel-pending]) {
         display: none;
       }
       [part='base'] {

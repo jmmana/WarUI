@@ -67,3 +67,67 @@ describe('panel feature loading', () => {
     expect(query(el, '[data-cell]')).not.toBeNull();
   });
 });
+
+/** A picker class whose panel chunk arrives when the test says so. */
+function defineGated(tag: string, fails = false) {
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  class Gated extends WarDateTimePicker {
+    static override features = {
+      ...WarDateTimePicker.features,
+      panel: {
+        ...feature,
+        load: () =>
+          gate.then(() =>
+            fails ? Promise.reject(new Error('offline')) : real(),
+          ),
+      },
+    };
+  }
+  customElements.define(tag, Gated);
+  return { Gated, release: () => release() };
+}
+
+describe('inline picker waiting for its panel', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('is painted whole, with the value in the form and calls queued', async () => {
+    const { Gated, release } = defineGated('war-gated-inline');
+    const el = new Gated();
+    el.display = 'inline';
+    el.name = 'when';
+    el.value = '2024-05-10T09:30';
+    const form = document.createElement('form');
+    form.append(el);
+    document.body.append(form);
+    await flush();
+    expect(el.hasAttribute('data-panel-pending')).toBe(true);
+    expect(el.value).toBe('2024-05-10T09:30');
+    expect(el.checkValidity()).toBe(true);
+    expect(el.focusDate('2024-05-20')).toBe(true);
+    release();
+    await el.updateComplete;
+    await flush();
+    await el.updateComplete;
+    expect(el.hasAttribute('data-panel-pending')).toBe(false);
+    expect(query(el, '[data-cell]')).not.toBeNull();
+    expect(el.shadowRoot!.activeElement?.getAttribute('data-day')).toBe(
+      '2024-05-20',
+    );
+  });
+
+  it('is released with the error and Retry when the load fails', async () => {
+    const { Gated, release } = defineGated('war-failing-inline', true);
+    const el = new Gated();
+    el.display = 'inline';
+    el.value = '2024-05-10T09:30';
+    document.body.append(el);
+    await flush();
+    release();
+    await el.updateComplete;
+    await flush();
+    await el.updateComplete;
+    expect(el.hasAttribute('data-panel-pending')).toBe(false);
+    expect(query(el, '[part=load-error] [part=retry]')).not.toBeNull();
+  });
+});
