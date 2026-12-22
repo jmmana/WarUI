@@ -10,9 +10,6 @@ export const dataPagerStyles = css`
         flex-wrap: wrap;
         align-items: center;
         gap: var(--war-data-pager-gap, var(--war-space-sm, 0.5rem));
-        font-size: var(--war-font-size-sm);
-      }
-      nav {
         color: var(--war-data-pager-color, inherit);
         font-family: var(--war-data-pager-font-family, inherit);
         font-size: calc(
