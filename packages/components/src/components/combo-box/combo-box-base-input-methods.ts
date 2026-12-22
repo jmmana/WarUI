@@ -1,8 +1,8 @@
-import { keyChord } from './combo-key-names.js';
+import { formatKeyChord } from './combo-key-names.js';
 import { tokenize } from '@warlockcode/warui-core/listbox/tokenizer';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { ACTIONS, ALL, CREATE, MORE } from './combo-box-actions.js';
-import { field } from './combo-box-values.js';
+import { getFieldValue } from './combo-box-values.js';
 import { ComboBoxChipMethods } from './combo-box-base-chip-methods.js';
 
 /** Keyboard, paste, creation and choosing an option. */
@@ -28,7 +28,7 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
       this.source?.loadMore();
       return;
     }
-    if (field(option.item, this.readonlyField)) return;
+    if (getFieldValue(option.item, this.readonlyField)) return;
     if (
       !ACTIONS.includes(option.id) &&
       !this.emit(
@@ -102,7 +102,7 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
   /** Keys handled here; `false` leaves them to the base field. */
   protected handleKey(event: KeyboardEvent): boolean {
     if (this.disabled || this.readonly || event.isComposing) return false;
-    const bound = this.keyBindings?.[keyChord(event)];
+    const bound = this.keyBindings?.[formatKeyChord(event)];
     if (bound) {
       event.preventDefault();
       if (typeof bound === 'function') bound();
@@ -209,11 +209,11 @@ export abstract class ComboBoxInputMethods extends ComboBoxChipMethods {
 
   protected createFrom(text: string): boolean {
     if (this.pipeline.length) {
-      let done = false;
+      let isDone = false;
       const ctx = this.through('create', text, undefined, () => {
-        done = this.createCore(text);
+        isDone = this.createCore(text);
       });
-      return ctx.stopped ? false : done;
+      return ctx.stopped ? false : isDone;
     }
     return this.createCore(text);
   }

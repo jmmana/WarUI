@@ -5,10 +5,10 @@ import {
   isOutside,
   openInTopLayer,
   placePopup,
-  viewBounds,
-  visibleHeight,
+  getViewBounds,
+  getVisibleHeight,
 } from './combo-popup.js';
-import { field } from './combo-box-values.js';
+import { getFieldValue } from './combo-box-values.js';
 import { ComboBoxValueMethods } from './combo-box-base-value-methods.js';
 
 /** Opening, scrolling and positioning the popup list. */
@@ -128,7 +128,7 @@ export abstract class ComboBoxPopupMethods extends ComboBoxValueMethods {
     for (const value of missing) this.asked.add(value);
     void this.resolveLabels(missing).then((items) => {
       items.forEach((item, i) =>
-        this.resolved.set(missing[i], field(item, this.textField) ?? item),
+        this.resolved.set(missing[i], getFieldValue(item, this.textField) ?? item),
       );
       if (!this.multiple && this.resolved.has(this.selectedValue))
         this.model.setInputValue(
@@ -169,7 +169,7 @@ export abstract class ComboBoxPopupMethods extends ComboBoxValueMethods {
         ? 'fullscreen'
         : this.mobileMode;
     const small = mode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
-    const viewport = visibleHeight(view, this.keyboardInset);
+    const viewport = getVisibleHeight(view, this.keyboardInset);
     openInTopLayer(list, this.strategy, view);
     this.toggleAttribute('data-mobile', small);
     if (small) {
@@ -179,7 +179,7 @@ export abstract class ComboBoxPopupMethods extends ComboBoxValueMethods {
     applyPopupSize(list.style, base, this.popupWidth, this.popupMaxHeight);
     const anchor = base.getBoundingClientRect();
     const bounds =
-      this.boundary?.getBoundingClientRect() ?? viewBounds(view, viewport);
+      this.boundary?.getBoundingClientRect() ?? getViewBounds(view, viewport);
     if (this.closeWhenHidden && isOutside(anchor, bounds)) {
       this.setOpen(false);
       return;

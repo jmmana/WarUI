@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { ACTIONS, ALL, CREATE } from './combo-box-actions.js';
-import { field, text } from './combo-box-values.js';
+import { getFieldValue, formatText } from './combo-box-values.js';
 import { ComboBoxGroupMethods } from './combo-box-base-group-methods.js';
 
 /** The field parts: input attributes, prefix, suffix, label and option content. */
@@ -167,23 +167,23 @@ export abstract class ComboBoxFieldMethods extends ComboBoxGroupMethods {
           (c) =>
             html`<span
               style=${styleMap({ flex: c.width ? `0 0 ${c.width}` : '1' })}
-              >${text(field(item, c.field) ?? '')}</span
+              >${formatText(getFieldValue(item, c.field) ?? '')}</span
             >`,
         )}</span
       >`;
-    const icon = field(item, this.iconField);
-    const avatar = field(item, this.avatarField);
-    const badge = field(item, this.badgeField);
+    const icon = getFieldValue(item, this.iconField);
+    const avatar = getFieldValue(item, this.avatarField);
+    const badge = getFieldValue(item, this.badgeField);
     return html`${box}${
       icon
-        ? html`<span part="icon" aria-hidden="true">${text(icon)}</span>`
+        ? html`<span part="icon" aria-hidden="true">${formatText(icon)}</span>`
         : nothing
     }${
       avatar
-        ? html`<span part="avatar" aria-hidden="true">${text(avatar)}</span>`
+        ? html`<span part="avatar" aria-hidden="true">${formatText(avatar)}</span>`
         : nothing
     }${super.renderOptionContent(option)}${
-      badge ? html`<span part="badge">${text(badge)}</span>` : nothing
+      badge ? html`<span part="badge">${formatText(badge)}</span>` : nothing
     }`;
   }
 }

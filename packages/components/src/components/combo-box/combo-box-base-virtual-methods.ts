@@ -1,4 +1,4 @@
-import { groupLabelRow, stickyHeader, virtualWindow } from './combo-virtual-templates.js';
+import { renderGroupLabelRow, renderStickyHeader, renderVirtualWindow } from './combo-virtual-templates.js';
 import { html, nothing } from 'lit';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { SheetDrag, cleanSnaps, releaseSheet } from './combo-sheet.js';
@@ -182,15 +182,15 @@ export abstract class ComboBoxVirtualMethods extends ComboBoxTreeMethods {
     const fixed = !this.autoItemHeight;
     return html`${
         sticky && first?.group
-          ? stickyHeader(this.groupTemplate?.(first.group, 0) ?? first.group)
+          ? renderStickyHeader(this.groupTemplate?.(first.group, 0) ?? first.group)
           : nothing
       }
-      ${virtualWindow(
+      ${renderVirtualWindow(
         layout.total,
         layout.offset(start),
         rows.slice(start, end).map((row, i) =>
             row.kind === 'header'
-              ? groupLabelRow(
+              ? renderGroupLabelRow(
                   this.groupTemplate?.(row.group, 0) ?? row.group,
                   start + i,
                   this.groupHeaderHeight || 28,
@@ -227,7 +227,7 @@ export abstract class ComboBoxVirtualMethods extends ComboBoxTreeMethods {
     const layout = this.layout;
     if (!layout || !this.autoItemHeight || !this.virtualActive || !this.open)
       return;
-    let changed = false;
+    let isChanged = false;
     for (const el of this.renderRoot.querySelectorAll<HTMLElement>(
       '[data-vrow]',
     )) {
@@ -236,12 +236,12 @@ export abstract class ComboBoxVirtualMethods extends ComboBoxTreeMethods {
       const row = this.layoutRows[index];
       if (!row || !(height > 0)) continue;
       if (layout.measure(index, height)) {
-        changed = true;
+        isChanged = true;
         if (row.item) this.heightById.set(row.item.id, height);
         this.emit('item-measured', { index: row.option, height });
       }
     }
-    if (changed) this.requestUpdate();
+    if (isChanged) this.requestUpdate();
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     if (list && !this.watchWidth && typeof ResizeObserver === 'function') {
       this.watchWidth = new ResizeObserver(() => {

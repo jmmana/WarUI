@@ -6,7 +6,8 @@ export const ACTIONS = ['war-create', 'war-select-all', MORE];
 export const CREATE = 'war-create';
 export const ALL = 'war-select-all';
 
-export const action = (id: string, label: string): OptionItem<unknown> =>
+/** Builds the list row for an action such as create or select all. */
+export const createAction = (id: string, label: string): OptionItem<unknown> =>
   ({
     id,
     label,

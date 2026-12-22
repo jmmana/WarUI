@@ -1,7 +1,7 @@
 import { type PropertyValues } from 'lit';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { applyClassNames } from './combo-class-names.js';
-import { ALL, CREATE, MORE, action } from './combo-box-actions.js';
+import { ALL, CREATE, MORE, createAction } from './combo-box-actions.js';
 import { ComboBoxInputMethods } from './combo-box-base-input-methods.js';
 
 /** Reactive update cycle, connection and touch handling. */
@@ -62,7 +62,7 @@ export abstract class ComboBoxLifecycleMethods extends ComboBoxInputMethods {
       )
     )
       extra.push(
-        action(
+        createAction(
           CREATE,
           this.createLabel
             ? this.createLabel.replace('{text}', text)
@@ -70,10 +70,10 @@ export abstract class ComboBoxLifecycleMethods extends ComboBoxInputMethods {
         ),
       );
     if (this.source?.hasMore && !this.infiniteScroll)
-      extra.push(action(MORE, this.loadMoreText || this.t('loadMore')));
+      extra.push(createAction(MORE, this.loadMoreText || this.t('loadMore')));
     if (this.multiple && this.selectAll && !this.groupBy && found.length)
       return [
-        action(
+        createAction(
           ALL,
           found.every((o) => o.disabled || this.isSelected(o))
             ? this.t('deselectAll')

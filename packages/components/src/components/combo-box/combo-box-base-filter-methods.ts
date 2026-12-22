@@ -1,7 +1,7 @@
 import { MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
 import { type AsyncSourceOptions } from '@warlockcode/warui-core/listbox/async-source';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { fold } from './combo-box-values.js';
+import { formatFoldedText } from './combo-box-values.js';
 import { ComboBoxUpdateMethods } from './combo-box-base-update-methods.js';
 
 /** Matching, ordering and filtering of the options. */
@@ -130,9 +130,9 @@ export abstract class ComboBoxFilterMethods extends ComboBoxUpdateMethods {
     const own = this.filterMode === 'startsWith' || this.caseSensitive;
     if (!own || !text) return super.filterOptions(text);
     const plain = this.ignoreDiacritics;
-    const needle = fold(text, this.caseSensitive, plain);
+    const needle = formatFoldedText(text, this.caseSensitive, plain);
     return all.filter((option) => {
-      const label = fold(option.label, this.caseSensitive, plain);
+      const label = formatFoldedText(option.label, this.caseSensitive, plain);
       const at =
         this.filterMode === 'startsWith'
           ? label.startsWith(needle)

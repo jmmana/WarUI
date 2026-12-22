@@ -2,7 +2,7 @@ import { html } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 
 /** The group heading that stays at the top of a virtual list. */
-export function stickyHeader(content: unknown) {
+export function renderStickyHeader(content: unknown) {
   return html`<div
               part="sticky-wrap"
               role="presentation"
@@ -20,7 +20,7 @@ export function stickyHeader(content: unknown) {
 }
 
 /** The group heading row inside the virtual window. */
-export function groupLabelRow(content: unknown, index: number, height: number) {
+export function renderGroupLabelRow(content: unknown, index: number, height: number) {
   return html`<div
                   part="group-label"
                   role="presentation"
@@ -35,7 +35,7 @@ export function groupLabelRow(content: unknown, index: number, height: number) {
 }
 
 /** The full-height spacer with the rendered window of rows placed in it. */
-export function virtualWindow(total: number, offset: number, rows: unknown) {
+export function renderVirtualWindow(total: number, offset: number, rows: unknown) {
   return html`<div
         part="spacer"
         role="presentation"

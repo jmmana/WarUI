@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { type GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { field, text } from './combo-box-values.js';
+import { getFieldValue, formatText } from './combo-box-values.js';
 import { ComboBoxVirtualMethods } from './combo-box-base-virtual-methods.js';
 
 /** List header, footer, empty state and option groups. */
@@ -100,12 +100,12 @@ export abstract class ComboBoxGroupMethods extends ComboBoxVirtualMethods {
     const by = this.groupBy;
     return this.optionModel.options.filter(
       (o) =>
-        text(
+        formatText(
           (typeof by === 'function'
             ? by(o.item)
             : Array.isArray(by)
-              ? by.map((f: string) => text(field(o.item, f))).join(' › ')
-              : field(o.item, by as string | undefined)) ?? 'Other',
+              ? by.map((f: string) => formatText(getFieldValue(o.item, f))).join(' › ')
+              : getFieldValue(o.item, by as string | undefined)) ?? 'Other',
         ) === group,
     );
   }

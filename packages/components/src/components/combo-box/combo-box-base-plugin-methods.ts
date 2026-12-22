@@ -1,7 +1,7 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { DebugLog, composeMiddleware, type MiddlewareContext, type MiddlewareOperation, type PluginContext, type StateChangeAction, type WarComboBoxMiddleware, type WarComboBoxPlugin, type WarComboBoxState } from './combo-extend.js';
 import { ALL, CREATE, MORE } from './combo-box-actions.js';
-import { field } from './combo-box-values.js';
+import { getFieldValue } from './combo-box-values.js';
 import { ComboBoxMessageMethods } from './combo-box-base-message-methods.js';
 
 /** Events, middleware pipeline, plugins and the debug log. */
@@ -172,8 +172,8 @@ export abstract class ComboBoxPluginMethods extends ComboBoxMessageMethods {
     let parts = '';
     if (option.id === CREATE || option.id === ALL || option.id === MORE)
       parts += ' option-action';
-    if (field(option.item, this.separatorField)) parts += ' option-separated';
-    if (field(option.item, this.readonlyField)) parts += ' option-readonly';
+    if (getFieldValue(option.item, this.separatorField)) parts += ' option-separated';
+    if (getFieldValue(option.item, this.readonlyField)) parts += ' option-readonly';
     return parts;
   }
 }

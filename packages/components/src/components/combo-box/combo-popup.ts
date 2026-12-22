@@ -134,7 +134,7 @@ export function applySpot(
 }
 
 /** The height left on screen above the on-screen keyboard. */
-export function visibleHeight(view: Window, keyboardInset: number): number {
+export function getVisibleHeight(view: Window, keyboardInset: number): number {
   return Math.max(
     0,
     (view.visualViewport?.height ?? view.innerHeight) - keyboardInset,
@@ -142,7 +142,7 @@ export function visibleHeight(view: Window, keyboardInset: number): number {
 }
 
 /** The whole window as placement bounds. */
-export function viewBounds(view: Window, height: number) {
+export function getViewBounds(view: Window, height: number) {
   return { top: 0, left: 0, width: view.innerWidth, height };
 }
 

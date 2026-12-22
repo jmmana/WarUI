@@ -1,9 +1,9 @@
-import { sideArrows } from './combo-key-names.js';
+import { getSideArrows } from './combo-key-names.js';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { ComboTree, type ComboTreeConfig } from './combo-tree.js';
 import type { TreeRow } from '@warlockcode/warui-core/listbox/tree-model';
 import type { WarComboBoxColumn } from './combo-box-types.js';
-import { field, text } from './combo-box-values.js';
+import { getFieldValue, formatText } from './combo-box-values.js';
 import { ComboBoxPopupMethods } from './combo-box-base-popup-methods.js';
 
 /** Tree and grid popups. */
@@ -37,15 +37,15 @@ export abstract class ComboBoxTreeMethods extends ComboBoxPopupMethods {
       childrenField: this.childrenField,
       parentIdField: this.parentIdField,
       idField: this.idField,
-      label: (item) => text(field(item, textKey) ?? item),
-      value: (item) => field(item, valueKey) ?? item,
+      label: (item) => formatText(getFieldValue(item, textKey) ?? item),
+      value: (item) => getFieldValue(item, valueKey) ?? item,
       selectable: this.selectableNodes,
       cascade: this.cascade,
       valueMode: this.valueMode,
       expandOnFilter: this.expandOnFilter,
       lazyField: 'lazy',
       loadChildren: this.loadChildren,
-      isDisabled: (item) => !!field(item, this.disabledField || 'disabled'),
+      isDisabled: (item) => !!getFieldValue(item, this.disabledField || 'disabled'),
     };
   }
 
@@ -215,7 +215,7 @@ export abstract class ComboBoxTreeMethods extends ComboBoxPopupMethods {
     const row = this.treeByOption.get(active.id);
     if (!row) return false;
     const at = this.results.indexOf(active);
-    const { forward, back } = sideArrows(this.direction === 'rtl');
+    const { forward, back } = getSideArrows(this.direction === 'rtl');
     if (key === forward) {
       event.preventDefault();
       if (row.hasChildren && !row.expanded) this.toggleNode(row);
@@ -253,7 +253,7 @@ export abstract class ComboBoxTreeMethods extends ComboBoxPopupMethods {
   protected gridKey(event: KeyboardEvent): boolean {
     const key = event.key;
     const active = this.tracker.active;
-    const { forward, back } = sideArrows(this.direction === 'rtl');
+    const { forward, back } = getSideArrows(this.direction === 'rtl');
     if (key === forward || key === back) {
       event.preventDefault();
       const next = this.activeCell + (key === forward ? 1 : -1);
