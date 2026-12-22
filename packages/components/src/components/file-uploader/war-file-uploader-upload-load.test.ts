@@ -18,7 +18,7 @@ function holdLoad() {
 const offline = () => Promise.reject(new Error('offline'));
 const settle = () => new Promise((done) => setTimeout(done, 10));
 const file = (name: string) => new File(['a'], name);
-const send = () => vi.fn(async () => ({ status: 200 }));
+const send = () => vi.fn(() => Promise.resolve({ status: 200 }));
 
 /** An uploader that gets its transport and its files in the same tick. */
 async function start(files: File[], extra: object = {}) {
