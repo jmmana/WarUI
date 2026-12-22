@@ -173,7 +173,10 @@ export class WarTreeView extends TreeViewInteraction {
   }
 
   #hasRowFocus(): boolean {
-    return !!this.shadowRoot?.activeElement?.classList.contains('row');
+    return (
+      this.isConnected &&
+      !!this.shadowRoot?.activeElement?.classList.contains('row')
+    );
   }
 
   formResetCallback(): void {
