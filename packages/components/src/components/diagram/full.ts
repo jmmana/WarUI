@@ -5,6 +5,7 @@ import { provideFeatures } from '../../base/features.js';
 import * as connectorRouting from './features/connector-routing.js';
 import * as erEditor from './features/er-editor.js';
 import * as erTables from './features/er-tables.js';
+import * as exportFiles from './features/export-files.js';
 import * as findBar from './features/find-bar.js';
 import * as minimap from './features/minimap.js';
 import * as transform from './features/transform.js';
@@ -17,6 +18,7 @@ provideFeatures(WarDiagram, {
   minimap,
   erTables,
   connectorRouting,
+  exportFiles,
 });
 
 export * from './war-diagram.js';
