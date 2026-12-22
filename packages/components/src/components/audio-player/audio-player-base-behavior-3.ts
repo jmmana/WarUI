@@ -4,7 +4,9 @@ import { getAudioPlayerHost } from './audio-player-host.js';
 import { handleDuration, handlePaused, handlePlaying } from './audio-player-media-events.js';
 import { groups } from './audio-player-constants.js';
 import { applyPlay, applyPause, toggle, applyStop, applySeek, applySkipBackward, applySkipForward, setPlaybackRate, setVolume, toggleMute, toggleTimeDisplayMode, setLoopSegment, applyLoopSegment, applyCycleLoop, applyJumpToLive, getBehindLive, isAtLiveEdge, setSinkId, applyFadeTo } from './audio-player-playback.js';
-import { handleValue, applyValue, applyRestore, applySavedState, getUniqueListenedSeconds, applyListen, applyPostSync, handleSync, openChannel } from './audio-player-persistence.js';
+import { handleValue, applySavedState, getUniqueListenedSeconds, applyListen } from './audio-player-persistence.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Memory from './features/memory.js';
 import { createContext } from './audio-player-graph.js';
 import { AudioPlayerBaseBehavior2 } from './audio-player-base-behavior-2.js';
 
@@ -130,9 +132,19 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   protected key(): string { return handleValue(getAudioPlayerHost(this)); }
 
-  protected save(): void { applyValue(getAudioPlayerHost(this)); }
+  protected save(): void { this.feature<typeof Memory>('memory')?.updateStoredState(getAudioPlayerHost(this)); }
 
-  protected restore(timeToo = false): void { applyRestore(getAudioPlayerHost(this), timeToo); }
+  protected restore(timeToo = false): void {
+    const host = getAudioPlayerHost(this);
+    if (host.storageKey) this.withMemory((memory) => memory.applyStoredState(host, timeToo));
+  }
+
+  /** Runs a step of the memory feature: at once when it is loaded, else when it arrives. */
+  protected withMemory(step: (memory: typeof Memory) => void): void {
+    const loaded = this.feature<typeof Memory>('memory');
+    if (loaded) step(loaded);
+    else void loadFeature<typeof Memory>(this, 'memory').then((memory) => memory && step(memory));
+  }
 
   clearSavedState(): void { applySavedState(getAudioPlayerHost(this)); }
 
@@ -140,13 +152,18 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
 
   protected flushListen(): void { applyListen(getAudioPlayerHost(this)); }
 
-  protected postSync(message: { type: string; id: string; at: number }): void { applyPostSync(getAudioPlayerHost(this), message); }
+  protected postSync(message: { type: string; id: string; at: number }): void { this.feature<typeof Memory>('memory')?.emitSyncMessage(getAudioPlayerHost(this), message); }
 
   protected lastPlayAt = 0;
 
-  protected onSync = (d: { type?: string; id?: string; at?: number }): void => handleSync(getAudioPlayerHost(this), d);
+  protected onSync = (d: { type?: string; id?: string; at?: number }): void => this.feature<typeof Memory>('memory')?.handleSync(getAudioPlayerHost(this), d);
 
-  protected openChannel(): void { openChannel(getAudioPlayerHost(this)); }
+  protected openChannel(): void {
+    const host = getAudioPlayerHost(this);
+    // Turning it off only happens after it was on, so the code is there to close the channel.
+    if (host.crossTabSync) this.withMemory((memory) => memory.openChannel(host));
+    else this.feature<typeof Memory>('memory')?.openChannel(host);
+  }
 
   protected makeContext(): AudioContext | undefined { return createContext(getAudioPlayerHost(this)); }
 }
