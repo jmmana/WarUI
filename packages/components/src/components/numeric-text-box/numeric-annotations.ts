@@ -1,7 +1,4 @@
 import { html, nothing } from 'lit';
-import 'lit/directives/if-defined.js';
-import 'lit/directives/live.js';
-import 'lit/directives/style-map.js';
 import './numeric-format.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 

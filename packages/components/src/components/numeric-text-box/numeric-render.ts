@@ -1,8 +1,6 @@
 import { renderNumericAccessories, renderNumericNotes } from './numeric-annotations.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { live } from 'lit/directives/live.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import './numeric-format.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 
@@ -73,14 +71,16 @@ function computeNumericRenderState(host: NumericTextBoxHost) {
   const canSpin = host.showSpinners && canEdit;
   const mode = host.inputMode || (host.integer ? 'numeric' : 'decimal');
   const raised = host.focused || host.value !== null || host.draft !== null;
-  const width =
+  const chars =
     host.digits > 0
-      ? { inlineSize: `calc(${host.digits}ch + 1.4em)` }
+      ? host.digits
       : host.width === 'content'
-        ? { inlineSize: `calc(${Math.max(text.length, 1)}ch + 1.4em)` }
-        : undefined;
+        ? Math.max(text.length, 1)
+        : 0;
+  // One string bound to `.style`: set through the CSS object model, and rendered on the server.
+  const style = `${chars ? `inline-size:calc(${chars}ch + 1.4em);` : ''}${host.writingMode ? `writing-mode:${host.writingMode};` : ''}${host.lineHeight ? `line-height:${host.lineHeight}` : ''}`;
   const caption = host.captionText();
-  return { text, message, note, noteKind, canEdit, canSpin, mode, raised, width, caption };
+  return { text, message, note, noteKind, canEdit, canSpin, mode, raised, style, caption };
 }
 
 /** Handles raw input events by updating the draft and live-input checks. */
@@ -110,7 +110,7 @@ function handleNumericInputFocus(host: NumericTextBoxHost, event: FocusEvent): v
 }
 
 /** Renders the core spinbutton `<input>` element with ARIA attributes and event handlers. */
-function renderNumericInput(host: NumericTextBoxHost, text: string, mode: string, width: Record<string, string> | undefined, message: string, note: string, canEdit: boolean) {
+function renderNumericInput(host: NumericTextBoxHost, text: string, mode: string, style: string, message: string, note: string, canEdit: boolean) {
   return html`
       <input
         id="field"
@@ -123,15 +123,11 @@ function renderNumericInput(host: NumericTextBoxHost, text: string, mode: string
         placeholder=${ifDefined(host.placeholder || undefined)}
         autocomplete="off"
         dir=${ifDefined(host.bidi || undefined)}
-        style=${styleMap({
-          ...width,
-          ...(host.writingMode ? { writingMode: host.writingMode } : {}),
-          ...(host.lineHeight ? { lineHeight: String(host.lineHeight) } : {}),
-        })}
+        .style=${style}
         list=${ifDefined(host.hasSuggestions() ? 'suggestions' : undefined)}
         aria-busy=${ifDefined(host.pending || host.loading ? 'true' : undefined)}
         @paste=${host.handlePaste}
-        .value=${live(text)}
+        .value=${text}
         ?disabled=${host.disabled || host.formDisabled}
         ?readonly=${host.readonly || host.plaintext || host.loading}
         ?required=${host.required}
@@ -211,9 +207,17 @@ function renderNumericTrail(host: NumericTextBoxHost, canEdit: boolean, canSpin:
   `;
 }
 
+/** Puts the text back in a field whose content no longer matches what is shown. */
+function syncFieldText(host: NumericTextBoxHost, text: string): void {
+  // The binding only writes when the text differs from the last render.
+  const field = host.shadowRoot?.querySelector('input');
+  if (field && field.value !== text) field.value = text;
+}
+
 /** Executes render for WarNumericTextBox. */
 export function render(host: NumericTextBoxHost) {
-  const { text, message, note, noteKind, canEdit, canSpin, mode, raised, width, caption } = computeNumericRenderState(host);
+  const { text, message, note, noteKind, canEdit, canSpin, mode, raised, style, caption } = computeNumericRenderState(host);
+  syncFieldText(host, text);
   return html`
     ${
       host.label
@@ -228,7 +232,7 @@ export function render(host: NumericTextBoxHost) {
     <div class="row" part="row">
       ${canSpin && host.spinnerStyle === 'split' ? host.spinner(-1) : nothing}
       <slot name="start" part="adornment-start">${host.startAdornment}</slot>
-      ${renderNumericInput(host, text, mode, width, message, note, canEdit)}
+      ${renderNumericInput(host, text, mode, style, message, note, canEdit)}
       ${renderNumericTrail(host, canEdit, canSpin)}
     </div>
     ${renderNumericAccessories(host, caption)}
