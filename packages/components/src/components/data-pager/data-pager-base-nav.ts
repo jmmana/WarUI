@@ -2,6 +2,7 @@ import type { WarPagerState, WarPageReason } from './data-pager-types.js';
 import { html } from 'lit';
 import { wholeOr, pageTokens, gapTarget } from './paging.js';
 import { getDataPagerHost } from './data-pager-host.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { DataPagerBaseChange } from './data-pager-base-change.js';
 
 /** Navigation buttons and page list rendering of the data pager.
@@ -111,11 +112,13 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
       !state.hasNext,
       this.createPageHandler('next', host.index + 1),
     );
+    // A variant whose chunk failed to load falls through to the default nav.
     if (
-      host.variant === 'simple' ||
-      (host.variant === 'select' && count !== undefined && count > 0) ||
-      host.variant === 'loadMore' ||
-      host.variant === 'infinite'
+      (host.variant === 'simple' ||
+        (host.variant === 'select' && count !== undefined && count > 0) ||
+        host.variant === 'loadMore' ||
+        host.variant === 'infinite') &&
+      !hasFeatureFailed(this, 'variants')
     )
       return this.renderFeature('variants', state, prev, next);
     const edges = host.showEdges && count !== undefined;

@@ -18,7 +18,7 @@ async function watchFeatureLoad(host: FeatureHost, name: string): Promise<void> 
   while (featuresLoading(host));
   if (featureModule(host, name)) return;
   failures.set(host, (failures.get(host) ?? new Set()).add(name));
-  host.requestUpdate('warFailed', 0);
+  host.requestUpdate('war', 0);
 }
 
 /**

@@ -3,12 +3,22 @@ import { formatDataPagerDate } from './data-pager-i18n.js';
 import { html } from 'lit';
 import { totalOf, wholeOr } from './paging.js';
 import { getDataPagerHost } from './data-pager-host.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { DataPagerBaseNav } from './data-pager-base-nav.js';
 
 /** Jumper, updated text and extra controls rendering of the data pager. */
 export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
+  /** The jumper feature, or a plain number input if it failed to load. */
   private renderJumper(state: WarPagerState) {
-    return this.renderFeature('jumper', state);
+    if (!hasFeatureFailed(this, 'jumper'))
+      return this.renderFeature('jumper', state);
+    const host = getDataPagerHost(this);
+    return html`<input
+      type="number"
+      part="jump-input"
+      aria-label=${host.text('pagerJumpLabel')}
+      @change=${(e: Event) => host.jump(e.target as HTMLInputElement)}
+    />`;
   }
 
 
