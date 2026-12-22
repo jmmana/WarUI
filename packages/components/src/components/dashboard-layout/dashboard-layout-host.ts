@@ -36,7 +36,7 @@ export interface WarDashboardLayoutHostInternals {
   place: (el: HTMLElement, item: LayoutItem, geometry: GridGeometry) => void;
   sizeClasses: Map<string, string>;
   canEdit: (item: DashboardItem) => boolean;
-  onKeyDown: (event: KeyboardEvent, item: DashboardItem) => void;
+  handleKeyDown: (event: KeyboardEvent, item: DashboardItem) => void;
   onPointerDown: (event: PointerEvent, item: DashboardItem, mode: "resize" | "move") => void;
   mutations: MutationObserver | undefined;
 }

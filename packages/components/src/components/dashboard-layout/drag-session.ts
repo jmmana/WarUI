@@ -13,7 +13,7 @@ export type DragHost = Omit<WarDashboardLayoutHost, 'send' | 'speak' | 'text'> &
 };
 
 /** Picks up a panel to move or resize it; says why when it is locked. */
-export function beginDrag(
+export function createDrag(
   host: DragHost,
   item: DashboardItem,
   mode: Drag['mode'],
@@ -46,7 +46,7 @@ export function beginDrag(
 }
 
 /** Previews the dragged panel at the given cell and size. */
-export function previewDrag(
+export function updateDrag(
   host: DragHost,
   x: number, y: number, w: number, h: number,
 ): void {
@@ -87,7 +87,7 @@ export function previewDrag(
 }
 
 /** Ends the session: commits the preview, or cancels and says where the panel stays. */
-export function finishDrag(host: DragHost, commit: boolean): void {
+export function closeDrag(host: DragHost, commit: boolean): void {
   const drag = host.drag;
   if (!drag) return;
   const item = drag.origin;
@@ -100,7 +100,7 @@ export function finishDrag(host: DragHost, commit: boolean): void {
   const kind = drag.mode === 'move' ? 'drag-end' : 'resize-end';
   const final = drag.preview;
   host.drag = null;
-  clearOffsets(host);
+  applyOffsetReset(host);
   if (commit && !drag.invalid) {
     host.commit(final, reason, item.id);
     const at = drag.target;
@@ -125,7 +125,7 @@ export function finishDrag(host: DragHost, commit: boolean): void {
 }
 
 /** Removes the live drag offsets of every tile. */
-function clearOffsets(host: DragHost): void {
+function applyOffsetReset(host: DragHost): void {
   for (const tile of host.tiles()) {
     tile.style.removeProperty('--_dx');
     tile.style.removeProperty('--_dy');

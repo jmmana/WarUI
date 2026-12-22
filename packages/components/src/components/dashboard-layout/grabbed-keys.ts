@@ -1,9 +1,9 @@
 import type { DashboardItem, Drag } from './dashboard-layout-types.js';
-import { beginDrag, finishDrag, previewDrag, type DragHost } from './drag-session.js';
+import { createDrag, closeDrag, updateDrag, type DragHost } from './drag-session.js';
 
 /** Picks up a panel with the keyboard and says where it is. */
-export function grabFocusedPanel(host: DragHost, item: DashboardItem): void {
-  if (!beginDrag(host, item, 'move', true)) return;
+export function handleFocusedGrab(host: DragHost, item: DashboardItem): void {
+  if (!createDrag(host, item, 'move', true)) return;
   host.speak(
     host.text('dashGrab', {
       title: item.title ?? item.id,
@@ -25,10 +25,10 @@ export function applyGrabbedKey(
   if (step) applyGrabbedMove(host, event, item, drag, step);
   else if (event.key === ' ' || event.key === 'Enter') {
     event.preventDefault();
-    finishDrag(host, true);
+    closeDrag(host, true);
   } else if (event.key === 'Escape') {
     event.preventDefault();
-    finishDrag(host, false);
+    closeDrag(host, false);
   }
 }
 
@@ -49,7 +49,7 @@ function applyGrabbedMove(
     }
     const t = drag.target;
     drag.mode = 'resize';
-    previewDrag(host, drag.origin.x, drag.origin.y, t.w + d[0], t.h + d[1]);
+    updateDrag(host, drag.origin.x, drag.origin.y, t.w + d[0], t.h + d[1]);
     if (!drag.invalid)
       host.speak(
         host.text('dashResized', {
@@ -61,7 +61,7 @@ function applyGrabbedMove(
   } else {
     drag.mode = 'move';
     const t = drag.target;
-    previewDrag(host, t.x + d[0], t.y + d[1], drag.origin.w, drag.origin.h);
+    updateDrag(host, t.x + d[0], t.y + d[1], drag.origin.w, drag.origin.h);
     if (drag.invalid) host.speak(host.text('dashRejected', { title: name }));
     else
       host.speak(

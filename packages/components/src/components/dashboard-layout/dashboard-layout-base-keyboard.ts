@@ -33,7 +33,7 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
 
 
   /** @exception sync-preventDefault Ctrl+Alt+E must be cancelled before the keydown returns. */
-  private onKeyDown(event: KeyboardEvent, item: DashboardItem): void {
+  private handleKeyDown(event: KeyboardEvent, item: DashboardItem): void {
     const host = getDashboardLayoutHost(this);
     if (event.target !== event.currentTarget) return;
     host.modality = 'keyboard';
@@ -93,7 +93,7 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
     } else if ((event.key === ' ' || event.key === 'Enter') && host.editable) {
       event.preventDefault();
       handleFeatureCall<typeof Pointer>(this, 'pointer', (pointer) =>
-        pointer.grabPanel(this as unknown as WarDashboardLayout, item),
+        pointer.handlePanelGrab(this as unknown as WarDashboardLayout, item),
       );
     } else if (event.key === 'Escape' && host.opened) {
       this.closeHiddenPanel();
