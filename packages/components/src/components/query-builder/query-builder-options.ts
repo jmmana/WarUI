@@ -30,9 +30,7 @@ export class OptionsController implements ReactiveController {
       this.cache.set(load, state);
       this.host.requestUpdate();
     };
-    void new Promise<readonly QueryOption[]>((resolve) =>
-      resolve(load()),
-    ).then(
+    void new Promise<readonly QueryOption[]>((resolve) => resolve(load())).then(
       (options) => settle({ state: 'ready', options }),
       () => settle({ state: 'error', options: [] }),
     );

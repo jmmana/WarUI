@@ -81,9 +81,7 @@ describe('war-query-builder', () => {
     await click(element, '[part~="add-rule"]');
     expect(element.value.items).toEqual([{ field: 'name', op: 'contains' }]);
     expect(changes[0]!.reason).toBe('add');
-    expect(changes[0]!.issues).toEqual([
-      { path: [0], code: 'missing-value' },
-    ]);
+    expect(changes[0]!.issues).toEqual([{ path: [0], code: 'missing-value' }]);
     expect(focused(element).dataset.focus).toBe('field');
   });
 
@@ -181,9 +179,7 @@ describe('war-query-builder', () => {
     element.readOnly = true;
     await element.updateComplete;
     expect(all(element, 'select, input, button')).toHaveLength(0);
-    expect(element.shadowRoot!.textContent).toContain(
-      'Age is greater than 30',
-    );
+    expect(element.shadowRoot!.textContent).toContain('Age is greater than 30');
   });
 
   it('moves a rule with the arrow keys on its handle', async () => {
@@ -193,10 +189,12 @@ describe('war-query-builder', () => {
     );
     await element.updateComplete;
     await Promise.resolve();
-    expect(element.value.items.map((r) => (r as { field: string }).field))
-      .toEqual(['age', 'name']);
-    expect(focused(element).closest<HTMLElement>('[data-path]')!.dataset.path)
-      .toBe('0');
+    expect(
+      element.value.items.map((r) => (r as { field: string }).field),
+    ).toEqual(['age', 'name']);
+    expect(
+      focused(element).closest<HTMLElement>('[data-path]')!.dataset.path,
+    ).toBe('0');
   });
 
   it('loads options, offers a retry after a failure and shows them', async () => {

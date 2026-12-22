@@ -30,10 +30,7 @@ const toPair = (option: QueryOption) =>
 const stop = (event: Event) => event.stopPropagation();
 
 /** The typed text as the value of the field; numbers are numbers in the JSON. */
-function parseText(
-  field: QueryField,
-  text: string,
-): QueryScalar | undefined {
+function parseText(field: QueryField, text: string): QueryScalar | undefined {
   if (field.type !== 'number') return text === '' ? undefined : text;
   const number = Number(text);
   return text.trim() === '' || !Number.isFinite(number) ? undefined : number;
@@ -108,10 +105,7 @@ function renderSelect(
 }
 
 /** "Is one of" for a list field: a check box for every option. */
-function renderChecks(
-  context: EditorContext,
-  options: readonly QueryOption[],
-) {
+function renderChecks(context: EditorContext, options: readonly QueryOption[]) {
   const { rule, view, setValue } = context;
   const chosen = (Array.isArray(rule.value) ? rule.value : []) as QueryScalar[];
   const toggle = (value: QueryScalar, on: boolean) => {
@@ -125,18 +119,20 @@ function renderChecks(
     role="group"
     aria-label=${view.text('queryBuilderValue')}
   >
-    ${options.map(toPair).map(
-      (pair) =>
-        html`<label
-          ><input
-            type="checkbox"
-            ?disabled=${view.isDisabled}
-            .checked=${live(chosen.includes(pair.value))}
-            @change=${(event: Event) =>
-              toggle(pair.value, (event.target as HTMLInputElement).checked)}
-          />${pair.label}</label
-        >`,
-    )}
+    ${options
+      .map(toPair)
+      .map(
+        (pair) =>
+          html`<label
+            ><input
+              type="checkbox"
+              ?disabled=${view.isDisabled}
+              .checked=${live(chosen.includes(pair.value))}
+              @change=${(event: Event) =>
+                toggle(pair.value, (event.target as HTMLInputElement).checked)}
+            />${pair.label}</label
+          >`,
+      )}
   </div>`;
 }
 

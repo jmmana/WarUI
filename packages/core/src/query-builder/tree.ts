@@ -83,7 +83,9 @@ export function moveQueryNode(
   if (from.every((step, i) => parent[i] === step)) return undefined;
   if (parent.length + 1 + getQueryDepth(node) > maxDepth) return undefined;
   const depth = from.length - 1;
-  const sameBranch = from.slice(0, depth).every((step, i) => parent[i] === step);
+  const sameBranch = from
+    .slice(0, depth)
+    .every((step, i) => parent[i] === step);
   const target = [...parent];
   let at = index;
   if (sameBranch && parent.length > depth && parent[depth]! > from[depth]!)

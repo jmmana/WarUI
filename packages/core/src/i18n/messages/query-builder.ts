@@ -82,8 +82,7 @@ export const es: typeof en = {
   queryBuilderDuplicate: 'Duplicar {name}',
   queryBuilderRemove: 'Quitar {name}',
   queryBuilderDisable: 'Desactivar {name}',
-  queryBuilderMove:
-    'Mover {name}. Use las flechas arriba y abajo, o arrastre.',
+  queryBuilderMove: 'Mover {name}. Use las flechas arriba y abajo, o arrastre.',
   queryBuilderRuleName: 'regla {index} de {total}',
   queryBuilderGroupName: 'grupo {index} de {total}',
   queryBuilderRootName: 'grupo de condiciones',
@@ -107,8 +106,7 @@ export const es: typeof en = {
   queryBuilderMaxDepth: 'Los grupos se anidan hasta {count} niveles.',
   queryBuilderMissingValue: 'Escriba un valor',
   queryBuilderInvalidValue: 'Este valor no es válido',
-  queryBuilderRangeOrder:
-    'El primer valor no puede ser mayor que el segundo',
+  queryBuilderRangeOrder: 'El primer valor no puede ser mayor que el segundo',
   queryBuilderUnknownField: 'Este campo no está disponible',
   queryBuilderUnknownOperator: 'Este operador no está disponible',
   queryBuilderInvalid: 'Complete las condiciones del filtro.',

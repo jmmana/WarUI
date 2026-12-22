@@ -87,9 +87,7 @@ export function addNode(
   const path = [...parent, group.items.length];
   const next = insertQueryNode(element.value, parent, group.items.length, node);
   if (!host.commit(next, 'add', path)) return;
-  host.announce(
-    text('queryBuilderAdded', { name: getNodeName(host, path) }),
-  );
+  host.announce(text('queryBuilderAdded', { name: getNodeName(host, path) }));
   void focusNode(element, path, kind === 'rule' ? 'field' : 'join');
 }
 

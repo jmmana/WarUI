@@ -149,7 +149,9 @@ describe('toSql', () => {
       `("name" IS NOT NULL AND TRIM("name") <> '')`,
     );
     const custom = sql({ ...all(r('age', 'even')), not: true });
-    expect(custom.text).toBe('CASE WHEN "u"."age" % $1 = 0 THEN 0 ELSE 1 END = 1');
+    expect(custom.text).toBe(
+      'CASE WHEN "u"."age" % $1 = 0 THEN 0 ELSE 1 END = 1',
+    );
   });
 });
 

@@ -46,8 +46,7 @@ export function render(
   text: Text,
 ) {
   const summary = describeQuery(host.value, host, text);
-  if (part === 'summary')
-    return summary || text('queryBuilderSummaryEmpty');
+  if (part === 'summary') return summary || text('queryBuilderSummaryEmpty');
   if (!summary)
     return html`<p part="empty" class="empty">
       ${text('queryBuilderSummaryEmpty')}

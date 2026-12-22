@@ -14,6 +14,7 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-dropdown-button': openModel,
   'war-modal': openModel,
   'war-popover': openModel,
+  'war-query-builder': { property: 'value', event: 'war-change' },
   'war-split-button': openModel,
   'war-speed-dial': openModel,
   'war-window': openModel,

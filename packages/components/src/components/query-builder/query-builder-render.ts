@@ -150,7 +150,9 @@ function renderRule(view: BuilderView, rule: QueryRule, path: QueryPath) {
       view,
       'field',
       rule.field,
-      element.fields.map((item) => [item.name, item.label ?? item.name] as const),
+      element.fields.map(
+        (item) => [item.name, item.label ?? item.name] as const,
+      ),
       (name) => updateNode(view, path, withField(element, rule, name)),
     )}
     ${renderChoice(
@@ -257,7 +259,8 @@ function renderFooter(view: BuilderView, path: QueryPath) {
       ?disabled=${isDisabled || !allowed || !element.fields.length}
       @click=${() => addNode(view, path, kind)}
     >
-      + ${text(kind === 'rule' ? 'queryBuilderAddRule' : 'queryBuilderAddGroup')}
+      +
+      ${text(kind === 'rule' ? 'queryBuilderAddRule' : 'queryBuilderAddGroup')}
     </button>`;
   return html`<div class="footer">
     ${add('rule', canRule)}
@@ -286,9 +289,7 @@ export function renderGroup(
         level: path.length + 1,
       })
     : view.element.label || text('queryBuilderLabel');
-  const emptyKey = path.length
-    ? 'queryBuilderEmptyGroup'
-    : 'queryBuilderEmpty';
+  const emptyKey = path.length ? 'queryBuilderEmptyGroup' : 'queryBuilderEmpty';
   return html`<div
     part="group"
     class="group"

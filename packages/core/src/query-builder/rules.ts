@@ -79,7 +79,10 @@ export function checkQueryRule(
   if (raw.some(isMissing)) return { issue: 'missing-value' };
   const values = raw.map((value) => coerceValue(field, value));
   if (values.includes(undefined)) return { issue: 'invalid-value' };
-  if (arity === 'two' && (values[0] as QueryScalar) > (values[1] as QueryScalar))
+  if (
+    arity === 'two' &&
+    (values[0] as QueryScalar) > (values[1] as QueryScalar)
+  )
     return { issue: 'range-order' };
   return { field, values: values as QueryScalar[] };
 }
