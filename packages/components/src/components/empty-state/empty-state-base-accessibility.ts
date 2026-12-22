@@ -20,7 +20,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
 
   protected visible = false;
 
-  /** Theme in effect: own theme, else the nearest `data-theme` region. */
+  /** Theme in effect: own theme, else the nearest `data-theme` region. @exception default-path */
   get resolvedTheme(): string | undefined { return resolvedTheme(getEmptyStateHost(this)); }
 
   /** Native keyboard behavior and the tooltip dismissal key, for help screens. */
@@ -64,7 +64,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
   /** Read the latest change summary without moving focus. */
   describeChanges(): string { return describeChanges(getEmptyStateHost(this)); }
 
-  /** Read the rendered illustration, copy and available controls as text. */
+  /** Read the rendered illustration, copy and available controls as text. @exception default-path */
   describe(): string { return describe(getEmptyStateHost(this)); }
 
   /** Queue a polite message. The final message in a burst is spoken. */
@@ -77,6 +77,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
     else super.focus(options);
   }
 
+  /** Runs the step. @exception default-path */
   protected readonly syncAccessibility = (): void => syncAccessibility(getEmptyStateHost(this));
 
   protected readonly captureFocus = (event: FocusEvent): void => captureFocus(getEmptyStateHost(this), event);
@@ -85,6 +86,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
 
   protected readonly handleKey = (event: KeyboardEvent): void => handleKey(getEmptyStateHost(this), event);
 
+  /** Restore focus. @exception default-path */
   protected restoreFocus(old: Element | null): void {
     if (
       !old ||

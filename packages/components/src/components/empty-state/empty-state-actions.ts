@@ -22,7 +22,7 @@ export async function openTutorial(host: EmptyStateHost): Promise<void> {
   }
 }
 
-/** Executes startActionTimers for WarEmptyState. */
+/** Executes startActionTimers for WarEmptyState. @exception default-path */
 export function startActionTimers(host: EmptyStateHost): void {
   host.retryTimer?.();
   host.undoTimer?.();
@@ -100,7 +100,7 @@ export function bindTarget(host: EmptyStateHost): void {
   );
 }
 
-/** Computes dataState for WarEmptyState. */
+/** Computes dataState for WarEmptyState. @exception default-path */
 export function dataState(host: EmptyStateHost): WarEmptyStateDataState | undefined {
   const states = [
     'loading',
@@ -186,7 +186,7 @@ export function onSlotClick(host: EmptyStateHost, event: MouseEvent): void {
     host.action('custom', 'user');
 }
 
-/** Executes safeUrl for WarEmptyState. */
+/** Executes safeUrl for WarEmptyState. @exception default-path */
 export function safeUrl(host: EmptyStateHost, input: unknown): string {
   const value = text(input).trim();
   if (!value) return '';

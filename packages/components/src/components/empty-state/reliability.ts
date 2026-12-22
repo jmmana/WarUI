@@ -7,7 +7,7 @@ export interface WarEmptyStatePerf {
 
 export type WarEmptyStateSampling = 'window' | 'uniform';
 
-/** Selects up to limit entries, using random access only. */
+/** Selects up to limit entries, using random access only. @exception default-path */
 export function limitGuidance<T>(
   entries: readonly T[] | undefined,
   limit: number,

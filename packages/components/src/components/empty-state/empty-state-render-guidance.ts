@@ -8,7 +8,7 @@ import type {
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Reads, limits, sorts and validates the suggestions, steps and help links of the view. */
+/** Reads, limits, sorts and validates the suggestions, steps and help links of the view. @exception default-path */
 function getGuidance(host: EmptyStateHost) {
   const max =
     host.maxPoints === undefined
@@ -51,7 +51,7 @@ function getGuidance(host: EmptyStateHost) {
   return { omitted, suggestions, steps, links };
 }
 
-/** Renders the file import and sample actions. */
+/** Renders the file import and sample actions. @exception default-path */
 function renderImportActions(host: EmptyStateHost) {
   return host.importEnabled === true
     ? html`<div
@@ -77,7 +77,7 @@ ${host.message('sample')}
     : nothing;
 }
 
-/** Renders the list of suggestion buttons. */
+/** Renders the list of suggestion buttons. @exception default-path */
 function renderSuggestions(host: EmptyStateHost, suggestions: string[]) {
   return suggestions.length
     ? html`<ul aria-label=${host.message('suggestions')}>
@@ -104,7 +104,7 @@ ${host.isolate(item)}${host.selectedSuggestion === item ? html` <span aria-hidde
     : nothing;
 }
 
-/** Renders the checklist of steps. */
+/** Renders the checklist of steps. @exception default-path */
 function renderSteps(
   host: EmptyStateHost,
   steps: readonly WarEmptyStateStep[],
@@ -116,7 +116,7 @@ ${steps.map((step, index) => html`<li role="listitem" aria-posinset=${index + 1}
     : nothing;
 }
 
-/** Renders the list of help links. */
+/** Renders the list of help links. @exception default-path */
 function renderLinks(
   host: EmptyStateHost,
   links: { label: string; href: string }[],
@@ -138,7 +138,7 @@ rel=${external ? 'noopener noreferrer' : nothing}
     : nothing;
 }
 
-/** Renders the tutorial player or its opening button. */
+/** Renders the tutorial player or its opening button. @exception default-path */
 function renderTutorialControl(host: EmptyStateHost) {
   const video = host.safeUrl(host.media?.href);
   return video
@@ -169,7 +169,7 @@ ${text(host.media?.label) || host.message('openTutorial')}
     : nothing;
 }
 
-/** Renders the dismiss button. */
+/** Renders the dismiss button. @exception default-path */
 function renderDismiss(host: EmptyStateHost) {
   return host.dismissible === true
     ? html`<button
@@ -185,7 +185,7 @@ ${host.message('dismiss')}
     : nothing;
 }
 
-/** Renders the undo button. */
+/** Renders the undo button. @exception default-path */
 function renderUndo(host: EmptyStateHost) {
   return host.undoActive
     ? html`<button
@@ -201,7 +201,7 @@ ${host.message('undo')}
     : nothing;
 }
 
-/** Executes renderGuidance for WarEmptyState. */
+/** Executes renderGuidance for WarEmptyState. @exception default-path */
 export function renderGuidance(host: EmptyStateHost) {
   const { omitted, suggestions, steps, links } = getGuidance(host);
   const support = text(host.support);
