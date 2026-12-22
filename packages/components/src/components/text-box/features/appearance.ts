@@ -1,7 +1,5 @@
 /** Styles of the variants, sizes, densities, label placements and named themes. */
 import { css } from 'lit';
-import { themeTokens } from '../text-box-theme.js';
-import type { TextBoxHost } from '../text-box-host.js';
 
 export const styles = css`
   :host([theme='light']) {
@@ -95,12 +93,3 @@ export const styles = css`
     border: var(--war-textbox-border-width-hc, 2px) solid CanvasText;
   }
 `;
-
-/** Applies the theme tokens to the host and removes the previous ones. */
-export function applyTheme(host: TextBoxHost): void {
-  for (const token of host.themed) host.style.removeProperty(token);
-  const tokens = themeTokens(host.theme);
-  host.themed = Object.keys(tokens);
-  for (const [token, value] of Object.entries(tokens))
-    host.style.setProperty(token, value);
-}
