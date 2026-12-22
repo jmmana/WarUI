@@ -196,7 +196,7 @@ ${host.renderControls()}${host.renderTime()}
 </div>
 ${host.renderPanels()}`
         : html`<div class="row">
-${host.btn('play-button', host.playing ? host.lbl('pause') : host.lbl('play'), () => host.toggle(), host.playing ? '❚❚' : '▶', host.playing, 'primary')}${host.btn('expand-button', 'Expand', () => ((host.expanded = true), host.send('expand-change', { expanded: true })), '^')}
+${host.btn('play-button', host.playing ? host.lbl('pause') : host.lbl('play'), () => host.toggle(), host.playing ? '❚❚' : '▶', host.playing, 'primary')}${host.btn('expand-button', host.lbl('expand'), () => ((host.expanded = true), host.send('expand-change', { expanded: true })), '^')}
 </div>`
     }
 <div class="sr-only" role="status" aria-live="polite">
