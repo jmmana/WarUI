@@ -1,3 +1,5 @@
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Activation from './features/activation.js';
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseState } from './context-menu-base-state.js';
 
@@ -73,25 +75,16 @@ export abstract class ContextMenuBaseTriggers extends ContextMenuBaseState {
   }
 
   /** Warns once in development when the panel contrast is below WCAG AA. */
-  private bindContrastWarning(): void {
+  private setContrastWarning(): void {
     const host = getContextMenuHost(this);
     const warn = () => {
       const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } })
         .process?.env;
       const dev = env?.NODE_ENV !== 'production';
-      if (!dev || host.contrastWarned) return;
-      void host.contrastReport().then((rows) => {
-        const failing = rows.filter((row) => !row.pass);
-        if (!failing.length || host.contrastWarned) return;
-        host.contrastWarned = true;
-        console.warn(
-          `war-context-menu: contrast below WCAG AA: ${failing
-            .map(
-              (row) => `${row.name} ${row.ratio}:1 (needs ${row.required}:1)`,
-            )
-            .join('; ')}`,
+      if (dev && !host.contrastWarned)
+        handleFeatureCall<typeof Activation>(this, 'activation', (feature) =>
+          feature.handleContrastWarning(host),
         );
-      });
     };
     this.addEventListener('war-after-open', warn);
     this.disposables.add(() =>

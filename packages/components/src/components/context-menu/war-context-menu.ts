@@ -1,10 +1,15 @@
 import { type CSSResultGroup, type PropertyValues } from 'lit';
-import { defineFeatures } from '../../base/features.js';
+import {
+  defineFeatures,
+  featureModule,
+  loadFeature,
+} from '../../base/features.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Activation from './features/activation.js';
 import { defineWarElement } from '../../base/registration.js';
 
 import { contextMenuStyles } from './context-menu-styles.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
-
 
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseItems } from './context-menu-base-items.js';
@@ -39,6 +44,10 @@ export class WarContextMenu extends ContextMenuBaseItems {
   /** Diagnostics load when `contrastReport()` or `validate()` is called. */
   static override features = defineFeatures({
     ...WarDropdown.features,
+    activation: {
+      props: [] as string[],
+      load: () => import('./features/activation.js'),
+    },
     diagnostics: {
       props: [] as string[],
       load: () => import('./features/diagnostics.js'),
@@ -87,7 +96,7 @@ export class WarContextMenu extends ContextMenuBaseItems {
     super.connectedCallback();
     host.bindOwnTriggers();
     host.bindDelegatedTrigger();
-    host.bindContrastWarning();
+    host.setContrastWarning();
   }
 
   override visibleItems(items?: readonly WarDropdownItem[]): WarDropdownItem[] {
@@ -120,92 +129,37 @@ export class WarContextMenu extends ContextMenuBaseItems {
   }
 
   override async activateItem(item: WarDropdownItem | string): Promise<void> {
-    const host = getContextMenuHost(this);
-    const id = typeof item === 'string' ? item : item.id;
-    if (id === '__undo' && host.undoStack) {
-      const { item: done, context } = host.undoStack;
-      host.undoStack = undefined;
-      await host.run(done, done.undo, context);
-      void this.hide('select');
-      return;
-    }
-    const found: WarContextMenuItem | undefined =
-      typeof item === 'string'
-        ? this.visibleItems().find((i) => i.id === id)
-        : item;
-    if (!found) return;
-    if (!found.disabled && !found.children && !found.load) {
-      if (!this.fire('before-select', { id }, true)) return;
-      if (
-        this.confirmDestructive &&
-        found.tone === 'danger' &&
-        host.pending !== id
-      ) {
-        host.pending = id;
-        this.warn(this.confirmLabel || `${found.label}? ↵`);
-        return;
-      }
-    }
-    host.pending = '';
-    if (found.load) {
-      this.openSubmenu(found.id, true);
-      return;
-    }
-    await super.activateItem(found);
-    if (found.disabled || found.children) return;
-    if (found.action) {
-      this.lastCommand = found.id;
-      if (await host.run(found, found.action, this.contextData))
-        if (found.undo)
-          host.undoStack = { item: found, context: this.contextData };
-    }
+    const choose = (found: WarContextMenuItem) => super.activateItem(found);
+    const feature =
+      featureModule<typeof Activation>(this, 'activation') ??
+      (await loadFeature<typeof Activation>(this, 'activation'));
+    await feature?.handleActivation(getContextMenuHost(this), item, choose);
   }
 
   protected override openSubmenu(id: string, focusChild: boolean): void {
-    const host = getContextMenuHost(this);
-    const find = (
-      items: readonly WarContextMenuItem[],
-    ): WarContextMenuItem | undefined => {
-      for (const item of items) {
-        if (item.id === id) return item;
-        const child = item.children && find(item.children);
-        if (child) return child;
-      }
-      return undefined;
-    };
-    const item = find(this.source);
-    if (item?.load && !item.children?.length) {
-      if (host.loadingChildren.has(id)) return;
-      host.loadingChildren.add(id);
-      item.children = [{ id: `${id}-loading`, label: '…', disabled: true }];
-      void item
-        .load()
-        .catch((error: unknown) => {
-          this.fire('action-error', { id, error: String(error) });
-          return [];
-        })
-        .then((children) => {
-          item.children = children;
-          host.loadingChildren.delete(id);
-          this.requestUpdate();
-          if (focusChild) super.openSubmenu(id, true);
-        });
-    }
-    super.openSubmenu(id, focusChild);
+    const open = (next: string, focus: boolean) =>
+      super.openSubmenu(next, focus);
+    handleFeatureCall<typeof Activation>(this, 'activation', (feature) =>
+      feature.handleSubmenu(getContextMenuHost(this), id, focusChild, open),
+    );
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     const host = getContextMenuHost(this);
     super.willUpdate(changed);
-    if (changed.has('open') && !this.open) host.pending = '';
+    if (!changed.has('open')) return;
+    if (!this.open) host.pending = '';
+    // Ready before the first choice: an action may need the user's gesture.
+    else
+      handleFeatureCall<typeof Activation>(this, 'activation', () => undefined);
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (this.stagger)
-      this.renderRoot.querySelectorAll('li').forEach((row, index) => {
-        row.style.animationDelay = `${index * this.stagger}ms`;
-      });
+      handleFeatureCall<typeof Activation>(this, 'activation', (feature) =>
+        feature.setStagger(getContextMenuHost(this)),
+      );
   }
 
   /** A context menu has no button of its own. */

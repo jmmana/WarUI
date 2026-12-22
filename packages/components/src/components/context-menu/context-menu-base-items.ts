@@ -1,7 +1,7 @@
+import type * as Activation from './features/activation.js';
 import type * as Diagnostics from './features/diagnostics.js';
-import type { WarContextMenuItem } from './context-menu-types.js';
 import type { ContextMenuContrastRow } from './context-menu-contrast.js';
-import { loadFeature } from '../../base/features.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseTriggers } from './context-menu-base-triggers.js';
 
@@ -20,19 +20,11 @@ export abstract class ContextMenuBaseItems extends ContextMenuBaseTriggers {
 
   /** Opens at viewport coordinates with optional data for the actions. */
   async openAt(x: number, y: number, data?: unknown): Promise<boolean> {
+    const feature =
+      featureModule<typeof Activation>(this, 'activation') ??
+      (await loadFeature<typeof Activation>(this, 'activation'));
     const host = getContextMenuHost(this);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      console.warn(`war-context-menu: invalid coordinates ${x}, ${y}`);
-      return false;
-    }
-    if (data !== undefined) {
-      host.contextData = data;
-      if (host.contextItems) host.items = host.contextItems(data);
-    }
-    this.anchorPoint = { x, y };
-    const open = await this.show('api');
-    await this.reposition();
-    return open;
+    return feature?.handleOpenAt(host, x, y, data) ?? false;
   }
 
   /** Opens next to an element. */
@@ -51,19 +43,5 @@ export abstract class ContextMenuBaseItems extends ContextMenuBaseTriggers {
         this,
       ) ?? []
     );
-  }
-
-  private async run(
-    item: WarContextMenuItem,
-    action: ((context: unknown) => unknown) | undefined,
-    context: unknown,
-  ): Promise<boolean> {
-    try {
-      await action?.(context);
-      return true;
-    } catch (error) {
-      this.fire('action-error', { id: item.id, error: String(error) });
-      return false;
-    }
   }
 }
