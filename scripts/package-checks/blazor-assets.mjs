@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { findUndefinedElements } from './defined-elements.mjs';
 
 /** Files that must always be there; the first one is written by hand, the rest are generated. */
 export const REQUIRED_FILES = [
@@ -25,6 +26,9 @@ export function listImports(source) {
   return [...new Set([...source.matchAll(IMPORT)].map((match) => match[2]))];
 }
 
+/** Wrappers that exist only for the wrapper generator's own tests. */
+const TEST_ONLY_TAGS = ['war-fixture'];
+
 /** Lists the custom element tags the generated Razor wrappers render. */
 export function listWrapperTags(generatedDir) {
   const tags = new Set();
@@ -36,7 +40,7 @@ export function listWrapperTags(generatedDir) {
     ))
       tags.add(match[1] ?? match[2]);
   }
-  return [...tags].sort();
+  return [...tags].filter((tag) => !TEST_ONLY_TAGS.includes(tag)).sort();
 }
 
 /** Unpacks a .nupkg and returns its version and static web assets folder. */
@@ -64,14 +68,7 @@ export function findAssetProblems(dir, tags = []) {
     for (const target of listImports(source))
       if (!existsSync(path.join(dir, target)))
         problems.push(`${name} imports ${target}, which is not in the package`);
-  const bundle = sources.map(([, source]) => source).join('\n');
-  for (const tag of tags) {
-    const short = tag.slice('war-'.length);
-    const isDefined = new RegExp(`["'\`](?:${tag}|${short})["'\`]`).test(
-      bundle,
-    );
-    if (!isDefined)
-      problems.push(`no file defines <${tag}>, which has a Blazor wrapper`);
-  }
+  for (const tag of findUndefinedElements(dir, tags))
+    problems.push(`no file defines <${tag}>, which has a Blazor wrapper`);
   return problems;
 }

@@ -24,8 +24,9 @@ function createFolder(files) {
 
 const complete = {
   'warui-interop.js': "import './warui.mjs';import('./warui-locale-es.mjs')",
-  'warui.mjs': 'import{a}from"./warui-dist.mjs"',
-  'warui-dist.mjs': 'define("chip",A)',
+  'warui.mjs': 'import"./warui-dist.mjs"',
+  'warui-dist.mjs':
+    'customElements.define("war-chip",class extends HTMLElement{})',
   'warui-locale-es.mjs': 'x',
   'warui-licenses.md': 'x',
 };
@@ -45,12 +46,21 @@ test('an empty or absent Blazor folder reports every required file', () => {
   );
 });
 
-test('a missing chunk and an element nobody defines are reported', () => {
+test('a missing chunk is reported', () => {
   const { 'warui-dist.mjs': _chunk, ...files } = complete;
-  const problems = findAssetProblems(createFolder(files), ['war-chip']);
-  assert.equal(problems.length, 2);
+  const problems = findAssetProblems(createFolder(files));
+  assert.equal(problems.length, 1);
   assert.match(problems[0], /warui-dist\.mjs/);
-  assert.match(problems[1], /<war-chip>/);
+});
+
+test('an element that is only named, never defined, is reported', () => {
+  const dir = createFolder({
+    ...complete,
+    'warui-dist.mjs': 'export const names = ["chat-menu", "war-chat-menu"]',
+  });
+  const problems = findAssetProblems(dir, ['war-chat-menu']);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /<war-chat-menu>/);
 });
 
 test('static, side-effect and dynamic imports are found', () => {
