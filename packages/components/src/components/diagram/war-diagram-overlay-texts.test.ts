@@ -53,3 +53,20 @@ test('shows and names the routing and table extras in Spanish', async () => {
     expect(found).toContain(expected);
   expect(found.join(' ')).toContain('El flujo va de la tabla referenciada');
 });
+
+test('the selection announcements follow the locale', async () => {
+  const el = document.createElement('war-diagram') as WarDiagram;
+  document.body.append(el);
+  el.nodes = [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 200, y: 0 }];
+  await el.updateComplete;
+  const announced = () => (el as unknown as { selectionAnnouncement: string }).selectionAnnouncement;
+  el.select(['a', 'b']);
+  expect(announced()).toBe('2 selected');
+  el.clearSelection();
+  expect(announced()).toBe('Selection cleared');
+  el.locale = 'es';
+  el.select(['a']);
+  expect(announced()).toBe('1 seleccionado');
+  el.clearSelection();
+  expect(announced()).toBe('Selección borrada');
+});

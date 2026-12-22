@@ -40,6 +40,8 @@ export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'find.count': '{index} of {total}',
   'minimap.label': 'Diagram overview',
   'selection.count': '{count, plural, =0 {Nothing selected} one {# item selected} other {# items selected}}',
+  'selection.selected': '{count} selected',
+  'selection.cleared': 'Selection cleared',
   'nodes.count': '{count, plural, one {# node} other {# nodes}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'The diagram is empty',

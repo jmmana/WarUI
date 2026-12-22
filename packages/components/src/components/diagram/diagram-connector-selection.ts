@@ -84,8 +84,8 @@ export function commitSelection(host: DiagramHost, nodeIds: readonly string[], c
   host.selectedIds = nodes;
   host.selectedConnectorIds = connectors;
   host.selectionAnnouncement = after.size
-    ? `${after.size} selected`
-    : 'Selection cleared';
+    ? host.extras.t('selection.selected', { count: after.size })
+    : host.extras.t('selection.cleared');
   host.emit('selection-change', {
     ids: nodes,
     connectorIds: connectors,

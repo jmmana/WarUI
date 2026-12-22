@@ -29,6 +29,8 @@ export const SPANISH_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'find.count': '{index} de {total}',
   'minimap.label': 'Vista general del diagrama',
   'selection.count': '{count, plural, =0 {Nada seleccionado} one {# elemento seleccionado} other {# elementos seleccionados}}',
+  'selection.selected': '{count, plural, one {# seleccionado} other {# seleccionados}}',
+  'selection.cleared': 'Selección borrada',
   'nodes.count': '{count, plural, one {# nodo} other {# nodos}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'El diagrama está vacío',
