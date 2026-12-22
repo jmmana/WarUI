@@ -9,7 +9,15 @@ import * as tree from './features/tree.js';
 import * as async from './features/async.js';
 import * as groups from './features/groups.js';
 import * as multiple from './features/multiple.js';
+import * as fastFilter from './features/fast-filter.js';
 
-provideFeatures(WarComboBox, { grid, tree, async, groups, multiple });
+provideFeatures(WarComboBox, {
+  grid,
+  tree,
+  async,
+  groups,
+  multiple,
+  fastFilter,
+});
 
 export * from './war-combo-box.js';

@@ -148,6 +148,14 @@ export class WarComboBox extends ComboBoxLifecycleMethods {
       props: { popupType: 'listbox', columns: undefined },
       load: () => import('./features/grid.js'),
     },
+    fastFilter: {
+      props: {
+        memoizeFilter: false,
+        incrementalRendering: false,
+        filterWorker: false,
+      },
+      load: () => import('./features/fast-filter.js'),
+    },
   });
 
   /** All default styles sit in the `war-components` layer, so utility CSS wins. */

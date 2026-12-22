@@ -1,5 +1,6 @@
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { FastFilter, type FastConfig } from './combo-fast.js';
+import type { FastConfig, FastFilter } from './combo-fast.js';
+import { featureModule } from '../../base/features.js';
 import { RowLayout, type VirtualRow } from './combo-virtual.js';
 import { ComboBoxPluginMethods } from './combo-box-base-plugin-methods.js';
 
@@ -11,16 +12,14 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
   protected abstract layoutRows: readonly VirtualRow<OptionItem<unknown>>[];
   protected abstract cleanupPopup: (() => void) | undefined;
 
-  protected readonly fast = new FastFilter({
-    changed: () => this.requestUpdate(),
-    progress: (done, total) => this.emit('index-progress', { done, total }),
-    ready: () => this.emit('index-ready', { count: this.fast.indexedCount }),
-    workerError: (reason) => {
-      this.emit('worker-error', {
-        message: reason instanceof Error ? reason.message : String(reason),
-      });
-    },
-  });
+  protected fastFilterEngine: FastFilter | undefined;
+
+  /** The fast filter, once its feature has loaded. */
+  protected get fast(): FastFilter | undefined {
+    return (this.fastFilterEngine ??= featureModule<
+      typeof import('./features/fast-filter.js')
+    >(this, 'fastFilter')?.createFastFilter(this));
+  }
 
   protected fastReport: { query: string; key: string } | undefined;
 
@@ -45,7 +44,8 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
       this.filterMode !== 'none' &&
       !this.dataSource &&
       !this.filterPredicate &&
-      !this.locale
+      !this.locale &&
+      this.fast !== undefined
     );
   }
 
@@ -66,13 +66,13 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
 
   /** Milliseconds the main thread spent filtering and indexing. */
   get filterBusyMs(): number {
-    return this.fast.mainBusyMs;
+    return this.fast?.mainBusyMs ?? 0;
   }
 
   /** Indexing progress, 0 to 1. */
   get indexProgress(): number {
     const total = this.optionModel.options.length;
-    return total === 0 ? 1 : this.fast.indexedCount / total;
+    return total === 0 ? 1 : (this.fast?.indexedCount ?? 0) / total;
   }
 
   /** Statistics of the fast filter, for panels and benchmarks. */
@@ -86,31 +86,33 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
     droppedReplies: number;
     busyMs: number;
   } {
+    const fast = this.fast;
     return {
-      cacheSize: this.fast.cache.size,
-      indexing: this.fast.indexing,
-      longestSliceMs: this.fast.longestSliceMs,
-      slices: this.fast.slices,
-      workerOn: this.fast.workerOn,
-      workerRoundTripMs: this.fast.workerRoundTripMs,
-      droppedReplies: this.fast.droppedReplies,
-      busyMs: this.fast.mainBusyMs,
+      cacheSize: fast?.cache.size ?? 0,
+      indexing: fast?.indexing ?? false,
+      longestSliceMs: fast?.longestSliceMs ?? 0,
+      slices: fast?.slices ?? 0,
+      workerOn: fast?.workerOn ?? false,
+      workerRoundTripMs: fast?.workerRoundTripMs ?? 0,
+      droppedReplies: fast?.droppedReplies ?? 0,
+      busyMs: fast?.mainBusyMs ?? 0,
     };
   }
 
   /** Stops the worker. Filtering continues on the main thread. */
   terminateWorker(): void {
-    this.fast.terminateWorker();
+    this.fast?.terminateWorker();
   }
 
   /** Simulates a worker that failed, to show the fallback. */
   failWorker(): void {
-    this.fast.failWorker();
+    if (this.fast) this.fast.failWorker();
+    else this.emit('worker-error', { message: 'Worker failure simulated' });
   }
 
   /** Empties the filter and measurement caches. */
   clearCaches(): void {
-    this.fast.clearCaches();
+    this.fast?.clearCaches();
     this.heightById.clear();
     this.layout?.forget();
     this.rowSignature.clear();
@@ -122,7 +124,7 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
   destroy(): void {
     this.removePlugins();
     this.debug.clear();
-    this.fast.destroy();
+    this.fast?.destroy();
     clearTimeout(this.filterTimer);
     this.filterTimer = undefined;
     this.watchWidth?.disconnect();
@@ -166,8 +168,9 @@ export abstract class ComboBoxFastFilterMethods extends ComboBoxPluginMethods {
   protected fastMatch(query: string): readonly OptionItem<unknown>[] {
     const all = this.optionModel.options;
     const config = this.fastConfig();
-    this.fast.update(all, () => all.map((o) => o.label), config);
-    const answer = this.fast.search(query, config);
+    const fast = this.fast!;
+    fast.update(all, () => all.map((o) => o.label), config);
+    const answer = fast.search(query, config);
     if (
       answer.outcome &&
       !(answer.outcome.cached && this.lastFilter?.query === query)
