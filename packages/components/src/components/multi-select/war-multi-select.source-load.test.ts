@@ -109,4 +109,16 @@ describe('source feature loading', () => {
       expect(late).toEqual(ready);
     },
   );
+
+  it('does not search after the element leaves the page', async () => {
+    const el = new WarMultiSelect();
+    const searches: string[] = [];
+    el.addEventListener('war-search', () => searches.push('search'));
+    el.searchDebounce = 5;
+    document.body.append(el);
+    el.setSearchQuery('an');
+    el.remove();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(searches).toEqual([]);
+  });
 });
