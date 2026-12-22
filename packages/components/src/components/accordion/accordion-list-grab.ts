@@ -1,17 +1,16 @@
-import { WarAccordionReorder } from './accordion-list-reorder.js';
-import { WarAccordionItem } from './war-accordion-item.js';
+import type { AccordionReorderHost } from './accordion-list-reorder-host.js';
+import type { WarAccordionItem } from './war-accordion-item.js';
 
-/** Keyboard reordering. */
-export abstract class WarAccordionGrab extends WarAccordionReorder {
-  protected handleGrabKey(event: CustomEvent<{ key: string }>): void {
-    const item = event
-      .composedPath()
-      .find(
-        (node): node is WarAccordionItem => node instanceof WarAccordionItem,
-      );
-    if (!item || !this.keyboardReorder || !this.canReorderItems()) return;
-    const key = event.detail.key;
-    const items = this.getItems();
+/** Keyboard reordering of one accordion; `features/reorder` creates it. */
+export class WarAccordionGrab {
+  readonly #host: AccordionReorderHost;
+  constructor(host: AccordionReorderHost) {
+    this.#host = host;
+  }
+  /** Picks up, moves, drops or cancels with the key pressed on a handle. */
+  handleGrabKey(item: WarAccordionItem, key: string): void {
+    if (!this.#host.keyboardReorder || !this.#host.canReorderItems()) return;
+    const items = this.#host.getItems();
     const at =
       this.#grab?.value === item.value ? this.#grab.at : items.indexOf(item);
     if (!this.#grab) return this.#handleGrabStart(item, key, at);
@@ -28,24 +27,24 @@ export abstract class WarAccordionGrab extends WarAccordionReorder {
             ? 0
             : items.length - 1;
     if (target < 0 || target >= items.length || target === at) return;
-    this.move(item.value, target);
+    this.#host.move(item.value, target);
     this.#grab.at = target;
-    this.emitReorderAnnouncement('move', item, target + 1);
-    this.focusReordered(item);
+    this.#host.emitReorderAnnouncement('move', item, target + 1);
+    this.#host.focusReordered(item);
   }
   /** Picks an item up with space or enter. */
   #handleGrabStart(item: WarAccordionItem, key: string, at: number): void {
     if (key !== ' ' && key !== 'Enter') return;
-    const section = this.sectionOf.get(item.value);
+    const section = this.#host.sectionOf.get(item.value);
     this.#grab = {
       value: item.value,
       from: at,
       at,
       section,
-      sectionIndex: this.getSiblingIds(section).indexOf(item.value),
+      sectionIndex: this.#host.getSiblingIds(section).indexOf(item.value),
     };
     item.grabbed = true;
-    this.emitReorderAnnouncement('grab', item, at + 1);
+    this.#host.emitReorderAnnouncement('grab', item, at + 1);
   }
   /** Drops the grabbed item, or puts it back. */
   #handleGrabEnd(item: WarAccordionItem, commit: boolean): void {
@@ -55,14 +54,14 @@ export abstract class WarAccordionGrab extends WarAccordionReorder {
     if (!commit) return this.#handleGrabCancel(item, grab);
     const index = grab.at;
     if (index !== grab.from && !grab.crossed)
-      this.emit('item-reorder', {
+      this.#host.emit('item-reorder', {
         itemId: item.value,
         fromIndex: grab.from,
         toIndex: index,
-        order: this.order,
+        order: this.#host.order,
         source: 'keyboard',
       });
-    this.emitReorderAnnouncement('drop', item, index + 1);
+    this.#host.emitReorderAnnouncement('drop', item, index + 1);
   }
   /** Moves a grabbed item back where it was picked up. */
   #handleGrabCancel(
@@ -76,36 +75,37 @@ export abstract class WarAccordionGrab extends WarAccordionReorder {
     },
   ): void {
     if (grab.crossed && grab.section !== undefined)
-      this.moveToSection(item.value, grab.section, grab.sectionIndex);
-    else this.move(item.value, grab.from);
+      this.#host.moveToSection(item.value, grab.section, grab.sectionIndex);
+    else this.#host.move(item.value, grab.from);
     grab.at = grab.from;
-    this.emitReorderAnnouncement('cancel', item, grab.from + 1);
-    this.focusReordered(item);
+    this.#host.emitReorderAnnouncement('cancel', item, grab.from + 1);
+    this.#host.focusReordered(item);
   }
   /** Moves the grabbed item into the next section at an edge; true when handled. */
   #applySectionStep(item: WarAccordionItem, key: string, at: number): boolean {
     if (
-      !this.crossSectionReorder ||
-      !this.isGrouped() ||
+      !this.#host.crossSectionReorder ||
+      !this.#host.isGrouped() ||
       (key !== 'ArrowUp' && key !== 'ArrowDown')
     )
       return false;
-    const current = this.sectionOf.get(item.value)!;
-    const siblings = this.getSiblingIds(current);
+    const current = this.#host.sectionOf.get(item.value)!;
+    const siblings = this.#host.getSiblingIds(current);
     const edge = key === 'ArrowDown' ? siblings.length - 1 : 0;
     if (siblings.indexOf(item.value) !== edge) return false;
     const next =
-      this.sectionIds[
-        this.sectionIds.indexOf(current) + (key === 'ArrowDown' ? 1 : -1)
+      this.#host.sectionIds[
+        this.#host.sectionIds.indexOf(current) + (key === 'ArrowDown' ? 1 : -1)
       ];
     if (next === undefined) return false;
-    const index = key === 'ArrowDown' ? 0 : this.getSiblingIds(next).length;
-    if (this.moveToSection(item.value, next, index)) {
+    const index =
+      key === 'ArrowDown' ? 0 : this.#host.getSiblingIds(next).length;
+    if (this.#host.moveToSection(item.value, next, index)) {
       this.#grab!.crossed = true;
       this.#grab!.at = at;
-      this.emitReorderAnnouncement('move', item, index + 1);
-      this.stateAnnouncement = `${this.stateAnnouncement} (${next})`;
-      this.focusReordered(item);
+      this.#host.emitReorderAnnouncement('move', item, index + 1);
+      this.#host.stateAnnouncement = `${this.#host.stateAnnouncement} (${next})`;
+      this.#host.focusReordered(item);
     }
     return true;
   }
