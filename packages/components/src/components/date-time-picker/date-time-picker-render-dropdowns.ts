@@ -8,7 +8,7 @@ import { handleFirstMonth, handleMonthStep, handleMovePanels, handleMonthBlocked
 import { handleWallBounds } from './date-time-picker-segment-editor.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
-import { handleJumpToMonth } from './date-time-picker-month-navigation.js';
+import { handleJumpToMonth } from './date-time-picker-month-jumps.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 
 type ShownMonth = ReturnType<typeof wallParts>;

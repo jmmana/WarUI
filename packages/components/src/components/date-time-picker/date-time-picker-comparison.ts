@@ -1,6 +1,6 @@
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayWall, isoDay } from './day-rules.js';
-import { comparisonFor, days as spanOfDays, sameDay } from './range-compare.js';
+import { comparisonFor, days as spanOfDays } from './range-compare.js';
 import type { WarDateTimePickerCompareMode } from './range-compare.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import { emitCombined, handleBeginCombined } from './date-time-picker-combined-value.js';
@@ -47,15 +47,6 @@ export function getComparisonRangeValue(host: DateTimePickerHost): { start: stri
     start: isoDay(a - days * DAY_MS),
     end: isoDay(a - DAY_MS),
   };
-}
-
-/** Executes comparisonPart for WarDateTimePicker. */
-export function handleComparisonPart(host: DateTimePickerHost, wall: number): string | undefined {
-  const c = host.comparisonRange;
-  if (!c) return undefined;
-  const day = isoDay(wall);
-  if (day < c.start || day > c.end) return undefined;
-  return day === c.start ? 'start' : day === c.end ? 'end' : 'middle';
 }
 
 /** Executes reportComparison for WarDateTimePicker. */
@@ -112,27 +103,4 @@ export function handleCommitCompareText(host: DateTimePickerHost, text: string):
     return;
   }
   host.setComparison(a <= b ? { start: a, end: b } : { start: b, end: a });
-}
-
-/** Executes renderCompare for WarDateTimePicker. */
-export function renderCompare(host: DateTimePickerHost) {
-  return host.renderFeature('compare');
-}
-
-/** Executes compareMarks for WarDateTimePicker. */
-export function handleCompareMarks(host: DateTimePickerHost, day: string): { compare?: string; extra: boolean; overlap: boolean; } {
-  const c = host.getComparisonRange();
-  const compare =
-    c && day >= c.start && day <= c.end
-      ? day === c.start
-        ? 'start'
-        : day === c.end
-          ? 'end'
-          : 'middle'
-      : undefined;
-  const extra = (host.ranges ?? []).some(
-    (r) => day >= r.start && day <= r.end,
-  );
-  const overlap = !!compare && sameDay(host.rangeValue, day);
-  return { compare, extra, overlap };
 }

@@ -2,7 +2,7 @@ import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
-import { html, nothing } from 'lit';
+
 import { handleRules } from './date-time-picker-constraints.js';
 import { getPanelCount, handleFirstMonth, handleMonthBlocked } from './date-time-picker-month-panels.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
@@ -77,36 +77,4 @@ export function handleReportContext(host: DateTimePickerHost): void {
   if (key === host.contextKey) return;
   host.contextKey = key;
   host.emit('calendar-update', context);
-}
-
-/** Executes renderAvailability for WarDateTimePicker. */
-export function renderAvailability(host: DateTimePickerHost) {
-  if (!host.loadUnavailable) return nothing;
-  const { year, month } = wallParts(host.cursor);
-  const key = `${year}-${month}`;
-  const status = host.availability.status(key);
-  if (status === 'loading')
-    return html`<div part="loading" role="status">
-      Checking availability…
-    </div>`;
-  if (status !== 'error') return nothing;
-  return html`<div part="load-error" role="alert">
-    Availability could not be loaded.
-    <button
-      type="button"
-      part="retry"
-      @click=${() => {
-        const load = host.loadUnavailable;
-        if (load)
-          host.availability.load(
-            key,
-            () => load({ year, month }),
-            (error) =>
-              host.emit('availability-error', { year, month, error }),
-          );
-      }}
-    >
-      Retry
-    </button>
-  </div>`;
 }
