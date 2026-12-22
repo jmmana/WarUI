@@ -1,4 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
+import { getOverlayAncestor } from './autocomplete-machine-plugins.js';
 
 /** Executes isOverlay for WarAutocomplete. */
 export function isOverlay(host: AutocompleteHost, el: Element): boolean {
