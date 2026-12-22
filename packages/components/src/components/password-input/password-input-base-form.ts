@@ -1,5 +1,8 @@
 import { getPasswordInputHost } from './password-input-host.js';
 import { PasswordInputBaseCheck } from './password-input-base-check.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Form validity, reset and form syncing of the password input. */
 export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
@@ -50,7 +53,7 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   reportValidity(): boolean {
     const host = getPasswordInputHost(this);
     const valid = this.checkValidity();
-    if (!valid) host.internals?.reportValidity?.();
+    if (!valid) handleInternalsReport(host.internals);
     return valid;
   }
 
@@ -65,10 +68,10 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   /** Sends the value and validity to the form. @exception default-path */
   private syncForm(): void {
     const host = getPasswordInputHost(this);
-    host.internals?.setFormValue?.(host.disabled ? null : host.value);
+    setInternalsFormValue(host.internals, host.disabled ? null : host.value);
     const message = this.validationMessage;
     const length = host.value.length;
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       message
         ? {
             customError: true,

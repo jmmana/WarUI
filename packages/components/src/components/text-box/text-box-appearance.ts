@@ -5,6 +5,7 @@ import { textBoxPurposes } from './text-box-assist.js';
 import { types } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Handles dependency callback for WarTextBox. */
 export function dependency(host: TextBoxHost, event: Event): void {
@@ -36,8 +37,8 @@ export function reflectStates(host: TextBoxHost, invalid: boolean): void {
   for (const [name, on] of Object.entries(states)) {
     host.toggleAttribute(`data-${name}`, on);
     try {
-      if (on) host.internals?.states?.add(name);
-      else host.internals?.states?.delete(name);
+      if (on) getCustomStates(host.internals)?.add(name);
+      else getCustomStates(host.internals)?.delete(name);
     } catch {
       // Older engines require dashed idents; the attributes still work.
     }

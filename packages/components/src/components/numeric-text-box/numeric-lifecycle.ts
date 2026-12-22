@@ -2,6 +2,8 @@ import type { PropertyValues } from 'lit';
 import { matches } from './numeric-shared.js';
 import { applyNumericTokens } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes willUpdate for WarNumericTextBox. */
 export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): void {
@@ -191,7 +193,7 @@ export function updated(host: NumericTextBoxHost): void {
   applyNumericTokens(host, host.activeTokens, host.appliedTokens);
   host.setAttribute('data-effective-theme', host.effectiveTheme);
   host.setAttribute('data-state', host.stateName);
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   if (states) {
     for (const name of [
       'invalid',
@@ -213,7 +215,7 @@ export function updated(host: NumericTextBoxHost): void {
   host.watchFormula();
   host.watchPair();
   host.syncForm();
-  host.internals?.setValidity?.(
+  setInternalsValidity(host.internals,
     host.invalid ? { customError: true } : {},
     host.validationMessage() || undefined,
   );

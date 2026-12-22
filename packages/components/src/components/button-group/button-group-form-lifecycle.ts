@@ -9,6 +9,8 @@ import { getTRaw } from './button-group-locale-formatting.js';
 import { limits, buttonValue, getButtonValues, getOrdered } from './button-group-value-queries.js';
 import { getDefaultList } from './button-group-mixed-selection.js';
 import { setSelection } from './button-group-selection-actions.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes getOptionData for WarButtonGroup. */
 export function getOptionData(
@@ -52,27 +54,27 @@ export function syncForm(host: ButtonGroupHost): void {
   if (host.name && picked.length > 0 && !host.disabledByForm) {
     const data = new FormData();
     for (const value of picked) data.append(host.name, serialize(value));
-    internals.setFormValue(data);
+    setInternalsFormValue(internals, data);
   } else {
-    internals.setFormValue(null);
+    setInternalsFormValue(internals, null);
   }
   const { min } = limits(host);
   const anchor =
     host.shadowRoot?.querySelector<HTMLElement>('[part="group"]') ?? undefined;
   if (selecting && picked.length === 0 && min > 0) {
-    internals.setValidity(
+    setInternalsValidity(internals,
       { valueMissing: true },
       getTRaw(host, 'selectionRequired'),
       anchor,
     );
   } else if (selecting && picked.length < min) {
-    internals.setValidity(
+    setInternalsValidity(internals,
       { rangeUnderflow: true },
       getTRaw(host, 'selectionMin', { n: min }),
       anchor,
     );
   } else {
-    internals.setValidity({});
+    setInternalsValidity(internals, {});
   }
 }
 /** Executes formResetCallback for WarButtonGroup. */

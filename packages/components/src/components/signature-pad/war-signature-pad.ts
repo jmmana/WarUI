@@ -14,6 +14,8 @@ export type { WarSignaturePadExport } from './signature-pad-types.js';
 
 import { getSignaturePadHost } from './signature-pad-host.js';
 import { SignaturePadBaseInkProperties } from './signature-pad-base-ink-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /**
  * A pad that records handwriting as strokes and exports it, with typed and
@@ -116,10 +118,10 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     this.empty = this.isEmpty();
     const problem = this.validationText;
     this.invalid = Boolean(problem);
-    host.internals?.setFormValue?.(
+    setInternalsFormValue(host.internals,
       this.effectivelyDisabled ? null : this.value,
     );
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       problem ? { customError: true } : {},
       problem || undefined,
     );

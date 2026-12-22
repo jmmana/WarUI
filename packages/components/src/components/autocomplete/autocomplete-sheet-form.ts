@@ -2,6 +2,8 @@ import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { nothing } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteMatchesWordStart,autoCompleteSafeLocale } from './autocomplete-i18n.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Searches the engine, reusing the memoized hits when enabled. */
 function getSearchHits(host: AutocompleteHost, query: string) {
@@ -96,30 +98,30 @@ export function syncForm(host: AutocompleteHost): void {
       : host.multiple
         ? host.multiModel.formEntries(host.name)
         : host.model.formEntries();
-  if (entries.length === 0) host.internals.setFormValue(null);
+  if (entries.length === 0) setInternalsFormValue(host.internals, null);
   else if (host.multiple) {
     const data = new FormData();
     for (const [k, v] of entries) data.append(k, v);
-    host.internals.setFormValue(data);
-  } else host.internals.setFormValue(entries[0]?.[1] ?? '');
+    setInternalsFormValue(host.internals, data);
+  } else setInternalsFormValue(host.internals, entries[0]?.[1] ?? '');
   if (host.multiple) {
     if (!host.validate()) {
-      host.internals.setValidity(
+      setInternalsValidity(host.internals,
         { valueMissing: true },
         'Select at least ' + String(host.minSelected ?? 1) + '.',
         host.input ?? undefined,
       );
-    } else host.internals.setValidity({});
+    } else setInternalsValidity(host.internals, {});
     return;
   }
   const validity = host.model.validity;
   if (validity.valueMissing) {
-    host.internals.setValidity(
+    setInternalsValidity(host.internals,
       { valueMissing: true },
       host.model.validationMessage || 'Please fill in host field.',
       host.input ?? undefined,
     );
-  } else host.internals.setValidity({});
+  } else setInternalsValidity(host.internals, {});
 }
 
 /** Executes setOpen for WarAutocomplete. */

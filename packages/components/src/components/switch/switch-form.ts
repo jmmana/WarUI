@@ -1,6 +1,10 @@
 import { serializeValue } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Computes dirty for WarSwitch. */
 export function dirty(host: SwitchHost): boolean {
@@ -50,18 +54,18 @@ export function willValidate(host: SwitchHost): boolean {
 /** Executes validate for WarSwitch. */
 export function validate(host: SwitchHost): boolean {
   host.shown = true;
-  return host.internals?.checkValidity() ?? true;
+  return isInternalsValid(host.internals) ?? true;
 }
 
 /** Executes checkValidity for WarSwitch. */
 export function checkValidity(host: SwitchHost): boolean {
-  return host.internals?.checkValidity() ?? true;
+  return isInternalsValid(host.internals) ?? true;
 }
 
 /** Executes reportValidity for WarSwitch. */
 export function reportValidity(host: SwitchHost): boolean {
   host.shown = true;
-  return host.internals?.reportValidity() ?? true;
+  return handleInternalsReport(host.internals) ?? true;
 }
 
 /** Executes setCustomValidity for WarSwitch. */
@@ -120,23 +124,21 @@ export function syncForm(host: SwitchHost): void {
           ? 'on'
           : 'off'
         : serializeValue(host.mapped(host.state));
-  // jsdom ships an incomplete ElementInternals without setFormValue.
-  if (typeof host.internals?.setFormValue === 'function')
-    host.internals.setFormValue(text, host.state);
+  setInternalsFormValue(host.internals, text, host.state);
   const anchor = host.button ?? undefined;
   if (host.error)
-    host.internals?.setValidity?.({ customError: true }, host.error, anchor);
+    setInternalsValidity(host.internals, { customError: true }, host.error, anchor);
   else if (host.missing)
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       { valueMissing: true },
       host.msg('switchRequired'),
       anchor,
     );
   else if (host.invalid)
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       { customError: true },
       host.msg('switchInvalid'),
       anchor,
     );
-  else host.internals?.setValidity?.({});
+  else setInternalsValidity(host.internals, {});
 }

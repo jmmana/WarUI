@@ -2,6 +2,8 @@ import type { SwatchesHost } from './features.js';
 import { type State, rec, cfg, isBlank, current, textValue, hex } from './war-color-picker-state-internals.js';
 import { validity, failing } from './war-color-picker-state-validity.js';
 import { clear } from './war-color-picker-state-actions.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 export /* ---------- DOM wiring after each update ---------- */
 const sheets = new WeakSet<ShadowRoot>();
@@ -52,12 +54,12 @@ export function syncFormState(host: SwatchesHost, s: State, root: ShadowRoot | n
   // form value and validity
   const name = host.getAttribute('name');
   const value = textValue(host);
-  s.internals?.setFormValue(host.disabled || !name ? null : (value ?? ''));
+  setInternalsFormValue(s.internals, host.disabled || !name ? null : (value ?? ''));
   const v = validity(host);
   const anchor =
     root?.querySelector<HTMLElement>('.trigger .swatch') ?? undefined;
   try {
-    s.internals?.setValidity(
+    setInternalsValidity(s.internals,
       v.valid
         ? {}
         : { valueMissing: v.valueMissing, customError: v.customError },

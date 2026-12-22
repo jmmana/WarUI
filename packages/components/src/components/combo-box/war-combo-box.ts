@@ -48,6 +48,8 @@ import {
   type WarComboBoxMessages,
 } from './combo-messages.js';
 import { defineFeatures } from '../../base/features.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -2736,23 +2738,23 @@ export class WarComboBox extends WarAutocomplete {
         this.disabled || !this.name
           ? []
           : (this.multi?.formEntries(this.name) ?? []);
-      if (!entries.length) internals.setFormValue(null);
+      if (!entries.length) setInternalsFormValue(internals, null);
       else {
         const data = new FormData();
         for (const [key, value] of entries) data.append(key, value);
-        internals.setFormValue(data, JSON.stringify(this.selectedValues));
+        setInternalsFormValue(internals, data, JSON.stringify(this.selectedValues));
       }
     }
     // The base constructor syncs before these fields exist.
     if (this.validateOn === undefined) return;
     const message = this.validationMessage;
     if (message)
-      internals.setValidity(
+      setInternalsValidity(internals,
         { customError: true },
         message,
         this.input ?? undefined,
       );
-    else internals.setValidity({});
+    else setInternalsValidity(internals, {});
   }
 
   private readMarkup(): void {

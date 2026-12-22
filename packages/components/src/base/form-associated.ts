@@ -1,5 +1,7 @@
 import { type PropertyValues } from 'lit';
 import { WarElement } from './war-element.js';
+import { setInternalsFormValue } from '../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../functions/form/set-internals-validity.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TypeScript requires this constructor signature for mixins.
 type WarElementConstructor = abstract new (...args: any[]) => WarElement;
@@ -112,7 +114,7 @@ export function FormAssociatedMixin<Base extends WarElementConstructor>(
       message?: string,
       anchor?: HTMLElement,
     ): void {
-      this.internals.setValidity(flags, message, anchor);
+      setInternalsValidity(this.internals, flags, message, anchor);
     }
 
     formResetCallback(): void {
@@ -137,7 +139,7 @@ export function FormAssociatedMixin<Base extends WarElementConstructor>(
     }
 
     private updateFormValue(): void {
-      this.internals.setFormValue(
+      setInternalsFormValue(this.internals,
         this.effectivelyDisabled ? null : this.#value,
       );
     }

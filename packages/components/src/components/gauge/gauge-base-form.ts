@@ -1,6 +1,10 @@
 import { groups } from './gauge-groups.js';
 import { getGaugeHost } from './gauge-host.js';
 import { GaugeBaseState } from './gauge-base-state.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Sync groups and form participation of the gauge. */
 export abstract class GaugeBaseForm extends GaugeBaseState {
@@ -47,14 +51,14 @@ export abstract class GaugeBaseForm extends GaugeBaseState {
   checkValidity(): boolean {
     const host = getGaugeHost(this);
     return (
-      host.internals?.checkValidity?.() ??
+      isInternalsValid(host.internals) ??
       !(host.required && host.value === null)
     );
   }
 
   reportValidity(): boolean {
     const host = getGaugeHost(this);
-    return host.internals?.reportValidity?.() ?? this.checkValidity();
+    return handleInternalsReport(host.internals) ?? this.checkValidity();
   }
 
   formResetCallback(): void {
@@ -70,11 +74,11 @@ export abstract class GaugeBaseForm extends GaugeBaseState {
 
   private syncForm(): void {
     const host = getGaugeHost(this);
-    host.internals?.setFormValue?.(
+    setInternalsFormValue(host.internals,
       host.value === null ? null : String(host.value),
     );
     const missing = host.required && host.value === null;
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       missing ? { valueMissing: true } : {},
       missing ? host.text.emptyText : '',
       missing

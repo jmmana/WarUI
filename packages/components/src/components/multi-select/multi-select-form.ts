@@ -3,6 +3,8 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
 import { afterStateChange } from './multi-select-open-state.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes resetToDefault for WarMultiSelect. */
 export function resetToDefault(host: MultiSelectHost): void {
@@ -99,23 +101,23 @@ export function locked(host: MultiSelectHost): boolean {
 /** Executes syncForm for WarMultiSelect. */
 export function syncForm(host: MultiSelectHost): void {
   if (!host.internals) return;
-  if (host.disabled || host.name === '') host.internals.setFormValue(null);
+  if (host.disabled || host.name === '') setInternalsFormValue(host.internals, null);
   else {
     const data = new FormData();
     for (const [key, text] of host.model.formEntries(host.name))
       data.append(key, text);
-    host.internals.setFormValue(data);
+    setInternalsFormValue(host.internals, data);
   }
   const issues = host.errors;
-  if (issues.length === 0) host.internals.setValidity({});
+  if (issues.length === 0) setInternalsValidity(host.internals, {});
   else if (issues[0]?.key === 'required')
-    host.internals.setValidity(
+    setInternalsValidity(host.internals,
       { valueMissing: true },
       issues[0].message,
       host.input ?? undefined,
     );
   else
-    host.internals.setValidity(
+    setInternalsValidity(host.internals,
       {
         customError: true,
         rangeUnderflow: issues[0]?.key === 'min',

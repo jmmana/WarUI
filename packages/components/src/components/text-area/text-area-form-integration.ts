@@ -14,6 +14,9 @@ import {
 } from './text-area-validation-events.js';
 import { getSaveState } from './text-area-drafts.js';
 import type { WarTextAreaHost } from './text-area-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). */
 export function getForm(host: WarTextAreaHost): HTMLFormElement | null {
@@ -165,7 +168,7 @@ export function handleBuildFormSubmissionValue(
 /** Sync form value for the text area. */
 export function syncFormValue(host: WarTextAreaHost): void {
   if (!host.internals) return;
-  host.internals.setFormValue(handleBuildFormSubmissionValue(host));
+  setInternalsFormValue(host.internals, handleBuildFormSubmissionValue(host));
 }
 
 /** Compute active states for the text area. */
@@ -229,7 +232,7 @@ export function syncHostFlags(
       : host.containerTierState;
   host.setAttribute('data-layout-tier', effectiveTier);
   host.setAttribute('data-state', active.join(' '));
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   if (!states) return;
   try {
     for (const entry of textAreaStates) {
@@ -248,17 +251,17 @@ export function syncFormValidity(
 ): void {
   if (!host.internals) return;
   if (host.isEffectivelyDisabled) {
-    host.internals.setValidity({});
+    setInternalsValidity(host.internals, {});
     return;
   }
   const anchor = host.textareaElement ?? undefined;
   if (snapshot.valid) {
-    host.internals.setValidity({});
+    setInternalsValidity(host.internals, {});
     return;
   }
   const message =
     snapshot.ruleErrors[0] ?? getMessage(host, 'textAreaPatternMismatch');
-  host.internals.setValidity(
+  setInternalsValidity(host.internals,
     {
       valueMissing: snapshot.valueMissing,
       tooShort: snapshot.tooShort,

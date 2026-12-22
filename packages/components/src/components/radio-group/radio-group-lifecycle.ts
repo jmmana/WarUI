@@ -4,6 +4,8 @@ import { radioGroupOtherValue } from './logic.js';
 import { watchWidth } from './radio-group-constants.js';
 import type * as Persistence from './features/persistence.js';
 import type { RadioGroupHost } from './radio-group-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Executes shouldUpdate for WarRadioGroup. */
 export function shouldUpdate(host: RadioGroupHost): boolean {
@@ -73,9 +75,9 @@ function syncRadioFormState(host: RadioGroupHost): void {
   if (!host.effectivelyDisabled) {
     const value =
       host.value === radioGroupOtherValue ? host.otherText : host.value;
-    host.internals.setFormValue(host.submitValue?.(value) ?? value);
+    setInternalsFormValue(host.internals, host.submitValue?.(value) ?? value);
   }
-  const state = host.internals.states as Set<string> | undefined;
+  const state = getCustomStates(host.internals) as Set<string> | undefined;
   const flags = {
     dirty: host.dirty,
     touched: host.touched,

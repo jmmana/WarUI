@@ -1,6 +1,8 @@
 import { parseRangeValue } from './range-slider-model.js';
 import { getRangeSliderHost } from './range-slider-host.js';
 import { WarRangeSliderBaseActions } from './range-slider-base-actions.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Form-associated callbacks of the range slider. */
 export abstract class WarRangeSliderBaseForm extends WarRangeSliderBaseActions {
@@ -32,9 +34,9 @@ export abstract class WarRangeSliderBaseForm extends WarRangeSliderBaseActions {
       if (this.nameMin) data.append(this.nameMin, value[0] ?? '');
       if (this.nameMax) data.append(this.nameMax, value.at(-1) ?? '');
     } else if (!this.disabled) data = value.join(',');
-    host.internals?.setFormValue?.(data, value.join(','));
+    setInternalsFormValue(host.internals, data, value.join(','));
     const errors = this.errors;
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       errors.length ? { customError: true } : {},
       errors[0] ?? '',
     );

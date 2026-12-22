@@ -6,6 +6,8 @@ import { EMPTY_RANGE } from './range-selection.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { getMultiplePeriods, handlePeriodText } from './date-time-picker-periods.js';
 import { handleProblem, handleReportValidation } from './date-time-picker-validation.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Computes off for WarDateTimePicker. */
 export function getOff(host: DateTimePickerHost): boolean {
@@ -102,33 +104,33 @@ function syncFormValue(
 ): void {
   const empty = days ? !days.length : range ? !range.start : model.isEmpty;
   if (host.off || host.name === '' || (empty && host.emptySubmit === 'omit'))
-    internals.setFormValue(null);
+    setInternalsFormValue(internals, null);
   else if (range && (host.startName || host.endName)) {
     const data = new FormData();
     data.append(host.startName ?? `${host.name}-start`, range.start ?? '');
     data.append(host.endName ?? `${host.name}-end`, range.end ?? '');
-    internals.setFormValue(data);
-  } else if (host.relativeValue) internals.setFormValue(host.relativeValue);
+    setInternalsFormValue(internals, data);
+  } else if (host.relativeValue) setInternalsFormValue(internals, host.relativeValue);
   else if (host.serializeForm)
-    internals.setFormValue(
+    setInternalsFormValue(internals,
       host.serializeForm(days ?? range ?? (empty ? null : model.value)),
     );
-  else if (empty) internals.setFormValue('');
+  else if (empty) setInternalsFormValue(internals, '');
   else if (days) {
     const chosen = host.sortOnSubmit === false ? days : [...days].sort();
     const sent = getMultiplePeriods(host)
       ? chosen.map((key) => handlePeriodText(host, key))
       : chosen;
     if (host.multiSerialization === 'joined')
-      internals.setFormValue(sent.join(host.multiSeparator ?? ','));
+      setInternalsFormValue(internals, sent.join(host.multiSeparator ?? ','));
     else {
       const data = new FormData();
       for (const day of sent) data.append(host.name, day);
-      internals.setFormValue(data);
+      setInternalsFormValue(internals, data);
     }
   } else if (range)
-    internals.setFormValue(`${range.start}/${range.end ?? ''}`);
-  else internals.setFormValue(formatSubmitText(host, model));
+    setInternalsFormValue(internals, `${range.start}/${range.end ?? ''}`);
+  else setInternalsFormValue(internals, formatSubmitText(host, model));
 }
 
 /** Returns the default message for an invalid model state. */
@@ -159,9 +161,9 @@ function syncFormValidity(
       : model.validity;
   const problem = handleProblem(host);
   const anchor = host.input ?? undefined;
-  if (v.valid && !problem) internals.setValidity({});
+  if (v.valid && !problem) setInternalsValidity(internals, {});
   else if (v.valid && problem)
-    internals.setValidity(
+    setInternalsValidity(internals,
       problem.reason === 'required'
         ? { valueMissing: true }
         : problem.reason === 'bad-input'
@@ -176,7 +178,7 @@ function syncFormValidity(
       : v.badInput
         ? 'bad-input'
         : 'out-of-range';
-    internals.setValidity(
+    setInternalsValidity(internals,
       {
         valueMissing: v.valueMissing,
         badInput: v.badInput,

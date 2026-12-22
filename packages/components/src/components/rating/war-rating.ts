@@ -19,6 +19,8 @@ registerMessages('rating', 'en', ratingEnglish);
 
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseValueProperties } from './rating-base-value-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /**
  * A numeric rating scale (stars by default) with optional half steps. It is a
@@ -170,19 +172,19 @@ export class WarRating extends RatingBaseValueProperties {
   /** Sends the current value to the form after each render. @exception default-path */
   protected override updated(): void {
     const host = getRatingHost(this);
-    this.internals?.setFormValue(
+    setInternalsFormValue(this.internals,
       this.disabled ? null : String(this.getValue()),
     );
     const missing = this.required && this.getValue() === 0;
     if (!missing && !host.flagged) return;
     host.flagged = missing;
     if (missing)
-      this.internals?.setValidity(
+      setInternalsValidity(this.internals,
         { valueMissing: true },
         host.message('ratingRequired'),
         this.renderRoot.querySelector<HTMLElement>('.base') ?? undefined,
       );
-    else this.internals?.setValidity({});
+    else setInternalsValidity(this.internals, {});
   }
 }
 

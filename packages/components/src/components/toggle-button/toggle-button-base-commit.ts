@@ -3,6 +3,7 @@ import type * as History from './features/history.js';
 import type { WarToggleSource, WarToggleChangeDetail } from './toggle-button-types.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseApi } from './toggle-button-base-api.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Value resolution, guarded writes, history and form sync of the toggle button. */
 export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
@@ -69,6 +70,6 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
     if (!host.internals?.setFormValue) return;
     const submit =
       !this.hardDisabled && (host.pressedState || this.submitWhenUnpressed);
-    host.internals.setFormValue(submit ? this.value : null);
+    setInternalsFormValue(host.internals, submit ? this.value : null);
   }
 }

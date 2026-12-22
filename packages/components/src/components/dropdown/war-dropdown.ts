@@ -23,6 +23,7 @@ import type { WarDropdownItem } from './dropdown-types.js';
 
 import { getDropdownHost } from './dropdown-host.js';
 import { DropdownBaseSelectionProperties } from './dropdown-base-selection-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /**
  * Menu or select-like list that drops from a button: actions, links, selection,
@@ -178,8 +179,8 @@ export class WarDropdown extends DropdownBaseSelectionProperties {
       if (this.multiple) {
         const data = new FormData();
         for (const value of this.values) data.append(this.name, value);
-        host.internals?.setFormValue?.(data);
-      } else host.internals?.setFormValue?.(this.value);
+        setInternalsFormValue(host.internals, data);
+      } else setInternalsFormValue(host.internals, this.value);
     }
   }
 }

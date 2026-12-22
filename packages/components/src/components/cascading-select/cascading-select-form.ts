@@ -3,6 +3,9 @@ import type { CascadingChangeDetail } from './cascading-select-types.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
 import { strict, syncFromValue, commit, afterChange, serialize } from './cascading-select-state.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes setValue for WarCascadingSelect. */
 export function setValue(host: CascadingSelectHost, value: unknown, source: CascadingChangeDetail['source'] = 'api',): void {
@@ -65,9 +68,9 @@ export function syncForm(host: CascadingSelectHost): void {
     if (host.multiple) {
       const data = new FormData();
       for (const n of nodes) data.append(host.name, serialize(host, n));
-      internals.setFormValue(data, JSON.stringify(host.value));
+      setInternalsFormValue(internals, data, JSON.stringify(host.value));
     } else
-      internals.setFormValue(
+      setInternalsFormValue(internals,
         nodes[0] ? serialize(host, nodes[0]) : '',
         JSON.stringify(host.value),
       );
@@ -81,9 +84,9 @@ export function syncForm(host: CascadingSelectHost): void {
   const valid = message === null;
   privState.message = message ?? '';
   if (internals?.setValidity) {
-    if (valid) internals.setValidity({});
+    if (valid) setInternalsValidity(internals, {});
     else
-      internals.setValidity(
+      setInternalsValidity(internals,
         nodes.length === 0 && host.required
           ? { valueMissing: true }
           : { customError: true },
@@ -110,7 +113,7 @@ export function reportValidity(host: CascadingSelectHost): boolean {
   host.requestUpdate();
   syncForm(host);
   return host.internals?.reportValidity
-    ? host.internals.reportValidity()
+    ? handleInternalsReport(host.internals)
     : internals.valid;
 }
 

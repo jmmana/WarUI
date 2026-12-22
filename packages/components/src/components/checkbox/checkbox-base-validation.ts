@@ -1,5 +1,7 @@
 import { getCheckboxHost } from './checkbox-host.js';
 import { CheckboxBaseState } from './checkbox-base-state.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Programmatic state, form participation and validation of the checkbox. */
 export abstract class CheckboxBaseValidation extends CheckboxBaseState {
@@ -71,7 +73,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
   reportValidity(): boolean {
     const host = getCheckboxHost(this);
     const valid = this.checkValidity();
-    if (!valid) host.internals?.reportValidity?.();
+    if (!valid) handleInternalsReport(host.internals);
     return valid;
   }
 
@@ -126,7 +128,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
   private syncValidity(): void {
     const host = getCheckboxHost(this);
     const validity = this.computeValidity();
-    host.internals?.setValidity?.(
+    setInternalsValidity(host.internals,
       validity.valueMissing
         ? { valueMissing: true }
         : validity.customError
