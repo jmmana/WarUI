@@ -4,10 +4,14 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 // happy-dom has no ElementInternals: give the elements the calls they report to their form with.
-HTMLElement.prototype.attachInternals = function (this: HTMLElement) {
+function createInternals(host: HTMLElement): ElementInternals {
   let flags: ValidityStateFlags = {};
   const isValid = (): boolean => !Object.values(flags).some(Boolean);
-  const host = this;
+  const check = (): boolean => {
+    if (!isValid())
+      host.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return isValid();
+  };
   return {
     states: new Set<string>(),
     labels: [],
@@ -21,14 +25,12 @@ HTMLElement.prototype.attachInternals = function (this: HTMLElement) {
     },
     setFormValue: () => {},
     setValidity: (next: ValidityStateFlags) => (flags = next),
-    checkValidity: () => {
-      if (!isValid()) host.dispatchEvent(new Event('invalid', { cancelable: true }));
-      return isValid();
-    },
-    reportValidity() {
-      return this.checkValidity();
-    },
+    checkValidity: check,
+    reportValidity: check,
   } as unknown as ElementInternals;
+}
+HTMLElement.prototype.attachInternals = function (this: HTMLElement) {
+  return createInternals(this);
 };
 
 const sources = import.meta.glob<string>(
