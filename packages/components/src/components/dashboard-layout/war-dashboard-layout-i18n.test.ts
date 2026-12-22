@@ -7,7 +7,9 @@ afterEach(() => document.body.replaceChildren());
 
 async function readRoles(language: string) {
   document.body.innerHTML = `<war-dashboard-layout lang="${language}"></war-dashboard-layout>`;
-  const layout = document.querySelector('war-dashboard-layout')!;
+  const layout = document.querySelector<
+    HTMLElement & { updateComplete: Promise<unknown> }
+  >('war-dashboard-layout')!;
   Object.assign(layout, {
     editable: true,
     items: [{ id: 'a', x: 0, y: 0, w: 2, h: 2 }],
