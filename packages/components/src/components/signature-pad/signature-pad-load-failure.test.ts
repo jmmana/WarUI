@@ -6,7 +6,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('signature-pad when the export code cannot load', () => {
   it('rejects every export instead of giving a blank one, and loads on a later call', async () => {
-    const feature = WarSignaturePad.features!.export!;
+    const feature = WarSignaturePad.features.export;
     const load = feature.load;
     let isOffline = true;
     feature.load = () => (isOffline ? Promise.reject(new Error('offline')) : load());

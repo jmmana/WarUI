@@ -5,7 +5,7 @@ afterEach(() => document.body.replaceChildren());
 
 describe('input-group when the actions code cannot load', () => {
   it('fails the action visibly, never resolves submit(), and loads on a later call', async () => {
-    const feature = WarInputGroup.features!.actions!;
+    const feature = WarInputGroup.features.actions;
     const load = feature.load;
     let isOffline = true;
     feature.load = () => (isOffline ? Promise.reject(new Error('offline')) : load());
