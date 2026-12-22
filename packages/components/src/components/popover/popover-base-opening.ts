@@ -5,6 +5,10 @@ import {
   loadFloatingLibrary,
 } from '../../controllers/overlay/floating-loader.js';
 import type { WarPopover } from './war-popover.js';
+import {
+  getPopoverSurface,
+  loadPopoverSurface,
+} from './popover-surface-loader.js';
 import { WarPopoverBaseText } from './popover-base-text.js';
 
 /** Showing, hiding, toggling and persistence of the popover. */
@@ -49,8 +53,9 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
     this.request(true, reason);
     await this.settled();
     // Resolve with the panel in place, also when this is the first download.
-    if (this.open && !this.inline && !getFloatingLibrary()) {
-      await loadFloatingLibrary();
+    if (this.open && !(getPopoverSurface() && getFloatingLibrary())) {
+      await loadPopoverSurface();
+      if (!this.inline) await loadFloatingLibrary();
       await (this as unknown as WarPopover).reposition();
     }
     return this.open;

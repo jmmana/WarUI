@@ -1,19 +1,8 @@
 import { html, nothing } from 'lit';
+import { handleEditKeydown } from './breadcrumb-edit-keys.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
-import { handleEditKeydown } from './breadcrumb-keyboard.js';
 
-/** Executes startEdit for WarBreadcrumb. */
-export function openEditor(host: BreadcrumbHost): void {
-  host.draft = host.pathText;
-  host.isEditing = true;
-  host.suggestionList = [];
-  host.requestUpdate();
-  void host.updateComplete.then(() =>
-    host.renderRoot
-      .querySelector<HTMLInputElement>('[part="path-input"]')
-      ?.focus(),
-  );
-}
+export { openEditor } from './breadcrumb-editor-open.js';
 
 /** Executes renderEditor for WarBreadcrumb. */
 export function renderEditor(host: BreadcrumbHost) {

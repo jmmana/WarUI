@@ -6,7 +6,7 @@ import { getToken, getThemeVersion, setTheme, getThemeJson, applyThemeImport } f
 import { resolveIdle, getNow, createId, applyBatch } from './breadcrumb-testing.js';
 import { renderStats, getLayoutShift, getMemoryStats, getMetrics } from './breadcrumb-metrics.js';
 import { measure, getWidth } from './breadcrumb-layout.js';
-import { applyPendingCancel } from './breadcrumb-labels.js';
+import { applyPendingCancel } from './breadcrumb-pending-labels.js';
 import { closeDisposables, loadModule, willUpdate, updated } from './breadcrumb-lifecycle.js';
 import { type PropertyValues } from 'lit';
 import { render } from './breadcrumb-render.js';

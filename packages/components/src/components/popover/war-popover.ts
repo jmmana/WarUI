@@ -3,7 +3,7 @@ import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { loadFloatingOnUse } from '../../controllers/overlay/floating-loader.js';
+import { loadPopoverOnUse } from './popover-surface-loader.js';
 import {
   POPOVER_COUNTS,
   POPOVER_FACTORIES,
@@ -115,10 +115,10 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     if (this.name) POPOVER_REGISTRY.set(this.name, this);
     void this.updateComplete.then(() => {
       if (!this.isConnected) return;
-      host.bindAnchor();
+      host.setAnchorBinding();
       // The first pointer or focus on the trigger downloads the positioning code.
       for (const target of [this, host.anchorElement])
-        if (target) loadFloatingOnUse(target);
+        if (target) loadPopoverOnUse(target);
       host.bound = true;
       if (this.defaultOpen) host.request(true, 'load');
       else if (this.openOnLoad && !host.dismissedBefore())
@@ -126,7 +126,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
           () => void this.show('load'),
           this.openDelay,
         );
-      if (this.open && !host.present) host.mount();
+      if (this.open && !host.present) host.applyMount();
     });
   }
 
@@ -173,13 +173,13 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
         changed.has(key),
       )
     )
-      host.bindAnchor();
+      host.setAnchorBinding();
     if (changed.has('anchor') && host.anchorElement)
-      loadFloatingOnUse(host.anchorElement);
+      loadPopoverOnUse(host.anchorElement);
     if (changed.has('open')) {
       if (this.open) {
-        if (!host.anchorElement) host.bindAnchor();
-        host.mount();
+        if (!host.anchorElement) host.setAnchorBinding();
+        host.applyMount();
       } else host.unmount();
     } else if (host.present && this.open) {
       if (
@@ -188,7 +188,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
         )
       ) {
         host.teardownOpen();
-        void this.updateComplete.then(() => host.activate());
+        void this.updateComplete.then(() => host.openPanel());
       } else if (
         [
           'placement',

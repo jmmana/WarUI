@@ -1,5 +1,6 @@
 import type { VirtualElement } from '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { WarPopoverBaseAnchor } from './popover-base-anchor.js';
 
 /** Pointer flags shared by the trigger listeners of one anchor. */
@@ -12,12 +13,12 @@ interface AnchorPointerState {
 /** Binding the popover to its anchor or to the text selection. */
 export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
   /** Finds the anchor and attaches its triggers. */
-  private bindAnchor(): void {
+  private setAnchorBinding(): void {
     const host = getPopoverHost(this);
     host.unbindAnchor();
     const store = host.anchorCleanup;
     if (this.anchor === 'selection') {
-      this.bindSelection(store);
+      this.setSelectionBinding(store);
       return;
     }
     const el = host.resolveAnchor() as HTMLElement | null;
@@ -160,29 +161,16 @@ export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
       void this.hide('blur');
     });
   }
-  private bindSelection(store: (() => void)[]): void {
-    const host = getPopoverHost(this);
-    const doc = this.ownerDocument;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    host.listen(store, doc, 'selectionchange', () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        const selection = doc.getSelection();
-        const scope = this.parentElement;
-        if (
-          selection &&
-          !selection.isCollapsed &&
-          scope?.contains(selection.anchorNode)
-        ) {
-          host.selectionRect = selection.getRangeAt(0).getBoundingClientRect();
-          if (this.open) void host.reposition();
-          else void this.show('selection');
-        } else if (this.open && !this.containsNode(doc.activeElement)) {
-          void this.hide('blur');
-        }
-      }, 100);
-    });
-    store.push(() => clearTimeout(timer));
+  private setSelectionBinding(store: (() => void)[]): void {
+    let isBound = true;
+    store.push(() => (isBound = false));
+    import('./popover-selection.js').then(
+      (module) => {
+        if (isBound) module.setSelectionTrigger(getPopoverHost(this), store);
+      },
+      (error: unknown) =>
+        devWarn('war-popover', `the selection code failed: ${String(error)}`),
+    );
   }
   protected containsNode(node: Node | null): boolean {
     if (!node) return false;

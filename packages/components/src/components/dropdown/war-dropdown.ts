@@ -11,6 +11,7 @@ import type * as Remote from './features/remote.js';
 import type * as Theming from './features/theming.js';
 import type * as Storage from './features/storage.js';
 
+import { loadDropdownKeysOnUse } from './dropdown-keys-loader.js';
 export type {
   WarDropdownItem,
   WarDropdownItemAction,
@@ -109,6 +110,7 @@ export class WarDropdown extends DropdownBaseSelectionProperties {
   override connectedCallback(): void {
     const host = getDropdownHost(this);
     super.connectedCallback();
+    loadDropdownKeysOnUse(this);
     if (this.defaultValue && !this.value) this.value = this.defaultValue;
     this.feature<typeof Storage>('storage')?.restore(this, true);
     const onShortcut = (event: KeyboardEvent) => {

@@ -1,4 +1,4 @@
-import { safeUrl } from '../chip/war-chip.js';
+import { getChipSafeUrl as safeUrl } from '../chip/chip-url.js';
 import { resolveKind } from './avatar-helpers.js';
 import type { AvatarHost } from './avatar-host.js';
 import type { WarAvatarClickDetail, WarAvatarSelectDetail } from './avatar-types.js';
@@ -6,7 +6,8 @@ import { closeTip } from './avatar-tooltip.js';
 
 /** Computes safeHref for WarAvatar. */
 export function getSafeHref(host: AvatarHost): string | undefined {
-  return safeUrl(host.href, host.ownerDocument);
+  // The server has no document: the URL then resolves against localhost.
+  return safeUrl(host.href, host.ownerDocument ?? ({ baseURI: '' } as Document));
 }
 
 /** Executes copyIdentity for WarAvatar. */

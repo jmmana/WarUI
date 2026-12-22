@@ -40,7 +40,10 @@ describe('war-popover', () => {
     await tick();
     expect(pop.open).toBe(true);
     expect(panel.hidden).toBe(false);
-    expect(anchor.getAttribute('aria-expanded')).toBe('true');
+    // The first open also waits for the panel code to download.
+    await vi.waitFor(() =>
+      expect(anchor.getAttribute('aria-expanded')).toBe('true'),
+    );
     anchor.click();
     await tick();
     expect(pop.open).toBe(false);

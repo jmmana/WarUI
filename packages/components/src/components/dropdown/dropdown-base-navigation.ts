@@ -1,4 +1,5 @@
 import { findItem } from './dropdown-model.js';
+import { handleWithDropdownKeys } from './dropdown-keys-loader.js';
 import type { WarDropdownItem } from './dropdown-types.js';
 import { html } from 'lit';
 import { getDropdownHost } from './dropdown-host.js';
@@ -56,25 +57,15 @@ export abstract class DropdownBaseNavigation extends DropdownBaseActivation {
 
 
   override focusPanel(): void {
-    const host = getDropdownHost(this);
-    void this.updateComplete.then(() => {
-      const search =
-        this.renderRoot.querySelector<HTMLElement>('[part="search"]');
-      const list = this.visibleItems().filter((i) => this.reachable(i));
-      const chosen =
-        host.initialFocus === 'last'
-          ? list.at(-1)
-          : host.initialFocus === 'selected'
-            ? (list.find((i) => host.isChecked(i)) ?? list[0])
-            : list[0];
-      if (host.initialFocus !== 'none' && chosen)
-        this.activate_(chosen.id, !search);
-      if (search) search.focus();
-      else if (host.focusMode === 'activedescendant' || !chosen)
-        this.renderRoot
-          .querySelector<HTMLElement>('[role="menu"],[role="listbox"]')
-          ?.focus();
-    });
+    handleWithDropdownKeys((keys) =>
+      keys.focusDropdownPanel(getDropdownHost(this)),
+    );
+  }
+
+
+  /** Brings a row of a virtual list into view. */
+  private updateScrollToItem(id: string): void {
+    this.feature<typeof Virtual>('virtual')?.scrollTo(this, id);
   }
 
 
@@ -88,75 +79,10 @@ export abstract class DropdownBaseNavigation extends DropdownBaseActivation {
   }
 
 
-  private move(by: number, from: string, absolute?: 'first' | 'last'): void {
-    const host = getDropdownHost(this);
-    const parents = host.parentsOf(from);
-    const level =
-      host.layout !== 'drilldown' && parents.length
-        ? (findItem(host.source, parents.at(-1)!)?.children ?? [])
-        : this.visibleItems();
-    const list = level.filter((i) => this.reachable(i));
-    if (!list.length) return;
-    const index = list.findIndex((i) => i.id === from);
-    let next = index + by;
-    if (absolute) next = absolute === 'first' ? 0 : list.length - 1;
-    else if (host.loop) next = (next + list.length) % list.length;
-    else next = Math.min(list.length - 1, Math.max(0, next));
-    if (host.virtual)
-      this.feature<typeof Virtual>('virtual')?.scrollTo(this, list[next]!.id);
-    this.activate_(list[next]!.id);
-  }
-
-
-  private readonly onListKey = (event: KeyboardEvent): void => {
-    const host = getDropdownHost(this);
-    const search = (event.composedPath()[0] as Element).matches?.(
-      '[part="search"]',
+  private readonly handleListKeydown = (event: KeyboardEvent): void =>
+    handleWithDropdownKeys((keys) =>
+      keys.handleListKey(getDropdownHost(this), event),
     );
-    const id = host.active;
-    const item = findItem(host.source, id);
-    const rtl = this.direction === 'rtl';
-    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    const columns = host.columns > 1 ? host.columns : 1;
-    if (event.key === 'ArrowDown') this.move(columns, id);
-    else if (event.key === 'ArrowUp') this.move(-columns, id);
-    else if (event.key === 'Home' && !search) this.move(0, id, 'first');
-    else if (event.key === 'End' && !search) this.move(0, id, 'last');
-    else if (event.key === forward && item?.children)
-      this.openSubmenu(id, true);
-    else if (event.key === forward && columns > 1) this.move(1, id);
-    else if (event.key === back && columns > 1 && !host.path.length)
-      this.move(-1, id);
-    else if (event.key === back && host.path.length) this.closeLevel();
-    else if ((event.key === 'Enter' || (event.key === ' ' && !search)) && item)
-      void this.activateItem(item);
-    else if (event.key === 'Escape' && host.path.length) this.closeLevel();
-    else if (event.key === 'Tab') {
-      if (host.tabBehaviour === 'close') void this.hide('blur');
-      else if (host.tabBehaviour === 'trap') {
-        event.preventDefault();
-        this.move(event.shiftKey ? -1 : 1, id);
-      }
-      return;
-    } else if (
-      !search &&
-      event.key.length === 1 &&
-      !event.ctrlKey &&
-      !event.metaKey
-    ) {
-      clearTimeout(host.typeTimer);
-      host.typed += event.key.toLowerCase();
-      host.typeTimer = setTimeout(() => (host.typed = ''), 600);
-      const found = this.visibleItems().find(
-        (i) =>
-          this.reachable(i) && i.label.toLowerCase().startsWith(host.typed),
-      );
-      if (found) this.activate_(found.id);
-    } else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
 
 
   /** Goes up one submenu level; returns `false` when already at the top. */
