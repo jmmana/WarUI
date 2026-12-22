@@ -27,12 +27,16 @@ export class PointerView {
 
   /** Ends the pan of a finger that stays still, and calls `pickUp`. */
   watchLongPress(down: PointerEvent, pickUp: () => void): void {
+    // A second finger is a pinch. The press itself is still on its way up.
+    const pinch = (event: PointerEvent) => {
+      if (event.pointerId !== down.pointerId) stop();
+    };
     const stop = () => {
       clearTimeout(timer);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', stop);
       window.removeEventListener('pointercancel', stop);
-      window.removeEventListener('pointerdown', stop);
+      window.removeEventListener('pointerdown', pinch);
     };
     const move = (event: PointerEvent) => {
       if (event.pointerId !== down.pointerId) return;
@@ -52,8 +56,7 @@ export class PointerView {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', stop);
     window.addEventListener('pointercancel', stop);
-    // A second finger is a pinch.
-    window.addEventListener('pointerdown', stop);
+    window.addEventListener('pointerdown', pinch);
   }
 
   /** Follows one finger (pan) or two (pinch) until they are lifted. */

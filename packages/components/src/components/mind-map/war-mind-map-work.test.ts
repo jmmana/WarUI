@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   getChildIds,
   createMap,
@@ -104,5 +104,24 @@ describe('war-mind-map at work', () => {
     expect(source).toContain('<title>A note</title>≡');
     expect(source).toContain('↗');
     expect(source).toMatch(/<circle[^>]+\/><text[^>]+>1<\/text>/);
+  });
+
+  test('one finger picks a topic up only after a long press', async () => {
+    const map = await createMap();
+    const topic = () =>
+      map.shadowRoot!.querySelector<HTMLElement>('.topic[data-id="b"]')!;
+    const down = new MouseEvent('pointerdown', { bubbles: true });
+    Object.defineProperties(down, {
+      pointerType: { value: 'touch' },
+      pointerId: { value: 7 },
+    });
+    topic().dispatchEvent(down);
+    expect(topic().classList.contains('dragging')).toBe(false);
+    await vi.waitFor(
+      () => expect(topic().classList.contains('dragging')).toBe(true),
+      { timeout: 3000 },
+    );
+    window.dispatchEvent(new MouseEvent('pointerup'));
+    expect(topic().classList.contains('dragging')).toBe(false);
   });
 });

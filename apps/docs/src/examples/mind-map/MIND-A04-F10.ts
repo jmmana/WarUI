@@ -9,9 +9,9 @@ const example: Example = {
   featureId: 'MIND-A04-F10',
   title: 'Icons, notes, links and colours',
   description:
-    'A topic can carry an icon, a note, a web or mail link and its own colour.',
+    'A topic can carry an icon, a note, a web or mail link and its own colour, edited in the Details panel (Shift+F2).',
   expectedBehavior:
-    'The note of the selected topic shows below the map; links open in a new tab with Ctrl or Command+Enter. Other link schemes are ignored.',
+    'Each change in the panel can be undone; a link that is not http, https or mailto is refused. A read-only map has no panel. Images keep the note and link marks and the fold counts.',
   element: 'war-mind-map',
   status: 'stable',
   controls: [],

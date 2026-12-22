@@ -145,7 +145,7 @@ export class WarMindMap extends MindMapBase {
     const note = id ? findTopic(this.root, id)?.topic.note : undefined;
     return note
       ? html`<p class="note" part="note" dir="auto">
-          <strong>${this.getText('mindMapNote')}:</strong> ${note}
+          <strong>${this.getText('mindMapNote')}:</strong> <span>${note}</span>
         </p>`
       : nothing;
   }
@@ -179,6 +179,8 @@ export class WarMindMap extends MindMapBase {
   override render() {
     const t = this.getText;
     const label = this.label || t('mindMapLabel');
+    // The panel takes the room of the note and the written help.
+    const isPanelShown = this.ui.isPanelOpen && this.isEditable;
     return html`<div
       class="frame"
       @pointerenter=${() => this.#loadOnUse()}
@@ -197,12 +199,12 @@ export class WarMindMap extends MindMapBase {
       ${renderToolbar(this)}
       <div class="stage">
         ${this.#renderCanvas(label)}
-        ${this.ui.isPanelOpen && this.isEditable ? renderFeature(this, 'details', []) : nothing}
+        ${isPanelShown ? renderFeature(this, 'details', []) : nothing}
+        <p class=${isPanelShown ? 'hidden' : 'hint'} id="hint">
+          ${t(this.isEditable ? 'mindMapHint' : 'mindMapReadHint')}
+        </p>
       </div>
-      ${this.#renderNote()}
-      <p class="hint" id="hint">
-        ${t(this.isEditable ? 'mindMapHint' : 'mindMapReadHint')}
-      </p>
+      ${isPanelShown ? nothing : this.#renderNote()}
       <div class="hidden" role="status">${this.ui.message}</div>
     </div>`;
   }

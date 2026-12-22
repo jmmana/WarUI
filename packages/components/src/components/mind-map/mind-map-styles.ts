@@ -26,6 +26,18 @@ export const mindMapStyles = css`
     border-block-end: var(--war-border-width, 1px) solid
       var(--war-color-border-subtle);
   }
+  .note span {
+    white-space: pre-wrap;
+  }
+  @media (max-width: 30rem) {
+    .toolbar {
+      gap: 2px;
+    }
+    .toolbar button {
+      min-inline-size: 1.75rem;
+      padding: 0;
+    }
+  }
   .spacer {
     flex: 1;
   }
@@ -111,7 +123,8 @@ export const mindMapStyles = css`
     margin: 0;
     padding: 0;
   }
-  li {
+  li,
+  li:focus-visible {
     outline: none;
   }
   .topic {
@@ -218,16 +231,20 @@ export const mindMapStyles = css`
     border-block-start: var(--war-border-width, 1px) solid
       var(--war-color-border-subtle);
     font-size: var(--war-font-size-sm);
-    white-space: pre-wrap;
   }
+  /* Written over the map, so showing it never moves the map. */
   .hint {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
     margin: 0;
     padding: var(--war-space-xs) var(--war-space-sm);
+    background: var(--war-color-surface);
     color: var(--war-color-on-surface-muted);
     font-size: var(--war-font-size-xs);
+    pointer-events: none;
   }
-  .frame:not(:focus-within) .hint {
-    position: absolute;
+  .frame:not(:has(:focus-visible)) .hint {
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
