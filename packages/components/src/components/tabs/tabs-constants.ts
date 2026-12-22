@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { createWidthWatcher } from '../../base/size-watch.js';
 
 export const fields = 'input, select, textarea';

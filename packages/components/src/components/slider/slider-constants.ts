@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import type { SliderHost } from './slider-host.js';
 
 export const LINKED_SLIDER_GROUPS = new WeakMap<Node, Map<string, Set<SliderHost>>>();

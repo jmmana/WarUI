@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { setLocale, setMessages, formatMessage, formatNumber, formatDate, getSortedLabels, formatAbbreviatedLabel, getTextDirection, formatLastSeen } from './avatar-localization.js';
 import { getAvatarHost } from './avatar-host.js';

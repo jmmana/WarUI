@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { WAR_TONES, type WarSize } from '../../base/variants.js';
 import type { WarCopyFailureReason, Finished } from './copy-button-types.js';
 
