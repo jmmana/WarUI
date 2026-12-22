@@ -73,6 +73,10 @@ export class WarVirtualScroller extends VirtualScrollerFeaturePaint {
       props: { swipeActions: null },
       load: () => import('./features/swipe.js'),
     },
+    rail: {
+      props: { indexRail: false },
+      load: () => import('./features/rail.js'),
+    },
     reorder: {
       props: { reorderable: false },
       load: () => import('./features/reorder.js'),

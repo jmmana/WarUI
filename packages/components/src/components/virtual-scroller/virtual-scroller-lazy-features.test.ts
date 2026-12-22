@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
 
-type Name = 'reorder';
+type Name = 'rail' | 'reorder';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -55,6 +55,19 @@ async function failThenRetry(name: Name, props: Partial<WarVirtualScroller>) {
 }
 
 describe('virtual scroller: features that hold the paint', () => {
+  it('keeps the plain list when the rail fails, and queues a rail drag', async () => {
+    const { list, load } = await failThenRetry('rail', {
+      indexRail: true,
+      groupBy: (row: unknown) => String((row as { id: number }).id % 5),
+    });
+    list.dragRail(0.5);
+    load.release();
+    await tick();
+    await list.updateComplete;
+    expect(find(list, '.rail')).not.toBeNull();
+    expect(list.railBubbleLabel).not.toBe('');
+  });
+
   it('keeps the items when reorder fails, then adds the move buttons', async () => {
     const { list, load } = await failThenRetry('reorder', {
       reorderable: true,

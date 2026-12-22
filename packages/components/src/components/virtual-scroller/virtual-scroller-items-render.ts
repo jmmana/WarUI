@@ -1,4 +1,5 @@
 import type * as Swipe from './features/swipe.js';
+import type * as Rail from './features/rail.js';
 import type * as Reorder from './features/reorder.js';
 import type { WarVirtualScroller } from './war-virtual-scroller.js';
 import { html, nothing } from 'lit';
@@ -108,7 +109,7 @@ export abstract class VirtualScrollerItemsRender extends VirtualScrollerStatesRe
     return html`${this.renderStyleLink()}${this.renderFallback()}${this.renderTrack()}
     ${this.renderLiveRegions()} ${this.renderPrint()} ${this.renderSelectAll()}
     ${this.renderRefresh()}
-    ${this.renderRail()}
+    ${this.feature<typeof Rail>('rail')?.renderRail(this as unknown as WarVirtualScroller)}
     ${this.renderJump('top')} ${this.renderJump('bottom')}
     ${this.renderStates()}
     ${this.positionIndicator && total ? html`<div class="position" part="position"><bdi>${this.positionText(range)}</bdi></div>` : nothing}

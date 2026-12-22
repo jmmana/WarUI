@@ -1,45 +1,32 @@
 import { html, nothing } from 'lit';
 import { virtualScrollerStorageStore } from './virtual-scroller-scroll.js';
 import { virtualScrollerGroupId } from './virtual-scroller-groups.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Rail from './features/rail.js';
 import { VirtualScrollerSticky } from './virtual-scroller-sticky.js';
 import type { WarVirtualScrollerStore } from './virtual-scroller-scroll.js';
 import type { WarVirtualScrollerRow } from './virtual-scroller-groups.js';
-import type { WarVirtualScrollerTemplateResult, WarVirtualScrollerSnapshot } from './virtual-scroller-api-types.js';
+import type {
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerSnapshot,
+} from './virtual-scroller-api-types.js';
 import type { WarVirtualScroller } from './war-virtual-scroller.js';
 
-/** The index rail, view state and pinned headers. */
+/** The index rail calls, view state and pinned headers. */
 export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
   /** Where a scroll lands so that the group `fraction` through the rail shows. */
   dragRail(fraction: number): void {
-    this.syncRows();
-    const f = Math.max(0, Math.min(1, fraction));
-    this.railDrag = true;
-    clearTimeout(this.railTimer);
-    if (this.railMapping === 'group' && this.groupList.length) {
-      const tops = this.groupList.filter((g) => g.path.length === 1);
-      const g = tops[Math.min(tops.length - 1, Math.floor(f * tops.length))]!;
-      this.railLabel = String(g.key);
-      void this.scrollToIndex(g.start, { align: 'start' });
-    } else {
-      void this.scrollToOffset(
-        f * Math.max(0, this.getTotalSize() - this.viewportSize),
-      );
-      const row = this.rows?.[this.findIndexAtOffset(this.scrollOffset)];
-      this.railLabel = `${(row?.path[0] as string | number | undefined) ?? ''}`;
-    }
-    this.requestUpdate();
+    const host = this as unknown as WarVirtualScroller;
+    handleFeatureCall<typeof Rail>(host, 'rail', (rail) =>
+      rail.dragRail(host, fraction),
+    );
   }
 
   /** Ends a rail drag; the bubble hides after its delay. */
   endRailDrag(): void {
-    this.railDrag = false;
-    clearTimeout(this.railTimer);
-    this.railTimer = setTimeout(
-      () => {
-        this.railLabel = '';
-        this.requestUpdate();
-      },
-      Math.max(0, this.railAutoHide),
+    const host = this as unknown as WarVirtualScroller;
+    handleFeatureCall<typeof Rail>(host, 'rail', (rail) =>
+      rail.endRailDrag(host),
     );
   }
 
@@ -85,36 +72,6 @@ export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
 
   protected saveView(): void {
     this.viewStore()?.set(this.persistKey, this.getViewState());
-  }
-
-  protected indexLabelList(): { label: string; key: unknown; empty: boolean }[] {
-    const have = new Map(
-      this.groupList
-        .filter((g) => g.path.length === 1)
-        .map((g) => [String(g.key), g]),
-    );
-    const labels = this.indexLabels ?? [...have.keys()];
-    return labels.map((label) => ({
-      label,
-      key: have.get(label)?.key ?? label,
-      empty: !have.has(label),
-    }));
-  }
-
-  protected railClick(entry: {
-    label: string;
-    key: unknown;
-    empty: boolean;
-  }): void {
-    let target = entry;
-    if (entry.empty && this.emptyIndexBehavior === 'snap-to-next') {
-      const list = this.indexLabelList();
-      const from = list.findIndex((e) => e.label === entry.label);
-      target = list.slice(from).find((e) => !e.empty) ?? entry;
-    }
-    if (target.empty) return;
-    this.send('indexselect', { label: target.label });
-    void this.scrollToGroup(target.key);
   }
 
   protected renderSticky(): WarVirtualScrollerTemplateResult | typeof nothing {
@@ -166,51 +123,8 @@ export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
     );
   }
 
-  protected renderRail(): WarVirtualScrollerTemplateResult | typeof nothing {
-    if (!this.indexRail || !this.groupList.length) return nothing;
-    const active = `${(this.activePath[0] as string | number | undefined) ?? ''}`;
-    return html`<div
-        class="rail"
-        part="rail"
-        role="navigation"
-        aria-label=${this.messages?.index ?? 'Index'}
-        @pointerdown=${(e: PointerEvent) => this.railPointer(e)}
-        @pointermove=${(e: PointerEvent) => this.railDrag && this.railPointer(e)}
-        @pointerup=${() => this.endRailDrag()}
-      >
-        ${this.indexLabelList()
-          .filter((e) => !(e.empty && this.emptyIndexBehavior === 'hide'))
-          .map(
-            (e) =>
-              html`<button
-                type="button"
-                data-label=${e.label}
-                ?data-empty=${e.empty}
-                ?data-active=${e.label === active}
-                @click=${() => this.railClick(e)}
-              >
-                ${e.label}
-              </button>`,
-          )}
-      </div>
-      ${
-        this.railBubble && this.railLabel
-          ? html`<div class="bubble" part="bubble" role="status">
-              ${this.railLabel}
-            </div>`
-          : nothing
-      }`;
-  }
-
-  protected railPointer(event: PointerEvent): void {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (box.height && event.type === 'pointermove')
-      this.dragRail((event.clientY - box.top) / box.height);
-    else if (box.height && event.target === event.currentTarget)
-      this.dragRail((event.clientY - box.top) / box.height);
-  }
-
-  protected renderBottomPin(): WarVirtualScrollerTemplateResult | typeof nothing {
+  protected renderBottomPin():
+    WarVirtualScrollerTemplateResult | typeof nothing {
     if (!this.rows || !this.pinLast || !this.rows.length) return nothing;
     const index = this.rows.length - 1;
     return this.bottomPinned()
@@ -232,5 +146,8 @@ export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
     );
   }
 
-  protected abstract content(i: number, fast: boolean): WarVirtualScrollerTemplateResult | string;
+  protected abstract content(
+    i: number,
+    fast: boolean,
+  ): WarVirtualScrollerTemplateResult | string;
 }
