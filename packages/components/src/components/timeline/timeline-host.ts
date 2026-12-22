@@ -55,7 +55,6 @@ export interface TimelineInternals {
   snapMs(delta: number): number;
   onKey: (event: KeyboardEvent) => void;
   open(id: string): void;
-  time_(event: PointerEvent, canvas: Element): number;
   onPointerDown: (event: PointerEvent) => void;
   onPointerMove: (event: PointerEvent) => void;
   onPointerUp: () => void;
