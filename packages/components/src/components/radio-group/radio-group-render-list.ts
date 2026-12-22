@@ -75,6 +75,27 @@ export function renderOption(host: RadioGroupHost, item: WarRadioGroupOption, in
 }
 
 
+/** Renders the windowed virtual scroll slice of radio options. */
+function renderVirtualRadioList(host: RadioGroupHost, items: readonly WarRadioGroupOption[], option: (item: WarRadioGroupOption) => TemplateResult) {
+    const size = 30;
+    const start = Math.min(
+      host.scrollStart,
+      Math.max(items.length - size, 0),
+    );
+    const slice = items.slice(start, start + size);
+    return html`<div
+        class="spacer"
+        data-space=${start * host.itemHeight}
+      ></div>
+      ${repeat(slice, (item) => item.value, option)}
+      <div
+        class="spacer"
+        data-space=${
+          Math.max(items.length - start - size, 0) * host.itemHeight
+        }
+      ></div>`;
+}
+
 /** Executes renderList for WarRadioGroup. */
 export function renderList(host: RadioGroupHost): unknown {
   const items = host.visible;
@@ -88,7 +109,7 @@ export function renderList(host: RadioGroupHost): unknown {
     enabled[0];
   const option = (item: WarRadioGroupOption) =>
     host.renderOption(item, items.indexOf(item), tabStop, items.length);
-  if (host.virtual) return host.renderFeature('controls', 'list', items, option);
+  if (host.virtual) return renderVirtualRadioList(host, items, option);
   const groups = new Map<string, WarRadioGroupOption[]>();
   for (const item of items) {
     const name = item.group ?? '';
