@@ -5,11 +5,14 @@ import type {
 } from './tree-model-types.js';
 import { TreeNode, nodeState } from './tree-node.js';
 import { TreeModelState } from './tree-model-state.js';
+import { loadRunner } from './tree-model-runner.js';
 
 /** Binding of new data: node reuse, expansion and bound events. */
 export abstract class TreeModelBind extends TreeModelState {
   /** Binds a data set. Throws (keeping the old data) when a policy says so. */
   bind(data: readonly unknown[] | null | undefined): TreeBindResult {
+    // Fetched ahead of the first expand; a failure shows as that load's error.
+    if (this.opt.loadChildren) void loadRunner().catch(() => undefined);
     this.rev++;
     const rows = Array.isArray(data) ? (data as unknown[]) : [];
     this.identityOpen = new Set(

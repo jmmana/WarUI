@@ -5,55 +5,7 @@ import { PivotLayoutKeyboardBase } from './pivot-layout-ui-base-keyboard.js';
 export abstract class PivotLayoutFilterBase extends PivotLayoutKeyboardBase {
   // ---------------------------------------------------------- filter popup
 
-  protected popupReturn: HTMLElement | undefined;
-
-
-  /** Escape closes without applying and returns focus; Ctrl+A selects every member. */
-  protected onPopupKey(e: KeyboardEvent): void {
-    const p = this.popup;
-    if (!p) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      this.popup = undefined;
-      this.host.requestUpdate();
-      const back = this.popupReturn;
-      void this.host.updateComplete.then(() => back?.focus());
-      return;
-    }
-    if (
-      (e.key === 'a' || e.key === 'A') &&
-      (e.ctrlKey || e.metaKey) &&
-      (e.target as HTMLElement).getAttribute?.('type') !== 'search'
-    ) {
-      e.preventDefault();
-      for (const m of this.popupMembers()) p.selected.add(m.key);
-      this.host.requestUpdate();
-      return;
-    }
-    if (e.key === 'Tab') {
-      const items = [
-        ...(this.host.shadowRoot?.querySelectorAll<HTMLElement>(
-          '.popup input, .popup select, .popup button',
-        ) ?? []),
-      ].filter((x) => !x.hasAttribute('disabled'));
-      const first = items[0];
-      const last = items[items.length - 1];
-      let at: Element | null | undefined;
-      try {
-        at = this.host.shadowRoot?.activeElement;
-      } catch {
-        at = undefined;
-      }
-      if (e.shiftKey && at === first) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && at === last) {
-        e.preventDefault();
-        first?.focus();
-      }
-    }
-  }
+  popupReturn: HTMLElement | undefined;
 
 
   openFilter(field: string): void {
@@ -142,5 +94,19 @@ export abstract class PivotLayoutFilterBase extends PivotLayoutKeyboardBase {
     this.host.announceMessage(
       this.host.a11yText('filterCleared', { field: this.captionOf(field) }),
     );
+  }
+
+
+  // -------------------------------------------------------- value settings
+
+  openValueSettings(id: string): void {
+    const v = this.model.working.values.find((x) => x.id === id);
+    if (!v) return;
+    this.dialog = {
+      id,
+      summaryType: v.summaryType ?? 'sum',
+      caption: v.caption ?? '',
+    };
+    this.host.requestUpdate();
   }
 }

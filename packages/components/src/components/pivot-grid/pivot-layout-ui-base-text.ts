@@ -23,12 +23,12 @@ export abstract class PivotLayoutTextBase extends PivotLayoutStateBase {
   }
 
 
-  protected areaLabel(area: WarPivotGridArea): string {
+  areaLabel(area: WarPivotGridArea): string {
     return this.t(`area.${area}`);
   }
 
 
-  protected chipLabel(id: string): string {
+  chipLabel(id: string): string {
     const v = this.model.working.values.find((x) => x.id === id);
     if (v) return this.valueCaption(v);
     return this.captionOf(id);

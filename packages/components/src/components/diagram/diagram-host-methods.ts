@@ -1,7 +1,7 @@
 import { type TemplateResult } from 'lit';
 import type { DiagramModelSnapshot, DiagramNode } from '@warlockcode/warui-core/diagram/model';
 import type { DiagramNodeState, DiagramResolvedStyle } from '@warlockcode/warui-core/diagram/style';
-import type { ErEditor, SelectionSource } from './diagram-types.js';
+import type { SelectionSource } from './diagram-types.js';
 
 /** Private methods of WarDiagram. */
 export interface DiagramHostMethods {
@@ -15,7 +15,6 @@ export interface DiagramHostMethods {
   commitSelection(nodeIds: readonly string[], connectorIds: readonly string[], source: SelectionSource): boolean;
   setSnapshot(snapshot?: DiagramModelSnapshot): void;
   handleReconnect(from: { nodeId: string; portId: string; reconnect?: { id: string; end: 'source' | 'target' }; }, hit: { nodeId: string; portId: string }): void;
-  editorStyle(editor: ErEditor): string;
   renderPaintedNode(node: DiagramNode, path: string, index: number, defs: Map<string, { id: string; template: TemplateResult }>): { shape: Record<string, string>; stroke: Record<string, string>; group: Record<string, string>; alignment: string; patterned: boolean; label: string | undefined; };
   render(): TemplateResult<1>;
   feature<T>(name: string): T | undefined;

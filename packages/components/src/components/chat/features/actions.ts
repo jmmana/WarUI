@@ -1,13 +1,15 @@
 /** The action bar; rendering it also brings the clipboard code, ahead of the click. */
-import { type ChatMessage, type WarChatItem, formatJson } from '../chat-core.js';
+import { type WarChatItem, formatJson } from '../chat-core.js';
 import { parseMarkdown, blocksToText, blocksToHtml } from '../markdown-core.js';
 import { html, nothing } from 'lit';
+import '../../icon-button/war-icon-button.js';
 import { chatIcons } from '../chat-icons.js';
 import type {
   WarChatCopyDetail,
   WarChatCustomAction,
 } from '../war-chat-message.js';
 import type { WarChatMessageHost } from '../war-chat-message-internals.js';
+import { getVisibleActions } from '../message-visible-actions.js';
 import { getWarChatMessageInternals } from '../war-chat-message-internals.js';
 import { getMessageStrings } from '../message-text-render.js';
 
@@ -118,25 +120,4 @@ export function render(element: WarChatMessageHost, m: WarChatItem) {
         : nothing
     }
   </div>`;
-}
-
-/** Returns the built-in and custom actions that apply to a message. */
-function getVisibleActions(element: WarChatMessageHost, m: ChatMessage) {
-  const allowed =
-    element.actions ??
-    (m.role === 'assistant' ? ['copy', 'regenerate'] : ['copy']);
-  const list = allowed.filter(
-    (a) =>
-      a === 'copy' ||
-      (a === 'regenerate' &&
-        m.role === 'assistant' &&
-        element.canRegenerate &&
-        !element.readonly),
-  );
-  const custom = element.customActions.filter(
-    (a) => !a.roles || a.roles.includes(m.role),
-  );
-  const inBar = custom.filter((a) => (a.placement ?? 'bar') === 'bar');
-  const inMenu = custom.filter((a) => a.placement === 'menu');
-  return { list, custom, inBar, inMenu };
 }
