@@ -1,3 +1,4 @@
+import type * as Prefetch from './features/prefetch.js';
 import type { WarPageReason, WarPageSource, WarPagerState, WarPageChange } from './data-pager-types.js';
 import { pageCountOf } from './paging.js';
 import type { PropertyValues } from 'lit';
@@ -88,7 +89,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
       (reset('sortKey') && ['change', 'sort'].includes(host.resetOn));
     if (reset('resetKey') || reset('filterKey') || reset('sortKey')) {
       this.clearCache();
-      host.cancelPrefetch();
+      this.feature<typeof Prefetch>('prefetch')?.closePrefetch(host);
     }
     if (wants && host.index > 0) this.change('reset', 0, host.perPage, 'data');
   }
