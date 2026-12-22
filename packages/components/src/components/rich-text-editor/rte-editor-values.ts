@@ -7,16 +7,14 @@ import './rte-doc.js';
 import './rte-serialize.js';
 import './rte-schema.js';
 import './rte-state.js';
-import { normalizeColor, parseSize, richTextDefaultSizes, type RichTextSizeConfig, richTextDefaultFonts, richTextDefaultTextPalette } from './rte-marks.js';
+import { normalizeColor, richTextDefaultSizes, type RichTextSizeConfig, richTextDefaultFonts, richTextDefaultTextPalette } from './rte-marks.js';
 import './rte-styles.js';
 import './rte-view.js';
 import type { WarRichTextEditorRange } from './rte-public.js';
 import '../../base/features.js';
 
 import { type RichTextEditorHost } from './rte-editor-host.js';
-import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { MARK_COMMANDS } from './rte-editor-constants.js';
-import { fireEditorEvent } from './rte-editor-events.js';
 
 /** Executes getFontPolicy for WarRichTextEditor. */
 export function getFontPolicy(host: RichTextEditorHost): { fontStacks: string[]; fontPolicy: 'strip' | 'map' } {
