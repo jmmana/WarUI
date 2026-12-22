@@ -21,8 +21,24 @@ const cleanGenerated = {
   },
 };
 
+const library = fileURLToPath(
+  new URL('../../packages/components/dist/', import.meta.url),
+);
+
+/**
+ * Keeps every module of the library: this bundle must register all elements.
+ * The package's `sideEffects` list stays short on purpose, so that apps which
+ * import one element from the package root do not get the whole library.
+ */
+const keepEveryElement = {
+  name: 'keep-every-element',
+  transform(_code: string, id: string) {
+    return id.startsWith(library) ? { moduleSideEffects: true } : null;
+  },
+};
+
 export default defineConfig({
-  plugins: [cleanGenerated],
+  plugins: [cleanGenerated, keepEveryElement],
   build: {
     lib: {
       // The Spanish texts are a second entry: without it the bundle registers
@@ -32,7 +48,10 @@ export default defineConfig({
           new URL('../../packages/components/dist/index.js', import.meta.url),
         ),
         'locale-es': fileURLToPath(
-          new URL('../../packages/components/dist/locales/es.js', import.meta.url),
+          new URL(
+            '../../packages/components/dist/locales/es.js',
+            import.meta.url,
+          ),
         ),
       },
       formats: ['es'],
