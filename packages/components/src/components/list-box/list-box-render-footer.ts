@@ -1,35 +1,12 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { ListBoxHost } from './list-box-host.js';
-/** Computes the tooltip content of the entry under the pointer, or an empty string. */
-function computeTip(host: ListBoxHost) {
-  const active = host.entry(host.tooltipFor);
-  const tip =
-    active && !host.dismissedTooltip
-      ? host.previewTemplate
-        ? host.previewTemplate(active.item, {
-            selected: host.value.includes(active.value),
-            active: true,
-          })
-        : (active.item.tooltip ?? '')
-      : '';
-  return tip;
-}
-
-/** Renders the tooltip, result count and load-more button. */
+/** Renders the result count and load-more button. */
 function renderFooterStatus(host: ListBoxHost) {
   const rows = host.shown.filter((e) => !e.separator).length;
   const more = host.loadMore
     ? host.totalCount === null || host.items.length < host.totalCount
     : host.pageSize > 0 && host.entries.length > host.pageSize * host.pages;
-  const tip = computeTip(host);
   return html`
-    ${
-      tip
-        ? html`<div class="tip" role="tooltip" part="tooltip">
-            <slot name="tooltip">${tip}</slot>
-          </div>`
-        : nothing
-    }
     ${
       host.showCount
         ? html`<div part="count">
@@ -169,7 +146,7 @@ function renderMenuAndSummary(host: ListBoxHost) {
   `;
 }
 
-/** Executes renderFooter for WarListBox. */
+/** Count, load-more, preset, editing tools, menu and summary below the list. */
 export function renderFooter(host: ListBoxHost): TemplateResult {
   return html`
     ${renderFooterStatus(host)}
