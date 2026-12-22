@@ -1,16 +1,18 @@
 /** Lazy part of `war-bar-chart`: events, history, persistence, URL and linking. */
 import {
   deserializeState,
-  diffState,
-  encodeStateToken,
   isStateEqual,
-  serializeState,
   stateSlices,
-  stateToUrlParams,
   urlParamsToState,
   validateState,
-  type WarBarChartStateSlice,
 } from './bar-chart-state.js';
+import { applyState } from './bar-chart-state-commit.js';
+import { createStateCopy, getStateSlices } from './bar-chart-state-copy.js';
+import {
+  getStorage,
+  getUrlSync,
+  getPersisted,
+} from './bar-chart-state-persist.js';
 import type {
   WarBarChartState,
   WarBarChartStateChange,
@@ -28,83 +30,44 @@ export interface StateHost {
   toggleAttribute(name: string, force?: boolean): boolean;
 }
 
-const copy = <T>(value: T): T => structuredClone(value);
-
-const pick = (
-  state: WarBarChartState,
-  slices: readonly string[],
-): WarBarChartState =>
-  Object.fromEntries(
-    Object.entries(state).filter(([key]) => slices.includes(key)),
-  );
-
 export class StateController {
-  private last: WarBarChartState = {};
-  private initial: WarBarChartState = {};
-  private past: WarBarChartState[] = [];
-  private future: WarBarChartState[] = [];
-  private log: WarBarChartStateChange[] = [];
-  private seq = 0;
-  private ready = false;
-  private busy = false;
-  private pending?: { source: WarBarChartStateSource; id?: string };
-  private saveTimer?: ReturnType<typeof setTimeout>;
-  private urlTimer?: ReturnType<typeof setTimeout>;
-  private off: (() => void)[] = [];
-  private controlled = new Set<string>();
-  private stamps: Partial<Record<string, number>> = {};
+  last: WarBarChartState = {};
+  initial: WarBarChartState = {};
+  past: WarBarChartState[] = [];
+  future: WarBarChartState[] = [];
+  log: WarBarChartStateChange[] = [];
+  seq = 0;
+  ready = false;
+  busy = false;
+  pending?: { source: WarBarChartStateSource; id?: string };
+  saveTimer?: ReturnType<typeof setTimeout>;
+  urlTimer?: ReturnType<typeof setTimeout>;
+  off: (() => void)[] = [];
+  controlled = new Set<string>();
+  stamps: Partial<Record<string, number>> = {};
 
-  constructor(private host: StateHost) {}
+  constructor(readonly host: StateHost) {}
 
-  private get options(): WarBarChartStateOptions {
+  get options(): WarBarChartStateOptions {
     return this.host.stateOptions ?? {};
   }
 
-  private now(): number {
+  now(): number {
     return this.options.now?.() ?? Date.now();
-  }
-
-  private storage() {
-    const { persistStorage } = this.options;
-    if (persistStorage) return persistStorage;
-    return {
-      get: (key: string) => localStorage.getItem(key),
-      set: (key: string, value: string) => localStorage.setItem(key, value),
-      remove: (key: string) => localStorage.removeItem(key),
-    };
-  }
-
-  private url() {
-    const sync = this.options.urlSync;
-    if (!sync) return undefined;
-    const adapter = sync.adapter ?? {
-      read: () => location.search,
-      write: (search: string, mode: 'push' | 'replace') =>
-        history[mode === 'push' ? 'pushState' : 'replaceState'](
-          history.state,
-          '',
-          `${location.pathname}${search}${location.hash}`,
-        ),
-      subscribe: (listener: () => void) => {
-        addEventListener('popstate', listener);
-        return () => removeEventListener('popstate', listener);
-      },
-    };
-    return { sync, adapter };
   }
 
   /** Applies defaults, server state, URL and saved state, in that order. */
   async start(): Promise<void> {
     const { defaultState, initialState, state, store } = this.options;
     await this.host.updateComplete;
-    this.initial = copy(this.host.getState());
+    this.initial = createStateCopy(this.host.getState());
     const seed = { ...defaultState, ...initialState, ...state };
     await this.apply(seed);
-    this.initial = copy(this.host.getState());
-    this.last = copy(this.initial);
+    this.initial = createStateCopy(this.host.getState());
+    this.last = createStateCopy(this.initial);
     this.watchControlled();
     this.ready = true;
-    const url = this.url();
+    const url = getUrlSync(this);
     if (url) {
       const read = () =>
         urlParamsToState(url.adapter.read(), { prefix: url.sync.prefix });
@@ -118,7 +81,7 @@ export class StateController {
     if (store) {
       const linked = this.options.linkSlices ?? stateSlices;
       const follow = (next: WarBarChartState) =>
-        void this.set(pick(next, linked), { source: 'link' });
+        void this.set(getStateSlices(next, linked), { source: 'link' });
       follow(store.getState());
       this.off.push(store.subscribe(follow));
     }
@@ -130,12 +93,12 @@ export class StateController {
     for (const off of this.off.splice(0)) off();
   }
 
-  private async restore(): Promise<void> {
+  async restore(): Promise<void> {
     const { persistKey, onRestore, onPersistError } = this.options;
     if (!persistKey) return;
     this.host.toggleAttribute('data-restoring', true);
     try {
-      const text = await this.storage().get(persistKey);
+      const text = await getStorage(this).get(persistKey);
       if (text) {
         const report = deserializeState(text, {
           chartId: this.options.chartId,
@@ -148,7 +111,7 @@ export class StateController {
           stamps?: Record<string, number>;
         };
         this.stamps = { ...envelope.stamps };
-        const state = this.persisted(report.state).filter(([slice]) => {
+        const state = getPersisted(this, report.state).filter(([slice]) => {
           const ttl = this.options.persistTtl?.[slice as 'hidden'];
           const at = this.stamps[slice];
           return !ttl || !at || this.now() - at <= ttl;
@@ -164,73 +127,13 @@ export class StateController {
     this.host.toggleAttribute('data-restoring', false);
   }
 
-  private persisted(state: WarBarChartState): [string, unknown][] {
-    const { persistInclude, persistExclude } = this.options;
-    return Object.entries(state).filter(
-      ([slice]) =>
-        persistInclude?.includes(slice as WarBarChartStateSlice) !== false &&
-        !persistExclude?.includes(slice as WarBarChartStateSlice),
-    );
-  }
-
-  private save(changed: string[]): void {
-    const { persistKey, persistDebounceMs = 150 } = this.options;
-    if (!persistKey) return;
-    for (const slice of changed) this.stamps[slice] = this.now();
-    clearTimeout(this.saveTimer);
-    const write = async () => {
-      try {
-        const text = serializeState(
-          Object.fromEntries(this.persisted(this.host.getState())),
-          {
-            v: this.options.version,
-            chartId: this.options.chartId,
-            savedAt: this.now(),
-          },
-        );
-        await this.storage().set(
-          persistKey,
-          JSON.stringify({ ...JSON.parse(text), stamps: this.stamps }),
-        );
-      } catch (error) {
-        this.options.onPersistError?.(error);
-      }
-    };
-    this.saveTimer = setTimeout(() => void write(), persistDebounceMs);
-  }
-
   async clearPersisted(): Promise<void> {
     clearTimeout(this.saveTimer);
     if (this.options.persistKey)
-      await this.storage().remove(this.options.persistKey);
+      await getStorage(this).remove(this.options.persistKey);
   }
 
-  private writeUrl(): void {
-    const url = this.url();
-    if (!url) return;
-    const { prefix = 'bc.', slices, encoding, maxLength = 2000 } = url.sync;
-    clearTimeout(this.urlTimer);
-    this.urlTimer = setTimeout(() => {
-      const params = new URLSearchParams(url.adapter.read());
-      for (const key of [...params.keys()])
-        if (key.startsWith(prefix)) params.delete(key);
-      const state = this.host.getState();
-      // Only what differs from the starting view goes into the address.
-      const moved = pick(state, Object.keys(diffState(this.initial, state)));
-      const wanted = slices ? pick(moved, slices) : moved;
-      const readable = stateToUrlParams(wanted, { prefix });
-      const compact =
-        encoding === 'compact' ||
-        (encoding === 'auto' && readable.toString().length > maxLength);
-      if (compact) params.set(`${prefix}s`, encodeStateToken(wanted));
-      else for (const [key, value] of readable) params.append(key, value);
-      const search = `?${params}`;
-      url.adapter.write(search, url.sync.mode ?? 'replace');
-      url.sync.onSync?.(search);
-    }, url.sync.debounceMs ?? 150);
-  }
-
-  private watchControlled(): void {
+  watchControlled(): void {
     this.controlled = new Set(Object.keys(this.options.state ?? {}));
   }
 
@@ -252,11 +155,11 @@ export class StateController {
     this.watchControlled();
     if (state) {
       await this.apply(state);
-      this.last = copy(this.host.getState());
+      this.last = createStateCopy(this.host.getState());
     }
   }
 
-  private async apply(state: WarBarChartState): Promise<void> {
+  async apply(state: WarBarChartState): Promise<void> {
     const full = { ...state } as Record<string, unknown>;
     // `null` keeps a slice controlled with an empty value.
     for (const key of ['hidden', 'selected', 'drill'])
@@ -294,75 +197,12 @@ export class StateController {
     if (!this.ready || this.busy) return;
     const next = this.host.getState();
     if (isStateEqual(this.last, next)) return;
-    this.commit(this.last, copy(next));
+    this.commit(this.last, createStateCopy(next));
     this.pending = undefined;
   }
 
-  private commit(previous: WarBarChartState, next: WarBarChartState): void {
-    const source = this.pending?.source ?? 'user';
-    const context = {
-      previous: copy(previous),
-      next: copy(next),
-      changed: Object.keys(diffState(previous, next)),
-      source,
-      prevented: false,
-      reason: '',
-    };
-    this.options.onBeforeStateChange?.(context);
-    if (context.prevented) {
-      if (context.reason) this.host.say(context.reason);
-      this.host.emit('state-blocked', {
-        changed: context.changed,
-        reason: context.reason,
-      });
-      void this.apply(previous);
-      return;
-    }
-    const state = context.next;
-    const changed = Object.keys(diffState(previous, state));
-    if (!changed.length) {
-      void this.apply(previous);
-      return;
-    }
-    const change: WarBarChartStateChange = {
-      state: copy(state),
-      changed,
-      events: changed.map((slice) => ({
-        type: `${slice}-change`,
-        payload: state[slice as 'hidden'],
-      })),
-      meta: {
-        source,
-        seq: ++this.seq,
-        timestamp: this.now(),
-        correlationId: this.pending?.id,
-      },
-    };
-    this.options.onStateChange?.(change.state, changed, change);
-    this.host.emit('state-change', change);
-    if (this.options.state) {
-      void this.apply(previous);
-      return;
-    }
-    this.last = copy(state);
-    if (!isStateEqual(state, this.host.getState())) void this.apply(state);
-    this.log.push(change);
-    if (source !== 'history' && source !== 'replay') {
-      this.past.push(copy(previous));
-      this.past.splice(0, this.past.length - (this.options.historyLimit ?? 50));
-      this.future = [];
-    }
-    this.options.onHistoryChange?.({
-      canUndo: this.canUndo,
-      canRedo: this.canRedo,
-      size: this.past.length,
-    });
-    this.save(changed);
-    if (source !== 'url') this.writeUrl();
-    if (source !== 'link' && this.options.store)
-      this.options.store.setState(
-        pick(state, this.options.linkSlices ?? stateSlices),
-      );
+  commit(previous: WarBarChartState, next: WarBarChartState): void {
+    applyState(this, previous, next);
   }
 
   get canUndo(): boolean {
@@ -375,7 +215,7 @@ export class StateController {
   async undo(): Promise<boolean> {
     const state = this.past.pop();
     if (!state) return false;
-    this.future.push(copy(this.last));
+    this.future.push(createStateCopy(this.last));
     await this.set(state, { source: 'history' });
     return true;
   }
@@ -383,17 +223,17 @@ export class StateController {
   async redo(): Promise<boolean> {
     const state = this.future.pop();
     if (!state) return false;
-    this.past.push(copy(this.last));
+    this.past.push(createStateCopy(this.last));
     await this.set(state, { source: 'history' });
     return true;
   }
 
   reset(slices: readonly string[] = stateSlices): Promise<void> {
-    return this.set(pick(this.initial, slices), { source: 'api' });
+    return this.set(getStateSlices(this.initial, slices), { source: 'api' });
   }
 
   eventLog(): { start: WarBarChartState; changes: WarBarChartStateChange[] } {
-    return copy({ start: this.initial, changes: this.log });
+    return createStateCopy({ start: this.initial, changes: this.log });
   }
 
   async replay(
@@ -404,7 +244,7 @@ export class StateController {
       onProgress?: (step: number, total: number) => void;
     } = {},
   ): Promise<void> {
-    const { start, changes } = copy(recording);
+    const { start, changes } = createStateCopy(recording);
     const total = Math.min(changes.length, options.stopAt ?? changes.length);
     await this.set(start, { source: 'replay' });
     for (let i = 0; i < total; i += 1) {

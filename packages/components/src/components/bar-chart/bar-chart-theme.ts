@@ -1,5 +1,5 @@
 /** Theme and palette registry of `war-bar-chart`, and its headless model. */
-import { barLayout, readPath } from './bar-chart-layout.js';
+import { computeLayout, readPath } from './bar-chart-layout.js';
 
 export interface WarBarChartTheme {
   name: string;
@@ -72,31 +72,19 @@ export interface WarBarChartModelBar {
   fill: string;
 }
 
-/** Geometry of a bar chart without a renderer, for drawing your own. */
-export function createBarChartModel(options: {
-  data: readonly unknown[];
-  categoryKey: string;
-  series: { key: string; label?: string; color?: string }[];
-  width: number;
-  height: number;
-  stacked?: boolean;
-  horizontal?: boolean;
-}) {
-  const { data, series, width, height, horizontal = false } = options;
-  const layout = barLayout({
-    data,
-    keys: series.map((s) => s.key),
-    stacks: series.map(() => (options.stacked ? '' : undefined)),
-    horizontal,
-    width,
-    height,
-    ratio: 0.8,
-    tickCount: 5,
-    labelLength: (ticks) => Math.max(0, ...ticks.map((t) => String(t).length)),
-  });
+/** Creates the bar rectangles of the model from a computed layout. */
+function createModelBars(
+  layout: ReturnType<typeof computeLayout>,
+  options: {
+    data: readonly unknown[];
+    categoryKey: string;
+    series: { key: string; label?: string; color?: string }[];
+  },
+): WarBarChartModelBar[] {
+  const { data, series } = options;
   const name = (i: number) =>
     `${(readPath(data[i], options.categoryKey) ?? '') as string}`;
-  const bars: WarBarChartModelBar[] = layout.shapes.map((shape) => ({
+  return layout.shapes.map((shape) => ({
     category: name(shape.category),
     series: series[shape.series]!.label ?? series[shape.series]!.key,
     value: shape.value,
@@ -108,6 +96,31 @@ export function createBarChartModel(options: {
       series[shape.series]!.color ??
       `var(--war-bar-chart-color-${(shape.series % 6) + 1}, var(--war-color-primary))`,
   }));
+}
+
+/** Geometry of a bar chart without a renderer, for drawing your own. */
+export function createBarChartModel(options: {
+  data: readonly unknown[];
+  categoryKey: string;
+  series: { key: string; label?: string; color?: string }[];
+  width: number;
+  height: number;
+  stacked?: boolean;
+  horizontal?: boolean;
+}) {
+  const { data, series, width, height, horizontal = false } = options;
+  const layout = computeLayout({
+    data,
+    keys: series.map((s) => s.key),
+    stacks: series.map(() => (options.stacked ? '' : undefined)),
+    horizontal,
+    width,
+    height,
+    ratio: 0.8,
+    tickCount: 5,
+    labelLength: (ticks) => Math.max(0, ...ticks.map((t) => String(t).length)),
+  });
+  const bars = createModelBars(layout, options);
   return {
     bars,
     ticks: layout.ticks.map((value) => ({
