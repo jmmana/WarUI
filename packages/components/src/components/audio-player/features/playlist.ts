@@ -6,6 +6,18 @@ import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
 import type { AudioPlayerHost } from '../audio-player-host.js';
+import { setAudioPlayerLabelDefaults } from '../audio-player-feature-labels.js';
+
+setAudioPlayerLabelDefaults(
+  { shuffle: 'Shuffle', favorite: 'Favorite', searchQueue: 'Search queue' },
+  {
+    shuffle: 'Aleatorio',
+    favorite: 'Favorito',
+    searchQueue: 'Buscar en la cola',
+    next: 'Pista siguiente',
+    previous: 'Pista anterior',
+  },
+);
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
@@ -52,7 +64,7 @@ ${
 type="button"
 class="fav"
 aria-pressed=${String(!!track.favorite)}
-aria-label="Favorite"
+aria-label=${(host as unknown as AudioPlayerHost).lbl('favorite')}
 @click=${() => self.toggleFavorite(index)}
 >
 *
@@ -68,7 +80,7 @@ function renderButtons(host: WarAudioPlayer, part: 'prev' | 'next') {
   if (part === 'prev')
     return self.btn('prev-button', self.lbl('previous'), () => host.previousTrack(), '|<');
   return html`${self.btn('next-button', self.lbl('next'), () => host.nextTrack(), '>|')}
-${self.btn('shuffle-button', 'Shuffle', () => host.toggleShuffle(), 'S', host.shuffle)}`;
+${self.btn('shuffle-button', self.lbl('shuffle'), () => host.toggleShuffle(), 'S', host.shuffle)}`;
 }
 
 /** Renders the playlist queue, or its buttons in the control row. */
@@ -81,7 +93,7 @@ ${
       host.searchablePlaylist
         ? html`<input
 type="search"
-aria-label="Search queue"
+aria-label=${self.lbl('searchQueue')}
 .value=${self.queueFilter}
 @input=${(e: Event) =>
               self.setQueueFilter((e.target as HTMLInputElement).value)}

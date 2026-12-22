@@ -200,7 +200,7 @@ export function handleError(host: AudioPlayerHost): void {
   }
   host.playing = false;
   host.buffering = false;
-  host.error = host.media.error?.message || `Media error ${code}`;
+  host.error = host.media.error?.message || `${host.lbl('mediaError')} ${code}`;
   host.send('error', { code, message: host.error });
 }
 

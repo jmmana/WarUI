@@ -30,7 +30,8 @@ export class WarChatExport extends WarChatExtra {
   }
 
   run(): string {
-    const content = exportConversation(this.messages, this.format);
+    const { you: user, assistant, system } = this.t;
+    const content = exportConversation(this.messages, this.format, { names: { user, assistant, system } });
     const ext = { markdown: 'md', json: 'json', text: 'txt', html: 'html' }[this.format];
     const filename = `${this.filename}.${ext}`;
     const go = this.emit(
