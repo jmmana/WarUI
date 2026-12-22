@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { tooltipAppearanceStyles } from './tooltip-appearance.js';
 import { tooltipSurfaceStyles } from './tooltip-surface.js';
 import { WarTooltip } from './war-tooltip.js';
+import './full.js'; // positions are read right after opening
 
 const geometry = vi.hoisted(() => ({
   arrow: vi.fn(),

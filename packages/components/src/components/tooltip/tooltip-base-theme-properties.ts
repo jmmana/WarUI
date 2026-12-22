@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { parseDefaultTrue } from './tooltip-placement.js';
+import { parseDefaultTrue } from './tooltip-placement-reference.js';
 import { TooltipDiagnosticsPropertiesBase } from './tooltip-base-diagnostics-properties.js';
 
 /**

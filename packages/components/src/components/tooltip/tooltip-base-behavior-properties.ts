@@ -1,6 +1,6 @@
 import type { PropertyDeclarations } from 'lit';
 import { parseNumber } from './tooltip-locale.js';
-import { parseDefaultTrue } from './tooltip-placement.js';
+import { parseDefaultTrue } from './tooltip-placement-reference.js';
 import { TooltipThemePropertiesBase } from './tooltip-base-theme-properties.js';
 
 /**
