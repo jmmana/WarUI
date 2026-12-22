@@ -9,7 +9,6 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import './gauge-core.js';
 import './gauge-messages.js';
 import './gauge-geometry.js';
-import './gauge-canvas.js';
 import { gaugeStyles } from './gauge-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import './gauge-shapes.js';
@@ -84,6 +83,10 @@ export class WarGauge extends GaugeBaseScaleProperties {
 
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
+    canvas: {
+      props: { renderer: 'auto' },
+      load: () => import('./gauge-canvas.js'),
+    },
     interact: {
       props: { interactive: false },
       load: () => import('./features/interact.js'),
@@ -141,18 +144,18 @@ export class WarGauge extends GaugeBaseScaleProperties {
         resized.delete(this);
       });
     }
-    this.disposables.add(() => this.release());
+    this.disposables.add(() => this.closeResources());
     host.joinGroup();
   }
 
 
-  private release(): void {
+  private closeResources(): void {
     const host = getGaugeHost(this);
     host.stop();
     clearTimeout(host.peakTimer);
     clearTimeout(host.announceTimer);
     host.leaveGroup();
-    host.ratioQuery?.removeEventListener('change', host.onRatioChange);
+    host.ratioQuery?.removeEventListener('change', host.handleRatioChange);
     host.canvasObserver?.disconnect();
     host.canvasObserver = undefined;
     host.observedCanvas = undefined;

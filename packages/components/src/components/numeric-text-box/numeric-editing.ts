@@ -31,10 +31,9 @@ export function applyChange(host: NumericTextBoxHost, value: number | null, hist
   });
   if (host.log.length > 20) host.log.shift();
   if (host.announce)
-    host.notice = host.text(
-      'announce',
-      `Value ${host.display(value) || 'cleared'}`,
-    );
+    host.notice = host.getText('announce', {
+      value: host.display(value) || host.getText('cleared'),
+    });
   host.syncForm();
   host.count('changes');
   host.save();
@@ -46,7 +45,7 @@ export function applyChange(host: NumericTextBoxHost, value: number | null, hist
 }
 
 /** Executes commit for WarNumericTextBox. */
-export function commit(host: NumericTextBoxHost): void {
+export function handleCommit(host: NumericTextBoxHost): void {
   if (host.draft === null || host.disabled || host.readonly) return;
   clearTimeout(host.timer);
   const text = host.draft.trim();
@@ -82,7 +81,7 @@ export function commit(host: NumericTextBoxHost): void {
           : String(next);
     }
     if (next !== parsed)
-      host.notice = host.text('corrected', `Adjusted to ${next}.`);
+      host.notice = host.getText('corrected', { value: next });
     host.change(next);
   }
   host.emit<WarNumericChangeDetail>('commit', { value: host.value });
@@ -168,7 +167,7 @@ export function handlePaste(host: NumericTextBoxHost, event: ClipboardEvent): vo
     host.pasteMode === 'digits' ? raw.replace(/[^\d.,\-+]/g, '') : raw.trim();
   event.preventDefault();
   if (host.parse(cleaned) === null) {
-    host.notice = host.text('rejected', `"${raw}" is not a number.`);
+    host.notice = host.getText('rejected', { value: raw });
     return;
   }
   host.count('pastes');
@@ -247,7 +246,7 @@ export function handleKey(host: NumericTextBoxHost, event: KeyboardEvent): void 
     if (!allowed.includes(event.key) || point) {
       event.preventDefault();
       host.count('rejected');
-      host.notice = host.text('rejected', `"${event.key}" is not allowed.`);
+      host.notice = host.getText('rejected', { value: event.key }, 'notAllowed');
       return;
     }
   }
@@ -255,3 +254,6 @@ export function handleKey(host: NumericTextBoxHost, event: KeyboardEvent): void 
 }
 
 export { applyChange as change };
+
+// Former names, kept for deep imports.
+export { handleCommit as commit };

@@ -42,6 +42,7 @@ function lockScroll(on: boolean): void {
 /** Keyboard options, paging, serialisation and server errors. */
 export abstract class SelectBehaviour extends SelectBehaviourInput {
 
+  /** Clears external errors on change and tracks pointer presses. */
   constructor() {
     super();
     this.addEventListener('war-change', () => {
@@ -73,6 +74,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Whether more values are selected than `maxSelected` allows. */
   private get over(): boolean {
     return (
       this.multiple &&
@@ -82,6 +84,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Error text from external errors, the maximum or validation. */
   protected override get problem(): string {
     if (this.externalErrors.length && !this.error)
       return this.externalErrors.join(' ');
@@ -159,6 +162,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Renders the loaded count and the load-more control of paged lists. */
   protected override renderListEnd(): unknown {
     if (!this.pageLoader || this.pending || !this.items.length) return nothing;
     const count =
@@ -191,6 +195,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
 
   /* Lifecycle */
 
+  /** Installs the pager and converts the value when `multiple` changes. */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('pageLoader')) this.installPager();
     if (changed.has('multiple') && this.hasUpdated) {
@@ -217,6 +222,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     if (this.locking) lockScroll((this.locking = false));
     this.paging?.abort();

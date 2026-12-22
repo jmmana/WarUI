@@ -4,8 +4,10 @@ import { type SVGTemplateResult, svg } from 'lit';
 import type { Slice } from './pie-chart-types.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { applyPreparation, getWarnings } from './pie-chart-data.js';
-import { arcPath, polar, spread } from './pie-chart-geometry.js';
-import { getCenter, getLabelText, resolveLayout } from './pie-chart-slices.js';
+import { arcPath, polar } from './pie-chart-geometry.js';
+import type * as Center from './features/center.js';
+import type * as Labels from './features/labels.js';
+import { getCenter, resolveLayout } from './pie-chart-slices.js';
 
 /** Build marks for the pie chart. */
 export function getMarks(
@@ -64,7 +66,7 @@ export function getLegendEntries(chart: PieChartHost) {
 }
 
 /** Everything the slices of one pie chart draw share. */
-interface DrawContext {
+export interface DrawContext {
   chart: PieChartHost;
   marks: WarChartMark[];
   box: ChartBox;
@@ -127,6 +129,7 @@ function renderSlice(context: DrawContext, slice: Slice, index: number) {
   const labelled = (mark.percent ?? 0) >= chart.minLabelPercent;
   const rank = ranked.indexOf(mark) + 1;
   const image = chart.images?.[mark.label];
+  const labels = chart.feature<typeof Labels>('labels');
   if (labelled && chart.labels === 'outside')
     outside.push({ slice, mid, y: polar(cx, cy, radius + 10, mid)[1] });
   return svg`${renderRingTrack(chart, cx, cy, slice)}${chart.mark(
@@ -134,41 +137,9 @@ function renderSlice(context: DrawContext, slice: Slice, index: number) {
     index,
     svg`<path class="shape" fill-rule="evenodd" d=${d} fill=${chart.fill(mark, marks.indexOf(mark))}></path>
         ${image ? svg`<image href=${image} x=${lx - 12} y=${ly - 12} width="24" height="24" aria-hidden="true"></image>` : ''}
-        ${
-          chart.labels === 'inside' && labelled
-            ? svg`<text part="slice-label" aria-hidden="true" x=${lx} y=${ly} text-anchor="middle" dominant-baseline="middle"
-                fill="var(--war-chart-label-color, var(--war-color-on-surface))" paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3">${getLabelText(chart, mark, rank)}</text>`
-            : ''
-        }`,
+        ${chart.labels === 'inside' && labelled ? (labels?.renderInsideLabel(chart, mark, rank, lx, ly) ?? '') : ''}`,
     dx || dy ? `translate(${dx} ${dy})` : '',
   )}`;
-}
-
-/** Renders the outside labels with their leader lines. */
-function renderOutsideLabels(context: DrawContext): SVGTemplateResult[] {
-  const { chart, box, cx, cy, radius, ranked, outside } = context;
-  const drawn: SVGTemplateResult[] = [];
-  for (const side of [1, -1]) {
-    const own = outside.filter(
-      (o) => (polar(0, 0, 1, o.mid)[0] >= 0 ? 1 : -1) === side,
-    );
-    const ys = spread(
-      own.map((o) => o.y),
-      15,
-      8,
-      box.height - 8,
-    );
-    own.forEach((o, i) => {
-      const [ax, ay] = polar(cx, cy, o.slice.outer, o.mid);
-      const [bx] = polar(cx, cy, radius + 10, o.mid);
-      const x = cx + side * (radius + 14);
-      const rank = ranked.indexOf(o.slice.mark) + 1;
-      drawn.push(svg`<g aria-hidden="true" part="slice-label">
-          <polyline class="grid-line" points="${ax},${ay} ${bx},${ys[i]} ${x},${ys[i]}"></polyline>
-          <text x=${x + side * 3} y=${ys[i]!} dominant-baseline="middle" text-anchor=${side > 0 === (chart.direction === 'ltr') ? 'start' : 'end'}>${getLabelText(chart, o.slice.mark, rank)}</text></g>`);
-    });
-  }
-  return drawn;
 }
 
 /** Draws the slices, outside labels and center content of the pie chart. */
@@ -192,33 +163,17 @@ export function renderChart(
   const drawn = resolveLayout(chart, marks, radius).map((slice, index) =>
     renderSlice(context, slice, index),
   );
-  drawn.push(...renderOutsideLabels(context));
+  drawn.push(...(chart.feature<typeof Labels>('labels')?.renderOutsideLabels(context) ?? []));
   drawn.push(renderCenterContent(chart, marks, cx, cy));
   return drawn;
 }
 
-/** Center content for the pie chart. */
+/** Center content for the pie chart: empty until a center text loads the feature. */
 export function renderCenterContent(
   chart: PieChartHost,
   marks: WarChartMark[],
   cx: number,
   cy: number,
 ): SVGTemplateResult {
-  if (!chart.centerValue && !chart.centerLabel) return svg``;
-  const active =
-    chart.centerValue === 'active'
-      ? marks.find((m) => m.key === chart.active)
-      : undefined;
-  const computed =
-    chart.centerValue === 'total' || chart.centerValue === 'active';
-  const sum = marks.reduce((a, m) => a + chart.shownValue(m), 0);
-  const value = computed
-    ? chart.formatValue(active ? active.value : Math.round(sum * 100) / 100)
-    : chart.centerValue;
-  const label =
-    active?.label ?? (chart.centerLabel || (computed ? chart.text.total : ''));
-  const y = chart.type === 'semi' ? cy - 14 : cy;
-  return svg`<g part="center" text-anchor="middle">
-      <text x=${cx} y=${y} font-size="1.6em" font-weight="700">${value}</text>
-      <text x=${cx} y=${y + 18}>${label}</text></g>`;
+  return chart.feature<typeof Center>('center')?.renderCenterContent(chart, marks, cx, cy) ?? svg``;
 }

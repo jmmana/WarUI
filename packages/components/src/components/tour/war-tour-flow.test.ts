@@ -19,6 +19,7 @@ describe('war-tour card and controls', () => {
     const tour = await createTour();
     expect(getCard(tour)).toBeNull();
     tour.start();
+    await tour.updateComplete;
     await createSettleDelay();
     expect(tour.opened).toBe(true);
     expect(getCard(tour)).not.toBeNull();

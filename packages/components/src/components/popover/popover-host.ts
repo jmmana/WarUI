@@ -1,5 +1,5 @@
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import type { WarPopoverReason, WarPopoverStats, WarPopoverAction } from './popover-types.js';
+import type { WarPopoverReason, WarPopoverStats } from './popover-types.js';
 import type { VirtualElement } from '@floating-ui/dom';
 import type { WarPopover } from './war-popover.js';
 
@@ -53,7 +53,6 @@ export interface PopoverInternals {
   lastSummary: string;
   renders: number;
   busyContent: unknown;
-  runAction: (action: WarPopoverAction) => void;
   bindAnchor: () => void;
   unsubscribeConfig: (() => void) | undefined;
   bound: boolean;
@@ -68,8 +67,8 @@ export interface PopoverInternals {
   readonly uid: string;
   effectiveDensity: () => "compact" | "comfortable" | "spacious";
   startAutoClose: () => void;
-  readonly drag: (event: PointerEvent) => void;
-  readonly moveByKey: (event: KeyboardEvent) => void;
+  readonly handleDrag: (event: PointerEvent) => void;
+  readonly handleMoveKey: (event: KeyboardEvent) => void;
   renderBody: () => unknown;
   renderFooter: () => unknown;
   renderPanel: (shown: boolean, heading: string | undefined) => unknown;

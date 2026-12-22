@@ -76,12 +76,13 @@ function renderBaseline(
   item: WarTimelineItem,
   a: number,
   px: (t: number) => number,
+  title: string,
 ) {
   const base = item.source.baseline;
   if (!base) return nothing;
   return html`<span
     part="baseline"
-    title="baseline"
+    title=${title}
     data-css="inset-inline-start:${px(parseDate(base.start)) - a}px;inline-size:${Math.max(4, px(parseDate(base.end ?? base.start)) - px(parseDate(base.start)))}px"
   ></span>`;
 }
@@ -117,7 +118,7 @@ function renderScaledItem(
       part="item"
       data-css="${startSide}:${a}px;${lengthSide}:${b - a}px;${crossSide}:${cross}px;${crossSize}:${row - 6}px"
     >
-      ${node} ${renderBaseline(item, a, px)}
+      ${node} ${renderBaseline(item, a, px, host.text.baseline)}
       ${
         more
           ? html`<button

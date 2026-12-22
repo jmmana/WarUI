@@ -136,6 +136,7 @@ export class WarTooltip extends TooltipContentPropertiesBase {
     tooltipThemeStyles,
     tooltipReliabilityStyles,
   ];
+  /** Creates the private state of the tooltip. */
   constructor() {
     super();
     getTooltipInternals(this);

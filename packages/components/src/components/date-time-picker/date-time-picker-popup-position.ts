@@ -96,7 +96,7 @@ export function syncPopupBox(host: DateTimePickerHost): void {
 
 /** Executes reposition for WarDateTimePicker. */
 export function handleReposition(host: DateTimePickerHost): void {
-  host.popup.update();
+  host.popup?.update();
 }
 
 /** Executes syncScrollPolicy for WarDateTimePicker. */

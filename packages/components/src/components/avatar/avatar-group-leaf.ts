@@ -6,6 +6,11 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { MAX_COUNTER } from './avatar-group-base-properties.js';
 import { AvatarGroupBehaviorBase } from './avatar-group-base-behavior.js';
+import { en } from '@warlockcode/warui-core/i18n/messages/avatar';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
+
+registerMessages('avatar', 'en', en);
 
 
 /**
@@ -38,6 +43,16 @@ import { AvatarGroupBehaviorBase } from './avatar-group-base-behavior.js';
  * @cssprop --war-avatar-group-overlap - Overlap factor (set from `overlap`).
  */
 export class WarAvatarGroup extends AvatarGroupBehaviorBase {
+  readonly #language = new LocaleController(this);
+
+  /** Reads the label in the host language unless the app changed the default. */
+  private getDefaultLabel(label: string, key: string): string {
+    const language = this.#language.locale;
+    return label === en[key as 'avatarGroupAdd' | 'avatarGroupMore']
+      ? lookupMessage(key, language, { count: '{count}' })
+      : label;
+  }
+
   static development = false;
 
 
@@ -199,7 +214,7 @@ export class WarAvatarGroup extends AvatarGroupBehaviorBase {
               ><button
                 part="overflow"
                 type="button"
-                aria-label=${this.overflowLabel.replace(
+                aria-label=${this.getDefaultLabel(this.overflowLabel, 'avatarGroupMore').replace(
                   '{count}',
                   hidden.toLocaleString(),
                 )}
@@ -216,7 +231,7 @@ export class WarAvatarGroup extends AvatarGroupBehaviorBase {
               ><button
                 part="add"
                 type="button"
-                aria-label=${this.addLabel}
+                aria-label=${this.getDefaultLabel(this.addLabel, 'avatarGroupAdd')}
                 aria-disabled=${addDisabled ? 'true' : 'false'}
                 tabindex=${addDisabled ? '-1' : '0'}
                 @click=${() => this.activateAdd()}

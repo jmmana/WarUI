@@ -17,6 +17,13 @@ export const en = {
   backToTop: 'Back to top',
   backToBottom: 'Back to bottom',
   readingProgress: '{percent}% read',
+  backToTopSummarised: '({count} summarised)',
+  backToTopError: 'Error: {message}',
+  backToTopUnexpected: 'Unexpected error',
+  backToTopInvalid: 'Invalid value; check scroll settings.',
+  backToTopPartial: 'Showing partial scroll data.',
+  backToTopLoadingFeature: 'Loading feature…',
+  backToTopRetry: 'Retry',
 };
 
 export const es = {
@@ -38,4 +45,12 @@ export const es = {
   backToTop: 'Volver arriba',
   backToBottom: 'Ir al final',
   readingProgress: '{percent}% leído',
+  backToTopSummarised: '({count} resumidos)',
+  backToTopError: 'Error: {message}',
+  backToTopUnexpected: 'Error inesperado',
+  backToTopInvalid:
+    'Valor no válido; revisa la configuración del desplazamiento.',
+  backToTopPartial: 'Se muestran datos de desplazamiento parciales.',
+  backToTopLoadingFeature: 'Cargando función…',
+  backToTopRetry: 'Reintentar',
 };

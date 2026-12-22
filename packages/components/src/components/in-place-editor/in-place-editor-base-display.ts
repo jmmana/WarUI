@@ -49,6 +49,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
     }
   }
 
+  /** Text shown for the value, through the template or formatter when given. */
   private computeDisplay(): string {
     const host = getInPlaceEditorHost(this);
     const value = host.value;
@@ -94,6 +95,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
+  /** Text shown when there is no value. */
   private get emptyLabel(): string {
     const host = getInPlaceEditorHost(this);
     return host.emptyText || this.emptyContent || this.msg('empty');
@@ -180,6 +182,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
+  /** Saves or cancels the edit on a press outside, as `onBlur` says. */
   private onOutside = (event: Event): void => {
     const host = getInPlaceEditorHost(this);
     if (!host.editing || host.showButtons) return;

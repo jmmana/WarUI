@@ -109,21 +109,6 @@ export const sparklineStyles = css`
     font-size: 0.75em;
     white-space: nowrap;
   }
-  [part='legend'] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    font-size: 0.7em;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .swatch {
-    display: inline-block;
-    inline-size: 0.7em;
-    block-size: 0.7em;
-    margin-inline-end: 0.25em;
-  }
   [part='tooltip'] {
     position: fixed;
     z-index: var(--war-z-index-tooltip, 1000);
@@ -158,25 +143,6 @@ export const sparklineStyles = css`
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  table {
-    border-collapse: collapse;
-    font-size: 0.75em;
-  }
-  th,
-  td {
-    border: 1px solid var(--war-color-border-subtle);
-    padding: 0 0.375rem;
-    text-align: start;
-  }
-  button {
-    font: inherit;
-    font-size: 0.7em;
-    color: inherit;
-    background: transparent;
-    border: 1px solid var(--war-color-border);
-    border-radius: 0.25rem;
-    align-self: start;
   }
   :host([contrast-mode='more']),
   :host([theme='high-contrast']) {

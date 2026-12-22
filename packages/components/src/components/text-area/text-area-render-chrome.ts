@@ -1,4 +1,5 @@
 import { renderSpeechStatus } from './text-area-render-speech.js';
+import * as view from './text-area-patterns-view.js';
 import type { TextAreaRenderState } from './text-area-render.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarTextAreaLineItem, WarTextAreaTextAlternativeMode } from './text-area-a11y-types.js';
@@ -14,11 +15,6 @@ import { renderRecentValuesMenu } from './text-area-recent-values.js';
 import { renderFindBar } from './text-area-find-replace.js';
 import { renderMentionList } from './text-area-mentions.js';
 import { renderEmojiPicker, renderSnippetsMenu } from './text-area-emoji-snippets.js';
-import { renderLanguageTabs } from './text-area-patterns-language.js';
-import { renderCommentPreview, renderCommentTabs } from './text-area-patterns-comment.js';
-import { renderSmsStatus, renderTicketPrompts } from './text-area-patterns-ticket-sms.js';
-import { renderEmailControls, renderNotePreview, renderReviewControls } from './text-area-patterns-email-review.js';
-import { renderBioPreview, renderInlineActions, renderInlineDisplay } from './text-area-patterns-inline.js';
 import { renderErrorBoundary, renderLazyStatus } from './text-area-lazy-features.js';
 import { renderReliabilityStates } from './text-area-reliability.js';
 import type { WarTextAreaHost } from './text-area-host.js';
@@ -93,27 +89,27 @@ export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: Te
 /** Render the container header section. */
 export function renderContainerHeader(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, isInlineDisplay } = state;
-  return html`          ${renderLanguageTabs(host)}
-          ${renderCommentTabs(host, box.isCommentPreview)}
-          ${renderTicketPrompts(host, box.isTicket)}
-          ${renderReviewControls(host)}
-          ${renderNotePreview(host)}
+  return html`          ${view.renderLanguageTabs(host)}
+          ${view.renderCommentTabs(host, box.isCommentPreview)}
+          ${view.renderTicketPrompts(host, box.isTicket)}
+          ${view.renderReviewControls(host)}
+          ${view.renderNotePreview(host)}
           ${renderDraftBanner(host)}
           ${renderCollaboratorsStrip(host)}
           ${renderToolbar(host, 'header')}
           ${renderFindBar(host)}
           ${ renderSpeechStatus(host)}
-          ${renderInlineDisplay(host, isInlineDisplay)}
-          ${renderCommentPreview(host, box.isCommentPreview)}`;
+          ${view.renderInlineDisplay(host, isInlineDisplay)}
+          ${view.renderCommentPreview(host, box.isCommentPreview)}`;
 }
 
 /** Render the auxiliary panels section. */
 export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { isInlineEdit, dataSummary } = state;
-  return html`          ${renderInlineActions(host, isInlineEdit)}
-          ${renderSmsStatus(host)}
-          ${renderEmailControls(host)}
-          ${renderBioPreview(host)}
+  return html`          ${view.renderInlineActions(host, isInlineEdit)}
+          ${view.renderSmsStatus(host)}
+          ${view.renderEmailControls(host)}
+          ${view.renderBioPreview(host)}
           ${renderAttachments(host)}
           ${renderAnnotationsSection(host)}
           ${renderVersionsPanel(host)}
@@ -157,7 +153,7 @@ export function renderTooltip(host: WarTextAreaHost, hasTooltip: boolean): Templ
           </div>`;
 }
 
-/** Render the text alternative section. */
+/** Renders the visually hidden text alternative of the trigger. */
 export function renderTextAlternative(host: WarTextAreaHost, textAltMode: WarTextAreaTextAlternativeMode): TemplateResult<1> | typeof nothing {
   return textAltMode !== 'hidden'
           ? html`<div

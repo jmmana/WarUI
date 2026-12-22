@@ -1,17 +1,21 @@
-import { WarAccordionGrab } from './accordion-list-grab.js';
+import type { AccordionReorderHost } from './accordion-list-reorder-host.js';
 import type { DragState } from './accordion-reorder.js';
 import { WarAccordionItem } from './war-accordion-item.js';
 
-/** Pointer reordering. */
-export abstract class WarAccordionDrag extends WarAccordionGrab {
-  abstract toggleSection(id: string, collapsed?: boolean): void;
-  protected handlePointerDown(event: PointerEvent): void {
-    if (!this.canReorderItems() || event.button > 0) return;
+/** Pointer reordering of one accordion; `features/reorder` creates it. */
+export class WarAccordionDrag {
+  readonly #host: AccordionReorderHost;
+  constructor(host: AccordionReorderHost) {
+    this.#host = host;
+  }
+  /** Arms a drag when the pointer goes down on a header or handle. */
+  handlePointerDown(event: PointerEvent): void {
+    if (!this.#host.canReorderItems() || event.button > 0) return;
     const path = event.composedPath();
     const item = path.find(
       (node): node is WarAccordionItem => node instanceof WarAccordionItem,
     );
-    if (!item || item.disabled || !this.getItems().includes(item)) return;
+    if (!item || item.disabled || !this.#host.getItems().includes(item)) return;
     const handle = path.some(
       (node) =>
         node instanceof Element && node.classList.contains('drag-handle'),
@@ -19,7 +23,7 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     const heading = path.some(
       (node) => node instanceof Element && node.classList.contains('heading'),
     );
-    if (this.dragHandle === 'handle' ? !handle : !heading) return;
+    if (this.#host.dragHandle === 'handle' ? !handle : !heading) return;
     const state: DragState = {
       item,
       startX: event.clientX,
@@ -34,7 +38,7 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
   }
   /** Follows the pointer until it is released or cancelled. */
   #handleDragTracking(state: DragState): void {
-    const doc = this.ownerDocument;
+    const doc = this.#host.ownerDocument;
     const move = (e: PointerEvent) => this.#handleDragMove(state, e, end);
     const end = (commit: boolean, e?: PointerEvent) => {
       doc.removeEventListener('pointermove', move);
@@ -87,15 +91,16 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     this.#drag = undefined;
     if (state.started) {
       const swallow = (c: Event) => c.stopPropagation();
-      this.addEventListener('click', swallow, { capture: true });
-      setTimeout(() => this.removeEventListener('click', swallow, true), 0);
+      this.#host.addEventListener('click', swallow, { capture: true });
+      const host = this.#host;
+      setTimeout(() => host.removeEventListener('click', swallow, true), 0);
     }
     if (!commit || !drop) return;
-    const target = this.sectionOf.get(drop.over.value);
+    const target = this.#host.sectionOf.get(drop.over.value);
     if (this.#getCrossingTarget(item, drop)) {
       if (this.#canCrossSection(item, drop))
-        this.moveToSection(item.value, target!, this.#getIndexIn(drop));
-    } else this.reorderItem(item.value, drop.index, 'pointer');
+        this.#host.moveToSection(item.value, target!, this.#getIndexIn(drop));
+    } else this.#host.reorderItem(item.value, drop.index, 'pointer');
   }
   /** Target index and edge for a pointer position. */
   #getDropTarget(
@@ -104,7 +109,7 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
   ):
     | { index: number; over: WarAccordionItem; edge: 'before' | 'after' }
     | undefined {
-    const items = this.getItems().filter((item) => !item.hidden);
+    const items = this.#host.getItems().filter((item) => !item.hidden);
     const from = items.indexOf(dragged);
     for (const [index, item] of items.entries()) {
       const rect = item.getBoundingClientRect();
@@ -124,7 +129,7 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     drop: { over: WarAccordionItem; edge: 'before' | 'after' } | undefined,
     state?: 'invalid',
   ): void {
-    for (const item of this.getItems()) item.removeAttribute('data-drop');
+    for (const item of this.#host.getItems()) item.removeAttribute('data-drop');
     drop?.over.setAttribute('data-drop', state ?? drop.edge);
   }
   #getCrossingTarget(
@@ -132,18 +137,22 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     drop: { over: WarAccordionItem; edge: 'before' | 'after' },
   ): boolean {
     return (
-      this.crossSectionReorder &&
-      this.isGrouped() &&
-      this.sectionOf.get(drop.over.value) !== this.sectionOf.get(item.value)
+      this.#host.crossSectionReorder &&
+      this.#host.isGrouped() &&
+      this.#host.sectionOf.get(drop.over.value) !==
+        this.#host.sectionOf.get(item.value)
     );
   }
   #getIndexIn(drop: {
     over: WarAccordionItem;
     edge: 'before' | 'after';
   }): number {
-    const section = this.sectionOf.get(drop.over.value);
-    const ids = this.getItems()
-      .filter((candidate) => this.sectionOf.get(candidate.value) === section)
+    const section = this.#host.sectionOf.get(drop.over.value);
+    const ids = this.#host
+      .getItems()
+      .filter(
+        (candidate) => this.#host.sectionOf.get(candidate.value) === section,
+      )
       .map((candidate) => candidate.value);
     return ids.indexOf(drop.over.value) + (drop.edge === 'after' ? 1 : 0);
   }
@@ -152,19 +161,20 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     drop: { over: WarAccordionItem; edge: 'before' | 'after' } | undefined,
   ): boolean {
     if (!drop || !this.#getCrossingTarget(item, drop)) return true;
-    const entry = this.getEntryById(item.value);
+    const entry = this.#host.getEntryById(item.value);
     if (!entry) return false;
-    return this.canMoveTo(
+    return this.#host.canMoveTo(
       entry,
       item.value,
-      this.sectionOf.get(drop.over.value)!,
+      this.#host.sectionOf.get(drop.over.value)!,
       this.#getIndexIn(drop),
     );
   }
   #handleHoverHeading(y: number): void {
-    if (!this.crossSectionReorder || !this.expandOnDragHover) return;
+    if (!this.#host.crossSectionReorder || !this.#host.expandOnDragHover)
+      return;
     const heading = [
-      ...(this.renderRoot?.querySelectorAll<HTMLElement>(
+      ...(this.#host.renderRoot?.querySelectorAll<HTMLElement>(
         '.section[data-section]',
       ) ?? []),
     ].find((node) => {
@@ -175,8 +185,11 @@ export abstract class WarAccordionDrag extends WarAccordionGrab {
     if (this.#hoverTarget === id) return;
     this.#hoverTarget = id;
     clearTimeout(this.#hoverTimer);
-    if (id && this.collapsedSections.includes(id))
-      this.#hoverTimer = setTimeout(() => this.toggleSection(id, false), 600);
+    if (id && this.#host.collapsedSections.includes(id))
+      this.#hoverTimer = setTimeout(
+        () => this.#host.toggleSection(id, false),
+        600,
+      );
   }
   #hoverTarget?: string;
   #hoverTimer?: ReturnType<typeof setTimeout>;

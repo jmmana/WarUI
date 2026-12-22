@@ -41,7 +41,6 @@ export interface WarTextAreaMemberInternals {
   handleResizeKeyDown: (event: KeyboardEvent) => void;
   handleFullscreenDialogKeyDown: (event: KeyboardEvent) => void;
   handleChatAttachChange: (event: Event) => void;
-  handleToolbarKeyDown: (event: KeyboardEvent) => void;
   feature: <T>(name: string) => T | undefined;
   readonly direction: 'ltr' | 'rtl';
   renderFeature: (name: string, ...args: unknown[]) => unknown;

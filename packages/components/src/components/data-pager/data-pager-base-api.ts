@@ -40,6 +40,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /** The message and page of the failed load, if the last one failed. */
   get errorState(): { message: string; page: number } | undefined {
     const host = getDataPagerHost(this);
     return host.error
@@ -48,12 +49,14 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /** The current pager state. */
   getState(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.state;
   }
 
 
+  /** Render count, last render time, budget check and number of parts. */
   diagnostics(): {
     renders: number;
     lastRenderMs: number;
@@ -70,20 +73,25 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /** Applies several properties in one render. */
+  /**
+   * Applies several properties in one render.
+   */
   patch(values: Partial<WarDataPager>): Promise<boolean> {
     Object.assign(this, values);
     return this.updateComplete;
   }
 
 
-  /** Stops repainting until `resume()`; state keeps changing. */
+  /**
+   * Stops repainting until `resume()`; state keeps changing.
+   */
   pause(): void {
     const host = getDataPagerHost(this);
     host.paused = true;
   }
 
 
+  /** Clears the paused flag set by `pause()`. */
   resume(): void {
     const host = getDataPagerHost(this);
     host.paused = false;
@@ -91,6 +99,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /** Cancels prefetching, clears the cache and event log, and removes the element. */
   destroy(): void {
     const host = getDataPagerHost(this);
     host.cancelPrefetch();
@@ -111,6 +120,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /** Skips rendering while the pager is paused. */
   protected override shouldUpdate(): boolean {
     const host = getDataPagerHost(this);
     return !host.paused;

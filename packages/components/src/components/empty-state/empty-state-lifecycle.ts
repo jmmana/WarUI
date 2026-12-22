@@ -156,7 +156,7 @@ function syncStickyOffset(
   }
 }
 
-/** Executes updated for WarEmptyState. */
+/** Reflects theme and timing on the host and runs the follow-up work after a render. */
 export function updated(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -186,7 +186,7 @@ export function updated(
   host.emit(visible ? 'show' : 'hide', { state: host.dataState ?? 'empty' });
 }
 
-/** Executes willUpdate for WarEmptyState. */
+/** Saves focus and applies changed tooltip, announcement and state properties before a render. */
 export function willUpdate(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,

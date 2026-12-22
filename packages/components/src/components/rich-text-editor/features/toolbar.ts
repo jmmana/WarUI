@@ -14,19 +14,14 @@ import {
   type RichTextSizeConfig,
   richTextValueAttr,
 } from '../rte-marks.js';
+import { MARK_COMMANDS } from '../rte-editor-constants.js';
+import { getRichTextEditorHost } from '../rte-editor-host.js';
+import { createToolbarContext } from '../rte-toolbar-context.js';
 import type { WarRichTextEditorTemplateResult } from '../rte-public.js';
 import type { WarRichTextEditor } from '../war-rich-text-editor.js';
 
-/** Keymap entries that toggle the mark of the same name. */
-const MARK_COMMANDS = new Set([
-  'bold',
-  'italic',
-  'underline',
-  'strike',
-  'code',
-  'subscript',
-  'superscript',
-]);
+export { richTextToolbarStyles as styles } from '../rte-toolbar-styles.js';
+export { syncToolbarState } from '../rte-toolbar-context.js';
 
 /** What the editor shares with the toolbar: its state and private actions. */
 export interface ToolbarContext {
@@ -58,7 +53,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
       type="button"
       part="toolbar-button"
       data-command="highlight"
-      aria-label="Highlight"
+      aria-label=${getToolbarText(c.host, 'rteHighlight')}
       aria-pressed=${state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
@@ -67,14 +62,14 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
           c.host.isMarkActive('highlight') === 'all' ? null : last,
         )}
     >
-      Highlight
+      ${getToolbarText(c.host, 'rteHighlight')}
     </button>
     ${
       multicolor
         ? html`<select
             part="toolbar-select"
             data-command="highlight-color"
-            aria-label="Highlight color"
+            aria-label=${getToolbarText(c.host, 'rteHighlightColor')}
             ?disabled=${!editable}
             @change=${(e: Event) => {
               const v = (e.target as HTMLSelectElement).value;
@@ -82,7 +77,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
             }}
           >
             <option value="" ?selected=${state === 'none'}>
-              No highlight
+              ${getToolbarText(c.host, 'rteNoHighlight')}
             </option>
             ${palette.map(
               (p) =>
@@ -90,7 +85,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
                   value=${p.color}
                   ?selected=${state !== 'none' && p.color === current}
                 >
-                  ${p.name}
+                  ${getToolbarLabel(c.host, p.name)}
                 </option>`,
             )}
           </select>`
@@ -112,7 +107,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
       type="button"
       part="toolbar-button"
       data-command="decreaseFontSize"
-      aria-label="Decrease font size"
+      aria-label=${getToolbarText(c.host, 'rteSizeDown')}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
       @click=${step(-1)}
@@ -124,7 +119,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
       type="button"
       part="toolbar-button"
       data-command="increaseFontSize"
-      aria-label="Increase font size"
+      aria-label=${getToolbarText(c.host, 'rteSizeUp')}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
       @click=${step(1)}
@@ -157,11 +152,11 @@ function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRic
       }}
     >
       <option value="" ?selected=${!st.has && !st.mixed}>
-        ${mark === 'fontFamily' ? 'Default' : 'Default color'}
+        ${getToolbarText(c.host, mark === 'fontFamily' ? 'rteDefault' : 'rteDefaultColor')}
       </option>
       ${
         st.mixed
-          ? html`<option value="__mixed" selected disabled>Mixed</option>`
+          ? html`<option value="__mixed" selected disabled>${getToolbarText(c.host, 'rteMixed')}</option>`
           : nothing
       }
       ${
@@ -228,8 +223,16 @@ interface ButtonView {
   editable: boolean;
 }
 
-/** Renders the toolbar, one control per configured name. */
-export function render(_host: unknown, c: ToolbarContext): WarRichTextEditorTemplateResult | typeof nothing {
+/** Renders the toolbar of an editor; the context defaults to the editor's own actions. */
+export function render(
+  host: WarRichTextEditor,
+  c: ToolbarContext = createToolbarContext(getRichTextEditorHost(host)),
+): WarRichTextEditorTemplateResult | typeof nothing {
+  return renderToolbarBar(c);
+}
+
+/** Renders one button or control per configured toolbar name. */
+function renderToolbarBar(c: ToolbarContext): WarRichTextEditorTemplateResult | typeof nothing {
   const items = c.host.toolbar;
   if (!items?.length) return nothing;
   const platform = c.host.platform ?? detectPlatform();

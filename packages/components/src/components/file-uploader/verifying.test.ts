@@ -17,3 +17,15 @@ test('a verifying row is busy, indeterminate and takes the text of the app', asy
   await uploader.updateComplete;
   expect(row().querySelector('[role=status]')!.textContent).toBe('Checking the video');
 });
+
+test('the announcement of a status change uses the text of the app', async () => {
+  const uploader = document.createElement('war-file-uploader') as WarFileUploader;
+  uploader.announce = true;
+  document.body.append(uploader);
+  uploader.items = [{ id: '1', name: 'a.mp4', status: 'uploading' }];
+  await uploader.updateComplete;
+  uploader.items = [{ id: '1', name: 'a.mp4', status: 'verifying', statusText: 'Checking' }];
+  await uploader.updateComplete;
+  await uploader.updateComplete;
+  expect(uploader.shadowRoot!.textContent).toContain('a.mp4: Checking');
+});

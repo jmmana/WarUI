@@ -1,5 +1,7 @@
 import { megaTypeAhead, type WarMegaMenuItem } from './mega-menu-model.js';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as PanelFeature from './features/panel.js';
 import { WarMegaMenuBasePointer } from './mega-menu-base-pointer.js';
 
 /** Keyboard navigation and type-ahead of the mega menu. */
@@ -18,7 +20,8 @@ export abstract class WarMegaMenuBaseKeyboard extends WarMegaMenuBasePointer {
       ),
     );
   }
-  private readonly onKey = (event: KeyboardEvent): void => {
+  /** Runs the onKey step of the guide. */
+  private readonly handleKey = (event: KeyboardEvent): void => {
     const target = event.composedPath()[0] as HTMLElement;
     if (event.key === 'Escape') {
       this.handleEscapeKey(event);
@@ -26,78 +29,31 @@ export abstract class WarMegaMenuBaseKeyboard extends WarMegaMenuBasePointer {
     }
     if (target instanceof HTMLInputElement) return;
     if (target.closest?.('.panel') != null) {
-      this.handlePanelKey(event, target);
+      handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+        panel.handlePanelKey(getMegaMenuHost(this), event, target),
+      );
       return;
     }
     if (target.closest?.('.drawer') != null) return;
     this.handleBarKey(event, target);
   };
-  private closeSubmenu(): void {
-    const host = getMegaMenuHost(this);
-    const parent = host.sub;
-    host.sub = '';
-    this.requestUpdate();
-    void this.updateComplete.then(() =>
-      this.renderRoot
-        .querySelector<HTMLElement>(`[data-sub="${parent}"]`)
-        ?.focus(),
-    );
-  }
   private handleEscapeKey(event: KeyboardEvent): void {
     const host = getMegaMenuHost(this);
     if (host.sub) {
       event.preventDefault();
-      this.closeSubmenu();
+      handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+        panel.closeSubmenu(getMegaMenuHost(this)),
+      );
       return;
     }
     if (host.opened) {
       event.preventDefault();
       this.closePanel('escape');
-    } else if (host.mobileOpen) {
-      host.mobileOpen = false;
+    } else if (host.isMobileOpen) {
+      host.isMobileOpen = false;
       host.drill = '';
       this.requestUpdate();
       this.renderRoot.querySelector<HTMLElement>('.burger')?.focus();
-    }
-  }
-  private handlePanelKey(event: KeyboardEvent, target: HTMLElement): void {
-    const links = this.panelLinks();
-    const at = links.indexOf(target);
-    const key = event.key;
-    if (key === 'ArrowDown' || key === 'ArrowUp') {
-      event.preventDefault();
-      links[
-        (at + (key === 'ArrowDown' ? 1 : -1) + links.length) % links.length
-      ]?.focus();
-    } else if (key === 'ArrowRight' || key === 'ArrowLeft') {
-      this.handlePanelSideKey(event, target, links);
-    } else if (key === 'Home' || key === 'End') {
-      event.preventDefault();
-      (key === 'Home' ? links[0] : links[links.length - 1])?.focus();
-    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey) {
-      this.typeahead(key, links);
-    }
-  }
-  private handlePanelSideKey(
-    event: KeyboardEvent,
-    target: HTMLElement,
-    links: HTMLElement[],
-  ): void {
-    const host = getMegaMenuHost(this);
-    const forward = (event.key === 'ArrowRight') !== (this.direction === 'rtl');
-    const subId = target.dataset.sub;
-    if (forward && subId) {
-      event.preventDefault();
-      host.sub = subId;
-      this.requestUpdate();
-      void this.updateComplete.then(() =>
-        this.renderRoot.querySelector<HTMLElement>('.sub .link')?.focus(),
-      );
-    } else if (!forward && host.sub) {
-      event.preventDefault();
-      this.closeSubmenu();
-    } else if (this.panelNeighbour(target, links, forward)) {
-      event.preventDefault();
     }
   }
   private handleBarKey(event: KeyboardEvent, target: HTMLElement): void {
@@ -149,29 +105,6 @@ export abstract class WarMegaMenuBaseKeyboard extends WarMegaMenuBasePointer {
       this.open(item.id, 'keyboard');
       void this.updateComplete.then(() => this.panelLinks()[0]?.focus());
     }
-  }
-  private panelNeighbour(
-    from: HTMLElement,
-    links: HTMLElement[],
-    forward: boolean,
-  ): boolean {
-    const r = from.getBoundingClientRect();
-    let best: HTMLElement | undefined;
-    let score = Infinity;
-    for (const link of links) {
-      if (link === from) continue;
-      const b = link.getBoundingClientRect();
-      const dx = b.left + b.width / 2 - (r.left + r.width / 2);
-      const along = forward ? dx : -dx;
-      if (along <= 4) continue;
-      const value = along + Math.abs(b.top - r.top) * 3;
-      if (value < score) {
-        score = value;
-        best = link;
-      }
-    }
-    best?.focus();
-    return Boolean(best);
   }
   private focusItem(to: HTMLElement, items: HTMLElement[]): void {
     const host = getMegaMenuHost(this);

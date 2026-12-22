@@ -51,3 +51,14 @@ test('the heading buttons are pressed on their level and have Spanish names', as
   (button() as HTMLButtonElement).click();
   await expect.poll(() => button()!.getAttribute('aria-pressed')).toBe('true');
 });
+
+test('the highlight and font size controls have Spanish names', async () => {
+  document.documentElement.lang = 'es';
+  const editor = await mountLate({ defaultValue: json, toolbar: ['highlight', 'fontSize'] });
+  const find = (command: string) =>
+    editor.shadowRoot!.querySelector(`[data-command=${command}]`);
+  await expect.poll(() => find('increaseFontSize')).not.toBeNull();
+  expect(find('highlight')!.getAttribute('aria-label')).toBe('Resaltar');
+  expect(find('increaseFontSize')!.getAttribute('aria-label')).toBe('Aumentar el tamaño de letra');
+  expect(find('fontSize')!.getAttribute('aria-label')).toBe('Tamaño de letra');
+});

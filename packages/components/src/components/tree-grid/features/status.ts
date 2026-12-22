@@ -55,7 +55,7 @@ export class TreeStatus {
     ];
     const out: StatusPanel[] = [];
     for (const p of list) {
-      const panel = typeof p === 'string' ? this.builtIn(p) : p;
+      const panel = typeof p === 'string' ? this.getBuiltIn(p) : p;
       if (!panel) {
         devWarn(
           'war-tree-grid',
@@ -68,15 +68,15 @@ export class TreeStatus {
     }
     return out;
   }
-  private builtIn(id: string): StatusPanel | undefined {
+  private getBuiltIn(id: string): StatusPanel | undefined {
     const labels: Record<string, string> = {
-      total: 'Total',
-      visible: 'Visible',
-      filtered: 'Filtered',
-      selected: 'Selected',
-      sum: 'Sum',
-      avg: 'Average',
-      loading: 'Status',
+      total: this.grid.intl.getBuiltInText('ui.total', 'Total'),
+      visible: this.grid.intl.getBuiltInText('ui.visible', 'Visible'),
+      filtered: this.grid.intl.getBuiltInText('ui.filtered', 'Filtered'),
+      selected: this.grid.intl.getBuiltInText('ui.selected', 'Selected'),
+      sum: this.grid.intl.getBuiltInText('ui.sum', 'Sum'),
+      avg: this.grid.intl.getBuiltInText('ui.average', 'Average'),
+      loading: this.grid.intl.getBuiltInText('ui.status', 'Status'),
     };
     if (!(id in labels)) return undefined;
     return {
@@ -201,7 +201,9 @@ export class TreeStatus {
       selected: String(s.selected),
       sum: this.format(s.sum),
       avg: this.format(s.avg),
-      loading: s.loading ? 'Loading…' : 'Ready',
+      loading: s.loading
+        ? this.grid.intl.getBuiltInText('ui.loadingEllipsis', 'Loading…')
+        : this.grid.intl.getBuiltInText('ui.ready', 'Ready'),
     };
   }
   getPanel(
@@ -250,7 +252,7 @@ export class TreeStatus {
       class="status-bar"
       role="status"
       aria-live="polite"
-      aria-label=${this.config?.ariaLabel ?? 'Status bar'}
+      aria-label=${this.config?.ariaLabel ?? this.grid.intl.getBuiltInText('ui.statusBar', 'Status bar')}
     >
       <span class="sb-group">${part('start')}</span>
       <span class="sb-group">${part('center')}</span>

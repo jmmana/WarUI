@@ -1,3 +1,4 @@
+import type { LocaleController } from '../../controllers/locale-controller.js';
 import type { WarChip } from './war-chip.js';
 import { type ChipInputItem } from './chip-input-model.js';
 import type { WarChipInput } from './war-chip-input.js';
@@ -14,6 +15,7 @@ export interface WarChipInputInternals {
   controller: AbortController | undefined;
   readonly direction: 'ltr' | 'rtl';
   draft: string;
+  readonly language: LocaleController;
   dragId: number | undefined;
   editingId: number | undefined;
   emit: <T>(

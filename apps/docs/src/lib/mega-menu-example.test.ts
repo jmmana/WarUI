@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import type { Example } from './examples.js';
+import { warmUpExample } from './warm-up-example.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   '../examples/mega-menu/*.ts',
@@ -12,6 +13,11 @@ afterEach(() => {
 });
 
 const examples = Object.values(modules).map((module) => module.default);
+
+warmUpExample(async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await examples[0]?.render(target, { theme: 'dark' });
+});
 
 it('has every WarMegaMenu example', () => {
   expect(examples.length).toBeGreaterThan(0);

@@ -14,48 +14,56 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
   }
 
 
+  /** Whether the draft differs from the saved value. */
   get dirty(): boolean {
     const host = getInPlaceEditorHost(this);
     return !host.isEqual(host.draft, host.toDraft(host.value));
   }
 
 
+  /** The value being edited. */
   get currentDraft(): unknown {
     const host = getInPlaceEditorHost(this);
     return host.draft;
   }
 
 
+  /** A copy of the current validation errors. */
   get currentErrors(): string[] {
     const host = getInPlaceEditorHost(this);
     return [...host.errors];
   }
 
 
+  /** A copy of the current validation warnings. */
   get currentWarnings(): string[] {
     const host = getInPlaceEditorHost(this);
     return [...host.warnings];
   }
 
 
+  /** Number of saves waiting to be sent. */
   get pending(): number {
     const host = getInPlaceEditorHost(this);
     return host.pendingSaves.length;
   }
 
 
+  /** The current value. */
   getValue(): unknown {
     const host = getInPlaceEditorHost(this);
     return host.value;
   }
 
 
+  /** Sets the value. */
   setValue(value: unknown): void {
     const host = getInPlaceEditorHost(this);
     host.value = value;
   }
 
 
+  /** The editing state, value, draft and messages at this moment. */
   getSnapshot(): WarInPlaceEditorSnapshot {
     const host = getInPlaceEditorHost(this);
     return {
@@ -70,19 +78,23 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
   }
 
 
+  /** Current mode: `display`, `editing` or `saving`. */
   getState(): string {
     const host = getInPlaceEditorHost(this);
     return host.editing ? (host.saving ? 'saving' : 'editing') : 'display';
   }
 
 
-  /** The last values that were saved, newest first. */
+  /**
+   * The last values that were saved, newest first.
+   */
   get changeHistory(): { value: unknown; at: number }[] {
     const host = getInPlaceEditorHost(this);
     return [...host.audit].reverse();
   }
 
 
+  /** Restores the value at that position of `changeHistory`. */
   restoreVersion(index: number): void {
     const host = getInPlaceEditorHost(this);
     const entry = this.changeHistory[index];

@@ -1,3 +1,5 @@
+import type * as Multiple from './features/multiple.js';
+import type { ActionsViewHost } from './select-actions-view.js';
 import { nothing, html } from 'lit';
 import { without } from './select-multi.js';
 import { SelectActionsBulk } from './select-actions-bulk.js';
@@ -66,46 +68,16 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Replaces the action buttons; the context carries the actions to call. */
   protected renderActionBar() {
     if (!this.multiple) return nothing;
     if (!this.showClearAll && !this.showSelectedCount && !this.showSelectedOnly)
       return nothing;
-    const nothingToClear = !this.removable(this.working).length;
-    return html`<div part="actions">
-      ${
-        this.showClearAll
-          ? html`<button
-              part="clear-all"
-              type="button"
-              aria-keyshortcuts=${this.shortcutAria('clearAll')}
-              ?disabled=${nothingToClear}
-              @click=${() => this.clearAll()}
-            >
-              ${this.text('clearAll')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.showSelectedOnly
-          ? html`<button
-              part="selected-only"
-              type="button"
-              aria-pressed=${this.selectedOnly}
-              @click=${() => this.setSelectedOnly(!this.selectedOnly)}
-            >
-              ${this.text('selectedOnly')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.showSelectedCount
-          ? html`<span part="count">${this.countText()}</span>`
-          : nothing
-      }
-    </div>`;
+    return this.feature<typeof Multiple>('multiple')?.renderActionBar(this as unknown as ActionsViewHost) ?? nothing;
   }
 
 
+  /** Renders the header or footer slot, custom renderer or hidden placeholder. */
   protected area(name: 'header' | 'footer') {
     const hidden =
       name === 'header' ? this.hidePanelHeader : this.hidePanelFooter;
@@ -118,11 +90,13 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Renders the panel header area. */
   protected override renderHeaderArea() {
     return this.area('header');
   }
 
 
+  /** Adds the action bar to the header tools when it belongs there. */
   protected override renderTools() {
     return [
       this.actionsPosition === 'header' ? this.renderActionBar() : nothing,
@@ -131,6 +105,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Renders the footer action bar and the footer area. */
   protected override renderFooterArea() {
     return [
       this.actionsPosition === 'footer' ? this.renderActionBar() : nothing,
@@ -193,6 +168,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Marks the trigger while unapplied picks are kept. */
   protected override renderPendingMark() {
     return this.keptDraft
       ? html`<span part="pending-mark" title=${this.text('pending')}>•</span>`
@@ -200,29 +176,9 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Renders the Apply and Cancel bar of a confirmed multiple selection. */
   protected override renderCommitBar() {
     if (!this.multiple || !this.confirmSelection) return nothing;
-    const count = this.pendingChangeCount;
-    return html`<div part="footer">
-      <button part="cancel" type="button" @click=${() => this.cancel()}>
-        ${this.text('cancel')}
-      </button>
-      <button
-        part="apply"
-        type="button"
-        aria-keyshortcuts=${this.shortcutAria('apply')}
-        ?disabled=${this.disableApplyWhenPristine && !count}
-        @click=${() => this.done()}
-      >
-        ${this.text('done')}
-      </button>
-      ${
-        this.showPendingChanges && count
-          ? html`<span part="pending-count"
-              >${this.text('changes', count)}</span
-            >`
-          : nothing
-      }
-    </div>`;
+    return this.feature<typeof Multiple>('multiple')?.renderCommitBar(this as unknown as ActionsViewHost) ?? nothing;
   }
 }

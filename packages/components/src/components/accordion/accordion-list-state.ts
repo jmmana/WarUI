@@ -17,9 +17,6 @@ export abstract class WarAccordionState extends WarAccordionDisplayProps {
   protected indices = new Map<string, number>();
   protected sectionOf = new Map<string, string>();
   protected busy = 0;
-  protected sectionObserver?: ResizeObserver;
-  protected stickyTarget?: EventTarget;
-  protected stickyFrame = 0;
   protected readonly stuck = new Set<string>();
   protected sectionLabels = new Map<string, string>();
   protected printState?: {

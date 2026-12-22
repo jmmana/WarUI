@@ -8,7 +8,7 @@ import type { WarDateTimePickerTimeView } from './time-panel.js';
 import { minutesOfText } from './time-rules.js';
 import { formatTodayWall, handleNowWall, handleSelectedWall } from './date-time-picker-formatting.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
-import { handleColumnText } from './date-time-picker-time-panel.js';
+import { handleColumnText } from './date-time-picker-time-render.js';
 import { getFormatLocale, handleMeridiemLabelsValid } from './date-time-picker-locale.js';
 import { renderSlots } from './date-time-picker-render-slots.js';
 

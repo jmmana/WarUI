@@ -4,6 +4,7 @@ import { MasonryBaseRun } from './masonry-base-run.js';
 
 /** Move animations of the masonry. */
 export abstract class MasonryBasePlay extends MasonryBaseRun {
+  /** Animates the moved items, unless motion is off or degraded. */
   private play(
     moves: MasonryRunMove[],
   ): void {

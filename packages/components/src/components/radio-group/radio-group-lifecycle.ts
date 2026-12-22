@@ -7,7 +7,7 @@ import type { RadioGroupHost } from './radio-group-host.js';
 import { getCustomStates } from '../../functions/form/get-custom-states.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
-/** Executes shouldUpdate for WarRadioGroup. */
+/** Skips rendering while the group is paused. */
 export function shouldUpdate(host: RadioGroupHost): boolean {
   return !host.paused;
 }

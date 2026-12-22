@@ -141,6 +141,8 @@ export abstract class TextAreaBaseState extends WarElement {
 
   private isWrapExplicitlySet = false;
 
+  private isReflectingDefaults = false;
+
   private isLineNumbersExplicitlySet = false;
 
   private isCopyButtonExplicitlySet = false;
@@ -187,6 +189,7 @@ export abstract class TextAreaBaseState extends WarElement {
   private lastAnnouncedError = '';
 
   private lastAnnouncedWarning = '';
+  /** Keeps properties set before upgrade and creates internals and controllers. */
   constructor() {
     super();
     capturePreUpgradeProperties(this);

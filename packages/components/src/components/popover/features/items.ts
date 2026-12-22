@@ -1,7 +1,36 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
 import { html, nothing } from 'lit';
+import type { WarPopoverItem } from '../popover-types.js';
+import type { PopoverHost } from '../popover-host.js';
+import { handleItemChoice } from '../popover-choices.js';
 
 type Host = Record<string, any>;
+
+function handleItemKey(host: Host, event: KeyboardEvent): void {
+  const items = [
+    ...(host.renderRoot as ShadowRoot).querySelectorAll<HTMLButtonElement>(
+      '[part="item"]:not(:disabled)',
+    ),
+  ];
+  const index = items.indexOf(event.target as HTMLButtonElement);
+  let next = index;
+  if (event.key === 'ArrowDown') next = (index + 1) % items.length;
+  else if (event.key === 'ArrowUp')
+    next = (index - 1 + items.length) % items.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = items.length - 1;
+  else if (event.key.length === 1) {
+    const found = items.findIndex((item) =>
+      item.textContent.trim().toLowerCase().startsWith(event.key.toLowerCase()),
+    );
+    if (found >= 0) next = found;
+    else return;
+  } else return;
+  event.preventDefault();
+  items[next]?.focus();
+}
+
+/** Renders the item list. */
 export function render(host: Host) {
   if (!host.items) return nothing;
   if (!host.items.length)
@@ -15,10 +44,10 @@ export function render(host: Host) {
   return html`<ul
       role=${listbox ? 'listbox' : 'menu'}
       aria-label=${host.accessibleName()}
-      @keydown=${host.onItemKey}
+      @keydown=${(e: KeyboardEvent) => handleItemKey(host, e)}
     >
       ${shownItems.map(
-        (item: any, index: number) =>
+        (item: WarPopoverItem, index: number) =>
           html`<li role="none">
             <button
               part="item"
@@ -28,7 +57,7 @@ export function render(host: Host) {
               aria-posinset=${index + 1}
               aria-setsize=${all.length}
               ?disabled=${item.disabled}
-              @click=${() => host.choose(item)}
+              @click=${() => handleItemChoice(host as PopoverHost, item)}
             >
               ${item.label}
             </button>

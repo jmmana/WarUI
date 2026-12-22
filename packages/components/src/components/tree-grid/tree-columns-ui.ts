@@ -64,7 +64,7 @@ export class TreeColumnsUi extends TreeColumnsUiPointer {
       c.setDefs(
         g.columns?.length
           ? g.columns
-          : [{ field: g.treeColumn ?? 'name', header: g.treeColumn ?? 'Name' }],
+          : [{ field: g.treeColumn ?? 'name', header: g.treeColumn ?? g.intl.getBuiltInText('ui.name', 'Name') }],
       );
     }
     if (

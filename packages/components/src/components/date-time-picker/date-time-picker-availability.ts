@@ -4,8 +4,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 import { html, nothing } from 'lit';
 import { handleRules } from './date-time-picker-constraints.js';
-import { getPanelCount, handleFirstMonth } from './date-time-picker-month-panels.js';
-import { handleMonthBlocked } from './date-time-picker-calendar-cell.js';
+import { getPanelCount, handleFirstMonth, handleMonthBlocked } from './date-time-picker-month-panels.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
 
 /** Executes reloadAvailability for WarDateTimePicker. */

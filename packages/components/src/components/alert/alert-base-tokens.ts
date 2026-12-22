@@ -26,24 +26,31 @@ export class AlertTokensBase extends AlertStateBase {
 
   formatDate(value: string): string { return formatDate(getAlertHost(this), value); }
 
+  /** Locale. */
   protected get locale(): string { return getLocale(getAlertHost(this)); }
 
+  /** Syncs tokens. */
   protected syncTokens(): void { syncTokens(getAlertHost(this)); }
 
+  /** Test id for a part, or undefined when test ids are off or stripped. */
   protected partTestId(suffix: string): string | undefined { return getPartTestId(getAlertHost(this), suffix); }
 
+  /** Returns `true` when the key was used. */
   protected readonly onKeyDown = (event: KeyboardEvent): void => handleKeyDown(getAlertHost(this), event);
 
   protected readonly onCompositionStart = (): void => handleCompositionStart(getAlertHost(this));
 
   protected readonly onCompositionEnd = (): void => handleCompositionEnd(getAlertHost(this));
 
+  /** Remembers the focused element and moves focus into the alert when `autoFocus` is set. */
   protected focusOnOpen(): void { focusOnOpen(getAlertHost(this)); }
 
   protected focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
+  /** Releases timers, listeners and feature resources on disconnect. */
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
 
+  /** Renders the body: busy overlay, load status, iframe and the content slots. */
   protected renderBody() { return renderBody(getAlertHost(this)); }
 
   /** `closed`, `entering`, `open` or `exiting`. */

@@ -67,6 +67,7 @@ export abstract class WarPopoverBaseInteractionProperties extends WarPopoverBase
   declare spotlight: boolean;
   declare announce: WarPopoverAnnounce;
 
+  /** Sets the interaction properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

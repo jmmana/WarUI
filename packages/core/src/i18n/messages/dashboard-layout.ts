@@ -24,13 +24,19 @@ export const en = {
   dashLockedBadge: 'Locked',
   dashUnlockedMsg: '{title} unlocked',
   dashPosition: 'Column {x}, row {y}, {w} by {h}',
+  dashMovable: 'movable panel',
+  dashRole: 'dashboard',
+  dashClose: 'Close',
+  dashKeyArrows: 'Arrow keys',
+  dashKeySpace: 'Space',
+  dashKeyShiftArrow: 'Shift+Arrow',
 };
 export const es = {
   dashLabel: 'Tablero',
   dashEmpty: 'Sin paneles',
   dashCount: '{count} paneles',
   dashGrab:
-    '{title} recogido en columna {x}, fila {y}. Las flechas lo mueven, Mayus con flechas cambia el tamaño, Espacio lo suelta.',
+    '{title} recogido en columna {x}, fila {y}. Las flechas lo mueven, Mayús con flechas cambia el tamaño, Espacio lo suelta.',
   dashMoved: '{title} movido a columna {x}, fila {y}',
   dashResized: '{title} ahora mide {w} por {h}',
   dashDropped: '{title} soltado en columna {x}, fila {y}',
@@ -51,4 +57,10 @@ export const es = {
   dashLockedBadge: 'Bloqueado',
   dashUnlockedMsg: '{title} desbloqueado',
   dashPosition: 'Columna {x}, fila {y}, {w} por {h}',
+  dashMovable: 'panel movible',
+  dashRole: 'tablero',
+  dashClose: 'Cerrar',
+  dashKeyArrows: 'Flechas',
+  dashKeySpace: 'Espacio',
+  dashKeyShiftArrow: 'Mayús+Flecha',
 };

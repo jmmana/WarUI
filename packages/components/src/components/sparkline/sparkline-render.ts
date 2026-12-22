@@ -1,3 +1,4 @@
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { html, nothing, svg } from 'lit';
 import { shapePath, stats } from './sparkline-core.js';
 import { SYMBOLS } from './sparkline-constants.js';
@@ -171,7 +172,7 @@ function renderPlotGraphic(host: SparklineHost, canvas: boolean) {
   `;
 }
 
-/** Executes render for WarSparkline. */
+/** Renders the chart with its accessible name, description and states. */
 export function render(host: SparklineHost) {
   const text = host.text;
   const problem = host.visible ? host.problem() : '';
@@ -190,7 +191,7 @@ export function render(host: SparklineHost) {
         aria-describedby=${
           host.decorative || !description ? nothing : `${host.uid}-d`
         }
-        ?hidden=${host.tableView}
+        ?hidden=${host.tableView && !hasFeatureFailed(host, 'table')}
         data-war-state=${problem || 'ready'}
         @pointermove=${host.onMove}
         @pointerdown=${host.onDown}

@@ -66,11 +66,11 @@ export interface PaginationInternals {
   renderItem(item: WarPaginationItem): import("lit").TemplateResult<1>;
   onKeydown(event: KeyboardEvent): void;
   watchSentinel(): void;
-  renderMore(variant: WarPaginationVariant): import("lit").TemplateResult<1>;
+  renderMore(variant: WarPaginationVariant): unknown;
   number(value: number): string;
   noun(count: number | undefined): string;
   announce(): void;
-  renderInfo(): import("lit").TemplateResult<1>;
+  renderInfo(): unknown;
   renderSize(): unknown;
   renderJumper(): unknown;
   feature<T>(name: string): T | undefined;

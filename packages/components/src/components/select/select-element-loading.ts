@@ -169,6 +169,7 @@ export abstract class SelectElementLoading extends SelectElementSelection {
 
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
 
+  /** Sets the loading and styling hook properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

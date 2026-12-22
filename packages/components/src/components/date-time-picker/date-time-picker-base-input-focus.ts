@@ -1,3 +1,4 @@
+import { nothing } from 'lit';
 import { focusDate, getFocusedDateValue } from './date-time-picker-month-navigation.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { handleExecuteKeyAction, handleSelectSegmentText, handleSegmentKey, handleSegmentBlur } from './date-time-picker-segment-editing.js';
@@ -8,14 +9,12 @@ import { handleNativeChange } from './date-time-picker-native-input.js';
 import { type ViewName } from '@warlockcode/warui-core/datetime/period';
 import { getCurrentView, setView } from './date-time-picker-periods.js';
 import { handleBlocked } from './date-time-picker-time-limits.js';
-import { handleGridKey } from './date-time-picker-grid-keyboard.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { getResolvedDirection, getComputedDirection, getResolvedPlacement } from './date-time-picker-popup-position.js';
-import { handlePickCell } from './date-time-picker-cell-picking.js';
 import { type TimeParts, type WarDateTimePickerTimeView } from './time-panel.js';
-import { handlePickTime, handleColumn, setTimeView } from './date-time-picker-time-panel.js';
+import { handlePickTime, setTimeView } from './date-time-picker-time-panel.js';
 import { handleConfirm, handleCancel } from './date-time-picker-popup.js';
-import { handleCell, syncRefreshCells } from './date-time-picker-calendar-cell.js';
+import { getPanelModule } from './date-time-picker-panel-loader.js';
 import { handleMonthsScroll, handleScrollToMonth } from './date-time-picker-month-panels.js';
 import { type WarDayMeta } from './range-annotations.js';
 import { getDayMeta, handleInvalidateMeta } from './date-time-picker-day-meta.js';
@@ -24,7 +23,6 @@ import { getCalendarContext } from './date-time-picker-availability.js';
 import { type WarDateTimePickerTimeUnit } from './constraints.js';
 import { handleLinkedChange, handleSelfChange } from './date-time-picker-linked-ranges.js';
 import { syncRefreshRelative } from './date-time-picker-relative-dates.js';
-import { renderChips } from './date-time-picker-render-slots.js';
 import { render } from './date-time-picker-render.js';
 import { DateTimePickerOpenEventsBase } from './date-time-picker-base-open-events.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
@@ -74,7 +72,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected blocked(start: number, end: number): boolean { return handleBlocked(getDateTimePickerHost(this), start, end); }
 
-  protected readonly onGridKey = (event: KeyboardEvent): void => handleGridKey(getDateTimePickerHost(this), event);
+  protected readonly onGridKey = (event: KeyboardEvent): void => getPanelModule(getDateTimePickerHost(this))?.handleGridKey(getDateTimePickerHost(this), event);
 
   protected override get direction(): 'ltr' | 'rtl' {
     if (getDateTimePickerHost(this).directionSource === 'locale') {
@@ -102,7 +100,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected lastDirection: string | undefined;
 
-  protected pickCell(view: ViewName, wall: number, event?: MouseEvent): void { handlePickCell(getDateTimePickerHost(this), view, wall, event); }
+  protected pickCell(view: ViewName, wall: number, event?: MouseEvent): void { getPanelModule(getDateTimePickerHost(this))?.handlePickCell(getDateTimePickerHost(this), view, wall, event); }
 
   protected pickTime(part: 'hour' | 'minute' | 'second' | 'millisecond', value: number, all?: TimeParts,): void { handlePickTime(getDateTimePickerHost(this), part, value, all); }
 
@@ -110,10 +108,10 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected readonly onCancel = (): void => handleCancel(getDateTimePickerHost(this));
 
-  protected cell(view: ViewName, wall: number, label: string, outside = false) { return handleCell(getDateTimePickerHost(this), view, wall, label, outside); }
+  protected cell(view: ViewName, wall: number, label: string, outside = false) { return getPanelModule(getDateTimePickerHost(this))?.handleCell(getDateTimePickerHost(this), view, wall, label, outside) ?? nothing; }
 
   /** Redraws the cells after data used by `renderDayCell` changed. */
-  refreshCells(): void { syncRefreshCells(getDateTimePickerHost(this)); }
+  refreshCells(): void { this.requestUpdate(); }
 
   protected leftMonth: number | undefined;
 
@@ -145,7 +143,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected contextKey = '';
 
-  protected column(label: string, items: { label: string; value: number; selected: boolean }[], pick: (value: number) => void, unit?: WarDateTimePickerTimeUnit,) { return handleColumn(getDateTimePickerHost(this), label, items, pick, unit); }
+  protected column(label: string, items: { label: string; value: number; selected: boolean }[], pick: (value: number) => void, unit?: WarDateTimePickerTimeUnit,) { return getPanelModule(getDateTimePickerHost(this))?.handleColumn(getDateTimePickerHost(this), label, items, pick, unit) ?? nothing; }
 
   protected linkedSource: WarDateTimePicker | undefined;
 
@@ -166,7 +164,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
   setTimeView(view: WarDateTimePickerTimeView): void { setTimeView(getDateTimePickerHost(this), view); }
 
   /** Removable chips for a multiple selection, with a "+N more" summary past `chipLimit`. */
-  protected renderChips() { return renderChips(getDateTimePickerHost(this)); }
+  protected renderChips() { return getPanelModule(getDateTimePickerHost(this))?.renderChips(getDateTimePickerHost(this)) ?? nothing; }
 
   override render() { return render(getDateTimePickerHost(this)); }
 }

@@ -196,13 +196,58 @@ export const modalCoreStyles = css`
       outline: 2px solid Highlight;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    dialog:not([data-motion='full']) {
-      animation: none !important;
+  dialog:not([data-transition='none'], [data-ssr]),
+  dialog:not([data-transition='none'], [data-ssr])::backdrop {
+    opacity: 0;
+    transition: opacity var(--_duration)
+      var(--war-modal-easing, var(--war-easing-enter, ease-out));
+    transition-property: opacity, transform;
+  }
+  dialog[data-transition='zoom']:not([data-ssr]) {
+    transform: scale(0.95);
+  }
+  dialog[data-transition='slide']:not([data-ssr]) {
+    transform: translateY(2rem);
+  }
+  dialog[open]:not([data-ssr]),
+  dialog[open]:not([data-ssr])::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    dialog[open]:not([data-transition='none'], [data-ssr]),
+    dialog[open]:not([data-transition='none'], [data-ssr])::backdrop {
+      opacity: 0;
+    }
+    dialog[open][data-transition='zoom']:not([data-ssr]) {
+      transform: scale(0.95);
+    }
+    dialog[open][data-transition='slide']:not([data-ssr]) {
+      transform: translateY(2rem);
     }
   }
-  dialog[data-motion='reduce'] {
+  dialog:not([open]) {
+    pointer-events: none;
+  }
+  /* Exit: only where a closing dialog can stay in the top layer while it fades. */
+  @supports (overlay: auto) {
+    dialog:not([data-transition='none'], [data-ssr]),
+    dialog:not([data-transition='none'], [data-ssr])::backdrop {
+      transition-property: opacity, transform, overlay, display;
+      transition-behavior: allow-discrete;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog:not([data-motion='full']),
+    dialog:not([data-motion='full'])::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  dialog[data-motion='reduce'],
+  dialog[data-motion='reduce']::backdrop {
     animation: none !important;
+    transition: none !important;
   }
   @media (max-width: 40rem) {
     dialog[data-responsive] {
