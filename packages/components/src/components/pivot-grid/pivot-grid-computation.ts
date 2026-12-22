@@ -1,7 +1,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 import { PivotEngine } from './pivot-engine.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
-import { PivotWorkerClient } from './pivot-sources.js';
+import { getSourceEpoch } from './pivot-grid-source-binding.js';
 
 /** Executes recompute for WarPivotGrid. */
 export async function handleRecompute(host: PivotGridHost): Promise<void> {
@@ -18,21 +18,25 @@ export async function handleRecompute(host: PivotGridHost): Promise<void> {
 /** Executes workerCompute for WarPivotGrid. */
 export async function handleWorkerCompute(host: PivotGridHost): Promise<void> {
   const id = ++host.seq;
-  host.workerClient ??= new PivotWorkerClient({
-    ...host.worker,
-    onStatus: (s) => host.emit('worker-status', s),
-    onProgress: (phase) => host.emit('compute-progress', { phase }),
-  });
   const engine = host.engine as PivotEngine;
-  const result = await host.workerClient.compute(
-    {
-      ...host.config(),
-      fields: host.fields?.map((f) => ({ ...f, calculate: undefined })),
-    },
-    host.dataSource?.data ?? host.data ?? host.provided,
-    host.currentLayout(),
-    () => engine.compute(),
-  );
+  const options = host.worker;
+  const config = {
+    ...host.config(),
+    fields: host.fields?.map((f) => ({ ...f, calculate: undefined })),
+  };
+  const records = host.dataSource?.data ?? host.data ?? host.provided;
+  const layout = host.currentLayout();
+  if (!host.workerClient) {
+    const epoch = getSourceEpoch(host);
+    const { PivotWorkerClient } = await import('./pivot-sources-worker.js');
+    if (epoch !== getSourceEpoch(host)) return;
+    host.workerClient ??= new PivotWorkerClient({
+      ...options,
+      onStatus: (s) => host.emit('worker-status', s),
+      onProgress: (phase) => host.emit('compute-progress', { phase }),
+    });
+  }
+  const result = await host.workerClient.compute(config, records, layout, () => engine.compute());
   if (id === host.seq) host.result = host.post(result);
 }
 
