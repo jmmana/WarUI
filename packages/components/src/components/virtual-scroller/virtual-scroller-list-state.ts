@@ -1,5 +1,7 @@
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { VirtualScrollerSource } from './virtual-scroller-source.js';
+import { VirtualScrollerIdleSource } from './virtual-scroller-idle-source.js';
+import type { VirtualScrollerSource } from './virtual-scroller-source.js';
+import type { VirtualScrollerEngine } from './virtual-scroller-idle-source.js';
 import type { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { VirtualScrollerAxis } from './virtual-scroller-model.js';
 import type { WarVirtualScrollerStatus } from './virtual-scroller-scroll.js';
@@ -48,20 +50,8 @@ export abstract class VirtualScrollerListState extends WarKitElement {
   protected updates = 0;
   protected lastInvalidate = -1;
   protected warned = new Set<string>();
-  protected readonly src: VirtualScrollerSource = new VirtualScrollerSource(
-    () => this.sourceOptions(),
-    (name, detail) => {
-      this.send(name, detail);
-      if (name === 'requeststart') this.loadStarted();
-      if (name === 'rangefailed') this.loadFailed();
-      if (name === 'requestend') {
-        const span = detail as { start: number; end: number };
-        this.loadEnded(Math.max(0, span.end - span.start));
-      }
-      if (name === 'rangefailed' && !this.src.done)
-        this.send('sourceerror', detail);
-    },
-    () => this.requestUpdate(),
+  protected src: VirtualScrollerEngine = new VirtualScrollerIdleSource(
+    ...this.sourceWiring(),
   );
   protected offline = false;
   protected pulling = false;
@@ -193,4 +183,23 @@ export abstract class VirtualScrollerListState extends WarKitElement {
   protected abstract loadStarted(): void;
   protected abstract loadFailed(): void;
   protected abstract loadEnded(count: number): void;
+
+  /** The options, events and repaint that a block loader is built with. */
+  protected sourceWiring(): ConstructorParameters<typeof VirtualScrollerSource> {
+    return [
+      () => this.sourceOptions(),
+      (name, detail) => {
+        this.send(name, detail);
+        if (name === 'requeststart') this.loadStarted();
+        if (name === 'rangefailed') this.loadFailed();
+        if (name === 'requestend') {
+          const span = detail as { start: number; end: number };
+          this.loadEnded(Math.max(0, span.end - span.start));
+        }
+        if (name === 'rangefailed' && !this.src.done)
+          this.send('sourceerror', detail);
+      },
+      () => this.requestUpdate(),
+    ];
+  }
 }

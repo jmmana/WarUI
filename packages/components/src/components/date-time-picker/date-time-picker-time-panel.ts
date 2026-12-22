@@ -1,32 +1,14 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
-import type { WarDateTimePickerTimeUnit } from './constraints.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { html, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
-import { adoptPartStyles, pickerParts } from './plugins.js';
-import type { WarDateTimePickerTimePanel } from './plugins.js';
 import type { TimeParts, WarDateTimePickerTimeView } from './time-panel.js';
 import type { WarDateTimePicker } from './war-date-time-picker.js';
-import { handlePanelHost } from './date-time-picker-popup.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
-import { getFormatLocale } from './date-time-picker-locale.js';
-import { renderTimeView } from './date-time-picker-time-slots.js';
-import { handleBlockedReason, handleTimeBlocked } from './date-time-picker-time-limits.js';
 import { handleNowWall, handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleApi } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
-
-/** Executes timePanel for WarDateTimePicker. */
-export function handleTimePanel(host: DateTimePickerHost): WarDateTimePickerTimePanel | undefined {
-  if (!host.timePanelPart && pickerParts.timePanel) {
-    host.timePanelPart = pickerParts.timePanel(handlePanelHost(host) as never);
-    if (host.clockView) host.timePanelPart.setUnit(host.clockView);
-  }
-  if (host.timePanelPart && host.renderRoot instanceof ShadowRoot)
-    adoptPartStyles(host.renderRoot, pickerParts.timePanelStyles);
-  return host.timePanelPart;
-}
 
 /** Executes activeSlot for WarDateTimePicker. */
 export function handleActiveSlot(host: DateTimePickerHost): string | null | undefined {
@@ -51,23 +33,6 @@ export function syncTimeSlots(host: DateTimePickerHost, changed: PropertyValues<
     )
   )
     handleWarnOnce(host, 'slot-interactive', 'WarDateTimePicker: renderSlot content must not contain interactive elements; the slot itself is the option.');
-}
-
-/** Executes columnText for WarDateTimePicker. */
-export function handleColumnText(host: DateTimePickerHost, unit: 'hour' | 'minute', value: number, fallback: string,): string {
-  const h12 = host.hourCycle === 'h12' && unit === 'hour';
-  const at =
-    unit === 'hour'
-      ? Date.UTC(1970, 0, 1, h12 && value === 12 ? 0 : value)
-      : Date.UTC(1970, 0, 1, 0, value);
-  return (
-    host.formatter?.(new Date(at), {
-      locale: getFormatLocale(host),
-      format: host.effectiveFormat,
-      target: 'column',
-      defaultFormat: () => fallback,
-    }) ?? fallback
-  );
 }
 
 /** Executes effectiveTimeViews for WarDateTimePicker. */
@@ -99,86 +64,6 @@ export function setTimeView(host: DateTimePickerHost, view: WarDateTimePickerTim
       )
       ?.focus();
   });
-}
-
-/** Executes renderTime for WarDateTimePicker. */
-export function renderTime(host: DateTimePickerHost) {
-  const views = handleEffectiveTimeViews(host);
-  const shown =
-    views.length > 0 && !views.includes(host.timeView)
-      ? (views[0] as WarDateTimePickerTimeView)
-      : host.timeView;
-  const toggle =
-    views.length > 1 && host.showViewToggle
-      ? html`<div
-          class="view-toggle"
-          part="view-toggle"
-          role="group"
-          aria-label=${host.getUi('timeView', 'Time view')}
-        >
-          ${views.map(
-            (v) =>
-              html`<button
-                type="button"
-                part="view-button"
-                data-view=${v}
-                aria-pressed=${v === shown ? 'true' : 'false'}
-                @click=${() => {
-                  host.setTimeView(v);
-                }}
-              >
-                ${v}
-              </button>`,
-          )}
-        </div>`
-      : nothing;
-  return html`${toggle}${renderTimeView(host, shown)}`;
-}
-
-/** Executes column for WarDateTimePicker. */
-export function handleColumn(host: DateTimePickerHost, label: string, items: { label: string; value: number; selected: boolean }[], pick: (value: number) => void, unit?: WarDateTimePickerTimeUnit,) {
-  const mode = host.disabledOptionMode ?? 'disable';
-  const blocked = (value: number): boolean =>
-    host.locked || handleTimeBlocked(host, unit, value);
-  const shown =
-    mode === 'hide'
-      ? items.filter((item) => !handleTimeBlocked(host, unit, item.value))
-      : items;
-  if (mode === 'hide' && shown.length === 0)
-    return html`<div
-      role="listbox"
-      class="column"
-      aria-label=${label}
-      data-empty
-    >
-      <span part="empty" role="status"
-        >${host.emptyListMessage ?? host.getUi('noOptions', 'No times available')}</span
-      >
-    </div>`;
-  return html`<div role="listbox" class="column" aria-label=${label}>
-    ${shown.map(
-      (item) =>
-        html`<button
-          type="button"
-          role="option"
-          aria-selected=${item.selected ? 'true' : 'false'}
-          ?data-selected=${item.selected}
-          ?disabled=${blocked(item.value)}
-          @click=${() => {
-            pick(item.value);
-          }}
-        >
-          ${item.label}${
-            mode === 'disable-with-reason' &&
-            handleTimeBlocked(host, unit, item.value)
-              ? html` <small part="option-reason"
-                  >${handleBlockedReason(host, unit, item.value)}</small
-                >`
-              : nothing
-          }
-        </button>`,
-    )}
-  </div>`;
 }
 
 /** Executes getTime for WarDateTimePicker. */
@@ -214,7 +99,7 @@ export function focusColumn(host: DateTimePickerHost, name: 'hour' | 'minute' | 
     `[role=listbox][aria-label=${label}] [role=option][tabindex="0"], [role=listbox][aria-label=${label}] [role=option]`,
   );
   option?.focus();
-  return !!option;
+  return !!option || handlePanelCall(host, () => focusColumn(host, name));
 }
 
 /** Executes pickTime for WarDateTimePicker. */
@@ -261,5 +146,12 @@ export function handleScrollToTime(host: DateTimePickerHost, time: string): bool
       ),
     ].find((o) => o.textContent.trim() === pad(h));
   target?.scrollIntoView?.({ block: 'center' });
-  return target !== undefined;
+  return (
+    target !== undefined ||
+    handlePanelCall(host, () => handleScrollToTime(host, time))
+  );
 }
+
+// Moved; kept public at this path.
+export { handleColumnText, renderTime, handleColumn } from './date-time-picker-time-render.js';
+export { handleTimePanel } from './date-time-picker-panel-host.js';

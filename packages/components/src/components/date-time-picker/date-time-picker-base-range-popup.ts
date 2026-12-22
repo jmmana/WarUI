@@ -6,7 +6,7 @@ import { setActiveEdge, handleClearRange } from './date-time-picker-range-values
 import { getRangeDateTimes, setRangeTimeValue, getRangeInstants } from './date-time-picker-range-time.js';
 import { getInput } from './date-time-picker-text-input.js';
 import { getOff, getLocked } from './date-time-picker-form-state.js';
-import { type OverlayOptions, OverlayController } from '../../controllers/overlay/overlay-controller.js';
+import type { OverlayOptions, OverlayController } from '../../controllers/overlay/overlay-controller.js';
 import { type PickerMode, startOfDay } from '@warlockcode/warui-core/datetime/period';
 import { handleMedia, handleOverlayClose, handleDiscardConfirm, handleDiscardCancel, syncMedia } from './date-time-picker-popup.js';
 import { pickerParts, adoptPartStyles, type WarDateTimePickerTimePanel } from './plugins.js';
@@ -14,7 +14,7 @@ import { handleScheduleRollover } from './date-time-picker-lifecycle.js';
 import { isoDay } from './day-rules.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { handleTimePanel } from './date-time-picker-time-panel.js';
+import { getPanelModule, syncPanelPreload } from './date-time-picker-panel-loader.js';
 import { type PropertyValues } from 'lit';
 import { handleNavigate, getActiveDate } from './date-time-picker-month-navigation.js';
 import { handleReposition } from './date-time-picker-popup-position.js';
@@ -70,15 +70,10 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
     placement: 'bottom-start',
   };
 
-  protected readonly popup = new OverlayController(this, this.popupOptions);
+  /** Created by the `panel` feature, with the panel code. */
+  declare protected popup: OverlayController | undefined;
 
-  protected readonly sheet = new OverlayController(this, {
-    mode: 'modal',
-    panel: () =>
-      this.renderRoot.querySelector<HTMLElement>('[part=sheet]') ?? undefined,
-    anchor: () =>
-      this.renderRoot.querySelector<HTMLElement>('[part=base]') ?? undefined,
-  });
+  declare protected sheet: OverlayController | undefined;
 
   protected mediaQuery: MediaQueryList | undefined;
 
@@ -100,6 +95,7 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
 
   override connectedCallback(): void {
     super.connectedCallback();
+    syncPanelPreload(getDateTimePickerHost(this));
     if (this.renderRoot instanceof ShadowRoot)
       for (const sheet of pickerParts.styles ?? [])
         adoptPartStyles(this.renderRoot, sheet);
@@ -130,7 +126,7 @@ export class DateTimePickerRangePopupBase extends DateTimePickerValidationFormBa
   protected rolloverTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** The time panel when its entry was imported, created on first use. */
-  protected timePanel(): WarDateTimePickerTimePanel | undefined { return handleTimePanel(getDateTimePickerHost(this)); }
+  protected timePanel(): WarDateTimePickerTimePanel | undefined { return getPanelModule(getDateTimePickerHost(this))?.handleTimePanel(getDateTimePickerHost(this)); }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();

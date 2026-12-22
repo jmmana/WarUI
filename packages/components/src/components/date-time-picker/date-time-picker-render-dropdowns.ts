@@ -4,13 +4,12 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dropdownYears } from './header-dropdowns.js';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { handleFirstMonth, handleMonthStep, handleMovePanels } from './date-time-picker-month-panels.js';
+import { handleFirstMonth, handleMonthStep, handleMovePanels, handleMonthBlocked } from './date-time-picker-month-panels.js';
 import { handleWallBounds } from './date-time-picker-segment-editor.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { handleJumpToMonth } from './date-time-picker-month-navigation.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
-import { handleMonthBlocked } from './date-time-picker-calendar-cell.js';
 
 type ShownMonth = ReturnType<typeof wallParts>;
 

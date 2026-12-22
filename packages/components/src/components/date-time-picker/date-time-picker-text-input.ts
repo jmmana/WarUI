@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { maskDate } from './entry.js';
 import { EMPTY_RANGE } from './range-selection.js';
@@ -47,6 +48,9 @@ export function getInputText(host: DateTimePickerHost): string {
 
 /** Executes focus for WarDateTimePicker. */
 export function focus(host: DateTimePickerHost, options?: FocusOptions): void {
+  // A hidden field cannot take focus: it does once the panel shows it.
+  if (host.hasAttribute('data-panel-pending'))
+    handlePanelCall(host, () => focus(host, options));
   if (getSegmented(host)) {
     host.renderRoot
       .querySelector<HTMLElement>('[part~=segment][tabindex="0"]')
