@@ -15,9 +15,9 @@ import { handleTap } from './message-gestures.js';
 import { renderMessagePart } from './message-part-loading.js';
 import { renderHeader } from './message-header-render.js';
 import { renderParts } from './message-parts-render.js';
+import { hasVisibleActions } from './message-visible-actions.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarChatMessageBaseProperties } from './war-chat-message-base-properties.js';
-import '../icon-button/war-icon-button.js';
 
 export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 
@@ -230,9 +230,10 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
     const sources = getWarChatMessageInternals(this).sources.sources.length
       ? renderMessagePart(element, 'sources')
       : nothing;
-    const actions = isFinished
-      ? renderMessagePart(element, 'actions', m)
-      : nothing;
+    const actions =
+      isFinished && hasVisibleActions(element, m)
+        ? renderMessagePart(element, 'actions', m)
+        : nothing;
     const caret = renderCaret(element, m);
     return html`<article
       part="message"

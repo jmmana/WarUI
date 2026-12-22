@@ -18,7 +18,6 @@ import { renderChips } from './chat-suggestions.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarChatBaseView } from './war-chat-base-view.js';
 import './war-chat-message.js';
-import '../icon-button/war-icon-button.js';
 
 export interface WarChatStreamOptions {
   /** Aborting stops consumption and marks the message `stopped`, keeping the partial text. */
