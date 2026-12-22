@@ -2,7 +2,7 @@ import { type WarGaugeGeometry, type WarGaugeShape } from './gauge-geometry.js';
 
 export const missingShapes = new Set<WarGaugeShape>();
 
-/** Stand-in when a shape's module is not loaded: nothing is drawn. */
+/** Stand-in when a shape's module is not loaded: nothing is drawn. @exception default-path */
 export function emptyGeometry(linear: boolean, thickness: number): WarGaugeGeometry {
   return {
     linear,

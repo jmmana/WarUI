@@ -6,12 +6,6 @@ export const TEXT_BOX_FIELD_STYLES = css`
     display: inline-block;
     min-inline-size: 0;
   }
-  :host([theme='light']) {
-    color-scheme: light;
-  }
-  :host([theme='dark']) {
-    color-scheme: dark;
-  }
   :host {
     font-family: var(--war-textbox-font-family, inherit);
   }
@@ -220,29 +214,5 @@ export const TEXT_BOX_FIELD_STYLES = css`
   }
   :host([full-width]) {
     display: block;
-  }
-  :host([variant='filled']) .field {
-    background: var(--war-color-surface-muted, ButtonFace);
-    border-color: transparent;
-  }
-  :host([variant='underlined']) .field,
-  :host([variant='borderless']) .field {
-    border-color: transparent;
-    border-radius: 0;
-  }
-  :host([variant='underlined']) .field {
-    border-block-end: 2px solid var(--war-color-border, GrayText);
-  }
-  :host([size='xs']) .field {
-    min-block-size: 1.5rem;
-    font-size: 0.75rem;
-  }
-  :host([size='sm']) .field {
-    min-block-size: 2rem;
-    font-size: 0.875rem;
-  }
-  :host([size='lg']) .field {
-    min-block-size: 3rem;
-    font-size: 1.125rem;
   }
 `;

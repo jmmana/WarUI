@@ -1,6 +1,7 @@
 import type { PieChartHost } from './pie-chart-host.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { shares } from './pie-chart-geometry.js';
+import type * as Grouping from './features/grouping.js';
 import { toNumber } from '../chart-kit/chart-element.js';
 
 /** Problems found in the current records. */
@@ -8,7 +9,7 @@ export function getWarnings(chart: PieChartHost): string[] {
   return [...chart.warnings];
 }
 
-/** Clean for the pie chart. */
+/** Clean for the pie chart. @exception default-path */
 export function resolveCleanData(
   chart: PieChartHost,
   records: unknown[],
@@ -43,40 +44,15 @@ export function resolveCleanData(
   return out;
 }
 
-/** Group for the pie chart. */
+/** Group for the pie chart: unchanged until a grouping limit loads the feature. */
 export function resolveGroups(
   chart: PieChartHost,
   marks: WarChartMark[],
 ): WarChartMark[] {
-  const sum = marks.reduce((a, m) => a + m.value, 0);
-  let small = chart.groupBelow
-    ? marks.filter((m) => (m.value / sum) * 100 < chart.groupBelow)
-    : [];
-  if (chart.maxSlices > 1 && marks.length - small.length >= chart.maxSlices) {
-    const keep = [...marks]
-      .sort((a, b) => b.value - a.value)
-      .slice(0, chart.maxSlices - 1);
-    small = marks.filter((m) => !keep.includes(m));
-  }
-  if (small.length < 2) return marks;
-  const label = chart.text.other;
-  return [
-    ...marks.filter((m) => !small.includes(m)),
-    {
-      key: label,
-      label,
-      color: 'var(--war-chart-other-color, var(--war-color-border))',
-      value: small.reduce((a, m) => a + m.value, 0),
-      children: small.map((m) => ({
-        [chart.labelField]: m.label,
-        [chart.valueField]: m.value,
-      })),
-      raw: small.map((m) => m.raw),
-    },
-  ];
+  return chart.feature<typeof Grouping>('grouping')?.resolveGroups(chart, marks) ?? marks;
 }
 
-/** Prepare for the pie chart. */
+/** Prepare for the pie chart. @exception default-path */
 export function applyPreparation(
   chart: PieChartHost,
   records: unknown[],

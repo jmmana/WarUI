@@ -1,5 +1,7 @@
 import { GAUGE_CANVAS_THRESHOLD } from './gauge-types.js';
-import { type WarGaugePrimitive, paintGauge, resolveGaugeColors } from './gauge-canvas.js';
+import type { WarGaugePrimitive } from './gauge-canvas.js';
+import type * as Canvas from './gauge-canvas.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { nothing, svg } from 'lit';
 import { getGaugeHost } from './gauge-host.js';
 import { GaugeBaseGeometry } from './gauge-base-geometry.js';
@@ -16,7 +18,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   private onRatioChange = () => this.paintCanvas();
 
 
-  /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. */
+  /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. @exception default-path */
   private primitiveCount(): number {
     const host = getGaugeHost(this);
     const { min, max } = host.domain;
@@ -43,7 +45,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   private observedCanvas?: HTMLCanvasElement;
 
 
-  /** Paints the collected shapes; also on resize and when the pixel ratio changes. */
+  /** Paints the collected shapes; also on resize and when the pixel ratio changes. @exception default-path */
   private paintCanvas(): void {
     const canvas = this.renderRoot?.querySelector<HTMLCanvasElement>(
       'canvas[part="canvas"]',
@@ -59,7 +61,9 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
         this.observedCanvas = canvas;
       }
     }
-    paintGauge(canvas, this.view, this.scene, resolveGaugeColors(this), ratio);
+    handleFeatureCall<typeof Canvas>(this, 'canvas', (feature) =>
+      feature.paintGauge(canvas, this.view, this.scene, feature.resolveGaugeColors(this), ratio),
+    );
     // Moving the window to another screen changes the ratio: repaint then.
     this.ratioQuery?.removeEventListener('change', this.onRatioChange);
     this.ratioQuery = win.matchMedia?.(`(resolution: ${ratio}dppx)`);
@@ -69,7 +73,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   }
 
 
-  /** The renderer in use now: `auto` promotes to canvas for dense gauges. */
+  /** The renderer in use now: `auto` promotes to canvas for dense gauges. @exception default-path */
   get activeRenderer(): 'svg' | 'canvas' {
     const host = getGaugeHost(this);
     if (host.renderer === 'canvas') return 'canvas';

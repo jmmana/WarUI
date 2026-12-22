@@ -4,7 +4,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { resolvePlacement } from './text-box-layout.js';
 import type { TextBoxHost } from './text-box-host.js';
 
-/** Executes renderInput for WarTextBox. */
+/** Executes renderInput for WarTextBox. @exception default-path */
 export function renderInput(host: TextBoxHost, id: string, name: string | null, invalid: boolean, message: string, describedBy: string,) {
   return html`<input
     id=${id}
@@ -41,7 +41,7 @@ export function renderInput(host: TextBoxHost, id: string, name: string | null, 
   />`;
 }
 
-/** Renders the label row (label, required or optional mark, info hint) and the open hint text. */
+/** Renders the label row (label, required or optional mark, info hint) and the open hint text. @exception default-path */
 function renderLabelRow(host: TextBoxHost, id: string, hidden: boolean) {
   return host.label
         ? html`<div class="label-row">
@@ -84,7 +84,7 @@ function renderLabelRow(host: TextBoxHost, id: string, hidden: boolean) {
         : nothing;
 }
 
-/** Renders the error live region with one message or the full error list. */
+/** Renders the error live region with one message or the full error list. @exception default-path */
 function renderErrorBox(host: TextBoxHost, id: string, message: string) {
   return html`<div id=${`${id}-error`} class="error" part="error" role="alert">
       ${
@@ -133,7 +133,7 @@ function renderFieldGroup(
   `;
 }
 
-/** Joins the ids of the error, helper and external description nodes. */
+/** Joins the ids of the error, helper and external description nodes. @exception default-path */
 function formatDescribedBy(
   host: TextBoxHost,
   id: string,
@@ -149,7 +149,7 @@ function formatDescribedBy(
     .join(' ');
 }
 
-/** Executes render for WarTextBox. */
+/** Executes render for WarTextBox. @exception default-path */
 export function render(host: TextBoxHost) {
   const id = host.inputId || host.uid;
   // aria-labelledby and aria-describedby cannot cross the shadow root.

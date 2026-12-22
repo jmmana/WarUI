@@ -2,7 +2,7 @@ import { stateOf, type SwitchModel, type WarSwitchState } from './switch-state.j
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Computes state for WarSwitch. */
+/** Computes state for WarSwitch. @exception default-path */
 export function state(host: SwitchHost): WarSwitchState {
   return stateOf(host.model);
 }
@@ -12,29 +12,29 @@ export function currentValue(host: SwitchHost): unknown {
   return host.mapped(host.state);
 }
 
-/** Computes effectivelyDisabled for WarSwitch. */
+/** Computes effectivelyDisabled for WarSwitch. @exception default-path */
 export function effectivelyDisabled(host: SwitchHost): boolean {
   return host.disabled || host.formDisabled || host.dependencyOff();
 }
 
-/** Computes model for WarSwitch. */
+/** Computes model for WarSwitch. @exception default-path */
 export function model(host: SwitchHost): SwitchModel {
   return { checked: !!host.checked, indeterminate: !!host.indeterminate };
 }
 
-/** Computes button for WarSwitch. */
+/** Computes button for WarSwitch. @exception default-path */
 export function button(host: SwitchHost): HTMLButtonElement | null {
   return host.shadowRoot?.querySelector('button[role="switch"]') ?? null;
 }
 
-/** Executes mapped for WarSwitch. */
+/** Executes mapped for WarSwitch. @exception default-path */
 export function mapped(host: SwitchHost, state: WarSwitchState): unknown {
   if (state === 'on')
     return host.onValue !== undefined ? host.onValue : host.value || 'on';
   return state === 'off' ? host.offValue : host.unsetValue;
 }
 
-/** Executes applyPattern for WarSwitch. */
+/** Executes applyPattern for WarSwitch. @exception default-path */
 export function applyPattern(host: SwitchHost): void {
   const presets: { [key: string]: { on?: string; off?: string; unset?: string; tri?: boolean } } = {
     theme: { on: 'dark', off: 'light', unset: 'system', tri: true },
@@ -54,12 +54,12 @@ export function applyPattern(host: SwitchHost): void {
   }
 }
 
-/** Executes lazyHidden for WarSwitch. */
+/** Executes lazyHidden for WarSwitch. @exception default-path */
 export function lazyHidden(host: SwitchHost): boolean {
   return host.lazyParts && !host.partsShown;
 }
 
-/** Executes printText for WarSwitch. */
+/** Executes printText for WarSwitch. @exception default-path */
 export function printText(host: SwitchHost): string {
   return host.msg(
     host.state === 'on'

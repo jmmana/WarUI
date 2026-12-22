@@ -50,6 +50,14 @@ export class WarSparkline extends SparklineProperties5 {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    extras: {
+      props: { showBandLegend: false, tableToggle: false, sonify: false },
+      load: () => import('./features/extras.js'),
+    },
+    shapes: {
+      props: { type: 'line', series: undefined },
+      load: () => import('./features/shapes.js'),
+    },
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),

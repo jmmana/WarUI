@@ -35,7 +35,7 @@ export interface SwitchInternals {
 
 const INTERNALS = new WeakMap<object, SwitchInternals>();
 
-/** Returns the private state of one switch, creating it on first use. */
+/** Returns the private state of one switch, creating it on first use. @exception default-path */
 export function getSwitchInternals(element: object): SwitchInternals {
   let state = INTERNALS.get(element);
   if (!state) {
@@ -45,7 +45,7 @@ export function getSwitchInternals(element: object): SwitchInternals {
   return state;
 }
 
-/** Creates the interaction and queue private fields for one switch. */
+/** Creates the interaction and queue private fields for one switch. @exception default-path */
 function createSwitchInteractionState() {
   return {
     baseline: undefined,
@@ -85,7 +85,7 @@ function createSwitchRuntimeState() {
   };
 }
 
-/** Creates the complete private state with the same initial values the fields had. */
+/** Creates the complete private state with the same initial values the fields had. @exception default-path */
 function createSwitchInternals(): SwitchInternals {
   return {
     ...createSwitchInteractionState(),

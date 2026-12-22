@@ -141,7 +141,7 @@ export class SwitchBaseBehavior2 extends SwitchBaseBehavior1 {
 
   protected numberOptions(extra: Intl.NumberFormatOptions = {},): Intl.NumberFormatOptions { return numberOptions(getSwitchHost(this), extra); }
 
-  /** `count` in words and `amount` with its currency or unit, for the active locale. */
+  /** `count` in words and `amount` with its currency or unit, for the active locale. @exception default-path */
   get formattedValues(): string { return formattedValues(getSwitchHost(this)); }
 
   /** Labels of the group (or this switch) in the order of the locale. */
@@ -158,7 +158,7 @@ export class SwitchBaseBehavior2 extends SwitchBaseBehavior1 {
 
   protected referencedText(attribute: string): string { return referencedText(getSwitchHost(this), attribute); }
 
-  /** The computed accessible name: `aria-labelledby`, `aria-label`, then the label content. */
+  /** The computed accessible name: `aria-labelledby`, `aria-label`, then the label content. @exception default-path */
   get accessibleName(): string { return accessibleName(getSwitchHost(this)); }
 
   protected stateText(): string { return stateText(getSwitchHost(this)); }

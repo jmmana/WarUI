@@ -46,17 +46,17 @@ export class TextBoxValueBase extends TextBoxStateBase {
     super.disconnectedCallback();
   }
 
-  /** Reflects state as `data-*` attributes and custom states for styling. */
+  /** Reflects state as `data-*` attributes and custom states for styling. @exception default-path */
   protected reflectStates(invalid: boolean): void { reflectStates(getTextBoxHost(this), invalid); }
 
   protected applyTheme(): void { applyTheme(getTextBoxHost(this)); }
 
-  /** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
+  /** Purpose presets, delegated ARIA and test ids on the rendered nodes. @exception default-path */
   protected applyAssist(): void { applyAssist(getTextBoxHost(this)); }
 
   protected applyPartClasses(): void { applyPartClasses(getTextBoxHost(this)); }
 
-  /** Current text. Assigning it before the first render selects controlled mode. */
+  /** Current text. Assigning it before the first render selects controlled mode. @exception default-path */
   get value(): string {
     return getTextBoxHost(this).text;
   }
@@ -89,23 +89,23 @@ export class TextBoxValueBase extends TextBoxStateBase {
     });
   }
 
-  /** Text the single line input displays; subclasses may redact it. */
+  /** Text the single line input displays; subclasses may redact it. @exception default-path */
   protected get shownText(): string { return shownText(getTextBoxHost(this)); }
 
-  /** Placeholder derived from the mask when none is set. */
+  /** Placeholder derived from the mask when none is set. @exception default-path */
   protected get maskHint(): string | undefined { return maskHint(getTextBoxHost(this)); }
 
-  /** Native input element inside the shadow root. */
+  /** Native input element inside the shadow root. @exception default-path */
   get inputElement(): HTMLInputElement | null { return inputElement(getTextBoxHost(this)); }
 
   get form(): HTMLFormElement | null { return form(getTextBoxHost(this)); }
 
   get validity(): WarTextBoxValidity { return validity(getTextBoxHost(this)); }
 
-  /** Results of `rules` for the current value, most severe first. */
+  /** Results of `rules` for the current value, most severe first. @exception default-path */
   get messagesBySeverity(): WarTextBoxMessage[] { return messagesBySeverity(getTextBoxHost(this)); }
 
-  /** Every error message, whatever `messageDisplay` shows. */
+  /** Every error message, whatever `messageDisplay` shows. @exception default-path */
   get errors(): string[] { return errors(getTextBoxHost(this)); }
 
   get pending(): boolean { return pending(getTextBoxHost(this)); }

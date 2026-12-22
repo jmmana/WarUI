@@ -67,7 +67,7 @@ export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
 
   protected placeTip(): void { placeTip(getSparklineHost(this)); }
 
-  /** Keeps the rendered tooltip inside the viewport or the boundary element. */
+  /** Keeps the rendered tooltip inside the viewport or the boundary element. @exception default-path */
   protected fitTip(): void { fitTip(getSparklineHost(this)); }
 
   protected say(index: number): void { say(getSparklineHost(this), index); }
@@ -136,7 +136,7 @@ export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
 
   protected applied: string[] = [];
 
-  /** Writes theme, brand and size tokens on the host without touching author styles. */
+  /** Writes theme, brand and size tokens on the host without touching author styles. @exception default-path */
   protected applyTokens(): void { applyTokens(getSparklineHost(this)); }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getSparklineHost(this), changed); }

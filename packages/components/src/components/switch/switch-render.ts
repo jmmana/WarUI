@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Join the ids of the visible description parts for aria-describedby. */
+/** Join the ids of the visible description parts for aria-describedby. @exception default-path */
 function computeDescribedBy(host: SwitchHost, message: string): string {
   return [
     host.reason ? 'reason' : '',
@@ -29,7 +29,7 @@ function handlePointerLeave(host: SwitchHost, event: PointerEvent): void {
   host.onPointerend(event);
 }
 
-/** Executes render for WarSwitch. */
+/** Executes render for WarSwitch. @exception default-path */
 export function render(host: SwitchHost) {
   const internals = getSwitchInternals(host);
   const mixed = host.state === 'mixed';
@@ -81,7 +81,7 @@ export function render(host: SwitchHost) {
   `;
 }
 
-/** Renders the segmented labels or the track and thumb. */
+/** Renders the segmented labels or the track and thumb. @exception default-path */
 function renderTrack(host: SwitchHost) {
   return html`
       ${
@@ -121,7 +121,7 @@ function renderTrack(host: SwitchHost) {
   `;
 }
 
-/** Renders the tooltip, text alternative, error, diagnostics and info spans. */
+/** Renders the tooltip, text alternative, error, diagnostics and info spans. @exception default-path */
 function renderStatusSpans(host: SwitchHost, internals: ReturnType<typeof getSwitchInternals>) {
   return html`
     ${host.showOnFocus && host.tooltipOpen
@@ -199,36 +199,6 @@ function renderMessages(host: SwitchHost, message: string, showReason: boolean) 
         ? html`<span id="error" part="error" role="alert">${message}</span>`
         : nothing
     }
-    ${renderPrompt(host)}
+    ${host.renderFeature('confirmation')}
   `;
-}
-
-/** Renders the confirmation prompt while a change is pending. */
-function renderPrompt(host: SwitchHost) {
-  return host.pending
-        ? html`<div
-            part="prompt"
-            role="alertdialog"
-            aria-labelledby="prompt-text"
-            @keydown=${host.onPromptKey}
-          >
-            <span id="prompt-text"
-              >${host.confirmMessage || host.msg('switchConfirm')}</span
-            >
-            <button
-              type="button"
-              part="confirm"
-              @click=${() => host.answer(true)}
-            >
-              ${host.msg('switchConfirmYes')}
-            </button>
-            <button
-              type="button"
-              part="cancel"
-              @click=${() => host.answer(false)}
-            >
-              ${host.msg('switchConfirmNo')}
-            </button>
-          </div>`
-        : nothing;
 }

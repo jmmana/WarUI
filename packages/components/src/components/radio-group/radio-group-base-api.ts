@@ -17,10 +17,10 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
 
   private childOptions(): WarRadioGroupOption[] { return childOptions(getRadioGroupHost(this)); }
 
-  /** All options before searching, with built-in ones added. */
+  /** All options before searching, with built-in ones added. @exception default-path */
   private get items(): readonly WarRadioGroupOption[] { return items(getRadioGroupHost(this)); }
 
-  /** Options after search and the render cap. */
+  /** Options after search and the render cap. @exception default-path */
   private get visible(): readonly WarRadioGroupOption[] { return visible(getRadioGroupHost(this)); }
 
   private isOff(item: WarRadioGroupOption): boolean { return isOff(getRadioGroupHost(this), item); }
@@ -33,10 +33,10 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
 
   private followLinks(): void { followLinks(getRadioGroupHost(this)); }
 
-  /** True when the value differs from the default. */
+  /** True when the value differs from the default. @exception default-path */
   get dirty(): boolean { return dirty(getRadioGroupHost(this)); }
 
-  /** True after the group lost focus or a choice was made. */
+  /** True after the group lost focus or a choice was made. @exception default-path */
   get touched(): boolean { return touched(getRadioGroupHost(this)); }
 
   /** Boolean preset value; undefined when nothing or "unknown" is chosen. */
@@ -45,10 +45,10 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
   /** Numeric value, for scales; undefined when the value is not a number. */
   get valueAsNumber(): number | undefined { return valueAsNumber(getRadioGroupHost(this)); }
 
-  /** Every current error message. */
+  /** Every current error message. @exception default-path */
   get errors(): readonly string[] { return errors(getRadioGroupHost(this)); }
 
-  /** Soft warnings; they never block submission. */
+  /** Soft warnings; they never block submission. @exception default-path */
   get warnings(): readonly string[] { return warnings(getRadioGroupHost(this)); }
 
   private async runAsyncValidator(): Promise<void> { return runAsyncValidator(getRadioGroupHost(this)); }

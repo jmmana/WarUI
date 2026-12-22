@@ -4,7 +4,7 @@ import type { WarRadioGroupOption } from './types.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 import type { WarRadioGroup } from './war-radio-group.js';
 
-/** Computes effectiveLocale for WarRadioGroup. */
+/** Computes effectiveLocale for WarRadioGroup. @exception default-path */
 export function effectiveLocale(host: RadioGroupHost): string | undefined {
   const base = safeLocale(
     host.locale || closestAttribute(host, 'lang') || undefined,
@@ -14,7 +14,7 @@ export function effectiveLocale(host: RadioGroupHost): string | undefined {
     : base;
 }
 
-/** Executes text for WarRadioGroup. */
+/** Executes text for WarRadioGroup. @exception default-path */
 export function text(host: RadioGroupHost, key: Parameters<typeof formatMessage>[0], values: Record<string, string | number> = {},): string {
   const message = formatMessage(
     key,
@@ -25,7 +25,7 @@ export function text(host: RadioGroupHost, key: Parameters<typeof formatMessage>
   return host.pseudoLocale ? pseudo(message) : message;
 }
 
-/** Executes childOptions for WarRadioGroup. */
+/** Executes childOptions for WarRadioGroup. @exception default-path */
 export function childOptions(host: RadioGroupHost): WarRadioGroupOption[] {
   const found = host.querySelectorAll(
     ':scope > option, :scope > label > input[type="radio"]',
@@ -44,7 +44,7 @@ export function childOptions(host: RadioGroupHost): WarRadioGroupOption[] {
   });
 }
 
-/** Computes items for WarRadioGroup. */
+/** Computes items for WarRadioGroup. @exception default-path */
 export function items(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   let list: readonly WarRadioGroupOption[] =
     host.options ?? host.childOptions();
@@ -78,7 +78,7 @@ export function items(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   return extra.length ? [...list, ...extra] : list;
 }
 
-/** Computes visible for WarRadioGroup. */
+/** Computes visible for WarRadioGroup. @exception default-path */
 export function visible(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   const needle = fold(normalizeDigits(host.query || host.filter));
   let list = host.items;
@@ -96,7 +96,7 @@ export function visible(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   return list;
 }
 
-/** Executes isOff for WarRadioGroup. */
+/** Executes isOff for WarRadioGroup. @exception default-path */
 export function isOff(host: RadioGroupHost, item: WarRadioGroupOption): boolean {
   return (
     host.effectivelyDisabled ||
@@ -105,12 +105,12 @@ export function isOff(host: RadioGroupHost, item: WarRadioGroupOption): boolean 
   );
 }
 
-/** Computes selected for WarRadioGroup. */
+/** Computes selected for WarRadioGroup. @exception default-path */
 export function selected(host: RadioGroupHost): WarRadioGroupOption | undefined {
   return host.items.find((item) => item.value === host.value);
 }
 
-/** Executes labelOf for WarRadioGroup. */
+/** Executes labelOf for WarRadioGroup. @exception default-path */
 export function labelOf(host: RadioGroupHost, item: WarRadioGroupOption | undefined): string {
   const label = item ? (item.label ?? item.value) : '';
   return host.pseudoLocale ? pseudo(label) : label;
@@ -133,12 +133,12 @@ export function followLinks(host: RadioGroupHost): void {
     host.commit('', 'rule');
 }
 
-/** Computes dirty for WarRadioGroup. */
+/** Computes dirty for WarRadioGroup. @exception default-path */
 export function dirty(host: RadioGroupHost): boolean {
   return host.value !== host.defaultValue;
 }
 
-/** Computes touched for WarRadioGroup. */
+/** Computes touched for WarRadioGroup. @exception default-path */
 export function touched(host: RadioGroupHost): boolean {
   return host.isTouched;
 }
@@ -155,7 +155,7 @@ export function valueAsNumber(host: RadioGroupHost): number | undefined {
   return host.value && Number.isFinite(number) ? number : undefined;
 }
 
-/** Computes errors for WarRadioGroup. */
+/** Computes errors for WarRadioGroup. @exception default-path */
 export function errors(host: RadioGroupHost): readonly string[] {
   if (host.effectivelyDisabled) return [];
   const list: string[] = [];
@@ -177,7 +177,7 @@ export function errors(host: RadioGroupHost): readonly string[] {
   return list;
 }
 
-/** Computes warnings for WarRadioGroup. */
+/** Computes warnings for WarRadioGroup. @exception default-path */
 export function warnings(host: RadioGroupHost): readonly string[] {
   return [host.warn?.(host.value), host.selected?.warning].filter(
     (message): message is string => Boolean(message),

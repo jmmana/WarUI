@@ -5,7 +5,7 @@ import 'lit/directives/live.js';
 import { pseudo } from './logic.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 
-/** Renders the confirmation alertdialog when a choice requires user acceptance. */
+/** Renders the confirmation alertdialog when a choice requires user acceptance. @exception default-path */
 function renderPendingConfirm(host: RadioGroupHost) {
   return (
       host.pending !== undefined
@@ -66,7 +66,7 @@ export function renderExtras(host: RadioGroupHost): unknown {
   `;
 }
 
-/** Renders the legend and group hint above the radio options. */
+/** Renders the legend and group hint above the radio options. @exception default-path */
 function renderRadioLegendAndHint(host: RadioGroupHost, hasHint: string | boolean) {
   return html`
     ${
@@ -93,7 +93,7 @@ function renderRadioLegendAndHint(host: RadioGroupHost, hasHint: string | boolea
   `;
 }
 
-/** Renders presets switcher, search filter, and low scale label above the radio options. */
+/** Renders presets switcher, search filter, and low scale label above the radio options. @exception default-path */
 function renderRadioControls(host: RadioGroupHost) {
   return html`
     ${
@@ -130,7 +130,7 @@ function renderRadioControls(host: RadioGroupHost) {
   `;
 }
 
-/** Renders the ARIA `radiogroup` container holding the options list. */
+/** Renders the ARIA `radiogroup` container holding the options list. @exception default-path */
 function renderRadioGroupBox(host: RadioGroupHost, described: string | typeof nothing, disabled: boolean, showing: boolean) {
   return html`
     <div
@@ -172,7 +172,7 @@ function renderRadioGroupBox(host: RadioGroupHost, described: string | typeof no
   `;
 }
 
-/** Renders high label, loading/error/empty states, validation errors, extras, and live region. */
+/** Renders high label, loading/error/empty states, validation errors, extras, and live region. @exception default-path */
 function renderRadioFeedback(host: RadioGroupHost, items: readonly WarRadioGroupOption[], errors: readonly string[], showing: boolean) {
   return html`
     ${host.highLabel ? html`<span class="note">${host.highLabel}</span>` : nothing}
@@ -222,7 +222,7 @@ ${host.describe()}</pre>`
   `;
 }
 
-/** Executes render for WarRadioGroup. */
+/** Executes render for WarRadioGroup. @exception default-path */
 export function render(host: RadioGroupHost) {
   const items = host.visible;
   const disabled = host.effectivelyDisabled;

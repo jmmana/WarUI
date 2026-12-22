@@ -10,7 +10,7 @@ import {
 } from './sparkline-render-parts.js';
 import type { SparklineHost } from './sparkline-host.js';
 
-/** Computes usesCanvas for WarSparkline. */
+/** Computes usesCanvas for WarSparkline. @exception default-path */
 export function usesCanvas(host: SparklineHost): boolean {
   const renderer = host.backend ?? host.renderer;
   return (
@@ -65,7 +65,7 @@ export function paint(host: SparklineHost): void {
   }
 }
 
-/** Executes renderShapes for WarSparkline. */
+/** Executes renderShapes for WarSparkline. @exception default-path */
 export function renderShapes(host: SparklineHost) {
   return host.scene.shapes.map(
     (s) =>
@@ -82,7 +82,7 @@ export function renderShapes(host: SparklineHost) {
   );
 }
 
-/** Executes renderActive for WarSparkline. */
+/** Executes renderActive for WarSparkline. @exception default-path */
 export function renderActive(host: SparklineHost) {
   const index = host.activeIndex;
   if (index < 0) return nothing;
@@ -99,7 +99,7 @@ export function renderActive(host: SparklineHost) {
   });
 }
 
-/** Executes labelFor for WarSparkline. */
+/** Executes labelFor for WarSparkline. @exception default-path */
 export function labelFor(host: SparklineHost, edge: 'start' | 'end') {
   const own = edge === 'start' ? host.startLabel : host.endLabel;
   if (!own && !host.showLabels) return nothing;
@@ -120,7 +120,7 @@ export function labelFor(host: SparklineHost, edge: 'start' | 'end') {
   >`;
 }
 
-/** Executes renderTrend for WarSparkline. */
+/** Executes renderTrend for WarSparkline. @exception default-path */
 export function renderTrend(host: SparklineHost) {
   if (!host.showTrend) return nothing;
   const info = stats(host.model[0]?.all ?? [], host.trendFrom);
@@ -150,7 +150,7 @@ export function renderTrend(host: SparklineHost) {
   >`;
 }
 
-/** Renders the SVG layer (shapes and active marker) and the canvas layer when the canvas renderer is on. */
+/** Renders the SVG layer (shapes and active marker) and the canvas layer when the canvas renderer is on. @exception default-path */
 function renderPlotGraphic(host: SparklineHost, canvas: boolean) {
   return html`
         <svg
@@ -171,7 +171,7 @@ function renderPlotGraphic(host: SparklineHost, canvas: boolean) {
   `;
 }
 
-/** Executes render for WarSparkline. */
+/** Executes render for WarSparkline. @exception default-path */
 export function render(host: SparklineHost) {
   const text = host.text;
   const problem = host.visible ? host.problem() : '';

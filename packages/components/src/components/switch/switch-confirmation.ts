@@ -2,6 +2,8 @@ import type { SwitchModel } from './switch-state.js';
 import type { WarSwitchCause } from './switch-types.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Confirmation from './features/confirmation.js';
 
 /** Executes needsConfirm for WarSwitch. */
 export function needsConfirm(host: SwitchHost, next: SwitchModel): boolean {
@@ -80,26 +82,6 @@ function isRequestBlocked(host: SwitchHost, isBusy: boolean): boolean {
   );
 }
 
-/** Ask the confirm handler and settle the change with its answer. */
-async function handleConfirmAnswer(
-  host: SwitchHost,
-  info: ReturnType<SwitchHost['detail']>,
-  next: SwitchModel,
-  cause: WarSwitchCause,
-): Promise<void> {
-  const internals = getSwitchInternals(host);
-  internals.busy = true;
-  let isAccepted = false;
-  try {
-    isAccepted = (await host.confirmHandler?.(info)) === true;
-  } catch (error) {
-    host.fail('confirmHandler', error);
-    isAccepted = false;
-  }
-  internals.busy = false;
-  host.settle(isAccepted, next, cause);
-}
-
 /** Executes request for WarSwitch. */
 export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCause, forced?: SwitchModel,): Promise<void> {
   const internals = getSwitchInternals(host);
@@ -122,19 +104,7 @@ export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCaus
     if (host.commit(next, cause) && optimistic) host.verify(optimistic, before);
     return;
   }
-  const info = host.detail(next, cause);
-  const requested = {
-    checked: next.checked,
-    indeterminate: next.indeterminate,
-  };
-  host.emit('confirm', { status: 'requested', ...requested });
-  if (host.confirmHandler) {
-    await handleConfirmAnswer(host, info, next, cause);
-    return;
-  }
-  host.pending = { ...next, cause };
-  await host.updateComplete;
-  host.shadowRoot?.querySelector<HTMLElement>('[part="cancel"]')?.focus();
+  handleFeatureCall<typeof Confirmation>(host, 'confirmation', (feature) => void feature.ask(host, next, cause));
 }
 
 /** Executes settle for WarSwitch. */
