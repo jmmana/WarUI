@@ -11,7 +11,9 @@ import { normalizedValue, terms, input, recentStore, savedStore, clear, setQuery
 import { setValue, afterQueryChange, runSearch, writeUrl, readUrl, findRoot, syncFind, scrollToMatch, stepFind } from './search-box-query.js';
 import { items, entries, requestSuggestions, setMenu, choose, ghost } from './search-box-suggestions.js';
 import { hasPopup, atEnd, stepHistory, announceActive, syncStates, syncTestIds } from './search-box-input.js';
-import { toggleVoice, stopVoice, releaseImage, attachImage, clearImage, scanImage, toggleBuilder, renderBuilderPanel, setRange } from './search-box-media.js';
+import { releaseImage, attachImage, clearImage } from './search-box-media.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Media from './features/media.js';
 import { tool } from './search-box-render-tools.js';
 import { renderMetaValues, stateName, removeFilter } from './search-box-meta.js';
 import { kindLabel, renderLabel } from './search-box-popup.js';
@@ -128,9 +130,9 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private syncTestIds(): void { syncTestIds(getSearchBoxHost(this)); }
 
-  private toggleVoice(): void { toggleVoice(getSearchBoxHost(this)); }
+  private toggleVoice(): void { this.feature<typeof Media>('media')?.toggleVoice(getSearchBoxHost(this)); }
 
-  private stopVoice(): void { stopVoice(getSearchBoxHost(this)); }
+  private closeVoice(): void { this.feature<typeof Media>('media')?.closeVoice(getSearchBoxHost(this)); }
 
   private releaseImage(): void { releaseImage(getSearchBoxHost(this)); }
 
@@ -140,16 +142,12 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   clearImage(): void { clearImage(getSearchBoxHost(this)); }
 
   /** Reads a barcode from a picture where `BarcodeDetector` exists. */
-  async scanImage(source: ImageBitmapSource): Promise<string | undefined> { return scanImage(getSearchBoxHost(this), source); }
+  async scanImage(source: ImageBitmapSource): Promise<string | undefined> { return loadFeature<typeof Media>(this, 'media').then((media) => media?.handleImageScan(getSearchBoxHost(this), source)); }
 
-  private async toggleBuilder(): Promise<void> { return toggleBuilder(getSearchBoxHost(this)); }
+  private async toggleBuilder(): Promise<void> { return this.feature<typeof Media>('media')?.toggleBuilder(getSearchBoxHost(this)); }
 
   private builderQuery: (rows: readonly WarSearchBoxCondition[]) => string =
     () => getSearchBoxHost(this).value;
-
-  private renderBuilderPanel() { return renderBuilderPanel(getSearchBoxHost(this)); }
-
-  private setRange(range: WarSearchBoxDateRange): void { setRange(getSearchBoxHost(this), range); }
 
   private tool(part: string, label: string, symbol: string, run: () => void, pressed?: boolean,) { return tool(getSearchBoxHost(this), part, label, symbol, run, pressed); }
 
