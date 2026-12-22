@@ -4,6 +4,8 @@ import { BackToTopBaseState } from './back-to-top-base-state.js';
 
 /** Timers, events, pause and diagnostics of the back-to-top button. */
 export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
+  abstract formatMessage(key: string, values?: Record<string, string>): string;
+
   private get activeClock(): WarBackToTopClock {
     const host = getBackToTopHost(this);
     return host.clock ?? systemBackToTopClock;
@@ -185,7 +187,7 @@ export abstract class BackToTopBaseDiagnostics extends BackToTopBaseState {
       count: host.faultCount,
     };
     this.emitWarning(`${fault.source} fault: ${message}`);
-    host.announce(`Error: ${message}`);
+    host.announce(this.formatMessage('backToTopError', { message }));
     if (!same) {
       this.emit<WarBackToTopErrorDetail>('back-to-top-error', {
         source: fault.source,

@@ -1,3 +1,5 @@
+import { getText } from './fab-i18n.js';
+import type { WarFabMessages } from './fab-messages.js';
 import type { PhysicalDirection } from './fab-dial.js';
 import { ARROWS, OPPOSITE } from './fab-constants.js';
 import type { FabHost } from './fab-host.js';
@@ -162,45 +164,47 @@ export function handleShortcut(host: FabHost, key: string, event: KeyboardEvent)
 
 /** Computes keymap for WarFab. */
 export function getKeymap(host: FabHost): WarFabKey[] {
-  const keys: WarFabKey[] = [{ keys: 'Enter / Space', action: 'activate' }];
+  const read = (key: keyof WarFabMessages) => getText(host, key);
+  const keys: WarFabKey[] = [{ keys: read('keyEnterSpace'), action: read('actActivate') }];
   if (host.hasActions) {
     keys.push(
-      { keys: 'Arrow keys', action: 'open and move between actions' },
-      { keys: 'Home / End', action: 'first or last action' },
-      { keys: 'Escape', action: 'close one level' },
+      { keys: read('keyArrows'), action: read('actBrowse') },
+      { keys: read('keyHomeEnd'), action: read('actEnds') },
+      { keys: read('keyEscape'), action: read('actClose') },
     );
     if (host.menu)
-      keys.push({ keys: 'Letters', action: 'jump to an action by name' });
+      keys.push({ keys: read('keyLetters'), action: read('actJump') });
     if (host.longPress)
       keys.push({
-        keys: 'Shift+F10 / Menu',
-        action: 'open the actions (same as holding)',
+        keys: read('keyMenu'),
+        action: read('actHold'),
       });
   }
-  if (host.movable) keys.push({ keys: 'Alt+Arrows', action: 'move' });
+  if (host.movable) keys.push({ keys: read('keyAltArrows'), action: read('actMove') });
   if (host.work.ariaShortcut)
     keys.push({
       keys: host.work.ariaShortcut,
-      action: 'activate from anywhere',
+      action: read('actAnywhere'),
     });
   if (host.tooltipText)
-    keys.push({ keys: 'Escape', action: 'dismiss the tooltip' });
+    keys.push({ keys: read('keyEscape'), action: read('actDismiss') });
   return keys;
 }
 
 /** Computes keyboardAlternatives for WarFab. */
 export function getKeyboardAlternatives(host: FabHost): { gesture: string; alternative: string }[] {
-  const list = [{ gesture: 'click', alternative: 'Enter or Space' }];
+  const read = (key: keyof WarFabMessages) => getText(host, key);
+  const list = [{ gesture: read('gestureClick'), alternative: read('altEnterSpace') }];
   if (host.tooltipText)
-    list.push({ gesture: 'hover tooltip', alternative: 'focus the button' });
+    list.push({ gesture: read('gestureHover'), alternative: read('altFocus') });
   if (host.hasActions && host.triggers.has('hover'))
-    list.push({ gesture: 'hover to open', alternative: 'Arrow keys' });
+    list.push({ gesture: read('gestureHoverOpen'), alternative: read('keyArrows') });
   if (host.hasActions && host.longPress)
     list.push({
-      gesture: 'hold and drag to an action',
-      alternative: 'Shift+F10, arrows, Enter',
+      gesture: read('gestureHold'),
+      alternative: read('altHold'),
     });
   if (host.movable)
-    list.push({ gesture: 'drag to move', alternative: 'Alt+Arrow keys' });
+    list.push({ gesture: read('gestureDrag'), alternative: read('altDrag') });
   return list;
 }

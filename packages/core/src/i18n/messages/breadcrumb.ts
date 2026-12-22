@@ -18,6 +18,10 @@ export const en = {
   breadcrumbMoreCount: 'Show {n} hidden steps',
   breadcrumbNavigated: 'Navigated to {label}',
   breadcrumbNavigatedDetail: 'Navigated to {label}, level {n} of {total}',
+  breadcrumbExternal: '(external)',
+  breadcrumbKeyParent: 'Go to parent',
+  breadcrumbKeyMenu: 'Open menu of the focused step',
+  breadcrumbKeyHelp: 'Show shortcuts',
 };
 
 export const es = {
@@ -40,4 +44,8 @@ export const es = {
   breadcrumbMoreCount: 'Mostrar {n} pasos ocultos',
   breadcrumbNavigated: 'Se navegó a {label}',
   breadcrumbNavigatedDetail: 'Se navegó a {label}, nivel {n} de {total}',
+  breadcrumbExternal: '(externo)',
+  breadcrumbKeyParent: 'Ir al nivel superior',
+  breadcrumbKeyMenu: 'Abrir el menú del paso enfocado',
+  breadcrumbKeyHelp: 'Mostrar atajos',
 };

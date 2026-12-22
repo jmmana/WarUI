@@ -1,3 +1,4 @@
+import { OUTCOME_KEYS, SPINNER_OUTCOMES } from './spinner-i18n-outcomes.js';
 import type { ValueFormatter } from './spinner-shared.js';
 
 /** Every built-in message of the spinner. */
@@ -22,6 +23,18 @@ export interface WarSpinnerStrings {
   progressRoleDescription: string;
   /** `aria-roledescription` of a `status`. */
   statusRoleDescription: string;
+  /** Default `success-message`. */
+  successLabel?: string;
+  /** Default `error-message`. */
+  errorLabel?: string;
+  /** Default retry button text. */
+  retryLabel?: string;
+  /** First default escalation message. */
+  patienceHint?: string;
+  /** Second default escalation message. */
+  delayHint?: string;
+  /** Stage readout; `{label}`, `{current}` and `{total}`. */
+  stageOfTotal?: string;
 }
 
 /** Partial override of the built-in strings; `locale` also picks the language. */
@@ -124,12 +137,12 @@ export function baseLanguage(locale: string): string {
 }
 
 /** Keeps only the known keys that hold a non-empty string. */
-function cleanOverrides(
+function getCleanOverrides(
   source: Readonly<Record<string, unknown>> | undefined,
 ): Partial<WarSpinnerStrings> {
   const clean: Partial<WarSpinnerStrings> = {};
   if (typeof source !== 'object' || source === null) return clean;
-  for (const key of STRING_KEYS) {
+  for (const key of [...STRING_KEYS, ...OUTCOME_KEYS]) {
     const value = source[key];
     if (typeof value === 'string' && value.trim() !== '') clean[key] = value;
   }
@@ -141,7 +154,7 @@ export function hasOverride(
   key: keyof WarSpinnerStrings,
   ...overrides: readonly (Readonly<Record<string, unknown>> | undefined)[]
 ): boolean {
-  return overrides.some((source) => cleanOverrides(source)[key] !== undefined);
+  return overrides.some((source) => getCleanOverrides(source)[key] !== undefined);
 }
 
 /**
@@ -152,14 +165,16 @@ export function hasOverride(
 export function resolveStrings(
   locale: string,
   ...overrides: readonly (Readonly<Record<string, unknown>> | undefined)[]
-): WarSpinnerStrings {
+): Required<WarSpinnerStrings> {
   const base = SPINNER_DICTIONARIES[baseLanguage(locale)];
   return Object.assign(
     {},
     en,
+    SPINNER_OUTCOMES.en,
     base,
-    ...overrides.map((source) => cleanOverrides(source)),
-  ) as WarSpinnerStrings;
+    SPINNER_OUTCOMES[baseLanguage(locale)],
+    ...overrides.map((source) => getCleanOverrides(source)),
+  ) as Required<WarSpinnerStrings>;
 }
 
 /** Replaces `{name}` placeholders; unknown placeholders stay as they are. */

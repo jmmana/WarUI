@@ -4,7 +4,9 @@ import type { WarDataViewSearchField, WarDataViewEmptyReason } from './types.js'
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewToolbarFilterBase } from './data-view-base-toolbar-filter.js';
-import { handleRunHooks } from './data-view-virtual-groups-detail.js';
+import type * as HooksModule from './features/hooks.js';
+
+type Hooks = typeof HooksModule;
 import { clearPoll } from './data-view-group-paging-polling.js';
 
 /** Holds the search, empty state, connect and disconnect handling of the data view. */
@@ -72,7 +74,7 @@ export class DataViewSearchEmptyBase extends DataViewToolbarFilterBase {
     getDataViewHost(this).detachSource();
     this.mediaObserver?.disconnect();
     this.mediaObserver = undefined;
-    handleRunHooks(getDataViewHost(this), true);
+    this.feature<Hooks>('hooks')?.handleRunHooks(getDataViewHost(this), true);
     super.disconnectedCallback();
   }
 }

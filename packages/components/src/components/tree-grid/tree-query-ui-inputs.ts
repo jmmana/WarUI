@@ -96,7 +96,7 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
         ? html`<select
             data-fcol=${id}
             data-fop
-            aria-label=${`Operator for ${label}`}
+            aria-label=${this.grid.intl.getBuiltInText('ui.operatorFor', 'Operator for {label}', { label })}
             .value=${op}
           >
             ${ops.map((o) => html`<option value=${o} ?selected=${o === op}>${OP_LABEL[o] ?? o}</option>`)}
@@ -137,7 +137,7 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
       type="button"
       class="fclear"
       data-fclear=${id}
-      aria-label=${`Clear filter ${label}`}
+      aria-label=${this.grid.intl.getBuiltInText('ui.clearFilter', 'Clear filter {label}', { label })}
       @click=${() => this.clearColumn(id)}
     >
       ×
@@ -158,20 +158,20 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
       ? html`<select
           data-fcol=${id}
           data-finput
-          aria-label=${`Filter ${label}`}
+          aria-label=${this.grid.intl.getBuiltInText('ui.filter', 'Filter {label}', { label })}
           .value=${v}
         >
-          <option value="true">Yes</option>
-          <option value="false">No</option>
+          <option value="true">${this.grid.intl.getBuiltInText('yes', 'Yes')}</option>
+          <option value="false">${this.grid.intl.getBuiltInText('no', 'No')}</option>
         </select>`
       : type === 'enum' && def.filterValues
         ? html`<select
             data-fcol=${id}
             data-finput
-            aria-label=${`Filter ${label}`}
+            aria-label=${this.grid.intl.getBuiltInText('ui.filter', 'Filter {label}', { label })}
             .value=${v}
           >
-            <option value="">All</option>
+            <option value="">${this.grid.intl.getBuiltInText('ui.all', 'All')}</option>
             ${def.filterValues.map((o) => html`<option value=${o} ?selected=${o === v}>${o}</option>`)}
           </select>`
         : html`<input
@@ -180,7 +180,9 @@ export abstract class TreeQueryUiInputs extends TreeQueryUiRow {
             data-finput2=${name === 'b' ? '' : nothing}
             type="text"
             inputmode=${type === 'number' ? 'decimal' : 'text'}
-            aria-label=${name === 'b' ? `Filter ${label} upper bound` : `Filter ${label}`}
+            aria-label=${name === 'b'
+              ? this.grid.intl.getBuiltInText('ui.filterUpper', 'Filter {label} upper bound', { label })
+              : this.grid.intl.getBuiltInText('ui.filter', 'Filter {label}', { label })}
             aria-invalid=${extra['invalid'] ? 'true' : nothing}
             .value=${v}
           />`;

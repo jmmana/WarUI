@@ -117,7 +117,7 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
     const badgeDescription =
       host.badge > 0
         ? badgeSummary?.summarised
-          ? `${this.formatMessage('backToTopNewItems', { count: badgeSummary.text })} (${badgeSummary.hidden} summarised)`
+          ? `${this.formatMessage('backToTopNewItems', { count: badgeSummary.text })} ${this.formatMessage('backToTopSummarised', { count: badgeSummary.hidden })}`
           : this.formatMessage('backToTopNewItems', {
               count: this.formatNumber(host.badge),
             })
@@ -148,11 +148,11 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
     const health = this.health;
     const stateMessage =
       health === 'error'
-        ? `Error: ${host.errorInfo?.message ?? 'Unexpected error'}`
+        ? this.formatMessage('backToTopError', { message: host.errorInfo?.message ?? this.formatMessage('backToTopUnexpected') })
         : health === 'invalid'
-          ? host.invalidMessage.trim() || 'Invalid value; check scroll settings.'
+          ? host.invalidMessage.trim() || this.formatMessage('backToTopInvalid')
           : health === 'partial'
-            ? 'Showing partial scroll data.'
+            ? this.formatMessage('backToTopPartial')
             : health === 'empty' && host.emptyMessage.trim()
               ? host.emptyMessage.trim()
               : '';
@@ -237,13 +237,13 @@ export abstract class BackToTopBaseRender extends BackToTopBaseActions {
           </div>`
         : nothing}
       ${host.hasLoadingFeature
-        ? html`<span part="feature-placeholder" data-testid=${ifDefined(host.getTestId('featurePlaceholder'))} role="status" aria-live="polite">Loading feature…</span>`
+        ? html`<span part="feature-placeholder" data-testid=${ifDefined(host.getTestId('featurePlaceholder'))} role="status" aria-live="polite">${this.formatMessage('backToTopLoadingFeature')}</span>`
         : nothing}
       ${stateMessage
         ? html`<span part="state-message" data-testid=${ifDefined(host.getTestId('stateMessage'))} role=${health === 'error' ? 'alert' : 'status'}>${stateMessage}</span>`
         : nothing}
       ${health === 'error'
-        ? html`<button part="retry" data-testid=${ifDefined(host.getTestId('retry'))} type="button" @click=${() => this.retry()}>Retry</button>`
+        ? html`<button part="retry" data-testid=${ifDefined(host.getTestId('retry'))} type="button" @click=${() => this.retry()}>${this.formatMessage('backToTopRetry')}</button>`
         : nothing}
       <span part="empty" data-testid=${ifDefined(host.getTestId('empty'))}><slot name="empty">${host.emptyMessage || nothing}</slot></span>
       <span part="status" data-testid=${ifDefined(host.getTestId('status'))} class="sr" role="status" aria-live=${host.announceLevel}

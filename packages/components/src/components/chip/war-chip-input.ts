@@ -4,6 +4,7 @@ import { chipInputStyles } from './chip-input-styles.js';
 
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
 
 import './war-chip.js';
 import type { WarChip } from './war-chip.js';
@@ -163,6 +164,7 @@ export class WarChipInput extends WarElement {
   private dragId: number | undefined;
   private suggestionRun = 0;
   private controller: AbortController | undefined;
+  private readonly language = new LocaleController(this);
   private afterRender: (() => void) | undefined;
 
   constructor() {

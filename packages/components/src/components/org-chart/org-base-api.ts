@@ -7,9 +7,9 @@ import type { WarOrgChartRelations, WarOrgChartStats, WarOrgChartSummaryItem, Wa
 import { getOrgChartHost } from './org-host.js';
 import './org-nodes.js';
 import { getStats, getLayers, getSpanIssues, relations, tracePath, getDiff, getUsage, getSuccessionGaps, getSummary, exportChartTokens } from './org-analytics.js';
-import { isCollapsed, toggle, expandAll, collapseAll, setDepth, setRoot, focusNode, startTour, tourPosition, stepTour, endTour, startEdit, finishEdit, highlightPath, search } from './org-navigation.js';
+import { isCollapsed, toggle, expandAll, collapseAll, setDepth, setRoot, focusNode, startTour, tourPosition, stepTour, endTour, handleEditStart, highlightPath, search } from './org-navigation.js';
 import { effectiveZoom, origin, zoomIn, zoomOut, fit, getRecords, apply, add, edit, removeNode, move, canUndo, canRedo, undo, redo, startScenario, inScenario, commit, discard, exportData, importData } from './org-mutations.js';
-import { treeKey, onPan, onDrag, target_, getPrintPages, getActionLinks, runAction, getTableRows, columnsOf, editCell, sortTable } from './org-interaction.js';
+import { treeKey, onPan, getPrintPages, getActionLinks, runAction, getTableRows, columnsOf, editCell, sortTable } from './org-interaction.js';
 
 /** API pública de analítica, colapso, visitas guiadas, mutaciones, impresión e interacción de `WarOrgChart`. */
 export class OrgBaseApi extends OrgBaseLifecycle {
@@ -69,9 +69,7 @@ export class OrgBaseApi extends OrgBaseLifecycle {
   endTour(): void { endTour(getOrgChartHost(this)); }
 
   /** Starts editing the name of a node in place. */
-  startEdit(key: string): void { startEdit(getOrgChartHost(this), key); }
-
-  private finishEdit(key: string, value: string | undefined): void { finishEdit(getOrgChartHost(this), key, value); }
+  startEdit(key: string): void { handleEditStart(getOrgChartHost(this), key); }
 
   /** Marks the chain of command of a node. */
   highlightPath(key: string): void { highlightPath(getOrgChartHost(this), key); }
@@ -132,10 +130,6 @@ export class OrgBaseApi extends OrgBaseLifecycle {
   }
 
   private onPan(event: PointerEvent): void { onPan(getOrgChartHost(this), event); }
-
-  private onDrag(event: PointerEvent, key: string): void { onDrag(getOrgChartHost(this), event, key); }
-
-  private target_(event: PointerEvent): string | undefined { return target_(getOrgChartHost(this), event); }
 
   /** Pages a print of the whole chart needs; `fit` puts everything on one page. */
   getPrintPages(options: Parameters<typeof printPages>[1] = {},): WarOrgChartPage[] { return getPrintPages(getOrgChartHost(this), options); }
