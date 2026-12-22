@@ -143,7 +143,7 @@
 | EPIC-CMP-121 | WarTimeline | M11 | #78 |
 | EPIC-CMP-122 | WarDiagram | M11 | #84 |
 | EPIC-CMP-123 | WarWorkflowDesigner | M11 | #80 |
-| EPIC-CMP-124 | WarMindMap | M11 | Pending |
+| EPIC-CMP-124 | WarMindMap | M11 | #763 |
 | EPIC-CMP-125 | WarRichTextEditor | M11 | Pending |
 | EPIC-CMP-126 | WarMarkdownEditor | M11 | Pending |
 | EPIC-CMP-127 | WarCodeEditor | M11 | Pending |
