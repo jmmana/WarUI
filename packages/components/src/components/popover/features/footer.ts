@@ -1,7 +1,7 @@
 /** Action, confirm and tour step buttons. Loaded once `actions`, `variant` or `steps` is set. */
 import { html, nothing } from 'lit';
 import type { PopoverHost } from '../popover-host.js';
-import { closeWithAnswer, runAction } from '../popover-choices.js';
+import { closeWithAnswer, handleFooterAction } from '../popover-choices.js';
 
 function renderConfirmButtons(host: PopoverHost): unknown {
   return html`<button
@@ -55,7 +55,7 @@ function renderActions(host: PopoverHost): unknown[] {
       html`<button
         type="button"
         data-severity-action=${action.severity ?? nothing}
-        @click=${() => runAction(host, action)}
+        @click=${() => handleFooterAction(host, action)}
       >
         ${action.label}
       </button>`,

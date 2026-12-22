@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarPaginationVariant } from './pagination-types.js';
 import './pagination-constants.js';
-import { hasFeatureFailed, retryFeatures } from '../../base/feature-failure.js';
+import { hasFeatureFailed, loadFailedFeatures } from '../../base/feature-failure.js';
 import type { PaginationHost } from './pagination-host.js';
 
 /** Draws the load-more button with the `more` feature, or a Retry notice if it failed to load. */
@@ -57,7 +57,7 @@ function renderLoadError(host: PaginationHost, isBroken: boolean) {
         >${host.text('paginationLoadError')}
         <button
           type="button"
-          @click=${() => (isBroken ? retryFeatures(host) : void host.retry())}
+          @click=${() => (isBroken ? loadFailedFeatures(host) : void host.retry())}
         >
           ${host.text('paginationRetry')}
         </button></span

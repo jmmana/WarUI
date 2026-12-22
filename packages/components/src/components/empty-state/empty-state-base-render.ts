@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import {
   hasFeatureFailed,
   isFeatureRequested,
-  retryFeatures,
+  loadFailedFeatures,
 } from '../../base/feature-failure.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
@@ -117,7 +117,7 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
       return nothing;
     return html`<p role="alert">
       ${host.message('error')}
-      <button type="button" @click=${() => retryFeatures(this)}>
+      <button type="button" @click=${() => loadFailedFeatures(this)}>
         ${host.message('retry')}
       </button>
     </p>`;

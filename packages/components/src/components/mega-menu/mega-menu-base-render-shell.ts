@@ -169,7 +169,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {
     const host = getMegaMenuHost(this);
     if (host.collapsedNow && this.mobileMode === 'bottom')
-      return host.bottomBar(model);
+      return host.renderBottomBar(model);
     if (!host.collapsedNow || !host.isMobileOpen) return nothing;
     return html`${
       this.mobileMode === 'drawer'
@@ -182,6 +182,6 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
             }}
           ></div>`
         : nothing
-    }${host.mobile(model)}`;
+    }${host.renderMobile(model)}`;
   }
 }

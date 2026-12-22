@@ -1,6 +1,6 @@
 /** Plain stand-ins for the items, picker and footer whose chunk failed to load. */
 import { html } from 'lit';
-import { chooseItem, closeWithAnswer, runAction } from './popover-choices.js';
+import { handleItemChoice, closeWithAnswer, handleFooterAction } from './popover-choices.js';
 import type { PopoverHost } from './popover-host.js';
 
 /** One plain button of a stand-in. */
@@ -20,7 +20,7 @@ export function renderPlainItems(host: PopoverHost) {
     ${host.items!.map((item) =>
       renderPlainButton(
         item.label,
-        () => chooseItem(host, item),
+        () => handleItemChoice(host, item),
         item.disabled,
       ),
     )}
@@ -47,7 +47,7 @@ export function renderPlainFooter(host: PopoverHost) {
   const { steps, stepIndex: at } = host;
   return [
     ...(host.actions ?? []).map((action) =>
-      renderPlainButton(action.label, () => runAction(host, action)),
+      renderPlainButton(action.label, () => handleFooterAction(host, action)),
     ),
     ...(host.variant === 'confirm' ? (['cancel', 'confirm'] as const) : []).map(
       (answer) =>

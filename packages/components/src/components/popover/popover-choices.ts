@@ -2,7 +2,7 @@ import type { PopoverHost } from './popover-host.js';
 import type { WarPopoverAction, WarPopoverItem } from './popover-types.js';
 
 /** Selects an item and closes, unless the item is disabled. */
-export function chooseItem(host: PopoverHost, item: WarPopoverItem): void {
+export function handleItemChoice(host: PopoverHost, item: WarPopoverItem): void {
   if (item.disabled) return;
   host.value = item.id;
   host.fire('select', { id: item.id });
@@ -10,7 +10,7 @@ export function chooseItem(host: PopoverHost, item: WarPopoverItem): void {
 }
 
 /** Fires and runs a footer action; a failed run shows as the popover error. */
-export function runAction(host: PopoverHost, action: WarPopoverAction): void {
+export function handleFooterAction(host: PopoverHost, action: WarPopoverAction): void {
   host.fire('action', { id: action.id });
   void Promise.resolve()
     .then(() => action.run?.())

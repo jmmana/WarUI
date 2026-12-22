@@ -8,7 +8,7 @@ import { hasFeatureFailed } from '../../base/feature-failure.js';
 /** Stubs for the mobile list, bottom bar, plain list and search box of the mega menu. */
 export abstract class WarMegaMenuBaseRenderMobile extends WarMegaMenuBaseRenderPanels {
   /** The drawer of the mobile feature, or a plain list if its chunk failed. */
-  private mobile(model: WarMegaMenuItem[]): TemplateResult {
+  private renderMobile(model: WarMegaMenuItem[]): TemplateResult {
     return this.renderPlainIfFailed('mobile', model);
   }
   private renderPlainList(model: WarMegaMenuItem[], cls: string): TemplateResult {
@@ -22,7 +22,7 @@ export abstract class WarMegaMenuBaseRenderMobile extends WarMegaMenuBaseRenderP
       : (this.renderFeature('panel', 'search') as TemplateResult);
   }
   /** The bottom bar, or a plain list if its chunk failed. */
-  private bottomBar(model: WarMegaMenuItem[]): TemplateResult {
+  private renderBottomBar(model: WarMegaMenuItem[]): TemplateResult {
     return this.renderPlainIfFailed('bottom', model);
   }
   /** A mobile feature's navigation, or every link as a plain list. */

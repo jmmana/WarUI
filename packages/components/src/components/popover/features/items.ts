@@ -2,7 +2,7 @@
 import { html, nothing } from 'lit';
 import type { WarPopoverItem } from '../popover-types.js';
 import type { PopoverHost } from '../popover-host.js';
-import { chooseItem } from '../popover-choices.js';
+import { handleItemChoice } from '../popover-choices.js';
 
 type Host = Record<string, any>;
 
@@ -57,7 +57,7 @@ export function render(host: Host) {
               aria-posinset=${index + 1}
               aria-setsize=${all.length}
               ?disabled=${item.disabled}
-              @click=${() => chooseItem(host as PopoverHost, item)}
+              @click=${() => handleItemChoice(host as PopoverHost, item)}
             >
               ${item.label}
             </button>

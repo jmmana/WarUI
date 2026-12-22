@@ -17,7 +17,7 @@ type FeatureHost = HTMLElement & {
 const failures = new WeakMap<HTMLElement, Set<string>>();
 
 /** Waits for the host's loads, then records the feature as failed if it never arrived. */
-async function watchFeatureLoad(host: FeatureHost, name: string): Promise<void> {
+async function handleFeatureLoad(host: FeatureHost, name: string): Promise<void> {
   // At least one turn: loads for properties set during this update start after the render.
   do await featuresLoading(host);
   while (featuresLoading(host));
@@ -33,7 +33,7 @@ async function watchFeatureLoad(host: FeatureHost, name: string): Promise<void> 
 export function hasFeatureFailed(host: FeatureHost, name: string): boolean {
   if (featureModule(host, name)) return false;
   if (failures.get(host)?.has(name)) return true;
-  void watchFeatureLoad(host, name);
+  void handleFeatureLoad(host, name);
   return false;
 }
 
@@ -47,7 +47,7 @@ export function isFeatureRequested(host: FeatureHost, name: string): boolean {
 }
 
 /** Forgets the failures of a host and loads again what its properties ask for. */
-export function retryFeatures(host: FeatureHost): void {
+export function loadFailedFeatures(host: FeatureHost): void {
   failures.delete(host);
   host.requestUpdate();
 }
