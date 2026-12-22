@@ -6,8 +6,9 @@ import './chart-element-constants.js';
 import { getChartElementHost } from './chart-element-host.js';
 import { reload, records, grouped, readRecords, sortMarks, colorFor, resolvedLocale, text, formatValue, formatPercent, countText, describe, delta, compareValue, detail, legendKey, visible, legendEntries, getTableData, getItems, entryKey } from './chart-element-data.js';
 import { say, toggleItem, select, setSelection, clearSelection, drillDown, drillUp, goTo, focusItem, getState, setState, play, pause, showFrame, whenIdle, settle, moves, tween, shownValue } from './chart-element-state.js';
-import { toSVG, importFeature, loadFeature, loadedFeatures, exportTokens, toPNG, toCSV, emitChartDownload, print } from './chart-element-export.js';
+import { importFeature, loadFeature, loadedFeatures } from './chart-element-export.js';
 import './chart-element-interaction.js';
+import type { WarChartElement } from './chart-element.js';
 import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 /** Delegadores de datos, formato, selección, reproducción y exportación de `WarChartElement`. */
@@ -93,7 +94,7 @@ export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle
   private showFrame(frame: number): void { showFrame(getChartElementHost(this), frame); }
 
   /** The chart as SVG text (optional export code, loaded on first use). */
-  async toSVG(): Promise<string> { return toSVG(getChartElementHost(this)); }
+  async toSVG(): Promise<string> { return (await import('./features/export.js')).toSVG(this as unknown as WarChartElement); }
 
   /**
    * Loads a rarely used feature the first time it is needed; `featureState`
@@ -107,14 +108,14 @@ export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle
   get loadedFeatures(): WarChartFeature[] { return loadedFeatures(getChartElementHost(this)); }
 
   /** All design tokens the chart reads, as `--name: value;` lines. */
-  async exportTokens(): Promise<string> { return exportTokens(getChartElementHost(this)); }
+  async exportTokens(): Promise<string> { return (await import('./features/export.js')).exportTokens(getChartElementHost(this)); }
 
-  async toPNG(scale = 2): Promise<Blob> { return toPNG(getChartElementHost(this), scale); }
+  async toPNG(scale = 2): Promise<Blob> { return (await import('./features/export.js')).createPng(getChartElementHost(this), scale); }
 
   /** The table data as CSV text (optional export code, loaded on first use). */
-  async toCSV(): Promise<string> { return toCSV(getChartElementHost(this)); }
+  async toCSV(): Promise<string> { return (await import('./features/export.js')).toCSV(this as unknown as WarChartElement); }
 
-  async download(kind: WarChartExportKind = 'png'): Promise<void> { return emitChartDownload(getChartElementHost(this), kind); }
+  async download(kind: WarChartExportKind = 'png'): Promise<void> { return (await import('./features/export.js')).handleDownload(getChartElementHost(this), kind); }
 
   /** Downloads the data table as CSV, safe against spreadsheet formulas. */
   async exportCsv(options?: WarTableExportOptions): Promise<boolean> { return (await import('./chart-table-export.js')).createChartDownload(this, 'csv', options); }
@@ -122,7 +123,7 @@ export abstract class ChartElementBaseBehavior extends ChartElementBaseLifecycle
   /** Downloads the data table as an Excel workbook. */
   async exportXlsx(options?: WarTableExportOptions): Promise<boolean> { return (await import('./chart-table-export.js')).createChartDownload(this, 'xlsx', options); }
 
-  print(): void { print(getChartElementHost(this)); }
+  print(): void { void import('./features/export.js').then((m) => m.handlePrint(getChartElementHost(this))).catch(() => undefined); }
 
   /** Resolves when rendering and value transitions have finished. */
   async whenIdle(): Promise<void> { return whenIdle(getChartElementHost(this)); }
