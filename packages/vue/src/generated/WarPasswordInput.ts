@@ -5,6 +5,7 @@ import type {
   WarPasswordInputRandom,
   WarPasswordInputValidator,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -206,95 +207,74 @@ export const WarPasswordInput = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.minLength !== undefined) node.minLength = props.minLength;
-        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
-        if (props.hint !== undefined) node.hint = props.hint;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.accessibleName !== undefined)
-          node.accessibleName = props.accessibleName;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.autocomplete !== undefined)
-          node.autocomplete = props.autocomplete;
-        if (props.revealable !== undefined) node.revealable = props.revealable;
-        if (props.visible !== undefined) node.visible = props.visible;
-        if (props.revealMode !== undefined) node.revealMode = props.revealMode;
-        if (props.autoHide !== undefined) node.autoHide = props.autoHide;
-        if (props.showLastChar !== undefined)
-          node.showLastChar = props.showLastChar;
-        if (props.maskChar !== undefined) node.maskChar = props.maskChar;
-        if (props.showLabel !== undefined) node.showLabel = props.showLabel;
-        if (props.hideLabel !== undefined) node.hideLabel = props.hideLabel;
-        if (props.revealOnFocus !== undefined)
-          node.revealOnFocus = props.revealOnFocus;
-        if (props.revealShortcut !== undefined)
-          node.revealShortcut = props.revealShortcut;
-        if (props.allowCopy !== undefined) node.allowCopy = props.allowCopy;
-        if (props.clearable !== undefined) node.clearable = props.clearable;
-        if (props.capsLockWarning !== undefined)
-          node.capsLockWarning = props.capsLockWarning;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.reason !== undefined) node.reason = props.reason;
-        if (props.strengthMeter !== undefined)
-          node.strengthMeter = props.strengthMeter;
-        if (props.meterStyle !== undefined) node.meterStyle = props.meterStyle;
-        if (props.estimator !== undefined) node.estimator = props.estimator;
-        if (props.showRules !== undefined) node.showRules = props.showRules;
-        if (props.rulesOnFocus !== undefined)
-          node.rulesOnFocus = props.rulesOnFocus;
-        if (props.requireClasses !== undefined)
-          node.requireClasses = props.requireClasses;
-        if (props.policy !== undefined) node.policy = props.policy;
-        if (props.checkCommon !== undefined)
-          node.checkCommon = props.checkCommon;
-        if (props.blocklist !== undefined) node.blocklist = props.blocklist;
-        if (props.breachCheck !== undefined)
-          node.breachCheck = props.breachCheck;
-        if (props.checkPatterns !== undefined)
-          node.checkPatterns = props.checkPatterns;
-        if (props.personalData !== undefined)
-          node.personalData = props.personalData;
-        if (props.showEstimate !== undefined)
-          node.showEstimate = props.showEstimate;
-        if (props.confirm !== undefined) node.confirm = props.confirm;
-        if (props.generator !== undefined) node.generator = props.generator;
-        if (props.generatorLength !== undefined)
-          node.generatorLength = props.generatorLength;
-        if (props.random !== undefined) node.random = props.random;
-        if (props.noPaste !== undefined) node.noPaste = props.noPaste;
-        if (props.whitespace !== undefined) node.whitespace = props.whitespace;
-        if (props.passkey !== undefined) node.passkey = props.passkey;
-        if (props.virtualKeyboard !== undefined)
-          node.virtualKeyboard = props.virtualKeyboard;
-        if (props.rememberMe !== undefined) node.rememberMe = props.rememberMe;
-        if (props.remember !== undefined) node.remember = props.remember;
-        if (props.lastUsed !== undefined) node.lastUsed = props.lastUsed;
-        if (props.forgotHref !== undefined) node.forgotHref = props.forgotHref;
-        if (props.maxAttempts !== undefined)
-          node.maxAttempts = props.maxAttempts;
-        if (props.attempts !== undefined) node.attempts = props.attempts;
-        if (props.lockedUntil !== undefined)
-          node.lockedUntil = props.lockedUntil;
-        if (props.retryAfter !== undefined) node.retryAfter = props.retryAfter;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.wipeOnSubmit !== undefined)
-          node.wipeOnSubmit = props.wipeOnSubmit;
-        if (props.caution !== undefined) node.caution = props.caution;
-        if (props.twoStep !== undefined) node.twoStep = props.twoStep;
-        if (props.help !== undefined) node.help = props.help;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.vertical !== undefined) node.vertical = props.vertical;
-        if (props.textDirection !== undefined)
-          node.textDirection = props.textDirection;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.ruleOrder !== undefined) node.ruleOrder = props.ruleOrder;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'minLength', props.minLength);
+        syncProp(node, 'maxLength', props.maxLength);
+        syncProp(node, 'hint', props.hint);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'accessibleName', props.accessibleName);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'autocomplete', props.autocomplete);
+        syncProp(node, 'revealable', props.revealable);
+        syncProp(node, 'visible', props.visible);
+        syncProp(node, 'revealMode', props.revealMode);
+        syncProp(node, 'autoHide', props.autoHide);
+        syncProp(node, 'showLastChar', props.showLastChar);
+        syncProp(node, 'maskChar', props.maskChar);
+        syncProp(node, 'showLabel', props.showLabel);
+        syncProp(node, 'hideLabel', props.hideLabel);
+        syncProp(node, 'revealOnFocus', props.revealOnFocus);
+        syncProp(node, 'revealShortcut', props.revealShortcut);
+        syncProp(node, 'allowCopy', props.allowCopy);
+        syncProp(node, 'clearable', props.clearable);
+        syncProp(node, 'capsLockWarning', props.capsLockWarning);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'reason', props.reason);
+        syncProp(node, 'strengthMeter', props.strengthMeter);
+        syncProp(node, 'meterStyle', props.meterStyle);
+        syncProp(node, 'estimator', props.estimator);
+        syncProp(node, 'showRules', props.showRules);
+        syncProp(node, 'rulesOnFocus', props.rulesOnFocus);
+        syncProp(node, 'requireClasses', props.requireClasses);
+        syncProp(node, 'policy', props.policy);
+        syncProp(node, 'checkCommon', props.checkCommon);
+        syncProp(node, 'blocklist', props.blocklist);
+        syncProp(node, 'breachCheck', props.breachCheck);
+        syncProp(node, 'checkPatterns', props.checkPatterns);
+        syncProp(node, 'personalData', props.personalData);
+        syncProp(node, 'showEstimate', props.showEstimate);
+        syncProp(node, 'confirm', props.confirm);
+        syncProp(node, 'generator', props.generator);
+        syncProp(node, 'generatorLength', props.generatorLength);
+        syncProp(node, 'random', props.random);
+        syncProp(node, 'noPaste', props.noPaste);
+        syncProp(node, 'whitespace', props.whitespace);
+        syncProp(node, 'passkey', props.passkey);
+        syncProp(node, 'virtualKeyboard', props.virtualKeyboard);
+        syncProp(node, 'rememberMe', props.rememberMe);
+        syncProp(node, 'remember', props.remember);
+        syncProp(node, 'lastUsed', props.lastUsed);
+        syncProp(node, 'forgotHref', props.forgotHref);
+        syncProp(node, 'maxAttempts', props.maxAttempts);
+        syncProp(node, 'attempts', props.attempts);
+        syncProp(node, 'lockedUntil', props.lockedUntil);
+        syncProp(node, 'retryAfter', props.retryAfter);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'wipeOnSubmit', props.wipeOnSubmit);
+        syncProp(node, 'caution', props.caution);
+        syncProp(node, 'twoStep', props.twoStep);
+        syncProp(node, 'help', props.help);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'vertical', props.vertical);
+        syncProp(node, 'textDirection', props.textDirection);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'ruleOrder', props.ruleOrder);
+        syncProp(node, 'clock', props.clock);
       },
       { flush: 'post' },
     );

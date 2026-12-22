@@ -98,7 +98,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const drawing = host.effect?.id === connector.id;
   return svg`
     <g
-      class=${`diagram-connector${drawing ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+      class=${`diagram-connector${drawing ? ' drawing' : ''}${(connector.data?.animated === true || (host.animatedEdges && connector.data?.er === true)) && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
       data-connector-id=${connector.id}
       data-route=${route.type}
       style=${styleMap(group)}

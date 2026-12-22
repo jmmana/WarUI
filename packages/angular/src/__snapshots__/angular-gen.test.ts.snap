@@ -13,6 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -58,14 +59,10 @@ export class WarFixture implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const active = this.active();
-      if (active !== undefined) control.active = active;
-      const settings = this.settings();
-      if (settings !== undefined) control.settings = settings;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'active', this.active());
+      syncProp(control, 'settings', this.settings());
+      syncProp(control, 'value', this.value() ?? this.formValue());
       control.disabled = this.formDisabled();
     });
   }

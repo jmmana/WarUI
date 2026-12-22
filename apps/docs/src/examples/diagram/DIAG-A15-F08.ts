@@ -4,7 +4,7 @@ export default createDiagramFeatureExample({
   featureId: 'DIAG-A15-F08',
   title: 'Export to SVG',
   description:
-    'exportSvg({ padding, background, inlineStyles, title, description }) returns a standalone SVG with theme colours resolved, unique ids and no selection or editing adornments.',
+    'exportSvg({ padding, background, inlineStyles, title, description }) returns a standalone SVG with theme colours resolved, unique ids and no selection or editing adornments. Nothing that would load from outside is kept: only data:image pictures.',
   expectedBehavior:
     'The preview shows the exported SVG. Selection handles and group toggles are left out; the file carries title and desc, and opens in any SVG viewer.',
   controls: [

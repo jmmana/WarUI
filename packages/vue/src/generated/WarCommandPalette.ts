@@ -4,6 +4,7 @@ import type {
   WarCommandProvider,
   WarCommandSelectDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -51,13 +52,12 @@ export const WarCommandPalette = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.provider !== undefined) node.provider = props.provider;
-        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'provider', props.provider);
+        syncProp(node, 'shortcut', props.shortcut);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'placeholder', props.placeholder);
       },
       { flush: 'post' },
     );
@@ -72,6 +72,7 @@ export const WarCommandPalette = defineComponent({
             emit('select', event);
           },
           'on:war-open-change': (event: CustomEvent<{ open: boolean }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
@@ -82,12 +83,15 @@ export const WarCommandPalette = defineComponent({
             );
           },
           'on:war-open': (event: CustomEvent<{ anchor: HTMLElement }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open', event);
           },
           'on:war-before-close': (event: CustomEvent<{ reason: string }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-close', event);
           },
           'on:war-close': (event: CustomEvent<{ reason: string }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('close', event);
           },
         },

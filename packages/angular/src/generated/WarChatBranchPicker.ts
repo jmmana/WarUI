@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -43,14 +44,10 @@ export class WarChatBranchPicker {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const index = this.index();
-      if (index !== undefined) control.index = index;
-      const count = this.count();
-      if (count !== undefined) control.count = count;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'index', this.index());
+      syncProp(control, 'count', this.count());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

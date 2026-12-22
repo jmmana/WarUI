@@ -98,6 +98,10 @@ export class WarDiagram extends DiagramPropsAccessibilityRuntimeState {
       props: { showMinimap: false },
       load: () => import('./features/minimap.js'),
     },
+    htmlOverlay: {
+      props: { htmlOverlay: false },
+      load: () => import('./features/html-overlay.js'),
+    },
     exportFiles: {
       props: [],
       load: () => import('./features/export-files.js'),

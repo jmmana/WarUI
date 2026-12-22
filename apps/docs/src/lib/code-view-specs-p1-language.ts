@@ -1,5 +1,5 @@
 /** P1 specs for the lexical areas A03 to A06 and A21: token categories drawn for each dialect. */
-import { splitStatements } from '../../../../packages/core/src/code-view/index.js';
+import { splitStatements } from '@warlockcode/warui-core/code-view';
 import { sql, spans, type CodeViewSpec } from './code-view-specs.js';
 
 export const languageSpecs: CodeViewSpec[] = [
@@ -16,7 +16,7 @@ export const languageSpecs: CodeViewSpec[] = [
     {
       check: async (el) => {
         const { findAliases } =
-          await import('../../../../packages/core/src/code-view/index.js');
+          await import('@warlockcode/warui-core/code-view');
         const found = findAliases(el['code']);
         const names = found.map((a) => a.alias);
         const f: string[] = [];
@@ -65,7 +65,7 @@ export const languageSpecs: CodeViewSpec[] = [
     {
       check: async (el) => {
         const { classifyWithSchema } =
-          await import('../../../../packages/core/src/code-view/index.js');
+          await import('@warlockcode/warui-core/code-view');
         const code: string = el['code'];
         const schema = {
           clientes: ['id', 'nombre'],

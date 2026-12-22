@@ -6,6 +6,7 @@ import type {
   WarAlertDialogStep,
   WarAlertDialogStore,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -246,121 +247,81 @@ export const WarAlertDialog = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.intent !== undefined) node.intent = props.intent;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.confirmLabel !== undefined)
-          node.confirmLabel = props.confirmLabel;
-        if (props.cancelLabel !== undefined)
-          node.cancelLabel = props.cancelLabel;
-        if (props.secondaryLabel !== undefined)
-          node.secondaryLabel = props.secondaryLabel;
-        if (props.confirmVariant !== undefined)
-          node.confirmVariant = props.confirmVariant;
-        if (props.cancelVariant !== undefined)
-          node.cancelVariant = props.cancelVariant;
-        if (props.closeOnBackdrop !== undefined)
-          node.closeOnBackdrop = props.closeOnBackdrop;
-        if (props.closeOnEscape !== undefined)
-          node.closeOnEscape = props.closeOnEscape;
-        if (props.initialFocus !== undefined)
-          node.initialFocus = props.initialFocus;
-        if (props.fallbackFocus !== undefined)
-          node.fallbackFocus = props.fallbackFocus;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.elevated !== undefined) node.elevated = props.elevated;
-        if (props.confirmAction !== undefined)
-          node.confirmAction = props.confirmAction;
-        if (props.secondaryAction !== undefined)
-          node.secondaryAction = props.secondaryAction;
-        if (props.afterConfirmAction !== undefined)
-          node.afterConfirmAction = props.afterConfirmAction;
-        if (props.trigger !== undefined) node.trigger = props.trigger;
-        if (props.scrollable !== undefined) node.scrollable = props.scrollable;
-        if (props.backdropVariant !== undefined)
-          node.backdropVariant = props.backdropVariant;
-        if (props.backdropOpacity !== undefined)
-          node.backdropOpacity = props.backdropOpacity;
-        if (props.motionPreset !== undefined)
-          node.motionPreset = props.motionPreset;
-        if (props.autoCloseMs !== undefined)
-          node.autoCloseMs = props.autoCloseMs;
-        if (props.autoCloseAction !== undefined)
-          node.autoCloseAction = props.autoCloseAction;
-        if (props.hideIcon !== undefined) node.hideIcon = props.hideIcon;
-        if (props.showCloseButton !== undefined)
-          node.showCloseButton = props.showCloseButton;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.dividers !== undefined) node.dividers = props.dividers;
-        if (props.callout !== undefined) node.callout = props.callout;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.errorCode !== undefined) node.errorCode = props.errorCode;
-        if (props.details !== undefined) node.details = props.details;
-        if (props.draggableHeader !== undefined)
-          node.draggableHeader = props.draggableHeader;
-        if (props.buttonOrder !== undefined)
-          node.buttonOrder = props.buttonOrder;
-        if (props.confirmDelay !== undefined)
-          node.confirmDelay = props.confirmDelay;
-        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
-        if (props.confirmDisabled !== undefined)
-          node.confirmDisabled = props.confirmDisabled;
-        if (props.cancelDisabled !== undefined)
-          node.cancelDisabled = props.cancelDisabled;
-        if (props.hideCancel !== undefined) node.hideCancel = props.hideCancel;
-        if (props.confirmText !== undefined)
-          node.confirmText = props.confirmText;
-        if (props.preventPaste !== undefined)
-          node.preventPaste = props.preventPaste;
-        if (props.requireCheckbox !== undefined)
-          node.requireCheckbox = props.requireCheckbox;
-        if (props.promptLabel !== undefined)
-          node.promptLabel = props.promptLabel;
-        if (props.promptType !== undefined) node.promptType = props.promptType;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.checklist !== undefined) node.checklist = props.checklist;
-        if (props.rememberLabel !== undefined)
-          node.rememberLabel = props.rememberLabel;
-        if (props.rememberKey !== undefined)
-          node.rememberKey = props.rememberKey;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.holdMs !== undefined) node.holdMs = props.holdMs;
-        if (props.undoMs !== undefined) node.undoMs = props.undoMs;
-        if (props.preventEnterConfirm !== undefined)
-          node.preventEnterConfirm = props.preventEnterConfirm;
-        if (props.sessionSeconds !== undefined)
-          node.sessionSeconds = props.sessionSeconds;
-        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
-        if (props.describedBy !== undefined)
-          node.describedBy = props.describedBy;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.subject !== undefined) node.subject = props.subject;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.headerStyle !== undefined)
-          node.headerStyle = props.headerStyle;
-        if (props.form !== undefined) node.form = props.form;
-        if (props.unmountOnClose !== undefined)
-          node.unmountOnClose = props.unmountOnClose;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.testMode !== undefined) node.testMode = props.testMode;
-        if (props.guardUnload !== undefined)
-          node.guardUnload = props.guardUnload;
-        if (props.cooldownMs !== undefined) node.cooldownMs = props.cooldownMs;
-        if (props.animationDuration !== undefined)
-          node.animationDuration = props.animationDuration;
-        if (props.steps !== undefined) node.steps = props.steps;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.crossTabKey !== undefined)
-          node.crossTabKey = props.crossTabKey;
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'intent', props.intent);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subtitle', props.subtitle);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'confirmLabel', props.confirmLabel);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'secondaryLabel', props.secondaryLabel);
+        syncProp(node, 'confirmVariant', props.confirmVariant);
+        syncProp(node, 'cancelVariant', props.cancelVariant);
+        syncProp(node, 'closeOnBackdrop', props.closeOnBackdrop);
+        syncProp(node, 'closeOnEscape', props.closeOnEscape);
+        syncProp(node, 'initialFocus', props.initialFocus);
+        syncProp(node, 'fallbackFocus', props.fallbackFocus);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'elevated', props.elevated);
+        syncProp(node, 'confirmAction', props.confirmAction);
+        syncProp(node, 'secondaryAction', props.secondaryAction);
+        syncProp(node, 'afterConfirmAction', props.afterConfirmAction);
+        syncProp(node, 'trigger', props.trigger);
+        syncProp(node, 'scrollable', props.scrollable);
+        syncProp(node, 'backdropVariant', props.backdropVariant);
+        syncProp(node, 'backdropOpacity', props.backdropOpacity);
+        syncProp(node, 'motionPreset', props.motionPreset);
+        syncProp(node, 'autoCloseMs', props.autoCloseMs);
+        syncProp(node, 'autoCloseAction', props.autoCloseAction);
+        syncProp(node, 'hideIcon', props.hideIcon);
+        syncProp(node, 'showCloseButton', props.showCloseButton);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'dividers', props.dividers);
+        syncProp(node, 'callout', props.callout);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'errorCode', props.errorCode);
+        syncProp(node, 'details', props.details);
+        syncProp(node, 'draggableHeader', props.draggableHeader);
+        syncProp(node, 'buttonOrder', props.buttonOrder);
+        syncProp(node, 'confirmDelay', props.confirmDelay);
+        syncProp(node, 'shortcut', props.shortcut);
+        syncProp(node, 'confirmDisabled', props.confirmDisabled);
+        syncProp(node, 'cancelDisabled', props.cancelDisabled);
+        syncProp(node, 'hideCancel', props.hideCancel);
+        syncProp(node, 'confirmText', props.confirmText);
+        syncProp(node, 'preventPaste', props.preventPaste);
+        syncProp(node, 'requireCheckbox', props.requireCheckbox);
+        syncProp(node, 'promptLabel', props.promptLabel);
+        syncProp(node, 'promptType', props.promptType);
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'checklist', props.checklist);
+        syncProp(node, 'rememberLabel', props.rememberLabel);
+        syncProp(node, 'rememberKey', props.rememberKey);
+        syncProp(node, 'storage', props.storage);
+        syncProp(node, 'holdMs', props.holdMs);
+        syncProp(node, 'undoMs', props.undoMs);
+        syncProp(node, 'preventEnterConfirm', props.preventEnterConfirm);
+        syncProp(node, 'sessionSeconds', props.sessionSeconds);
+        syncProp(node, 'labelledBy', props.labelledBy);
+        syncProp(node, 'describedBy', props.describedBy);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'subject', props.subject);
+        syncProp(node, 'surface', props.surface);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'headerStyle', props.headerStyle);
+        syncProp(node, 'form', props.form);
+        syncProp(node, 'unmountOnClose', props.unmountOnClose);
+        syncProp(node, 'errorMessage', props.errorMessage);
+        syncProp(node, 'testMode', props.testMode);
+        syncProp(node, 'guardUnload', props.guardUnload);
+        syncProp(node, 'cooldownMs', props.cooldownMs);
+        syncProp(node, 'animationDuration', props.animationDuration);
+        syncProp(node, 'steps', props.steps);
+        syncProp(node, 'step', props.step);
+        syncProp(node, 'crossTabKey', props.crossTabKey);
       },
       { flush: 'post' },
     );
@@ -372,12 +333,15 @@ export const WarAlertDialog = defineComponent({
           ...attrs,
           ref: control,
           'on:war-before-open': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('before-open', event);
           },
           'on:war-after-open': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-open', event);
           },
           'on:war-open-change': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
@@ -388,6 +352,7 @@ export const WarAlertDialog = defineComponent({
             );
           },
           'on:war-after-close': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('after-close', event);
           },
           'on:war-confirm': (event: CustomEvent<unknown>) => {

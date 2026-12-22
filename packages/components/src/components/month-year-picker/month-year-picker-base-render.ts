@@ -1,4 +1,4 @@
-import { _renderNavIcon } from './month-year-picker-render-chrome.js';
+import { renderNavigationIcon } from './month-year-picker-header-title.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
 import type { WarMonthYearPickerTemplateResult } from './month-year-picker-model.js';
 import type { WarMonthYearPickerIconRenderFn } from './month-year-picker-nav.js';
@@ -12,7 +12,7 @@ export abstract class MonthYearPickerRenderBase extends MonthYearPickerGridBase 
     custom: WarMonthYearPickerIconRenderFn | string | null,
     fallback: string,
   ): WarMonthYearPickerTemplateResult {
-    return _renderNavIcon(getMonthYearPickerHost(this), custom, fallback);
+    return renderNavigationIcon(getMonthYearPickerHost(this), custom, fallback);
   }
 
   protected override render(): WarMonthYearPickerTemplateResult {

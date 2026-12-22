@@ -4,6 +4,7 @@ import type {
   WarChatExtraMessages,
   WarChatHistoryTemplateResult,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -79,20 +80,19 @@ export const WarChatHistory = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.renderRow !== undefined) node.renderRow = props.renderRow;
-        if (props.storeKey !== undefined) node.storeKey = props.storeKey;
-        if (props.estimate !== undefined) node.estimate = props.estimate;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.lastReadId !== undefined) node.lastReadId = props.lastReadId;
-        if (props.hasOlder !== undefined) node.hasOlder = props.hasOlder;
-        if (props.loadingOlder !== undefined)
-          node.loadingOlder = props.loadingOlder;
-        if (props.storage !== undefined) node.storage = props.storage;
-        if (props.win !== undefined) node.win = props.win;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'renderRow', props.renderRow);
+        syncProp(node, 'storeKey', props.storeKey);
+        syncProp(node, 'estimate', props.estimate);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'lastReadId', props.lastReadId);
+        syncProp(node, 'hasOlder', props.hasOlder);
+        syncProp(node, 'loadingOlder', props.loadingOlder);
+        syncProp(node, 'storage', props.storage);
+        syncProp(node, 'win', props.win);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

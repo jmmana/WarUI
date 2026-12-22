@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarToastCenterGroupBy,
   WarToastCenterPlacement,
@@ -75,40 +76,22 @@ export class WarToastCenter {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const toasterId = this.toasterId();
-      if (toasterId !== undefined) control.toasterId = toasterId;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const emptyText = this.emptyText();
-      if (emptyText !== undefined) control.emptyText = emptyText;
-      const groupBy = this.groupBy();
-      if (groupBy !== undefined) control.groupBy = groupBy;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const confirmClear = this.confirmClear();
-      if (confirmClear !== undefined) control.confirmClear = confirmClear;
-      const clearLabel = this.clearLabel();
-      if (clearLabel !== undefined) control.clearLabel = clearLabel;
-      const keyboardShortcuts = this.keyboardShortcuts();
-      if (keyboardShortcuts !== undefined)
-        control.keyboardShortcuts = keyboardShortcuts;
-      const virtualize = this.virtualize();
-      if (virtualize !== undefined) control.virtualize = virtualize;
-      const estimatedRowHeight = this.estimatedRowHeight();
-      if (estimatedRowHeight !== undefined)
-        control.estimatedRowHeight = estimatedRowHeight;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const renderEntry = this.renderEntry();
-      if (renderEntry !== undefined) control.renderEntry = renderEntry;
-      const entries = this.entries();
-      if (entries !== undefined) control.entries = entries;
-      const scrollTop = this.scrollTop();
-      if (scrollTop !== undefined) control.scrollTop = scrollTop;
-      const confirming = this.confirming();
-      if (confirming !== undefined) control.confirming = confirming;
+      syncProp(control, 'toasterId', this.toasterId());
+      syncProp(control, 'placement', this.placement());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'emptyText', this.emptyText());
+      syncProp(control, 'groupBy', this.groupBy());
+      syncProp(control, 'filter', this.filter());
+      syncProp(control, 'confirmClear', this.confirmClear());
+      syncProp(control, 'clearLabel', this.clearLabel());
+      syncProp(control, 'keyboardShortcuts', this.keyboardShortcuts());
+      syncProp(control, 'virtualize', this.virtualize());
+      syncProp(control, 'estimatedRowHeight', this.estimatedRowHeight());
+      syncProp(control, 'overscan', this.overscan());
+      syncProp(control, 'renderEntry', this.renderEntry());
+      syncProp(control, 'entries', this.entries());
+      syncProp(control, 'scrollTop', this.scrollTop());
+      syncProp(control, 'confirming', this.confirming());
     });
   }
 

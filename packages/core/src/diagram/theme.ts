@@ -62,7 +62,7 @@ export const DIAGRAM_TOKENS: readonly DiagramToken[] = [
   { name: 'tooltip-bg', category: 'color', default: 'var(--war-color-inverse-surface, #1f2937)', consumers: 'tooltips' },
   { name: 'tooltip-text', category: 'color', default: 'var(--war-color-inverse-on-surface, #f9fafb)', consumers: 'tooltips' },
   { name: 'tooltip-max-width', category: 'spacing', default: '20rem', consumers: 'tooltips' },
-  { name: 'badge-bg', category: 'color', default: 'var(--war-color-surface-variant, #e5e7eb)', consumers: 'read-only badge' },
+  { name: 'badge-bg', category: 'color', default: 'var(--war-color-surface-variant, color-mix(in srgb, var(--war-diagram-color-on-surface) 12%, var(--war-diagram-color-surface)))', consumers: 'read-only badge' },
   { name: 'badge-text', category: 'color', default: 'var(--war-diagram-color-on-surface)', consumers: 'read-only badge' },
   { name: 'find-dim', category: 'shape', default: '0.25', consumers: 'non-matching elements while searching' },
   { name: 'radius-small', category: 'shape', default: 'var(--war-radius-small, 4px)', consumers: 'controls, editors' },
