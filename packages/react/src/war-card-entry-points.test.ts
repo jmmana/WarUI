@@ -37,7 +37,7 @@ test('CARD-A10-F12: each framework has its own package and entry point', () => {
     '@warlockcode/warui-vue',
   ]);
   const entries = {
-    react: ['.', './icon-svg'],
+    react: ['.', './icon-svg', './*'],
     angular: ['.', './validators'],
     vue: ['.'],
   };
