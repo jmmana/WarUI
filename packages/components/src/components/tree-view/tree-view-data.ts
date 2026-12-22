@@ -40,6 +40,7 @@ interface DataEvents {
 export class TreeViewData {
   readonly model: TreeModel;
   #labelField = 'label';
+  #source: unknown[] = [];
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
 
   constructor(events: DataEvents) {
@@ -55,8 +56,22 @@ export class TreeViewData {
     });
   }
 
-  /** Takes new data or field names; pending loads of the old data are dropped. */
-  bind(config: TreeDataConfig): void {
+  /**
+   * Takes new data or field names, if there are any; pending loads of the old
+   * data are dropped. Says whether it did.
+   */
+  sync(config: TreeDataConfig): boolean {
+    const source = [
+      config.items,
+      config.keyField,
+      config.labelField,
+      config.childrenField,
+      config.parentField,
+      config.loadChildren,
+    ];
+    if (source.every((value, index) => value === this.#source[index]))
+      return false;
+    this.#source = source;
     const model = this.model;
     for (const node of model.nodes.values())
       model.abortLoad(node, 'superseded');
@@ -65,6 +80,7 @@ export class TreeViewData {
     model.bind(config.items);
     this.#cache = undefined;
     this.loadExpanded();
+    return true;
   }
 
   /** Loads the children of every node that is open and still has none. */

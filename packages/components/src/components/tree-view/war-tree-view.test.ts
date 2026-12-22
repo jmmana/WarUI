@@ -100,6 +100,15 @@ describe('war-tree-view expansion', () => {
     expect(rows(tree)).toHaveLength(6);
   });
 
+  it('takes method calls before the first update', async () => {
+    const tree = document.createElement('war-tree-view');
+    tree.items = data();
+    document.body.append(tree);
+    tree.expand('src');
+    await tree.updateComplete;
+    expect(rows(tree)).toHaveLength(6);
+  });
+
   it('expands all, collapses all and reveals a deep node', async () => {
     const tree = await mount();
     tree.expandAll();

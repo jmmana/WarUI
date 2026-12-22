@@ -18,7 +18,8 @@ export const treeViewStyles = css`
     box-sizing: border-box;
     min-block-size: var(--war-tree-view-row-height, 2rem);
     padding-inline: calc(
-        var(--war-tree-view-indent, 1.25rem) * var(--war-tree-level, 0) + 0.25rem
+        var(--war-tree-view-indent, 1.25rem) * var(--war-tree-level, 0) +
+          0.25rem
       )
       0.5rem;
     border-radius: var(--war-radius-sm, 0.25rem);
@@ -36,8 +37,11 @@ export const treeViewStyles = css`
     outline-offset: -2px;
   }
   .row[aria-selected='true'] {
-    background: var(--war-tree-view-selected, var(--war-color-primary-container));
-    color: var(--war-color-on-primary-container;
+    background: var(
+      --war-tree-view-selected,
+      var(--war-color-primary-container)
+    );
+    color: var(--war-color-on-primary-container);
     box-shadow: inset 0 0 0 1px var(--war-color-primary);
   }
   .row[aria-disabled='true'] {
@@ -102,14 +106,17 @@ export const treeViewStyles = css`
     color: var(--war-color-primary);
   }
   mark {
-    background: var(--war-tree-view-match, color-mix(in srgb, var(--war-color-warning) 40%, transparent));
+    background: var(
+      --war-tree-view-match,
+      color-mix(in srgb, var(--war-color-warning) 40%, transparent)
+    );
     color: inherit;
   }
   [part='status'],
   [part='error'] {
     margin-inline-start: auto;
     font-size: 0.875em;
-    color: var(--war-color-on-surface-subtle);
+    color: color-mix(in srgb, var(--war-color-on-surface) 65%, transparent);
     white-space: nowrap;
   }
   .row[aria-selected='true'] a[part~='label'] {
@@ -130,7 +137,7 @@ export const treeViewStyles = css`
   [part='empty'],
   [part='load-error'] {
     padding: 0.5rem;
-    color: var(--war-color-on-surface-subtle);
+    color: color-mix(in srgb, var(--war-color-on-surface) 65%, transparent);
   }
   @media (pointer: coarse) {
     .row {

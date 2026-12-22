@@ -112,6 +112,7 @@ export class WarTreeView extends TreeViewInteraction {
   readonly #internals: ElementInternals | undefined;
   readonly #live = new LiveRegionController(this);
   #isFormDisabled = false;
+  #hasFormValue = false;
 
   constructor() {
     super();
@@ -147,15 +148,7 @@ export class WarTreeView extends TreeViewInteraction {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    const dataChanged = [
-      'items',
-      'keyField',
-      'labelField',
-      'childrenField',
-      'parentField',
-      'loadChildren',
-    ].some((name) => changed.has(name));
-    if (dataChanged) this.data.bind(this);
+    const dataChanged = this.data.sync(this);
     if (this.expandedKeys && (changed.has('expandedKeys') || dataChanged))
       this.data.setExpandedKeys(this.expandedKeys);
     if (!this.hasUpdated && this.defaultSelectedKeys)
@@ -192,6 +185,9 @@ export class WarTreeView extends TreeViewInteraction {
   }
 
   #syncForm(): void {
+    // Reading every checked key costs time: only for a tree that is in a form.
+    if (!this.name && !this.required && !this.#hasFormValue) return;
+    this.#hasFormValue = !!this.name || this.required;
     const checks = getFeatureController<ChecksFeature>(this, 'checkboxes');
     const keys = this.checkboxes
       ? (checks?.checkedKeys() ?? [])

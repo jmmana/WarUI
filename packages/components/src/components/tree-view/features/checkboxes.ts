@@ -15,7 +15,8 @@ export const styles = css`
     justify-content: center;
     inline-size: 1rem;
     block-size: 1rem;
-    border: 1.5px solid var(--war-color-on-surface-subtle);
+    border: 1.5px solid
+      color-mix(in srgb, var(--war-color-on-surface) 65%, transparent);
     border-radius: 3px;
     background: var(--war-color-surface);
     color: var(--war-color-on-primary);

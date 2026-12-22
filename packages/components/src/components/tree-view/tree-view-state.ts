@@ -69,7 +69,7 @@ export class TreeViewState extends TreeViewProperties {
   protected setOpen(key: string, open: boolean): void {
     const filter = getFeatureController<FilterFeature>(this, 'filter');
     if (filter?.rows()) return filter.toggle(key, open);
-    const model = this.data.model;
+    const model = this.model;
     const node = model.getNode(key);
     if (!node || model.expanded.has(node.id) === open) return;
     if (open && model.isLeafNode(node)) return;
@@ -114,15 +114,23 @@ export class TreeViewState extends TreeViewProperties {
     this.requestUpdate();
   }
 
+  /** The model, holding the data given so far, drawn or not. */
+  protected get model() {
+    // Methods work right after `items` is set, before the next update.
+    if (this.data.sync(this) && this.expandedKeys)
+      this.data.setExpandedKeys(this.expandedKeys);
+    return this.data.model;
+  }
+
   /** The data object with this key. */
   getItem(key: string): WarTreeItem | undefined {
-    const node = this.data.model.getNode(key);
+    const node = this.model.getNode(key);
     return node && this.data.item(node);
   }
 
   /** The keys of the open nodes. */
   getExpandedKeys(): string[] {
-    return [...this.data.model.expanded];
+    return [...this.model.expanded];
   }
 
   /** The keys of the selected nodes. */
@@ -132,7 +140,7 @@ export class TreeViewState extends TreeViewProperties {
 
   /** Opens a node. */
   expand(key: string): void {
-    this.setOpen(key, true);
+    if (this.model.getNode(key)) this.setOpen(key, true);
   }
 
   /** Closes a node. */
@@ -142,7 +150,7 @@ export class TreeViewState extends TreeViewProperties {
 
   /** Opens every node that has its children, or only those above `depth` levels. */
   expandAll(depth = Infinity): void {
-    const model = this.data.model;
+    const model = this.model;
     model.forEachNode((node) => {
       if (node.level >= depth || model.isLeafNode(node) || model.isLazy(node))
         return;
@@ -152,14 +160,14 @@ export class TreeViewState extends TreeViewProperties {
 
   /** Closes every node. */
   collapseAll(): void {
-    for (const key of [...this.data.model.expanded]) this.setOpen(key, false);
+    for (const key of [...this.model.expanded]) this.setOpen(key, false);
   }
 
   /** Opens the ancestors of a node, scrolls to it and gives it the focus. */
   async reveal(key: string): Promise<boolean> {
-    const node = this.data.model.getNode(key);
+    const node = this.model.getNode(key);
     if (!node) return false;
-    for (const ancestor of this.data.model.getAncestors(key))
+    for (const ancestor of this.model.getAncestors(key))
       this.setOpen(ancestor.id, true);
     await this.updateComplete;
     if (!this.visibleRows().some((row) => row.key === node.id)) return false;
@@ -177,7 +185,7 @@ export class TreeViewState extends TreeViewProperties {
 
   /** Drops the loaded children of a node and loads them again. */
   async reload(key: string): Promise<void> {
-    const model = this.data.model;
+    const model = this.model;
     const node = model.getNode(key);
     if (!node) return;
     model.invalidateNode(key);
