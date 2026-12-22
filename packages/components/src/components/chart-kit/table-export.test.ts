@@ -37,7 +37,7 @@ const readSheet = async (blob: Blob) =>
     'xl/worksheets/sheet1.xml'
   ]!;
 
-describe('chart data table export (#3795)', () => {
+describe('chart data table export (issue 3795)', () => {
   it('writes the pie table as guarded CSV and typed XLSX', async () => {
     const chart = await mount<WarPieChart>('war-pie-chart', {
       data: [['=cmd', 3]],
