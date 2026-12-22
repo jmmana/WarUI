@@ -94,9 +94,11 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const labels = renderConnectorLabels(merged.labels, route);
   const name = `Connector from ${nodeLabel(source) || source.id} to ${nodeLabel(target) || target.id}`;
   const selectable = host.connectorsSelectable;
+  // pathLength=1 serves the draw-in effect and would turn flow dashes into one blinking dash.
+  const flowing = host.animatedEdges && connector.data?.er === true;
   return svg`
     <g
-      class=${`diagram-connector${host.effect?.id === connector.id ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+      class=${`diagram-connector${host.effect?.id === connector.id ? ' drawing' : ''}${flowing && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
       data-connector-id=${connector.id}
       data-route=${route.type}
       style=${styleMap(group)}
@@ -112,7 +114,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       @pointerleave=${() => setHoveredConnector(host, undefined)}
     >
       <path class="connector-hit" aria-hidden="true" d=${route.path} stroke-width=${Math.max(width, host.connectorHitWidth)}></path>
-      <path part="connector" class="connector" pathLength="1" d=${route.path} style=${styleMap(line)}></path>
+      <path part="connector" class="connector" pathLength=${flowing && host.effect?.id !== connector.id ? nothing : '1'} d=${route.path} style=${styleMap(line)}></path>
       ${decorator(layout.sourceDecorator, route.source, 'source')}
       ${decorator(layout.targetDecorator, route.target, 'target')}
       ${labels}

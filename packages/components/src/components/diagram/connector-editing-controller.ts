@@ -12,7 +12,7 @@ import type { DiagramHost } from './diagram-host.js';
 export const styles = css`
   .war-waypoint,
   .war-reset-path {
-    fill: var(--war-diagram-surface, Canvas);
+    fill: var(--war-diagram-color-surface, Canvas);
     stroke: var(--war-diagram-selection, Highlight);
     stroke-width: 2px;
     cursor: move;
@@ -22,7 +22,7 @@ export const styles = css`
     cursor: pointer;
   }
   .war-reset-path-label {
-    fill: var(--war-diagram-text, CanvasText);
+    fill: var(--war-diagram-color-on-surface, CanvasText);
     font-size: 11px;
     pointer-events: none;
   }

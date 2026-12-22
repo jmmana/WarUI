@@ -4,6 +4,7 @@
 import { provideFeatures } from '../../base/features.js';
 import * as connectorRouting from './features/connector-routing.js';
 import * as erEditor from './features/er-editor.js';
+import * as erTables from './features/er-tables.js';
 import * as findBar from './features/find-bar.js';
 import * as transform from './features/transform.js';
 import { WarDiagram } from './war-diagram.js';
@@ -12,6 +13,7 @@ provideFeatures(WarDiagram, {
   transform,
   findBar,
   erEditor,
+  erTables,
   connectorRouting,
 });
 

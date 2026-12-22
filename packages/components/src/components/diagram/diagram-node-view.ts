@@ -70,7 +70,10 @@ function renderNodeShape(path: string, paint: NodePaint, selected: boolean) {
 
 /** Executes renderNode for WarDiagram. */
 export function renderNode(host: DiagramHost, node: DiagramNode, index: number, defs: Map<string, { id: string; template: TemplateResult }>,) {
-  if (node.type === ER_NODE_TYPE) return renderErTable(host, node);
+  if (node.type === ER_NODE_TYPE) {
+    const tables = host.feature<typeof import('./features/er-tables.js')>('erTables');
+    return renderErTable(host, tables ? tables.prepare(host, node) : node);
+  }
   const geometry = getDiagramNodeGeometry(node, (host.constructor as unknown as typeof WarDiagram).shapes);
   if (geometry.pending) loadShapeSet(host, geometry.pending);
   const region = geometry.textRegion;

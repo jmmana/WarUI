@@ -20,7 +20,14 @@ const connect = (id: string, from: number, to: number, label?: string) =>
   model.addConnector(createErRelationship(id, { nodeId: `t${from}`, portId: 'c0:r' }, { nodeId: `t${to}`, portId: 'c1:l' }, { label }));
 // table_0 to table_3 passes behind table_1 and table_2.
 connect('crossing', 0, 3, 'table_0.id = table_3.column_1');
+// Two waypoints lift it over the tables; drag them, or "Reset path", to compare.
+const crossing = model.connectors[0]!;
+model.removeConnector(crossing.id);
+model.addConnector({ ...crossing, points: [{ x: 250, y: -60 }, { x: 850, y: -60 }] });
 for (let t = 6; t < 17; t += 1) connect(`r${t}`, t, t + 1);
 el.model = model;
+el.selectedConnectorIds = ['crossing'];
 el.connectorEditing = true;
+el.animatedEdges = true;
+el.tableOptions = { collapsedColumns: 6, autoColors: true, notes: ['t0', 't5/c1'], flowLegend: true };
 (window as unknown as { diagram: unknown }).diagram = el;

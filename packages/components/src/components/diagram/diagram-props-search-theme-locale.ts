@@ -1,3 +1,4 @@
+import type { DiagramTableOptions } from './diagram-types.js';
 import type { DiagramAnimationConfig } from '@warlockcode/warui-core/diagram/animation';
 import type { DiagramMessages,DiagramTextDirectionOption } from '@warlockcode/warui-core/diagram/i18n';
 import { type DiagramPoint } from '@warlockcode/warui-core/diagram/model';
@@ -11,6 +12,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
     relationshipRouting: { attribute: 'relationship-routing' },
     allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
     connectorEditing: { type: Boolean, attribute: 'connector-editing' },
+    tableOptions: { attribute: false },
     connectPreview: { state: true },
     motion: {
       converter: {
@@ -69,6 +71,14 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
    * end and keeps labels clear of nodes.
    */
   declare connectorEditing: boolean;
+
+  /**
+   * ER table extras: `collapsedColumns` shows that many columns of longer
+   * tables; `colors` sets header colours by table id and `autoColors` fills
+   * the rest; `notes` marks `table` or `table/column` ids; `flowLegend` adds
+   * a legend (or its text) for `animatedEdges`.
+   */
+  declare tableOptions: DiagramTableOptions | undefined;
 
   declare private connectPreview:
     { from: DiagramPoint; to: DiagramPoint; valid: boolean } | undefined;
