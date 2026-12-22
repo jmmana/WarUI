@@ -73,11 +73,11 @@ import {
 } from './element-changes.js';
 import {
   createWorkspace,
+  applyExportMethods,
+  type WarGridExportMethods,
   type WarGridChromeState,
   type WarGridCommand,
   type WarGridCommandPaletteOptions,
-  type WarGridExportFormat,
-  type WarGridExportOptions,
   type WarGridMenuOptions,
   type WarGridPersistenceOptions,
   type WarGridSideBarOptions,
@@ -246,7 +246,8 @@ export interface WarGridErrorDetail {
 }
 
 /** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
-export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
+export interface WarGridElement<TRow extends object = Row>
+  extends HTMLElement, WarGridExportMethods {
   /** Columns with every core option. Wins over `config.columns`. */
   columns: readonly WarGridColumn<TRow>[] | undefined;
   /** Rows to show. Assigning a new array keeps sorting and column widths. */
@@ -404,11 +405,6 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   getOpenedToolPanel(): string | null;
   /** Draws an open panel again. */
   refreshToolPanel(id: string): void;
-  /** Writes the rows as a file or to the clipboard; false when cancelled. */
-  exportData(
-    format: WarGridExportFormat,
-    options?: WarGridExportOptions,
-  ): Promise<boolean>;
   getChromeState(): WarGridChromeState;
   /** Applies the keys a state has; the rest stays. */
   applyChromeState(state: Partial<WarGridChromeState>): void;
@@ -583,7 +579,7 @@ function createClass(): CustomElementConstructor {
     private menus: WarGridMenuOptions | undefined;
     private persist: WarGridPersistenceOptions | undefined;
     private readonly space = createWorkspace(
-      this,
+      this as unknown as WarGridElement<Row>,
       () => ({
         sideBar: this.side,
         commands: this.cmds,
@@ -819,12 +815,6 @@ function createClass(): CustomElementConstructor {
     }
     refreshToolPanel(id: string): void {
       this.space.refreshToolPanel(id);
-    }
-    exportData(
-      format: WarGridExportFormat,
-      options?: WarGridExportOptions,
-    ): Promise<boolean> {
-      return this.space.exportData(format, options);
     }
     getChromeState(): WarGridChromeState {
       return this.space.getChromeState();
@@ -2728,6 +2718,7 @@ function createClass(): CustomElementConstructor {
       this.emit('war-cell-click', detail);
     }
   }
+  applyExportMethods(WarGrid.prototype);
   return WarGrid;
 }
 

@@ -1,6 +1,9 @@
 /* Optional export code of the chart base: SVG and CSV text and the token list. */
 import { toCsv, toSvgText } from '../../bar-chart/bar-chart-serialize.js';
 import type { WarChartElement } from '../chart-element.js';
+import type { ChartElementHost } from '../chart-element-host.js';
+import type { ChartExportFeature } from '../chart-features.js';
+import type { WarChartExportKind } from '../chart-types.js';
 
 const tokenNames = [
   'primary',
@@ -46,4 +49,38 @@ export function toSVG(host: WarChartElement): string {
 export function toCSV(host: WarChartElement): string {
   const { header, rows } = host.getTableData();
   return toCsv(header, rows);
+}
+
+/** `download()` of the chart base: builds the file of one kind and saves it. */
+export async function emitChartFile(
+  host: ChartElementHost,
+  kind: WarChartExportKind,
+  feature: ChartExportFeature,
+): Promise<void> {
+  const type = {
+    svg: 'image/svg+xml',
+    csv: 'text/csv',
+    json: 'application/json',
+  };
+  const blob =
+    kind === 'png'
+      ? await host.toPNG()
+      : new Blob(
+          [
+            kind === 'svg'
+              ? await host.toSVG()
+              : kind === 'csv'
+                ? await host.toCSV()
+                : JSON.stringify(host.getItems(), null, 2),
+          ],
+          { type: type[kind] },
+        );
+  feature.download(
+    blob,
+    feature.fileName(
+      { fileName: host.exportName },
+      host.heading || 'chart',
+      kind,
+    ),
+  );
 }
