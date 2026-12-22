@@ -58,6 +58,10 @@ export class WarSparkline extends SparklineProperties5 {
       props: { type: 'line', series: undefined },
       load: () => import('./features/shapes.js'),
     },
+    worker: {
+      props: { worker: false },
+      load: () => import('./features/worker.js'),
+    },
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),

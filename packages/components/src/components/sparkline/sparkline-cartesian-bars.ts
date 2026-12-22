@@ -1,4 +1,5 @@
 import { shapePath } from './sparkline-core.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import type { Shape, Series } from './sparkline-types.js';
 import type { CartesianContext } from './sparkline-cartesian-scale.js';
 import type * as Shapes from './features/shapes.js';
@@ -20,7 +21,10 @@ export function renderBarRun(
   order: number,
   color: string,
 ): void {
-  ctx.host.feature<typeof Shapes>('shapes')?.renderBarRun(ctx, shapes, series, run, order, color);
+  // Without the shapes chunk the values still show, as points.
+  if (hasFeatureFailed(ctx.host, 'shapes'))
+    renderPointRun(ctx, shapes, series, run, color);
+  else ctx.host.feature<typeof Shapes>('shapes')?.renderBarRun(ctx, shapes, series, run, order, color);
 }
 
 /** Draws the dots of a points series. */

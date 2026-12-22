@@ -1,9 +1,25 @@
 import type { PropertyValues } from 'lit';
-import { createDownsampleSource, getDownsampled, fillMissing, readPoints, type WarSparklinePoint } from './sparkline-core.js';
-import type { WarSparklineSeries, WarSparklineProgressDetail, WarSparklineMetrics } from './sparkline-types.js';
+import { getDownsampled, fillMissing, readPoints, type WarSparklinePoint } from './sparkline-core.js';
+import type { WarSparklineSeries, WarSparklineMetrics } from './sparkline-types.js';
 import { PALETTE, DASHES, SHAPES } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type { WarSparkline } from './war-sparkline.js';
+import type * as Worker_ from './features/worker.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
+
+/** Starts the worker feature: no points while it loads, the main thread if it failed. */
+function downsampleInWorker(
+  host: SparklineHost,
+  order: number,
+  points: WarSparklinePoint[],
+  limit: number,
+): WarSparklinePoint[] {
+  const feature = host.feature<typeof Worker_>('worker');
+  if (feature) return feature.createWorker(host, order, points, limit);
+  return hasFeatureFailed(host, 'worker')
+    ? getDownsampled(points, limit, host.downsampleMethod)
+    : [];
+}
 
 /** Reads, windows, fills and sorts the points of one series, then downsamples them when needed. */
 function getSeriesPoints(
@@ -39,7 +55,7 @@ function getSeriesPoints(
     points = (
       host.workerPoints.get(order) ??
       (host.worker && typeof Worker === 'function'
-        ? host.startWorker(order, all, limit)
+        ? downsampleInWorker(host, order, all, limit)
         : getDownsampled(all, limit, host.downsampleMethod))
     ).map((p, index) => ({ ...p, index }));
   return { all, points, total };
@@ -91,46 +107,6 @@ export function createModel(host: SparklineHost): void {
   host.metrics.data = performance.now() - start;
   host.metrics.points = total;
   host.metrics.drawn = host.model.reduce((n, s) => n + s.points.length, 0);
-}
-
-/** Executes startWorker for WarSparkline. */
-export function createWorker(host: SparklineHost, order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] {
-  host.cancel();
-  // The worker receives the same pure function, so both paths give equal results.
-  const source = `${createDownsampleSource()}onmessage=(e)=>{const{points,max,method}=e.data;postMessage({done:0});const out=run(points,max,method);postMessage({done:1,out})}`;
-  const url = URL.createObjectURL(
-    new Blob([source], { type: 'text/javascript' }),
-  );
-  const worker = new Worker(url);
-  let finish = () => {};
-  const whenDone = new Promise<void>((resolve) => (finish = resolve));
-  host.job = { worker, url, done: finish };
-  host.working = whenDone;
-  worker.onmessage = (event: MessageEvent) => {
-    const { done, out } = event.data as {
-      done: number;
-      out?: WarSparklinePoint[];
-    };
-    host.emit<WarSparklineProgressDetail>('progress', { done, total: 1 });
-    if (!out) return;
-    host.workerPoints.set(order, out);
-    host.cancel();
-    host.requestUpdate('data');
-  };
-  worker.onerror = () => {
-    host.workerPoints.set(
-      order,
-      getDownsampled(points, limit, host.downsampleMethod),
-    );
-    host.cancel();
-    host.requestUpdate('data');
-  };
-  worker.postMessage({
-    points: points.map((p) => ({ ...p, raw: null })),
-    max: limit,
-    method: host.downsampleMethod,
-  });
-  return [];
 }
 
 /** Executes cancel for WarSparkline. */
@@ -198,4 +174,3 @@ export function willUpdate(host: SparklineHost, changed: PropertyValues): void {
 
 export { createModel as build };
 
-export { createWorker as startWorker };

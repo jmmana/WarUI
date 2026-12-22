@@ -2,6 +2,7 @@ import { extent, shapePath, type WarSparklineShape } from './sparkline-core.js';
 import type { WarSparklineThreshold, Shape, Series, Scene } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type * as Shapes from './features/shapes.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 
 /** Computes mirrored for WarSparkline. */
 export function mirrored(host: SparklineHost): boolean {
@@ -21,9 +22,12 @@ export function draw(host: SparklineHost): void {
     host.metrics.geometry = performance.now() - start;
     return;
   }
-  if (host.type === 'pie') host.drawPie(shapes, positions);
-  else if (host.type === 'bullet') host.drawBullet(shapes, positions);
-  else host.drawCartesian(shapes, positions, width, height);
+  // Pie and bullet fall back to the line if their chunk failed to load.
+  const own = host.type === 'pie' || host.type === 'bullet';
+  if (!own || hasFeatureFailed(host, 'shapes'))
+    host.drawCartesian(shapes, positions, width, height);
+  else if (host.type === 'pie') host.drawPie(shapes, positions);
+  else host.drawBullet(shapes, positions);
   host.metrics.geometry = performance.now() - start;
 }
 
