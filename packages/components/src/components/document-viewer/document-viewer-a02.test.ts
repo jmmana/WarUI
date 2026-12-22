@@ -1,5 +1,5 @@
 import { html } from 'lit';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import {
   type LoggedEvent,
   PNG,
@@ -437,7 +437,7 @@ test('DOCU-A02-F14 password flow reports needs, wrong answers and a cancelled pr
   const el = await makeViewer({ decoders: [lockedDecoder('warui')] });
   const log = recordEvents(el);
   const done = el.load(file(pdfBytes(2, true), 'locked.pdf'));
-  await settle(20);
+  await vi.waitUntil(() => part(el, 'input[name=password]'), 4000);
   const type = async (v: string): Promise<void> => {
     (part(el, 'input[name=password]') as HTMLInputElement).value = v;
     part(el, 'form')!.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -445,13 +445,13 @@ test('DOCU-A02-F14 password flow reports needs, wrong answers and a cancelled pr
     await el.updateComplete;
   };
   await type('bad');
+  await vi.waitUntil(() => part(el, '.password .error'), 4000);
   expect(events(log, 'passwordincorrect')).toHaveLength(1);
-  expect(part(el, '.password .error')).not.toBeNull();
   await type('warui');
   expect((await done)?.encrypted).toBe(true);
   el.decoders = [];
   const second = el.load(file(pdfBytes(2, true), 'locked.pdf'));
-  await settle(20);
+  await vi.waitUntil(() => part(el, '.password button[type=button]'), 4000);
   expect(el.loadState).toBe('password');
   part(el, '.password button[type=button]')!.click();
   expect(await second).toBeNull();

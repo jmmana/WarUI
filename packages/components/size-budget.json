@@ -97,6 +97,10 @@
       "budget": 79.8,
       "enforce": false
     },
+    "clock/war-clock": {
+      "budget": 16.2,
+      "enforce": false
+    },
     "code-view/war-code-view": {
       "budget": 89.5,
       "enforce": false
