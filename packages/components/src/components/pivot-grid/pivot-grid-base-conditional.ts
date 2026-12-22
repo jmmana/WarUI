@@ -36,8 +36,9 @@ export abstract class PivotGridConditionalBase extends PivotGridInteractionBase 
 
   protected override async getUpdateComplete(): Promise<boolean> {
     let done = await super.getUpdateComplete();
-    while (this.legendLoad) {
+    while (this.legendLoad || this.layoutController.surfaceLoad) {
       await this.legendLoad;
+      await this.layoutController.surfaceLoad;
       done = await super.getUpdateComplete();
     }
     return done;

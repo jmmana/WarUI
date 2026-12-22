@@ -16,6 +16,8 @@ import type {
   DiagramNode,
   DiagramPoint,
 } from '@warlockcode/warui-core/diagram/model';
+import { getEditorStyle } from '../diagram-editor-style.js';
+import type { DiagramHost } from '../diagram-host.js';
 import type { WarDiagram } from '../war-diagram.js';
 import type { DiagramInternals } from './internals.js';
 
@@ -85,7 +87,7 @@ function renderEdgeEditor(self: DiagramInternals, editor: Extract<ErEditorState,
     class="er-editor"
     role="dialog"
     aria-label="Edit relationship"
-    style=${self.editorStyle(editor)}
+    style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
     ${card('source', 'From end')}${card('target', 'To end')}
@@ -127,7 +129,7 @@ function renderTableEditor(self: DiagramInternals, editor: Extract<ErEditorState
     class="er-editor"
     role="dialog"
     aria-label="Edit table"
-    style=${self.editorStyle(editor)}
+    style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
     <label
@@ -234,7 +236,7 @@ function renderColumnEditor(self: DiagramInternals, editor: Extract<ErEditorStat
     class="er-editor"
     role="dialog"
     aria-label="Edit column"
-    style=${self.editorStyle(editor)}
+    style=${getEditorStyle(self as unknown as DiagramHost, editor)}
     @keydown=${keys}
   >
     <label

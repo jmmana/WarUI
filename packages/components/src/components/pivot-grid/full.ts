@@ -11,6 +11,10 @@ import * as tooltip from './features/tooltip.js';
 import * as valueDialog from './features/value-dialog.js';
 import * as print from './features/print.js';
 import * as ruleEditor from './features/rule-editor.js';
+import { setLayoutSurface } from './pivot-layout-surface-loader.js';
+import * as layoutSurface from './pivot-layout-surface.js';
+
+setLayoutSurface(layoutSurface);
 
 provideFeatures(WarPivotGrid, {
   breadcrumb,
