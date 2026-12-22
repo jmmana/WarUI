@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { ChatStepNode, WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -43,14 +44,10 @@ export class WarChatStepTree {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const steps = this.steps();
-      if (steps !== undefined) control.steps = steps;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'steps', this.steps());
+      syncProp(control, 'expanded', this.expanded());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

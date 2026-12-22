@@ -1,6 +1,6 @@
-import { simulateScroll } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+import { simulateScroll } from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import type { WarVirtualScroller } from '@warlockcode/warui';
-import type { WarBehaviorCheck } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-docs.js';
+import type { WarBehaviorCheck } from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-docs';
 
 /** The statements every list example shows, each with exactly one check. */
 export const virtualScrollerStatements = [

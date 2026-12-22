@@ -13,6 +13,7 @@ packages/components/src/components.generated.ts
 packages/core/src/i18n/messages.generated.ts
 packages/core/src/grid.generated.ts
 packages/react/src/wrappers.generated.ts
+packages/react/src/entries/
 # Locale modules written by tools/gen-barrels.mjs (one per language code).
 packages/components/src/locales/??.ts
 packages/components/src/locales/???.ts

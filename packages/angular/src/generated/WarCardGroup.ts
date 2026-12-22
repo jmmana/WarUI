@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   columns?: number;
@@ -186,84 +187,43 @@ export class WarCardGroup {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const columnBreakpoints = this.columnBreakpoints();
-      if (columnBreakpoints !== undefined)
-        control.columnBreakpoints = columnBreakpoints;
-      const virtual = this.virtual();
-      if (virtual !== undefined) control.virtual = virtual;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const estimateSize = this.estimateSize();
-      if (estimateSize !== undefined) control.estimateSize = estimateSize;
-      const virtualHeight = this.virtualHeight();
-      if (virtualHeight !== undefined) control.virtualHeight = virtualHeight;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const renderItem = this.renderItem();
-      if (renderItem !== undefined) control.renderItem = renderItem;
-      const dragGroup = this.dragGroup();
-      if (dragGroup !== undefined) control.dragGroup = dragGroup;
-      const acceptDrop = this.acceptDrop();
-      if (acceptDrop !== undefined) control.acceptDrop = acceptDrop;
-      const persistState = this.persistState();
-      if (persistState !== undefined) control.persistState = persistState;
-      const storageKey = this.storageKey();
-      if (storageKey !== undefined) control.storageKey = storageKey;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const emptyLabel = this.emptyLabel();
-      if (emptyLabel !== undefined) control.emptyLabel = emptyLabel;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const gap = this.gap();
-      if (gap !== undefined) control.gap = gap;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const exclusiveExpand = this.exclusiveExpand();
-      if (exclusiveExpand !== undefined)
-        control.exclusiveExpand = exclusiveExpand;
-      const expandedId = this.expandedId();
-      if (expandedId !== undefined) control.expandedId = expandedId;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const focusExpanded = this.focusExpanded();
-      if (focusExpanded !== undefined) control.focusExpanded = focusExpanded;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const predicate = this.predicate();
-      if (predicate !== undefined) control.predicate = predicate;
-      const filterMode = this.filterMode();
-      if (filterMode !== undefined) control.filterMode = filterMode;
-      const announceResults = this.announceResults();
-      if (announceResults !== undefined)
-        control.announceResults = announceResults;
-      const sortBy = this.sortBy();
-      if (sortBy !== undefined) control.sortBy = sortBy;
-      const comparator = this.comparator();
-      if (comparator !== undefined) control.comparator = comparator;
-      const sortDirection = this.sortDirection();
-      if (sortDirection !== undefined) control.sortDirection = sortDirection;
-      const animateSort = this.animateSort();
-      if (animateSort !== undefined) control.animateSort = animateSort;
-      const stagger = this.stagger();
-      if (stagger !== undefined) control.stagger = stagger;
-      const staggerDelay = this.staggerDelay();
-      if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
+      syncProp(control, 'columns', this.columns());
+      syncProp(control, 'columnBreakpoints', this.columnBreakpoints());
+      syncProp(control, 'virtual', this.virtual());
+      syncProp(control, 'overscan', this.overscan());
+      syncProp(control, 'estimateSize', this.estimateSize());
+      syncProp(control, 'virtualHeight', this.virtualHeight());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'renderItem', this.renderItem());
+      syncProp(control, 'dragGroup', this.dragGroup());
+      syncProp(control, 'acceptDrop', this.acceptDrop());
+      syncProp(control, 'persistState', this.persistState());
+      syncProp(control, 'storageKey', this.storageKey());
+      syncProp(control, 'storage', this.storage());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'emptyLabel', this.emptyLabel());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'gap', this.gap());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'exclusiveExpand', this.exclusiveExpand());
+      syncProp(control, 'expandedId', this.expandedId());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'focusExpanded', this.focusExpanded());
+      syncProp(control, 'filter', this.filter());
+      syncProp(control, 'predicate', this.predicate());
+      syncProp(control, 'filterMode', this.filterMode());
+      syncProp(control, 'announceResults', this.announceResults());
+      syncProp(control, 'sortBy', this.sortBy());
+      syncProp(control, 'comparator', this.comparator());
+      syncProp(control, 'sortDirection', this.sortDirection());
+      syncProp(control, 'animateSort', this.animateSort());
+      syncProp(control, 'stagger', this.stagger());
+      syncProp(control, 'staggerDelay', this.staggerDelay());
     });
   }
 

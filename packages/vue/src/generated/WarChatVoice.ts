@@ -3,6 +3,7 @@ import type {
   WarChatExtraMessages,
   WarChatVoiceRecognitionCtor,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -51,12 +52,11 @@ export const WarChatVoice = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.recognition !== undefined)
-          node.recognition = props.recognition;
-        if (props.listening !== undefined) node.listening = props.listening;
-        if (props.interim !== undefined) node.interim = props.interim;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'recognition', props.recognition);
+        syncProp(node, 'listening', props.listening);
+        syncProp(node, 'interim', props.interim);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

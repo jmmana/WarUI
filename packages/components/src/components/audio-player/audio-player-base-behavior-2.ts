@@ -51,6 +51,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
         unload,
       ),
     );
+    this.dir ||= 'auto';
     getAudioPlayerHost(this).restore();
   }
 

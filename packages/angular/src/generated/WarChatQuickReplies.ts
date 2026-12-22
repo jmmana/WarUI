@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatQuickReply } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -43,14 +44,10 @@ export class WarChatQuickReplies {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const question = this.question();
-      if (question !== undefined) control.question = question;
-      const options = this.options();
-      if (options !== undefined) control.options = options;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const focusOnShow = this.focusOnShow();
-      if (focusOnShow !== undefined) control.focusOnShow = focusOnShow;
+      syncProp(control, 'question', this.question());
+      syncProp(control, 'options', this.options());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'focusOnShow', this.focusOnShow());
     });
   }
 

@@ -1,19 +1,19 @@
-import * as packaging from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
+import * as packaging from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-packaging';
 const packageSources = import.meta.glob<string>(
   '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-{core,adapters,recipes,types,docs}.ts',
   { query: '?raw', import: 'default', eager: true },
 );
-import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
-import * as recipes from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-recipes.js';
-import * as adapters from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-adapters.js';
-import type { createVirtualizer as CreateVirtualizer } from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-core.js';
+import * as typed from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-types';
+import * as recipes from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-recipes';
+import * as adapters from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-adapters';
+import type { createVirtualizer as CreateVirtualizer } from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-core';
 import {
   flushMeasurements,
   mockLayout,
   scrollTo as scrollMock,
   setViewport,
   waitForRange,
-} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+} from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import {
   virtualScrollerSpec as spec,
   type VirtualScrollerSpec,

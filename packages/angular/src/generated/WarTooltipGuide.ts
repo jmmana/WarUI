@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   target?: string | HTMLElement | null;
@@ -125,46 +126,26 @@ export class WarTooltipGuide {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const target = this.target();
-      if (target !== undefined) control.target = target;
-      const content = this.content();
-      if (content !== undefined) control.content = content;
-      const guideTitle = this.guideTitle();
-      if (guideTitle !== undefined) control.guideTitle = guideTitle;
-      const beacon = this.beacon();
-      if (beacon !== undefined) control.beacon = beacon;
-      const once = this.once();
-      if (once !== undefined) control.once = once;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const sequence = this.sequence();
-      if (sequence !== undefined) control.sequence = sequence;
-      const spotlight = this.spotlight();
-      if (spotlight !== undefined) control.spotlight = spotlight;
-      const when = this.when();
-      if (when !== undefined) control.when = when;
-      const cap = this.cap();
-      if (cap !== undefined) control.cap = cap;
-      const priority = this.priority();
-      if (priority !== undefined) control.priority = priority;
-      const helpMode = this.helpMode();
-      if (helpMode !== undefined) control.helpMode = helpMode;
-      const helpGroup = this.helpGroup();
-      if (helpGroup !== undefined) control.helpGroup = helpGroup;
-      const learnMore = this.learnMore();
-      if (learnMore !== undefined) control.learnMore = learnMore;
-      const feedback = this.feedback();
-      if (feedback !== undefined) control.feedback = feedback;
-      const waitForTarget = this.waitForTarget();
-      if (waitForTarget !== undefined) control.waitForTarget = waitForTarget;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const steps = this.steps();
-      if (steps !== undefined) control.steps = steps;
-      const nudge = this.nudge();
-      if (nudge !== undefined) control.nudge = nudge;
+      syncProp(control, 'target', this.target());
+      syncProp(control, 'content', this.content());
+      syncProp(control, 'guideTitle', this.guideTitle());
+      syncProp(control, 'beacon', this.beacon());
+      syncProp(control, 'once', this.once());
+      syncProp(control, 'persistKey', this.persistKey());
+      syncProp(control, 'storage', this.storage());
+      syncProp(control, 'sequence', this.sequence());
+      syncProp(control, 'spotlight', this.spotlight());
+      syncProp(control, 'when', this.when());
+      syncProp(control, 'cap', this.cap());
+      syncProp(control, 'priority', this.priority());
+      syncProp(control, 'helpMode', this.helpMode());
+      syncProp(control, 'helpGroup', this.helpGroup());
+      syncProp(control, 'learnMore', this.learnMore());
+      syncProp(control, 'feedback', this.feedback());
+      syncProp(control, 'waitForTarget', this.waitForTarget());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'steps', this.steps());
+      syncProp(control, 'nudge', this.nudge());
     });
   }
 

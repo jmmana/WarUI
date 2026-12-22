@@ -3,7 +3,7 @@ import {
   warButtonCheckCoverage,
   warButtonMeasureTarget,
   warButtonSnapshotMatrix,
-} from '../../../../packages/components/src/components/button/button-verification.js';
+} from '@warlockcode/warui/components/button/button-verification';
 import {
   button,
   buttonExample,

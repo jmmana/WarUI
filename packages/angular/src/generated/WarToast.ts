@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarToastType } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -47,24 +48,18 @@ export class WarToast {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const message = this.message();
-      if (message !== undefined) control.message = message;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const type = this.type();
-      if (type !== undefined) control.type = type;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const toastId = this.toastId();
-      if (toastId !== undefined) control.toastId = toastId;
-      const toasterId = this.toasterId();
-      if (toasterId !== undefined) control.toasterId = toasterId;
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'message', this.message());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'type', this.type());
+      syncProp(control, 'duration', this.duration());
+      syncProp(control, 'toastId', this.toastId());
+      syncProp(control, 'toasterId', this.toasterId());
     });
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ open: boolean; reason: string }>;
 
     this.openChange.emit(customEvent);

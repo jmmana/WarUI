@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   items?:
@@ -57,14 +58,10 @@ export class WarCountdownList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const sequence = this.sequence();
-      if (sequence !== undefined) control.sequence = sequence;
-      const interval = this.interval();
-      if (interval !== undefined) control.interval = interval;
-      const autostart = this.autostart();
-      if (autostart !== undefined) control.autostart = autostart;
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'sequence', this.sequence());
+      syncProp(control, 'interval', this.interval());
+      syncProp(control, 'autostart', this.autostart());
     });
   }
 

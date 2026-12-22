@@ -158,7 +158,6 @@ function createNetworkDefaults(): Record<string, unknown> {
     thumbShape: 'circle',
     showThumbOnHover: false,
     printMode: 'summary-card',
-    dir: 'auto',
     mirrorTimeline: false,
     isolateBidi: true,
     publishedAt: '',

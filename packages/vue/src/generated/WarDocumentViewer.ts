@@ -31,6 +31,7 @@ import type {
   WarDocumentViewerTiling,
   WarDocumentViewerWorkerOptions,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -330,125 +331,79 @@ export const WarDocumentViewer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.signal !== undefined) node.signal = props.signal;
-        if (props.loadState !== undefined) node.loadState = props.loadState;
-        if (props.loadProgress !== undefined)
-          node.loadProgress = props.loadProgress;
-        if (props.lastError !== undefined) node.lastError = props.lastError;
-        if (props.documentInfo !== undefined)
-          node.documentInfo = props.documentInfo;
-        if (props.loadId !== undefined) node.loadId = props.loadId;
-        if (props.policy !== undefined) node.policy = props.policy;
-        if (props.detection !== undefined) node.detection = props.detection;
-        if (props.fallback !== undefined) node.fallback = props.fallback;
-        if (props.image !== undefined) node.image = props.image;
-        if (props.svg !== undefined) node.svg = props.svg;
-        if (props.text !== undefined) node.text = props.text;
-        if (props.markdown !== undefined) node.markdown = props.markdown;
-        if (props.worker !== undefined) node.worker = props.worker;
-        if (props.diagnostics !== undefined)
-          node.diagnostics = props.diagnostics;
-        if (props.converters !== undefined) node.converters = props.converters;
-        if (props.decoderLoader !== undefined)
-          node.decoderLoader = props.decoderLoader;
-        if (props.assetBaseUrl !== undefined)
-          node.assetBaseUrl = props.assetBaseUrl;
-        if (props.capabilities !== undefined)
-          node.capabilities = props.capabilities;
-        if (props.diagnosticsLog !== undefined)
-          node.diagnosticsLog = props.diagnosticsLog;
-        if (props.dragging !== undefined) node.dragging = props.dragging;
-        if (props.rejection !== undefined) node.rejection = props.rejection;
-        if (props.passwordPrompt !== undefined)
-          node.passwordPrompt = props.passwordPrompt;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.stallTimeout !== undefined)
-          node.stallTimeout = props.stallTimeout;
-        if (props.rangeRequests !== undefined)
-          node.rangeRequests = props.rangeRequests;
-        if (props.rangeFallback !== undefined)
-          node.rangeFallback = props.rangeFallback;
-        if (props.rangeChunkSize !== undefined)
-          node.rangeChunkSize = props.rangeChunkSize;
-        if (props.maxConcurrentRequests !== undefined)
-          node.maxConcurrentRequests = props.maxConcurrentRequests;
-        if (props.prefetchPages !== undefined)
-          node.prefetchPages = props.prefetchPages;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.yieldInterval !== undefined)
-          node.yieldInterval = props.yieldInterval;
-        if (props.progressive !== undefined)
-          node.progressive = props.progressive;
-        if (props.tiling !== undefined) node.tiling = props.tiling;
-        if (props.pageBackground !== undefined)
-          node.pageBackground = props.pageBackground;
-        if (props.pageBorder !== undefined) node.pageBorder = props.pageBorder;
-        if (props.imageSmoothing !== undefined)
-          node.imageSmoothing = props.imageSmoothing;
-        if (props.imageSmoothingQuality !== undefined)
-          node.imageSmoothingQuality = props.imageSmoothingQuality;
-        if (props.respectInterpolateFlag !== undefined)
-          node.respectInterpolateFlag = props.respectInterpolateFlag;
-        if (props.maxCanvasPixels !== undefined)
-          node.maxCanvasPixels = props.maxCanvasPixels;
-        if (props.maxCanvasDimension !== undefined)
-          node.maxCanvasDimension = props.maxCanvasDimension;
-        if (props.pixelRatio !== undefined) node.pixelRatio = props.pixelRatio;
-        if (props.layers !== undefined) node.layers = props.layers;
-        if (props.progressiveRender !== undefined)
-          node.progressiveRender = props.progressiveRender;
-        if (props.streamLength !== undefined)
-          node.streamLength = props.streamLength;
-        if (props.passwordProvider !== undefined)
-          node.passwordProvider = props.passwordProvider;
-        if (props.maxPasswordAttempts !== undefined)
-          node.maxPasswordAttempts = props.maxPasswordAttempts;
-        if (props.decoders !== undefined) node.decoders = props.decoders;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.sourceEncoding !== undefined)
-          node.sourceEncoding = props.sourceEncoding;
-        if (props.transferBuffer !== undefined)
-          node.transferBuffer = props.transferBuffer;
-        if (props.formatHint !== undefined) node.formatHint = props.formatHint;
-        if (props.acceptedTypes !== undefined)
-          node.acceptedTypes = props.acceptedTypes;
-        if (props.maxFileSize !== undefined)
-          node.maxFileSize = props.maxFileSize;
-        if (props.showOpenButton !== undefined)
-          node.showOpenButton = props.showOpenButton;
-        if (props.allowDrop !== undefined) node.allowDrop = props.allowDrop;
-        if (props.showCancelButton !== undefined)
-          node.showCancelButton = props.showCancelButton;
-        if (props.showLoadingIndicator !== undefined)
-          node.showLoadingIndicator = props.showLoadingIndicator;
-        if (props.progressStyle !== undefined)
-          node.progressStyle = props.progressStyle;
-        if (props.keepPreviousOnCancel !== undefined)
-          node.keepPreviousOnCancel = props.keepPreviousOnCancel;
-        if (props.loadingTemplate !== undefined)
-          node.loadingTemplate = props.loadingTemplate;
-        if (props.progressTemplate !== undefined)
-          node.progressTemplate = props.progressTemplate;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.dropOverlayTemplate !== undefined)
-          node.dropOverlayTemplate = props.dropOverlayTemplate;
-        if (props.passwordPromptTemplate !== undefined)
-          node.passwordPromptTemplate = props.passwordPromptTemplate;
-        if (props.errorMessages !== undefined)
-          node.errorMessages = props.errorMessages;
-        if (props.requestHeaders !== undefined)
-          node.requestHeaders = props.requestHeaders;
-        if (props.withCredentials !== undefined)
-          node.withCredentials = props.withCredentials;
-        if (props.requestMode !== undefined)
-          node.requestMode = props.requestMode;
-        if (props.referrerPolicy !== undefined)
-          node.referrerPolicy = props.referrerPolicy;
-        if (props.fetchFn !== undefined) node.fetchFn = props.fetchFn;
-        if (props.onAuthChallenge !== undefined)
-          node.onAuthChallenge = props.onAuthChallenge;
-        if (props.retry !== undefined) node.retry = props.retry;
+        syncProp(node, 'signal', props.signal);
+        syncProp(node, 'loadState', props.loadState);
+        syncProp(node, 'loadProgress', props.loadProgress);
+        syncProp(node, 'lastError', props.lastError);
+        syncProp(node, 'documentInfo', props.documentInfo);
+        syncProp(node, 'loadId', props.loadId);
+        syncProp(node, 'policy', props.policy);
+        syncProp(node, 'detection', props.detection);
+        syncProp(node, 'fallback', props.fallback);
+        syncProp(node, 'image', props.image);
+        syncProp(node, 'svg', props.svg);
+        syncProp(node, 'text', props.text);
+        syncProp(node, 'markdown', props.markdown);
+        syncProp(node, 'worker', props.worker);
+        syncProp(node, 'diagnostics', props.diagnostics);
+        syncProp(node, 'converters', props.converters);
+        syncProp(node, 'decoderLoader', props.decoderLoader);
+        syncProp(node, 'assetBaseUrl', props.assetBaseUrl);
+        syncProp(node, 'capabilities', props.capabilities);
+        syncProp(node, 'diagnosticsLog', props.diagnosticsLog);
+        syncProp(node, 'dragging', props.dragging);
+        syncProp(node, 'rejection', props.rejection);
+        syncProp(node, 'passwordPrompt', props.passwordPrompt);
+        syncProp(node, 'timeout', props.timeout);
+        syncProp(node, 'stallTimeout', props.stallTimeout);
+        syncProp(node, 'rangeRequests', props.rangeRequests);
+        syncProp(node, 'rangeFallback', props.rangeFallback);
+        syncProp(node, 'rangeChunkSize', props.rangeChunkSize);
+        syncProp(node, 'maxConcurrentRequests', props.maxConcurrentRequests);
+        syncProp(node, 'prefetchPages', props.prefetchPages);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'yieldInterval', props.yieldInterval);
+        syncProp(node, 'progressive', props.progressive);
+        syncProp(node, 'tiling', props.tiling);
+        syncProp(node, 'pageBackground', props.pageBackground);
+        syncProp(node, 'pageBorder', props.pageBorder);
+        syncProp(node, 'imageSmoothing', props.imageSmoothing);
+        syncProp(node, 'imageSmoothingQuality', props.imageSmoothingQuality);
+        syncProp(node, 'respectInterpolateFlag', props.respectInterpolateFlag);
+        syncProp(node, 'maxCanvasPixels', props.maxCanvasPixels);
+        syncProp(node, 'maxCanvasDimension', props.maxCanvasDimension);
+        syncProp(node, 'pixelRatio', props.pixelRatio);
+        syncProp(node, 'layers', props.layers);
+        syncProp(node, 'progressiveRender', props.progressiveRender);
+        syncProp(node, 'streamLength', props.streamLength);
+        syncProp(node, 'passwordProvider', props.passwordProvider);
+        syncProp(node, 'maxPasswordAttempts', props.maxPasswordAttempts);
+        syncProp(node, 'decoders', props.decoders);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'sourceEncoding', props.sourceEncoding);
+        syncProp(node, 'transferBuffer', props.transferBuffer);
+        syncProp(node, 'formatHint', props.formatHint);
+        syncProp(node, 'acceptedTypes', props.acceptedTypes);
+        syncProp(node, 'maxFileSize', props.maxFileSize);
+        syncProp(node, 'showOpenButton', props.showOpenButton);
+        syncProp(node, 'allowDrop', props.allowDrop);
+        syncProp(node, 'showCancelButton', props.showCancelButton);
+        syncProp(node, 'showLoadingIndicator', props.showLoadingIndicator);
+        syncProp(node, 'progressStyle', props.progressStyle);
+        syncProp(node, 'keepPreviousOnCancel', props.keepPreviousOnCancel);
+        syncProp(node, 'loadingTemplate', props.loadingTemplate);
+        syncProp(node, 'progressTemplate', props.progressTemplate);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'dropOverlayTemplate', props.dropOverlayTemplate);
+        syncProp(node, 'passwordPromptTemplate', props.passwordPromptTemplate);
+        syncProp(node, 'errorMessages', props.errorMessages);
+        syncProp(node, 'requestHeaders', props.requestHeaders);
+        syncProp(node, 'withCredentials', props.withCredentials);
+        syncProp(node, 'requestMode', props.requestMode);
+        syncProp(node, 'referrerPolicy', props.referrerPolicy);
+        syncProp(node, 'fetchFn', props.fetchFn);
+        syncProp(node, 'onAuthChallenge', props.onAuthChallenge);
+        syncProp(node, 'retry', props.retry);
       },
       { flush: 'post' },
     );

@@ -682,7 +682,7 @@ export const virtualScrollerSpecsA11: VirtualScrollerSpec[] = [
       const math = (
         customElements.get('war-virtual-scroller') as unknown as {
           performance: {
-            math: typeof import('../../../../packages/components/src/components/virtual-scroller/virtual-scroller-perf.js').WarVirtualMath;
+            math: typeof import('@warlockcode/warui/components/virtual-scroller/virtual-scroller-perf').WarVirtualMath;
           };
         }
       ).performance.math;
