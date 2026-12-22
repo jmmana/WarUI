@@ -26,7 +26,8 @@ export function syncValidity(host: SliderHost): void {
   }
   const anchor = host.shadowRoot?.querySelector<HTMLElement>('.thumb') ?? undefined;
   if (isValueMissingState(host)) {
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       { valueMissing: true },
       host.error.trim() || host.getMessage('sliderRequired'),
       anchor,

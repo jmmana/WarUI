@@ -71,7 +71,8 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
     setInternalsFormValue(host.internals, host.disabled ? null : host.value);
     const message = this.validationMessage;
     const length = host.value.length;
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       message
         ? {
             customError: true,

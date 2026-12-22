@@ -36,7 +36,8 @@ export abstract class WarRangeSliderBaseForm extends WarRangeSliderBaseActions {
     } else if (!this.disabled) data = value.join(',');
     setInternalsFormValue(host.internals, data, value.join(','));
     const errors = this.errors;
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       errors.length ? { customError: true } : {},
       errors[0] ?? '',
     );

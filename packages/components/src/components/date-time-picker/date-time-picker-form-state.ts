@@ -112,7 +112,8 @@ function syncFormValue(
     setInternalsFormValue(internals, data);
   } else if (host.relativeValue) setInternalsFormValue(internals, host.relativeValue);
   else if (host.serializeForm)
-    setInternalsFormValue(internals,
+    setInternalsFormValue(
+      internals,
       host.serializeForm(days ?? range ?? (empty ? null : model.value)),
     );
   else if (empty) setInternalsFormValue(internals, '');
@@ -163,7 +164,8 @@ function syncFormValidity(
   const anchor = host.input ?? undefined;
   if (v.valid && !problem) setInternalsValidity(internals, {});
   else if (v.valid && problem)
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       problem.reason === 'required'
         ? { valueMissing: true }
         : problem.reason === 'bad-input'
@@ -178,7 +180,8 @@ function syncFormValidity(
       : v.badInput
         ? 'bad-input'
         : 'out-of-range';
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       {
         valueMissing: v.valueMissing,
         badInput: v.badInput,

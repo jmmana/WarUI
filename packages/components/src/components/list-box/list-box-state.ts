@@ -173,12 +173,14 @@ export function updated(host: ListBoxHost, changed: PropertyValues<WarListBox>):
     host.scrollTo_(host.value[0]);
   const data = new FormData();
   for (const value of host.value) data.append(host.name, value);
-  setInternalsFormValue(host.internals,
+  setInternalsFormValue(
+    host.internals,
     host.disabled || !host.name ? null : data,
     host.value.join(','),
   );
   const errors = host.errors;
-  setInternalsValidity(host.internals,
+  setInternalsValidity(
+    host.internals,
     errors.length ? { customError: true } : {},
     errors[0] ?? '',
   );

@@ -128,7 +128,8 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
   private syncValidity(): void {
     const host = getCheckboxHost(this);
     const validity = this.computeValidity();
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       validity.valueMissing
         ? { valueMissing: true }
         : validity.customError

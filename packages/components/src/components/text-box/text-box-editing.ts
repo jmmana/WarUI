@@ -44,7 +44,8 @@ export function sync(host: TextBoxHost): void {
   else {
     const flags: Partial<WarTextBoxValidity> = { ...validity };
     delete flags.valid;
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       flags,
       host.validationMessage || ' ',
       host.inputElement ?? undefined,

@@ -81,7 +81,8 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
     host.syncTestHooks();
     setInternalsFormValue(host.internals, host.formValue());
     const v = this.validity;
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       v.valid ? {} : { valueMissing: v.valueMissing, customError: v.customError },
       v.valid ? undefined : this.validationMessage,
     );

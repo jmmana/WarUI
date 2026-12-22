@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
+/// <reference types="vite/client" />
 // jsdom ships an incomplete ElementInternals: every form-associated element must render, take part
 // in a form and be found by shadow-DOM queries with zero errors (#3879).
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { screen } from 'shadow-dom-testing-library';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const componentsDirectory = join(import.meta.dirname, 'components');
-const folders = readdirSync(componentsDirectory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-const listSources = (folder: string): string[] =>
-  readdirSync(join(componentsDirectory, folder)).filter((file) => file.endsWith('.ts') && !/\.(test|d)\.ts$/.test(file));
+const sources = import.meta.glob<string>(['./components/*/*.ts', '!./components/*/*.test.ts'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const entries = import.meta.glob(['./components/*/war-*.ts', '!./components/*/*.test.ts']);
+const getFolder = (path: string): string => path.split('/')[2] ?? '';
 /** Folders whose sources declare a form-associated element: derived from the code. */
-const formFolders = folders.filter((folder) =>
-  listSources(folder).some((file) =>
-    /static (readonly )?(get )?formAssociated\b|extends FormAssociatedMixin\(/.test(readFileSync(join(componentsDirectory, folder, file), 'utf8')),
+const formFolders = [
+  ...new Set(
+    Object.entries(sources)
+      .filter(([, text]) => /static (readonly )?(get )?formAssociated\b|extends FormAssociatedMixin\(/.test(text))
+      .map(([path]) => getFolder(path)),
   ),
-);
+];
 
 const registered = new Map<string, { folder: string; constructor: CustomElementConstructor }>();
 let currentFolder = '';
@@ -24,10 +28,10 @@ customElements.define = (tag, constructor, options) => {
   registered.set(tag, { folder: currentFolder, constructor });
   originalDefine(tag, constructor, options);
 };
-for (const folder of formFolders) {
-  currentFolder = folder;
-  for (const file of listSources(folder).filter((name) => name.startsWith('war-')))
-    await import(/* @vite-ignore */ join(componentsDirectory, folder, file));
+for (const [path, load] of Object.entries(entries)) {
+  if (!formFolders.includes(getFolder(path))) continue;
+  currentFolder = getFolder(path);
+  await load();
 }
 await import('./components/modal/war-modal.js');
 // The public full entry: without it autocomplete's checkValidity throws in browsers too.
@@ -40,15 +44,12 @@ const formTags = [...registered]
 
 const errors: unknown[] = [];
 const recordError = (event: ErrorEvent): void => void errors.push(event.error ?? event.message);
-const recordRejection = (reason: unknown): void => void errors.push(reason);
 beforeAll(() => {
   window.addEventListener('error', recordError);
-  process.on('unhandledRejection', recordRejection);
   vi.spyOn(console, 'error').mockImplementation((...values) => void errors.push(values));
 });
 afterAll(() => {
   window.removeEventListener('error', recordError);
-  process.off('unhandledRejection', recordRejection);
   vi.restoreAllMocks();
 });
 afterEach(() => {

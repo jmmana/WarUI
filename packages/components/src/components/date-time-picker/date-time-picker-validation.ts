@@ -294,7 +294,6 @@ export function setCustomValidity(host: DateTimePickerHost, message: string): vo
 export function getValidationMessage(host: DateTimePickerHost): string {
   return host.internals?.validationMessage ?? '';
 }
-
 /** Computes willValidate for WarDateTimePicker. */
 export function getWillValidate(host: DateTimePickerHost): boolean {
   return host.internals?.willValidate ?? false;

@@ -139,9 +139,7 @@ export function FormAssociatedMixin<Base extends WarElementConstructor>(
     }
 
     private updateFormValue(): void {
-      setInternalsFormValue(this.internals,
-        this.effectivelyDisabled ? null : this.#value,
-      );
+      setInternalsFormValue(this.internals, this.effectivelyDisabled ? null : this.#value);
     }
   }
 

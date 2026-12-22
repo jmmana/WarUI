@@ -111,13 +111,15 @@ export function syncForm(host: MultiSelectHost): void {
   const issues = host.errors;
   if (issues.length === 0) setInternalsValidity(host.internals, {});
   else if (issues[0]?.key === 'required')
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       { valueMissing: true },
       issues[0].message,
       host.input ?? undefined,
     );
   else
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       {
         customError: true,
         rangeUnderflow: issues[0]?.key === 'min',

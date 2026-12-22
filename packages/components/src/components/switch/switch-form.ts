@@ -129,13 +129,15 @@ export function syncForm(host: SwitchHost): void {
   if (host.error)
     setInternalsValidity(host.internals, { customError: true }, host.error, anchor);
   else if (host.missing)
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       { valueMissing: true },
       host.msg('switchRequired'),
       anchor,
     );
   else if (host.invalid)
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       { customError: true },
       host.msg('switchInvalid'),
       anchor,

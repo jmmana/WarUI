@@ -70,7 +70,8 @@ export function syncForm(host: CascadingSelectHost): void {
       for (const n of nodes) data.append(host.name, serialize(host, n));
       setInternalsFormValue(internals, data, JSON.stringify(host.value));
     } else
-      setInternalsFormValue(internals,
+      setInternalsFormValue(
+        internals,
         nodes[0] ? serialize(host, nodes[0]) : '',
         JSON.stringify(host.value),
       );
@@ -86,7 +87,8 @@ export function syncForm(host: CascadingSelectHost): void {
   if (internals?.setValidity) {
     if (valid) setInternalsValidity(internals, {});
     else
-      setInternalsValidity(internals,
+      setInternalsValidity(
+        internals,
         nodes.length === 0 && host.required
           ? { valueMissing: true }
           : { customError: true },
@@ -112,9 +114,7 @@ export function reportValidity(host: CascadingSelectHost): boolean {
   internals.touched = true;
   host.requestUpdate();
   syncForm(host);
-  return host.internals?.reportValidity
-    ? handleInternalsReport(host.internals)
-    : internals.valid;
+  return handleInternalsReport(host.internals) ?? internals.valid;
 }
 
 /** Computes validationMessage for WarCascadingSelect. */

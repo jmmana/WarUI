@@ -118,10 +118,12 @@ export class WarSignaturePad extends SignaturePadBaseInkProperties {
     this.empty = this.isEmpty();
     const problem = this.validationText;
     this.invalid = Boolean(problem);
-    setInternalsFormValue(host.internals,
+    setInternalsFormValue(
+      host.internals,
       this.effectivelyDisabled ? null : this.value,
     );
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       problem ? { customError: true } : {},
       problem || undefined,
     );

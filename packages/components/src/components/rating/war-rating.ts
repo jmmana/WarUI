@@ -172,14 +172,16 @@ export class WarRating extends RatingBaseValueProperties {
   /** Sends the current value to the form after each render. @exception default-path */
   protected override updated(): void {
     const host = getRatingHost(this);
-    setInternalsFormValue(this.internals,
+    setInternalsFormValue(
+      this.internals,
       this.disabled ? null : String(this.getValue()),
     );
     const missing = this.required && this.getValue() === 0;
     if (!missing && !host.flagged) return;
     host.flagged = missing;
     if (missing)
-      setInternalsValidity(this.internals,
+      setInternalsValidity(
+        this.internals,
         { valueMissing: true },
         host.message('ratingRequired'),
         this.renderRoot.querySelector<HTMLElement>('.base') ?? undefined,

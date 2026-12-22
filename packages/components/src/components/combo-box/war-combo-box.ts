@@ -2749,11 +2749,7 @@ export class WarComboBox extends WarAutocomplete {
     if (this.validateOn === undefined) return;
     const message = this.validationMessage;
     if (message)
-      setInternalsValidity(internals,
-        { customError: true },
-        message,
-        this.input ?? undefined,
-      );
+      setInternalsValidity(internals, { customError: true }, message, this.input ?? undefined);
     else setInternalsValidity(internals, {});
   }
 

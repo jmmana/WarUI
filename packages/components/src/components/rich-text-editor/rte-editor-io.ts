@@ -150,11 +150,9 @@ export function syncEditorFormValue(host: RichTextEditorHost): void {
   const i = host.internals;
   if (!i?.setFormValue || !internals.core) return;
   if (host.name) setInternalsFormValue(i, host.toJSON());
-  if (i.setValidity) {
-    if (host.required && !host.text.trim())
-      setInternalsValidity(i, { valueMissing: true }, 'Content is required');
-    else setInternalsValidity(i, {});
-  }
+  if (host.required && !host.text.trim())
+    setInternalsValidity(i, { valueMissing: true }, 'Content is required');
+  else setInternalsValidity(i, {});
 
 }
 

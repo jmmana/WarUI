@@ -161,13 +161,15 @@ export abstract class CheckboxGroupBaseFormat extends CheckboxGroupBaseState {
     if (host.disabled) setInternalsValidity(host.internals, {});
     else if (host.selectedCount < host.effectiveMinimum) {
       const valueMissing = host.required && host.selectedCount === 0;
-      setInternalsValidity(host.internals,
+      setInternalsValidity(
+        host.internals,
         valueMissing ? { valueMissing: true } : { rangeUnderflow: true },
         host.limitMessage(),
         anchor,
       );
     } else if (host.selectedCount > host.effectiveMaximum) {
-      setInternalsValidity(host.internals,
+      setInternalsValidity(
+        host.internals,
         { rangeOverflow: true },
         host.limitMessage(),
         anchor,

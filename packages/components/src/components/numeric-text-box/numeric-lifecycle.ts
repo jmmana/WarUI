@@ -215,7 +215,8 @@ export function updated(host: NumericTextBoxHost): void {
   host.watchFormula();
   host.watchPair();
   host.syncForm();
-  setInternalsValidity(host.internals,
+  setInternalsValidity(
+    host.internals,
     host.invalid ? { customError: true } : {},
     host.validationMessage() || undefined,
   );

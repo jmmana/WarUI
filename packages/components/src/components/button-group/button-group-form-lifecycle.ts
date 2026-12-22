@@ -62,13 +62,15 @@ export function syncForm(host: ButtonGroupHost): void {
   const anchor =
     host.shadowRoot?.querySelector<HTMLElement>('[part="group"]') ?? undefined;
   if (selecting && picked.length === 0 && min > 0) {
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       { valueMissing: true },
       getTRaw(host, 'selectionRequired'),
       anchor,
     );
   } else if (selecting && picked.length < min) {
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       { rangeUnderflow: true },
       getTRaw(host, 'selectionMin', { n: min }),
       anchor,

@@ -197,11 +197,13 @@ export class WarPinInput extends PinInputBaseEntryProperties {
       );
       this.value = rejected ? '' : chars.slice(0, host.count).join('');
     }
-    setInternalsFormValue(host.internals,
+    setInternalsFormValue(
+      host.internals,
       this.disabled || host.disabledByForm ? null : this.value,
     );
     if (this.required && host.chars.length < host.count) {
-      setInternalsValidity(host.internals,
+      setInternalsValidity(
+        host.internals,
         host.chars.length === 0 ? { valueMissing: true } : { tooShort: true },
         host.t('pinIncomplete', { total: host.count }),
         host.cells[0],

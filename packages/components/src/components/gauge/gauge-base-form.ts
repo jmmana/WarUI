@@ -74,11 +74,13 @@ export abstract class GaugeBaseForm extends GaugeBaseState {
 
   private syncForm(): void {
     const host = getGaugeHost(this);
-    setInternalsFormValue(host.internals,
+    setInternalsFormValue(
+      host.internals,
       host.value === null ? null : String(host.value),
     );
     const missing = host.required && host.value === null;
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       missing ? { valueMissing: true } : {},
       missing ? host.text.emptyText : '',
       missing

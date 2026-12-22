@@ -77,7 +77,7 @@ function syncRadioFormState(host: RadioGroupHost): void {
       host.value === radioGroupOtherValue ? host.otherText : host.value;
     setInternalsFormValue(host.internals, host.submitValue?.(value) ?? value);
   }
-  const state = getCustomStates(host.internals) as Set<string> | undefined;
+  const state = getCustomStates(host.internals);
   const flags = {
     dirty: host.dirty,
     touched: host.touched,

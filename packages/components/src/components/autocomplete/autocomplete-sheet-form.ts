@@ -106,7 +106,8 @@ export function syncForm(host: AutocompleteHost): void {
   } else setInternalsFormValue(host.internals, entries[0]?.[1] ?? '');
   if (host.multiple) {
     if (!host.validate()) {
-      setInternalsValidity(host.internals,
+      setInternalsValidity(
+        host.internals,
         { valueMissing: true },
         'Select at least ' + String(host.minSelected ?? 1) + '.',
         host.input ?? undefined,
@@ -116,7 +117,8 @@ export function syncForm(host: AutocompleteHost): void {
   }
   const validity = host.model.validity;
   if (validity.valueMissing) {
-    setInternalsValidity(host.internals,
+    setInternalsValidity(
+      host.internals,
       { valueMissing: true },
       host.model.validationMessage || 'Please fill in host field.',
       host.input ?? undefined,

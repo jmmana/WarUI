@@ -261,7 +261,8 @@ export function syncFormValidity(
   }
   const message =
     snapshot.ruleErrors[0] ?? getMessage(host, 'textAreaPatternMismatch');
-  setInternalsValidity(host.internals,
+  setInternalsValidity(
+    host.internals,
     {
       valueMissing: snapshot.valueMissing,
       tooShort: snapshot.tooShort,

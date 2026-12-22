@@ -59,7 +59,8 @@ export function syncFormState(host: SwatchesHost, s: State, root: ShadowRoot | n
   const anchor =
     root?.querySelector<HTMLElement>('.trigger .swatch') ?? undefined;
   try {
-    setInternalsValidity(s.internals,
+    setInternalsValidity(
+      s.internals,
       v.valid
         ? {}
         : { valueMissing: v.valueMissing, customError: v.customError },

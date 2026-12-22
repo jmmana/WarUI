@@ -13,7 +13,8 @@ export function updateForm(editor: MarkdownEditorHost): void {
   else setInternalsFormValue(internals, null);
   if (editor.required && editor.text.trim() === '') {
     const anchor = editor.sourceElement ?? editor.richElement ?? undefined;
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       { valueMissing: true },
       'Please fill out this field.',
       anchor,

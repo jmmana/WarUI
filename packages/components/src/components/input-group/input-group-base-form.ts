@@ -24,7 +24,8 @@ export abstract class WarInputGroupBaseForm extends WarInputGroupBaseEditing {
     if (!internals?.setFormValue) return;
     setInternalsFormValue(internals, this.disabled ? null : this.formValue());
     const error = Object.values(this.errors())[0];
-    setInternalsValidity(internals,
+    setInternalsValidity(
+      internals,
       error ? { customError: true } : {},
       error ?? '',
       host.control() ?? undefined,
