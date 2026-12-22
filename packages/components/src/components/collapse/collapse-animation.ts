@@ -1,6 +1,8 @@
+import type * as options from './features/options.js';
 import { clamp } from '../../base/variants.js';
 import { observeResize } from './reliability.js';
 import type { WarCollapseToggleDetail } from './collapse-types.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type { CollapseHost } from './collapse-host.js';
 
 /** Computes previewLines for WarCollapse. */
@@ -15,30 +17,18 @@ export function preview(host: CollapseHost): boolean {
   return host.previewLines > 0 && host.orientation === 'vertical';
 }
 
-/** Executes updatePreview for WarCollapse. */
+/** Measures the preview again, when the automatic toggle needs it. */
 export function updatePreview(host: CollapseHost): void {
-  if (!host.autoToggle || !host.preview) return;
-  const content =
-    host.renderRoot.querySelector<HTMLElement>('[part=content]');
-  if (!content) return;
-  const height = parseFloat(
-    host.ownerDocument.defaultView?.getComputedStyle(content).lineHeight ??
-      '',
-  );
-  if (Number.isFinite(height) && height > 0) {
-    host.overflows = content.scrollHeight > host.previewLines * height + 1;
-  }
+  if (host.autoToggle && host.preview)
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.updatePreview(host));
 }
 
-/** Executes observePreview for WarCollapse. */
-export function observePreview(host: CollapseHost): void {
+/** Drops the old preview observer and starts one while there is a preview to watch. */
+export function syncPreviewObserver(host: CollapseHost): void {
   host.stopPreview?.();
   host.stopPreview = undefined;
-  if (!host.isConnected || !host.preview || !host.autoToggle) return;
-  const content = host.renderRoot.querySelector('[part=content]');
-  if (content)
-    host.stopPreview = observeResize(content, () => host.updatePreview());
-  host.updatePreview();
+  if (host.isConnected && host.preview && host.autoToggle)
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.syncPreviewObserver(host, observeResize));
 }
 
 /** Executes measure for WarCollapse. */

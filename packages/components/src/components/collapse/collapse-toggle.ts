@@ -1,5 +1,7 @@
+import type * as options from './features/options.js';
 import type { WarCollapseToggleDetail, Persist } from './collapse-types.js';
 import { copy } from './collapse-constants.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type { CollapseHost } from './collapse-host.js';
 
 /** Computes triggerButton for WarCollapse. */
@@ -45,21 +47,16 @@ export function syncItem(host: CollapseHost): void {
   }
 }
 
-/** Handles onHash callback for WarCollapse. */
-export function onHash(host: CollapseHost): void {
-  if (!host.isConnected || (host.openOnHash !== true && !host.hashSync))
-    return;
-  const hash = host.ownerDocument.defaultView?.location.hash.slice(1);
-  if (!hash) return;
-  let id: string;
-  try {
-    id = decodeURIComponent(hash);
-  } catch {
-    return;
-  }
-  const target = host.ownerDocument.getElementById(id);
-  if (id === host.id || (target && host.contains(target)))
-    void host.request(true, 'hash');
+/** Follows the page hash, when the panel asked to. */
+export function handleHash(host: CollapseHost): void {
+  if (host.openOnHash === true || host.hashSync)
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handleHash(host));
+}
+
+/** Writes the hash of an opened panel that keeps the URL in step. */
+export function syncHash(host: CollapseHost, detail: WarCollapseToggleDetail): void {
+  if (host.hashSync && host.id && detail.open && detail.source !== 'hash')
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.syncHash(host));
 }
 
 /** Computes storageKey for WarCollapse. */
@@ -91,22 +88,3 @@ export function saveOpen(host: CollapseHost): void {
   );
 }
 
-/** Executes syncHash for WarCollapse. */
-export function syncHash(host: CollapseHost, detail: WarCollapseToggleDetail): void {
-  const view = host.ownerDocument.defaultView;
-  if (
-    !view ||
-    !host.hashSync ||
-    !host.id ||
-    !detail.open ||
-    detail.source === 'hash'
-  )
-    return;
-  const url = new URL(view.location.href);
-  url.hash = encodeURIComponent(host.id);
-  if (url.href !== view.location.href) {
-    if (host.hashSync === 'replace')
-      view.history.replaceState(view.history.state, '', url);
-    else view.history.pushState(view.history.state, '', url);
-  }
-}
