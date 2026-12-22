@@ -9,7 +9,8 @@ const gate = vi.hoisted(() => {
 
 vi.mock('./features/export-files.js', async (original) => {
   await gate.opened;
-  return original();
+  // The optional feature exports must exist on a mock, even as undefined.
+  return { ...(await original<object>()), styles: undefined, render: undefined, createController: undefined };
 });
 
 test('toolbar export and import requested before the chunk loads both run once it arrives', async () => {
