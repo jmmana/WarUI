@@ -15,7 +15,7 @@ export const BREAKPOINT_MIN: Readonly<Record<Breakpoint, number>> = {
 };
 
 /** The largest breakpoint whose minimum width fits `width`. */
-export function breakpointOf(width: number): Breakpoint {
+export function getBreakpoint(width: number): Breakpoint {
   let found: Breakpoint = 'base';
   for (const key of BREAKPOINT_KEYS)
     if (Number.isFinite(width) && width >= BREAKPOINT_MIN[key]) found = key;
@@ -28,7 +28,7 @@ export function resolveResponsiveLines(
   width: number,
   fallback: number,
 ): number {
-  const index = BREAKPOINT_KEYS.indexOf(breakpointOf(width));
+  const index = BREAKPOINT_KEYS.indexOf(getBreakpoint(width));
   for (let i = index; i >= 0; i -= 1) {
     const value = map[BREAKPOINT_KEYS[i] as Breakpoint];
     if (value !== undefined) return value;

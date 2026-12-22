@@ -217,7 +217,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
     host.unwatchRegistry?.();
     host.unwatchRegistry = undefined;
     this.feature<Responsive>('responsive')?.stop(this);
-    this.feature<Group>('group')?.leave(this);
+    this.feature<Group>('group')?.handleLeave(this);
     this.removeAttribute('aria-busy');
     super.disconnectedCallback();
   }
@@ -232,7 +232,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
       if (this.hasUpdated || previous !== undefined) {
         const previousLoading = previous === true;
         if (previous !== undefined && previousLoading !== this.loading) {
-          this.feature<Group>('group')?.propagate(this);
+          this.feature<Group>('group')?.handlePropagate(this);
           this.emit<WarLoadingChangeDetail>('loading-change', {
             loading: this.loading,
             previousLoading,

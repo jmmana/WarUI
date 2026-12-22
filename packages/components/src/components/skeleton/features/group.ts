@@ -26,14 +26,15 @@ export function sync(element: WarSkeleton): void {
   set.add(element);
 }
 
-export function leave(element: WarSkeleton): void {
+/** Leaves the group when the element disconnects. */
+export function handleLeave(element: WarSkeleton): void {
   const host = getSkeletonHost(element);
   if (host.joinedGroup) handleGroupLeave(host.joinedGroup, element);
   host.joinedGroup = undefined;
 }
 
 /** Copies a user-driven `loading` change to the other members of the group. */
-export function propagate(element: WarSkeleton): void {
+export function handlePropagate(element: WarSkeleton): void {
   const host = getSkeletonHost(element);
   if (host.fromGroup) {
     host.fromGroup = false;

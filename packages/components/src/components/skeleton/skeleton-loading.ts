@@ -84,7 +84,7 @@ export function parseResponsiveLines(
 
 export {
   BREAKPOINT_MIN,
-  breakpointOf,
+  getBreakpoint as breakpointOf,
   resolveResponsiveLines,
 } from './skeleton-breakpoints.js';
 
