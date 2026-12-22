@@ -48,27 +48,66 @@ const pagePlugin = {
   },
 };
 
-/** Runs in the page: every exported style, parsed and written back. */
-async function readRules(names) {
-  // Chromium writes an @supports condition back as typed, so its spaces after `:` go too.
+/**
+ * Installs `window.__writeRules`: every rule written back from the parsed
+ * sheet. Selectors and media or container conditions are compared as Chromium
+ * serialises them; only the places where the step removes a space (after `(`,
+ * before `)`, around `,`, and after `:` in a condition) are evened out, in
+ * declaration values and @supports, never before `(` or after `)`.
+ */
+function installRuleWriter() {
   const tidy = (text) =>
     text
       .replace(/\s+/g, ' ')
-      .replace(/ ?([(),]) ?/g, '$1')
-      .replace(/@supports[^{]*/g, (head) => head.replace(/: /g, ':'))
+      .replace(/\( /g, '(')
+      .replace(/ \)/g, ')')
+      .replace(/ ?, ?/g, ',')
       .trim();
-  const parse = (text) => {
+  const writeHeader = (rule) => {
+    if (rule.selectorText !== undefined) return rule.selectorText;
+    if (rule.keyText !== undefined) return rule.keyText;
+    if (rule instanceof CSSSupportsRule)
+      return `@supports ${tidy(rule.conditionText).replace(/: /g, ':')}`;
+    if (rule.conditionText !== undefined)
+      return `${rule.constructor.name} ${rule.containerName ?? ''} ${rule.conditionText}`;
+    return rule.cssText.split('{')[0].trim();
+  };
+  const writeRule = (rule) => {
+    const body = rule.style ? tidy(rule.style.cssText) : '';
+    const nested = [...(rule.cssRules ?? [])].map(writeRule).join('\n');
+    // A rule with neither, such as `@layer a, b;`, is compared whole.
+    if (!rule.style && !rule.cssRules) return tidy(rule.cssText);
+    return `${writeHeader(rule)} {${body}${nested && `\n${nested}\n`}}`;
+  };
+  window.__writeRules = (text) => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(text);
-    return [...sheet.cssRules].map((rule) => tidy(rule.cssText)).join('\n');
+    return [...sheet.cssRules].map(writeRule).join('\n');
   };
+  // The comparison must still see a lost space, or it proves nothing.
+  const broken = [
+    [':not(.a) .b {}', ':not(.a).b {}'],
+    ['a :focus {}', 'a:focus {}'],
+    [
+      '@media (width > 1px) and (hover) { a {} }',
+      '@media (width > 1px) and(hover) { a {} }',
+    ],
+    ['a { margin: calc(var(--x) - 1px) }', 'a { margin: calc(var(--x)- 1px) }'],
+  ];
+  for (const [one, other] of broken)
+    if (window.__writeRules(one) === window.__writeRules(other))
+      throw new Error(`the comparison does not tell apart: ${one}`);
+}
+
+/** Runs in the page: every exported style, parsed and written back. */
+async function readRules(names) {
   const found = {};
   const failed = [];
   const add = (key, value) => {
     if (Array.isArray(value))
       value.forEach((item, at) => add(`${key}.${at}`, item));
     else if (typeof value?.cssText === 'string')
-      found[key] = parse(value.cssText);
+      found[key] = window.__writeRules(value.cssText);
   };
   for (const file of names) {
     let module;
@@ -97,6 +136,7 @@ async function readRules(names) {
 async function readStyles(browser, server) {
   const page = await browser.newPage();
   await page.goto(server.resolvedUrls.local[0]);
+  await page.evaluate(installRuleWriter);
   const styles = await page.evaluate(
     readRules,
     modules.map((name) => `packages/components/dist/${name}`),
@@ -106,18 +146,9 @@ async function readStyles(browser, server) {
 
 /** Parses each literal on its own, so styles no export reaches are covered too. */
 function readLiterals(texts) {
-  return texts.map((text) => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(text.includes('{') ? text : `x{${text}}`);
-    return [...sheet.cssRules]
-      .map((rule) =>
-        rule.cssText
-          .replace(/\s+/g, ' ')
-          .replace(/ ?([(),]) ?/g, '$1')
-          .replace(/@supports[^{]*/g, (head) => head.replace(/: /g, ':')),
-      )
-      .join('\n');
-  });
+  return texts.map((text) =>
+    window.__writeRules(text.includes('{') ? text : `x{${text}}`),
+  );
 }
 
 /** Lists the text of every literal of every module, expressions as names. */
@@ -135,11 +166,15 @@ function listLiterals(minified) {
 }
 
 // A dist that is already minified would compare equal to itself and prove nothing.
-if (modules.every((name) => {
-  const code = readFileSync(`${dist}${name}`, 'utf8');
-  return minifySourceStyles(code, name) === code;
-}))
-  throw new Error('dist is already minified: delete dist and .tsbuildinfo, run tsc again');
+if (
+  modules.every((name) => {
+    const code = readFileSync(`${dist}${name}`, 'utf8');
+    return minifySourceStyles(code, name) === code;
+  })
+)
+  throw new Error(
+    'dist is already minified: delete dist and .tsbuildinfo, run tsc again',
+  );
 
 const browser = await chromium.launch();
 const results = [];

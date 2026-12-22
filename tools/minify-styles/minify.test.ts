@@ -29,6 +29,9 @@ describe('minifyCssChunks', () => {
       ':is(.a, .b) :not( .c ) > .d {}',
       ':is(.a,.b) :not(.c) > .d{}',
     ],
+    [':not before a descendant', ':not(.a)  .b {}', ':not(.a) .b{}'],
+    [':is before a child', ':is(a, b) > c {}', ':is(a,b) > c{}'],
+    ['two media conditions', '@media (a)  and  (b) {}', '@media (a) and (b){}'],
     [
       'media and',
       '@media screen and (min-width: 10px)  and (hover: none) {}',
