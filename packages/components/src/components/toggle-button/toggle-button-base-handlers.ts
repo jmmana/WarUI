@@ -11,11 +11,9 @@ export abstract class WarToggleButtonBaseHandlers extends WarToggleButtonBaseAnn
   };
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     const host = getToggleButtonHost(this);
-    if ((event.key === 'Enter' || event.key === ' ') && event.repeat) {
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ') host.keyActivation = true;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.repeat) event.preventDefault();
+    else host.keyActivation = true;
   };
   private readonly handleBlur = (): void => {
     const host = getToggleButtonHost(this);
