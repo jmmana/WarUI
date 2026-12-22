@@ -1,7 +1,8 @@
 import { html, nothing } from 'lit';
 import { PIN_INPUT_STATES } from './pin-input-states.js';
 import type { MessageValues } from '@warlockcode/warui-core';
-import { formatPinInputNumber, pinInputMessage, pinInputPseudo, formatPinInputTime } from './pin-input-i18n.js';
+import { formatPinInputNumber, pinInputMessage, pinInputPseudo } from './pin-input-i18n.js';
+import type * as Options from './features/options.js';
 import { getPinInputHost } from './pin-input-host.js';
 import { PinInputBaseDescribe } from './pin-input-base-describe.js';
 
@@ -19,31 +20,7 @@ export abstract class PinInputBaseText extends PinInputBaseDescribe {
               >${this.describe()}</span
             >`
           : nothing
-      }${
-        host.tooltip && host.tooltipOpen
-          ? html`<span part="tooltip" role="tooltip"
-              ><slot name="tooltip">${host.tooltip}</slot></span
-            >`
-          : nothing
-      }${
-        host.keyboardAlternatives
-          ? html`<button
-                part="paste"
-                type="button"
-                ?disabled=${host.locked}
-                @click=${host.pasteFromClipboard}
-              >
-                Paste code</button
-              ><button
-                part="clear"
-                type="button"
-                ?disabled=${host.locked}
-                @click=${() => host.commit([], 0)}
-              >
-                Clear code
-              </button>`
-          : nothing
-      }`;
+      }${this.feature<typeof Options>('options')?.renderExtras(host)}`;
   }
 
 
@@ -89,19 +66,6 @@ export abstract class PinInputBaseText extends PinInputBaseDescribe {
 
   private get expiryText(): string {
     const host = getPinInputHost(this);
-    if (host.expiryFormat === 'time') {
-      return formatPinInputTime(
-        new Date(Date.now() + host.expiresLeft * 1000),
-        host.localize.locale,
-        { calendar: host.calendar, timeZone: host.timeZone },
-      );
-    }
-    if (host.abbreviate)
-      return formatPinInputNumber(host.expiresLeft, host.localize.locale, {
-        style: 'unit',
-        unit: 'second',
-        unitDisplay: 'narrow',
-      });
-    return this.t('pinExpiresIn', { s: host.expiresLeft });
+    return this.feature<typeof Options>('options')?.expiryText(host) ?? '';
   }
 }
