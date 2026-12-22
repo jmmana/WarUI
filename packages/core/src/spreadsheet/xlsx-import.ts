@@ -1,96 +1,126 @@
-/** The workbook of an XLSX file, read with the shared XLSX importer. */
-import { toSerial } from '../grid/sheet-date-functions.js';
+/**
+ * The workbook of an XLSX file: values, formulas, formats, layout, rules and
+ * comments, with the list of what the spreadsheet cannot keep.
+ */
+import { XlsxImportError } from '../grid/xlsx-import.js';
+import { getChild, getChildren, parseXmlTree } from '../ooxml/xml-tree.js';
+import { parseRect } from './address.js';
+import type { WarWorkbook } from './model.js';
+import type { CellContext, SharedString } from './xlsx/cells-read.js';
 import {
-  listXlsxSheets,
-  parseXlsxImport,
-  XlsxImportError,
-} from '../grid/xlsx-import.js';
-import { readZip } from '../grid/zip-read.js';
-import { columnLettersToIndex, formatAddress, formatRect } from './address.js';
-import type { WarSheetCell, WarSheetData, WarWorkbook } from './model.js';
+  createReadError,
+  openPackage,
+  readRichText,
+  readSheetList,
+  reportParts,
+  type XlsxPackage,
+} from './xlsx/package-read.js';
+import { createReport, type WarXlsxUnsupported } from './xlsx/report.js';
+import { readSheet, type SheetSource } from './xlsx/sheet-read.js';
+import { createListReader } from './xlsx/lists-read.js';
+import { readStyles } from './xlsx/styles-read.js';
+import { readThemeColors } from './xlsx/theme-colors.js';
+
+export type { WarXlsxFeature, WarXlsxUnsupported } from './xlsx/report.js';
 
 export interface ImportLimits {
   readonly maxBytes: number;
   readonly maxCells: number;
 }
 
-/**
- * Refuses a file whose used area is larger than the limit before any table is
- * built: one far-away cell is enough to ask for billions of blanks.
- */
-function checkArea(bytes: Uint8Array, limits: ImportLimits): void {
-  const decoder = new TextDecoder();
-  for (const entry of readZip(bytes, {
-    maxTotalSize: limits.maxBytes,
-  }).values()) {
-    if (!/^xl\/worksheets\/[^/]+\.xml$/.test(entry.name)) continue;
-    let rows = 0;
-    let columns = 0;
-    for (const m of decoder
-      .decode(entry.read())
-      .matchAll(/<(?:\w+:)?c\s[^>]*?\br="([A-Z]{1,3})(\d{1,7})"/g)) {
-      columns = Math.max(columns, columnLettersToIndex(m[1]!) + 1);
-      rows = Math.max(rows, Number(m[2]));
+export interface XlsxReading {
+  readonly workbook: WarWorkbook;
+  readonly unsupported: readonly WarXlsxUnsupported[];
+}
+
+const WORKBOOK = 'xl/workbook.xml';
+
+function readStrings(xml: string | undefined): SharedString[] {
+  if (!xml) return [];
+  return getChildren(parseXmlTree(xml, createReadError), 'si').map(
+    readRichText,
+  );
+}
+
+/** Comments of a sheet by cell address. */
+function readNotes(pack: XlsxPackage, path: string): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const { type, target } of pack.relationships(path).values()) {
+    if (!type.endsWith('/comments')) continue;
+    const xml = pack.text(target);
+    if (!xml) continue;
+    const root = parseXmlTree(xml, createReadError);
+    for (const node of getChildren(getChild(root, 'commentList'), 'comment')) {
+      const text = getChild(node, 'text');
+      if (node.attributes['ref'] && text)
+        notes.set(node.attributes['ref'], readRichText(text).text);
     }
-    if (rows * columns > limits.maxCells)
-      throw new XlsxImportError('The sheet has too many cells.', 'too-large');
   }
+  return notes;
 }
 
-function importedCell(value: unknown): WarSheetCell | undefined {
-  if (value === null || value === undefined || value === '') return undefined;
-  if (value instanceof Date)
-    return { v: toSerial(value), s: { format: 'date' } };
-  if (typeof value === 'string' && value.length > 1 && value.startsWith('='))
-    return { f: value.replaceAll('_xlfn.', '') };
-  return { v: value as string | number | boolean };
-}
-
-function importedSheet(
-  bytes: Uint8Array,
-  index: number,
-  name: string,
-  limits: ImportLimits,
-): WarSheetData {
-  const table = parseXlsxImport(bytes, {
-    sheet: index,
-    hasHeader: false,
-    readFormulas: 'formulaText',
-    maxBytes: limits.maxBytes,
-  });
-  const cells: Record<string, WarSheetCell> = {};
-  const { row: top, column: left } = table.origin;
-  table.rows.forEach((line, r) =>
-    line.forEach((value, c) => {
-      const cell = importedCell(value);
-      if (cell) cells[formatAddress(top - 1 + r, left + c)] = cell;
-    }),
+function openParts(pack: XlsxPackage) {
+  const rels = [...pack.relationships(WORKBOOK).values()];
+  const part = (kind: string, fallback: string) =>
+    pack.text(rels.find((r) => r.type.endsWith(kind))?.target ?? fallback);
+  const theme = readThemeColors(
+    part('/theme', 'xl/theme/theme1.xml'),
+    createReadError,
   );
   return {
-    name,
-    cells,
-    merges: table.merges.map((m) =>
-      formatRect({
-        top: m.firstRow,
-        left: m.firstColumn,
-        bottom: m.lastRow,
-        right: m.lastColumn,
-      }),
+    strings: readStrings(part('/sharedStrings', 'xl/sharedStrings.xml')),
+    styles: readStyles(
+      part('/styles', 'xl/styles.xml'),
+      theme,
+      createReadError,
     ),
   };
 }
 
-/** Values, formulas, dates and merged cells of every visible sheet. Styles are not read. */
-export function xlsxToWorkbook(
-  bytes: Uint8Array,
-  limits: ImportLimits,
-): WarWorkbook {
+/** Reads a file within the limits; it throws beyond them or when it is broken. */
+export function readXlsx(bytes: Uint8Array, limits: ImportLimits): XlsxReading {
   if (bytes.length > limits.maxBytes)
     throw new XlsxImportError('The file is too large.', 'too-large');
-  checkArea(bytes, limits);
+  const pack = openPackage(bytes, limits.maxBytes);
+  const report = createReport();
+  reportParts(pack, report);
+  const list = readSheetList(pack, WORKBOOK, report);
+  const { strings, styles } = openParts(pack);
+  const budget = { left: limits.maxCells };
+  const listOf = createListReader(pack, list.sheets, strings);
+  let activeSheet = 0;
+  const sheets = list.sheets.map((entry, index) => {
+    const xml = pack.text(entry.path);
+    if (!xml) throw createReadError(`The sheet ${entry.name} is missing.`);
+    const context: CellContext = {
+      sheet: entry.name,
+      styles,
+      strings,
+      report,
+      uses1904: list.uses1904,
+      shared: new Map(),
+    };
+    const source: SheetSource = {
+      xml,
+      budget,
+      maxCells: limits.maxCells,
+      notes: readNotes(pack, entry.path),
+      listOf: (formula) => listOf(formula, entry.name),
+    };
+    const read = readSheet(entry.name, source, context);
+    if (read.active) activeSheet = index;
+    return read.sheet;
+  });
+  for (const rule of sheets.flatMap((s) => s.merges ?? []))
+    if (!parseRect(rule)) throw createReadError('A merged range is invalid.');
   return {
-    sheets: listXlsxSheets(bytes)
-      .filter((sheet) => !sheet.hidden)
-      .map((sheet) => importedSheet(bytes, sheet.index, sheet.name, limits)),
+    workbook: { sheets, activeSheet },
+    unsupported: report.list(),
   };
 }
+
+/** The workbook alone. */
+export const xlsxToWorkbook = (
+  bytes: Uint8Array,
+  limits: ImportLimits,
+): WarWorkbook => readXlsx(bytes, limits).workbook;

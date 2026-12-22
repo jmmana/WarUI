@@ -16,6 +16,18 @@ export type {
   WarValidationRule,
   WarWorkbook,
 } from '@warlockcode/warui-core/spreadsheet/model';
+import type { WarXlsxUnsupported } from '@warlockcode/warui-core/spreadsheet/xlsx-import';
+
+export type {
+  WarXlsxFeature,
+  WarXlsxUnsupported,
+} from '@warlockcode/warui-core/spreadsheet/xlsx-import';
+
+/** What an imported file holds that the spreadsheet cannot keep. */
+export interface WarSpreadsheetImportWarningDetail {
+  readonly fileName: string;
+  readonly unsupported: readonly WarXlsxUnsupported[];
+}
 
 export interface WarSpreadsheetCellChange {
   readonly sheet: string;

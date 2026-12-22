@@ -99,6 +99,9 @@ export const en = {
   spreadsheetLoadError: 'Part of the spreadsheet could not be loaded',
   spreadsheetFileError: 'The file could not be read',
   spreadsheetFileTooLarge: 'The file is too large',
+  spreadsheetImportWarning:
+    'Imported. Some features of the file are not kept when saving',
+  spreadsheetMore: 'More tools',
 };
 
 export const es: typeof en = {
@@ -202,4 +205,7 @@ export const es: typeof en = {
   spreadsheetLoadError: 'No se pudo cargar una parte de la hoja',
   spreadsheetFileError: 'No se pudo leer el archivo',
   spreadsheetFileTooLarge: 'El archivo es demasiado grande',
+  spreadsheetImportWarning:
+    'Importado. Algunas funciones del archivo no se conservan al guardar',
+  spreadsheetMore: 'Más herramientas',
 };

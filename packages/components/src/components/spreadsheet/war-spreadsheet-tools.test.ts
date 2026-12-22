@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/spreadsheet';
+import { readZip } from '@warlockcode/warui-core/grid/zip-read';
+import { zipStore } from '@warlockcode/warui-core/grid/zip-store';
 import { registerMessages } from '../../base/messages.js';
 import {
   book,
@@ -9,6 +11,7 @@ import {
   press,
   type,
 } from './__fixtures__/spreadsheet-page.js';
+import type { WarSpreadsheetImportWarningDetail } from './war-spreadsheet.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -107,5 +110,37 @@ describe('war-spreadsheet tools and files', () => {
     await element.updateComplete;
     element.value = null;
     expect(element.value.sheets).toHaveLength(1);
+  });
+});
+
+describe('war-spreadsheet import warning', () => {
+  const file = async () => {
+    const source = await mount();
+    const blob = (await source.exportXlsx())!;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const parts = Object.fromEntries(
+      [...readZip(bytes).values()].map((e) => [e.name, e.read()]),
+    );
+    const macros = zipStore({ ...parts, 'xl/vbaProject.bin': 'x' });
+    return new File([macros], 'book.xlsx');
+  };
+
+  it('lists what would be lost and lets the application keep the sheet', async () => {
+    const data = await file();
+    const element = await mount();
+    const seen: string[] = [];
+    let keep = true;
+    element.addEventListener('war-import-warning', (e) => {
+      const { detail } = e as CustomEvent<WarSpreadsheetImportWarningDetail>;
+      seen.push(...detail.unsupported.map((u) => u.feature));
+      if (keep) e.preventDefault();
+    });
+    element.setCell('B2', 50);
+    expect(await element.importFile(data)).toBe(false);
+    expect(element.getCell('B2')?.value).toBe(50);
+    keep = false;
+    expect(await element.importFile(data)).toBe(true);
+    expect(element.getCell('B2')?.value).toBe(2);
+    expect(seen).toEqual(['macros', 'macros']);
   });
 });

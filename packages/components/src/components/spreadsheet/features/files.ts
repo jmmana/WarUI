@@ -12,7 +12,10 @@ import type {
 } from '@warlockcode/warui-core/spreadsheet/model';
 import { usesDecimalComma } from '@warlockcode/warui-core/spreadsheet/locale-formula';
 import { workbookToXlsx } from '@warlockcode/warui-core/spreadsheet/xlsx-export';
-import { xlsxToWorkbook } from '@warlockcode/warui-core/spreadsheet/xlsx-import';
+import {
+  readXlsx,
+  type XlsxReading,
+} from '@warlockcode/warui-core/spreadsheet/xlsx-import';
 import type { SpreadsheetSession } from '../spreadsheet-session.js';
 
 export interface FileLimits {
@@ -48,7 +51,10 @@ export function createXlsxBlob(session: SpreadsheetSession): Blob {
     engine = createCalculationEngine(() => session.book);
     engine.rebuild();
   }
-  const bytes = workbookToXlsx(session.book, engine.value);
+  const bytes = workbookToXlsx(session.book, engine.value, {
+    activeSheet: session.sheetIndex,
+    text: (sheet, row, column) => session.text(row, column, sheet),
+  });
   return new Blob([bytes], { type: XLSX_TYPE });
 }
 
@@ -74,20 +80,19 @@ function parseCsvWorkbook(
   return { sheets: [{ name, cells }] };
 }
 
-/** The workbook of a file, or an error beyond the limits. */
+/** The workbook of a file and what it loses, or an error beyond the limits. */
 export async function parseFile(
   session: SpreadsheetSession,
   file: File,
   limits: FileLimits,
-): Promise<WarWorkbook> {
+): Promise<XlsxReading> {
   if (file.size > limits.maxBytes) throw new RangeError('too-large');
   const bytes = await file.arrayBuffer();
   if (/\.xlsx$/i.test(file.name))
-    return xlsxToWorkbook(new Uint8Array(bytes), limits);
-  return parseCsvWorkbook(
-    session,
-    bytes,
-    file.name.replace(/\.[^.]+$/, ''),
-    limits,
-  );
+    return readXlsx(new Uint8Array(bytes), limits);
+  const name = file.name.replace(/\.[^.]+$/, '');
+  return {
+    workbook: parseCsvWorkbook(session, bytes, name, limits),
+    unsupported: [],
+  };
 }

@@ -12,7 +12,10 @@ export {
   type WarSpreadsheetCellChange,
   type WarSpreadsheetChangeDetail,
   type WarSpreadsheetChangeReason,
+  type WarSpreadsheetImportWarningDetail,
   type WarSpreadsheetSelectionDetail,
+  type WarXlsxFeature,
+  type WarXlsxUnsupported,
   type WarValidationRule,
   type WarWorkbook,
 } from './war-spreadsheet.js';

@@ -63,6 +63,7 @@ export type WarSpreadsheetCommand = RowCommand;
  * @csspart tab - One sheet tab.
  * @csspart status - Messages and selection totals.
  * @fires {CustomEvent<WarSpreadsheetChangeDetail>} war-change - Cancelable; the workbook changed. Canceling puts it back (undo and redo cannot be canceled).
+ * @fires {CustomEvent<WarSpreadsheetImportWarningDetail>} war-import-warning - Cancelable; an imported file holds features that saving would lose. Canceling keeps the current workbook.
  * @fires {CustomEvent<WarSpreadsheetSelectionDetail>} war-selection-change - The active cell or the selected block changed.
  */
 export class WarSpreadsheet extends WarElement {
