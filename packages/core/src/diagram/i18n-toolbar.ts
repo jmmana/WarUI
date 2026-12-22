@@ -1,0 +1,31 @@
+/** Visible labels of the toolbar buttons; each one is contained in its accessible name. */
+export const DIAGRAM_TOOLBAR_TEXTS = {
+  en: {
+    'toolbar.text.fit': 'Fit',
+    'toolbar.text.fitSelection': 'Selection',
+    'toolbar.text.addTable': '+ Table',
+    'toolbar.text.autoLayout': 'Layout',
+    'toolbar.text.snap': 'Snap',
+    'toolbar.text.export': 'Export',
+    'toolbar.text.import': 'Import',
+    'toolbar.text.undo': 'Undo',
+    'toolbar.text.redo': 'Redo',
+    'toolbar.text.back': 'Back',
+    'toolbar.text.forward': 'Forward',
+    'toolbar.text.custom': 'Custom',
+  },
+  es: {
+    'toolbar.text.fit': 'Ajustar',
+    'toolbar.text.fitSelection': 'Selección',
+    'toolbar.text.addTable': '+ Tabla',
+    'toolbar.text.autoLayout': 'Distribución',
+    'toolbar.text.snap': 'Cuadrícula',
+    'toolbar.text.export': 'Exportar',
+    'toolbar.text.import': 'Importar',
+    'toolbar.text.undo': 'Deshacer',
+    'toolbar.text.redo': 'Rehacer',
+    'toolbar.text.back': 'Anterior',
+    'toolbar.text.forward': 'Siguiente',
+    'toolbar.text.custom': 'Personalizado',
+  },
+};

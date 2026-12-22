@@ -7,6 +7,9 @@ import { type WarStepperStep } from './stepper-model.js';
 import { WarStepperBaseValidationProperties } from './stepper-base-validation-properties.js';
 
 /** Initial step, hydration, persistence, steps, linear mode and orientation properties of the stepper. */
+/** Numbers the default id prefix, so two steppers never share an id. */
+let instances = 0;
+
 export abstract class WarStepperBaseStepProperties extends WarStepperBaseValidationProperties {
   static override properties: typeof WarKitElement.properties & PropertyDeclarations = {
     ...WarKitElement.properties,
@@ -72,7 +75,7 @@ export abstract class WarStepperBaseStepProperties extends WarStepperBaseValidat
     super();
     this.initialIndex = 0;
     this.initialActiveStep = null;
-    this.idPrefix = 'war-stepper';
+    this.idPrefix = `war-stepper-${++instances}`;
     this.animateOnMount = false;
     this.lazy = false;
     this.hydration = 'eager';

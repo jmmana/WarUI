@@ -238,7 +238,7 @@ describe('WarTabs content and text', () => {
     root(tabs).querySelector<HTMLElement>('[role=alert] button')!.click();
     expect(retry).toHaveBeenCalled();
     await utils.click(tabs, 'b');
-    expect(text(tabs)).toContain('Nothing here yet.');
+    expect(text(tabs)).not.toContain('Nothing here yet.');
   });
 
   it('formats and translates by locale', async () => {

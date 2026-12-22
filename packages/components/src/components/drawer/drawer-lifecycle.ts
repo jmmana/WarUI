@@ -23,6 +23,8 @@ export function firstUpdated(host: DrawerHost): void {
     void host.prefetchContent();
   host.measureScrollEnd();
   host.warnConfiguration();
+  if (!host.label)
+    devWarn('war-drawer', 'add a `label` so screen readers can name the drawer.');
   host.onHash();
   if (host.persistKey) host.feature<typeof Resize>('resize')?.loadSize(host as unknown as WarDrawer);
   if ((host.defaultOpen || host.open) && host.mode !== 'permanent')
