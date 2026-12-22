@@ -197,6 +197,10 @@
       "budget": 29.2,
       "enforce": false
     },
+    "geo-map/war-geo-map": {
+      "budget": 23.5,
+      "enforce": false
+    },
     "gauge/war-gauge": {
       "budget": 26.8,
       "enforce": false

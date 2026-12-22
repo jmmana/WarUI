@@ -81,9 +81,9 @@ describe('war-geo-map regions', () => {
         { key: 'b', value: 'south' },
       ],
       scale: 'categorical',
-      colors: { north: 'red', south: 'blue' },
+      colors: { north: 'var(--north)', south: 'var(--south)' },
     });
-    expect(find(map, '[data-key="a"]').getAttribute('style')).toContain('red');
+    expect(find(map, '[data-key="a"]').getAttribute('style')).toContain('--north');
     expect(findAll(map, '.legend li')).toHaveLength(2);
   });
 
