@@ -21,6 +21,18 @@ function make() {
   return list;
 }
 
+const provider = WarDataList.features.provider;
+
+test('a provider whose request code cannot load shows the error and is not called', async () => {
+  vi.spyOn(provider, 'load').mockImplementation(() => Promise.reject(new Error('offline')));
+  const load = vi.fn(() => Promise.resolve({ items: [] }));
+  const list = document.createElement('war-data-list') as WarDataList;
+  list.dataProvider = load;
+  document.body.append(list);
+  await vi.waitFor(() => expect(list.shadowRoot!.querySelector('[role="alert"]')).not.toBeNull());
+  expect(load).not.toHaveBeenCalled();
+});
+
 // The failed load runs first: a module that loaded once stays loaded.
 test('a stream whose code cannot load shows the error and Retry', async () => {
   vi.spyOn(streaming, 'load').mockImplementation(() => Promise.reject(new Error('offline')));

@@ -45,6 +45,10 @@ export class WarDataList extends DataListPropsRuntimeHistorySwipe {
       props: { reorderable: false, dragGroup: undefined, acceptExternal: false },
       load: () => import('./features/drag.js'),
     },
+    provider: {
+      props: { dataSource: undefined, dataProvider: undefined },
+      load: () => import('./features/provider.js'),
+    },
     pager: {
       props: { pagingMode: 'none' },
       load: () => import('./features/pager.js'),
