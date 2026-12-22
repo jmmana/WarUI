@@ -135,22 +135,21 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
         dx: 0,
         locked: null,
       };
-    const handleOnly = this.dragHandleSelector !== '';
-    const onHandle =
-      handleOnly &&
-      (event.target as HTMLElement).closest(this.dragHandleSelector) !== null;
-    if (
-      this.reorderable &&
-      this.selectableAt(index) &&
-      (!handleOnly || onHandle)
-    )
-      this.feature<typeof Reorder>('reorder')?.beginDrag(
-        this as unknown as WarVirtualScroller,
-        index,
-        event,
-        'pointer',
-      );
+    if (this.reorderable) this.startRowDrag(index, event);
   };
+
+  /** Starts a reorder drag when the press is on a row that may move. */
+  protected startRowDrag(index: number, event: PointerEvent): void {
+    const handle = this.dragHandleSelector;
+    if (!this.selectableAt(index)) return;
+    if (handle && !(event.target as HTMLElement).closest(handle)) return;
+    this.feature<typeof Reorder>('reorder')?.createDrag(
+      this as unknown as WarVirtualScroller,
+      index,
+      event,
+      'pointer',
+    );
+  }
 
   protected readonly onPointerMove = (event: PointerEvent): void => {
     if (this.press) {
@@ -170,13 +169,13 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
       );
     if (this.pullState) this.movePull(event);
     if (this.drag)
-      this.feature<typeof Reorder>('reorder')?.moveDrag(
+      this.feature<typeof Reorder>('reorder')?.handleDragMove(
         this as unknown as WarVirtualScroller,
         event,
       );
   };
 
-  protected readonly onPointerUp = (event: PointerEvent): void => {
+  protected readonly onPointerUp = (): void => {
     if (this.press) clearTimeout(this.press.timer);
     this.press = null;
     if (this.swipe)
@@ -187,7 +186,7 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
       setTimeout(() => (this.suppressClick = false), 0);
     if (this.pullState) this.endPull();
     if (this.drag)
-      this.feature<typeof Reorder>('reorder')?.endDrag(
+      this.feature<typeof Reorder>('reorder')?.handleDragEnd(
         this as unknown as WarVirtualScroller,
         false,
       );

@@ -1,14 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-virtual-scroller.js';
-import type { WarVirtualScroller } from './war-virtual-scroller.js';
 
 afterEach(() => document.body.replaceChildren());
 
 describe('virtual scroller typeahead', () => {
   it('keeps the typed buffer when a search takes longer than the timeout', async () => {
-    const list = document.createElement(
-      'war-virtual-scroller',
-    ) as WarVirtualScroller;
+    const list = document.createElement('war-virtual-scroller');
     const names = ['Alpha', 'Zulu', 'Zamboanga'];
     Object.assign(list, {
       items: names,

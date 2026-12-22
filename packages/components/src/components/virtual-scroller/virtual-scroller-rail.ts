@@ -18,7 +18,7 @@ export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
   dragRail(fraction: number): void {
     const host = this as unknown as WarVirtualScroller;
     handleFeatureCall<typeof Rail>(host, 'rail', (rail) =>
-      rail.dragRail(host, fraction),
+      rail.handleRailDrag(host, fraction),
     );
   }
 
@@ -26,7 +26,7 @@ export abstract class VirtualScrollerRail extends VirtualScrollerSticky {
   endRailDrag(): void {
     const host = this as unknown as WarVirtualScroller;
     handleFeatureCall<typeof Rail>(host, 'rail', (rail) =>
-      rail.endRailDrag(host),
+      rail.handleRailDragEnd(host),
     );
   }
 

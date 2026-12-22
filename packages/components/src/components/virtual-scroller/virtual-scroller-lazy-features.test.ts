@@ -27,15 +27,12 @@ const tick = () => new Promise((done) => setTimeout(done, 30));
 
 /** Makes the loads of a feature fail until `recover`, then holds them until `release`. */
 function controlLoad(name: Name): { recover(): void; release(): void } {
-  const feature = WarVirtualScroller.features![name]!;
+  const feature = WarVirtualScroller.features[name];
   const real = feature.load;
   let failing = true;
   let release = () => {};
   const held = new Promise<void>((done) => (release = done));
-  vi.spyOn(
-    feature as { load: () => Promise<object> },
-    'load',
-  ).mockImplementation(() =>
+  vi.spyOn(feature, 'load').mockImplementation(() =>
     failing ? Promise.reject(new Error('offline')) : held.then(real),
   );
   return { recover: () => (failing = false), release };

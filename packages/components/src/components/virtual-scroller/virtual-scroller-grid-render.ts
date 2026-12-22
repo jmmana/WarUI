@@ -16,10 +16,10 @@ export abstract class VirtualScrollerGridRender extends VirtualScrollerGridModel
   ): Promise<WarVirtualScrollerResult> {
     const host = this as unknown as WarVirtualScroller;
     const loaded = this.feature<typeof Grid>('grid');
-    if (loaded) return loaded.scrollToCell(host, row, column, options);
+    if (loaded) return loaded.handleCellScroll(host, row, column, options);
     return loadFeature<typeof Grid>(this, 'grid').then((grid) =>
       grid
-        ? grid.scrollToCell(host, row, column, options)
+        ? grid.handleCellScroll(host, row, column, options)
         : {
             status: 'cancelled',
             index: row,

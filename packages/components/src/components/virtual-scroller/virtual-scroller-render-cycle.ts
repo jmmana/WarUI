@@ -43,7 +43,7 @@ export abstract class VirtualScrollerRenderCycle extends VirtualScrollerPropSync
     }
     if (el) {
       if (this.layout === 'grid')
-        this.feature<typeof Grid>('grid')?.placeGrid(
+        this.feature<typeof Grid>('grid')?.updateGridPlacement(
           this as unknown as WarVirtualScroller,
           el,
         );

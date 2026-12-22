@@ -61,7 +61,7 @@ const texts: Record<string, Record<string, string>> = {
 };
 
 /** Adds built-in tables of further languages, once the translations feature has loaded. */
-export function virtualScrollerAddBuiltInTexts(
+export function setVirtualScrollerBuiltInTexts(
   tables: Record<string, Record<string, string>>,
 ): void {
   Object.assign(texts, tables);
@@ -80,8 +80,8 @@ export function virtualScrollerRegisterLocale(
   });
 }
 
-/** Whether a language has built-in texts that arrive with `features/translations`. */
-export function virtualScrollerNeedsTranslations(language: string): boolean {
+/** Whether a language has its built-in texts in what arrives with `features/translations`. */
+export function isVirtualScrollerTranslated(language: string): boolean {
   return ['ar', 'he', 'fa', 'ja', 'de', 'pl', 'ru'].includes(
     language.slice(0, 2).toLowerCase(),
   );

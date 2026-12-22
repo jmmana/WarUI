@@ -36,12 +36,15 @@ interface RailHost {
   send(name: string, detail: unknown): boolean;
 }
 
-const asRail = (host: WarVirtualScroller): RailHost =>
+const getRailHost = (host: WarVirtualScroller): RailHost =>
   host as unknown as RailHost;
 
 /** Scrolls so that the group `fraction` through the rail shows. */
-export function dragRail(host: WarVirtualScroller, fraction: number): void {
-  const t = asRail(host);
+export function handleRailDrag(
+  host: WarVirtualScroller,
+  fraction: number,
+): void {
+  const t = getRailHost(host);
   t.syncRows();
   const f = Math.max(0, Math.min(1, fraction));
   t.railDrag = true;
@@ -60,8 +63,8 @@ export function dragRail(host: WarVirtualScroller, fraction: number): void {
 }
 
 /** Ends a rail drag; the bubble hides after its delay. */
-export function endRailDrag(host: WarVirtualScroller): void {
-  const t = asRail(host);
+export function handleRailDragEnd(host: WarVirtualScroller): void {
+  const t = getRailHost(host);
   t.railDrag = false;
   clearTimeout(t.railTimer);
   t.railTimer = setTimeout(
@@ -74,7 +77,7 @@ export function endRailDrag(host: WarVirtualScroller): void {
 }
 
 /** The labels of the rail, marking those without a group. */
-function listIndexLabels(t: RailHost): Entry[] {
+function getIndexLabels(t: RailHost): Entry[] {
   const have = new Map(
     t.groupList
       .filter((g) => g.path.length === 1)
@@ -89,10 +92,10 @@ function listIndexLabels(t: RailHost): Entry[] {
 }
 
 /** Goes to the group of a clicked label. */
-function clickRail(t: RailHost, entry: Entry): void {
+function handleRailClick(t: RailHost, entry: Entry): void {
   let target = entry;
   if (entry.empty && t.emptyIndexBehavior === 'snap-to-next') {
-    const list = listIndexLabels(t);
+    const list = getIndexLabels(t);
     const from = list.findIndex((e) => e.label === entry.label);
     target = list.slice(from).find((e) => !e.empty) ?? entry;
   }
@@ -102,18 +105,21 @@ function clickRail(t: RailHost, entry: Entry): void {
 }
 
 /** Turns a pointer position on the rail into a drag. */
-function pointRail(host: WarVirtualScroller, event: PointerEvent): void {
+function handleRailPointer(
+  host: WarVirtualScroller,
+  event: PointerEvent,
+): void {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   if (!box.height) return;
   if (event.type === 'pointermove' || event.target === event.currentTarget)
-    dragRail(host, (event.clientY - box.top) / box.height);
+    handleRailDrag(host, (event.clientY - box.top) / box.height);
 }
 
 /** The rail and its bubble. */
 export function renderRail(
   host: WarVirtualScroller,
 ): WarVirtualScrollerTemplateResult | typeof nothing {
-  const t = asRail(host);
+  const t = getRailHost(host);
   if (!t.indexRail || !t.groupList.length) return nothing;
   const active = `${(t.activePath[0] as string | number | undefined) ?? ''}`;
   return html`<div
@@ -121,11 +127,11 @@ export function renderRail(
       part="rail"
       role="navigation"
       aria-label=${t.messages?.index ?? 'Index'}
-      @pointerdown=${(e: PointerEvent) => pointRail(host, e)}
-      @pointermove=${(e: PointerEvent) => t.railDrag && pointRail(host, e)}
-      @pointerup=${() => endRailDrag(host)}
+      @pointerdown=${(e: PointerEvent) => handleRailPointer(host, e)}
+      @pointermove=${(e: PointerEvent) => t.railDrag && handleRailPointer(host, e)}
+      @pointerup=${() => handleRailDragEnd(host)}
     >
-      ${listIndexLabels(t)
+      ${getIndexLabels(t)
         .filter((e) => !(e.empty && t.emptyIndexBehavior === 'hide'))
         .map(
           (e) =>
@@ -134,7 +140,7 @@ export function renderRail(
               data-label=${e.label}
               ?data-empty=${e.empty}
               ?data-active=${e.label === active}
-              @click=${() => clickRail(t, e)}
+              @click=${() => handleRailClick(t, e)}
             >
               ${e.label}
             </button>`,

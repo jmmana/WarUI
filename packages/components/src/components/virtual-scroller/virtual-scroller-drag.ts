@@ -7,7 +7,7 @@ export abstract class VirtualScrollerDrag extends VirtualScrollerPointer {
   protected readonly onDragKey = (event: KeyboardEvent): void => {
     const host = this as unknown as WarVirtualScroller;
     if (event.key === 'Escape' && this.drag?.source === 'pointer')
-      this.feature<typeof Reorder>('reorder')?.endDrag(host, true);
+      this.feature<typeof Reorder>('reorder')?.handleDragEnd(host, true);
   };
 
   protected dropIndex(clientY: number, clientX = 0): number {

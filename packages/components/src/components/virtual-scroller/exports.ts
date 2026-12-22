@@ -1,7 +1,7 @@
 import { texts } from './features/translations.js';
-import { virtualScrollerAddBuiltInTexts } from './virtual-scroller-a11y.js';
+import { setVirtualScrollerBuiltInTexts } from './virtual-scroller-a11y.js';
 
-virtualScrollerAddBuiltInTexts(texts);
+setVirtualScrollerBuiltInTexts(texts);
 
 export { WarVirtualScroller } from './war-virtual-scroller.js';
 export type {

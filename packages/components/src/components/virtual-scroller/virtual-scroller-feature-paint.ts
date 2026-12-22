@@ -2,8 +2,8 @@ import { html, nothing } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { VirtualScrollerItemsRender } from './virtual-scroller-items-render.js';
 import {
-  virtualScrollerAddBuiltInTexts,
-  virtualScrollerNeedsTranslations,
+  setVirtualScrollerBuiltInTexts,
+  isVirtualScrollerTranslated,
 } from './virtual-scroller-a11y.js';
 import type * as Translations from './features/translations.js';
 import type { WarVirtualScrollerTemplateResult } from './virtual-scroller-api-types.js';
@@ -17,7 +17,7 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
   private readonly failedFeatures = new Set<string>();
 
   protected override scheduleUpdate(): void | Promise<unknown> {
-    const missing = this.listNeededFeatures().filter(
+    const missing = this.getNeededFeatures().filter(
       (name) => !this.failedFeatures.has(name) && !this.feature(name),
     );
     if (!missing.length) return super.scheduleUpdate();
@@ -27,12 +27,12 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
   }
 
   /** The features the current properties need before they can be drawn. */
-  private listNeededFeatures(): string[] {
+  private getNeededFeatures(): string[] {
     const needed: [string, boolean][] = [
       ['grid', this.layout === 'grid'],
       ['rail', this.indexRail],
       ['reorder', this.reorderable],
-      ['translations', virtualScrollerNeedsTranslations(this.language)],
+      ['translations', isVirtualScrollerTranslated(this.language)],
     ];
     return needed.filter(([, on]) => on).map(([name]) => name);
   }
@@ -44,12 +44,12 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
       name,
     ).catch(() => undefined);
     if (!loaded) this.failedFeatures.add(name);
-    else if (loaded.texts) virtualScrollerAddBuiltInTexts(loaded.texts);
+    else if (loaded.texts) setVirtualScrollerBuiltInTexts(loaded.texts);
   }
 
   protected override renderFeatureFailure():
     WarVirtualScrollerTemplateResult | typeof nothing {
-    const failed = this.listNeededFeatures().some((name) =>
+    const failed = this.getNeededFeatures().some((name) =>
       this.failedFeatures.has(name),
     );
     if (!failed) return nothing;
