@@ -145,3 +145,34 @@ describe('React WarDiagram', () => {
     unmount = () => {};
   });
 });
+
+describe('React WarDiagram content', () => {
+  it('draws node, edge and panel content in slots and keeps unchanged nodes on an update', () => {
+    const renderNode = (node: { id: string }) => createElement('b', null, node.id);
+    const props = {
+      nodes,
+      edges,
+      renderNode,
+      renderEdgeLabel: () => 'asks',
+      panels: { topLeft: 'Live' },
+    };
+    const { host, render } = mount(props);
+    const slots = () => [...el(host).children].map((child) => child.getAttribute('slot'));
+    expect(slots()).toEqual(['node:a', 'node:b', 'edge:e', 'panel-top-left']);
+    expect((el(host) as unknown as { htmlOverlay: boolean }).htmlOverlay).toBe(true);
+    const first = el(host).querySelector('[slot="node:b"]');
+    render({ ...props, nodes: [nodes[1]!] });
+    expect(el(host).querySelector('[slot="node:b"]')).toBe(first);
+    expect(slots()).toEqual(['node:b', 'edge:e', 'panel-top-left']);
+  });
+
+  it('zooms within the limits and centres a point through the handle', () => {
+    const { ref } = mount({ nodes });
+    const element = ref.current!.getInstance()!;
+    act(() => ref.current!.setCenter(100, 50, 2));
+    const { x, y, width, height } = element.viewport;
+    expect([x, y]).toEqual([width / 2 - 200, height / 2 - 100]);
+    act(() => ref.current!.zoomTo(1000));
+    expect(element.viewport.zoom).toBe(element.maxZoom);
+  });
+});
