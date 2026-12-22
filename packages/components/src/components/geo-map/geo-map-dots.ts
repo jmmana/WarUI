@@ -7,7 +7,7 @@ import { svg, type SVGTemplateResult } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
 
 /** More markers than this in view are drawn as dots. */
-export const DENSE = 1500;
+export const DENSE = 800;
 
 export interface Dot {
   x: number;

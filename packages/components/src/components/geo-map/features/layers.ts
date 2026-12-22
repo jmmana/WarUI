@@ -27,6 +27,8 @@ interface Marker extends GeoCluster {
 interface Layout {
   key: string;
   points: WarGeoMapPoint[];
+  /** The points with a usable position, filtered once. */
+  places: readonly WarGeoMapPoint[];
   located: { x: number; y: number; value: number }[];
   markers: Marker[];
 }
@@ -34,8 +36,11 @@ interface Layout {
 const layouts = new WeakMap<object, Layout>();
 
 /** Points in world units, projected once per model. */
-function getLocatedPoints(host: GeoMapHost): Layout['located'] {
-  return getPoints(host.points).map((p) => {
+function getLocatedPoints(
+  host: GeoMapHost,
+  places: readonly WarGeoMapPoint[],
+): Layout['located'] {
+  return places.map((p) => {
     const [x, y] = host.model.project(p.lon, p.lat);
     return { x, y, value: Number(p.value) || 0 };
   });
@@ -50,14 +55,15 @@ function getLayout(host: GeoMapHost): Layout {
   const key = `${step}|${host.model.unit}|${host.model.central}`;
   const held = layouts.get(host);
   if (held?.key === key && held.points === host.points) return held;
-  const located = getLocatedPoints(host);
+  const places = getPoints(host.points);
+  const located = getLocatedPoints(host, places);
   const groups = clusterPoints(located, step);
   const largest = located.reduce((m, p) => Math.max(m, p.value), 0);
   const markers = groups.map((group) => ({
     ...group,
     radius: getRadius(group, largest),
   }));
-  const layout = { key, points: host.points!, located, markers };
+  const layout = { key, points: host.points!, places, located, markers };
   layouts.set(host, layout);
   return layout;
 }
@@ -76,8 +82,8 @@ export function formatMarker(
   host: GeoMapHost,
   index: number,
 ): { title: string; lines: string[] } {
-  const marker = getLayout(host).markers[index]!;
-  const points = getPoints(host.points);
+  const { markers, places: points } = getLayout(host);
+  const marker = markers[index]!;
   const first = points[marker.members[0]!]!;
   const value = marker.members.some((i) => points[i]!.value !== undefined)
     ? [formatGeoValue(host, marker.value)]
@@ -105,8 +111,7 @@ export function handleMarker(host: GeoMapHost, index: number): void {
   const layout = getLayout(host);
   const marker = layout.markers[index];
   if (!marker) return;
-  const all = getPoints(host.points);
-  const points = marker.members.map((i) => all[i]!);
+  const points = marker.members.map((i) => layout.places[i]!);
   if (!host.emit('point-click', { points }, { cancelable: true })) return;
   if (points.length < 2) return;
   // Nothing left to zoom into: list them, so that each can be chosen.
@@ -180,7 +185,7 @@ function renderMarker(
   index: number,
   unit: number,
 ): SVGTemplateResult {
-  const points = getPoints(host.points);
+  const points = getLayout(host).places;
   const isCluster = marker.members.length > 1;
   const color = isCluster ? undefined : points[marker.members[0]!]!.color;
   const { title, lines } = formatMarker(host, index);
@@ -212,7 +217,7 @@ function getShownMarkers(host: GeoMapHost, markers: Marker[]): number[] {
 /** The colour of a marker that is a single point. */
 function getColor(host: GeoMapHost, marker: Marker): string {
   if (marker.members.length > 1) return '';
-  return getPoints(host.points)[marker.members[0]!]!.color ?? '';
+  return getLayout(host).places[marker.members[0]!]!.color ?? '';
 }
 
 /** Flows and the markers inside the shown area; dots when they are too many. */
