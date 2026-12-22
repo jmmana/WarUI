@@ -1,4 +1,4 @@
-import { keyed } from 'lit/directives/keyed.js';
+import type * as Controls from './features/controls.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { nearestSnap } from './carousel-model.js';
 import { chevron } from './carousel-constants.js';
@@ -26,23 +26,7 @@ export function arrow(host: CarouselHost, dir: 'prev' | 'next'): TemplateResult 
 /** Executes playButton for WarCarousel. */
 export function playButton(host: CarouselHost): TemplateResult | typeof nothing {
   if (!host.autoplay) return nothing;
-  const playing = host.playing;
-  const running =
-    host.userChoice !== 'pause' &&
-    !(host.reducedMotion && host.userChoice !== 'play');
-  return html`<button
-    type="button"
-    class="play"
-    part="play"
-    aria-label=${host.text(running ? 'carouselPause' : 'carouselPlay')}
-    aria-pressed=${running ? 'true' : 'false'}
-    data-playing=${playing ? 'true' : 'false'}
-    @click=${() => (running ? host.pause() : host.play())}
-  >
-    <slot name=${running ? 'pause-icon' : 'play-icon'}
-      >${running ? '⏸' : '▶'}</slot
-    >
-  </button>`;
+  return host.feature<typeof Controls>('controls')?.renderPlayButton(host) ?? nothing;
 }
 
 /** Executes pagesView for WarCarousel. */
@@ -53,70 +37,22 @@ export function renderPagesView(host: CarouselHost): TemplateResult | typeof not
   const page = nearestSnap(snaps, host.activeIndex);
   const label = (n: number) =>
     host.text('carouselGoTo', { index: host.format(n) });
-  if (kind === 'fraction')
-    return html`<span class="fraction" part="fraction" aria-hidden="true"
-      >${host.format(page + 1)} / ${host.format(snaps.length)}</span
-    >`;
-  if (kind === 'progress')
-    return html`<div
-      class="meter"
-      part="progress"
-      role="progressbar"
-      aria-label=${host.text('carouselProgress')}
-      aria-valuemin="0"
-      aria-valuemax=${snaps.length}
-      aria-valuenow=${page + 1}
-    >
-      <span></span>
-    </div>`;
-  if (kind === 'story') return renderStoryPages(host, snaps, page, label);
-  if (kind === 'tabs') return renderTabPages(host, snaps, page);
+  if (kind === 'fraction' || kind === 'progress')
+    return host.feature<typeof Controls>('controls')?.renderCount(host, kind, snaps, page) ?? nothing;
+  if (kind === 'story') return renderStoryPages(host, snaps, page, label) ?? nothing;
+  if (kind === 'tabs') return renderTabPages(host, snaps, page) ?? nothing;
   return renderBulletPages(host, snaps, page, label);
 }
 
-/** Executes tabKey for WarCarousel. */
+/** Moves between tab pages with the arrow keys. */
 export function tabKey(host: CarouselHost, event: KeyboardEvent, i: number, snaps: number[]): void {
-  const rtl = host.rtl ? -1 : 1;
-  let to = i;
-  if (event.key === 'ArrowRight') to = i + rtl;
-  else if (event.key === 'ArrowLeft') to = i - rtl;
-  else if (event.key === 'Home') to = 0;
-  else if (event.key === 'End') to = snaps.length - 1;
-  else return;
-  event.preventDefault();
-  event.stopPropagation();
-  to = Math.min(Math.max(0, to), snaps.length - 1);
-  host.goTo(snaps[to]!, 'pagination');
-  void host.updateComplete.then(() =>
-    host.renderRoot.querySelectorAll<HTMLElement>('[role=tab]')[to]?.focus(),
-  );
+  host.feature<typeof Controls>('controls')?.tabKey(host, event, i, snaps);
 }
 
 /** Executes indicator for WarCarousel. */
 export function indicator(host: CarouselHost): TemplateResult | typeof nothing {
-  if (
-    host.autoplayIndicator === 'none' ||
-    !host.autoplay ||
-    host.pagination === 'story'
-  )
-    return nothing;
-  const key = `${host.activeIndex}-${host.userChoice}`;
-  if (host.autoplayIndicator === 'ring')
-    return html`${keyed(
-      key,
-      html`<svg
-        class="ring"
-        part="progress"
-        viewBox="0 0 36 36"
-        role="presentation"
-      >
-        <circle cx="18" cy="18" r="15.9" pathLength="100"></circle>
-        <circle cx="18" cy="18" r="15.9" pathLength="100"></circle>
-      </svg>`,
-    )}`;
-  return html`<div class="ap" part="progress" aria-hidden="true">
-    ${keyed(key, html`<i></i>`)}
-  </div>`;
+  if (host.autoplayIndicator === 'none' || !host.autoplay) return nothing;
+  return host.feature<typeof Controls>('controls')?.renderIndicator(host) ?? nothing;
 }
 
 export { renderPagesView as pagesView };
