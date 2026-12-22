@@ -10,7 +10,7 @@ export function setNoValidate(host: HTMLElement, form: HTMLFormElement): void {
 }
 
 /** Gives back the validation the page had. */
-export function restoreNoValidate(host: HTMLElement): void {
+export function applyPageValidation(host: HTMLElement): void {
   for (const [form, wasOff] of taken.get(host) ?? []) form.noValidate = wasOff;
   taken.delete(host);
 }

@@ -1,6 +1,6 @@
 /** The message of a field's own validity: native constraints in the page's language. */
 import type { FormField, FormFieldGroup } from './form-fields.js';
-import { readFieldValue } from './form-fields.js';
+import { getFieldValue } from './form-fields.js';
 
 /** Looks up a localized text, with values for its `{…}` slots. */
 export type FormText = (key: string, values?: Record<string, unknown>) => string;
@@ -40,7 +40,7 @@ function getBrokenRule(group: FormFieldGroup, element: FormField): Rule | undefi
   if (validity?.valid === false) return 'customError';
   // An element without its own validity still honours `required`.
   if (!validity && (element.required || element.hasAttribute('required'))) {
-    const value = readFieldValue(group);
+    const value = getFieldValue(group);
     const isBlank = value === false || value === '' || value === null || value === undefined;
     if (isBlank || (Array.isArray(value) && !value.length)) return 'valueMissing';
   }

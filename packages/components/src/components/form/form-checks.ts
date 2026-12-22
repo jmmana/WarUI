@@ -37,7 +37,7 @@ export class FormChecks {
   /** Server messages stay until their field changes. */
   async setServerErrors(input: unknown): Promise<void> {
     this.#server = parseFormErrors(input);
-    await this.#showView();
+    await this.#renderView();
   }
 
   clear(): void {
@@ -76,7 +76,7 @@ export class FormChecks {
   }
 
   /** Drops from older runs the paths a new one checks. */
-  #start(paths: ReadonlySet<string> | undefined): Run {
+  #createRun(paths: ReadonlySet<string> | undefined): Run {
     for (const run of this.#runs) {
       if (paths === undefined) run.paths = new Set();
       else for (const path of paths) run.paths?.delete(path);
@@ -94,15 +94,15 @@ export class FormChecks {
    * promise only when something is asynchronous, so plain submits stay native.
    */
   run(paths?: ReadonlySet<string>): boolean | Promise<boolean> {
-    const run = this.#start(paths);
+    const run = this.#createRun(paths);
     const { host } = this.form;
     // Messages shown on a field may count in its validity: take them off first.
-    const cleared = this.#view?.clearFieldErrors(this.form, paths) ?? [];
+    const cleared = this.#view?.closeFieldErrors(this.form, paths) ?? [];
     if (!host.schema && !cleared.length) return this.#compute(run, undefined);
-    return this.#prepare(run, cleared);
+    return this.#loadThenCompute(run, cleared);
   }
 
-  async #prepare(run: Run, cleared: readonly Promise<unknown>[]): Promise<boolean> {
+  async #loadThenCompute(run: Run, cleared: readonly Promise<unknown>[]): Promise<boolean> {
     this.#setPending(1);
     try {
       await Promise.all(cleared);
@@ -162,17 +162,17 @@ export class FormChecks {
         delete this.#found[path];
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }
-    this.#announce(errors);
-    void this.#showView();
+    this.#emitAnnouncement(errors);
+    void this.#renderView();
     this.form.syncState();
     return Object.keys(errors).length === 0;
   }
 
   /** Outside a submit, a new message is read once. */
-  #announce(errors: WarFormErrors): void {
+  #emitAnnouncement(errors: WarFormErrors): void {
     if (this.form.submission.isChecking) return;
     const first = Object.entries(errors).find(([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)));
-    if (first) this.#view?.announceError(this.form, first[0], first[1]);
+    if (first) this.#view?.emitErrorAnnouncement(this.form, first[0], first[1]);
     else if (this.form.host.validateOn !== 'submit' && !this.#view) this.#announceLater = errors;
   }
 
@@ -181,13 +181,13 @@ export class FormChecks {
   #view: typeof import('./features/errors.js') | undefined;
 
   /** Shows the messages, loading the display the first time there is one. */
-  async #showView(): Promise<void> {
+  async #renderView(): Promise<void> {
     if (!this.#view) {
       if (!Object.keys(this.errors).length) return;
       this.#view = await this.form.loadErrorView();
       const later = Object.entries(this.#announceLater ?? {})[0];
       this.#announceLater = undefined;
-      if (later) this.#view?.announceError(this.form, later[0], later[1]);
+      if (later) this.#view?.emitErrorAnnouncement(this.form, later[0], later[1]);
     }
     this.paint();
   }
@@ -197,14 +197,14 @@ export class FormChecks {
     if (!this.#view || this.#isPainting) return;
     this.#isPainting = true;
     const errors = this.errors;
-    this.#view.showFieldErrors(this.form, errors);
+    this.#view.renderFieldErrors(this.form, errors);
     this.#shown = new Set(Object.entries(errors).map(([path, list]) => getErrorKey(path, list)));
     this.#isPainting = false;
   }
 
   /** The loaded display, loading it when needed. */
   async getView(): Promise<typeof import('./features/errors.js') | undefined> {
-    await this.#showView();
+    await this.#renderView();
     return this.#view;
   }
 }

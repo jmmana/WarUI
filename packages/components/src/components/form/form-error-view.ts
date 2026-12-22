@@ -55,7 +55,7 @@ function setMarks(element: Element, id: string): () => void {
 }
 
 /** Puts the line beside the field; inside a label it stays out of the name. */
-function placeLine(group: FormFieldGroup, line: HTMLElement): void {
+function applyLinePlacement(group: FormFieldGroup, line: HTMLElement): void {
   const element = group.elements[group.elements.length - 1]!;
   const set = group.elements.length > 1 ? element.closest('fieldset') : null;
   if (set) return void set.append(line);
@@ -77,7 +77,7 @@ function getLine(
   if (own) return { line: own, isOwn: false };
   const line = host.ownerDocument.createElement('span');
   line.setAttribute('data-war-error', '');
-  placeLine(group, line);
+  applyLinePlacement(group, line);
   return { line, isOwn: true };
 }
 

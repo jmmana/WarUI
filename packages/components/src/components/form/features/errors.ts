@@ -43,7 +43,7 @@ function getEntries(form: FormController, errors: WarFormErrors): SummaryEntry[]
     .flatMap((path) => errors[path]!.map((message) => getEntry(form, path, message)));
 }
 
-function showAt(form: FormController, group: FormFieldGroup, message: string): void {
+function renderFieldError(form: FormController, group: FormFieldGroup, message: string): void {
   const map = getShown(form);
   const current = map.get(group.path);
   if (current?.message === message && current.element === group.elements[0]) return;
@@ -52,7 +52,7 @@ function showAt(form: FormController, group: FormFieldGroup, message: string): v
 }
 
 /** Draws the messages in force and removes the others. */
-export function showFieldErrors(form: FormController, errors: WarFormErrors): void {
+export function renderFieldErrors(form: FormController, errors: WarFormErrors): void {
   setRootStyles(form.host, lightErrorStyles);
   const map = getShown(form);
   for (const [path, error] of map)
@@ -61,13 +61,13 @@ export function showFieldErrors(form: FormController, errors: WarFormErrors): vo
       map.delete(path);
     }
   for (const group of form.groups)
-    if (Object.hasOwn(errors, group.path)) showAt(form, group, errors[group.path]!.join(' '));
+    if (Object.hasOwn(errors, group.path)) renderFieldError(form, group, errors[group.path]!.join(' '));
   entries.set(form.host, { list: getEntries(form, errors), form });
   form.host.requestUpdate();
 }
 
 /** Takes messages off before a check; resolves as each field settles. */
-export function clearFieldErrors(
+export function closeFieldErrors(
   form: FormController,
   paths: ReadonlySet<string> | undefined,
 ): Promise<unknown>[] {
@@ -83,7 +83,7 @@ export function clearFieldErrors(
 }
 
 /** Reads a new message aloud, politely enough not to repeat the field's own. */
-export function announceError(form: FormController, path: string, list: readonly string[]): void {
+export function emitErrorAnnouncement(form: FormController, path: string, list: readonly string[]): void {
   const group = form.groups.find((g) => g.path === path);
   const message = list.join(' ');
   form.live.announce(
@@ -97,7 +97,7 @@ export async function handleInvalidSubmit(
   errors: WarFormErrors,
 ): Promise<void> {
   const { host } = form;
-  showFieldErrors(form, errors);
+  renderFieldErrors(form, errors);
   await host.updateComplete;
   const list = getEntries(form, errors);
   const first = list[0];

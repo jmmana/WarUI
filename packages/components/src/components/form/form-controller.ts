@@ -7,13 +7,13 @@ import { lookupMessage } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { FormChecks } from './form-checks.js';
-import { cloneFormData } from './form-data.js';
+import { createFormCopy } from './form-data.js';
 import type { FormText } from './form-field-rules.js';
 import {
-  findFormFields,
+  getFormFields,
   isUndefinedElement,
-  readFieldValue,
-  writeFieldValue,
+  getFieldValue,
+  setFieldValue,
   type FormFieldGroup,
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
@@ -33,12 +33,14 @@ export class FormController implements ReactiveController {
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
   #seen = new WeakSet<Element>();
+  /** What each element was last waited for, so one that never settles cannot loop. */
+  readonly #awaited = new WeakMap<Element, boolean>();
   #observer: MutationObserver | undefined;
   #cleanups: (() => void)[] = [];
   #stateKey = '';
   /** The `initialValues` the store started from. */
   #declared: unknown;
-  #rebased = false;
+  #isRebased = false;
 
   constructor(readonly host: WarForm) {
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
@@ -59,7 +61,7 @@ export class FormController implements ReactiveController {
       attributeFilter: ['name'],
     });
     this.#cleanups.push(() => this.#observer?.disconnect());
-    if (!this.#rebased) this.rebase();
+    if (!this.#isRebased) this.rebase();
     else this.scan();
   }
 
@@ -81,7 +83,7 @@ export class FormController implements ReactiveController {
 
   /** Starts over from `initialValues`. */
   rebase(declared: unknown = this.host.initialValues): void {
-    this.#rebased = true;
+    this.#isRebased = true;
     this.#declared = declared;
     this.#seen = new WeakSet();
     this.groups = [];
@@ -96,12 +98,12 @@ export class FormController implements ReactiveController {
     if (this.host.initialValues !== this.#declared) return this.rebase();
     const form = this.form;
     if (form) setNoValidate(this.host, form);
-    const found = findFormFields(this.host);
+    const found = getFormFields(this.host);
     const fresh = found.filter((group) =>
       group.elements.some((element) => !this.#seen.has(element)),
     );
     this.groups = found.filter((group) => this.#isReady(group));
-    for (const group of fresh) if (this.#isReady(group)) this.#register(group);
+    for (const group of fresh) if (this.#isReady(group)) this.#applyField(group);
     this.checks.paint();
     this.syncState();
   }
@@ -115,6 +117,8 @@ export class FormController implements ReactiveController {
       const isUnrendered = 'hasUpdated' in element && element.hasUpdated === false;
       if (!isPending && !isUnrendered) continue;
       isReady = false;
+      if (this.#awaited.get(element) === isPending) continue;
+      this.#awaited.set(element, isPending);
       const wait = isPending
         ? customElements.whenDefined(element.localName)
         : element.updateComplete!;
@@ -123,34 +127,34 @@ export class FormController implements ReactiveController {
     return isReady;
   }
 
-  #register(group: FormFieldGroup): void {
+  #applyField(group: FormFieldGroup): void {
     this.values.register(group);
     for (const element of group.elements) this.#seen.add(element);
   }
 
-  #groupOf(event: Event): FormFieldGroup | undefined {
+  #getGroup(event: Event): FormFieldGroup | undefined {
     const path = new Set(event.composedPath());
     return this.groups.find((group) => group.elements.some((element) => path.has(element)));
   }
 
   /** Reads after the field's own handlers have run, when its value is final. */
   #handleFieldEvent(event: Event): void {
-    const group = this.#groupOf(event);
-    if (group) queueMicrotask(() => this.#read(group));
+    const group = this.#getGroup(event);
+    if (group) queueMicrotask(() => this.#syncValue(group));
   }
 
-  #read(group: FormFieldGroup): void {
-    if (!this.values.set(group.path, readFieldValue(group))) return;
-    this.#changed(group.path);
+  #syncValue(group: FormFieldGroup): void {
+    if (!this.values.set(group.path, getFieldValue(group))) return;
+    this.#handleValueChange(group.path);
   }
 
   /** Takes in values that were set on the elements without any event. */
   readAll(): void {
     this.scan();
-    for (const group of this.groups) this.#read(group);
+    for (const group of this.groups) this.#syncValue(group);
   }
 
-  #changed(path: string): void {
+  #handleValueChange(path: string): void {
     this.syncState();
     this.#emitChange(path);
     void this.checks.handleChange(path);
@@ -159,26 +163,26 @@ export class FormController implements ReactiveController {
   #emitChange(path: string): void {
     this.emit('form-change', {
       path,
-      value: path ? cloneFormData(getFormPathValue(this.values.current, path)) : undefined,
+      value: path ? createFormCopy(getFormPathValue(this.values.current, path)) : undefined,
       values: this.getValues(),
       isDirty: this.values.isDirty,
     });
   }
 
   #handleFocusOut(event: FocusEvent): void {
-    const group = this.#groupOf(event);
+    const group = this.#getGroup(event);
     if (!group) return;
     // Moving between the radios or boxes of one field is not leaving it.
     const next = event.relatedTarget as Node | null;
     if (next && group.elements.some((element) => element.contains(next))) return;
     this.values.touched.add(group.path);
-    this.#read(group);
+    this.#syncValue(group);
     this.syncState();
     if (this.host.validateOn === 'blur') void this.checks.run(new Set([group.path]));
   }
 
   getValues(): WarFormValues {
-    return cloneFormData(this.values.current);
+    return createFormCopy(this.values.current);
   }
 
   /** Writes one value from code, as if the user had typed it. */
@@ -187,8 +191,8 @@ export class FormController implements ReactiveController {
     if (!canonical) return;
     if (shouldTouch) this.values.touched.add(canonical);
     if (this.values.set(canonical, value)) {
-      this.#write(canonical);
-      this.#changed(canonical);
+      this.#applyValue(canonical);
+      this.#handleValueChange(canonical);
     } else this.syncState();
   }
 
@@ -198,14 +202,14 @@ export class FormController implements ReactiveController {
       .filter(([path, value]) => this.values.set(path, value))
       .map(([path]) => path);
     if (!paths.length) return;
-    for (const path of paths) this.#write(path);
+    for (const path of paths) this.#applyValue(path);
     this.syncState();
     this.#emitChange('');
     for (const path of paths) void this.checks.handleChange(path);
   }
 
   /** Shows the stored values in the fields at, above or below a path. */
-  #write(path: string): void {
+  #applyValue(path: string): void {
     for (const group of this.groups) {
       const isRelated = [path, group.path].some((outer) =>
         [path, group.path].some(
@@ -213,7 +217,7 @@ export class FormController implements ReactiveController {
         ),
       );
       if (group.path === path || isRelated)
-        writeFieldValue(group, getFormPathValue(this.values.current, group.path));
+        setFieldValue(group, getFormPathValue(this.values.current, group.path));
     }
   }
 
@@ -221,7 +225,7 @@ export class FormController implements ReactiveController {
   reset(values?: unknown): void {
     this.values.rebase(values === undefined ? this.values.initial : values);
     for (const group of this.groups)
-      writeFieldValue(group, getFormPathValue(this.values.current, group.path));
+      setFieldValue(group, getFormPathValue(this.values.current, group.path));
     this.checks.clear();
     this.submission.submitCount = 0;
     this.syncState();
@@ -232,7 +236,7 @@ export class FormController implements ReactiveController {
     const errors = this.checks.errors;
     return {
       values: this.getValues(),
-      initialValues: cloneFormData(this.values.initial),
+      initialValues: createFormCopy(this.values.initial),
       errors,
       isDirty: this.values.isDirty,
       isTouched: this.values.touched.size > 0,

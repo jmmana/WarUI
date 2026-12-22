@@ -189,6 +189,10 @@
       "budget": 79.1,
       "enforce": false
     },
+    "form/war-form": {
+      "budget": 12.1,
+      "enforce": false
+    },
     "funnel-chart/war-funnel-chart": {
       "budget": 29.2,
       "enforce": false

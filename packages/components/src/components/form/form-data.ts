@@ -11,14 +11,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
  * A deep copy of plain objects and arrays, without unsafe keys. Dates are
  * copied; files and other objects are kept as they are.
  */
-export function cloneFormData<T>(value: T): T {
-  if (Array.isArray(value)) return value.map((item: unknown) => cloneFormData(item)) as T;
+export function createFormCopy<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item: unknown) => createFormCopy(item)) as T;
   if (value instanceof Date) return new Date(value.getTime()) as T;
   if (!isRecord(value)) return value;
   const copy: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value))
     if (key !== '__proto__' && key !== 'constructor' && key !== 'prototype')
-      copy[key] = cloneFormData(item);
+      copy[key] = createFormCopy(item);
   return copy as T;
 }
 

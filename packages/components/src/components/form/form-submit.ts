@@ -22,7 +22,7 @@ export class FormSubmission {
 
   abort(): void {
     this.#abort?.abort();
-    this.#finish(false);
+    this.#resolveWaiting(false);
   }
 
   /** Submits from code; resolves true when the values were accepted. */
@@ -31,7 +31,7 @@ export class FormSubmission {
     const done = new Promise<boolean>((resolve) => this.#waiting.push(resolve));
     const form = this.form.form;
     if (form) form.requestSubmit();
-    else this.#check(null, null);
+    else this.#handleCheck(null, null);
     return done;
   }
 
@@ -39,14 +39,14 @@ export class FormSubmission {
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;
-    if (this.#isReplaying) return this.#send(event, target, submitter);
+    if (this.#isReplaying) return this.#handleSend(event, target, submitter);
     if (this.isSubmitting || this.isChecking) return setStopped(event);
-    if (submitter?.hasAttribute('formnovalidate')) return this.#send(event, target, submitter);
-    this.#check(event, submitter);
+    if (submitter?.hasAttribute('formnovalidate')) return this.#handleSend(event, target, submitter);
+    this.#handleCheck(event, submitter);
   }
 
   /** Checks everything; the event goes on only when all answers were immediate. */
-  #check(event: SubmitEvent | null, submitter: HTMLElement | null): void {
+  #handleCheck(event: SubmitEvent | null, submitter: HTMLElement | null): void {
     const { values, checks } = this.form;
     this.form.readAll();
     this.submitCount++;
@@ -57,25 +57,25 @@ export class FormSubmission {
     const form = (event?.target as HTMLFormElement | undefined) ?? null;
     if (result === true) {
       this.isChecking = false;
-      return this.#send(event, form, submitter);
+      return this.#handleSend(event, form, submitter);
     }
     if (event) setStopped(event);
-    if (result === false) return void this.#fail();
+    if (result === false) return void this.#handleFailure();
     this.#setBusy(true, form);
     void result.then((isValid) => {
       this.#setBusy(false, form);
-      if (!isValid) return this.#fail();
+      if (!isValid) return this.#handleFailure();
       // A new task: during the first submit's own dispatch the browser ignores another.
       setTimeout(() => {
         this.isChecking = false;
-        if (form) this.#replay(form, submitter);
-        else this.#send(null, null, submitter);
+        if (form) this.#emitReplay(form, submitter);
+        else this.#handleSend(null, null, submitter);
       });
     });
   }
 
   /** Raises the real submit again, now that the checks have passed. */
-  #replay(form: HTMLFormElement, submitter: HTMLElement | null): void {
+  #emitReplay(form: HTMLFormElement, submitter: HTMLElement | null): void {
     this.#isReplaying = true;
     try {
       const isNative = submitter && 'form' in submitter && submitter.form === form;
@@ -85,16 +85,16 @@ export class FormSubmission {
     }
   }
 
-  async #fail(): Promise<void> {
+  async #handleFailure(): Promise<void> {
     const errors = this.form.checks.errors;
     this.form.emit('form-invalid', { errors });
     const view = await this.form.checks.getView();
     this.isChecking = false;
     await view?.handleInvalidSubmit(this.form, errors);
-    this.#finish(false);
+    this.#resolveWaiting(false);
   }
 
-  #send(
+  #handleSend(
     event: SubmitEvent | null,
     form: HTMLFormElement | null,
     submitter: HTMLElement | null,
@@ -107,16 +107,16 @@ export class FormSubmission {
     if (this.form.host.submitHandler) {
       // The handler sends the values: the browser must not navigate.
       event?.preventDefault();
-      void this.#runHandler(detail, form);
+      void this.#applyHandler(detail, form);
     } else if (!this.form.emit('form-submit', detail, true)) {
       event?.preventDefault();
-      this.#finish(true);
-    } else this.#sendNatively(event, form);
+      this.#resolveWaiting(true);
+    } else this.#handleNativeSend(event, form);
   }
 
   /** Leaves the browser to send the form, and blocks a second click meanwhile. */
-  #sendNatively(event: SubmitEvent | null, form: HTMLFormElement | null): void {
-    this.#finish(true);
+  #handleNativeSend(event: SubmitEvent | null, form: HTMLFormElement | null): void {
+    this.#resolveWaiting(true);
     if (!event || !form) return;
     setTimeout(() => {
       // A page listener may have taken over, or the answer may open elsewhere.
@@ -130,7 +130,7 @@ export class FormSubmission {
     });
   }
 
-  async #runHandler(detail: WarFormSubmitDetail, form: HTMLFormElement | null): Promise<void> {
+  async #applyHandler(detail: WarFormSubmitDetail, form: HTMLFormElement | null): Promise<void> {
     const abort = (this.#abort = new AbortController());
     this.#setBusy(true, form);
     let result: unknown;
@@ -147,11 +147,11 @@ export class FormSubmission {
     }
     this.#setBusy(false, form);
     if (abort.signal.aborted) return;
-    await this.#report(detail, result, failure);
+    await this.#handleReport(detail, result, failure);
   }
 
   /** Shows the server's messages and says how the submit ended. */
-  async #report(
+  async #handleReport(
     detail: WarFormSubmitDetail,
     result: unknown,
     failure: { error: unknown } | undefined,
@@ -164,7 +164,7 @@ export class FormSubmission {
     const isRefused = Object.keys(errors).length > 0;
     if (!failure && !isRefused) {
       this.form.emit('form-success', { values: detail.values, result });
-      return this.#finish(true);
+      return this.#resolveWaiting(true);
     }
     if (!isRefused) errors = { '': [this.form.text('formSubmitFailed')] };
     await this.form.checks.setServerErrors(errors);
@@ -172,10 +172,10 @@ export class FormSubmission {
     this.form.emit('form-error', { values: detail.values, error: failure?.error, errors });
     const view = await this.form.checks.getView();
     await view?.handleInvalidSubmit(this.form, errors);
-    this.#finish(false);
+    this.#resolveWaiting(false);
   }
 
-  #finish(isSent: boolean): void {
+  #resolveWaiting(isSent: boolean): void {
     for (const resolve of this.#waiting.splice(0)) resolve(isSent);
   }
 

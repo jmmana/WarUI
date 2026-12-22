@@ -9,7 +9,7 @@ import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { FormMessages } from './form-field-rules.js';
 import type { FormController } from './form-controller.js';
-import { restoreNoValidate, setNoValidate } from './form-native-validation.js';
+import { applyPageValidation, setNoValidate } from './form-native-validation.js';
 import type {
   WarFormErrorFocus,
   WarFormErrorInput,
@@ -152,7 +152,7 @@ export class WarForm extends WarElement {
       target?.removeEventListener('submit', this.#handleSubmit, true);
       target?.removeEventListener('reset', this.#handleReset, true);
     }
-    restoreNoValidate(this);
+    applyPageValidation(this);
   }
 
   /** Takes over validation from the browser, then loads the form code. */
@@ -164,7 +164,7 @@ export class WarForm extends WarElement {
     if (await loadFeature(this, 'engine')) return;
     this.hasFailed = true;
     // Without the code, the browser's own checks are better than none.
-    restoreNoValidate(this);
+    applyPageValidation(this);
   }
 
   /** The controller, once loaded; throws when the form is not on the page. */

@@ -1,6 +1,6 @@
 /** The value store of a form: what was declared, what is typed, what changed. */
-import { cloneFormData, isSameFormData } from './form-data.js';
-import { readFieldValue, writeFieldValue, type FormFieldGroup } from './form-fields.js';
+import { createFormCopy, isSameFormData } from './form-data.js';
+import { getFieldValue, setFieldValue, type FormFieldGroup } from './form-fields.js';
 import { getFormPathValue, parseCanonicalPath, setFormPathValue } from './form-path.js';
 import type { WarFormValues } from './form-types.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
@@ -15,30 +15,30 @@ export class FormValues {
   /** Registers a field: a known value is shown in it, otherwise its own is taken. */
   register(group: FormFieldGroup): void {
     const { path } = group;
-    if (!this.defaults.has(path)) this.defaults.set(path, cloneFormData(readFieldValue(group)));
+    if (!this.defaults.has(path)) this.defaults.set(path, createFormCopy(getFieldValue(group)));
     const initial = getFormPathValue(this.initial, path);
     if (initial === undefined)
-      setFormPathValue(this.initial, path, cloneFormData(this.defaults.get(path)));
+      setFormPathValue(this.initial, path, createFormCopy(this.defaults.get(path)));
     const stored = getFormPathValue(this.current, path);
     if (stored === undefined)
-      setFormPathValue(this.current, path, cloneFormData(getFormPathValue(this.initial, path)));
-    writeFieldValue(group, getFormPathValue(this.current, path));
+      setFormPathValue(this.current, path, createFormCopy(getFormPathValue(this.initial, path)));
+    setFieldValue(group, getFormPathValue(this.current, path));
   }
 
   /** Makes `declared` the new starting point: values, dirty and touched start over. */
   rebase(declared: unknown): void {
-    this.initial = isPlainObject(declared) ? cloneFormData(declared) : {};
+    this.initial = isPlainObject(declared) ? createFormCopy(declared) : {};
     for (const [path, value] of this.defaults)
       if (getFormPathValue(this.initial, path) === undefined)
-        setFormPathValue(this.initial, path, cloneFormData(value));
-    this.current = cloneFormData(this.initial);
+        setFormPathValue(this.initial, path, createFormCopy(value));
+    this.current = createFormCopy(this.initial);
     this.touched.clear();
   }
 
   /** Stores a value; true when it differs from the one held. */
   set(path: string, value: unknown): boolean {
     if (isSameFormData(getFormPathValue(this.current, path), value)) return false;
-    return setFormPathValue(this.current, path, cloneFormData(value));
+    return setFormPathValue(this.current, path, createFormCopy(value));
   }
 
   get isDirty(): boolean {
