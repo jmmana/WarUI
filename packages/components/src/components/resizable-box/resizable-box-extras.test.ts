@@ -44,6 +44,7 @@ it('A09-F01 pointer moves in one frame are applied once, with the last position'
       bubbles: true,
     });
   handle.dispatchEvent(pointer('pointerdown', 0));
+  await box.updateComplete;
   for (const x of [10, 20, 30, 40])
     handle.dispatchEvent(pointer('pointermove', x));
   const during = sizes.length;

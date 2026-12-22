@@ -23,7 +23,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     this.view?.cancelAnimationFrame?.(host.frame);
   }
 
-  /** Removes the element and everything it listens to. */
+  /** Removes the element and everything it listens to. @exception sync-public-contract */
   destroy(): void {
     this.remove();
   }
@@ -65,7 +65,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     }
   }
 
-  /** Rebuilds the list from its source and measures again. */
+  /** Rebuilds the list from its source and measures again. @exception sync-public-contract */
   refresh(): void {
     const host = getAnchorHost(this);
     if (host.autoDiscover) this.applyDiscover();
@@ -73,6 +73,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     void this.updateComplete.then(() => host.measure());
   }
 
+  /** Rediscovers the items for the `willUpdate` lifecycle callback and the public `refresh()` method. @exception sync-public-contract */
   private applyDiscover(): void {
     const host = getAnchorHost(this);
     const root = this.scroller ?? this.ownerDocument.body;
@@ -128,7 +129,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     return flattenAnchorItems(items);
   }
 
-  /** The section element of an entry. */
+  /** The section element of an entry. @exception sync-public-contract */
   targetOf(id: string): HTMLElement | null {
     const host = getAnchorHost(this);
     const item = this.entries().find((entry) => entry.item.id === id)?.item;
@@ -160,6 +161,7 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     return header?.getBoundingClientRect().height ?? 0;
   }
 
+  /** Schedules a measure pass for the `updated` lifecycle callback. @exception sync-public-contract */
   private applySchedule(): void {
     const host = getAnchorHost(this);
     if (host.timer) return;

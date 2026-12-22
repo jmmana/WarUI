@@ -5,7 +5,7 @@ import { ResizableBoxBaseGeometry } from './resizable-box-base-geometry.js';
 
 /** Size changes, presets and persistence of the resizable box. */
 export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
-  /** Sets the size in pixels or any CSS length, within the bounds. */
+  /** Sets the size in pixels or any CSS length, within the bounds. @exception sync-public-contract */
   setSize(
     width: number | string,
     height: number | string,
@@ -18,13 +18,14 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
     const next = boxConstrain(
       w ?? now.width,
       h ?? now.height,
-      host.bounds(),
+      host.getBounds(),
       'both',
     );
     return this.commit(next, source, { x: 0, y: 0 }, true);
   }
 
 
+  /** Applies a size and emits its events for the public `setSize()` and `resetSize()` methods. @exception sync-public-contract */
   private commit(
     next: WarResizableBoxSize,
     source: Source,
@@ -51,7 +52,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
-  /** Returns to the size the box started with. */
+  /** Returns to the size the box started with. @exception sync-public-contract */
   resetSize(): void {
     const host = getResizableBoxHost(this);
     host.chosen = null;
@@ -73,6 +74,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
+  /** Stays in the core because the public API reads applyPreset synchronously. @exception sync-public-contract */
   applyPreset(name: string): boolean {
     const host = getResizableBoxHost(this);
     const preset = host.presets.find((p) => p.name === name);
@@ -82,11 +84,13 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
+  /** Stays in the core because the public API reads getHandles synchronously. @exception sync-public-contract */
   getHandles(): WarResizableBoxHandle[] {
     return this.activeHandles;
   }
 
 
+  /** Stays in the core because the public API reads clearSavedSize synchronously. @exception sync-public-contract */
   clearSavedSize(): void {
     const host = getResizableBoxHost(this);
     if (host.storageKey)
@@ -98,6 +102,7 @@ export abstract class ResizableBoxBaseSizing extends ResizableBoxBaseGeometry {
   }
 
 
+  /** Saves the size for the public `setSize()` and `resetSize()` methods. @exception sync-public-contract */
   private persist(): void {
     const host = getResizableBoxHost(this);
     if (!host.storageKey) return;

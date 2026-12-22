@@ -4,6 +4,7 @@ import { ImageViewerBaseNavigation } from './image-viewer-base-navigation.js';
 
 /** Zoom, rotation, flipping, slideshow and marks of the image viewer. */
 export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation {
+  /** Stays in the core because the public API reads zoomBy synchronously. @exception sync-public-contract */
   zoomBy(direction: 1 | -1): void {
     const host = getImageViewerHost(this);
     const levels = host.zoomLevels.split(/\s+/).map(Number);
@@ -17,7 +18,7 @@ export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation
   }
 
 
-  /** Centres a point of the image, given as fractions, at a zoom. */
+  /** Centres a point of the image, given as fractions, at a zoom. @exception sync-public-contract */
   zoomTo(x: number, y: number, zoom: number): void {
     const box = this.shadowRoot?.querySelector('.stage');
     const width = box?.clientWidth ?? 0;
@@ -30,12 +31,14 @@ export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation
   }
 
 
+  /** Stays in the core because the public API reads rotate synchronously. @exception sync-public-contract */
   rotate(degrees = 90): void {
     const host = getImageViewerHost(this);
     this.setView({ rotation: (host.view.rotation + degrees) % 360 });
   }
 
 
+  /** Stays in the core because the public API reads flip synchronously. @exception sync-public-contract */
   flip(axis: 'x' | 'y' = 'x'): void {
     const host = getImageViewerHost(this);
     this.setView(
@@ -44,6 +47,7 @@ export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation
   }
 
 
+  /** Stays in the core because the public API reads reset synchronously. @exception sync-public-contract */
   reset(): void {
     const host = getImageViewerHost(this);
     host.zoom = 1;
@@ -51,19 +55,21 @@ export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation
   }
 
 
+  /** Stays in the core because the public API reads play synchronously. @exception sync-public-contract */
   play(): void {
     const host = getImageViewerHost(this);
     host.playing = true;
   }
 
 
+  /** Stays in the core because the public API reads pause synchronously. @exception sync-public-contract */
   pause(): void {
     const host = getImageViewerHost(this);
     host.playing = false;
   }
 
 
-  /** Changes selection, favourite, rating, flag, tags, comments or deletion. */
+  /** Changes selection, favourite, rating, flag, tags, comments or deletion. @exception sync-public-contract */
   mark(change: WarImageViewerMark, src = this.current?.src): void {
     const host = getImageViewerHost(this);
     if (!src) return;
@@ -73,13 +79,14 @@ export abstract class ImageViewerBaseTransform extends ImageViewerBaseNavigation
   }
 
 
+  /** Stays in the core because the public API reads selection synchronously. @exception sync-public-contract */
   get selection(): WarImageViewerItem[] {
     const host = getImageViewerHost(this);
     return host.items.filter((item) => host.marks[item.src]?.selected);
   }
 
 
-  /** Moves an image to another place in the set. */
+  /** Moves an image to another place in the set. @exception sync-public-contract */
   move(from: number, to: number): void {
     const host = getImageViewerHost(this);
     const next = [...host.items];

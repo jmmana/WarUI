@@ -7,7 +7,7 @@ import { GridSystemBaseLayout } from './grid-system-base-layout.js';
 export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   // ------------------------------------------------------------- layout
 
-  /** The order and size of every cell. */
+  /** The order and size of every cell. @exception sync-public-contract */
   getLayout(): WarGridSystemLayout {
     const host = getGridSystemHost(this);
     const cells = host.cells();
@@ -44,7 +44,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Applies a layout read by `getLayout()`. */
+  /** Applies a layout read by `getLayout()`. @exception sync-public-contract */
   setLayout(layout: WarGridSystemLayout): void {
     const host = getGridSystemHost(this);
     for (const entry of layout.cells)
@@ -67,6 +67,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
+  /** Emits the layout change and stores the layout for the public `move()` and `resizeCell()` methods. @exception sync-public-contract */
   private changed(cause: string): void {
     const host = getGridSystemHost(this);
     this.remember(cause);
@@ -76,7 +77,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Moves the cell at `from` to `to`. */
+  /** Moves the cell at `from` to `to`. @exception sync-public-contract */
   move(from: number, to: number): boolean {
     const host = getGridSystemHost(this);
     const list = host.cells();
@@ -101,7 +102,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Changes how many columns and rows a cell covers. */
+  /** Changes how many columns and rows a cell covers. @exception sync-public-contract */
   resizeCell(key: string | number, span: number, rowSpan?: number): void {
     const host = getGridSystemHost(this);
     const cell = host.cells().find((c) => host.keyOf(c) === String(key));
@@ -121,12 +122,14 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
+  /** Stays in the core because the public API reads appendItems synchronously. @exception sync-public-contract */
   appendItems(more: WarGridSystemCell[]): void {
     const host = getGridSystemHost(this);
     host.items = [...host.items, ...more];
   }
 
 
+  /** Stays in the core because the public API reads removeItem synchronously. @exception sync-public-contract */
   removeItem(key: string | number): void {
     const host = getGridSystemHost(this);
     host.items = host.items.filter((item) => String(item.id) !== String(key));
@@ -134,7 +137,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Sizes of every cell as drawn. */
+  /** Sizes of every cell as drawn. @exception sync-public-contract */
   getMeasurements(): {
     key: string;
     x: number;
@@ -159,7 +162,7 @@ export abstract class GridSystemBaseApi extends GridSystemBaseLayout {
   }
 
 
-  /** Current values of the tokens of this element. */
+  /** Current values of the tokens of this element. @exception sync-public-contract */
   inspectTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     return Object.fromEntries(
