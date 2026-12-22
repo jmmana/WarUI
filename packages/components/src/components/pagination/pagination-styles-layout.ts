@@ -42,6 +42,9 @@ export const PAGINATION_LAYOUT_STYLES = css`
   input {
     inline-size: 5em;
   }
+  button {
+    cursor: pointer;
+  }
   button[aria-current],
   a[aria-current] {
     background: var(--war-color-primary);
@@ -50,7 +53,7 @@ export const PAGINATION_LAYOUT_STYLES = css`
     font-weight: var(--war-font-weight-semibold);
   }
   button:disabled,
-  [aria-disabled='true'] {
+  button[aria-disabled='true'] {
     border-style: dashed;
     color: var(--war-color-on-disabled);
     cursor: default;
@@ -95,7 +98,6 @@ export const PAGINATION_LAYOUT_STYLES = css`
   a {
     transition: background-color var(--war-pagination-duration, 150ms);
     border-radius: var(--war-pagination-radius, var(--war-radius-md));
-    cursor: pointer;
   }
   a {
     display: inline-flex;
@@ -104,6 +106,10 @@ export const PAGINATION_LAYOUT_STYLES = css`
     border: var(--war-border-width) solid var(--war-color-border);
     color: inherit;
     text-decoration: none;
+  }
+  a[aria-disabled='true'] {
+    border-style: dashed;
+    color: var(--war-color-on-disabled);
   }
   :focus-visible {
     outline: 2px solid var(--war-color-primary);

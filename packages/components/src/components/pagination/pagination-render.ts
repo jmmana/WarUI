@@ -57,7 +57,7 @@ function renderLoadError(host: PaginationHost, isBroken: boolean) {
         >${host.text('paginationLoadError')}
         <button
           type="button"
-          @click=${() => (isBroken ? loadFailedFeatures(host) : void host.retry())}
+          @click=${() => void (isBroken ? loadFailedFeatures(host) : host.retry())}
         >
           ${host.text('paginationRetry')}
         </button></span
