@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from '../autocomplete/autocomplete-host.js';
+import { applyResetQuery } from '../autocomplete/autocomplete-multi-overflow.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type { WarComboBox } from './war-combo-box.js';
 
@@ -18,7 +20,7 @@ export function applyEarlyEnter(
   event.preventDefault();
   const addTag = (): void => {
     if (host['applyAddTag'](host['model'].inputValue))
-      host['applyResetQuery']();
+      applyResetQuery(getAutocompleteHost(host));
   };
   // After a render: that update is what builds the multi model.
   handleFeatureCall(host, 'multiple', addTag, true);
