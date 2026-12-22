@@ -21,6 +21,7 @@ export class WarAnchorLink extends LitElement {
   declare badge: string;
   declare disabled: boolean;
 
+  /** Stays in the core because the public API reads constructor synchronously. @exception sync-public-contract */
   constructor() {
     super();
     Object.assign(this, {
@@ -32,6 +33,7 @@ export class WarAnchorLink extends LitElement {
     });
   }
 
+  /** Stays in the core because the public API reads updated synchronously. @exception sync-public-contract */
   protected override updated(): void {
     this.dispatchEvent(
       new CustomEvent('war-anchor-link-change', { bubbles: true }),

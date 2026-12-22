@@ -9,6 +9,8 @@ import { defineFeatures } from '../../base/features.js';
 
 import type { WarGridSystemCell, WarGridSystemLayout } from './grid-system-types.js';
 
+const INTERACTION_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'focusin', 'focusout', 'mouseover', 'mouseout'];
+
 registerMessages('grid-system', 'en', gridSystemMessages);
 
 export type { WarGridSystemCell, WarGridSystemLayout };
@@ -51,6 +53,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
       props: { masonry: false },
       load: () => import('./features/masonry.js'),
     },
+    interaction: { props: { reorderable: false, resizableCells: false }, load: () => import('./features/interaction.js') },
   });
 
 
@@ -75,13 +78,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   override connectedCallback(): void {
     const host = getGridSystemHost(this);
     super.connectedCallback();
-    this.addEventListener('keydown', host.onKey);
-    this.addEventListener('pointerdown', host.onPointerDown);
-    this.addEventListener('pointermove', host.onHover);
-    this.addEventListener('focusin', host.onFocusIn);
-    this.addEventListener('focusout', host.onFocusOut);
-    this.addEventListener('mouseover', host.onOver);
-    this.addEventListener('mouseout', host.onFocusOut);
+    for (const type of INTERACTION_EVENTS) this.addEventListener(type, host.handleInteraction);
     if (typeof ResizeObserver !== 'undefined') {
       host.sizes = new ResizeObserver(() => host.schedule());
       host.sizes.observe(this);
@@ -102,13 +99,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   override disconnectedCallback(): void {
     const host = getGridSystemHost(this);
     super.disconnectedCallback();
-    this.removeEventListener('keydown', host.onKey);
-    this.removeEventListener('pointerdown', host.onPointerDown);
-    this.removeEventListener('pointermove', host.onHover);
-    this.removeEventListener('focusin', host.onFocusIn);
-    this.removeEventListener('focusout', host.onFocusOut);
-    this.removeEventListener('mouseover', host.onOver);
-    this.removeEventListener('mouseout', host.onFocusOut);
+    for (const type of INTERACTION_EVENTS) this.removeEventListener(type, host.handleInteraction);
     host.sizes?.disconnect();
     host.mutations?.disconnect();
     cancelAnimationFrame(host.frame);
@@ -130,6 +121,7 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
   }
 
 
+  /** Focuses the first visible cell, which must happen synchronously. @exception sync-public-contract */
   focus(options?: FocusOptions): void {
     const host = getGridSystemHost(this);
     const first = host.cells().find((cell) => !cell.hidden);

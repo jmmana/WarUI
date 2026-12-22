@@ -25,6 +25,7 @@ export function breakpointFor(
 /**
  * Reads a responsive value such as `12 md:6 lg:4`. The plain value is the
  * base; a breakpoint inherits from the next smaller one that is declared.
+  * @exception sync-public-contract
  */
 export function responsive(
   value: string | undefined,
@@ -79,7 +80,7 @@ export interface WarGridSystemCellSpec {
   order?: number;
 }
 
-/** CSS placement of a cell inside a grid with `columns` columns. */
+/** CSS placement of a cell inside a grid with `columns` columns. @exception sync-public-contract */
 export function placement(
   spec: WarGridSystemCellSpec,
   columns: number,
