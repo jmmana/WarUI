@@ -47,7 +47,7 @@ export function handleCropPointer(
   event: PointerEvent,
 ): boolean {
   const target = event.composedPath()[0] as HTMLElement;
-  const box = target.closest?.('.crop-box') as HTMLElement | null;
+  const box = target.closest?.<HTMLElement>('.crop-box');
   if (!box) return false;
   const handle = (target.dataset.handle ?? null) as CropHandle | null;
   const from = editor.region;

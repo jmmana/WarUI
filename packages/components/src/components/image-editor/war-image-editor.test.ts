@@ -23,10 +23,11 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     context as never,
   );
-  vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
-    if (blob.type === 'text/plain') throw new Error('not an image');
-    return { width: 800, height: 600 };
-  });
+  vi.stubGlobal('createImageBitmap', (blob: Blob) =>
+    blob.type === 'text/plain'
+      ? Promise.reject(new Error('not an image'))
+      : Promise.resolve({ width: 800, height: 600 }),
+  );
   vi.stubGlobal(
     'Image',
     class {
@@ -70,7 +71,7 @@ async function opened(props: Partial<WarImageEditor> = {}) {
 const root = (el: WarImageEditor) => el.shadowRoot!;
 const button = (el: WarImageEditor, text: string) =>
   [...root(el).querySelectorAll('button')].find(
-    (b) => b.textContent!.trim() === text,
+    (b) => b.textContent.trim() === text,
   )!;
 
 function press(target: Element, key: string, init: KeyboardEventInit = {}) {
@@ -111,7 +112,7 @@ describe('war-image-editor', () => {
     const el = await mount(props);
     const codes: string[] = [];
     el.addEventListener('war-error', (e) =>
-      codes.push((e as CustomEvent).detail.code),
+      codes.push((e as unknown as CustomEvent<{ code: string }>).detail.code),
     );
     expect(await el.load(source as Blob)).toBe(false);
     await settle(el);
@@ -122,7 +123,7 @@ describe('war-image-editor', () => {
   it('offers only the tools asked for, with one tab stop', async () => {
     const el = await opened({ tools: ['crop', 'export'] });
     const tools = [...root(el).querySelectorAll('[aria-pressed]')];
-    expect(tools.map((b) => b.textContent!.trim())).toEqual([
+    expect(tools.map((b) => b.textContent.trim())).toEqual([
       'Crop and rotate',
       'Export',
     ]);
@@ -130,7 +131,7 @@ describe('war-image-editor', () => {
     expect(stops).toHaveLength(1);
     (stops[0] as HTMLElement).focus();
     press(stops[0]!, 'ArrowRight');
-    expect(root(el).activeElement!.textContent!.trim()).toBe('Export');
+    expect(root(el).activeElement!.textContent.trim()).toBe('Export');
   });
 
   it('moves and resizes the crop with the arrows, and undoes it', async () => {

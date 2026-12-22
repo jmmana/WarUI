@@ -167,7 +167,10 @@ function parseAnnotation(value: unknown, index: number): EditAnnotation | null {
   };
   if (type === 'freehand') result.points = parsePoints(source.points);
   if (type === 'text') {
-    result.text = String(source.text ?? '').slice(0, MAX_TEXT);
+    result.text = (typeof source.text === 'string' ? source.text : '').slice(
+      0,
+      MAX_TEXT,
+    );
     result.fontSize = bound(source.fontSize, 4, 2000, 32);
   }
   if (type === 'redact')

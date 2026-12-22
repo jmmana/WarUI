@@ -19,7 +19,7 @@ async function handleInWorker(
     worker = new Worker(new URL('./export-worker.js', import.meta.url), {
       type: 'module',
     });
-    bitmap = await createImageBitmap(source as ImageBitmapSource);
+    bitmap = await createImageBitmap(source);
   } catch {
     return undefined;
   }

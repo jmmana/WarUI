@@ -174,7 +174,7 @@ export function createAtCentre(editor: EditorController): void {
   editor.announce('imageEditorAdded', {
     name: getAnnotationName(editor, added),
   });
-  focusObject(editor, added.id);
+  void focusObject(editor, added.id);
 }
 
 /** Focuses the outline of an annotation once rendered. */
