@@ -48,12 +48,3 @@ export function renderEmptyState(host: SparklineHost, problem: string) {
 export function renderControls(host: SparklineHost) {
   return host.feature<typeof Extras>('extras')?.renderControls(host) ?? nothing;
 }
-
-/** Renders the hover tooltip with the tooltip slot. */
-export function renderTooltip(host: SparklineHost) {
-  return host.tip
-    ? html`<div part="tooltip" role="tooltip">
-        <span class="tip">${host.tip.text}</span><slot name="tooltip"></slot>
-      </div>`
-    : nothing;
-}

@@ -62,6 +62,14 @@ export class WarSparkline extends SparklineProperties5 {
       props: { worker: false },
       load: () => import('./features/worker.js'),
     },
+    renderer: {
+      props: { renderer: 'svg', backend: undefined },
+      load: () => import('./features/renderer.js'),
+    },
+    tooltip: {
+      props: { activeIndex: -1 },
+      load: () => import('./features/tooltip.js'),
+    },
     table: {
       props: { tableView: false },
       load: () => import('./features/table.js'),
