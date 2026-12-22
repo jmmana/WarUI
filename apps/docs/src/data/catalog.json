@@ -883,6 +883,12 @@
       "name": "WarDocumentViewer",
       "family": "M12",
       "epic": 72
+    },
+    {
+      "id": "EPIC-CMP-140",
+      "name": "WarStat",
+      "family": "M10",
+      "epic": 3796
     }
   ]
 }

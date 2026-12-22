@@ -24,6 +24,12 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  scrollIntoViewOnExpand?: boolean;
+  loader?: WarAccordionLoader | undefined;
+  renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
+  template?: HTMLTemplateElement | undefined;
   idPrefix?: string;
   position?: number;
   setSize?: number;
@@ -37,9 +43,26 @@ type NativeElement = HTMLElement & {
   toggleLabel?: string;
   regionRole?: boolean;
   messages?: WarAccordionMessages;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
   value?: string;
   header?: string;
   subtitle?: string;
+  sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
+  errorCount?: number;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
+  keepMounted?: boolean;
   content?: string;
   footer?: string;
   expanded?: boolean;
@@ -55,8 +78,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
-  toggleIgnoreSelector?: string;
   triggerElement?: HTMLElement | undefined;
+  toggleIgnoreSelector?: string;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -65,38 +88,21 @@ type NativeElement = HTMLElement & {
   ready?: boolean;
   mount?: WarAccordionItemMount;
   animationStrategy?: 'height' | 'compositor';
-  scrollIntoViewOnExpand?: boolean;
   contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
-  loader?: WarAccordionLoader | undefined;
-  renderContent?: WarAccordionContentRenderer | undefined;
-  renderHeader?: WarAccordionSlotRenderer | undefined;
-  renderIndicator?: WarAccordionSlotRenderer | undefined;
-  template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
-  headerTabIndex?: number;
-  hiddenUntilFound?: boolean;
-  dragHandle?: boolean;
-  grabbed?: boolean;
-  sticky?: boolean;
-  instant?: boolean;
-  testIdsEnabled?: boolean;
-  testIdPrefix?: string;
-  testId?: string;
-  errorCount?: number;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  selected?: boolean;
-  selectable?: boolean;
-  selectionPosition?: 'start' | 'end';
-  selectLabel?: string;
-  handleLabel?: string;
-  keepMounted?: boolean;
 };
 
 export interface WarAccordionItemProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'scrollIntoViewOnExpand'
+  | 'loader'
+  | 'renderContent'
+  | 'renderHeader'
+  | 'renderIndicator'
+  | 'template'
   | 'idPrefix'
   | 'position'
   | 'setSize'
@@ -110,9 +116,26 @@ export interface WarAccordionItemProps extends Omit<
   | 'toggleLabel'
   | 'regionRole'
   | 'messages'
+  | 'headerTabIndex'
+  | 'hiddenUntilFound'
+  | 'dragHandle'
+  | 'grabbed'
   | 'value'
   | 'header'
   | 'subtitle'
+  | 'sticky'
+  | 'instant'
+  | 'testIdsEnabled'
+  | 'testIdPrefix'
+  | 'testId'
+  | 'errorCount'
+  | 'selectionMode'
+  | 'selected'
+  | 'selectable'
+  | 'selectionPosition'
+  | 'selectLabel'
+  | 'handleLabel'
+  | 'keepMounted'
   | 'content'
   | 'footer'
   | 'expanded'
@@ -128,8 +151,8 @@ export interface WarAccordionItemProps extends Omit<
   | 'footerAlign'
   | 'showFooterDivider'
   | 'trigger'
-  | 'toggleIgnoreSelector'
   | 'triggerElement'
+  | 'toggleIgnoreSelector'
   | 'triggerZone'
   | 'hoverDelay'
   | 'duration'
@@ -138,34 +161,11 @@ export interface WarAccordionItemProps extends Omit<
   | 'ready'
   | 'mount'
   | 'animationStrategy'
-  | 'scrollIntoViewOnExpand'
   | 'contentRendering'
   | 'contentHtml'
-  | 'loader'
-  | 'renderContent'
-  | 'renderHeader'
-  | 'renderIndicator'
-  | 'template'
   | 'loadingDelay'
   | 'pending'
   | 'loadState'
-  | 'headerTabIndex'
-  | 'hiddenUntilFound'
-  | 'dragHandle'
-  | 'grabbed'
-  | 'sticky'
-  | 'instant'
-  | 'testIdsEnabled'
-  | 'testIdPrefix'
-  | 'testId'
-  | 'errorCount'
-  | 'selectionMode'
-  | 'selected'
-  | 'selectable'
-  | 'selectionPosition'
-  | 'selectLabel'
-  | 'handleLabel'
-  | 'keepMounted'
   | 'onAccordionItemToggle'
   | 'onAccordionSelect'
   | 'headerContent'
@@ -176,6 +176,12 @@ export interface WarAccordionItemProps extends Omit<
   | 'panelContent'
   | 'footerContent'
 > {
+  scrollIntoViewOnExpand?: boolean;
+  loader?: WarAccordionLoader | undefined;
+  renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
+  template?: HTMLTemplateElement | undefined;
   idPrefix?: string;
   position?: number;
   setSize?: number;
@@ -189,9 +195,26 @@ export interface WarAccordionItemProps extends Omit<
   toggleLabel?: string;
   regionRole?: boolean;
   messages?: WarAccordionMessages;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
   value?: string;
   header?: string;
   subtitle?: string;
+  sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
+  errorCount?: number;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
+  keepMounted?: boolean;
   content?: string;
   footer?: string;
   expanded?: boolean;
@@ -207,8 +230,8 @@ export interface WarAccordionItemProps extends Omit<
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
-  toggleIgnoreSelector?: string;
   triggerElement?: HTMLElement | undefined;
+  toggleIgnoreSelector?: string;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -217,34 +240,11 @@ export interface WarAccordionItemProps extends Omit<
   ready?: boolean;
   mount?: WarAccordionItemMount;
   animationStrategy?: 'height' | 'compositor';
-  scrollIntoViewOnExpand?: boolean;
   contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
-  loader?: WarAccordionLoader | undefined;
-  renderContent?: WarAccordionContentRenderer | undefined;
-  renderHeader?: WarAccordionSlotRenderer | undefined;
-  renderIndicator?: WarAccordionSlotRenderer | undefined;
-  template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
-  headerTabIndex?: number;
-  hiddenUntilFound?: boolean;
-  dragHandle?: boolean;
-  grabbed?: boolean;
-  sticky?: boolean;
-  instant?: boolean;
-  testIdsEnabled?: boolean;
-  testIdPrefix?: string;
-  testId?: string;
-  errorCount?: number;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  selected?: boolean;
-  selectable?: boolean;
-  selectionPosition?: 'start' | 'end';
-  selectLabel?: string;
-  handleLabel?: string;
-  keepMounted?: boolean;
   onAccordionItemToggle?: (event: CustomEvent) => void;
   onAccordionSelect?: (event: CustomEvent) => void;
   headerContent?: ReactNode;
@@ -259,6 +259,12 @@ export interface WarAccordionItemProps extends Omit<
 export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
   function WarAccordionItem(
     {
+      scrollIntoViewOnExpand,
+      loader,
+      renderContent,
+      renderHeader,
+      renderIndicator,
+      template,
       idPrefix,
       position,
       setSize,
@@ -272,9 +278,26 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       toggleLabel,
       regionRole,
       messages,
+      headerTabIndex,
+      hiddenUntilFound,
+      dragHandle,
+      grabbed,
       value,
       header,
       subtitle,
+      sticky,
+      instant,
+      testIdsEnabled,
+      testIdPrefix,
+      testId,
+      errorCount,
+      selectionMode,
+      selected,
+      selectable,
+      selectionPosition,
+      selectLabel,
+      handleLabel,
+      keepMounted,
       content,
       footer,
       expanded,
@@ -290,8 +313,8 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       footerAlign,
       showFooterDivider,
       trigger,
-      toggleIgnoreSelector,
       triggerElement,
+      toggleIgnoreSelector,
       triggerZone,
       hoverDelay,
       duration,
@@ -300,34 +323,11 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       ready,
       mount,
       animationStrategy,
-      scrollIntoViewOnExpand,
       contentRendering,
       contentHtml,
-      loader,
-      renderContent,
-      renderHeader,
-      renderIndicator,
-      template,
       loadingDelay,
       pending,
       loadState,
-      headerTabIndex,
-      hiddenUntilFound,
-      dragHandle,
-      grabbed,
-      sticky,
-      instant,
-      testIdsEnabled,
-      testIdPrefix,
-      testId,
-      errorCount,
-      selectionMode,
-      selected,
-      selectable,
-      selectionPosition,
-      selectLabel,
-      handleLabel,
-      keepMounted,
       onAccordionItemToggle,
       onAccordionSelect,
       headerContent,
@@ -348,6 +348,13 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (scrollIntoViewOnExpand !== undefined)
+        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      if (loader !== undefined) node.loader = loader;
+      if (renderContent !== undefined) node.renderContent = renderContent;
+      if (renderHeader !== undefined) node.renderHeader = renderHeader;
+      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
+      if (template !== undefined) node.template = template;
       if (idPrefix !== undefined) node.idPrefix = idPrefix;
       if (position !== undefined) node.position = position;
       if (setSize !== undefined) node.setSize = setSize;
@@ -362,9 +369,28 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (toggleLabel !== undefined) node.toggleLabel = toggleLabel;
       if (regionRole !== undefined) node.regionRole = regionRole;
       if (messages !== undefined) node.messages = messages;
+      if (headerTabIndex !== undefined) node.headerTabIndex = headerTabIndex;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (dragHandle !== undefined) node.dragHandle = dragHandle;
+      if (grabbed !== undefined) node.grabbed = grabbed;
       if (value !== undefined) node.value = value;
       if (header !== undefined) node.header = header;
       if (subtitle !== undefined) node.subtitle = subtitle;
+      if (sticky !== undefined) node.sticky = sticky;
+      if (instant !== undefined) node.instant = instant;
+      if (testIdsEnabled !== undefined) node.testIdsEnabled = testIdsEnabled;
+      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
+      if (testId !== undefined) node.testId = testId;
+      if (errorCount !== undefined) node.errorCount = errorCount;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selected !== undefined) node.selected = selected;
+      if (selectable !== undefined) node.selectable = selectable;
+      if (selectionPosition !== undefined)
+        node.selectionPosition = selectionPosition;
+      if (selectLabel !== undefined) node.selectLabel = selectLabel;
+      if (handleLabel !== undefined) node.handleLabel = handleLabel;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       if (content !== undefined) node.content = content;
       if (footer !== undefined) node.footer = footer;
       if (expanded !== undefined) node.expanded = expanded;
@@ -383,9 +409,9 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (showFooterDivider !== undefined)
         node.showFooterDivider = showFooterDivider;
       if (trigger !== undefined) node.trigger = trigger;
+      if (triggerElement !== undefined) node.triggerElement = triggerElement;
       if (toggleIgnoreSelector !== undefined)
         node.toggleIgnoreSelector = toggleIgnoreSelector;
-      if (triggerElement !== undefined) node.triggerElement = triggerElement;
       if (triggerZone !== undefined) node.triggerZone = triggerZone;
       if (hoverDelay !== undefined) node.hoverDelay = hoverDelay;
       if (duration !== undefined) node.duration = duration;
@@ -395,38 +421,12 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       if (mount !== undefined) node.mount = mount;
       if (animationStrategy !== undefined)
         node.animationStrategy = animationStrategy;
-      if (scrollIntoViewOnExpand !== undefined)
-        node.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
       if (contentRendering !== undefined)
         node.contentRendering = contentRendering;
       if (contentHtml !== undefined) node.contentHtml = contentHtml;
-      if (loader !== undefined) node.loader = loader;
-      if (renderContent !== undefined) node.renderContent = renderContent;
-      if (renderHeader !== undefined) node.renderHeader = renderHeader;
-      if (renderIndicator !== undefined) node.renderIndicator = renderIndicator;
-      if (template !== undefined) node.template = template;
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
       if (pending !== undefined) node.pending = pending;
       if (loadState !== undefined) node.loadState = loadState;
-      if (headerTabIndex !== undefined) node.headerTabIndex = headerTabIndex;
-      if (hiddenUntilFound !== undefined)
-        node.hiddenUntilFound = hiddenUntilFound;
-      if (dragHandle !== undefined) node.dragHandle = dragHandle;
-      if (grabbed !== undefined) node.grabbed = grabbed;
-      if (sticky !== undefined) node.sticky = sticky;
-      if (instant !== undefined) node.instant = instant;
-      if (testIdsEnabled !== undefined) node.testIdsEnabled = testIdsEnabled;
-      if (testIdPrefix !== undefined) node.testIdPrefix = testIdPrefix;
-      if (testId !== undefined) node.testId = testId;
-      if (errorCount !== undefined) node.errorCount = errorCount;
-      if (selectionMode !== undefined) node.selectionMode = selectionMode;
-      if (selected !== undefined) node.selected = selected;
-      if (selectable !== undefined) node.selectable = selectable;
-      if (selectionPosition !== undefined)
-        node.selectionPosition = selectionPosition;
-      if (selectLabel !== undefined) node.selectLabel = selectLabel;
-      if (handleLabel !== undefined) node.handleLabel = handleLabel;
-      if (keepMounted !== undefined) node.keepMounted = keepMounted;
       const handleonAccordionItemToggle = (event: Event) => {
         onAccordionItemToggle?.(event as CustomEvent);
       };
