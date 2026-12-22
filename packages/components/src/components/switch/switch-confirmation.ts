@@ -104,7 +104,10 @@ export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCaus
     if (host.commit(next, cause) && optimistic) host.verify(optimistic, before);
     return;
   }
-  handleFeatureCall<typeof Confirmation>(host, 'confirmation', (feature) => void feature.ask(host, next, cause));
+  handleFeatureCall<typeof Confirmation>(host, 'confirmation', (feature) => {
+    // A second click may have queued while the feature was loading.
+    if (!isRequestBlocked(host, internals.busy)) void feature.ask(host, next, cause);
+  });
 }
 
 /** Executes settle for WarSwitch. */
