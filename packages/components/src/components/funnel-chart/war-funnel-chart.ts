@@ -1,8 +1,6 @@
-import { en } from '@warlockcode/warui-core/i18n/messages/funnel-chart';
-import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { resolveFunnelUpdate, syncFunnelExtras } from './funnel-extras.js';
 import { type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
-import { createFunnelTableData } from './funnel-chart-table.js';
+import { createFunnelTableData, createStageSummary } from './funnel-chart-table.js';
 import { renderFunnel } from './funnel-chart-draw.js';
 import { getFunnelChartHost } from './funnel-chart-host.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -21,8 +19,6 @@ export interface WarFunnelChartStageContext {
   /** Path of the built-in shape. */
   path: string;
 }
-
-registerMessages('funnel-chart', 'en', en);
 
 /**
  * Funnel, pyramid and conversion bar chart. Stages keep the given order unless
@@ -272,18 +268,10 @@ export class WarFunnelChart extends WarChartElement {
   protected override describe(mark: WarChartMark): string {
     const m = this.metric(mark.key)!;
     const target = this.targetOf(mark);
-    const slow = this.bottleneck && m.step < this.bottleneck;
-    const { resolvedLocale } = getFunnelChartHost(this);
-    const read = (key: string, values?: Record<string, string>) =>
-      lookupMessage(key, resolvedLocale, values);
-    const summary = read('funnelChartSummary', {
-      label: mark.label,
-      value: this.formatValue(mark.value),
-      first: this.percent(m.ofFirst),
-      previous: this.percent(m.step),
-    });
-    const goal = target === null ? '' : read('funnelChartTarget', { value: this.formatValue(target) });
-    return `${summary}${goal}${slow ? read('funnelChartBottleneck') : ''}${this.delta(mark)}`;
+    const goal = target === null ? null : this.formatValue(target);
+    const slow = Boolean(this.bottleneck && m.step < this.bottleneck);
+    const texts = { label: mark.label, value: this.formatValue(mark.value), first: this.percent(m.ofFirst), previous: this.percent(m.step) };
+    return createStageSummary(getFunnelChartHost(this).resolvedLocale, { ...texts, target: goal, slow }) + this.delta(mark);
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
