@@ -54,6 +54,28 @@ export interface WarChatExtraMessages {
   systemNotice: string;
   queued: string;
   metricsTokens: string;
+  newChat: string;
+  loadingConversations: string;
+  noConversations: string;
+  unreadCount: string;
+  collapseStep: string;
+  expandStep: string;
+  stepCount: string;
+  stepsFailed: string;
+  reasoning: string;
+  you: string;
+  assistant: string;
+  system: string;
+  transcript: string;
+  stopped: string;
+  messagesLabel: string;
+  commands: string;
+  mentions: string;
+  showShortcuts: string;
+  stopGenerating: string;
+  focusComposer: string;
+  previousMessage: string;
+  nextMessage: string;
 }
 
 export const en: WarChatExtraMessages = {
@@ -111,6 +133,28 @@ export const en: WarChatExtraMessages = {
   systemNotice: 'Notice',
   queued: 'Queued',
   metricsTokens: '{count} tokens',
+  newChat: 'New chat',
+  loadingConversations: 'Loading conversations',
+  noConversations: 'No conversations yet',
+  unreadCount: '{count} unread',
+  collapseStep: 'Collapse {label}',
+  expandStep: 'Expand {label}',
+  stepCount: '{count, plural, one {# step} other {# steps}}',
+  stepsFailed: '{count} failed',
+  reasoning: 'Reasoning',
+  you: 'You',
+  assistant: 'Assistant',
+  system: 'System',
+  transcript: 'Transcript',
+  stopped: 'Stopped',
+  messagesLabel: 'Messages',
+  commands: 'Commands',
+  mentions: 'Mentions',
+  showShortcuts: 'Show shortcuts',
+  stopGenerating: 'Stop generating',
+  focusComposer: 'Focus the composer',
+  previousMessage: 'Previous message',
+  nextMessage: 'Next message',
 };
 
 export const es: WarChatExtraMessages = {
@@ -168,6 +212,28 @@ export const es: WarChatExtraMessages = {
   systemNotice: 'Aviso',
   queued: 'En cola',
   metricsTokens: '{count} tokens',
+  newChat: 'Chat nuevo',
+  loadingConversations: 'Cargando conversaciones',
+  noConversations: 'Aún no hay conversaciones',
+  unreadCount: '{count} sin leer',
+  collapseStep: 'Contraer {label}',
+  expandStep: 'Expandir {label}',
+  stepCount: '{count, plural, one {# paso} other {# pasos}}',
+  stepsFailed: '{count} con error',
+  reasoning: 'Razonamiento',
+  you: 'Tú',
+  assistant: 'Asistente',
+  system: 'Sistema',
+  transcript: 'Transcripción',
+  stopped: 'Detenido',
+  messagesLabel: 'Mensajes',
+  commands: 'Comandos',
+  mentions: 'Menciones',
+  showShortcuts: 'Mostrar atajos',
+  stopGenerating: 'Detener la generación',
+  focusComposer: 'Ir al cuadro de mensaje',
+  previousMessage: 'Mensaje anterior',
+  nextMessage: 'Mensaje siguiente',
 };
 
 export const warChatExtraLocales: Record<string, WarChatExtraMessages> = {

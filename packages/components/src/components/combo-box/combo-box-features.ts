@@ -22,6 +22,14 @@ export const comboBoxFeatures = defineFeatures({
     props: { popupType: 'listbox', columns: undefined },
     load: () => import('./features/grid.js'),
   },
+  fastFilter: {
+    props: {
+      memoizeFilter: false,
+      incrementalRendering: false,
+      filterWorker: false,
+    },
+    load: () => import('./features/fast-filter.js'),
+  },
   validation: {
     props: ['validators', 'asyncValidators', 'schema', 'externalErrors'],
     load: () => import('./features/validation.js'),

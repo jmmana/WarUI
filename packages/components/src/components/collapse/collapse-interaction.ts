@@ -1,6 +1,8 @@
+import type * as options from './features/options.js';
 import { clamp } from '../../base/variants.js';
 import { arrowMove } from './collapse-locale.js';
 import { interactiveHeaderContent, copy } from './collapse-constants.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type { CollapseHost } from './collapse-host.js';
 
 /** Handles onKeydown callback for WarCollapse. */
@@ -48,53 +50,29 @@ export function usesHeaderTooltip(host: CollapseHost): boolean {
   return host.headerTooltip === true && !copy(host.tooltip);
 }
 
-/** Executes syncTooltip for WarCollapse. */
+/** Whether a tooltip can show, so its code is worth running. */
+const hasTooltip = (host: CollapseHost): boolean =>
+  host.headerTooltip === true || Boolean(copy(host.tooltip));
+
+/** Hides the tooltip at once, or lets the tooltip feature decide when to show it. */
 export function syncTooltip(host: CollapseHost): void {
-  const { hover, tooltip, focus } = host.tipState;
-  if (!hover && !tooltip && !focus) host.tooltipDismissed = false;
-  const fullHeader = host.usesHeaderTooltip;
-  const hasContent = fullHeader
-    ? Boolean(copy(host.hint)) ||
-      host.shortenTitle(host.headerTitle) !== host.headerTitle ||
-      Array.from(
-        host.renderRoot.querySelectorAll<HTMLElement>('.title, .subtitle'),
-      ).some((item) => item.scrollWidth > item.clientWidth)
-    : Boolean(copy(host.tooltip));
-  const shouldShow =
-    (hover || tooltip || focus) && !host.tooltipDismissed && hasContent;
-  if (!shouldShow || !fullHeader) {
-    host.clock.clearTimeout(host.tooltipOpenTimer);
-    host.tooltipOpenTimer = undefined;
-    host.tooltipVisible = shouldShow;
-  } else if (!host.tooltipVisible && host.tooltipOpenTimer === undefined) {
-    host.tooltipOpenTimer = host.clock.setTimeout(
-      () => {
-        host.tooltipOpenTimer = undefined;
-        host.tooltipVisible = true;
-      },
-      clamp(host.tooltipDelay, 0, 3000, 300),
-    );
-  }
+  if (hasTooltip(host))
+    return handleFeatureCall<typeof options>(host, 'options', (feature) => feature.syncTooltip(host, { clamp, copy }));
+  host.clock.clearTimeout(host.tooltipOpenTimer);
+  host.tooltipOpenTimer = undefined;
+  host.tooltipVisible = false;
 }
 
-/** Executes tipEnter for WarCollapse. */
-export function tipEnter(host: CollapseHost, part: 'hover' | 'tooltip', event?: PointerEvent): void {
-  if (event?.pointerType === 'touch') return;
-  host.clock.clearTimeout(host.tooltipTimers.hover);
-  host.clock.clearTimeout(host.tooltipTimers.tooltip);
-  host.tipState[part] = true;
-  host.tipState[part === 'tooltip' ? 'hover' : 'tooltip'] = false;
-  host.syncTooltip();
+/** Forwards a pointer entering the header or the tooltip to the tooltip feature. */
+export function setTipEntered(host: CollapseHost, part: 'hover' | 'tooltip', event?: PointerEvent): void {
+  if (hasTooltip(host))
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.setTipEntered(host, part, event));
 }
 
-/** Executes tipLeave for WarCollapse. */
-export function tipLeave(host: CollapseHost, part: 'hover' | 'tooltip'): void {
-  host.clock.clearTimeout(host.tooltipTimers[part]);
-  // A short grace period lets the pointer travel onto the tooltip.
-  host.tooltipTimers[part] = host.clock.setTimeout(() => {
-    host.tipState[part] = false;
-    host.syncTooltip();
-  }, 150);
+/** Forwards a pointer leaving the header or the tooltip to the tooltip feature. */
+export function setTipLeft(host: CollapseHost, part: 'hover' | 'tooltip'): void {
+  if (hasTooltip(host))
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.setTipLeft(host, part));
 }
 
 /** Handles onTriggerFocus callback for WarCollapse. */
@@ -134,66 +112,53 @@ export function onHeaderClick(host: CollapseHost, event: MouseEvent): void {
   host.onTrigger();
 }
 
-/** Handles onPointerEnter callback for WarCollapse. */
-export function onPointerEnter(host: CollapseHost, event: PointerEvent): void {
-  host.clock.clearTimeout(host.hoverTimer);
-  if (host.trigger === 'hover' && event.pointerType === 'mouse') {
-    host.hoverTimer = host.clock.setTimeout(
-      () => {
-        void host.request(true, 'hover');
-      },
-      clamp(host.enterDelay, 0, 3000, 100),
-    );
-  }
+/** Opens a hover panel once the trigger feature has loaded. */
+export function handlePointerEnter(host: CollapseHost, event: PointerEvent): void {
+  if (host.trigger === 'hover')
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerEnter(host, event, clamp));
 }
 
-/** Handles onPointerLeave callback for WarCollapse. */
-export function onPointerLeave(host: CollapseHost, event: PointerEvent): void {
-  host.clock.clearTimeout(host.hoverTimer);
-  if (
-    host.trigger === 'hover' &&
-    event.pointerType === 'mouse' &&
-    !host.matches(':focus-within')
-  ) {
-    host.hoverTimer = host.clock.setTimeout(
-      () => {
-        void host.request(false, 'hover');
-      },
-      clamp(host.leaveDelay, 0, 3000, 150),
-    );
-  }
+/** Closes a hover panel once the trigger feature has loaded. */
+export function handlePointerLeave(host: CollapseHost, event: PointerEvent): void {
+  if (host.trigger === 'hover')
+    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerLeave(host, event, clamp));
 }
 
-/** Handles onFocus callback for WarCollapse. */
-export function onFocus(host: CollapseHost, event: FocusEvent): void {
+/** Opens on focus once the trigger feature has loaded. */
+export function handleFocus(host: CollapseHost, event: FocusEvent): void {
+  if (host.openOnFocus !== true) return;
+  const focus = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handleFocus(host, focus));
+}
+
+/** The parts of an event that are unreadable after it has been dispatched. */
+function getEventCopy<T extends Event & { pointerId?: number }>(event: T): T {
   const path = event.composedPath();
-  if (
-    host.openOnFocus === true &&
-    (path.includes(host.triggerButton!) ||
-      !path.some(
-        (entry) =>
-          entry instanceof Element && entry.getAttribute('part') === 'header',
-      ))
-  )
-    void host.request(true, 'focus');
+  const { pointerId } = event;
+  return { pointerId, composedPath: () => path } as unknown as T;
 }
 
-/** Handles onPointerDown callback for WarCollapse. */
-export function onPointerDown(host: CollapseHost, event: PointerEvent): void {
-  host.outsidePointer =
-    host.closeOnOutside === true && !event.composedPath().includes(host)
-      ? event.pointerId
-      : undefined;
+/** Records a press for the trigger feature, waiting for it when it is still loading. */
+export function handlePointerDown(host: CollapseHost, event: PointerEvent): void {
+  if (host.closeOnOutside !== true) return;
+  const press = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerDown(host, press));
 }
 
-/** Handles onPointerUp callback for WarCollapse. */
-export function onPointerUp(host: CollapseHost, event: PointerEvent): void {
-  if (
-    host.outsidePointer !== undefined &&
-    host.outsidePointer === event.pointerId &&
-    !event.composedPath().includes(host)
-  ) {
-    void host.request(false, 'outside');
-  }
-  host.outsidePointer = undefined;
+/** Passes the release on, in order with the press it belongs to. */
+export function handlePointerUp(host: CollapseHost, event: PointerEvent): void {
+  if (host.closeOnOutside !== true) return;
+  const release = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerUp(host, release));
 }
+
+// Former names, kept public at this path.
+export {
+  setTipEntered as tipEnter,
+  setTipLeft as tipLeave,
+  handlePointerEnter as onPointerEnter,
+  handlePointerLeave as onPointerLeave,
+  handleFocus as onFocus,
+  handlePointerDown as onPointerDown,
+  handlePointerUp as onPointerUp,
+};

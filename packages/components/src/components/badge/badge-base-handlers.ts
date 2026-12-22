@@ -1,10 +1,11 @@
+import type * as Contrast from './features/contrast.js';
 import { isValidColor, isValidGradient, parseColorStops, computeContrastRatio } from './badge-color.js';
 import { WAR_BADGE_ICONS, STATUSES, MIN_CONTRAST } from './badge-constants.js';
 import type { WarBadgeIcon, WarBadgeStatus, WarBadgePerf } from './badge-types.js';
 import { DEFAULT_RENDER_BUDGET_MS, observeVisibility, observeSize, type WarBadgeHealth } from './reliability.js';
 import type { PropertyValues } from 'lit';
 import { measureUpdate, applyUpdateData } from '../../base/reliability-kit.js';
-import { getBadgeHost, getBadgeClass } from './badge-host.js';
+import { getBadgeHost, getBadgeClass, getBadgeElement } from './badge-host.js';
 import { BadgeBaseAccessibility } from './badge-base-accessibility.js';
 
 /** Pointer, slot and observer handlers and the pause lifecycle of the badge. */
@@ -76,33 +77,15 @@ export abstract class BadgeBaseHandlers extends BadgeBaseAccessibility {
       ''
     );
   }
-  /** Advisory contrast check of the custom colour against the text colour. */
+  /** Advisory contrast check of the custom colour; the feature loads with `color`. */
   private computeContrast(): void {
-    const host = getBadgeHost(this);
-    const fill = this.customFill;
-    let isWarning = false;
-    if (fill && (fill.kind === 'gradient' || host.appearance === 'filled')) {
-      const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
-      const foreground =
-        this.customForeground ??
-        (base
-          ? this.ownerDocument.defaultView?.getComputedStyle(base).color
-          : undefined);
-      if (foreground) {
-        const ratios = (
-          fill.kind === 'gradient' ? parseColorStops(fill.value) : [fill.value]
-        )
-          .map((stop) => computeContrastRatio(stop, foreground))
-          .filter((ratio): ratio is number => ratio !== undefined);
-        isWarning = ratios.length > 0 && Math.min(...ratios) < MIN_CONTRAST;
-      }
-    }
-    if (isWarning !== this.hasAttribute('data-contrast-warning'))
-      this.toggleAttribute('data-contrast-warning', isWarning);
-    if (isWarning)
-      host.emitWarning(
-        `the custom colour has less than ${MIN_CONTRAST}:1 contrast with its text.`,
-      );
+    if (!getBadgeHost(this).color) this.removeAttribute('data-contrast-warning');
+    else
+      this.feature<typeof Contrast>('contrast')?.syncContrast(getBadgeElement(this), {
+        parseColorStops,
+        computeContrastRatio,
+        minimum: MIN_CONTRAST,
+      });
   }
   private readonly handleSlot = (event: Event): void => {
     const host = getBadgeHost(this);

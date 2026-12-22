@@ -1,3 +1,4 @@
+import { renderPendingActions } from './card-actions-pending.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { FLEX_ALIGN, cssLength } from './card-layout.js';
@@ -152,7 +153,7 @@ function computeEmptyState(isEmpty: boolean, dividers: Set<string>, host: CardHo
     ? host.region(
       'actions',
       dividers,
-      html`${declared ? host.actions.renderRegion() : nothing}
+      html`${declared ? (host.actions?.renderRegion() ?? renderPendingActions(host)) : nothing}
             <div class="slotted" ?inert=${host.busy || host.actionsDisabled}>
               <slot name="actions"></slot>
             </div>`

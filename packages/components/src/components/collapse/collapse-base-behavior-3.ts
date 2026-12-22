@@ -1,8 +1,8 @@
-import { onPointerEnter, onPointerLeave, onFocus, onPointerDown, onPointerUp } from './collapse-interaction.js';
+import { handlePointerEnter, handlePointerLeave, handleFocus, handlePointerDown, handlePointerUp } from './collapse-interaction.js';
 import { getCollapseHost } from './collapse-host.js';
-import { onHash, storageKey, loadOpen, saveOpen, syncHash } from './collapse-toggle.js';
+import { handleHash, storageKey, loadOpen, saveOpen, syncHash } from './collapse-toggle.js';
 import { type WarCollapseToggleDetail } from './collapse-types.js';
-import { previewLines, preview, updatePreview, observePreview, measure, animationDuration, runMotion, keyframes } from './collapse-animation.js';
+import { previewLines, preview, updatePreview, syncPreviewObserver, measure, animationDuration, runMotion, keyframes } from './collapse-animation.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, firstUpdated, updated } from './collapse-lifecycle.js';
 import { syncLang, reportLocale } from './collapse-messages.js';
@@ -14,17 +14,17 @@ import type { WarCollapse } from './war-collapse.js';
 
 /** Behavior group 3 of the collapse. */
 export class CollapseBaseBehavior3 extends CollapseBaseBehavior2 {
-  protected readonly onPointerEnter = (event: PointerEvent): void => onPointerEnter(getCollapseHost(this), event);
+  protected readonly onPointerEnter = (event: PointerEvent): void => handlePointerEnter(getCollapseHost(this), event);
 
-  protected readonly onPointerLeave = (event: PointerEvent): void => onPointerLeave(getCollapseHost(this), event);
+  protected readonly onPointerLeave = (event: PointerEvent): void => handlePointerLeave(getCollapseHost(this), event);
 
-  protected readonly onFocus = (event: FocusEvent): void => onFocus(getCollapseHost(this), event);
+  protected readonly onFocus = (event: FocusEvent): void => handleFocus(getCollapseHost(this), event);
 
-  protected readonly onHash = (): void => onHash(getCollapseHost(this));
+  protected readonly onHash = (): void => handleHash(getCollapseHost(this));
 
-  protected readonly onPointerDown = (event: PointerEvent): void => onPointerDown(getCollapseHost(this), event);
+  protected readonly onPointerDown = (event: PointerEvent): void => handlePointerDown(getCollapseHost(this), event);
 
-  protected readonly onPointerUp = (event: PointerEvent): void => onPointerUp(getCollapseHost(this), event);
+  protected readonly onPointerUp = (event: PointerEvent): void => handlePointerUp(getCollapseHost(this), event);
 
   protected get storageKey(): string { return storageKey(getCollapseHost(this)); }
 
@@ -67,7 +67,7 @@ export class CollapseBaseBehavior3 extends CollapseBaseBehavior2 {
 
   protected updatePreview(): void { updatePreview(getCollapseHost(this)); }
 
-  protected observePreview(): void { observePreview(getCollapseHost(this)); }
+  protected observePreview(): void { syncPreviewObserver(getCollapseHost(this)); }
 
   protected measure(element: HTMLElement | null): number { return measure(getCollapseHost(this), element); }
 

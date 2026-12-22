@@ -59,7 +59,7 @@ export function renderCard(host: CardHost): TemplateResult {
       ${renderCardInner(host, { mediaFirst, mediaTemplate, content, surfaceOverlay })}
     </article>
     ${applyRenderCardForRenderCard(host)}
-    ${host.actions.renderPopup()}
+    ${host.actions?.renderPopup() ?? nothing}
     ${applyRenderCard(host)}
     ${renderCardLiveRegion(host, loading)}`;
 }

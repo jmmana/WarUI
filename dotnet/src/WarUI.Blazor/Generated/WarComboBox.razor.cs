@@ -50,6 +50,7 @@ public partial class WarComboBox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? LastFilter { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public JsonElement? FilterMode { get; set; }
     [Parameter] public bool? CaseSensitive { get; set; }
@@ -123,6 +124,14 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? Columns { get; set; }
     [Parameter] public JsonElement? StateReducer { get; set; }
     [Parameter] public JsonElement? Middleware { get; set; }
+    [Parameter] public string? IconField { get; set; }
+    [Parameter] public string? AvatarField { get; set; }
+    [Parameter] public string? BadgeField { get; set; }
+    [Parameter] public string? SeparatorField { get; set; }
+    [Parameter] public string? ReadonlyField { get; set; }
+    [Parameter] public bool? StickyGroups { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public bool? SelectableGroups { get; set; }
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public bool? Devtools { get; set; }
     [Parameter] public string? DebugLabel { get; set; }
@@ -170,14 +179,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public double? EstimatedItemHeight { get; set; }
     [Parameter] public JsonElement? EstimateItemHeight { get; set; }
     [Parameter] public double? GroupHeaderHeight { get; set; }
-    [Parameter] public string? IconField { get; set; }
-    [Parameter] public string? AvatarField { get; set; }
-    [Parameter] public string? BadgeField { get; set; }
-    [Parameter] public string? SeparatorField { get; set; }
-    [Parameter] public string? ReadonlyField { get; set; }
-    [Parameter] public bool? StickyGroups { get; set; }
-    [Parameter] public bool? CollapsibleGroups { get; set; }
-    [Parameter] public bool? SelectableGroups { get; set; }
     [Parameter] public JsonElement? SourceOptions { get; set; }
     [Parameter] public JsonElement? SourceParams { get; set; }
     [Parameter] public JsonElement? PrepareRequest { get; set; }
@@ -207,7 +208,6 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? DevWarnings { get; set; }
     [Parameter] public string? SuppressWarnings { get; set; }
-    [Parameter] public JsonElement? LastFilter { get; set; }
     [Parameter] public JsonElement? FuzzyMaxDistance { get; set; }
     [Parameter] public JsonElement? SearchFields { get; set; }
     [Parameter] public JsonElement? FieldWeights { get; set; }
@@ -667,6 +667,14 @@ public partial class WarComboBox : IAsyncDisposable
         ["animated"] = Animated,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["icon-field"] = IconField,
+        ["avatar-field"] = AvatarField,
+        ["badge-field"] = BadgeField,
+        ["separator-field"] = SeparatorField,
+        ["readonly-field"] = ReadonlyField,
+        ["sticky-groups"] = StickyGroups,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["selectable-groups"] = SelectableGroups,
         ["devtools"] = Devtools,
         ["debug-label"] = DebugLabel,
         ["style-injection"] = StyleInjection,
@@ -706,14 +714,6 @@ public partial class WarComboBox : IAsyncDisposable
         ["auto-item-height"] = AutoItemHeight,
         ["estimated-item-height"] = EstimatedItemHeight,
         ["group-header-height"] = GroupHeaderHeight,
-        ["icon-field"] = IconField,
-        ["avatar-field"] = AvatarField,
-        ["badge-field"] = BadgeField,
-        ["separator-field"] = SeparatorField,
-        ["readonly-field"] = ReadonlyField,
-        ["sticky-groups"] = StickyGroups,
-        ["collapsible-groups"] = CollapsibleGroups,
-        ["selectable-groups"] = SelectableGroups,
         ["infinite-scroll"] = InfiniteScroll,
         ["load-more-text"] = LoadMoreText,
         ["locale"] = Locale,
@@ -1024,6 +1024,7 @@ public partial class WarComboBox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["lastFilter"] = LastFilter,
             ["defaultValue"] = DefaultValue,
             ["filterMode"] = FilterMode,
             ["caseSensitive"] = CaseSensitive,
@@ -1097,6 +1098,14 @@ public partial class WarComboBox : IAsyncDisposable
             ["columns"] = Columns,
             ["stateReducer"] = StateReducer,
             ["middleware"] = Middleware,
+            ["iconField"] = IconField,
+            ["avatarField"] = AvatarField,
+            ["badgeField"] = BadgeField,
+            ["separatorField"] = SeparatorField,
+            ["readonlyField"] = ReadonlyField,
+            ["stickyGroups"] = StickyGroups,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["selectableGroups"] = SelectableGroups,
             ["plugins"] = Plugins,
             ["devtools"] = Devtools,
             ["debugLabel"] = DebugLabel,
@@ -1144,14 +1153,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["estimatedItemHeight"] = EstimatedItemHeight,
             ["estimateItemHeight"] = EstimateItemHeight,
             ["groupHeaderHeight"] = GroupHeaderHeight,
-            ["iconField"] = IconField,
-            ["avatarField"] = AvatarField,
-            ["badgeField"] = BadgeField,
-            ["separatorField"] = SeparatorField,
-            ["readonlyField"] = ReadonlyField,
-            ["stickyGroups"] = StickyGroups,
-            ["collapsibleGroups"] = CollapsibleGroups,
-            ["selectableGroups"] = SelectableGroups,
             ["sourceOptions"] = SourceOptions,
             ["sourceParams"] = SourceParams,
             ["prepareRequest"] = PrepareRequest,
@@ -1181,7 +1182,6 @@ public partial class WarComboBox : IAsyncDisposable
             ["testMode"] = TestMode,
             ["devWarnings"] = DevWarnings,
             ["suppressWarnings"] = SuppressWarnings,
-            ["lastFilter"] = LastFilter,
             ["fuzzyMaxDistance"] = FuzzyMaxDistance,
             ["searchFields"] = SearchFields,
             ["fieldWeights"] = FieldWeights,

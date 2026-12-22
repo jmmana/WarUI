@@ -284,7 +284,20 @@ export type * from './card-public-types.js';
  */
 export class WarCard extends CardPrintMediaBase {
   static override properties = CARD_PROPERTIES;
-  static override features = defineFeatures({ unstyled: { props: { unstyled: false }, load: () => import('./features/unstyled.js') } });
+  static override features = defineFeatures({
+    unstyled: {
+      props: { unstyled: false },
+      load: () => import('./features/unstyled.js'),
+    },
+    actions: {
+      props: {
+        primaryAction: undefined,
+        secondaryActions: [],
+        actionResult: undefined,
+      },
+      load: () => import('./features/actions.js'),
+    },
+  });
   /** Convenience for a single listener: setting it replaces the previous one set here and adds the new one; `undefined` removes it. */
   static get onError():
     | ((error: unknown, info: { source: string; count: number }) => void)

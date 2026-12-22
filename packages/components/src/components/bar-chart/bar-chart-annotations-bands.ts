@@ -12,33 +12,8 @@ import type {
   WarBarChartReferenceLine,
   WarBarChartValueAxisRef,
 } from './bar-chart-annotation-types.js';
+import { getOf } from './bar-chart-annotation-values.js';
 import type { Geometry } from './bar-chart-annotations.js';
-
-/** Scale and domain of the primary axis or of an entry of `valueAxes`. */
-export function getOf(
-  g: Geometry,
-  axes: WarBarChartValueAxisRef[],
-  id: string | undefined,
-) {
-  const axis = axes.find((a) => a.id === id);
-  const bound = g.axes?.find((a) => a.id === id);
-  if (bound) return { scale: bound.scale, low: bound.low, high: bound.high };
-  if (!axis || axis.min === undefined || axis.max === undefined)
-    return { scale: g.scale, low: g.low, high: g.high };
-  const { plot, horizontal } = g;
-  const [min, max] = [axis.min, axis.max];
-  const span = max - min || 1;
-  return {
-    low: min,
-    high: max,
-    scale: (v: number) => {
-      const share = (v - min) / span;
-      return horizontal
-        ? plot.x + share * plot.width
-        : plot.y + plot.height * (1 - share);
-    },
-  };
-}
 
 export interface Handlers {
   down: (kind: 'line' | 'annotation', id: string, event: PointerEvent) => void;
@@ -215,3 +190,6 @@ export function renderReferenceLines(
     .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))
     .map((line) => renderReferenceLine(g, line, axes, handlers));
 }
+
+/** Kept here for callers of the earlier location. */
+export { getOf } from './bar-chart-annotation-values.js';

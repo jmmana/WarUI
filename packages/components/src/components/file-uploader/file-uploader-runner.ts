@@ -10,6 +10,15 @@ export function resumeStorageKey(host: FileUploaderHost, item: WarFileUploaderIt
   return `war-uploader:${host.resumeKey}:${item.file ? fingerprint(item.file) : item.id}`;
 }
 
+// Built-in failure texts of the transports; any other message is shown as is.
+const FAILURE_KEYS: Readonly<Record<string, string>> = {
+  Cancelled: 'fileCancelled',
+  'Upload failed': 'fileUploadFailed',
+  'Network error': 'fileNetworkError',
+  'Timed out': 'fileTimedOut',
+  Failed: 'fileError',
+};
+
 interface RunState {
   ctrl: AbortController;
   offset: number;
@@ -173,8 +182,10 @@ function handleUploadFailure(host: FileUploaderHost, id: string, stop: RunState[
   else if (stop === 'offline') host.updateItem(id, { status: 'pending' });
   else {
     host.offsets.delete(id);
-    const message =
+    const raw =
       stop === 'cancel' ? 'Cancelled' : error instanceof UploadError ? error.message : 'Upload failed';
+    const key = FAILURE_KEYS[raw];
+    const message = key ? host.t(key) : raw;
     host.updateItem(id, { status: 'error', error: message });
     host.emit('file-failed', { id, error: message });
   }

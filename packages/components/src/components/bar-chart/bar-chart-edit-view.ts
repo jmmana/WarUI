@@ -1,4 +1,4 @@
-import { html, nothing, svg } from 'lit';
+import { nothing, svg } from 'lit';
 
 import type { BarShape } from './bar-chart-layout.js';
 import type { EditController } from './bar-chart-edit.js';
@@ -92,26 +92,5 @@ export function renderEditOverlay(c: EditController) {
   }</g>`;
 }
 
-/** Renders the live message under the chart. */
-export function renderEditBelow(c: EditController) {
-  return html`${
-    c.typing && c.draft
-      ? html`<input
-          class="value-editor"
-          inputmode="decimal"
-          aria-label="Value of ${c.draft.category}"
-          .value=${String(c.draft.previous)}
-          @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Enter')
-              void c.type((e.target as HTMLInputElement).value);
-            if (e.key === 'Escape') c.cancel();
-          }}
-        />`
-      : nothing
-  }
-  ${
-    c.message
-      ? html`<p class="validation" role="alert">${c.message}</p>`
-      : nothing
-  }`;
-}
+/** Kept here for callers of the earlier location. */
+export { renderEditBelow } from './bar-chart-edit-message.js';

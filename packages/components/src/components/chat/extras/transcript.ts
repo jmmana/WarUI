@@ -73,7 +73,7 @@ export class WarChatReadonlyTranscript extends WarChatExtra {
       case 'text':
         return textBlocks(p.text);
       case 'reasoning':
-        return html`<details part="reasoning" ?open=${this.expandReasoning}><summary>Reasoning</summary><p>${p.text}</p></details>`;
+        return html`<details part="reasoning" ?open=${this.expandReasoning}><summary>${this.t.reasoning}</summary><p>${p.text}</p></details>`;
       case 'tool':
         return html`<p part="tool">${p.name} (${p.state})</p>`;
       case 'source':
@@ -88,12 +88,12 @@ export class WarChatReadonlyTranscript extends WarChatExtra {
   }
 
   protected override render() {
-    const names = { user: 'You', assistant: 'Assistant', system: 'System' } as const;
-    return html`<section role="log" aria-label="Transcript">${transcriptMessages(this.messages).map(
+    const names = { user: this.t.you, assistant: this.t.assistant, system: this.t.system };
+    return html`<section role="log" aria-label=${this.t.transcript}>${transcriptMessages(this.messages).map(
       (m) => html`<article part="message" data-role=${m.role} data-status=${m.status}>
         ${this.roleLabels ? html`<h3 part="label">${m.author?.name ?? names[m.role]}</h3>` : nothing}
         ${m.parts.map((p) => this.renderPart(p))}
-        ${m.status === 'stopped' ? html`<footer>Stopped</footer>` : nothing}
+        ${m.status === 'stopped' ? html`<footer>${this.t.stopped}</footer>` : nothing}
       </article>`,
     )}</section>`;
   }

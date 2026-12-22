@@ -199,8 +199,8 @@ function syncLazyForAfterUpdate(host: CardHost, changed: Map<PropertyKey, unknow
     syncFocusAfterExpand(host);
   emitChangeAnnouncement(host, changed);
   if (changed.has('primaryAction') || changed.has('secondaryActions'))
-    host.actions.resetToggles();
-  if (host.actions.list().length === 0) host.actions.closePopup(false);
+    host.actions?.resetToggles();
+  if (host.actions?.list().length === 0) host.actions.closePopup(false);
   if (changed.has('body') && host.hasUpdated) host.resetBodyScroll();
   applyMeasureSchedule(host);
   // The most recently selected card of a named group wins.

@@ -11,9 +11,6 @@ export const actionStyles: CSSResult = css`
     justify-content: var(--_ja-actions, flex-end);
     min-width: 0;
   }
-  .slotted {
-    display: contents;
-  }
   [part~='action'] {
     position: relative;
     display: inline-flex;
@@ -127,9 +124,6 @@ export const actionStyles: CSSResult = css`
     border-radius: var(--war-radius-sm);
     transform: translateX(-50%);
     pointer-events: none;
-  }
-  :host(:dir(rtl)) [part~='tooltip'] {
-    transform: translateX(50%);
   }
   .tip:hover [part~='tooltip'],
   .tip:focus-within [part~='tooltip'] {

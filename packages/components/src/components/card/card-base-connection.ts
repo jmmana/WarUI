@@ -121,7 +121,7 @@ export class CardConnectionBase extends CardDragMenuBase {
       CardStaticApiBase.playing = undefined;
     this.cancelPress();
     if (this.menu) closeMenu(getCardHost(this), false);
-    this.actions.dispose();
+    this.actions?.dispose();
     for (const off of [...this.bound]) off();
     this.bound.clear();
     const peers = this.peers.filter(

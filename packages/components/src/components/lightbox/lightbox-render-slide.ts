@@ -99,7 +99,7 @@ export function renderSlide(host: LightboxHost, index: number): TemplateResult {
 class="slide"
 data-transition=${host.transition}
 role="group"
-aria-roledescription="slide"
+aria-roledescription=${host.text('lightboxSlide')}
 aria-label=${`${host.name(index)}, ${index + 1}/${host.slides.length}`}
 aria-posinset=${index + 1}
 aria-setsize=${host.slides.length}

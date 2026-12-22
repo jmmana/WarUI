@@ -1,3 +1,5 @@
+import type * as options from './features/options.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import type { CollapseHost } from './collapse-host.js';
 
 /** Computes error for WarCollapse. */
@@ -19,45 +21,26 @@ export async function retry(host: CollapseHost): Promise<boolean> {
   return host.loadProvided();
 }
 
-/** Executes loadProvided for WarCollapse. */
-export async function loadProvided(host: CollapseHost): Promise<boolean> {
-  const provider = host.contentProvider;
-  if (!provider || !host.isConnected) return false;
-  const attempt = (host.providedAttempt += 1);
+/** Records a failed content load, shows the retry box and reports it. */
+function handleLoadFailure(host: CollapseHost): boolean {
+  const error = new Error('The content feature failed to load');
+  host.providing = false;
+  host.providedFailure = error;
+  host.setAttribute('data-error', '');
+  host.showProvidedError();
+  host.emit('collapse-error', { error, attempt: host.providedAttempt, message: error.message });
+  return false;
+}
+
+/** Loads the content through the content feature, which downloads on first use. */
+export function loadProvided(host: CollapseHost): Promise<boolean> {
+  if (!host.contentProvider || !host.isConnected) return Promise.resolve(false);
+  const loaded = featureModule<typeof options>(host, 'options');
+  if (loaded) return loaded.loadProvided(host);
   host.providing = true;
-  try {
-    const value = await provider();
-    if (attempt !== host.providedAttempt) return false;
-    const holder = host.ownerDocument.createElement('div');
-    holder.setAttribute('data-war-provided', '');
-    if (typeof value === 'string') holder.textContent = value;
-    else if (value instanceof Node) holder.append(value);
-    else
-      throw new TypeError(
-        'The content provider returned an unsupported value',
-      );
-    host.provided?.remove();
-    host.provided = holder;
-    host.append(holder);
-    host.providedFailure = undefined;
-    host.providedLoaded = true;
-    host.removeProvidedError();
-    host.removeAttribute('data-error');
-    return true;
-  } catch (error) {
-    if (attempt !== host.providedAttempt) return false;
-    host.providedFailure = error;
-    host.setAttribute('data-error', '');
-    host.showProvidedError();
-    host.emit('collapse-error', {
-      error,
-      attempt,
-      message: error instanceof Error ? error.message : 'Unknown error',
-    });
-    return false;
-  } finally {
-    if (attempt === host.providedAttempt) host.providing = false;
-  }
+  return loadFeature<typeof options>(host, 'options').then((feature) =>
+    feature ? feature.loadProvided(host) : handleLoadFailure(host),
+  );
 }
 
 /** Executes showProvidedError for WarCollapse. */

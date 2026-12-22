@@ -8,6 +8,26 @@ import type { AudioPlayerHost } from '../audio-player-host.js';
 import { audioPlayerShortcuts } from '../audio-player-shortcuts.js';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
+import { setAudioPlayerLabelDefaults } from '../audio-player-feature-labels.js';
+
+setAudioPlayerLabelDefaults(
+  {},
+  {
+    chapters: 'Capítulos',
+    shortcuts: 'Atajos de teclado',
+    space: 'Espacio',
+    scPlay: 'Reproducir o pausar',
+    scMute: 'Silenciar',
+    scSeekBack: 'Buscar hacia atrás',
+    scSeekForward: 'Buscar hacia delante',
+    scSkipBack: 'Retroceder',
+    scSkipForward: 'Avanzar',
+    scVolumeUp: 'Subir volumen',
+    scVolumeDown: 'Bajar volumen',
+    scStart: 'Ir al inicio',
+    scEnd: 'Ir al final',
+  },
+);
 
 export const styles = css`
   .tick {

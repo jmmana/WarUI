@@ -16,6 +16,8 @@ import type * as sheet from './autocomplete-feature-sheet.js';
 import type * as sections from './autocomplete-feature-sections.js';
 import type * as treeview from './autocomplete-feature-treeview.js';
 import type * as lists from './autocomplete-feature-lists.js';
+import type * as groups from './autocomplete-group-config.js';
+import type * as multi from './autocomplete-multi-choose.js';
 import type * as extras from './autocomplete-feature-extras.js';
 import type * as validation from './autocomplete-feature-validation.js';
 import type * as tags from './autocomplete-feature-tags.js';
@@ -29,9 +31,11 @@ export interface AutoCompleteFeatureMap {
     'HistoryStore' | 'SectionComposer' | 'recentsProvider'
   >;
   /** Group headers, group counts and collapsing. */
-  groups: Pick<typeof core, 'GroupModel'>;
+  groups: Pick<typeof core, 'GroupModel'> &
+    Pick<typeof groups, 'getGroupConfig' | 'getGroupStorage'>;
   /** Multiple selection (tags). */
-  multi: Pick<typeof core, 'MultiValueModel'>;
+  multi: Pick<typeof core, 'MultiValueModel'> &
+    Pick<typeof multi, 'renderSelectAll' | 'applyMultiChoose'>;
   /** Windowing of long lists. */
   virtual: Pick<typeof core, 'VirtualAxis'>;
   devtools: typeof devtools;

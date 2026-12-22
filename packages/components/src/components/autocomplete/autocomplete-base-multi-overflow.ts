@@ -1,6 +1,6 @@
 import { AutocompleteBaseModelAsync } from './autocomplete-base-model-async.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { isCoarsePointer, applyDropTag, getA11yState, getResolvedLocale, isGroupingReady, isRtl, applyResetQuery, setOverflowPopup } from './autocomplete-multi-overflow.js';
+import { isCoarsePointer, getA11yState, getResolvedLocale, isGroupingReady, isRtl, applyResetQuery, setOverflowPopup } from './autocomplete-multi-overflow.js';
 
 export class AutocompleteBaseMultiOverflow extends AutocompleteBaseModelAsync {
   private applyResetQuery(): void { applyResetQuery(getAutocompleteHost(this)); }
@@ -23,7 +23,6 @@ export class AutocompleteBaseMultiOverflow extends AutocompleteBaseModelAsync {
   /** Whether text is laid out right to left. */
   protected get isRtl(): boolean { return isRtl(getAutocompleteHost(this)); }
 
-  private applyDropTag(to: number): void { applyDropTag(getAutocompleteHost(this), to); }
 
   /** Opens or closes the list of hidden tags; fires `overflow-popup-open` / `overflow-popup-close`. */
   setOverflowPopup(open: boolean): void { setOverflowPopup(getAutocompleteHost(this), open); }

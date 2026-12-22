@@ -14,6 +14,7 @@ public sealed record WarDiagramConnectorClickDetail([property: JsonPropertyName(
 public sealed record WarDiagramConnectorRemoveDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarDiagramReadOnlyChangeDetail([property: JsonPropertyName("readOnly")] bool ReadOnly);
 public sealed record WarDiagramThemeChangeDetail([property: JsonPropertyName("theme")] string Theme, [property: JsonPropertyName("previous")] string Previous);
+public sealed record WarDiagramTableToggleDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("expanded")] bool Expanded);
 
 public partial class WarDiagram : IAsyncDisposable
 {
@@ -45,6 +46,8 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
     [Parameter] public bool? AllowSelfReference { get; set; }
+    [Parameter] public bool? ConnectorEditing { get; set; }
+    [Parameter] public JsonElement? TableOptions { get; set; }
     [Parameter] public bool? SearchEnabled { get; set; }
     [Parameter] public bool? SearchCaseSensitive { get; set; }
     [Parameter] public bool? SearchWholeWord { get; set; }
@@ -173,6 +176,9 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTransformRotate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeStateChange { get; set; }
+    [Parameter] public EventCallback<WarDiagramTableToggleDetail> OnTableToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTableColors { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConnectorRouteChange { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -192,6 +198,7 @@ public partial class WarDiagram : IAsyncDisposable
         ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
         ["allow-self-reference"] = AllowSelfReference,
+        ["connector-editing"] = ConnectorEditing,
         ["search"] = SearchEnabled,
         ["search-case-sensitive"] = SearchCaseSensitive,
         ["search-whole-word"] = SearchWholeWord,
@@ -304,6 +311,9 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-transform-rotate"] = nameof(ReceiveOnTransformRotate),
                 ["war-shape-change"] = nameof(ReceiveOnShapeChange),
                 ["war-node-state-change"] = nameof(ReceiveOnNodeStateChange),
+                ["war-table-toggle"] = nameof(ReceiveOnTableToggle),
+                ["war-table-colors"] = nameof(ReceiveOnTableColors),
+                ["war-connector-route-change"] = nameof(ReceiveOnConnectorRouteChange),
             });
         }
 
@@ -332,6 +342,8 @@ public partial class WarDiagram : IAsyncDisposable
             ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
             ["allowSelfReference"] = AllowSelfReference,
+            ["connectorEditing"] = ConnectorEditing,
+            ["tableOptions"] = TableOptions,
             ["searchEnabled"] = SearchEnabled,
             ["searchCaseSensitive"] = SearchCaseSensitive,
             ["searchWholeWord"] = SearchWholeWord,
@@ -621,6 +633,24 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnNodeStateChange(JsonElement detail)
     {
         await OnNodeStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTableToggle(WarDiagramTableToggleDetail detail)
+    {
+        await OnTableToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTableColors(JsonElement detail)
+    {
+        await OnTableColors.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConnectorRouteChange(JsonElement detail)
+    {
+        await OnConnectorRouteChange.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -9,6 +9,7 @@ import * as tree from './features/tree.js';
 import * as async from './features/async.js';
 import * as groups from './features/groups.js';
 import * as multiple from './features/multiple.js';
+import * as fastFilter from './features/fast-filter.js';
 import * as validation from './features/validation.js';
 
 provideFeatures(WarComboBox, {
@@ -17,6 +18,7 @@ provideFeatures(WarComboBox, {
   async,
   groups,
   multiple,
+  fastFilter,
   validation,
 });
 

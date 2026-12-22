@@ -1,4 +1,6 @@
 // Drill host, encoding memo and category label events.
+import { getChartPart, loadChartPart } from './bar-chart-feature-gate.js';
+type DrillParts = typeof import('./features/drill.js');
 import type { WarBarChartEncoding, WarBarChartViewport, WarBarChartSort } from './bar-chart-types.js';
 import { getRawCategory, emitAnnouncement } from './bar-chart-series-text.js';
 import type { BarChartHost } from './bar-chart-host.js';
@@ -61,6 +63,8 @@ export function createDrillHost(chart: BarChartHost) {
     get rootData() {
       return current().data;
     },
+    parts: () => getChartPart<DrillParts>(current(), 'drill'),
+    load: () => loadChartPart<DrillParts>(current(), 'drill'),
     emit: (
       name: string,
       detail: unknown,
