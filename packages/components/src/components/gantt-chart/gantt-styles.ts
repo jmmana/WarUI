@@ -152,7 +152,7 @@ export const ganttStyles = css`
   .scale {
     position: relative;
     flex: none;
-    overflow: hidden;
+    overflow: clip;
   }
   .tier {
     position: relative;

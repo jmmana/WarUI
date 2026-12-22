@@ -53,10 +53,10 @@ export class GanttHistory {
     const before = { tasks, dependencies };
     const after = { ...before, ...next };
     this.#engine.record<Step>('edit', { before, after });
-    this.#assignData(after);
+    this.#setData(after);
   }
 
-  #assignData(data: Snapshot): void {
+  #setData(data: Snapshot): void {
     this.#applied = data;
     this.host.tasks = data.tasks;
     this.host.dependencies = data.dependencies;
@@ -72,7 +72,7 @@ export class GanttHistory {
       this.#engine[action === 'undo' ? 'redo' : 'undo']();
       return false;
     }
-    this.#assignData(target);
+    this.#setData(target);
     const fmt = new GanttFormat(this.host.languageTag);
     this.host.announce(fmt.text(action === 'undo' ? 'Undone' : 'Redone'));
     return true;
