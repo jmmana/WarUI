@@ -113,6 +113,10 @@
       "budget": 99.7,
       "enforce": false
     },
+    "spreadsheet/war-spreadsheet": {
+      "budget": 33.5,
+      "enforce": false
+    },
     "command-palette/war-command-palette": {
       "budget": 12.4,
       "enforce": false
@@ -195,6 +199,10 @@
     },
     "fab/war-fab": {
       "budget": 87.3,
+      "enforce": false
+    },
+    "file-manager/war-file-manager": {
+      "budget": 27.3,
       "enforce": false
     },
     "file-uploader/war-file-uploader": {
