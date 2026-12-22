@@ -149,6 +149,14 @@
       "budget": 46.7,
       "enforce": false
     },
+    "date-picker/war-date-picker": {
+      "budget": 16.7,
+      "enforce": false
+    },
+    "date-range-picker/war-date-range-picker": {
+      "budget": 17.3,
+      "enforce": false
+    },
     "date-time-picker/war-date-time-picker": {
       "budget": 164.3,
       "enforce": false
@@ -451,6 +459,10 @@
     },
     "text-box/war-text-box": {
       "budget": 74.8,
+      "enforce": false
+    },
+    "time-picker/war-time-picker": {
+      "budget": 15.9,
       "enforce": false
     },
     "timeline/war-timeline": {

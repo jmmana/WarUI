@@ -166,22 +166,6 @@ export const rangeDemos1: Record<string, Feature> = {
       h.button('Clear', () => h.el.clearRange());
     },
   },
-  'DATE-A01-F22': {
-    title: 'Imperative selection API',
-    behaviour:
-      'The buttons call setRange() and clearRange(); setRange obeys the same rules as clicks.',
-    props: range({ maxRangeLength: 10 }),
-    setup: (h) => {
-      log(h, 'range-change', 'range-invalid');
-      h.button('setRange 5 to 9 March', () =>
-        h.el.setRange('2024-03-05', '2024-03-09'),
-      );
-      h.button('setRange 1 to 30 March (too long)', () =>
-        h.el.setRange('2024-03-01', '2024-03-30'),
-      );
-      h.button('clearRange()', () => h.el.clearRange());
-    },
-  },
   'DATE-A02-F01': {
     title: 'Range value as a {start, end} object',
     behaviour:
@@ -298,16 +282,6 @@ export const rangeDemos1: Record<string, Feature> = {
     behaviour: 'One field shows both ends joined by the range separator.',
     props: range(picked),
   },
-  'DATE-A03-F02': {
-    title: 'Dual start/end inputs',
-    behaviour: 'Two inputs, one per end, with their own labels.',
-    props: range({
-      ...picked,
-      rangeInputs: true,
-      startLabel: 'Check-in',
-      endLabel: 'Check-out',
-    }),
-  },
   'DATE-A03-F03': {
     title: 'Segment-based masked editing',
     behaviour:
@@ -392,18 +366,6 @@ export const rangeDemos1: Record<string, Feature> = {
     title: 'In-field clear action',
     behaviour: 'The clear button empties both halves at once.',
     props: range({ ...picked, clearable: true }),
-  },
-  'DATE-A03-F18': {
-    title: 'Invalid date and inverted range handling',
-    behaviour:
-      'Type an inverted range such as "2024-03-20 - 2024-03-11": the ends are reordered or refused, depending on the policy.',
-    props: range({ inputMode: 'freeText' }),
-    setup: (h) => {
-      for (const policy of ['swap', 'reject'])
-        h.button(`reversePolicy = ${policy}`, () => {
-          h.el.reversePolicy = policy as 'swap';
-        });
-    },
   },
   'DATE-A03-F19': {
     title: 'Min/max constraints during entry',

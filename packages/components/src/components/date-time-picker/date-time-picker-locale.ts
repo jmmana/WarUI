@@ -1,3 +1,4 @@
+import { localeWeekInfo, type LocaleWeekInfo } from '@warlockcode/warui-core/datetime/week-info';
 import { periodBounds, weekNumber, weekSystem } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem } from './day-rules.js';
@@ -134,39 +135,8 @@ export function getFirstDayOfWeekValid(host: DateTimePickerHost): boolean {
   return false;
 }
 
-type WeekInfo = { firstDay: number; minimalDays: number };
-
-const SATURDAY_REGIONS = ['AE', 'AF', 'BH', 'DZ', 'EG', 'IQ', 'IR', 'JO', 'KW', 'LY', 'OM', 'QA', 'SD', 'SY'];
-const SUNDAY_REGIONS = ['US', 'CA', 'MX', 'BR', 'JP', 'IL', 'IN', 'AU', 'ZA', 'KR', 'PH', 'TW'];
-
-/** Reads the week info from the Intl locale when the runtime supports it. */
-function getIntlWeekInfo(locale: string): WeekInfo | undefined {
-  try {
-    const l = new Intl.Locale(locale) as Intl.Locale & {
-      getWeekInfo?: () => WeekInfo;
-      weekInfo?: WeekInfo;
-    };
-    const info = l.getWeekInfo?.() ?? l.weekInfo;
-    if (info)
-      return { firstDay: info.firstDay % 7, minimalDays: info.minimalDays };
-  } catch {
-    // fall through to the static table
-  }
-  return undefined;
-}
-
-/** Looks the week info up by region in the static table. */
-function getRegionWeekInfo(locale: string): WeekInfo | undefined {
-  const region = locale.split('-')[1]?.toUpperCase();
-  if (region && SATURDAY_REGIONS.includes(region))
-    return { firstDay: 6, minimalDays: 1 };
-  if (region && SUNDAY_REGIONS.includes(region))
-    return { firstDay: 0, minimalDays: 1 };
-  return undefined;
-}
-
 /** Executes localeWeek for WarDateTimePicker. */
-export function handleLocaleWeek(host: DateTimePickerHost): WeekInfo | undefined {
+export function handleLocaleWeek(host: DateTimePickerHost): LocaleWeekInfo | undefined {
   const locale = getFormatLocale(host);
   if (!locale) return undefined;
   const provided = host.weekInfoProvider?.(locale);
@@ -175,7 +145,7 @@ export function handleLocaleWeek(host: DateTimePickerHost): WeekInfo | undefined
       firstDay: provided.firstDay % 7,
       minimalDays: provided.minimalDays ?? 1,
     };
-  return getIntlWeekInfo(locale) ?? getRegionWeekInfo(locale);
+  return localeWeekInfo(locale);
 }
 
 /** Executes resolvedFirstDay for WarDateTimePicker. */
