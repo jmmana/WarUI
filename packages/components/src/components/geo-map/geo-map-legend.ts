@@ -30,9 +30,9 @@ export function renderLegend(host: GeoMapHost) {
   const { kind, entries, domain } = host.colorScale;
   if (kind === 'continuous')
     return html`<div class="scale" part="legend">
-      <span class="end">${formatGeoValue(host, domain[0])}</span>
+      <bdi class="end">${formatGeoValue(host, domain[0])}</bdi>
       <span class="gradient" aria-hidden="true"></span>
-      <span class="end">${formatGeoValue(host, domain[1])}</span>
+      <bdi class="end">${formatGeoValue(host, domain[1])}</bdi>
       ${renderNoData(host)}
     </div>`;
   const toggle = (key: string) => {

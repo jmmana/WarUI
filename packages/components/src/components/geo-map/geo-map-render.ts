@@ -90,12 +90,17 @@ function renderDrawing(host: GeoMapHost): TemplateResult {
     @dblclick=${listen(input.doubleClick)}
     @keydown=${listen(input.keyDown)}
   >
-    <g transform=${view}>${host.renderPart('tiles')}</g>
-    <g transform="${view} translate(${fit.dx} ${fit.dy}) scale(${fit.scale})">
-      <g class="regions">
-        ${guard([host.version, level], () => renderRegions(host, level))}
+    <clipPath id=${host.clipId}>
+      <rect width=${width} height=${height}></rect>
+    </clipPath>
+    <g clip-path="url(#${host.clipId})">
+      <g transform=${view}>${host.renderPart('tiles')}</g>
+      <g transform="${view} translate(${fit.dx} ${fit.dy}) scale(${fit.scale})">
+        <g class="regions">
+          ${guard([host.version, level], () => renderRegions(host, level))}
+        </g>
+        ${host.renderPart('layers')}
       </g>
-      ${host.renderPart('layers')}
     </g>
   </svg>`;
 }

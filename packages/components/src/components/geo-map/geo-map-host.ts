@@ -29,6 +29,7 @@ export interface GeoMapInternals {
   announcement: string;
   isDragged: boolean;
   version: number;
+  readonly clipId: string;
   renderPart(name: 'layers' | 'tiles' | 'table'): unknown;
   toggleTable(): void;
   readonly locale: string;

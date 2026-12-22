@@ -4,7 +4,7 @@ export const geoMapStyles = css`
   :host {
     --_low: color-mix(
       in oklab,
-      var(--war-color-primary) 14%,
+      var(--war-color-primary) 26%,
       var(--war-color-surface)
     );
     --_high: color-mix(
@@ -14,7 +14,7 @@ export const geoMapStyles = css`
     );
     --_no-data: color-mix(
       in oklab,
-      var(--war-color-on-surface) 14%,
+      var(--war-color-on-surface) 9%,
       var(--war-color-surface)
     );
   }
@@ -67,6 +67,11 @@ export const geoMapStyles = css`
   }
   .region:hover {
     filter: brightness(1.12);
+  }
+  /* A dashed border, so that no data does not depend on colour alone. */
+  .region.missing:not(.selected, :focus-visible) {
+    stroke: var(--war-color-border);
+    stroke-dasharray: 4 3;
   }
   .region.off {
     fill-opacity: 0.2;

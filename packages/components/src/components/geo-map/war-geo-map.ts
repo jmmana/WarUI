@@ -130,6 +130,7 @@ export class WarGeoMap extends GeoMapProps {
   private records = new Map<string, unknown>();
   private version = 0;
   private isDragged = false;
+  private readonly clipId = `war-geo-${Math.random().toString(36).slice(2, 8)}`;
 
   constructor() {
     super();

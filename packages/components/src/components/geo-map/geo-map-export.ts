@@ -15,27 +15,67 @@ function readStyle(element: Element | null, name: string): string {
   return element ? getComputedStyle(element).getPropertyValue(name).trim() : '';
 }
 
-/** Draws the legend rows under the map and returns the added height. */
+/** The computed value of a colour written with tokens. */
+function resolveColor(host: GeoMapHost, value: string): string {
+  const probe = host.ownerDocument.createElement('span');
+  probe.style.setProperty('background-color', value);
+  host.renderRoot.append(probe);
+  const color = readStyle(probe, 'background-color');
+  probe.remove();
+  return color;
+}
+
+/** The label and colour of every legend row on screen. */
+function listLegend(host: GeoMapHost): { label: string; fill: string }[] {
+  const root = host.renderRoot;
+  const ends = [...root.querySelectorAll('.scale .end')].map((node, i) => ({
+    label: node.textContent.trim(),
+    fill: resolveColor(
+      host,
+      i
+        ? 'var(--war-geo-high, var(--_high))'
+        : 'var(--war-geo-low, var(--_low))',
+    ),
+  }));
+  const rows = [...root.querySelectorAll('.legend li, .no-data')].map(
+    (node) => ({
+      label: node.textContent.trim(),
+      fill: readStyle(node.querySelector('.swatch'), 'background-color'),
+    }),
+  );
+  return [...ends, ...rows];
+}
+
+/** One swatch with its label, its baseline at `y`. */
+function createEntry(
+  doc: Document,
+  item: { label: string; fill: string },
+  x: number,
+  y: number,
+  color: string,
+): Element[] {
+  const box = doc.createElementNS(NS, 'rect');
+  const attributes = { x, y: y - 9, width: 10, height: 10 };
+  for (const [key, value] of Object.entries(attributes))
+    box.setAttribute(key, String(value));
+  box.setAttribute('fill', item.fill || color);
+  const text = doc.createElementNS(NS, 'text');
+  text.setAttribute('x', String(x + 14));
+  text.setAttribute('y', String(y));
+  text.setAttribute('style', `font:12px sans-serif;fill:${color}`);
+  text.textContent = item.label;
+  return [box, text];
+}
+
+/** Draws the legend under the map and returns the added height. */
 function appendLegend(
   host: GeoMapHost,
   target: Element,
   top: number,
   width: number,
 ): number {
-  const root = host.renderRoot;
   const color = readStyle(host, 'color');
-  const items = [...root.querySelectorAll('.legend li, .no-data')].map(
-    (node) => ({
-      label: node.textContent.trim(),
-      fill: readStyle(node.querySelector('.swatch'), 'background-color'),
-    }),
-  );
-  const ends = [...root.querySelectorAll('.scale .end')];
-  if (ends.length)
-    items.unshift({
-      label: ends.map((n) => n.textContent.trim()).join(' – '),
-      fill: readStyle(root.querySelector('.region:not(.missing)'), 'fill'),
-    });
+  const items = listLegend(host);
   let x = 8;
   let y = top + 16;
   for (const item of items) {
@@ -44,21 +84,7 @@ function appendLegend(
       x = 8;
       y += 18;
     }
-    const box = target.ownerDocument.createElementNS(NS, 'rect');
-    for (const [key, value] of Object.entries({
-      x,
-      y: y - 9,
-      width: 10,
-      height: 10,
-      fill: item.fill || color,
-    }))
-      box.setAttribute(key, String(value));
-    const text = target.ownerDocument.createElementNS(NS, 'text');
-    text.setAttribute('x', String(x + 14));
-    text.setAttribute('y', String(y));
-    text.setAttribute('style', `font:12px sans-serif;fill:${color}`);
-    text.textContent = item.label;
-    target.append(box, text);
+    target.append(...createEntry(target.ownerDocument, item, x, y, color));
     x += size;
   }
   return items.length ? y - top + 10 : 0;

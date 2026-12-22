@@ -94,7 +94,8 @@ function createSteppedColors(
     : undefined;
   const entries = Array.from({ length: count }, (_, i) => ({
     key: String(i),
-    label: `${options.format(breaks[i]!)} – ${options.format(breaks[i + 1]!)}`,
+    // Isolated left to right, so that ranges keep their order in RTL.
+    label: `\u2066${options.format(breaks[i]!)} – ${options.format(breaks[i + 1]!)}\u2069`,
     color: list?.[i % list.length] ?? mixColor(count > 1 ? i / (count - 1) : 1),
   }));
   const classOf = (value: unknown) => {

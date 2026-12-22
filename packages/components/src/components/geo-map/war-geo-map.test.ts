@@ -64,8 +64,8 @@ describe('war-geo-map regions', () => {
     });
     const buttons = findAll(map, '.legend button');
     expect(buttons.map((b) => b.textContent.trim())).toEqual([
-      '10 – 20',
-      '20 – 30',
+      '\u206610 – 20\u2069',
+      '\u206620 – 30\u2069',
     ]);
     buttons[0]!.click();
     await map.updateComplete;
