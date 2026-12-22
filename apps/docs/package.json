@@ -30,6 +30,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "formik": "^2.4.9",
+    "pdfjs-dist": "^6.5.438",
     "react-hook-form": "^7.93.0",
     "vee-validate": "^4.15.1"
   }
