@@ -1,3 +1,4 @@
+import { nothing } from 'lit';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
@@ -6,7 +7,7 @@ import { startActionTimers, onDrop, importFiles, onBinding, bindTarget, dataStat
 import { updated, willUpdate } from './empty-state-lifecycle.js';
 import { type WarEmptyStateMessages, type WarEmptyStateMessageKey } from './empty-state-messages.js';
 import { setMessages, activeLocale, messageDirection, numberOptions, getMessageText, formattedMetric, formatIsolate, formattedDate } from './empty-state-locale.js';
-import { renderGuidance } from './empty-state-render-guidance.js';
+import type * as Guidance from './features/guidance.js';
 import { render, renderView } from './empty-state-render.js';
 import { EmptyStateBaseLifecycle } from './empty-state-base-lifecycle.js';
 
@@ -102,8 +103,8 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected get formattedDate(): string { return formattedDate(getEmptyStateHost(this)); }
 
-  /** Render guidance. @exception default-path */
-  protected renderGuidance() { return renderGuidance(getEmptyStateHost(this)); }
+  /** Renders the guidance feature, loaded when a guidance property is used. */
+  protected renderGuidance() { return this.feature<typeof Guidance>('guidance')?.renderGuidance(getEmptyStateHost(this)) ?? nothing; }
 
   protected override render() { return render(getEmptyStateHost(this)); }
 
