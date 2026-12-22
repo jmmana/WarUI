@@ -40,13 +40,20 @@ export interface WorkflowField {
   ) => string | null | undefined;
 }
 
+/** A drawing on a 24 × 24 grid, such as a `war-icon` glyph. */
+export interface WorkflowIcon {
+  readonly path: string;
+  /** Mirrored in right-to-left pages. */
+  readonly directional?: boolean;
+}
+
 /** A kind of step that an application offers. */
 export interface WorkflowStepType {
   readonly id: string;
   /** The built-in types without a label take a translated one. */
   readonly label?: string;
-  /** A short text or emoji drawn beside the label. */
-  readonly icon?: string;
+  /** An icon glyph, or a short text drawn beside the label. */
+  readonly icon?: WorkflowIcon | string;
   /** Heading of the palette group. */
   readonly category?: string;
   /** `action` by default. */

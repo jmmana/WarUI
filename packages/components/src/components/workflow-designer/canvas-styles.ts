@@ -6,7 +6,9 @@ export const canvasStyles = css`
     block-size: 100%;
     min-block-size: 0;
     --war-diagram-node-fill: transparent;
+    --_war-diagram-node-overflow: visible;
     --war-diagram-node-stroke: transparent;
+    --war-diagram-selection: transparent;
   }
   war-diagram::part(read-only) {
     display: none;
@@ -19,7 +21,7 @@ export const canvasStyles = css`
     box-sizing: border-box;
     inline-size: 100%;
     block-size: 100%;
-    padding: 0.25rem 0.5rem 1.25rem;
+    padding: 0.25rem 0.75rem;
     pointer-events: auto;
     cursor: pointer;
     color: var(--war-color-on-surface);
@@ -31,7 +33,7 @@ export const canvasStyles = css`
   .card[data-kind='start'],
   .card[data-kind='end'] {
     border-radius: 2rem;
-    padding-inline: 1rem;
+    padding-inline: 1.25rem;
   }
   .card.selected {
     border: 2px solid var(--_accent);
@@ -66,19 +68,69 @@ export const canvasStyles = css`
     inset-block-end: 0;
     display: flex;
     justify-content: center;
-    gap: 0.25rem;
+    gap: 0.5rem;
+    block-size: 0;
+    align-items: center;
   }
   .handle {
-    min-block-size: 1.25rem;
-    min-inline-size: 1.5rem;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    min-block-size: 0;
+    padding: 0;
+    border: 2px solid var(--_accent);
+    border-radius: 1rem;
+    background: var(--_surface);
+    cursor: crosshair;
+    touch-action: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .handle.named {
+    inline-size: auto;
+    block-size: 1.125rem;
     max-inline-size: 5rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    padding-inline: 0.375rem;
+    border-width: 1px;
     font-size: 0.6875rem;
     line-height: 1;
-    cursor: crosshair;
-    touch-action: none;
+  }
+  .handle.open {
+    border-style: dashed;
+  }
+  .handle.open,
+  .card:hover .handle,
+  .card.selected .handle,
+  .card[data-focused] .handle {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .zoom {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.125rem;
+    background: var(--_surface);
+    border: 1px solid var(--_line);
+    border-radius: var(--war-radius-md, 0.5rem);
+  }
+  .zoom button {
+    min-inline-size: 1.75rem;
+    border-color: transparent;
+    padding-inline: 0.5rem;
+  }
+  .zoom output {
+    min-inline-size: 3rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
   .link {
     display: flex;

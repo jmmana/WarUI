@@ -52,13 +52,20 @@ export const workflowStyles = css`
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
+    padding: 0.25rem;
+    border-block-end: 1px solid var(--war-color-border, var(--_line));
   }
   .toolbar button {
-    padding-inline: 0.625rem;
+    padding: 0.25rem 0.625rem;
+    border-color: var(--war-color-border, var(--_line));
   }
-  .toolbar [aria-pressed='true'] {
+  .toolbar button:hover:enabled:not([aria-pressed='true']) {
+    background: color-mix(in srgb, var(--_accent) 12%, var(--_surface));
+  }
+  .toolbar button[aria-pressed='true'] {
+    background: var(--_accent);
     border-color: var(--_accent);
-    box-shadow: inset 0 -2px 0 var(--_accent);
+    color: var(--war-color-on-primary, HighlightText);
   }
   .spacer {
     flex: 1;
@@ -94,6 +101,15 @@ export const workflowStyles = css`
   }
   .outline > li {
     margin-block-end: 0.5rem;
+  }
+  .icon {
+    display: inline-flex;
+    flex: none;
+  }
+  .icon svg {
+    stroke-width: 1.75;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
   }
   .outline-step {
     display: flex;

@@ -6,6 +6,7 @@ import type {
   WorkflowStepType,
   WorkflowValue,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -75,19 +76,17 @@ export const WarWorkflowDesigner = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.stepTypes !== undefined) node.stepTypes = props.stepTypes;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.runStatus !== undefined) node.runStatus = props.runStatus;
-        if (props.selectedIds !== undefined)
-          node.selectedIds = props.selectedIds;
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'stepTypes', props.stepTypes);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'runStatus', props.runStatus);
+        syncProp(node, 'selectedIds', props.selectedIds);
       },
       { flush: 'post' },
     );

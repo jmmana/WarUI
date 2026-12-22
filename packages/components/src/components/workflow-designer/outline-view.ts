@@ -7,11 +7,11 @@ import {
 } from '@warlockcode/warui-core/workflow-designer/outline';
 import {
   getBranchName,
-  getStepIcon,
   getStepName,
   getTypeName,
   type Translate,
 } from './texts.js';
+import { renderStepIcon } from './step-icons.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 /** The run status of a step as a word, so it does not depend on colour. */
@@ -88,7 +88,7 @@ function renderItem(
       aria-current=${selected ? 'true' : nothing}
       @click=${() => host.pick(step.id)}
     >
-      <span class="icon" aria-hidden="true">${getStepIcon(type)}</span>
+      <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
       <span class="name"
         >${item.number}. <bdi>${getStepName(step, host.types, t)}</bdi></span
       >

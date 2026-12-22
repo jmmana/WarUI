@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WorkflowChangeReason,
   WorkflowProblem,
@@ -89,28 +90,17 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const stepTypes = this.stepTypes();
-      if (stepTypes !== undefined) control.stepTypes = stepTypes;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const runStatus = this.runStatus();
-      if (runStatus !== undefined) control.runStatus = runStatus;
-      const selectedIds = this.selectedIds();
-      if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'stepTypes', this.stepTypes());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'runStatus', this.runStatus());
+      syncProp(control, 'selectedIds', this.selectedIds());
     });
   }
 

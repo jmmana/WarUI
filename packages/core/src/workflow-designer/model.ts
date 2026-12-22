@@ -9,6 +9,8 @@ import type {
 
 export type WorkflowTypes = ReadonlyMap<string, WorkflowStepType>;
 
+export { addStep, createStep, type WorkflowPlace } from './add-step.js';
+
 export const EMPTY_WORKFLOW: WorkflowValue = { steps: [], connections: [] };
 
 /** Reads any input, such as the `value` attribute, as a workflow value. */
@@ -131,82 +133,6 @@ export function disconnect(
     steps: value.steps,
     connections: value.connections.filter((c) => c.id !== connectionId),
   };
-}
-
-/** A step of a type, with the default value of each of its properties. */
-export function createStep(
-  value: WorkflowValue,
-  type: WorkflowStepType,
-): WorkflowStep {
-  const defaults = Object.entries(type.properties ?? {})
-    .filter(([, field]) => field.defaultValue !== undefined)
-    .map(([key, field]) => [key, field.defaultValue] as const);
-  const step = { id: getFreeId(value, type.id), type: type.id };
-  return defaults.length
-    ? { ...step, properties: Object.fromEntries(defaults) }
-    : step;
-}
-
-/** Where a new step goes: on a connection, or after a step. */
-export interface WorkflowPlace {
-  readonly connection?: string;
-  readonly after?: string;
-  readonly output?: string;
-}
-
-/** Splits a connection in two and puts `step` in the middle. */
-function insertOnConnection(
-  value: WorkflowValue,
-  types: WorkflowTypes,
-  step: WorkflowStep,
-  link: WorkflowConnection,
-): WorkflowValue {
-  const steps = [...value.steps, step];
-  const type = types.get(step.type);
-  const output = getStepOutputs(step, type)[0]?.id;
-  if (output === undefined || getInputLimit(type) === 0)
-    return { steps, connections: value.connections };
-  const first = { ...link, to: step.id };
-  const connections = value.connections.map((c) =>
-    c.id === link.id ? first : c,
-  );
-  const second = {
-    id: getFreeId(value, 'link'),
-    from: step.id,
-    to: link.to,
-    output,
-  };
-  return { steps, connections: [...connections, second] };
-}
-
-/** Adds a step, connected as `place` asks when the rules allow it. */
-export function addStep(
-  value: WorkflowValue,
-  types: WorkflowTypes,
-  step: WorkflowStep,
-  place: WorkflowPlace = {},
-): WorkflowValue {
-  const added = {
-    steps: [...value.steps, step],
-    connections: value.connections,
-  };
-  const source = value.steps.find((item) => item.id === place.after);
-  const port = place.output ?? (source && getFreeOutput(value, types, source));
-  const link = place.connection
-    ? value.connections.find((c) => c.id === place.connection)
-    : value.connections.find(
-        (c) =>
-          c.from === source?.id &&
-          getConnectionOutput(value, types, c) === port,
-      );
-  if (
-    link &&
-    !(source && isFanOut(types.get(source.type)) && !place.connection)
-  )
-    return insertOnConnection(value, types, step, link);
-  return (
-    (source && connectSteps(added, types, source.id, step.id, port)) || added
-  );
 }
 
 /** Removes steps and joins the neighbours of a step that had one way in and one out. */

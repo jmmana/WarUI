@@ -3,6 +3,8 @@ import type {
   WorkflowStepType,
   WorkflowValue,
 } from '@warlockcode/warui';
+import { agentsIcon } from '@warlockcode/warui/components/icon/icons/agents';
+import { chatIcon } from '@warlockcode/warui/components/icon/icons/chat';
 import type { Example } from './examples.js';
 
 export const WORKFLOW_STEP_TYPES: WorkflowStepType[] = [
@@ -10,7 +12,7 @@ export const WORKFLOW_STEP_TYPES: WorkflowStepType[] = [
     id: 'request',
     label: 'Ask for approval',
     category: 'People',
-    icon: '✋',
+    icon: agentsIcon,
     properties: {
       approver: { label: 'Approver', required: true },
       days: {
@@ -27,7 +29,7 @@ export const WORKFLOW_STEP_TYPES: WorkflowStepType[] = [
     id: 'mail',
     label: 'Send email',
     category: 'Messages',
-    icon: '✉',
+    icon: chatIcon,
     properties: {
       subject: { label: 'Subject', required: true },
       body: { label: 'Body', type: 'multiline' },

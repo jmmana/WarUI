@@ -1,8 +1,5 @@
 /** The texts of the designer in the language of the page, and the names built from them. */
-import {
-  getStepKind,
-  getStepOutputs,
-} from '@warlockcode/warui-core/workflow-designer/step-types';
+import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
 import type { WorkflowTypes } from '@warlockcode/warui-core/workflow-designer/model';
 import type {
   WorkflowPort,
@@ -58,18 +55,4 @@ export function getBranchName(
   if (ports.length < 2) return '';
   const port = ports.find((item) => item.id === output) ?? ports[0]!;
   return getPortName(port, t);
-}
-
-/** The icon of a step, or one that stands for its kind. */
-export function getStepIcon(type: WorkflowStepType | undefined): string {
-  const icons = {
-    start: '▶',
-    end: '■',
-    action: '⚙',
-    decision: '◆',
-    split: '⑂',
-    join: '⑃',
-    loop: '↻',
-  };
-  return type?.icon ?? icons[getStepKind(type)];
 }

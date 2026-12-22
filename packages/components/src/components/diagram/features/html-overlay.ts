@@ -40,7 +40,7 @@ export const styles = css`
     box-sizing: border-box;
     display: grid;
     padding: 3px;
-    overflow: hidden;
+    overflow: var(--_war-diagram-node-overflow, hidden);
   }
   .html-edge {
     position: absolute;

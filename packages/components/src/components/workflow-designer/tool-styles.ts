@@ -17,6 +17,10 @@ export const toolStyles = css`
   }
   .palette input {
     inline-size: 100%;
+    min-block-size: 2.25rem;
+    margin-block-start: 0.25rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: var(--war-radius-md, 0.5rem);
   }
   .palette h3 {
     margin: 0.5rem 0 0.25rem;
@@ -32,6 +36,9 @@ export const toolStyles = css`
   }
   .palette-item {
     inline-size: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     min-block-size: 2.25rem;
     padding-inline: 0.5rem;
     text-align: start;

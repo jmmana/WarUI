@@ -3,6 +3,7 @@ export type {
   WorkflowChangeReason,
   WorkflowConnection,
   WorkflowField,
+  WorkflowIcon,
   WorkflowPort,
   WorkflowProblem,
   WorkflowProblemCode,

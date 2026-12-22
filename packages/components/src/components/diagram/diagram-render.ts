@@ -186,7 +186,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         role=${host.a11yContainerRole}
         tabindex=${host.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
         aria-label=${containerName(host, nodes.length)}
-        aria-readonly=${host.readOnly ? 'true' : nothing}
+        aria-readonly=${host.readOnly && host.ariaReadOnly !== 'false' ? 'true' : nothing}
         viewBox=${`0 0 ${host.viewport.width} ${host.viewport.height}`}
         @click=${host.handleSurfaceClickEvent}
         @dblclick=${(e: MouseEvent) => emitPointerEvent(host, 'item-double-click', e)}

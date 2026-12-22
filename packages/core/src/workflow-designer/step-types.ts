@@ -7,12 +7,11 @@ import type {
 } from './types.js';
 
 export const WORKFLOW_BUILT_IN_TYPES: readonly WorkflowStepType[] = [
-  { id: 'start', kind: 'start', icon: '▶', inputs: 0 },
+  { id: 'start', kind: 'start', inputs: 0 },
   { id: 'action', kind: 'action', icon: '⚙' },
   {
     id: 'decision',
     kind: 'decision',
-    icon: '◆',
     outputs: [{ id: 'yes' }, { id: 'no' }],
   },
   { id: 'split', kind: 'split', icon: '⑂' },
@@ -20,10 +19,9 @@ export const WORKFLOW_BUILT_IN_TYPES: readonly WorkflowStepType[] = [
   {
     id: 'loop',
     kind: 'loop',
-    icon: '↻',
     outputs: [{ id: 'body' }, { id: 'done' }],
   },
-  { id: 'end', kind: 'end', icon: '■', outputs: [] },
+  { id: 'end', kind: 'end', outputs: [] },
 ];
 
 /** The built-in types with the application's own added or put over them, by id. */

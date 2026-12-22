@@ -76,6 +76,19 @@ describe('workflow model', () => {
     );
   });
 
+  it('puts a step added after an end before it, on every way in', () => {
+    const next = addStep(flow, types, createStep(flow, types.get('action')!), {
+      after: 'e',
+    });
+    expect(next.connections.map((c) => [c.from, c.to])).toEqual([
+      ['s', 'd'],
+      ['d', 'action-1'],
+      ['d', 'action-1'],
+      ['action-1', 'e'],
+    ]);
+    expect(validateWorkflow(next, types)).toEqual([]);
+  });
+
   it('joins the neighbours of a removed step', () => {
     const next = addStep(flow, types, createStep(flow, types.get('action')!), {
       after: 's',

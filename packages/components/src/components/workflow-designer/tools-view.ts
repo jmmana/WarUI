@@ -4,12 +4,8 @@ import type { WorkflowStepType } from '@warlockcode/warui-core/workflow-designer
 import { STEP_DRAG_TYPE } from './designer-events.js';
 import { renderViews } from './outline-view.js';
 import type { EditingController } from './editing-controller.js';
-import {
-  getStepIcon,
-  getStepName,
-  getTypeName,
-  type Translate,
-} from './texts.js';
+import { getStepName, getTypeName, type Translate } from './texts.js';
+import { renderStepIcon } from './step-icons.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 const searches = new WeakMap<WarWorkflowDesigner, string>();
@@ -99,7 +95,7 @@ function renderType(
       @dragstart=${drag}
       @click=${() => editing.addAtSelection(type.id)}
     >
-      <span class="icon" aria-hidden="true">${getStepIcon(type)}</span>
+      <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
       <bdi>${getTypeName(type, t)}</bdi>
     </button>
   </li>`;
