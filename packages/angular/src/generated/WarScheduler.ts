@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarSchedulerBlockedTime,
   WarSchedulerBusinessHours,
@@ -112,52 +113,28 @@ export class WarScheduler {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const date = this.date();
-      if (date !== undefined) control.date = date;
-      const views = this.views();
-      if (views !== undefined) control.views = views;
-      const events = this.events();
-      if (events !== undefined) control.events = events;
-      const provider = this.provider();
-      if (provider !== undefined) control.provider = provider;
-      const resources = this.resources();
-      if (resources !== undefined) control.resources = resources;
-      const categories = this.categories();
-      if (categories !== undefined) control.categories = categories;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const firstDay = this.firstDay();
-      if (firstDay !== undefined) control.firstDay = firstDay;
-      const workDays = this.workDays();
-      if (workDays !== undefined) control.workDays = workDays;
-      const slotMinutes = this.slotMinutes();
-      if (slotMinutes !== undefined) control.slotMinutes = slotMinutes;
-      const minTime = this.minTime();
-      if (minTime !== undefined) control.minTime = minTime;
-      const maxTime = this.maxTime();
-      if (maxTime !== undefined) control.maxTime = maxTime;
-      const scrollTime = this.scrollTime();
-      if (scrollTime !== undefined) control.scrollTime = scrollTime;
-      const businessHours = this.businessHours();
-      if (businessHours !== undefined) control.businessHours = businessHours;
-      const businessHoursOnly = this.businessHoursOnly();
-      if (businessHoursOnly !== undefined)
-        control.businessHoursOnly = businessHoursOnly;
-      const blockedTimes = this.blockedTimes();
-      if (blockedTimes !== undefined) control.blockedTimes = blockedTimes;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const agendaDays = this.agendaDays();
-      if (agendaDays !== undefined) control.agendaDays = agendaDays;
-      const maxEventsPerDay = this.maxEventsPerDay();
-      if (maxEventsPerDay !== undefined)
-        control.maxEventsPerDay = maxEventsPerDay;
-      const now = this.now();
-      if (now !== undefined) control.now = now;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'date', this.date());
+      syncProp(control, 'views', this.views());
+      syncProp(control, 'events', this.events());
+      syncProp(control, 'provider', this.provider());
+      syncProp(control, 'resources', this.resources());
+      syncProp(control, 'categories', this.categories());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'firstDay', this.firstDay());
+      syncProp(control, 'workDays', this.workDays());
+      syncProp(control, 'slotMinutes', this.slotMinutes());
+      syncProp(control, 'minTime', this.minTime());
+      syncProp(control, 'maxTime', this.maxTime());
+      syncProp(control, 'scrollTime', this.scrollTime());
+      syncProp(control, 'businessHours', this.businessHours());
+      syncProp(control, 'businessHoursOnly', this.businessHoursOnly());
+      syncProp(control, 'blockedTimes', this.blockedTimes());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'agendaDays', this.agendaDays());
+      syncProp(control, 'maxEventsPerDay', this.maxEventsPerDay());
+      syncProp(control, 'now', this.now());
+      syncProp(control, 'label', this.label());
     });
   }
 

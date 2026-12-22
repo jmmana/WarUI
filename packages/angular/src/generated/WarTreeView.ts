@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarTreeActivateDetail,
   WarTreeCheckDetail,
@@ -127,66 +128,34 @@ export class WarTreeView implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const keyField = this.keyField();
-      if (keyField !== undefined) control.keyField = keyField;
-      const labelField = this.labelField();
-      if (labelField !== undefined) control.labelField = labelField;
-      const childrenField = this.childrenField();
-      if (childrenField !== undefined) control.childrenField = childrenField;
-      const parentField = this.parentField();
-      if (parentField !== undefined) control.parentField = parentField;
-      const loadChildren = this.loadChildren();
-      if (loadChildren !== undefined) control.loadChildren = loadChildren;
-      const renderNode = this.renderNode();
-      if (renderNode !== undefined) control.renderNode = renderNode;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedKeys = this.selectedKeys();
-      if (selectedKeys !== undefined) control.selectedKeys = selectedKeys;
-      const defaultSelectedKeys = this.defaultSelectedKeys();
-      if (defaultSelectedKeys !== undefined)
-        control.defaultSelectedKeys = defaultSelectedKeys;
-      const expandedKeys = this.expandedKeys();
-      if (expandedKeys !== undefined) control.expandedKeys = expandedKeys;
-      const defaultExpandedKeys = this.defaultExpandedKeys();
-      if (defaultExpandedKeys !== undefined)
-        control.defaultExpandedKeys = defaultExpandedKeys;
-      const defaultExpandDepth = this.defaultExpandDepth();
-      if (defaultExpandDepth !== undefined)
-        control.defaultExpandDepth = defaultExpandDepth;
-      const expandOnClick = this.expandOnClick();
-      if (expandOnClick !== undefined) control.expandOnClick = expandOnClick;
-      const checkboxes = this.checkboxes();
-      if (checkboxes !== undefined) control.checkboxes = checkboxes;
-      const checkMode = this.checkMode();
-      if (checkMode !== undefined) control.checkMode = checkMode;
-      const checkedKeys = this.checkedKeys();
-      if (checkedKeys !== undefined) control.checkedKeys = checkedKeys;
-      const defaultCheckedKeys = this.defaultCheckedKeys();
-      if (defaultCheckedKeys !== undefined)
-        control.defaultCheckedKeys = defaultCheckedKeys;
-      const filter = this.filter();
-      if (filter !== undefined) control.filter = filter;
-      const virtual = this.virtual();
-      if (virtual !== undefined) control.virtual = virtual;
-      const reorderable = this.reorderable();
-      if (reorderable !== undefined) control.reorderable = reorderable;
-      const canDrop = this.canDrop();
-      if (canDrop !== undefined) control.canDrop = canDrop;
-      const folderIcons = this.folderIcons();
-      if (folderIcons !== undefined) control.folderIcons = folderIcons;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'keyField', this.keyField());
+      syncProp(control, 'labelField', this.labelField());
+      syncProp(control, 'childrenField', this.childrenField());
+      syncProp(control, 'parentField', this.parentField());
+      syncProp(control, 'loadChildren', this.loadChildren());
+      syncProp(control, 'renderNode', this.renderNode());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedKeys', this.selectedKeys());
+      syncProp(control, 'defaultSelectedKeys', this.defaultSelectedKeys());
+      syncProp(control, 'expandedKeys', this.expandedKeys());
+      syncProp(control, 'defaultExpandedKeys', this.defaultExpandedKeys());
+      syncProp(control, 'defaultExpandDepth', this.defaultExpandDepth());
+      syncProp(control, 'expandOnClick', this.expandOnClick());
+      syncProp(control, 'checkboxes', this.checkboxes());
+      syncProp(control, 'checkMode', this.checkMode());
+      syncProp(control, 'checkedKeys', this.checkedKeys());
+      syncProp(control, 'defaultCheckedKeys', this.defaultCheckedKeys());
+      syncProp(control, 'filter', this.filter());
+      syncProp(control, 'virtual', this.virtual());
+      syncProp(control, 'reorderable', this.reorderable());
+      syncProp(control, 'canDrop', this.canDrop());
+      syncProp(control, 'folderIcons', this.folderIcons());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'value', this.value() ?? this.formValue());
     });
   }
 

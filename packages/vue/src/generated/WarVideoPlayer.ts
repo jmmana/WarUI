@@ -6,6 +6,7 @@ import type {
   WarVideoSource,
   WarVideoTrack,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -129,58 +130,42 @@ export const WarVideoPlayer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.currentTime !== undefined)
-          node.currentTime = props.currentTime;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.sources !== undefined) node.sources = props.sources;
-        if (props.poster !== undefined) node.poster = props.poster;
-        if (props.preload !== undefined) node.preload = props.preload;
-        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
-        if (props.muted !== undefined) node.muted = props.muted;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.volume !== undefined) node.volume = props.volume;
-        if (props.playbackRate !== undefined)
-          node.playbackRate = props.playbackRate;
-        if (props.playbackRates !== undefined)
-          node.playbackRates = props.playbackRates;
-        if (props.startTime !== undefined) node.startTime = props.startTime;
-        if (props.endTime !== undefined) node.endTime = props.endTime;
-        if (props.crossOrigin !== undefined)
-          node.crossOrigin = props.crossOrigin;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.tracks !== undefined) node.tracks = props.tracks;
-        if (props.chapters !== undefined) node.chapters = props.chapters;
-        if (props.captionLanguage !== undefined)
-          node.captionLanguage = props.captionLanguage;
-        if (props.hideControls !== undefined)
-          node.hideControls = props.hideControls;
-        if (props.persistControls !== undefined)
-          node.persistControls = props.persistControls;
-        if (props.controlsTimeout !== undefined)
-          node.controlsTimeout = props.controlsTimeout;
-        if (props.seekStep !== undefined) node.seekStep = props.seekStep;
-        if (props.disableShortcuts !== undefined)
-          node.disableShortcuts = props.disableShortcuts;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.state !== undefined) node.state = props.state;
-        if (props.errorKind !== undefined) node.errorKind = props.errorKind;
-        if (props.hasControlsFailed !== undefined)
-          node.hasControlsFailed = props.hasControlsFailed;
-        if (props.isBuffering !== undefined)
-          node.isBuffering = props.isBuffering;
-        if (props.isIdle !== undefined) node.isIdle = props.isIdle;
-        if (props.isAutoMuted !== undefined)
-          node.isAutoMuted = props.isAutoMuted;
-        if (props.isBlocked !== undefined) node.isBlocked = props.isBlocked;
-        if (props.announcement !== undefined)
-          node.announcement = props.announcement;
-        if (props.clock !== undefined) node.clock = props.clock;
-        if (props.captionText !== undefined)
-          node.captionText = props.captionText;
-        if (props.captionChoices !== undefined)
-          node.captionChoices = props.captionChoices;
-        if (props.textChapters !== undefined)
-          node.textChapters = props.textChapters;
+        syncProp(node, 'currentTime', props.currentTime);
+        syncProp(node, 'src', props.src);
+        syncProp(node, 'sources', props.sources);
+        syncProp(node, 'poster', props.poster);
+        syncProp(node, 'preload', props.preload);
+        syncProp(node, 'autoplay', props.autoplay);
+        syncProp(node, 'muted', props.muted);
+        syncProp(node, 'loop', props.loop);
+        syncProp(node, 'volume', props.volume);
+        syncProp(node, 'playbackRate', props.playbackRate);
+        syncProp(node, 'playbackRates', props.playbackRates);
+        syncProp(node, 'startTime', props.startTime);
+        syncProp(node, 'endTime', props.endTime);
+        syncProp(node, 'crossOrigin', props.crossOrigin);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'tracks', props.tracks);
+        syncProp(node, 'chapters', props.chapters);
+        syncProp(node, 'captionLanguage', props.captionLanguage);
+        syncProp(node, 'hideControls', props.hideControls);
+        syncProp(node, 'persistControls', props.persistControls);
+        syncProp(node, 'controlsTimeout', props.controlsTimeout);
+        syncProp(node, 'seekStep', props.seekStep);
+        syncProp(node, 'disableShortcuts', props.disableShortcuts);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'state', props.state);
+        syncProp(node, 'errorKind', props.errorKind);
+        syncProp(node, 'hasControlsFailed', props.hasControlsFailed);
+        syncProp(node, 'isBuffering', props.isBuffering);
+        syncProp(node, 'isIdle', props.isIdle);
+        syncProp(node, 'isAutoMuted', props.isAutoMuted);
+        syncProp(node, 'isBlocked', props.isBlocked);
+        syncProp(node, 'announcement', props.announcement);
+        syncProp(node, 'clock', props.clock);
+        syncProp(node, 'captionText', props.captionText);
+        syncProp(node, 'captionChoices', props.captionChoices);
+        syncProp(node, 'textChapters', props.textChapters);
       },
       { flush: 'post' },
     );

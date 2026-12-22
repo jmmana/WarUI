@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarFormChangeDetail,
   WarFormErrorFocus,
@@ -97,28 +98,17 @@ export class WarForm {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const initialValues = this.initialValues();
-      if (initialValues !== undefined) control.initialValues = initialValues;
-      const validators = this.validators();
-      if (validators !== undefined) control.validators = validators;
-      const validate = this.validate();
-      if (validate !== undefined) control.validate = validate;
-      const schema = this.schema();
-      if (schema !== undefined) control.schema = schema;
-      const submitHandler = this.submitHandler();
-      if (submitHandler !== undefined) control.submitHandler = submitHandler;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const validateOn = this.validateOn();
-      if (validateOn !== undefined) control.validateOn = validateOn;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const errorSummary = this.errorSummary();
-      if (errorSummary !== undefined) control.errorSummary = errorSummary;
-      const errorFocus = this.errorFocus();
-      if (errorFocus !== undefined) control.errorFocus = errorFocus;
+      syncProp(control, 'initialValues', this.initialValues());
+      syncProp(control, 'validators', this.validators());
+      syncProp(control, 'validate', this.validate());
+      syncProp(control, 'schema', this.schema());
+      syncProp(control, 'submitHandler', this.submitHandler());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'validateOn', this.validateOn());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'columns', this.columns());
+      syncProp(control, 'errorSummary', this.errorSummary());
+      syncProp(control, 'errorFocus', this.errorFocus());
     });
   }
 

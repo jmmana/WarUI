@@ -15,6 +15,7 @@ import type {
   WarFormValidator,
   WarFormValues,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -91,20 +92,17 @@ export const WarForm = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.initialValues !== undefined)
-          node.initialValues = props.initialValues;
-        if (props.validators !== undefined) node.validators = props.validators;
-        if (props.validate !== undefined) node.validate = props.validate;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.submitHandler !== undefined)
-          node.submitHandler = props.submitHandler;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.errorSummary !== undefined)
-          node.errorSummary = props.errorSummary;
-        if (props.errorFocus !== undefined) node.errorFocus = props.errorFocus;
+        syncProp(node, 'initialValues', props.initialValues);
+        syncProp(node, 'validators', props.validators);
+        syncProp(node, 'validate', props.validate);
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'submitHandler', props.submitHandler);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'validateOn', props.validateOn);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'errorSummary', props.errorSummary);
+        syncProp(node, 'errorFocus', props.errorFocus);
       },
       { flush: 'post' },
     );

@@ -13,6 +13,7 @@ import type {
   WarSchedulerSlotDetail,
   WarSchedulerView,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -108,33 +109,28 @@ export const WarScheduler = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.date !== undefined) node.date = props.date;
-        if (props.views !== undefined) node.views = props.views;
-        if (props.events !== undefined) node.events = props.events;
-        if (props.provider !== undefined) node.provider = props.provider;
-        if (props.resources !== undefined) node.resources = props.resources;
-        if (props.categories !== undefined) node.categories = props.categories;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.firstDay !== undefined) node.firstDay = props.firstDay;
-        if (props.workDays !== undefined) node.workDays = props.workDays;
-        if (props.slotMinutes !== undefined)
-          node.slotMinutes = props.slotMinutes;
-        if (props.minTime !== undefined) node.minTime = props.minTime;
-        if (props.maxTime !== undefined) node.maxTime = props.maxTime;
-        if (props.scrollTime !== undefined) node.scrollTime = props.scrollTime;
-        if (props.businessHours !== undefined)
-          node.businessHours = props.businessHours;
-        if (props.businessHoursOnly !== undefined)
-          node.businessHoursOnly = props.businessHoursOnly;
-        if (props.blockedTimes !== undefined)
-          node.blockedTimes = props.blockedTimes;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.agendaDays !== undefined) node.agendaDays = props.agendaDays;
-        if (props.maxEventsPerDay !== undefined)
-          node.maxEventsPerDay = props.maxEventsPerDay;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.label !== undefined) node.label = props.label;
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'date', props.date);
+        syncProp(node, 'views', props.views);
+        syncProp(node, 'events', props.events);
+        syncProp(node, 'provider', props.provider);
+        syncProp(node, 'resources', props.resources);
+        syncProp(node, 'categories', props.categories);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'firstDay', props.firstDay);
+        syncProp(node, 'workDays', props.workDays);
+        syncProp(node, 'slotMinutes', props.slotMinutes);
+        syncProp(node, 'minTime', props.minTime);
+        syncProp(node, 'maxTime', props.maxTime);
+        syncProp(node, 'scrollTime', props.scrollTime);
+        syncProp(node, 'businessHours', props.businessHours);
+        syncProp(node, 'businessHoursOnly', props.businessHoursOnly);
+        syncProp(node, 'blockedTimes', props.blockedTimes);
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'agendaDays', props.agendaDays);
+        syncProp(node, 'maxEventsPerDay', props.maxEventsPerDay);
+        syncProp(node, 'now', props.now);
+        syncProp(node, 'label', props.label);
       },
       { flush: 'post' },
     );

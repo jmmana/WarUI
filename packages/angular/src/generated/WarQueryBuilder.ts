@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   QueryField,
   QueryGroup,
@@ -81,34 +82,20 @@ export class WarQueryBuilder implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const fields = this.fields();
-      if (fields !== undefined) control.fields = fields;
-      const operators = this.operators();
-      if (operators !== undefined) control.operators = operators;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const maxDepth = this.maxDepth();
-      if (maxDepth !== undefined) control.maxDepth = maxDepth;
-      const maxRules = this.maxRules();
-      if (maxRules !== undefined) control.maxRules = maxRules;
-      const reorderable = this.reorderable();
-      if (reorderable !== undefined) control.reorderable = reorderable;
-      const showSummary = this.showSummary();
-      if (showSummary !== undefined) control.showSummary = showSummary;
-      const showErrors = this.showErrors();
-      if (showErrors !== undefined) control.showErrors = showErrors;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'fields', this.fields());
+      syncProp(control, 'operators', this.operators());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'maxDepth', this.maxDepth());
+      syncProp(control, 'maxRules', this.maxRules());
+      syncProp(control, 'reorderable', this.reorderable());
+      syncProp(control, 'showSummary', this.showSummary());
+      syncProp(control, 'showErrors', this.showErrors());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'value', this.value() ?? this.formValue());
     });
   }
 

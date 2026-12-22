@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarVideoAdapter,
   WarVideoChapter,
@@ -150,83 +151,42 @@ export class WarVideoPlayer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const currentTime = this.currentTime();
-      if (currentTime !== undefined) control.currentTime = currentTime;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const sources = this.sources();
-      if (sources !== undefined) control.sources = sources;
-      const poster = this.poster();
-      if (poster !== undefined) control.poster = poster;
-      const preload = this.preload();
-      if (preload !== undefined) control.preload = preload;
-      const autoplay = this.autoplay();
-      if (autoplay !== undefined) control.autoplay = autoplay;
-      const muted = this.muted();
-      if (muted !== undefined) control.muted = muted;
-      const loop = this.loop();
-      if (loop !== undefined) control.loop = loop;
-      const volume = this.volume();
-      if (volume !== undefined) control.volume = volume;
-      const playbackRate = this.playbackRate();
-      if (playbackRate !== undefined) control.playbackRate = playbackRate;
-      const playbackRates = this.playbackRates();
-      if (playbackRates !== undefined) control.playbackRates = playbackRates;
-      const startTime = this.startTime();
-      if (startTime !== undefined) control.startTime = startTime;
-      const endTime = this.endTime();
-      if (endTime !== undefined) control.endTime = endTime;
-      const crossOrigin = this.crossOrigin();
-      if (crossOrigin !== undefined) control.crossOrigin = crossOrigin;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const tracks = this.tracks();
-      if (tracks !== undefined) control.tracks = tracks;
-      const chapters = this.chapters();
-      if (chapters !== undefined) control.chapters = chapters;
-      const captionLanguage = this.captionLanguage();
-      if (captionLanguage !== undefined)
-        control.captionLanguage = captionLanguage;
-      const hideControls = this.hideControls();
-      if (hideControls !== undefined) control.hideControls = hideControls;
-      const persistControls = this.persistControls();
-      if (persistControls !== undefined)
-        control.persistControls = persistControls;
-      const controlsTimeout = this.controlsTimeout();
-      if (controlsTimeout !== undefined)
-        control.controlsTimeout = controlsTimeout;
-      const seekStep = this.seekStep();
-      if (seekStep !== undefined) control.seekStep = seekStep;
-      const disableShortcuts = this.disableShortcuts();
-      if (disableShortcuts !== undefined)
-        control.disableShortcuts = disableShortcuts;
-      const adapter = this.adapter();
-      if (adapter !== undefined) control.adapter = adapter;
-      const state = this.state();
-      if (state !== undefined) control.state = state;
-      const errorKind = this.errorKind();
-      if (errorKind !== undefined) control.errorKind = errorKind;
-      const hasControlsFailed = this.hasControlsFailed();
-      if (hasControlsFailed !== undefined)
-        control.hasControlsFailed = hasControlsFailed;
-      const isBuffering = this.isBuffering();
-      if (isBuffering !== undefined) control.isBuffering = isBuffering;
-      const isIdle = this.isIdle();
-      if (isIdle !== undefined) control.isIdle = isIdle;
-      const isAutoMuted = this.isAutoMuted();
-      if (isAutoMuted !== undefined) control.isAutoMuted = isAutoMuted;
-      const isBlocked = this.isBlocked();
-      if (isBlocked !== undefined) control.isBlocked = isBlocked;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const captionText = this.captionText();
-      if (captionText !== undefined) control.captionText = captionText;
-      const captionChoices = this.captionChoices();
-      if (captionChoices !== undefined) control.captionChoices = captionChoices;
-      const textChapters = this.textChapters();
-      if (textChapters !== undefined) control.textChapters = textChapters;
+      syncProp(control, 'currentTime', this.currentTime());
+      syncProp(control, 'src', this.src());
+      syncProp(control, 'sources', this.sources());
+      syncProp(control, 'poster', this.poster());
+      syncProp(control, 'preload', this.preload());
+      syncProp(control, 'autoplay', this.autoplay());
+      syncProp(control, 'muted', this.muted());
+      syncProp(control, 'loop', this.loop());
+      syncProp(control, 'volume', this.volume());
+      syncProp(control, 'playbackRate', this.playbackRate());
+      syncProp(control, 'playbackRates', this.playbackRates());
+      syncProp(control, 'startTime', this.startTime());
+      syncProp(control, 'endTime', this.endTime());
+      syncProp(control, 'crossOrigin', this.crossOrigin());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'tracks', this.tracks());
+      syncProp(control, 'chapters', this.chapters());
+      syncProp(control, 'captionLanguage', this.captionLanguage());
+      syncProp(control, 'hideControls', this.hideControls());
+      syncProp(control, 'persistControls', this.persistControls());
+      syncProp(control, 'controlsTimeout', this.controlsTimeout());
+      syncProp(control, 'seekStep', this.seekStep());
+      syncProp(control, 'disableShortcuts', this.disableShortcuts());
+      syncProp(control, 'adapter', this.adapter());
+      syncProp(control, 'state', this.state());
+      syncProp(control, 'errorKind', this.errorKind());
+      syncProp(control, 'hasControlsFailed', this.hasControlsFailed());
+      syncProp(control, 'isBuffering', this.isBuffering());
+      syncProp(control, 'isIdle', this.isIdle());
+      syncProp(control, 'isAutoMuted', this.isAutoMuted());
+      syncProp(control, 'isBlocked', this.isBlocked());
+      syncProp(control, 'announcement', this.announcement());
+      syncProp(control, 'clock', this.clock());
+      syncProp(control, 'captionText', this.captionText());
+      syncProp(control, 'captionChoices', this.captionChoices());
+      syncProp(control, 'textChapters', this.textChapters());
     });
   }
 

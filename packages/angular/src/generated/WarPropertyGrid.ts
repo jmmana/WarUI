@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarPropertyChangeDetail,
   WarPropertyDescriptors,
@@ -79,37 +80,21 @@ export class WarPropertyGrid {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const objects = this.objects();
-      if (objects !== undefined) control.objects = objects;
-      const descriptors = this.descriptors();
-      if (descriptors !== undefined) control.descriptors = descriptors;
-      const editors = this.editors();
-      if (editors !== undefined) control.editors = editors;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const search = this.search();
-      if (search !== undefined) control.search = search;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const nameWidth = this.nameWidth();
-      if (nameWidth !== undefined) control.nameWidth = nameWidth;
-      const hideDescription = this.hideDescription();
-      if (hideDescription !== undefined)
-        control.hideDescription = hideDescription;
-      const updateStrategy = this.updateStrategy();
-      if (updateStrategy !== undefined) control.updateStrategy = updateStrategy;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'objects', this.objects());
+      syncProp(control, 'descriptors', this.descriptors());
+      syncProp(control, 'editors', this.editors());
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'search', this.search());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'nameWidth', this.nameWidth());
+      syncProp(control, 'hideDescription', this.hideDescription());
+      syncProp(control, 'updateStrategy', this.updateStrategy());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'readOnly', this.readOnly());
     });
   }
 

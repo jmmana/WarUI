@@ -6,6 +6,7 @@ import type {
   WarPropertyGridView,
   WarPropertyPath,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -75,24 +76,21 @@ export const WarPropertyGrid = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.objects !== undefined) node.objects = props.objects;
-        if (props.descriptors !== undefined)
-          node.descriptors = props.descriptors;
-        if (props.editors !== undefined) node.editors = props.editors;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.search !== undefined) node.search = props.search;
-        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.nameWidth !== undefined) node.nameWidth = props.nameWidth;
-        if (props.hideDescription !== undefined)
-          node.hideDescription = props.hideDescription;
-        if (props.updateStrategy !== undefined)
-          node.updateStrategy = props.updateStrategy;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'objects', props.objects);
+        syncProp(node, 'descriptors', props.descriptors);
+        syncProp(node, 'editors', props.editors);
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'search', props.search);
+        syncProp(node, 'toolbar', props.toolbar);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'nameWidth', props.nameWidth);
+        syncProp(node, 'hideDescription', props.hideDescription);
+        syncProp(node, 'updateStrategy', props.updateStrategy);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'readOnly', props.readOnly);
       },
       { flush: 'post' },
     );
