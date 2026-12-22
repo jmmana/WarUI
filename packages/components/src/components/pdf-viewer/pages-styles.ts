@@ -78,7 +78,11 @@ export const pagesStyles = css`
   mark.is-current {
     background: var(
       --war-pdf-viewer-highlight-current,
-      color-mix(in srgb, Mark 75%, transparent)
+      color-mix(
+        in srgb,
+        color-mix(in srgb, Mark 55%, var(--war-color-danger)) 60%,
+        transparent
+      )
     );
     outline: 2px solid var(--war-color-danger);
   }
