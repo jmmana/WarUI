@@ -1,6 +1,6 @@
 /** Mode choice, data reductions, transactions and budget comparison. */
 import {
-  crunch,
+  computeCrunch,
   type CrunchResult,
   type CrunchTask,
 } from './bar-chart-crunch.js';
@@ -98,7 +98,8 @@ export function fromColumns(
 
 type Row = Record<string, unknown>;
 
-export function reduceTopN(
+/** Computes the top n. */
+export function computeTopN(
   rows: Row[],
   options: NonNullable<WarBarChartDataPipeline['topN']>,
   category: string,
@@ -110,7 +111,7 @@ export function reduceTopN(
   const rest = sorted.slice(options.count).map((r) => Number(r[value]) || 0);
   if (options.sortBy === 'category')
     top.sort((a, b) => String(a[category]).localeCompare(String(b[category])));
-  const [other] = crunch({
+  const [other] = computeCrunch({
     op: 'group',
     values: rest,
     size: rest.length,
@@ -224,3 +225,5 @@ export function regressions(
       : [];
   });
 }
+
+export { computeTopN as reduceTopN };

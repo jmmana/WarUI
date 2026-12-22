@@ -63,26 +63,64 @@ export class ProgressBaseLifecycle extends WarElement {
     getProgressBarHost(this).form?.removeEventListener('formdata', this.formData);
   }
 
+  /**
+   * Adds the value to the form data on submit.
+   * @exception sync-public-contract: form formdata listener must append during the dispatch.
+   */
   private readonly formData = (event: FormDataEvent): void => formData(getProgressBarHost(this), event);
 
-  /** Sets the value and returns the clamped result. */
+  /**
+   * Sets the value and returns the clamped result.
+   * @exception sync-public-contract: public method WarProgressBar.setValue() hands its result or effect to the caller at once.
+   */
   setValue(value: number): number { return setValue(getProgressBarHost(this), value); }
 
+  /**
+   * Runs increment on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.increment() hands its result or effect to the caller at once.
+   */
   increment(by = getProgressBarHost(this).step): number { return increment(getProgressBarHost(this), by); }
 
+  /**
+   * Runs complete on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.complete() hands its result or effect to the caller at once.
+   */
   complete(): void { complete(getProgressBarHost(this)); }
 
+  /**
+   * Runs fail on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.fail() hands its result or effect to the caller at once.
+   */
   fail(message = ''): void { fail(getProgressBarHost(this), message); }
 
+  /**
+   * Runs pause on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.pause() hands its result or effect to the caller at once.
+   */
   pause(): void { pause(getProgressBarHost(this)); }
 
+  /**
+   * Runs resume on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.resume() hands its result or effect to the caller at once.
+   */
   resume(): void { resume(getProgressBarHost(this)); }
 
+  /**
+   * Runs cancel on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.cancel() hands its result or effect to the caller at once.
+   */
   cancel(): void { cancel(getProgressBarHost(this)); }
 
+  /**
+   * Runs reset on the bar.
+   * @exception sync-public-contract: public method WarProgressBar.reset() hands its result or effect to the caller at once.
+   */
   reset(): void { reset(getProgressBarHost(this)); }
 
-  /** Plain data describing what is shown, for tests and bug reports. */
+  /**
+   * Plain data describing what is shown, for tests and bug reports.
+   * @exception sync-public-contract: public method WarProgressBar.snapshot() hands its result or effect to the caller at once.
+   */
   snapshot(): { value: number; min: number; max: number; percent: number; state: string; text: string; renders: number; } { return snapshot(getProgressBarHost(this)); }
 
   /** Returns the numeric range of the bar. @exception default-path */

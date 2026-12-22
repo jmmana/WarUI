@@ -1,7 +1,7 @@
 import type * as Overlays from './features/overlays.js';
 import type * as Shape from './features/shape.js';
 import { html, nothing } from 'lit';
-import { progressColor, type ProgressPart } from './progress-model.js';
+import type { ProgressPart } from './progress-model.js';
 import { list, paint } from './progress-util.js';
 import type { ProgressBarHost } from './progress-host.js';
 import type { WarProgressBar } from './war-progress-bar.js';
@@ -34,7 +34,7 @@ export function renderTrack(host: ProgressBarHost) {
               ...(host.indeterminate
                 ? {}
                 : { 'inline-size': `${ratio * 100}%` }),
-              ...(fill ? { 'background-color': progressColor(fill) } : {}),
+              ...(fill ? { 'background-color': host.feature<typeof Overlays>('overlays')?.resolveFillColor(fill) } : {}),
             })}
           ></span>`
     }

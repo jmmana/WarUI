@@ -2,7 +2,13 @@ import { devWarn } from './dev-warn.js';
 import { loadFeature } from './features.js';
 import { featureHooks } from './feature-hooks.js';
 
-/** Runs a task with a feature's module, at once when loaded, else after it loads; failures go to `devWarn`. */
+/**
+ * Runs a task with a feature's module: at once when it has loaded, otherwise
+ * after it loads (and, when asked, after the host rendered). Only for methods
+ * whose effect is not read synchronously (focus, scroll); a method whose result
+ * or events callers read on the next line must stay synchronous in the core.
+ * A failed load or a throwing task is reported with `devWarn`, never lost silently.
+ */
 export function handleFeatureCall<T>(
   host: Parameters<typeof loadFeature>[0] & { updateComplete: Promise<unknown>; localName?: string },
   name: string,

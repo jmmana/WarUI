@@ -50,6 +50,24 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  onLocaleChange?:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  onKeyAction?:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  onThemeChange?:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
+  filterCalls?: number;
   items?: readonly unknown[];
   fieldNames?: TransferFieldNames | undefined;
   getItemKey?: ((item: unknown) => TransferKey) | undefined;
@@ -239,6 +257,7 @@ type NativeElement = HTMLElement & {
   treeMode?: boolean;
   childrenField?: string;
   parentField?: string | undefined;
+  pageSize?: number;
   expandedKeys?: TransferKey[] | undefined;
   targetTreeDisplay?: 'tree' | 'flat';
   cascadeCheck?: 'none' | 'down' | 'up' | 'both';
@@ -368,7 +387,6 @@ type NativeElement = HTMLElement & {
   defaultFilterState?: TransferFilterState | undefined;
   filterMode?: 'client' | 'server';
   dataProvider?: TransferProvider | undefined;
-  pageSize?: number;
   noResultsTemplate?:
     | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
     | undefined;
@@ -453,7 +471,6 @@ type NativeElement = HTMLElement & {
       ) => Record<string, unknown> | Promise<Record<string, unknown>>)
     | undefined;
   reconcile?: 'drop' | 'keep';
-  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
   restoreValidation?: boolean;
   stateTtl?: number | undefined;
   storeKeysOnly?: boolean;
@@ -500,15 +517,6 @@ type NativeElement = HTMLElement & {
   reorderShortcuts?: boolean;
   groupLabel?: ((group: string) => string) | undefined;
   locale?: string | undefined;
-  onLocaleChange?:
-    | ((detail: {
-        previous: string | undefined;
-        next: string | undefined;
-      }) => void)
-    | undefined;
-  onKeyAction?:
-    | ((detail: { action: string; key: string; side: string }) => void)
-    | undefined;
   showMessageKeys?: boolean;
   onMissingMessage?:
     ((key: string, locale: string | undefined) => void) | undefined;
@@ -573,13 +581,6 @@ type NativeElement = HTMLElement & {
     | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
     | undefined;
   transferTimeout?: number;
-  onThemeChange?:
-    | ((detail: {
-        theme: string | undefined;
-        resolved: string | undefined;
-      }) => void)
-    | undefined;
-  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -606,11 +607,16 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
-  filterCalls?: number;
 };
 
 export interface WarTransferListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'onStaleItems'
+  | 'onLocaleChange'
+  | 'onKeyAction'
+  | 'onThemeChange'
+  | 'onTransferAnimationEnd'
+  | 'filterCalls'
   | 'items'
   | 'fieldNames'
   | 'getItemKey'
@@ -743,6 +749,7 @@ export interface WarTransferListProps extends Omit<
   | 'treeMode'
   | 'childrenField'
   | 'parentField'
+  | 'pageSize'
   | 'expandedKeys'
   | 'targetTreeDisplay'
   | 'cascadeCheck'
@@ -833,7 +840,6 @@ export interface WarTransferListProps extends Omit<
   | 'defaultFilterState'
   | 'filterMode'
   | 'dataProvider'
-  | 'pageSize'
   | 'noResultsTemplate'
   | 'emptyTemplate'
   | 'noResultsActions'
@@ -898,7 +904,6 @@ export interface WarTransferListProps extends Omit<
   | 'stateVersion'
   | 'migrate'
   | 'reconcile'
-  | 'onStaleItems'
   | 'restoreValidation'
   | 'stateTtl'
   | 'storeKeysOnly'
@@ -939,8 +944,6 @@ export interface WarTransferListProps extends Omit<
   | 'reorderShortcuts'
   | 'groupLabel'
   | 'locale'
-  | 'onLocaleChange'
-  | 'onKeyAction'
   | 'showMessageKeys'
   | 'onMissingMessage'
   | 'pluralRules'
@@ -993,8 +996,6 @@ export interface WarTransferListProps extends Omit<
   | 'plugins'
   | 'middleware'
   | 'transferTimeout'
-  | 'onThemeChange'
-  | 'onTransferAnimationEnd'
   | 'overflowPolicy'
   | 'showCapacity'
   | 'transferPending'
@@ -1017,7 +1018,6 @@ export interface WarTransferListProps extends Omit<
   | 'onTransferRejected'
   | 'onKeyboardTransfer'
   | 'onDisabledItemClick'
-  | 'filterCalls'
   | 'onChange'
   | 'onSelectionchange'
   | 'onBeforetransfer'
@@ -1025,6 +1025,24 @@ export interface WarTransferListProps extends Omit<
   | 'onLimitreached'
   | 'onDataerror'
 > {
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  onLocaleChange?:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  onKeyAction?:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  onThemeChange?:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
+  filterCalls?: number;
   items?: readonly unknown[];
   fieldNames?: TransferFieldNames | undefined;
   getItemKey?: ((item: unknown) => TransferKey) | undefined;
@@ -1214,6 +1232,7 @@ export interface WarTransferListProps extends Omit<
   treeMode?: boolean;
   childrenField?: string;
   parentField?: string | undefined;
+  pageSize?: number;
   expandedKeys?: TransferKey[] | undefined;
   targetTreeDisplay?: 'tree' | 'flat';
   cascadeCheck?: 'none' | 'down' | 'up' | 'both';
@@ -1343,7 +1362,6 @@ export interface WarTransferListProps extends Omit<
   defaultFilterState?: TransferFilterState | undefined;
   filterMode?: 'client' | 'server';
   dataProvider?: TransferProvider | undefined;
-  pageSize?: number;
   noResultsTemplate?:
     | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
     | undefined;
@@ -1428,7 +1446,6 @@ export interface WarTransferListProps extends Omit<
       ) => Record<string, unknown> | Promise<Record<string, unknown>>)
     | undefined;
   reconcile?: 'drop' | 'keep';
-  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
   restoreValidation?: boolean;
   stateTtl?: number | undefined;
   storeKeysOnly?: boolean;
@@ -1475,15 +1492,6 @@ export interface WarTransferListProps extends Omit<
   reorderShortcuts?: boolean;
   groupLabel?: ((group: string) => string) | undefined;
   locale?: string | undefined;
-  onLocaleChange?:
-    | ((detail: {
-        previous: string | undefined;
-        next: string | undefined;
-      }) => void)
-    | undefined;
-  onKeyAction?:
-    | ((detail: { action: string; key: string; side: string }) => void)
-    | undefined;
   showMessageKeys?: boolean;
   onMissingMessage?:
     ((key: string, locale: string | undefined) => void) | undefined;
@@ -1548,13 +1556,6 @@ export interface WarTransferListProps extends Omit<
     | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
     | undefined;
   transferTimeout?: number;
-  onThemeChange?:
-    | ((detail: {
-        theme: string | undefined;
-        resolved: string | undefined;
-      }) => void)
-    | undefined;
-  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -1581,7 +1582,6 @@ export interface WarTransferListProps extends Omit<
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
-  filterCalls?: number;
   onChange?: (event: CustomEvent) => void;
   onSelectionchange?: (event: CustomEvent) => void;
   onBeforetransfer?: (event: CustomEvent) => void;
@@ -1593,6 +1593,12 @@ export interface WarTransferListProps extends Omit<
 export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
   function WarTransferList(
     {
+      onStaleItems,
+      onLocaleChange,
+      onKeyAction,
+      onThemeChange,
+      onTransferAnimationEnd,
+      filterCalls,
       items,
       fieldNames,
       getItemKey,
@@ -1725,6 +1731,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       treeMode,
       childrenField,
       parentField,
+      pageSize,
       expandedKeys,
       targetTreeDisplay,
       cascadeCheck,
@@ -1815,7 +1822,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       defaultFilterState,
       filterMode,
       dataProvider,
-      pageSize,
       noResultsTemplate,
       emptyTemplate,
       noResultsActions,
@@ -1880,7 +1886,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       stateVersion,
       migrate,
       reconcile,
-      onStaleItems,
       restoreValidation,
       stateTtl,
       storeKeysOnly,
@@ -1921,8 +1926,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       reorderShortcuts,
       groupLabel,
       locale,
-      onLocaleChange,
-      onKeyAction,
       showMessageKeys,
       onMissingMessage,
       pluralRules,
@@ -1975,8 +1978,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       plugins,
       middleware,
       transferTimeout,
-      onThemeChange,
-      onTransferAnimationEnd,
       overflowPolicy,
       showCapacity,
       transferPending,
@@ -1999,7 +2000,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       onTransferRejected,
       onKeyboardTransfer,
       onDisabledItemClick,
-      filterCalls,
       onChange,
       onSelectionchange,
       onBeforetransfer,
@@ -2016,6 +2016,13 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (onStaleItems !== undefined) node.onStaleItems = onStaleItems;
+      if (onLocaleChange !== undefined) node.onLocaleChange = onLocaleChange;
+      if (onKeyAction !== undefined) node.onKeyAction = onKeyAction;
+      if (onThemeChange !== undefined) node.onThemeChange = onThemeChange;
+      if (onTransferAnimationEnd !== undefined)
+        node.onTransferAnimationEnd = onTransferAnimationEnd;
+      if (filterCalls !== undefined) node.filterCalls = filterCalls;
       if (items !== undefined) node.items = items;
       if (fieldNames !== undefined) node.fieldNames = fieldNames;
       if (getItemKey !== undefined) node.getItemKey = getItemKey;
@@ -2180,6 +2187,7 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (treeMode !== undefined) node.treeMode = treeMode;
       if (childrenField !== undefined) node.childrenField = childrenField;
       if (parentField !== undefined) node.parentField = parentField;
+      if (pageSize !== undefined) node.pageSize = pageSize;
       if (expandedKeys !== undefined) node.expandedKeys = expandedKeys;
       if (targetTreeDisplay !== undefined)
         node.targetTreeDisplay = targetTreeDisplay;
@@ -2283,7 +2291,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
         node.defaultFilterState = defaultFilterState;
       if (filterMode !== undefined) node.filterMode = filterMode;
       if (dataProvider !== undefined) node.dataProvider = dataProvider;
-      if (pageSize !== undefined) node.pageSize = pageSize;
       if (noResultsTemplate !== undefined)
         node.noResultsTemplate = noResultsTemplate;
       if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
@@ -2362,7 +2369,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (stateVersion !== undefined) node.stateVersion = stateVersion;
       if (migrate !== undefined) node.migrate = migrate;
       if (reconcile !== undefined) node.reconcile = reconcile;
-      if (onStaleItems !== undefined) node.onStaleItems = onStaleItems;
       if (restoreValidation !== undefined)
         node.restoreValidation = restoreValidation;
       if (stateTtl !== undefined) node.stateTtl = stateTtl;
@@ -2419,8 +2425,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
         node.reorderShortcuts = reorderShortcuts;
       if (groupLabel !== undefined) node.groupLabel = groupLabel;
       if (locale !== undefined) node.locale = locale;
-      if (onLocaleChange !== undefined) node.onLocaleChange = onLocaleChange;
-      if (onKeyAction !== undefined) node.onKeyAction = onKeyAction;
       if (showMessageKeys !== undefined) node.showMessageKeys = showMessageKeys;
       if (onMissingMessage !== undefined)
         node.onMissingMessage = onMissingMessage;
@@ -2485,9 +2489,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       if (plugins !== undefined) node.plugins = plugins;
       if (middleware !== undefined) node.middleware = middleware;
       if (transferTimeout !== undefined) node.transferTimeout = transferTimeout;
-      if (onThemeChange !== undefined) node.onThemeChange = onThemeChange;
-      if (onTransferAnimationEnd !== undefined)
-        node.onTransferAnimationEnd = onTransferAnimationEnd;
       if (overflowPolicy !== undefined) node.overflowPolicy = overflowPolicy;
       if (showCapacity !== undefined) node.showCapacity = showCapacity;
       if (transferPending !== undefined) node.transferPending = transferPending;
@@ -2521,7 +2522,6 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
         node.onKeyboardTransfer = onKeyboardTransfer;
       if (onDisabledItemClick !== undefined)
         node.onDisabledItemClick = onDisabledItemClick;
-      if (filterCalls !== undefined) node.filterCalls = filterCalls;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent);
         if (value !== undefined) node.value = value;
