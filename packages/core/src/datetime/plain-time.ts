@@ -45,7 +45,7 @@ export function formatIsoTime(iso: string, options: TimeTextOptions): string {
     hourCycle: options.hourCycle ?? localeHourCycle(options.locale),
     numberingSystem: 'latn',
     timeZone: 'UTC',
-  } as Intl.DateTimeFormatOptions).format(seconds * 1000);
+  }).format(seconds * 1000);
 }
 
 /** The hour, minute and second written as digits, with or without separators. */
@@ -56,7 +56,7 @@ function clockFields(text: string): number[] | undefined {
     if (parts.some((part) => part.length > 2)) return undefined;
     return parts.map(Number);
   }
-  const digits = parts[0]!;
+  const digits = parts[0];
   if (digits.length > 6) return undefined;
   if (digits.length <= 2) return [Number(digits)];
   const hourSize = digits.length % 2 ? 1 : 2;

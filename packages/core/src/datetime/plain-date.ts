@@ -90,12 +90,12 @@ export function formatIsoDate(
     calendar: 'gregory',
     numberingSystem: 'latn',
     timeZone: 'UTC',
-  } as Intl.DateTimeFormatOptions).format(wallOfIso(iso));
+  }).format(wallOfIso(iso));
 }
 
 /** The order in which a locale writes a numeric date. */
 export function dateFieldOrder(locale: string): DateFieldOrder {
-  return new Intl.DateTimeFormat(locale, { calendar: 'gregory', timeZone: 'UTC' } as Intl.DateTimeFormatOptions)
+  return new Intl.DateTimeFormat(locale, { calendar: 'gregory', timeZone: 'UTC' })
     .formatToParts(Date.UTC(2024, 2, 5))
     .map((part) => part.type)
     .filter((type) => type === 'day' || type === 'month' || type === 'year');
