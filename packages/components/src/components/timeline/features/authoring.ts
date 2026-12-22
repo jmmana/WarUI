@@ -46,8 +46,7 @@ function handleCommentSubmit(
   event.preventDefault();
   const input = (event.target as HTMLFormElement).querySelector('input')!;
   if (!input.value.trim()) return;
-  const author = host.author === 'You' ? host.text.you : host.author;
-  const comment = { author, text: input.value.trim() };
+  const comment = { author: host.author, text: input.value.trim() };
   host.updateEvent(item.id, {
     comments: [...(item.source.comments ?? []), comment],
   });
@@ -59,7 +58,7 @@ function handleCommentSubmit(
 function renderComments(host: TimelineHost, item: WarTimelineItem) {
   if (!host.commentable || host.value !== item.id) return nothing;
   return html`<div part="comments">
-    ${(item.source.comments ?? []).map((c) => html`<div><strong>${c.author}</strong> ${c.text}</div>`)}
+    ${(item.source.comments ?? []).map((c) => html`<div><strong>${c.author === 'You' ? host.text.you : c.author}</strong> ${c.text}</div>`)}
     <form
       part="actions"
       @submit=${(event: Event) => handleCommentSubmit(host, item, event)}
