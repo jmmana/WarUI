@@ -1,9 +1,9 @@
 /* A chart's data table as a CSV or XLSX download. Loaded on the first export. */
-import { toCsv } from '../../bar-chart/bar-chart-serialize.js';
-import { download, fileName } from '../../bar-chart/bar-chart-export.js';
-import type { WarBarChartRow } from '../../bar-chart/bar-chart-types.js';
-import type { LineChartHost } from '../../line-chart/line-chart-host.js';
-import type { WarTableExportOptions } from '../../../base/war-table-export-element.js';
+import { toCsv } from '../bar-chart/bar-chart-serialize.js';
+import { download, fileName } from '../bar-chart/bar-chart-export.js';
+import type { WarBarChartRow } from '../bar-chart/bar-chart-types.js';
+import type { LineChartHost } from '../line-chart/line-chart-host.js';
+import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 const XLSX_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

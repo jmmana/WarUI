@@ -2213,12 +2213,12 @@ export class WarBarChart extends WarElement {
   }
   /** Downloads the data table as CSV, safe against spreadsheet formulas. */
   async exportCsv(options?: WarTableExportOptions): Promise<boolean> {
-    const code = await import('../chart-kit/features/table-export.js');
+    const code = await import('../chart-kit/chart-table-export.js');
     return code.createBarDownload(this, 'csv', options);
   }
   /** Downloads the data table as an Excel workbook. */
   async exportXlsx(options?: WarTableExportOptions): Promise<boolean> {
-    const code = await import('../chart-kit/features/table-export.js');
+    const code = await import('../chart-kit/chart-table-export.js');
     return code.createBarDownload(this, 'xlsx', options);
   }
   /** JSON of the processed data. */

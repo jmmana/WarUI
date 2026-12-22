@@ -58,9 +58,9 @@ export async function toCSV(host: ChartElementHost): Promise<string> {
 }
 
 /** Executes download for WarChartElement. */
-export async function download(host: ChartElementHost, kind: WarChartExportKind = 'png'): Promise<void> {
+export async function emitChartDownload(host: ChartElementHost, kind: WarChartExportKind = 'png'): Promise<void> {
   const feature = await host.loadFeature('export');
-  return (await import('./features/export.js')).downloadChart(host, kind, feature);
+  return (await import('./features/export.js')).emitChartFile(host, kind, feature);
 }
 
 /** Executes print for WarChartElement. */

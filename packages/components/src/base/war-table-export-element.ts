@@ -14,7 +14,7 @@ export abstract class WarTableExportElement extends WarElement {
   /** Downloads the visible series as CSV, safe against spreadsheet formulas. */
   async exportCsv(options?: WarTableExportOptions): Promise<boolean> {
     const code = await import(
-      '../components/chart-kit/features/table-export.js'
+      '../components/chart-kit/chart-table-export.js'
     );
     return code.createLineDownload(this, 'csv', options);
   }
@@ -22,7 +22,7 @@ export abstract class WarTableExportElement extends WarElement {
   /** Downloads the visible series as an Excel workbook. */
   async exportXlsx(options?: WarTableExportOptions): Promise<boolean> {
     const code = await import(
-      '../components/chart-kit/features/table-export.js'
+      '../components/chart-kit/chart-table-export.js'
     );
     return code.createLineDownload(this, 'xlsx', options);
   }

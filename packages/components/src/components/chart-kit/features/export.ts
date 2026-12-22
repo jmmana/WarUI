@@ -52,7 +52,7 @@ export function toCSV(host: WarChartElement): string {
 }
 
 /** `download()` of the chart base: builds the file of one kind and saves it. */
-export async function downloadChart(
+export async function emitChartFile(
   host: ChartElementHost,
   kind: WarChartExportKind,
   feature: ChartExportFeature,
