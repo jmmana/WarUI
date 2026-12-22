@@ -1,0 +1,25 @@
+---
+import { Content as ReactScreensGuide } from '../../../../../docs/product/react-screens.md';
+import Site from '../../layouts/Site.astro';
+---
+
+<Site
+  title="React screens"
+  description="React examples for forms, charts, upload, rich text and theming."
+>
+  <main id="main" class="wrap guide">
+    <ReactScreensGuide />
+  </main>
+</Site>
+
+<style>
+  .guide {
+    max-width: 76ch;
+    padding-block: 2rem 4rem;
+  }
+
+  .guide :global(pre) {
+    overflow-x: auto;
+    padding: 1rem;
+  }
+</style>
