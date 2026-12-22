@@ -42,7 +42,8 @@ export const clockStyles = css`
   [role='listitem'] > [part='clock'] {
     flex: 1;
     padding: 0.75rem;
-    border: 1px solid var(--war-color-border-subtle, var(--war-color-border, currentColor));
+    border: 1px solid
+      var(--war-color-border-subtle, var(--war-color-border, currentColor));
     border-radius: var(--war-radius-md, 0.5rem);
     background: var(--war-color-surface, transparent);
   }

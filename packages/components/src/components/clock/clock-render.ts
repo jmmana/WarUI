@@ -8,6 +8,7 @@ import {
   formatZoneName,
   type ClockReading,
 } from './clock-time.js';
+import { isNamedZone } from './clock-server.js';
 import type { WarClockZone } from './clock-types.js';
 import type { WarClock } from './war-clock.js';
 
@@ -27,11 +28,13 @@ const SUN =
 const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
 
 function renderDayNight(view: ClockView, isNight: boolean): TemplateResult {
-  const name = lookupMessage(
-    isNight ? 'clockNight' : 'clockDay',
-    view.locale,
-  );
-  return html`<svg part="day-night" viewBox="0 0 24 24" role="img" aria-label=${name}>
+  const name = lookupMessage(isNight ? 'clockNight' : 'clockDay', view.locale);
+  return html`<svg
+    part="day-night"
+    viewBox="0 0 24 24"
+    role="img"
+    aria-label=${name}
+  >
     ${svg`<title>${name}</title><path d=${isNight ? MOON : SUN}></path>`}
   </svg>`;
 }
@@ -61,7 +64,11 @@ function renderDetails(
     ],
     [
       'difference',
-      isBoard || host.showDifference ? formatDifference(reading, locale) : '',
+      // Counted from the device's zone, it waits until the clock is live.
+      (isBoard || host.showDifference) &&
+      (view.isLive || isNamedZone(host.localZone))
+        ? formatDifference(reading, locale)
+        : '',
     ],
   ];
   return lines.map(([part, text]) =>
@@ -76,13 +83,19 @@ function renderTime(view: ClockView, reading: ClockReading | undefined) {
       part="time"
       class=${view.isLive ? `${hidden} invalid` : hidden}
       dir="auto"
-      >${view.isLive
-        ? lookupMessage('clockInvalidZone', view.locale)
-        : view.host.showSeconds
-          ? '--:--:--'
-          : '--:--'}</time
+      >${
+        view.isLive
+          ? lookupMessage('clockInvalidZone', view.locale)
+          : view.host.showSeconds
+            ? '--:--:--'
+            : '--:--'
+      }</time
     >`;
-  return html`<time part="time" class=${hidden} dir="auto" datetime=${reading.iso}
+  return html`<time
+    part="time"
+    class=${hidden}
+    dir="auto"
+    datetime=${reading.iso}
     >${reading.parts.map((part) =>
       part.type === 'literal'
         ? part.value
@@ -109,13 +122,13 @@ export function renderClock(
   reading: ClockReading | undefined,
   isBoard = false,
 ): TemplateResult {
-  const caption =
-    zone.label || (isBoard ? formatZoneCity(zone.timeZone) : '');
-  const period = view.host.showDayNight && reading
-    ? reading.isNight
-      ? 'night'
-      : 'day'
-    : undefined;
+  const caption = zone.label || (isBoard ? formatZoneCity(zone.timeZone) : '');
+  const period =
+    view.host.showDayNight && reading
+      ? reading.isNight
+        ? 'night'
+        : 'day'
+      : undefined;
   return html`<div
     part="clock"
     role="group"
@@ -123,9 +136,11 @@ export function renderClock(
     data-period=${period ?? nothing}
   >
     ${caption ? html`<div part="label">${caption}</div>` : nothing}
-    ${view.host.face === 'analog'
-      ? html`<div part="face">${view.renderFace(reading)}</div>`
-      : nothing}
+    ${
+      view.host.face === 'analog'
+        ? html`<div part="face">${view.renderFace(reading)}</div>`
+        : nothing
+    }
     <div class="row">
       ${renderTime(view, reading)}
       ${period ? renderDayNight(view, period === 'night') : nothing}

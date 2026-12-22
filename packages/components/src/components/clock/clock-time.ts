@@ -1,8 +1,5 @@
 /** Wall-clock reading of one instant in one zone. Daylight saving comes from `Intl`. */
-import {
-  inferType,
-  parseValue,
-} from '@warlockcode/warui-core/datetime/codec';
+import { inferType, parseValue } from '@warlockcode/warui-core/datetime/codec';
 import {
   instantToWall,
   isValidZone,

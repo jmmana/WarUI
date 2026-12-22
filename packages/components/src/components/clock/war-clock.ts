@@ -9,14 +9,12 @@ import { createSharedObservers } from '../../base/reliability-kit.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { createTickSubscription } from '../../controllers/shared-ticker.js';
+import { getFaceOptions } from './clock-face.js';
 import { renderClock, type ClockView } from './clock-render.js';
 import { clockStyles } from './clock-styles.js';
+import { isSameEverywhere } from './clock-server.js';
 import { parseZones } from './clock-zones.js';
-import {
-  getClockReading,
-  resolveInstant,
-  type ClockReading,
-} from './clock-time.js';
+import { getClockReading, resolveInstant } from './clock-time.js';
 import type {
   WarClockFace,
   WarClockHourCycle,
@@ -178,9 +176,7 @@ export class WarClock extends WarElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('paused'))
-      this.#pausedAt = this.paused
-        ? Date.now() + this.clockOffset
-        : undefined;
+      this.#pausedAt = this.paused ? Date.now() + this.clockOffset : undefined;
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -214,13 +210,17 @@ export class WarClock extends WarElement {
     this.#stopTicks = undefined;
   }
 
+  /** A jump (sleep, new device time) puts the sweeping hand in step again. */
+  #handleTick(unit: number): void {
+    const next = (this.#lastUnit ?? 0) + 1;
+    if (Math.floor(this.#getInstant() / unit) !== next) this.#resumes++;
+    this.requestUpdate();
+  }
+
   /** Ticks only while there is something on screen that moves. */
   #syncTicks(): void {
     const isTicking =
-      this.isConnected &&
-      this.#isOnScreen &&
-      !this.paused &&
-      !this.#hasValue();
+      this.isConnected && this.#isOnScreen && !this.paused && !this.#hasValue();
     const unit = this.#getUnit();
     if (this.#stopTicks && (!isTicking || unit !== this.#tickUnit))
       this.#closeTicks();
@@ -229,32 +229,21 @@ export class WarClock extends WarElement {
     this.#stopTicks = createTickSubscription(this.ownerDocument, {
       unit,
       getOffset: () => this.clockOffset,
-      handleTick: () => this.requestUpdate(),
+      handleTick: () => this.#handleTick(unit),
     });
   }
 
-  #getReading(timeZone: string, instant: number, locale: string) {
-    if (!this.#isLive || Number.isNaN(instant)) return undefined;
+  /** Before the clock is live, only what every machine would write. */
+  #getReading(timeZone: string, locale: string) {
+    if (!this.#isLive && !isSameEverywhere(this, timeZone)) return undefined;
+    const instant = this.#getInstant();
+    if (Number.isNaN(instant)) return undefined;
     return getClockReading(instant, {
       timeZone,
       localZone: this.localZone,
       locale,
       hourCycle: this.hourCycle,
       showSeconds: this.showSeconds,
-    });
-  }
-
-  #renderFace(reading: ClockReading | undefined, locale: string): unknown {
-    const isSweeping =
-      this.secondHand === 'smooth' && !this.paused && !this.#hasValue();
-    return this.renderFeature('analog', reading, {
-      numerals: this.numerals,
-      ticks: this.ticks,
-      showSeconds: this.showSeconds,
-      locale,
-      sweepKey: isSweeping
-        ? `${this.#resumes}:${this.clockOffset}:${reading?.zone}`
-        : undefined,
     });
   }
 
@@ -265,21 +254,26 @@ export class WarClock extends WarElement {
     );
     const view: ClockView = {
       host: this,
-      instant: this.#isLive ? this.#getInstant() : Number.NaN,
+      // Read by the lines of a clock that has a reading.
+      instant: this.#getInstant(),
       locale,
       isLive: this.#isLive,
-      renderFace: (reading) => this.#renderFace(reading, locale),
+      renderFace: (reading) =>
+        this.renderFeature(
+          'analog',
+          reading,
+          getFaceOptions(this, reading, locale, this.#resumes),
+        ),
     };
     const render = (zone: WarClockZone, isBoard: boolean) =>
-      renderClock(
-        view,
-        zone,
-        this.#getReading(zone.timeZone, view.instant, locale),
-        isBoard,
-      );
+      renderClock(view, zone, this.#getReading(zone.timeZone, locale), isBoard);
     if (!this.zones.length)
       return render({ timeZone: this.timeZone, label: this.label }, false);
-    return html`<div part="list" role="list" aria-label=${this.label || lookupMessage('clockBoard', locale)}>
+    return html`<div
+      part="list"
+      role="list"
+      aria-label=${this.label || lookupMessage('clockBoard', locale)}
+    >
       ${this.zones.map(
         (entry) =>
           html`<div role="listitem">

@@ -1,7 +1,9 @@
 /**
  * One timer per document, shared by every subscriber. It wakes on the next
  * boundary that any subscriber shows (second, minute...) and stops while the
- * page is hidden or nobody is subscribed.
+ * page is hidden or nobody is subscribed. After sleep or a new device time it
+ * catches up when the page is shown or focused, and otherwise within 10 s.
+ * Subscribers are only called when what they show has changed.
  */
 
 /** What one subscriber wants to be told about. */
@@ -22,6 +24,10 @@ interface Hub {
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
+/** Longest sleep between two looks at the device clock. */
+const LONGEST_WAIT = 10_000;
+/** Window events that may follow a sleep or a change of the device time. */
+const WAKE_EVENTS = ['pageshow', 'focus'];
 const hubs = new WeakMap<Document, Hub>();
 
 const getIndex = (subscriber: TickSubscription): number =>
@@ -29,7 +35,7 @@ const getIndex = (subscriber: TickSubscription): number =>
 
 /** Ms until the closest boundary of any subscriber. */
 function computeDelay(hub: Hub): number {
-  let delay = Number.POSITIVE_INFINITY;
+  let delay = LONGEST_WAIT;
   for (const { unit, getOffset } of hub.subscribers.keys()) {
     const past = (((Date.now() + getOffset()) % unit) + unit) % unit;
     delay = Math.min(delay, unit - past);
@@ -40,7 +46,8 @@ function computeDelay(hub: Hub): number {
 function syncTimer(hub: Hub): void {
   clearTimeout(hub.timer);
   hub.timer = undefined;
-  if (!hub.subscribers.size || hub.document.visibilityState === 'hidden') return;
+  if (!hub.subscribers.size || hub.document.visibilityState === 'hidden')
+    return;
   hub.timer = setTimeout(() => handleBoundary(hub), computeDelay(hub));
 }
 
@@ -65,6 +72,8 @@ function createHub(document: Document): Hub {
     },
   };
   document.addEventListener('visibilitychange', hub.listener);
+  for (const name of WAKE_EVENTS)
+    document.defaultView?.addEventListener(name, hub.listener);
   hubs.set(document, hub);
   return hub;
 }
@@ -82,6 +91,8 @@ export function createTickSubscription(
     syncTimer(hub);
     if (hub.subscribers.size) return;
     document.removeEventListener('visibilitychange', hub.listener);
+    for (const name of WAKE_EVENTS)
+      document.defaultView?.removeEventListener(name, hub.listener);
     hubs.delete(document);
   };
 }

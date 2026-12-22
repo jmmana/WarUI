@@ -3,7 +3,10 @@ import './full.js';
 import './locales/es.js';
 import type { WarClock } from './war-clock.js';
 
-async function mount(props: Partial<WarClock> = {}, markup = '<war-clock></war-clock>') {
+async function mount(
+  props: Partial<WarClock> = {},
+  markup = '<war-clock></war-clock>',
+) {
   document.body.innerHTML = markup;
   const element = document.body.querySelector('war-clock')!;
   Object.assign(element, props);
@@ -15,16 +18,20 @@ const all = (element: WarClock, selector: string) => [
   ...element.shadowRoot!.querySelectorAll<HTMLElement>(selector),
 ];
 const text = (element: WarClock, part: string, index = 0) =>
-  all(element, `[part~="${part}"]`)[index]?.textContent?.replace(/\s+/g, ' ').trim();
-const time = (element: WarClock) =>
-  element.shadowRoot!.querySelector('time')!;
+  all(element, `[part~="${part}"]`)
+    [index]?.textContent?.replace(/\s+/g, ' ')
+    .trim();
+const time = (element: WarClock) => element.shadowRoot!.querySelector('time')!;
 
 /** A UTC local zone keeps differences equal on every machine. */
 const UTC = { localZone: 'UTC', timeZone: 'UTC' };
 const NOON = '2026-03-09T12:30:45Z';
 
 beforeEach(() => {
-  vi.useFakeTimers({ now: Date.parse(NOON), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+  vi.useFakeTimers({
+    now: Date.parse(NOON),
+    toFake: ['Date', 'setTimeout', 'clearTimeout'],
+  });
 });
 afterEach(() => {
   document.body.innerHTML = '';
@@ -36,11 +43,17 @@ describe('war-clock digital', () => {
   it('shows hours and minutes of the zone in a time element', async () => {
     const element = await mount({ timeZone: 'Asia/Kolkata', hourCycle: 'h23' });
     expect(text(element, 'time')).toBe('18:00');
-    expect(time(element).getAttribute('datetime')).toBe('2026-03-09T18:00:45+05:30');
+    expect(time(element).getAttribute('datetime')).toBe(
+      '2026-03-09T18:00:45+05:30',
+    );
   });
 
   it('switches between 12 and 24 hours and shows seconds', async () => {
-    const element = await mount({ ...UTC, hourCycle: 'h12', showSeconds: true });
+    const element = await mount({
+      ...UTC,
+      hourCycle: 'h12',
+      showSeconds: true,
+    });
     expect(text(element, 'time')).toBe('12:30:45 PM');
     element.hourCycle = 'h23';
     await element.updateComplete;
@@ -74,7 +87,9 @@ describe('war-clock digital', () => {
     expect(text(element, 'time')).toBe('01:59:59');
     await vi.advanceTimersByTimeAsync(1000);
     expect(text(element, 'time')).toBe('03:00:00');
-    expect(time(element).getAttribute('datetime')).toBe('2026-03-08T03:00:00-04:00');
+    expect(time(element).getAttribute('datetime')).toBe(
+      '2026-03-08T03:00:00-04:00',
+    );
   });
 
   it('reads ISO text without an offset in the clock zone', async () => {
@@ -105,7 +120,11 @@ describe('war-clock time source', () => {
   });
 
   it('pauses, resumes at the current time and stops its timer', async () => {
-    const element = await mount({ ...UTC, hourCycle: 'h23', showSeconds: true });
+    const element = await mount({
+      ...UTC,
+      hourCycle: 'h23',
+      showSeconds: true,
+    });
     element.paused = true;
     await element.updateComplete;
     expect(vi.getTimerCount()).toBe(0);
@@ -118,8 +137,24 @@ describe('war-clock time source', () => {
     expect(text(element, 'time')).toBe('12:30:55');
   });
 
+  it('redraws after a new device time, and only then', async () => {
+    const element = await mount({ ...UTC, hourCycle: 'h23' });
+    const render = vi.spyOn(element, 'render' as never);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(render).not.toHaveBeenCalled();
+    vi.setSystemTime(Date.parse('2026-03-09T18:05:00Z'));
+    window.dispatchEvent(new Event('focus'));
+    await element.updateComplete;
+    expect(text(element, 'time')).toBe('18:05');
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
   it('adds the server offset and never ticks on a fixed value', async () => {
-    const element = await mount({ ...UTC, hourCycle: 'h23', clockOffset: 3_600_000 });
+    const element = await mount({
+      ...UTC,
+      hourCycle: 'h23',
+      clockOffset: 3_600_000,
+    });
     expect(text(element, 'time')).toBe('13:30');
     expect(element.getTime().toISOString()).toBe('2026-03-09T13:30:45.000Z');
     element.value = 0;
@@ -129,7 +164,8 @@ describe('war-clock time source', () => {
   });
 
   it('stops the shared timer when the last clock leaves', async () => {
-    document.body.innerHTML = '<war-clock></war-clock><war-clock show-seconds></war-clock>';
+    document.body.innerHTML =
+      '<war-clock></war-clock><war-clock show-seconds></war-clock>';
     await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
     document.body.innerHTML = '';
     expect(vi.getTimerCount()).toBe(0);
@@ -145,8 +181,12 @@ describe('war-clock board, face and accessibility', () => {
     expect(all(element, '[role="listitem"]')).toHaveLength(2);
     expect(text(element, 'label', 1)).toBe('New York');
     expect(text(element, 'difference', 0)).toBe('today · +9 hr');
-    expect(all(element, '[part="clock"]').map((c) => c.dataset.period)).toEqual(['night', 'day']);
-    expect(all(element, '[part="day-night"]')[0]!.getAttribute('aria-label')).toBe('Night');
+    expect(all(element, '[part="clock"]').map((c) => c.dataset.period)).toEqual(
+      ['night', 'day'],
+    );
+    expect(
+      all(element, '[part="day-night"]')[0]!.getAttribute('aria-label'),
+    ).toBe('Night');
   });
 
   it('takes captions from objects or JSON', async () => {
@@ -166,11 +206,20 @@ describe('war-clock board, face and accessibility', () => {
   });
 
   it('draws an analog face with hands and keeps the time as text', async () => {
-    const element = await mount({ ...UTC, face: 'analog', numerals: 'roman', ticks: 'hours' });
-    await vi.waitFor(() => expect(all(element, 'svg [part="dial"]')).toHaveLength(1));
+    const element = await mount({
+      ...UTC,
+      face: 'analog',
+      numerals: 'roman',
+      ticks: 'hours',
+    });
+    await vi.waitFor(() =>
+      expect(all(element, 'svg [part="dial"]')).toHaveLength(1),
+    );
     expect(all(element, '[part="numeral"]')[0]!.textContent).toBe('XII');
     expect(all(element, '[part="tick"]')).toHaveLength(12);
-    expect(all(element, '[part~="hour-hand"]')[0]!.getAttribute('transform')).toBe('rotate(15 50 50)');
+    expect(
+      all(element, '[part~="hour-hand"]')[0]!.getAttribute('transform'),
+    ).toBe('rotate(15 50 50)');
     expect(all(element, '[part~="second-hand"]')).toHaveLength(0);
     expect(time(element).className).toBe('visually-hidden');
     element.showSeconds = true;
