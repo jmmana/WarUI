@@ -84,7 +84,7 @@
     "pretest": "node ../../tools/gen-barrels.mjs",
     "test": "vitest run --config ../../vitest.config.ts --project components",
     "prebuild": "node ../../tools/gen-barrels.mjs",
-    "build": "tsc -b && pnpm run manifest",
+    "build": "tsc -b && node ../../tools/minify-styles/run.mjs && pnpm run manifest",
     "manifest": "node ../../scripts/cached-manifest.mjs"
   },
   "dependencies": {

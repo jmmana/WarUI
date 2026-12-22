@@ -181,6 +181,7 @@ export default defineConfig({
             'tools/file-size/**/*.test.ts',
             'tools/weight-map/**/*.test.ts',
             'tools/material-api-diff/**/*.test.ts',
+            'tools/minify-styles/**/*.test.ts',
           ],
         },
       },
