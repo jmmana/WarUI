@@ -91,6 +91,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** Narrow. @exception default-path */
   protected override narrow(items: Item[]): Item[] {
     if (!this.selectedOnly) {
       this.onlyValues = undefined;
@@ -111,6 +112,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** With actions. @exception default-path */
   protected override withActions(view: Item[], query: string): Item[] {
     if (!this.actionItems.length) return view;
     const exact = Boolean(duplicate(this.items, query, this.locale));
@@ -170,6 +172,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.shown || !this.showSelectedCount) return;

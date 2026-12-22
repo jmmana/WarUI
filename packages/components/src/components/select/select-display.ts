@@ -168,6 +168,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   private sizes: ResizeObserver | undefined;
 
 
+  /** Custom element connect callback. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     if (typeof ResizeObserver === 'function') {
@@ -184,6 +185,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   }
 
 
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('value') || changed.has('responsiveTags')) {
@@ -193,6 +195,7 @@ export abstract class SelectDisplay extends SelectDisplayRows {
   }
 
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.responsiveTags || !this.multiple || this.fitted) return;

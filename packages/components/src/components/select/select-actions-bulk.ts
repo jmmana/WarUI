@@ -171,6 +171,7 @@ export abstract class SelectActionsBulk extends SelectActionsProperties {
   }
 
 
+  /** Render select all. @exception default-path */
   protected override renderSelectAll() {
     if (!this.multiple || !this.selectAll) return nothing;
     return this.feature<typeof Multiple>('multiple')?.renderSelectAll(this as unknown as ActionsViewHost) ?? nothing;

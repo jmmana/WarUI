@@ -106,6 +106,7 @@ export abstract class SelectDisplayProperties extends SelectActions {
 
   declare protected fitted: number;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

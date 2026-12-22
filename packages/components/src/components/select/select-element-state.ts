@@ -143,6 +143,7 @@ export abstract class SelectElementState extends WarElement {
 
   declare protected formDisabled: boolean;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

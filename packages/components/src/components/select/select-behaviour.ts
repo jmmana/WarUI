@@ -42,6 +42,7 @@ function lockScroll(on: boolean): void {
 /** Keyboard options, paging, serialisation and server errors. */
 export abstract class SelectBehaviour extends SelectBehaviourInput {
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.addEventListener('war-change', () => {
@@ -73,6 +74,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Over. @exception default-path */
   private get over(): boolean {
     return (
       this.multiple &&
@@ -82,6 +84,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Problem. @exception default-path */
   protected override get problem(): string {
     if (this.externalErrors.length && !this.error)
       return this.externalErrors.join(' ');
@@ -159,6 +162,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Render list end. @exception default-path */
   protected override renderListEnd(): unknown {
     if (!this.pageLoader || this.pending || !this.items.length) return nothing;
     const count =
@@ -191,6 +195,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
 
   /* Lifecycle */
 
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('pageLoader')) this.installPager();
     if (changed.has('multiple') && this.hasUpdated) {
@@ -217,6 +222,7 @@ export abstract class SelectBehaviour extends SelectBehaviourInput {
   }
 
 
+  /** Custom element disconnect callback. @exception default-path */
   override disconnectedCallback(): void {
     if (this.locking) lockScroll((this.locking = false));
     this.paging?.abort();

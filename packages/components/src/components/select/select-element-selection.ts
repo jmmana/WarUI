@@ -163,6 +163,7 @@ export abstract class SelectElementSelection extends SelectElementState {
 
   declare overscan: number;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

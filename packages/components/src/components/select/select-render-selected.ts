@@ -80,6 +80,7 @@ export abstract class SelectRenderSelected extends SelectRenderList {
     ((count: number, options: unknown[]) => unknown) | undefined;
 
 
+  /** Render tags. @exception default-path */
   protected renderTags() {
     if (!this.multiple || this.summarised || this.empty) return nothing;
     const settings: ChipSettings = {
