@@ -3,18 +3,9 @@
  * share: seeded random numbers, a manual clock, and window-wide shared observers.
  * Only those modules import it, so it stays out of what a page loads for a plain component.
  */
+import { getSeededRandom as mulberry32 } from './get-seeded-random.js';
 
-/** Seeded random numbers (mulberry32): one seed gives one sequence. `nonZero` maps seed 0 to 1. */
-export function mulberry32(seed: number, nonZero = false): () => number {
-  let a = nonZero ? seed >>> 0 || 1 : seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { mulberry32 };
 
 /** A repeatable shuffle of `states` for a seed, cut to `size` items. */
 export function seededSample<T>(
