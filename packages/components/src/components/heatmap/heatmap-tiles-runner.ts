@@ -121,8 +121,8 @@ async function handleJobRun(host: HeatmapHost, task: CrunchTask): Promise<{ inWo
   return (await import('./heatmap-tasks.js')).handleJob(host, task, isWorker, isCancelled);
 }
 
-/** Executes cancelJob for WarHeatmap. */
-export function cancelJob(host: HeatmapHost): void {
+/** Stops the running job and one still waiting for its code. */
+function handleJobCancel(host: HeatmapHost): void {
   cancels.set(host, (cancels.get(host) ?? 0) + 1);
   host.job?.cancel();
   host.job = undefined;
@@ -171,4 +171,4 @@ export function staticFallback(host: HeatmapHost): string {
     .join('')}</tbody></table>`;
 }
 
-export { handleTileStart as startTiles, handleJobRun as runJob };
+export { handleTileStart as startTiles, handleJobRun as runJob, handleJobCancel as cancelJob };
