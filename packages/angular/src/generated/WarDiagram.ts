@@ -21,7 +21,9 @@ import type {
   DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramPoint,
   DiagramReconcileMode,
+  DiagramTableOptions,
   DiagramTextDirectionOption,
   DiagramThemeName,
   DiagramViewportState,
@@ -53,6 +55,8 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  connectorEditing?: boolean;
+  tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
   searchWholeWord?: boolean;
@@ -205,6 +209,9 @@ type NativeElement = HTMLElement & {
       (war-transform-rotate)="handleonTransformRotate($event)"
       (war-shape-change)="handleonShapeChange($event)"
       (war-node-state-change)="handleonNodeStateChange($event)"
+      (war-table-toggle)="handleonTableToggle($event)"
+      (war-table-colors)="handleonTableColors($event)"
+      (war-connector-route-change)="handleonConnectorRouteChange($event)"
     >
     </war-diagram>
   `,
@@ -241,6 +248,8 @@ export class WarDiagram {
   readonly animatedEdges = input<boolean>();
   readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
   readonly allowSelfReference = input<boolean>();
+  readonly connectorEditing = input<boolean>();
+  readonly tableOptions = input<DiagramTableOptions | undefined>();
   readonly searchEnabled = input<boolean>();
   readonly searchCaseSensitive = input<boolean>();
   readonly searchWholeWord = input<boolean>();
@@ -435,6 +444,16 @@ export class WarDiagram {
     >();
   readonly nodeStateChange =
     output<CustomEvent<{ id: string; states: DiagramNodeState[] }>>();
+  readonly tableToggle =
+    output<CustomEvent<{ id: string; expanded: boolean }>>();
+  readonly tableColors = output<
+    CustomEvent<{
+      colors: Record<string, string>;
+      conflicts: [string, string][];
+    }>
+  >();
+  readonly connectorRouteChange =
+    output<CustomEvent<{ id: string; points: DiagramPoint[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -499,6 +518,11 @@ export class WarDiagram {
       const allowSelfReference = this.allowSelfReference();
       if (allowSelfReference !== undefined)
         control.allowSelfReference = allowSelfReference;
+      const connectorEditing = this.connectorEditing();
+      if (connectorEditing !== undefined)
+        control.connectorEditing = connectorEditing;
+      const tableOptions = this.tableOptions();
+      if (tableOptions !== undefined) control.tableOptions = tableOptions;
       const searchEnabled = this.searchEnabled();
       if (searchEnabled !== undefined) control.searchEnabled = searchEnabled;
       const searchCaseSensitive = this.searchCaseSensitive();
@@ -965,5 +989,29 @@ export class WarDiagram {
     }>;
 
     this.nodeStateChange.emit(customEvent);
+  }
+
+  protected handleonTableToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; expanded: boolean }>;
+
+    this.tableToggle.emit(customEvent);
+  }
+
+  protected handleonTableColors(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      colors: Record<string, string>;
+      conflicts: [string, string][];
+    }>;
+
+    this.tableColors.emit(customEvent);
+  }
+
+  protected handleonConnectorRouteChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      points: DiagramPoint[];
+    }>;
+
+    this.connectorRouteChange.emit(customEvent);
   }
 }

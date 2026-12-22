@@ -1,3 +1,5 @@
+import type { MarkdownEditorHost } from './markdown-editor-host.js';
+import { getMessage } from './markdown-editor-messages.js';
 import type { PropertyDeclarations } from 'lit';
 import { getValidityState, applyReset } from './markdown-editor-form.js';
 import {
@@ -190,7 +192,9 @@ export class MarkdownEditorContentPropertiesBase extends MarkdownEditorLayoutPro
   }
 
   get validationMessage(): string {
-    return this.validity.valueMissing ? 'Please fill out this field.' : '';
+    return this.validity.valueMissing
+      ? getMessage(this as unknown as MarkdownEditorHost, 'required')
+      : '';
   }
 
   checkValidity(): boolean {

@@ -18,7 +18,7 @@ import {
   type DroppedFeature,
   type DroppedReport,
   type DroppedReportOptions,
-} from './dropped-features.js';
+} from './dropped-report.js';
 import {
   buildExportState,
   runServerExport,

@@ -8,6 +8,15 @@ export interface WarChatShortcut {
 }
 
 
+// Text key of each built-in shortcut; a shortcut the app supplies keeps its label.
+const SHORTCUT_TEXT_KEYS = {
+  help: 'showShortcuts',
+  stop: 'stopGenerating',
+  'focus-composer': 'focusComposer',
+  previous: 'previousMessage',
+  next: 'nextMessage',
+} as const;
+
 const defaultShortcuts: WarChatShortcut[] = [
   { keys: '?', label: 'Show shortcuts', action: 'help' },
   { keys: 'Escape', label: 'Stop generating', action: 'stop' },
@@ -68,13 +77,19 @@ export class WarChatShortcuts extends WarChatExtra {
     this.disposables.add(() => root.removeEventListener('keydown', this.onKey as EventListener));
   }
 
+  /** Returns the shown description of a shortcut. */
+  private getShortcutText(shortcut: WarChatShortcut): string {
+    if (!defaultShortcuts.includes(shortcut)) return shortcut.label;
+    return this.t[SHORTCUT_TEXT_KEYS[shortcut.action as keyof typeof SHORTCUT_TEXT_KEYS]];
+  }
+
   protected override render() {
     return html`<span class="sr-only">${this.t.shortcutsHelp}</span>
       ${this.open
         ? html`<div part="dialog" role="dialog" aria-label=${this.t.shortcuts}>
             <h2>${this.t.shortcuts}</h2>
             <ul>
-              ${this.shortcuts.map((s) => html`<li part="row"><kbd part="key">${s.keys}</kbd> ${s.label}</li>`)}
+              ${this.shortcuts.map((s) => html`<li part="row"><kbd part="key">${s.keys}</kbd> ${this.getShortcutText(s)}</li>`)}
             </ul>
             <button type="button" @click=${() => { this.open = false; }}>${this.t.closeHelp}</button>
           </div>`

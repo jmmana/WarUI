@@ -2,6 +2,37 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { audioPlayerEqPresets } from '../audio-player-model.js';
 import type { AudioPlayerHost } from '../audio-player-host.js';
+import { setAudioPlayerLabelDefaults } from '../audio-player-feature-labels.js';
+
+setAudioPlayerLabelDefaults(
+  {
+    sleepTimer: 'Sleep timer',
+    equalizer: 'Equalizer',
+    outputDevice: 'Output device',
+    defaultDevice: 'Default',
+    close: 'Close',
+    live: 'LIVE',
+  },
+  {
+    sleepTimer: 'Temporizador de apagado',
+    equalizer: 'Ecualizador',
+    outputDevice: 'Dispositivo de salida',
+    defaultDevice: 'Predeterminado',
+    close: 'Cerrar',
+    live: 'EN VIVO',
+    speed: 'Velocidad',
+    download: 'Descargar',
+    back: 'Retroceder',
+    forward: 'Avanzar',
+    loading: 'Cargando',
+    ad: 'Audiodescripción',
+    'eq-flat': 'Plano',
+    'eq-voice-boost': 'Realce de voz',
+    'eq-bass-boost': 'Realce de graves',
+    'eq-podcast': 'Pódcast',
+    'eq-custom': 'Personalizado',
+  },
+);
 
 export const styles = css`
   .spinner {
@@ -61,16 +92,23 @@ ${host.playbackRates.map((r) => html`<option value=${r} ?selected=${r === host.p
     : nothing;
 }
 
+/** Returns the shown name of an equalizer preset; unknown presets keep their id. */
+function getPresetName(host: AudioPlayerHost, preset: string): string {
+  const key = `eq-${preset}`;
+  const text = host.lbl(key);
+  return text === key ? preset : text;
+}
+
 /** Renders the equalizer preset selector. */
 function renderEqualizer(host: AudioPlayerHost) {
   return host.showEq
     ? html`<select
 class="eq"
 part="eq"
-aria-label="Equalizer"
+aria-label=${host.lbl('equalizer')}
 @change=${(e: Event) => (host.eqPreset = (e.target as HTMLSelectElement).value)}
 >
-${[...Object.keys(audioPlayerEqPresets), 'custom'].map((p) => html`<option value=${p} ?selected=${p === host.eqPreset}>${p}</option>`)}
+${[...Object.keys(audioPlayerEqPresets), 'custom'].map((p) => html`<option value=${p} ?selected=${p === host.eqPreset}>${getPresetName(host, p)}</option>`)}
 </select>`
     : nothing;
 }
@@ -81,10 +119,10 @@ function renderOutputDevice(host: AudioPlayerHost) {
     ? html`<select
 class="sink"
 part="sink"
-aria-label="Output device"
+aria-label=${host.lbl('outputDevice')}
 @change=${(e: Event) => void host.setSinkId((e.target as HTMLSelectElement).value)}
 >
-<option value="">Default</option>
+<option value="">${host.lbl('defaultDevice')}</option>
 </select>`
     : nothing;
 }
@@ -92,7 +130,7 @@ aria-label="Output device"
 /** Renders the download, sleep timer, equalizer and output device controls. */
 function renderTools(host: AudioPlayerHost): TemplateResult {
   return html`${host.showDownloadButton ? host.btn('download-button', host.lbl('download'), () => host.download(), 'DL') : nothing}
-${host.showSleepTimer ? html`<button type="button" class="btn sleep" part="sleep-button" aria-label="Sleep timer" @click=${() => host.setSleepTimer(host.sleepRemaining ? null : 15)}>${host.sleepRemaining > 0 ? host.tf(host.sleepRemaining) : 'Zz'}</button>` : nothing}
+${host.showSleepTimer ? html`<button type="button" class="btn sleep" part="sleep-button" aria-label=${host.lbl('sleepTimer')} @click=${() => host.setSleepTimer(host.sleepRemaining ? null : 15)}>${host.sleepRemaining > 0 ? host.tf(host.sleepRemaining) : 'Zz'}</button>` : nothing}
 ${renderEqualizer(host)}
 ${renderOutputDevice(host)}`;
 }
@@ -112,7 +150,7 @@ function renderDate(host: AudioPlayerHost) {
 /** Renders the live marker, or how far behind the live edge playback is. */
 function renderLive(host: AudioPlayerHost) {
   return html`<span class="time" part="time"
->${host.atLiveEdge ? 'LIVE' : `-${host.tf(host.behindLive)}`}</span
+>${host.atLiveEdge ? host.lbl('live') : `-${host.tf(host.behindLive)}`}</span
 >`;
 }
 
@@ -154,7 +192,7 @@ export function render(
         : nothing;
     case 'dismiss':
       return host.dismissible
-        ? host.btn('dismiss-button', 'Close', () => host.send('dismiss', {}), 'x')
+        ? host.btn('dismiss-button', host.lbl('close'), () => host.send('dismiss', {}), 'x')
         : nothing;
     case 'date':
       return renderDate(host);

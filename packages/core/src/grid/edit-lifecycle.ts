@@ -1,4 +1,4 @@
-import { type GridApi } from './create-grid.js';
+import type { GridApi } from './create-grid.js';
 import { createCellEditing, type CellEditingColumn } from './cell-editing.js';
 import { formatCellText } from './local-data.js';
 

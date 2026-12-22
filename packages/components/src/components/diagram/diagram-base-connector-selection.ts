@@ -1,6 +1,6 @@
 import type { DiagramRoute } from '@warlockcode/warui-core/diagram/edges';
 import { DiagramBaseConnectorInteraction } from './diagram-base-connector-interaction.js';
-import { clearSelection, commitSelection, deselect, getConnectorRoute, getSelection, removeConnector, select, selectConnector } from './diagram-connector-selection.js';
+import { applySelectionChange as commitSelection, clearSelection, deselect, getConnectorRoute, getSelection, removeConnector, select, selectConnector } from './diagram-connector-selection.js';
 import { getDiagramHost } from './diagram-host.js';
 import type { SelectionSource } from './diagram-types.js';
 
