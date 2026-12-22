@@ -3,10 +3,8 @@ import { defineFeatures, loadFeature } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import {
-  DEFAULT_PLAYBACK_RATES,
-  VideoPlayerBase,
-} from './video-player-base.js';
+import { VideoPlayerApi } from './video-player-api.js';
+import { DEFAULT_PLAYBACK_RATES } from './video-player-base.js';
 import {
   applyDetach,
   getMediaLink,
@@ -16,7 +14,6 @@ import {
 } from './video-player-media.js';
 import { renderOverlays } from './video-player-render.js';
 import { videoPlayerStyles } from './video-player-styles.js';
-import type { WarVideoState } from './video-player-types.js';
 
 export type * from './video-player-types.js';
 
@@ -78,7 +75,7 @@ export type * from './video-player-types.js';
  * @fires {CustomEvent<{language: string}>} war-caption-change - The viewer chose captions.
  * @fires {CustomEvent<{chapter: WarVideoChapter | null}>} war-chapter-change - Another chapter began.
  */
-export class WarVideoPlayer extends VideoPlayerBase {
+export class WarVideoPlayer extends VideoPlayerApi {
   static override styles = [WarElement.styles, videoPlayerStyles];
 
   static override features = defineFeatures({
@@ -102,59 +99,6 @@ export class WarVideoPlayer extends VideoPlayerBase {
     },
   });
 
-  /** Position in seconds; can be set before the video has loaded. */
-  get currentTime(): number {
-    const video = this.media;
-    const pending = getMediaLink(this).pendingTime;
-    return pending ?? video?.currentTime ?? 0;
-  }
-
-  set currentTime(value: number) {
-    this.seek(value);
-  }
-
-  /** Length in seconds; `NaN` until known, `Infinity` for a live stream. */
-  get duration(): number {
-    return this.media?.duration ?? NaN;
-  }
-
-  get paused(): boolean {
-    return this.media?.paused ?? true;
-  }
-
-  get ended(): boolean {
-    return this.state === 'ended';
-  }
-
-  get buffered(): TimeRanges | null {
-    return this.media?.buffered ?? null;
-  }
-
-  get readyState(): number {
-    return this.media?.readyState ?? 0;
-  }
-
-  get currentSrc(): string {
-    return this.media?.currentSrc ?? '';
-  }
-
-  get error(): MediaError | null {
-    return this.media?.error ?? null;
-  }
-
-  get videoWidth(): number {
-    return this.media?.videoWidth ?? 0;
-  }
-
-  get videoHeight(): number {
-    return this.media?.videoHeight ?? 0;
-  }
-
-  /** `idle`, `loading`, `playing`, `paused`, `ended` or `error`. */
-  get playerState(): WarVideoState {
-    return this.state;
-  }
-
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
@@ -174,106 +118,6 @@ export class WarVideoPlayer extends VideoPlayerBase {
     if (this.hasUpdated) void syncSources(this);
   }
 
-  /** Starts or resumes; rejects like `HTMLMediaElement.play()`. */
-  async play(): Promise<void> {
-    if (!this.hasUpdated) await this.updateComplete;
-    this.isRequested = true;
-    if (this.state === 'error') return this.retry();
-    const ready = syncSources(this);
-    if (this.adapter) await ready;
-    const video = this.media!;
-    const isPastClip = this.endTime > 0 && video.currentTime >= this.endTime;
-    if (isPastClip || (this.state === 'ended' && video.ended))
-      video.currentTime = this.startTime;
-    this.isBlocked = false;
-    if (this.state !== 'playing') this.state = 'loading';
-    try {
-      await video.play();
-    } catch (error) {
-      this.#handleRefusal(error);
-      throw error;
-    }
-  }
-
-  pause(): void {
-    this.media?.pause();
-  }
-
-  /** Plays when paused or ended, else pauses. */
-  togglePlay(): void {
-    if (this.paused || this.state === 'ended') void this.play().catch(() => {});
-    else this.pause();
-  }
-
-  /** Moves to a position, kept inside the clip. */
-  seek(time: number): void {
-    if (!Number.isFinite(time)) return;
-    const video = this.media;
-    const end = this.endTime > 0 ? this.endTime : video?.duration || Infinity;
-    const target = Math.min(Math.max(time, this.startTime), end);
-    if (!video || video.readyState === 0) {
-      getMediaLink(this).pendingTime = target;
-      return;
-    }
-    if (this.state === 'ended' && target < end) this.state = 'paused';
-    video.currentTime = target;
-  }
-
-  /** Loads the sources again from the start. */
-  load(): void {
-    this.isRequested = true;
-    this.errorKind = '';
-    this.isBuffering = false;
-    this.state = 'idle';
-    applyDetach(this);
-    void syncSources(this);
-  }
-
-  canPlayType(type: string): CanPlayTypeResult {
-    return this.media?.canPlayType(type) ?? '';
-  }
-
-  /** Loads again and goes on from where it failed. */
-  async retry(): Promise<void> {
-    const at = this.media?.currentTime ?? 0;
-    this.load();
-    getMediaLink(this).resumeTime = at || null;
-    await this.play().catch(() => {});
-  }
-
-  /** Enters or leaves full screen (the player, or the video on iPhone). */
-  async toggleFullscreen(): Promise<void> {
-    const root = this.getRootNode() as Document | ShadowRoot;
-    if (root.fullscreenElement === this)
-      return this.ownerDocument.exitFullscreen();
-    if (this.requestFullscreen) return this.requestFullscreen();
-    (
-      this.media as
-        (HTMLVideoElement & { webkitEnterFullscreen?(): void }) | null
-    )?.webkitEnterFullscreen?.();
-  }
-
-  /** Enters or leaves picture-in-picture, where the browser has it. */
-  async togglePictureInPicture(): Promise<void> {
-    const video = this.media;
-    if (!video?.requestPictureInPicture) return;
-    const root = this.shadowRoot as ShadowRoot & {
-      pictureInPictureElement?: Element | null;
-    };
-    if (root.pictureInPictureElement === video)
-      return this.ownerDocument.exitPictureInPicture();
-    await video.requestPictureInPicture().catch(() => {});
-  }
-
-  /** Turns the captions on (last or first language) or off. */
-  async toggleCaptions(): Promise<void> {
-    const feature = await loadFeature<typeof import('./features/captions.js')>(
-      this,
-      'captions',
-    );
-    feature?.toggleCaptionTrack(this);
-  }
-
   /** @internal Plays or replays from the big button and keeps the focus. */
   handleBigPlay(): void {
     this.renderRoot.querySelector<HTMLElement>('.frame')?.focus();
@@ -285,19 +129,6 @@ export class WarVideoPlayer extends VideoPlayerBase {
     this.hasControlsFailed = false;
     if (!this.hideControls || !this.disableShortcuts)
       this.hasControlsFailed = !(await loadFeature(this, 'controls'));
-  }
-
-  /** The browser refused to play: say so, or show the error. */
-  #handleRefusal(error: unknown): void {
-    const name = (error as { name?: string }).name;
-    if (name === 'AbortError') return;
-    if (name === 'NotAllowedError') {
-      this.state = 'idle';
-      this.isBlocked = true;
-    } else if (name === 'NotSupportedError' && this.state !== 'error') {
-      this.state = 'error';
-      this.errorKind = 'source';
-    }
   }
 
   /** Starts on its own, muting first if the browser asks for it. */
@@ -352,7 +183,8 @@ export class WarVideoPlayer extends VideoPlayerBase {
       video.defaultPlaybackRate = this.playbackRate;
       video.playbackRate = this.playbackRate;
     }
-    video.loop = this.loop && !(this.endTime > 0);
+    // The native loop goes back to 0: a clip repeats from its own start.
+    video.loop = this.loop && !(this.endTime > 0) && !(this.startTime > 0);
   }
 
   override firstUpdated(): void {
@@ -402,7 +234,11 @@ export class WarVideoPlayer extends VideoPlayerBase {
         tabindex="-1"
       ></video>
       ${this.renderFeature('captions')} ${renderOverlays(this)}
-      ${this.hideControls ? nothing : this.renderFeature('controls')}
+      ${
+        this.hideControls || this.state === 'error'
+          ? nothing
+          : this.renderFeature('controls')
+      }
       <span class="sr-only" id="keys">${this.getText('videoShortcuts')}</span>
     </div>`;
   }

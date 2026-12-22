@@ -188,6 +188,12 @@ function applyClipEnd(host: VideoPlayerBase, video: HTMLVideoElement): void {
   host.emitPlayerEvent('ended', getTimes(video));
 }
 
+/** Goes back to the start of the clip and plays on. */
+function applyRestart(host: VideoPlayerBase, video: HTMLVideoElement): void {
+  video.currentTime = host.startTime;
+  void video.play()?.catch(() => {});
+}
+
 /** Gets the position and the length of the video. */
 export function getTimes(video: HTMLVideoElement | null) {
   return {
@@ -210,7 +216,8 @@ function updateState(
     host.isBuffering = false;
     host.errorKind = '';
   } else if (type === 'pause' && !video.ended && host.state !== 'ended') {
-    if (host.state !== 'error') host.state = 'paused';
+    // Unloading a file also pauses it: the player is then idle, not paused.
+    if (host.state !== 'error' && host.state !== 'idle') host.state = 'paused';
     host.isBuffering = false;
   } else if (type === 'ended') {
     host.state = 'ended';
@@ -236,6 +243,8 @@ function handleMediaEvent(host: VideoPlayerBase, event: Event): void {
   if (type === 'loadedmetadata') applyStartPosition(host, video);
   if (type === 'timeupdate') applyClipEnd(host, video);
   if (type === 'pause' && host.state === 'ended') return;
+  if (type === 'ended' && host.loop && host.startTime > 0)
+    return applyRestart(host, video);
   updateState(host, video, type);
   const { buffered } = video;
   host.clock = `${video.currentTime}/${video.duration}/${buffered.length}/${

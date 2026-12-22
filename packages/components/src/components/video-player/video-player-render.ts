@@ -40,6 +40,8 @@ function renderCenter(host: WarVideoPlayer): unknown {
     return html`<span class="spinner" part="spinner"></span>
       <span class="sr-only">${host.getText('videoLoading')}</span>`;
   if (host.state === 'playing') return nothing;
+  // Paused midway, the control bar already has the play button.
+  if (host.state === 'paused' && !host.hideControls) return nothing;
   return html`${renderBigPlay(host)}${
     host.isBlocked
       ? html`<span class="panel">${host.getText('videoBlocked')}</span>`

@@ -172,10 +172,17 @@ export const controlsStyles = css`
     .language {
       inline-size: 4.5rem;
     }
+    .speed {
+      inline-size: 3.5rem;
+    }
   }
-  @container (max-width: 22rem) {
-    .speed,
+  @container (max-width: 26rem) {
     .pip-button {
+      display: none;
+    }
+  }
+  @container (max-width: 19rem) {
+    .speed {
       display: none;
     }
   }

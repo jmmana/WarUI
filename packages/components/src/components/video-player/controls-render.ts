@@ -112,7 +112,7 @@ function renderCaptionControls(host: WarVideoPlayer): unknown {
   return html`${button}<select
       class="control language"
       part="captions-menu"
-      aria-label=${host.getText('videoCaptions')}
+      aria-label=${host.getText('videoCaptionLanguage')}
       @change=${(event: Event) =>
         setCaptionTrack(host, (event.target as HTMLSelectElement).value)}
     >
