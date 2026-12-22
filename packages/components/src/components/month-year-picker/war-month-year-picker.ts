@@ -5,6 +5,7 @@ import { MONTH_YEAR_PICKER_PROPERTIES } from './month-year-picker-properties.js'
 import { defineWarElement } from '../../base/registration.js';
 import { MonthYearPickerRenderBase } from './month-year-picker-base-render.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
+import { handlePanelHold, isPanelHeld } from './month-year-picker-panel-loader.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
 
 /**
@@ -66,6 +67,10 @@ export class WarMonthYearPicker extends MonthYearPickerRenderBase {
       props: { editable: false },
       load: () => import('./features/editable.js'),
     },
+    panel: {
+      props: { open: false, inline: false },
+      load: () => import('./features/panel.js'),
+    },
     multi: {
       props: { selectionMode: 'single' },
       load: () => import('./features/multi.js'),
@@ -101,6 +106,13 @@ export class WarMonthYearPicker extends MonthYearPickerRenderBase {
     this._rightPanelYear = nowYear + 1;
     this._rightPageStartYear = this._pageStartYear + 12;
     this._centuryStartYear = Math.floor(nowYear / 1000) * 1000;
+  }
+
+  /** Holds the first update until a server painted calendar can hydrate. */
+  protected override scheduleUpdate(): void {
+    const host = getMonthYearPickerHost(this);
+    if (!isPanelHeld(host)) super.scheduleUpdate();
+    else void handlePanelHold(host).then(() => super.scheduleUpdate());
   }
 }
 
