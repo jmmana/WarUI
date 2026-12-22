@@ -9,10 +9,8 @@ import { handleNativeChange } from './date-time-picker-native-input.js';
 import { type ViewName } from '@warlockcode/warui-core/datetime/period';
 import { getCurrentView, setView } from './date-time-picker-periods.js';
 import { handleBlocked } from './date-time-picker-time-limits.js';
-import { handleGridKey } from './date-time-picker-grid-keyboard.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { getResolvedDirection, getComputedDirection, getResolvedPlacement } from './date-time-picker-popup-position.js';
-import { handlePickCell } from './date-time-picker-cell-picking.js';
 import { type TimeParts, type WarDateTimePickerTimeView } from './time-panel.js';
 import { handlePickTime, setTimeView } from './date-time-picker-time-panel.js';
 import { handleConfirm, handleCancel } from './date-time-picker-popup.js';
@@ -74,7 +72,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected blocked(start: number, end: number): boolean { return handleBlocked(getDateTimePickerHost(this), start, end); }
 
-  protected readonly onGridKey = (event: KeyboardEvent): void => handleGridKey(getDateTimePickerHost(this), event);
+  protected readonly onGridKey = (event: KeyboardEvent): void => getPanelModule(getDateTimePickerHost(this))?.handleGridKey(getDateTimePickerHost(this), event);
 
   protected override get direction(): 'ltr' | 'rtl' {
     if (getDateTimePickerHost(this).directionSource === 'locale') {
@@ -102,7 +100,7 @@ export class DateTimePickerInputFocusBase extends DateTimePickerOpenEventsBase {
 
   protected lastDirection: string | undefined;
 
-  protected pickCell(view: ViewName, wall: number, event?: MouseEvent): void { handlePickCell(getDateTimePickerHost(this), view, wall, event); }
+  protected pickCell(view: ViewName, wall: number, event?: MouseEvent): void { getPanelModule(getDateTimePickerHost(this))?.handlePickCell(getDateTimePickerHost(this), view, wall, event); }
 
   protected pickTime(part: 'hour' | 'minute' | 'second' | 'millisecond', value: number, all?: TimeParts,): void { handlePickTime(getDateTimePickerHost(this), part, value, all); }
 

@@ -25,7 +25,6 @@ import { type WarDateTimePickerCompareMode, type WarDateTimePickerNamedRange, ty
 import type { WarDayCategory, WarDayMeta, WarHeatmapOptions } from './range-annotations.js';
 import type { WarDateTimePickerCommand, WarDateTimePickerKeyBindings } from './keymap.js';
 import { type WarDateTimePickerRange } from './range-selection.js';
-import { cellContentStyles } from './cell-content.js';
 import type { WarDateTimePickerPreset } from './presets.js';
 import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
@@ -214,7 +213,6 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
     WarElement.styles,
     dateTimePickerFieldAndPanelStyles,
     extraPickerStyles,
-    cellContentStyles,
   ];
   constructor() {
     super();

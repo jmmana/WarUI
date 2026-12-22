@@ -11,7 +11,7 @@ import { handleFocusIn, handleFocusOut } from './date-time-picker-text-input.js'
 import { type WarDateTimePickerRange, EMPTY_RANGE } from './range-selection.js';
 import { applyRange, setRange, getRangePeriods, getRangeOutput, setRangeOutput } from './date-time-picker-range-values.js';
 import { type WarDateTimePickerSelectionSource, type WarDateTimePickerSelection } from './multi-selection.js';
-import { handlePickRangeDay } from './date-time-picker-cell-picking.js';
+import { getPanelModule } from './date-time-picker-panel-loader.js';
 import { getSelectedDates, getSelectedValues, setSelectedDates } from './date-time-picker-multi-select.js';
 import { handleVetted } from './date-time-picker-day-selection.js';
 import { type WarDateTimePickerPeriod } from './range-granularity.js';
@@ -102,7 +102,7 @@ export class DateTimePickerValidationFormBase extends DateTimePickerStatePresets
   /** Stores a range chosen by the user and announces it. */
   protected applyRange(range: WarDateTimePickerRange, history = true): void { applyRange(getDateTimePickerHost(this), range, history); }
 
-  protected handlePickRangeDay(wall: number, source: WarDateTimePickerSelectionSource = 'api',): void { handlePickRangeDay(getDateTimePickerHost(this), wall, source); }
+  protected handlePickRangeDay(wall: number, source: WarDateTimePickerSelectionSource = 'api',): void { getPanelModule(getDateTimePickerHost(this))?.handlePickRangeDay(getDateTimePickerHost(this), wall, source); }
 
   /** The chosen days, sorted unless `selectionOrder` is `pick-order`. */
   getSelectedDates(): string[] { return getSelectedDates(getDateTimePickerHost(this)); }
