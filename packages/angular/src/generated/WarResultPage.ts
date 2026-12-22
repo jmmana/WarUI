@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarResultPageAction,
   WarResultPageActionDetail,
@@ -124,67 +125,36 @@ export class WarResultPage {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const status = this.status();
-      if (status !== undefined) control.status = status;
-      const preset = this.preset();
-      if (preset !== undefined) control.preset = preset;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const headingLevel = this.headingLevel();
-      if (headingLevel !== undefined) control.headingLevel = headingLevel;
-      const subtitle = this.subtitle();
-      if (subtitle !== undefined) control.subtitle = subtitle;
-      const code = this.code();
-      if (code !== undefined) control.code = code;
-      const details = this.details();
-      if (details !== undefined) control.details = details;
-      const detailsLabel = this.detailsLabel();
-      if (detailsLabel !== undefined) control.detailsLabel = detailsLabel;
-      const detailsExpanded = this.detailsExpanded();
-      if (detailsExpanded !== undefined)
-        control.detailsExpanded = detailsExpanded;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const iconLabel = this.iconLabel();
-      if (iconLabel !== undefined) control.iconLabel = iconLabel;
-      const iconSize = this.iconSize();
-      if (iconSize !== undefined) control.iconSize = iconSize;
-      const showIcon = this.showIcon();
-      if (showIcon !== undefined) control.showIcon = showIcon;
-      const meta = this.meta();
-      if (meta !== undefined) control.meta = meta;
-      const actions = this.actions();
-      if (actions !== undefined) control.actions = actions;
-      const actionsAlign = this.actionsAlign();
-      if (actionsAlign !== undefined) control.actionsAlign = actionsAlign;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const fullPage = this.fullPage();
-      if (fullPage !== undefined) control.fullPage = fullPage;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const gap = this.gap();
-      if (gap !== undefined) control.gap = gap;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const copyableCode = this.copyableCode();
-      if (copyableCode !== undefined) control.copyableCode = copyableCode;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const live = this.live();
-      if (live !== undefined) control.live = live;
-      const focusOnShow = this.focusOnShow();
-      if (focusOnShow !== undefined) control.focusOnShow = focusOnShow;
+      syncProp(control, 'status', this.status());
+      syncProp(control, 'preset', this.preset());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'headingLevel', this.headingLevel());
+      syncProp(control, 'subtitle', this.subtitle());
+      syncProp(control, 'code', this.code());
+      syncProp(control, 'details', this.details());
+      syncProp(control, 'detailsLabel', this.detailsLabel());
+      syncProp(control, 'detailsExpanded', this.detailsExpanded());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'iconLabel', this.iconLabel());
+      syncProp(control, 'iconSize', this.iconSize());
+      syncProp(control, 'showIcon', this.showIcon());
+      syncProp(control, 'meta', this.meta());
+      syncProp(control, 'actions', this.actions());
+      syncProp(control, 'actionsAlign', this.actionsAlign());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'fullPage', this.fullPage());
+      syncProp(control, 'maxWidth', this.maxWidth());
+      syncProp(control, 'gap', this.gap());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'copyableCode', this.copyableCode());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'live', this.live());
+      syncProp(control, 'focusOnShow', this.focusOnShow());
     });
   }
 

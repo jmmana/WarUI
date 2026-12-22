@@ -1,9 +1,9 @@
-import '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
+import { loadFloatingOnUse } from '../../controllers/overlay/floating-loader.js';
 import {
   POPOVER_COUNTS,
   POPOVER_FACTORIES,
@@ -116,6 +116,9 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     void this.updateComplete.then(() => {
       if (!this.isConnected) return;
       host.bindAnchor();
+      // The first pointer or focus on the trigger downloads the positioning code.
+      for (const target of [this, host.anchorElement])
+        if (target) loadFloatingOnUse(target);
       host.bound = true;
       if (this.defaultOpen) host.request(true, 'load');
       else if (this.openOnLoad && !host.dismissedBefore())
@@ -171,6 +174,8 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
       )
     )
       host.bindAnchor();
+    if (changed.has('anchor') && host.anchorElement)
+      loadFloatingOnUse(host.anchorElement);
     if (changed.has('open')) {
       if (this.open) {
         if (!host.anchorElement) host.bindAnchor();

@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatConversation } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -54,20 +55,13 @@ export class WarChatConversations {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const selected = this.selected();
-      if (selected !== undefined) control.selected = selected;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const error = this.error();
-      if (error !== undefined) control.error = error;
-      const compact = this.compact();
-      if (compact !== undefined) control.compact = compact;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const newLabel = this.newLabel();
-      if (newLabel !== undefined) control.newLabel = newLabel;
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'selected', this.selected());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'error', this.error());
+      syncProp(control, 'compact', this.compact());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'newLabel', this.newLabel());
     });
   }
 

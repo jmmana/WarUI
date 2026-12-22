@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatMotion } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -43,14 +44,10 @@ export class WarChatActivity {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const activity = this.activity();
-      if (activity !== undefined) control.activity = activity;
-      const shimmer = this.shimmer();
-      if (shimmer !== undefined) control.shimmer = shimmer;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
+      syncProp(control, 'activity', this.activity());
+      syncProp(control, 'shimmer', this.shimmer());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'announcement', this.announcement());
     });
   }
 

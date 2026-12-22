@@ -246,5 +246,5 @@ export const AUTOCOMPLETE_CORE_STYLES = css`
           font-size: var(--war-font-size-sm);
           opacity: 0.8;
         }
-        [part='icon'] {
+      }
 `;

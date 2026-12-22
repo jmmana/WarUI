@@ -3,6 +3,7 @@ import type {
   WarChatDisplayMode,
   WarChatExtraMessages,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -44,12 +45,12 @@ export const WarChatLauncher = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.unread !== undefined) node.unread = props.unread;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'unread', props.unread);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

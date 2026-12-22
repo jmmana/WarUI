@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatAction,
   WarChatBlockRenderer,
@@ -147,87 +148,45 @@ export class WarChatMessage {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const partRenderers = this.partRenderers();
-      if (partRenderers !== undefined) control.partRenderers = partRenderers;
-      const blockRenderers = this.blockRenderers();
-      if (blockRenderers !== undefined) control.blockRenderers = blockRenderers;
-      const toolRenderers = this.toolRenderers();
-      if (toolRenderers !== undefined) control.toolRenderers = toolRenderers;
-      const message = this.message();
-      if (message !== undefined) control.message = message;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const reveal = this.reveal();
-      if (reveal !== undefined) control.reveal = reveal;
-      const enter = this.enter();
-      if (enter !== undefined) control.enter = enter;
-      const waiting = this.waiting();
-      if (waiting !== undefined) control.waiting = waiting;
-      const markdown = this.markdown();
-      if (markdown !== undefined) control.markdown = markdown;
-      const markdownOptions = this.markdownOptions();
-      if (markdownOptions !== undefined)
-        control.markdownOptions = markdownOptions;
-      const entering = this.entering();
-      if (entering !== undefined) control.entering = entering;
-      const strings = this.strings();
-      if (strings !== undefined) control.strings = strings;
-      const actions = this.actions();
-      if (actions !== undefined) control.actions = actions;
-      const actionsVisibility = this.actionsVisibility();
-      if (actionsVisibility !== undefined)
-        control.actionsVisibility = actionsVisibility;
-      const copyFormat = this.copyFormat();
-      if (copyFormat !== undefined) control.copyFormat = copyFormat;
-      const copyOptions = this.copyOptions();
-      if (copyOptions !== undefined) control.copyOptions = copyOptions;
-      const canRegenerate = this.canRegenerate();
-      if (canRegenerate !== undefined) control.canRegenerate = canRegenerate;
-      const previousUserId = this.previousUserId();
-      if (previousUserId !== undefined) control.previousUserId = previousUserId;
-      const reasoningDefault = this.reasoningDefault();
-      if (reasoningDefault !== undefined)
-        control.reasoningDefault = reasoningDefault;
-      const toolLabels = this.toolLabels();
-      if (toolLabels !== undefined) control.toolLabels = toolLabels;
-      const sourcesLayout = this.sourcesLayout();
-      if (sourcesLayout !== undefined) control.sourcesLayout = sourcesLayout;
-      const sourceFavicon = this.sourceFavicon();
-      if (sourceFavicon !== undefined) control.sourceFavicon = sourceFavicon;
-      const citationStyle = this.citationStyle();
-      if (citationStyle !== undefined) control.citationStyle = citationStyle;
-      const messageLabel = this.messageLabel();
-      if (messageLabel !== undefined) control.messageLabel = messageLabel;
-      const messageDir = this.messageDir();
-      if (messageDir !== undefined) control.messageDir = messageDir;
-      const showAvatar = this.showAvatar();
-      if (showAvatar !== undefined) control.showAvatar = showAvatar;
-      const showName = this.showName();
-      if (showName !== undefined) control.showName = showName;
-      const showTime = this.showTime();
-      if (showTime !== undefined) control.showTime = showTime;
-      const formatTime = this.formatTime();
-      if (formatTime !== undefined) control.formatTime = formatTime;
-      const caret = this.caret();
-      if (caret !== undefined) control.caret = caret;
-      const indicator = this.indicator();
-      if (indicator !== undefined) control.indicator = indicator;
-      const indicatorDelay = this.indicatorDelay();
-      if (indicatorDelay !== undefined) control.indicatorDelay = indicatorDelay;
-      const customActions = this.customActions();
-      if (customActions !== undefined) control.customActions = customActions;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const showFollowUps = this.showFollowUps();
-      if (showFollowUps !== undefined) control.showFollowUps = showFollowUps;
-      const tableTools = this.tableTools();
-      if (tableTools !== undefined) control.tableTools = tableTools;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const roleKind = this.roleKind();
-      if (roleKind !== undefined) control.roleKind = roleKind;
+      syncProp(control, 'partRenderers', this.partRenderers());
+      syncProp(control, 'blockRenderers', this.blockRenderers());
+      syncProp(control, 'toolRenderers', this.toolRenderers());
+      syncProp(control, 'message', this.message());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'reveal', this.reveal());
+      syncProp(control, 'enter', this.enter());
+      syncProp(control, 'waiting', this.waiting());
+      syncProp(control, 'markdown', this.markdown());
+      syncProp(control, 'markdownOptions', this.markdownOptions());
+      syncProp(control, 'entering', this.entering());
+      syncProp(control, 'strings', this.strings());
+      syncProp(control, 'actions', this.actions());
+      syncProp(control, 'actionsVisibility', this.actionsVisibility());
+      syncProp(control, 'copyFormat', this.copyFormat());
+      syncProp(control, 'copyOptions', this.copyOptions());
+      syncProp(control, 'canRegenerate', this.canRegenerate());
+      syncProp(control, 'previousUserId', this.previousUserId());
+      syncProp(control, 'reasoningDefault', this.reasoningDefault());
+      syncProp(control, 'toolLabels', this.toolLabels());
+      syncProp(control, 'sourcesLayout', this.sourcesLayout());
+      syncProp(control, 'sourceFavicon', this.sourceFavicon());
+      syncProp(control, 'citationStyle', this.citationStyle());
+      syncProp(control, 'messageLabel', this.messageLabel());
+      syncProp(control, 'messageDir', this.messageDir());
+      syncProp(control, 'showAvatar', this.showAvatar());
+      syncProp(control, 'showName', this.showName());
+      syncProp(control, 'showTime', this.showTime());
+      syncProp(control, 'formatTime', this.formatTime());
+      syncProp(control, 'caret', this.caret());
+      syncProp(control, 'indicator', this.indicator());
+      syncProp(control, 'indicatorDelay', this.indicatorDelay());
+      syncProp(control, 'customActions', this.customActions());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'showFollowUps', this.showFollowUps());
+      syncProp(control, 'tableTools', this.tableTools());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'roleKind', this.roleKind());
     });
   }
 

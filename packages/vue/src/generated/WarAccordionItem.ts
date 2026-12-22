@@ -11,6 +11,7 @@ import type {
   WarAccordionTrigger,
   WarAccordionTriggerZone,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -208,108 +209,75 @@ export const WarAccordionItem = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.scrollIntoViewOnExpand !== undefined)
-          node.scrollIntoViewOnExpand = props.scrollIntoViewOnExpand;
-        if (props.loader !== undefined) node.loader = props.loader;
-        if (props.renderContent !== undefined)
-          node.renderContent = props.renderContent;
-        if (props.renderHeader !== undefined)
-          node.renderHeader = props.renderHeader;
-        if (props.renderIndicator !== undefined)
-          node.renderIndicator = props.renderIndicator;
-        if (props.template !== undefined) node.template = props.template;
-        if (props.idPrefix !== undefined) node.idPrefix = props.idPrefix;
-        if (props.position !== undefined) node.position = props.position;
-        if (props.setSize !== undefined) node.setSize = props.setSize;
-        if (props.messageLocales !== undefined)
-          node.messageLocales = props.messageLocales;
-        if (props.contentDir !== undefined) node.contentDir = props.contentDir;
-        if (props.countText !== undefined) node.countText = props.countText;
-        if (props.headerTextOverflow !== undefined)
-          node.headerTextOverflow = props.headerTextOverflow;
-        if (props.headerMaxLines !== undefined)
-          node.headerMaxLines = props.headerMaxLines;
-        if (props.headerWrap !== undefined) node.headerWrap = props.headerWrap;
-        if (props.regionLabel !== undefined)
-          node.regionLabel = props.regionLabel;
-        if (props.toggleLabel !== undefined)
-          node.toggleLabel = props.toggleLabel;
-        if (props.regionRole !== undefined) node.regionRole = props.regionRole;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.headerTabIndex !== undefined)
-          node.headerTabIndex = props.headerTabIndex;
-        if (props.hiddenUntilFound !== undefined)
-          node.hiddenUntilFound = props.hiddenUntilFound;
-        if (props.dragHandle !== undefined) node.dragHandle = props.dragHandle;
-        if (props.grabbed !== undefined) node.grabbed = props.grabbed;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.header !== undefined) node.header = props.header;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.sticky !== undefined) node.sticky = props.sticky;
-        if (props.instant !== undefined) node.instant = props.instant;
-        if (props.testIdsEnabled !== undefined)
-          node.testIdsEnabled = props.testIdsEnabled;
-        if (props.testIdPrefix !== undefined)
-          node.testIdPrefix = props.testIdPrefix;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.errorCount !== undefined) node.errorCount = props.errorCount;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.selectable !== undefined) node.selectable = props.selectable;
-        if (props.selectionPosition !== undefined)
-          node.selectionPosition = props.selectionPosition;
-        if (props.selectLabel !== undefined)
-          node.selectLabel = props.selectLabel;
-        if (props.handleLabel !== undefined)
-          node.handleLabel = props.handleLabel;
-        if (props.keepMounted !== undefined)
-          node.keepMounted = props.keepMounted;
-        if (props.content !== undefined) node.content = props.content;
-        if (props.footer !== undefined) node.footer = props.footer;
-        if (props.expanded !== undefined) node.expanded = props.expanded;
-        if (props.defaultOpen !== undefined)
-          node.defaultOpen = props.defaultOpen;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.locked !== undefined) node.locked = props.locked;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.headingLevel !== undefined)
-          node.headingLevel = props.headingLevel;
-        if (props.subtitlePosition !== undefined)
-          node.subtitlePosition = props.subtitlePosition;
-        if (props.iconPosition !== undefined)
-          node.iconPosition = props.iconPosition;
-        if (props.indicatorPosition !== undefined)
-          node.indicatorPosition = props.indicatorPosition;
-        if (props.iconDecorative !== undefined)
-          node.iconDecorative = props.iconDecorative;
-        if (props.footerAlign !== undefined)
-          node.footerAlign = props.footerAlign;
-        if (props.showFooterDivider !== undefined)
-          node.showFooterDivider = props.showFooterDivider;
-        if (props.trigger !== undefined) node.trigger = props.trigger;
-        if (props.triggerElement !== undefined)
-          node.triggerElement = props.triggerElement;
-        if (props.toggleIgnoreSelector !== undefined)
-          node.toggleIgnoreSelector = props.toggleIgnoreSelector;
-        if (props.triggerZone !== undefined)
-          node.triggerZone = props.triggerZone;
-        if (props.hoverDelay !== undefined) node.hoverDelay = props.hoverDelay;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.accent !== undefined) node.accent = props.accent;
-        if (props.ready !== undefined) node.ready = props.ready;
-        if (props.mount !== undefined) node.mount = props.mount;
-        if (props.animationStrategy !== undefined)
-          node.animationStrategy = props.animationStrategy;
-        if (props.contentRendering !== undefined)
-          node.contentRendering = props.contentRendering;
-        if (props.contentHtml !== undefined)
-          node.contentHtml = props.contentHtml;
-        if (props.loadingDelay !== undefined)
-          node.loadingDelay = props.loadingDelay;
-        if (props.pending !== undefined) node.pending = props.pending;
-        if (props.loadState !== undefined) node.loadState = props.loadState;
+        syncProp(node, 'scrollIntoViewOnExpand', props.scrollIntoViewOnExpand);
+        syncProp(node, 'loader', props.loader);
+        syncProp(node, 'renderContent', props.renderContent);
+        syncProp(node, 'renderHeader', props.renderHeader);
+        syncProp(node, 'renderIndicator', props.renderIndicator);
+        syncProp(node, 'template', props.template);
+        syncProp(node, 'idPrefix', props.idPrefix);
+        syncProp(node, 'position', props.position);
+        syncProp(node, 'setSize', props.setSize);
+        syncProp(node, 'messageLocales', props.messageLocales);
+        syncProp(node, 'contentDir', props.contentDir);
+        syncProp(node, 'countText', props.countText);
+        syncProp(node, 'headerTextOverflow', props.headerTextOverflow);
+        syncProp(node, 'headerMaxLines', props.headerMaxLines);
+        syncProp(node, 'headerWrap', props.headerWrap);
+        syncProp(node, 'regionLabel', props.regionLabel);
+        syncProp(node, 'toggleLabel', props.toggleLabel);
+        syncProp(node, 'regionRole', props.regionRole);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'headerTabIndex', props.headerTabIndex);
+        syncProp(node, 'hiddenUntilFound', props.hiddenUntilFound);
+        syncProp(node, 'dragHandle', props.dragHandle);
+        syncProp(node, 'grabbed', props.grabbed);
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'header', props.header);
+        syncProp(node, 'subtitle', props.subtitle);
+        syncProp(node, 'sticky', props.sticky);
+        syncProp(node, 'instant', props.instant);
+        syncProp(node, 'testIdsEnabled', props.testIdsEnabled);
+        syncProp(node, 'testIdPrefix', props.testIdPrefix);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'errorCount', props.errorCount);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'selectable', props.selectable);
+        syncProp(node, 'selectionPosition', props.selectionPosition);
+        syncProp(node, 'selectLabel', props.selectLabel);
+        syncProp(node, 'handleLabel', props.handleLabel);
+        syncProp(node, 'keepMounted', props.keepMounted);
+        syncProp(node, 'content', props.content);
+        syncProp(node, 'footer', props.footer);
+        syncProp(node, 'expanded', props.expanded);
+        syncProp(node, 'defaultOpen', props.defaultOpen);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'locked', props.locked);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'headingLevel', props.headingLevel);
+        syncProp(node, 'subtitlePosition', props.subtitlePosition);
+        syncProp(node, 'iconPosition', props.iconPosition);
+        syncProp(node, 'indicatorPosition', props.indicatorPosition);
+        syncProp(node, 'iconDecorative', props.iconDecorative);
+        syncProp(node, 'footerAlign', props.footerAlign);
+        syncProp(node, 'showFooterDivider', props.showFooterDivider);
+        syncProp(node, 'trigger', props.trigger);
+        syncProp(node, 'triggerElement', props.triggerElement);
+        syncProp(node, 'toggleIgnoreSelector', props.toggleIgnoreSelector);
+        syncProp(node, 'triggerZone', props.triggerZone);
+        syncProp(node, 'hoverDelay', props.hoverDelay);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'easing', props.easing);
+        syncProp(node, 'accent', props.accent);
+        syncProp(node, 'ready', props.ready);
+        syncProp(node, 'mount', props.mount);
+        syncProp(node, 'animationStrategy', props.animationStrategy);
+        syncProp(node, 'contentRendering', props.contentRendering);
+        syncProp(node, 'contentHtml', props.contentHtml);
+        syncProp(node, 'loadingDelay', props.loadingDelay);
+        syncProp(node, 'pending', props.pending);
+        syncProp(node, 'loadState', props.loadState);
       },
       { flush: 'post' },
     );

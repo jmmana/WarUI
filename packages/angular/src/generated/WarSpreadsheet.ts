@@ -10,8 +10,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarSpreadsheetChangeDetail,
+  WarSpreadsheetImportWarningDetail,
   WarSpreadsheetSelectionDetail,
   WarWorkbook,
 } from '@warlockcode/warui';
@@ -47,6 +49,7 @@ type NativeElement = HTMLElement & {
     <war-spreadsheet
       #control
       (war-change)="handleonChange($event)"
+      (war-import-warning)="handleonImportWarning($event)"
       (war-selection-change)="handleonSelectionChange($event)"
       (focusout)="onTouched()"
     >
@@ -67,6 +70,8 @@ export class WarSpreadsheet implements ControlValueAccessor {
   readonly maxFileCells = input<number>();
   readonly value = input<WarWorkbook>();
   readonly change = output<CustomEvent<WarSpreadsheetChangeDetail>>();
+  readonly importWarning =
+    output<CustomEvent<WarSpreadsheetImportWarningDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarSpreadsheetSelectionDetail>>();
 
@@ -76,42 +81,31 @@ export class WarSpreadsheet implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const currency = this.currency();
-      if (currency !== undefined) control.currency = currency;
-      const hideToolbar = this.hideToolbar();
-      if (hideToolbar !== undefined) control.hideToolbar = hideToolbar;
-      const hideFormulaBar = this.hideFormulaBar();
-      if (hideFormulaBar !== undefined) control.hideFormulaBar = hideFormulaBar;
-      const hideTabs = this.hideTabs();
-      if (hideTabs !== undefined) control.hideTabs = hideTabs;
-      const fileName = this.fileName();
-      if (fileName !== undefined) control.fileName = fileName;
-      const maxFileBytes = this.maxFileBytes();
-      if (maxFileBytes !== undefined) control.maxFileBytes = maxFileBytes;
-      const maxFileCells = this.maxFileCells();
-      if (maxFileCells !== undefined) control.maxFileCells = maxFileCells;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'currency', this.currency());
+      syncProp(control, 'hideToolbar', this.hideToolbar());
+      syncProp(control, 'hideFormulaBar', this.hideFormulaBar());
+      syncProp(control, 'hideTabs', this.hideTabs());
+      syncProp(control, 'fileName', this.fileName());
+      syncProp(control, 'maxFileBytes', this.maxFileBytes());
+      syncProp(control, 'maxFileCells', this.maxFileCells());
+      syncProp(control, 'value', this.value() ?? this.formValue());
       control.disabled = this.formDisabled();
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<WarWorkbook | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: WarWorkbook) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: WarWorkbook | null): void {
+    this.formValue.set(value ?? undefined);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: WarWorkbook) => void): void {
     this.onChange = callback;
   }
 
@@ -125,8 +119,14 @@ export class WarSpreadsheet implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarSpreadsheetChangeDetail>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
+  }
+
+  protected handleonImportWarning(event: Event): void {
+    const customEvent = event as CustomEvent<WarSpreadsheetImportWarningDetail>;
+
+    this.importWarning.emit(customEvent);
   }
 
   protected handleonSelectionChange(event: Event): void {

@@ -1,4 +1,3 @@
-import '@floating-ui/dom';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type * as Drag from './features/drag.js';
 import { getPopoverHost } from './popover-host.js';

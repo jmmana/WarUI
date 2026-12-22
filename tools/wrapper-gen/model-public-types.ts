@@ -30,6 +30,7 @@ const INHERITED_TYPE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   WarChatTypingIndicator: ['WarChat'],
   WarChatSteps: ['WarChat'],
   WarChatCodeBlock: ['WarChat'],
+  WarQueryBuilder: ['Query'],
   WarSpreadsheet: ['WarWork', 'WarXlsx'],
 };
 

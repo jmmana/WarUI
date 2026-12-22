@@ -1,6 +1,6 @@
 import { createLayerHandle } from './tooltip-placement.js';
 import type { WarTooltipPoint } from './tooltip-geometry.js';
-import { type Placement, type VirtualElement, platform } from '@floating-ui/dom';
+import type { Placement, Platform, VirtualElement } from '@floating-ui/dom';
 import type { WarTooltip } from './war-tooltip.js';
 import type { WarTooltipPositionDetail } from './tooltip-integration.js';
 import { tooltipAppearanceTokens } from './tooltip-appearance.js';
@@ -20,7 +20,12 @@ export interface Bindings {
   positioned: (detail: WarTooltipPositionDetail) => void;
 }
 
-export const physicalPlatform: typeof platform = { ...platform, isRTL: () => false };
+export const physicalPlatform = { isRTL: () => false } as unknown as Platform;
+
+/** Completes the physical platform with the loaded library's platform. */
+export function applyPhysicalPlatform(platform: Platform): Platform {
+  return Object.assign(physicalPlatform, platform, { isRTL: () => false });
+}
 
 export const tokens = [
   ...tooltipAppearanceTokens,

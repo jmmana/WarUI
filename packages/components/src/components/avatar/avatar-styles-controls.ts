@@ -2,10 +2,6 @@ import { css } from 'lit';
 
 /** Controls styles for WarAvatar. */
 export const AVATAR_CONTROLS_STYLES = css`
-        50% {
-          opacity: 0.7;
-        }
-      }
       [part='tooltip'][hidden] {
         display: none;
       }

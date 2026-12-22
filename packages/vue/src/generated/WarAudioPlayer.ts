@@ -9,6 +9,7 @@ import type {
   WarAudioPlayerTextTrack,
   WarAudioPlayerTrack,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -560,322 +561,227 @@ export const WarAudioPlayer = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.preload !== undefined) node.preload = props.preload;
-        if (props.enableHotkeys !== undefined)
-          node.enableHotkeys = props.enableHotkeys;
-        if (props.keyboardSeekStep !== undefined)
-          node.keyboardSeekStep = props.keyboardSeekStep;
-        if (props.milestones !== undefined) node.milestones = props.milestones;
-        if (props.onAudioGraphReady !== undefined)
-          node.onAudioGraphReady = props.onAudioGraphReady;
-        if (props.crossOrigin !== undefined)
-          node.crossOrigin = props.crossOrigin;
-        if (props.authHeaders !== undefined)
-          node.authHeaders = props.authHeaders;
-        if (props.fetchAudio !== undefined) node.fetchAudio = props.fetchAudio;
-        if (props.sinkId !== undefined) node.sinkId = props.sinkId;
-        if (props.showOutputDeviceSelector !== undefined)
-          node.showOutputDeviceSelector = props.showOutputDeviceSelector;
-        if (props.extractMetadata !== undefined)
-          node.extractMetadata = props.extractMetadata;
-        if (props.allowFileDrop !== undefined)
-          node.allowFileDrop = props.allowFileDrop;
-        if (props.cuePoints !== undefined) node.cuePoints = props.cuePoints;
-        if (props.skipSilence !== undefined)
-          node.skipSilence = props.skipSilence;
-        if (props.silenceThresholdDb !== undefined)
-          node.silenceThresholdDb = props.silenceThresholdDb;
-        if (props.fadeDuration !== undefined)
-          node.fadeDuration = props.fadeDuration;
-        if (props.cachePeaks !== undefined) node.cachePeaks = props.cachePeaks;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.playButtonStyle !== undefined)
-          node.playButtonStyle = props.playButtonStyle;
-        if (props.thumbShape !== undefined) node.thumbShape = props.thumbShape;
-        if (props.showThumbOnHover !== undefined)
-          node.showThumbOnHover = props.showThumbOnHover;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.mirrorTimeline !== undefined)
-          node.mirrorTimeline = props.mirrorTimeline;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.publishedAt !== undefined)
-          node.publishedAt = props.publishedAt;
-        if (props.accentInsensitiveSearch !== undefined)
-          node.accentInsensitiveSearch = props.accentInsensitiveSearch;
-        if (props.announceChanges !== undefined)
-          node.announceChanges = props.announceChanges;
-        if (props.pauseVisualizerOffscreen !== undefined)
-          node.pauseVisualizerOffscreen = props.pauseVisualizerOffscreen;
-        if (props.warnOnUnloadWhileLive !== undefined)
-          node.warnOnUnloadWhileLive = props.warnOnUnloadWhileLive;
-        if (props.crossTabSync !== undefined)
-          node.crossTabSync = props.crossTabSync;
-        if (props.syncChannel !== undefined)
-          node.syncChannel = props.syncChannel;
-        if (props.devInspector !== undefined)
-          node.devInspector = props.devInspector;
-        if (props.audioContextFactory !== undefined)
-          node.audioContextFactory = props.audioContextFactory;
-        if (props.audioDecoder !== undefined)
-          node.audioDecoder = props.audioDecoder;
-        if (props.streamLoader !== undefined)
-          node.streamLoader = props.streamLoader;
-        if (props.ariaLabelledby !== undefined)
-          node.ariaLabelledby = props.ariaLabelledby;
-        if (props.trackTitle !== undefined) node.trackTitle = props.trackTitle;
-        if (props.artist !== undefined) node.artist = props.artist;
-        if (props.album !== undefined) node.album = props.album;
-        if (props.artwork !== undefined) node.artwork = props.artwork;
-        if (props.artworkAlt !== undefined) node.artworkAlt = props.artworkAlt;
-        if (props.artworkShape !== undefined)
-          node.artworkShape = props.artworkShape;
-        if (props.spinArtwork !== undefined)
-          node.spinArtwork = props.spinArtwork;
-        if (props.badge !== undefined) node.badge = props.badge;
-        if (props.marqueeTitle !== undefined)
-          node.marqueeTitle = props.marqueeTitle;
-        if (props.playlist !== undefined) node.playlist = props.playlist;
-        if (props.activeTrackIndex !== undefined)
-          node.activeTrackIndex = props.activeTrackIndex;
-        if (props.shuffle !== undefined) node.shuffle = props.shuffle;
-        if (props.reorderableQueue !== undefined)
-          node.reorderableQueue = props.reorderableQueue;
-        if (props.gapless !== undefined) node.gapless = props.gapless;
-        if (props.crossfadeDuration !== undefined)
-          node.crossfadeDuration = props.crossfadeDuration;
-        if (props.isLive !== undefined) node.isLive = props.isLive;
-        if (props.liveEdgeTolerance !== undefined)
-          node.liveEdgeTolerance = props.liveEdgeTolerance;
-        if (props.activeCodec !== undefined)
-          node.activeCodec = props.activeCodec;
-        if (props.downloadFilename !== undefined)
-          node.downloadFilename = props.downloadFilename;
-        if (props.showSleepTimer !== undefined)
-          node.showSleepTimer = props.showSleepTimer;
-        if (props.sleepTimerMinutes !== undefined)
-          node.sleepTimerMinutes = props.sleepTimerMinutes;
-        if (props.eqPreset !== undefined) node.eqPreset = props.eqPreset;
-        if (props.eqBands !== undefined) node.eqBands = props.eqBands;
-        if (props.showEq !== undefined) node.showEq = props.showEq;
-        if (props.onRefreshSource !== undefined)
-          node.onRefreshSource = props.onRefreshSource;
-        if (props.autoRetryCount !== undefined)
-          node.autoRetryCount = props.autoRetryCount;
-        if (props.clipMode !== undefined) node.clipMode = props.clipMode;
-        if (props.clipStart !== undefined) node.clipStart = props.clipStart;
-        if (props.clipEnd !== undefined) node.clipEnd = props.clipEnd;
-        if (props.minClipDuration !== undefined)
-          node.minClipDuration = props.minClipDuration;
-        if (props.maxClipDuration !== undefined)
-          node.maxClipDuration = props.maxClipDuration;
-        if (props.searchablePlaylist !== undefined)
-          node.searchablePlaylist = props.searchablePlaylist;
-        if (props.showTrackFavorites !== undefined)
-          node.showTrackFavorites = props.showTrackFavorites;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.expanded !== undefined) node.expanded = props.expanded;
-        if (props.dismissible !== undefined)
-          node.dismissible = props.dismissible;
-        if (props.voiceNote !== undefined) node.voiceNote = props.voiceNote;
-        if (props.unplayed !== undefined) node.unplayed = props.unplayed;
-        if (props.ambientBackdrop !== undefined)
-          node.ambientBackdrop = props.ambientBackdrop;
-        if (props.showShortcutsHelp !== undefined)
-          node.showShortcutsHelp = props.showShortcutsHelp;
-        if (props.visualizer !== undefined) node.visualizer = props.visualizer;
-        if (props.peaks !== undefined) node.peaks = props.peaks;
-        if (props.barWidth !== undefined) node.barWidth = props.barWidth;
-        if (props.barGap !== undefined) node.barGap = props.barGap;
-        if (props.barRadius !== undefined) node.barRadius = props.barRadius;
-        if (props.barAlign !== undefined) node.barAlign = props.barAlign;
-        if (props.autoGeneratePeaks !== undefined)
-          node.autoGeneratePeaks = props.autoGeneratePeaks;
-        if (props.peakSamples !== undefined)
-          node.peakSamples = props.peakSamples;
-        if (props.fftSize !== undefined) node.fftSize = props.fftSize;
-        if (props.smoothingTimeConstant !== undefined)
-          node.smoothingTimeConstant = props.smoothingTimeConstant;
-        if (props.strokeWidth !== undefined)
-          node.strokeWidth = props.strokeWidth;
-        if (props.liveMode !== undefined) node.liveMode = props.liveMode;
-        if (props.stereoChannels !== undefined)
-          node.stereoChannels = props.stereoChannels;
-        if (props.showLevelMeter !== undefined)
-          node.showLevelMeter = props.showLevelMeter;
-        if (props.clipThresholdDb !== undefined)
-          node.clipThresholdDb = props.clipThresholdDb;
-        if (props.annotations !== undefined)
-          node.annotations = props.annotations;
-        if (props.zoomLevel !== undefined) node.zoomLevel = props.zoomLevel;
-        if (props.autoScrollZoom !== undefined)
-          node.autoScrollZoom = props.autoScrollZoom;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.chapters !== undefined) node.chapters = props.chapters;
-        if (props.showChapterTicks !== undefined)
-          node.showChapterTicks = props.showChapterTicks;
-        if (props.showChapterList !== undefined)
-          node.showChapterList = props.showChapterList;
-        if (props.transcriptSrc !== undefined)
-          node.transcriptSrc = props.transcriptSrc;
-        if (props.cues !== undefined) node.cues = props.cues;
-        if (props.showTranscript !== undefined)
-          node.showTranscript = props.showTranscript;
-        if (props.autoScrollTranscript !== undefined)
-          node.autoScrollTranscript = props.autoScrollTranscript;
-        if (props.searchableTranscript !== undefined)
-          node.searchableTranscript = props.searchableTranscript;
-        if (props.showCaptions !== undefined)
-          node.showCaptions = props.showCaptions;
-        if (props.wordHighlight !== undefined)
-          node.wordHighlight = props.wordHighlight;
-        if (props.tracks !== undefined) node.tracks = props.tracks;
-        if (props.activeTrackLang !== undefined)
-          node.activeTrackLang = props.activeTrackLang;
-        if (props.showSpeakers !== undefined)
-          node.showSpeakers = props.showSpeakers;
-        if (props.speakerFilter !== undefined)
-          node.speakerFilter = props.speakerFilter;
-        if (props.syncUrlParam !== undefined)
-          node.syncUrlParam = props.syncUrlParam;
-        if (props.bookmarks !== undefined) node.bookmarks = props.bookmarks;
-        if (props.showTranscriptExport !== undefined)
-          node.showTranscriptExport = props.showTranscriptExport;
-        if (props.audioDescriptionSrc !== undefined)
-          node.audioDescriptionSrc = props.audioDescriptionSrc;
-        if (props.audioDescriptionActive !== undefined)
-          node.audioDescriptionActive = props.audioDescriptionActive;
-        if (props.enableMediaSession !== undefined)
-          node.enableMediaSession = props.enableMediaSession;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.srcObject !== undefined) node.srcObject = props.srcObject;
-        if (props.file !== undefined) node.file = props.file;
-        if (props.sources !== undefined) node.sources = props.sources;
-        if (props.playing !== undefined) node.playing = props.playing;
-        if (props.currentTime !== undefined)
-          node.currentTime = props.currentTime;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.buffering !== undefined) node.buffering = props.buffering;
-        if (props.showBuffer !== undefined) node.showBuffer = props.showBuffer;
-        if (props.scrubMode !== undefined) node.scrubMode = props.scrubMode;
-        if (props.showHoverTime !== undefined)
-          node.showHoverTime = props.showHoverTime;
-        if (props.skipBackwardSeconds !== undefined)
-          node.skipBackwardSeconds = props.skipBackwardSeconds;
-        if (props.skipForwardSeconds !== undefined)
-          node.skipForwardSeconds = props.skipForwardSeconds;
-        if (props.showSkipButtons !== undefined)
-          node.showSkipButtons = props.showSkipButtons;
-        if (props.playbackRate !== undefined)
-          node.playbackRate = props.playbackRate;
-        if (props.playbackRates !== undefined)
-          node.playbackRates = props.playbackRates;
-        if (props.preservesPitch !== undefined)
-          node.preservesPitch = props.preservesPitch;
-        if (props.volume !== undefined) node.volume = props.volume;
-        if (props.muted !== undefined) node.muted = props.muted;
-        if (props.volumeCurve !== undefined)
-          node.volumeCurve = props.volumeCurve;
-        if (props.showVolumeSlider !== undefined)
-          node.showVolumeSlider = props.showVolumeSlider;
-        if (props.showVolume !== undefined) node.showVolume = props.showVolume;
-        if (props.showSpeed !== undefined) node.showSpeed = props.showSpeed;
-        if (props.showTime !== undefined) node.showTime = props.showTime;
-        if (props.showArtwork !== undefined)
-          node.showArtwork = props.showArtwork;
-        if (props.showDownloadButton !== undefined)
-          node.showDownloadButton = props.showDownloadButton;
-        if (props.timeDisplayMode !== undefined)
-          node.timeDisplayMode = props.timeDisplayMode;
-        if (props.loop !== undefined) node.loop = props.loop;
-        if (props.loopStart !== undefined) node.loopStart = props.loopStart;
-        if (props.loopEnd !== undefined) node.loopEnd = props.loopEnd;
-        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
-        if (props.autoplayPolicy !== undefined)
-          node.autoplayPolicy = props.autoplayPolicy;
-        if (props.lazyLoad !== undefined) node.lazyLoad = props.lazyLoad;
-        if (props.exclusivePlayback !== undefined)
-          node.exclusivePlayback = props.exclusivePlayback;
-        if (props.playbackGroup !== undefined)
-          node.playbackGroup = props.playbackGroup;
-        if (props.storageKey !== undefined) node.storageKey = props.storageKey;
-        if (props.persistPosition !== undefined)
-          node.persistPosition = props.persistPosition;
-        if (props.persistSettings !== undefined)
-          node.persistSettings = props.persistSettings;
-        if (props.searchHits !== undefined) node.searchHits = props.searchHits;
-        if (props.searchQuery !== undefined)
-          node.searchQuery = props.searchQuery;
-        if (props.retries !== undefined) node.retries = props.retries;
-        if (props.timeSaved !== undefined) node.timeSaved = props.timeSaved;
-        if (props.visible !== undefined) node.visible = props.visible;
-        if (props.hovering !== undefined) node.hovering = props.hovering;
-        if (props.sleepRemaining !== undefined)
-          node.sleepRemaining = props.sleepRemaining;
-        if (props.silent !== undefined) node.silent = props.silent;
-        if (props.queueFilter !== undefined)
-          node.queueFilter = props.queueFilter;
-        if (props.menu !== undefined) node.menu = props.menu;
-        if (props.levelPeakDb !== undefined)
-          node.levelPeakDb = props.levelPeakDb;
-        if (props.levelRmsDb !== undefined) node.levelRmsDb = props.levelRmsDb;
-        if (props.bars !== undefined) node.bars = props.bars;
-        if (props.trackHistory !== undefined)
-          node.trackHistory = props.trackHistory;
-        if (props.metadata !== undefined) node.metadata = props.metadata;
-        if (props.stats2 !== undefined) node.stats2 = props.stats2;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
-        if (props.loadFeature !== undefined)
-          node.loadFeature = props.loadFeature;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.testid !== undefined) node.testid = props.testid;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'preload', props.preload);
+        syncProp(node, 'enableHotkeys', props.enableHotkeys);
+        syncProp(node, 'keyboardSeekStep', props.keyboardSeekStep);
+        syncProp(node, 'milestones', props.milestones);
+        syncProp(node, 'onAudioGraphReady', props.onAudioGraphReady);
+        syncProp(node, 'crossOrigin', props.crossOrigin);
+        syncProp(node, 'authHeaders', props.authHeaders);
+        syncProp(node, 'fetchAudio', props.fetchAudio);
+        syncProp(node, 'sinkId', props.sinkId);
+        syncProp(
+          node,
+          'showOutputDeviceSelector',
+          props.showOutputDeviceSelector,
+        );
+        syncProp(node, 'extractMetadata', props.extractMetadata);
+        syncProp(node, 'allowFileDrop', props.allowFileDrop);
+        syncProp(node, 'cuePoints', props.cuePoints);
+        syncProp(node, 'skipSilence', props.skipSilence);
+        syncProp(node, 'silenceThresholdDb', props.silenceThresholdDb);
+        syncProp(node, 'fadeDuration', props.fadeDuration);
+        syncProp(node, 'cachePeaks', props.cachePeaks);
+        syncProp(node, 'surface', props.surface);
+        syncProp(node, 'playButtonStyle', props.playButtonStyle);
+        syncProp(node, 'thumbShape', props.thumbShape);
+        syncProp(node, 'showThumbOnHover', props.showThumbOnHover);
+        syncProp(node, 'printMode', props.printMode);
+        syncProp(node, 'mirrorTimeline', props.mirrorTimeline);
+        syncProp(node, 'isolateBidi', props.isolateBidi);
+        syncProp(node, 'publishedAt', props.publishedAt);
+        syncProp(
+          node,
+          'accentInsensitiveSearch',
+          props.accentInsensitiveSearch,
+        );
+        syncProp(node, 'announceChanges', props.announceChanges);
+        syncProp(
+          node,
+          'pauseVisualizerOffscreen',
+          props.pauseVisualizerOffscreen,
+        );
+        syncProp(node, 'warnOnUnloadWhileLive', props.warnOnUnloadWhileLive);
+        syncProp(node, 'crossTabSync', props.crossTabSync);
+        syncProp(node, 'syncChannel', props.syncChannel);
+        syncProp(node, 'devInspector', props.devInspector);
+        syncProp(node, 'audioContextFactory', props.audioContextFactory);
+        syncProp(node, 'audioDecoder', props.audioDecoder);
+        syncProp(node, 'streamLoader', props.streamLoader);
+        syncProp(node, 'ariaLabelledby', props.ariaLabelledby);
+        syncProp(node, 'trackTitle', props.trackTitle);
+        syncProp(node, 'artist', props.artist);
+        syncProp(node, 'album', props.album);
+        syncProp(node, 'artwork', props.artwork);
+        syncProp(node, 'artworkAlt', props.artworkAlt);
+        syncProp(node, 'artworkShape', props.artworkShape);
+        syncProp(node, 'spinArtwork', props.spinArtwork);
+        syncProp(node, 'badge', props.badge);
+        syncProp(node, 'marqueeTitle', props.marqueeTitle);
+        syncProp(node, 'playlist', props.playlist);
+        syncProp(node, 'activeTrackIndex', props.activeTrackIndex);
+        syncProp(node, 'shuffle', props.shuffle);
+        syncProp(node, 'reorderableQueue', props.reorderableQueue);
+        syncProp(node, 'gapless', props.gapless);
+        syncProp(node, 'crossfadeDuration', props.crossfadeDuration);
+        syncProp(node, 'isLive', props.isLive);
+        syncProp(node, 'liveEdgeTolerance', props.liveEdgeTolerance);
+        syncProp(node, 'activeCodec', props.activeCodec);
+        syncProp(node, 'downloadFilename', props.downloadFilename);
+        syncProp(node, 'showSleepTimer', props.showSleepTimer);
+        syncProp(node, 'sleepTimerMinutes', props.sleepTimerMinutes);
+        syncProp(node, 'eqPreset', props.eqPreset);
+        syncProp(node, 'eqBands', props.eqBands);
+        syncProp(node, 'showEq', props.showEq);
+        syncProp(node, 'onRefreshSource', props.onRefreshSource);
+        syncProp(node, 'autoRetryCount', props.autoRetryCount);
+        syncProp(node, 'clipMode', props.clipMode);
+        syncProp(node, 'clipStart', props.clipStart);
+        syncProp(node, 'clipEnd', props.clipEnd);
+        syncProp(node, 'minClipDuration', props.minClipDuration);
+        syncProp(node, 'maxClipDuration', props.maxClipDuration);
+        syncProp(node, 'searchablePlaylist', props.searchablePlaylist);
+        syncProp(node, 'showTrackFavorites', props.showTrackFavorites);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'expanded', props.expanded);
+        syncProp(node, 'dismissible', props.dismissible);
+        syncProp(node, 'voiceNote', props.voiceNote);
+        syncProp(node, 'unplayed', props.unplayed);
+        syncProp(node, 'ambientBackdrop', props.ambientBackdrop);
+        syncProp(node, 'showShortcutsHelp', props.showShortcutsHelp);
+        syncProp(node, 'visualizer', props.visualizer);
+        syncProp(node, 'peaks', props.peaks);
+        syncProp(node, 'barWidth', props.barWidth);
+        syncProp(node, 'barGap', props.barGap);
+        syncProp(node, 'barRadius', props.barRadius);
+        syncProp(node, 'barAlign', props.barAlign);
+        syncProp(node, 'autoGeneratePeaks', props.autoGeneratePeaks);
+        syncProp(node, 'peakSamples', props.peakSamples);
+        syncProp(node, 'fftSize', props.fftSize);
+        syncProp(node, 'smoothingTimeConstant', props.smoothingTimeConstant);
+        syncProp(node, 'strokeWidth', props.strokeWidth);
+        syncProp(node, 'liveMode', props.liveMode);
+        syncProp(node, 'stereoChannels', props.stereoChannels);
+        syncProp(node, 'showLevelMeter', props.showLevelMeter);
+        syncProp(node, 'clipThresholdDb', props.clipThresholdDb);
+        syncProp(node, 'annotations', props.annotations);
+        syncProp(node, 'zoomLevel', props.zoomLevel);
+        syncProp(node, 'autoScrollZoom', props.autoScrollZoom);
+        syncProp(node, 'respectReducedMotion', props.respectReducedMotion);
+        syncProp(node, 'chapters', props.chapters);
+        syncProp(node, 'showChapterTicks', props.showChapterTicks);
+        syncProp(node, 'showChapterList', props.showChapterList);
+        syncProp(node, 'transcriptSrc', props.transcriptSrc);
+        syncProp(node, 'cues', props.cues);
+        syncProp(node, 'showTranscript', props.showTranscript);
+        syncProp(node, 'autoScrollTranscript', props.autoScrollTranscript);
+        syncProp(node, 'searchableTranscript', props.searchableTranscript);
+        syncProp(node, 'showCaptions', props.showCaptions);
+        syncProp(node, 'wordHighlight', props.wordHighlight);
+        syncProp(node, 'tracks', props.tracks);
+        syncProp(node, 'activeTrackLang', props.activeTrackLang);
+        syncProp(node, 'showSpeakers', props.showSpeakers);
+        syncProp(node, 'speakerFilter', props.speakerFilter);
+        syncProp(node, 'syncUrlParam', props.syncUrlParam);
+        syncProp(node, 'bookmarks', props.bookmarks);
+        syncProp(node, 'showTranscriptExport', props.showTranscriptExport);
+        syncProp(node, 'audioDescriptionSrc', props.audioDescriptionSrc);
+        syncProp(node, 'audioDescriptionActive', props.audioDescriptionActive);
+        syncProp(node, 'enableMediaSession', props.enableMediaSession);
+        syncProp(node, 'src', props.src);
+        syncProp(node, 'srcObject', props.srcObject);
+        syncProp(node, 'file', props.file);
+        syncProp(node, 'sources', props.sources);
+        syncProp(node, 'playing', props.playing);
+        syncProp(node, 'currentTime', props.currentTime);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'buffering', props.buffering);
+        syncProp(node, 'showBuffer', props.showBuffer);
+        syncProp(node, 'scrubMode', props.scrubMode);
+        syncProp(node, 'showHoverTime', props.showHoverTime);
+        syncProp(node, 'skipBackwardSeconds', props.skipBackwardSeconds);
+        syncProp(node, 'skipForwardSeconds', props.skipForwardSeconds);
+        syncProp(node, 'showSkipButtons', props.showSkipButtons);
+        syncProp(node, 'playbackRate', props.playbackRate);
+        syncProp(node, 'playbackRates', props.playbackRates);
+        syncProp(node, 'preservesPitch', props.preservesPitch);
+        syncProp(node, 'volume', props.volume);
+        syncProp(node, 'muted', props.muted);
+        syncProp(node, 'volumeCurve', props.volumeCurve);
+        syncProp(node, 'showVolumeSlider', props.showVolumeSlider);
+        syncProp(node, 'showVolume', props.showVolume);
+        syncProp(node, 'showSpeed', props.showSpeed);
+        syncProp(node, 'showTime', props.showTime);
+        syncProp(node, 'showArtwork', props.showArtwork);
+        syncProp(node, 'showDownloadButton', props.showDownloadButton);
+        syncProp(node, 'timeDisplayMode', props.timeDisplayMode);
+        syncProp(node, 'loop', props.loop);
+        syncProp(node, 'loopStart', props.loopStart);
+        syncProp(node, 'loopEnd', props.loopEnd);
+        syncProp(node, 'autoplay', props.autoplay);
+        syncProp(node, 'autoplayPolicy', props.autoplayPolicy);
+        syncProp(node, 'lazyLoad', props.lazyLoad);
+        syncProp(node, 'exclusivePlayback', props.exclusivePlayback);
+        syncProp(node, 'playbackGroup', props.playbackGroup);
+        syncProp(node, 'storageKey', props.storageKey);
+        syncProp(node, 'persistPosition', props.persistPosition);
+        syncProp(node, 'persistSettings', props.persistSettings);
+        syncProp(node, 'searchHits', props.searchHits);
+        syncProp(node, 'searchQuery', props.searchQuery);
+        syncProp(node, 'retries', props.retries);
+        syncProp(node, 'timeSaved', props.timeSaved);
+        syncProp(node, 'visible', props.visible);
+        syncProp(node, 'hovering', props.hovering);
+        syncProp(node, 'sleepRemaining', props.sleepRemaining);
+        syncProp(node, 'silent', props.silent);
+        syncProp(node, 'queueFilter', props.queueFilter);
+        syncProp(node, 'menu', props.menu);
+        syncProp(node, 'levelPeakDb', props.levelPeakDb);
+        syncProp(node, 'levelRmsDb', props.levelRmsDb);
+        syncProp(node, 'bars', props.bars);
+        syncProp(node, 'trackHistory', props.trackHistory);
+        syncProp(node, 'metadata', props.metadata);
+        syncProp(node, 'stats2', props.stats2);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'unitSystem', props.unitSystem);
+        syncProp(node, 'abbreviate', props.abbreviate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'bidi', props.bidi);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'showKeymap', props.showKeymap);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'nonce', props.nonce);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyContent', props.emptyContent);
+        syncProp(node, 'loadFeature', props.loadFeature);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'testid', props.testid);
+        syncProp(node, 'clock', props.clock);
       },
       { flush: 'post' },
     );

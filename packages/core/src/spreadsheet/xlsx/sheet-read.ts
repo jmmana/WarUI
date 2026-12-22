@@ -39,7 +39,7 @@ export interface SheetSource {
   /** Cells the file may still hold, counted across sheets. */
   readonly budget: { left: number };
   readonly maxCells: number;
-  listOf(formula: string): string[] | undefined;
+  listOf: (formula: string) => string[] | undefined;
 }
 
 interface Rows {

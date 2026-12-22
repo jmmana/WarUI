@@ -29,6 +29,7 @@ public partial class WarSpreadsheet : IAsyncDisposable
     [Parameter] public double? MaxFileCells { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnImportWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public RenderFragment? CommentContent { get; set; }
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
@@ -58,6 +59,7 @@ public partial class WarSpreadsheet : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-change"] = nameof(ReceiveOnChange),
+                ["war-import-warning"] = nameof(ReceiveOnImportWarning),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
             });
         }
@@ -90,6 +92,12 @@ public partial class WarSpreadsheet : IAsyncDisposable
                 EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         }
         await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnImportWarning(JsonElement detail)
+    {
+        await OnImportWarning.InvokeAsync(detail);
     }
 
     [JSInvokable]

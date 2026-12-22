@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import './full.js'; // positions are read right after an update
 import { WarTooltipGuide } from './war-tooltip-guide.js';
 import { tooltipGuideStyles } from './tooltip-guide-styles.js';
-
 const position = vi.hoisted(() => ({
   compute: vi.fn((target: HTMLElement) => {
     const rect = target.getBoundingClientRect();

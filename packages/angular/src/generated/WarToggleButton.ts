@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -176,95 +177,48 @@ export class WarToggleButton implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaultPressed = this.defaultPressed();
-      if (defaultPressed !== undefined) control.defaultPressed = defaultPressed;
-      const pressedValue = this.pressedValue();
-      if (pressedValue !== undefined) control.pressedValue = pressedValue;
-      const unpressedValue = this.unpressedValue();
-      if (unpressedValue !== undefined) control.unpressedValue = unpressedValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const submitWhenUnpressed = this.submitWhenUnpressed();
-      if (submitWhenUnpressed !== undefined)
-        control.submitWhenUnpressed = submitWhenUnpressed;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const trackHistory = this.trackHistory();
-      if (trackHistory !== undefined) control.trackHistory = trackHistory;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const pressed = this.pressed();
-      if (pressed !== undefined) control.pressed = pressed;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const tone = this.tone();
-      if (tone !== undefined) control.tone = tone;
-      const appearance = this.appearance();
-      if (appearance !== undefined) control.appearance = appearance;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const shape = this.shape();
-      if (shape !== undefined) control.shape = shape;
-      const animated = this.animated();
-      if (animated !== undefined) control.animated = animated;
-      const transitionDuration = this.transitionDuration();
-      if (transitionDuration !== undefined)
-        control.transitionDuration = transitionDuration;
-      const ignoreModifiers = this.ignoreModifiers();
-      if (ignoreModifiers !== undefined)
-        control.ignoreModifiers = ignoreModifiers;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const labelledBy = this.labelledBy();
-      if (labelledBy !== undefined) control.labelledBy = labelledBy;
-      const describedBy = this.describedBy();
-      if (describedBy !== undefined) control.describedBy = describedBy;
-      const announceChanges = this.announceChanges();
-      if (announceChanges !== undefined)
-        control.announceChanges = announceChanges;
-      const pressedLabel = this.pressedLabel();
-      if (pressedLabel !== undefined) control.pressedLabel = pressedLabel;
-      const unpressedLabel = this.unpressedLabel();
-      if (unpressedLabel !== undefined) control.unpressedLabel = unpressedLabel;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const pressedIcon = this.pressedIcon();
-      if (pressedIcon !== undefined) control.pressedIcon = pressedIcon;
-      const unpressedIcon = this.unpressedIcon();
-      if (unpressedIcon !== undefined) control.unpressedIcon = unpressedIcon;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const badgeVariant = this.badgeVariant();
-      if (badgeVariant !== undefined) control.badgeVariant = badgeVariant;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const respectReducedMotion = this.respectReducedMotion();
-      if (respectReducedMotion !== undefined)
-        control.respectReducedMotion = respectReducedMotion;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const indicator = this.indicator();
-      if (indicator !== undefined) control.indicator = indicator;
-      const wrapLabel = this.wrapLabel();
-      if (wrapLabel !== undefined) control.wrapLabel = wrapLabel;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const color = this.color();
-      if (color !== undefined) control.color = color;
-      const align = this.align();
-      if (align !== undefined) control.align = align;
-      const fullWidth = this.fullWidth();
-      if (fullWidth !== undefined) control.fullWidth = fullWidth;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const i18n = this.i18n();
-      if (i18n !== undefined) control.i18n = i18n;
+      syncProp(control, 'defaultPressed', this.defaultPressed());
+      syncProp(control, 'pressedValue', this.pressedValue());
+      syncProp(control, 'unpressedValue', this.unpressedValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'submitWhenUnpressed', this.submitWhenUnpressed());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'trackHistory', this.trackHistory());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'pressed', this.pressed());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'tone', this.tone());
+      syncProp(control, 'appearance', this.appearance());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'shape', this.shape());
+      syncProp(control, 'animated', this.animated());
+      syncProp(control, 'transitionDuration', this.transitionDuration());
+      syncProp(control, 'ignoreModifiers', this.ignoreModifiers());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'labelledBy', this.labelledBy());
+      syncProp(control, 'describedBy', this.describedBy());
+      syncProp(control, 'announceChanges', this.announceChanges());
+      syncProp(control, 'pressedLabel', this.pressedLabel());
+      syncProp(control, 'unpressedLabel', this.unpressedLabel());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'pressedIcon', this.pressedIcon());
+      syncProp(control, 'unpressedIcon', this.unpressedIcon());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'badgeVariant', this.badgeVariant());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'respectReducedMotion', this.respectReducedMotion());
+      syncProp(control, 'tooltip', this.tooltip());
+      syncProp(control, 'indicator', this.indicator());
+      syncProp(control, 'wrapLabel', this.wrapLabel());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'color', this.color());
+      syncProp(control, 'align', this.align());
+      syncProp(control, 'fullWidth', this.fullWidth());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'i18n', this.i18n());
     });
   }
 
