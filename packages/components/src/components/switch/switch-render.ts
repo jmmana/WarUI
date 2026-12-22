@@ -199,36 +199,6 @@ function renderMessages(host: SwitchHost, message: string, showReason: boolean) 
         ? html`<span id="error" part="error" role="alert">${message}</span>`
         : nothing
     }
-    ${renderPrompt(host)}
+    ${host.renderFeature('confirmation')}
   `;
-}
-
-/** Renders the confirmation prompt while a change is pending. */
-function renderPrompt(host: SwitchHost) {
-  return host.pending
-        ? html`<div
-            part="prompt"
-            role="alertdialog"
-            aria-labelledby="prompt-text"
-            @keydown=${host.onPromptKey}
-          >
-            <span id="prompt-text"
-              >${host.confirmMessage || host.msg('switchConfirm')}</span
-            >
-            <button
-              type="button"
-              part="confirm"
-              @click=${() => host.answer(true)}
-            >
-              ${host.msg('switchConfirmYes')}
-            </button>
-            <button
-              type="button"
-              part="cancel"
-              @click=${() => host.answer(false)}
-            >
-              ${host.msg('switchConfirmNo')}
-            </button>
-          </div>`
-        : nothing;
 }
