@@ -1,13 +1,13 @@
-import { type WarChatItem, type ChatPart, formatJson } from './chat-core.js';
-import { formatChat, type WarChatMessages } from './chat-messages.js';
+import { type WarChatItem, type ChatPart, formatJson } from '../chat-core.js';
+import { formatChat, type WarChatMessages } from '../chat-messages.js';
 import { type TemplateResult, nothing, html } from 'lit';
-import { runRenderer } from './chat-renderers.js';
-import type { WarChatMessageHost } from './war-chat-message-internals.js';
-import { getMessageStrings } from './message-text-render.js';
-import { renderRendererError } from './message-parts-render.js';
+import { runRenderer } from '../chat-renderers.js';
+import type { WarChatMessageHost } from '../war-chat-message-internals.js';
+import { getMessageStrings } from '../message-text-render.js';
+import { renderRendererError } from '../message-parts-render.js';
 
 /** Renders a tool call part. */
-export function renderTool(
+export function render(
   element: WarChatMessageHost,
   m: WarChatItem,
   part: Extract<ChatPart, { type: 'tool' }>,

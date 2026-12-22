@@ -1,14 +1,15 @@
-import { type ChatMessage, type WarChatItem, formatJson } from './chat-core.js';
-import { parseMarkdown, blocksToText, blocksToHtml } from './markdown-core.js';
+/** The action bar; rendering it also brings the clipboard code, ahead of the click. */
+import { type ChatMessage, type WarChatItem, formatJson } from '../chat-core.js';
+import { parseMarkdown, blocksToText, blocksToHtml } from '../markdown-core.js';
 import { html, nothing } from 'lit';
-import { chatIcons } from './chat-icons.js';
+import { chatIcons } from '../chat-icons.js';
 import type {
   WarChatCopyDetail,
   WarChatCustomAction,
-} from './war-chat-message.js';
-import type { WarChatMessageHost } from './war-chat-message-internals.js';
-import { getWarChatMessageInternals } from './war-chat-message-internals.js';
-import { getMessageStrings } from './message-text-render.js';
+} from '../war-chat-message.js';
+import type { WarChatMessageHost } from '../war-chat-message-internals.js';
+import { getWarChatMessageInternals } from '../war-chat-message-internals.js';
+import { getMessageStrings } from '../message-text-render.js';
 
 /** Returns the text copied by the copy action. */
 export function getCopyText(
@@ -74,7 +75,7 @@ export async function copyMessage(element: WarChatMessageHost, m: WarChatItem) {
 }
 
 /** Renders the message action buttons. */
-export function renderActionBar(element: WarChatMessageHost, m: WarChatItem) {
+export function render(element: WarChatMessageHost, m: WarChatItem) {
   if (m.status === 'pending' || m.status === 'streaming') return nothing;
   const t = getMessageStrings(element);
   const { list, custom, inBar, inMenu } = getVisibleActions(element, m);
@@ -138,14 +139,4 @@ function getVisibleActions(element: WarChatMessageHost, m: ChatMessage) {
   const inBar = custom.filter((a) => (a.placement ?? 'bar') === 'bar');
   const inMenu = custom.filter((a) => a.placement === 'menu');
   return { list, custom, inBar, inMenu };
-}
-
-/** Handles a tap on the message body. */
-export function handleTap(element: WarChatMessageHost, event: PointerEvent) {
-  if (event.pointerType === 'touch') element.toggleAttribute('data-tapped');
-}
-
-/** Requests a retry of the message. */
-export function handleRetry(element: WarChatMessageHost) {
-  if (element.message) element.emit('chat-retry', { id: element.message.id });
 }

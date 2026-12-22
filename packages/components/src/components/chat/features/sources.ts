@@ -1,13 +1,13 @@
 import { nothing, html } from 'lit';
-import { safeLink } from './markdown-core.js';
-import { formatChat } from './chat-messages.js';
-import type { WarChatMessageHost } from './war-chat-message-internals.js';
-import { getWarChatMessageInternals } from './war-chat-message-internals.js';
-import { getMessageStrings } from './message-text-render.js';
-import type { ChatSource } from './chat-types.js';
+import { safeLink } from '../markdown-core.js';
+import { formatChat } from '../chat-messages.js';
+import type { WarChatMessageHost } from '../war-chat-message-internals.js';
+import { getWarChatMessageInternals } from '../war-chat-message-internals.js';
+import { getMessageStrings } from '../message-text-render.js';
+import type { ChatSource } from '../chat-types.js';
 
 /** Renders the sources list of the message. */
-export function renderSourcesBlock(element: WarChatMessageHost) {
+export function render(element: WarChatMessageHost) {
   const { sources } = getWarChatMessageInternals(element).sources;
   if (sources.length === 0) return nothing;
   const t = getMessageStrings(element);
