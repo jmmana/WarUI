@@ -174,9 +174,11 @@ function renderHistoryButtons(host: DiagramHost) {
 
 /** Renders the diagram toolbar (zoom, fit, layout, export, history, navigation). */
 export function renderDiagramToolbar(host: DiagramHost) {
+  if (host.toolbar === 'none') return nothing;
+  const isViewOnly = host.toolbar === 'view';
   return html`
   <div
-    class="toolbar"
+    class=${isViewOnly ? 'toolbar view' : 'toolbar'}
     role="toolbar"
     aria-label=${host.extras.t('toolbar.label')}
     @keydown=${host.handleToolbarKeyDownEvent}
@@ -184,9 +186,7 @@ export function renderDiagramToolbar(host: DiagramHost) {
   >
     ${renderZoomControls(host)}
     ${renderFitButtons(host)}
-    ${renderEditControls(host)}
-    ${renderExportImport(host)}
-    ${renderHistoryButtons(host)}
+    ${isViewOnly ? nothing : [renderEditControls(host), renderExportImport(host), renderHistoryButtons(host)]}
   </div>
   `;
 }

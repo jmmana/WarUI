@@ -110,6 +110,10 @@ type NativeElement = HTMLElement & {
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -246,6 +250,10 @@ export interface WarDiagramProps extends Omit<
   | 'decoratorScaleWithStroke'
   | 'dashScaleWithStroke'
   | 'snapToGrid'
+  | 'htmlOverlay'
+  | 'fitOnLoad'
+  | 'wheelAction'
+  | 'toolbar'
   | 'model'
   | 'viewport'
   | 'selectedIds'
@@ -407,6 +415,10 @@ export interface WarDiagramProps extends Omit<
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -647,6 +659,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       decoratorScaleWithStroke,
       dashScaleWithStroke,
       snapToGrid,
+      htmlOverlay,
+      fitOnLoad,
+      wheelAction,
+      toolbar,
       model,
       viewport,
       selectedIds,
@@ -841,6 +857,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (dashScaleWithStroke !== undefined)
         node.dashScaleWithStroke = dashScaleWithStroke;
       if (snapToGrid !== undefined) node.snapToGrid = snapToGrid;
+      if (htmlOverlay !== undefined) node.htmlOverlay = htmlOverlay;
+      if (fitOnLoad !== undefined) node.fitOnLoad = fitOnLoad;
+      if (wheelAction !== undefined) node.wheelAction = wheelAction;
+      if (toolbar !== undefined) node.toolbar = toolbar;
       if (model !== undefined) node.model = model;
       if (viewport !== undefined) node.viewport = viewport;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;

@@ -63,6 +63,9 @@ export const DIAGRAM_CORE_STYLES = css`
       .toolbar {
         flex-wrap: wrap;
       }
+      .toolbar.view {
+        padding-inline-end: 6.5rem;
+      }
       .zoom-readout {
         min-inline-size: 3.5rem;
         text-align: center;
