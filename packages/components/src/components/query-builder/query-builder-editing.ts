@@ -72,7 +72,7 @@ export function canAdd(
 }
 
 /** Appends a rule or a group to the group at `parent` and focuses it. */
-export function addNode(
+export function createNode(
   host: EditingHost,
   parent: QueryPath,
   kind: 'rule' | 'group',
@@ -92,7 +92,7 @@ export function addNode(
 }
 
 /** Removes a node; focus goes to the next sibling, else the previous, else "Add rule". */
-export function removeNode(host: EditingHost, path: QueryPath): void {
+export function handleRemove(host: EditingHost, path: QueryPath): void {
   const { element, text } = host;
   const name = getNodeName(host, path);
   const next = removeQueryNode(element.value, path);
@@ -108,7 +108,7 @@ export function removeNode(host: EditingHost, path: QueryPath): void {
 }
 
 /** Puts a copy of a node right after it. */
-export function duplicateNode(host: EditingHost, path: QueryPath): void {
+export function handleDuplicate(host: EditingHost, path: QueryPath): void {
   const { element, text } = host;
   const node = getQueryNode(element.value, path)!;
   const parent = path.slice(0, -1);

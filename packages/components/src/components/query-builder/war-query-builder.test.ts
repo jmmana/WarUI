@@ -173,7 +173,7 @@ describe('war-query-builder', () => {
 
   it('shows a one-line summary and a read-only view', async () => {
     const element = await mount({ value: QUERY, showSummary: true });
-    expect(one(element, '[part="summary"]').textContent!.trim()).toBe(
+    expect(one(element, '[part="summary"]').textContent.trim()).toBe(
       'Name contains "an" and Age is greater than 30',
     );
     element.readOnly = true;

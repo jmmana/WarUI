@@ -8,7 +8,7 @@ const PATHS = {
 } as const;
 
 /** A small decorative line icon. */
-export const icon = (name: keyof typeof PATHS) =>
+export const renderIcon = (name: keyof typeof PATHS) =>
   html`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     ${svg`<path d=${PATHS[name]} />`}
   </svg>`;

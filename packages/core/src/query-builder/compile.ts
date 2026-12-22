@@ -65,7 +65,7 @@ export function compileQuery(
         (node.join !== 'and' && node.join !== 'or')
       )
         throw new QueryError('invalid-group', path);
-      const items = node.items.flatMap(
+      const items = (node.items as readonly QueryNode[]).flatMap(
         (item, index) => visit(item, [...path, index]) ?? [],
       );
       return items.length

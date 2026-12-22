@@ -19,7 +19,7 @@ interface Drop {
   readonly place: 'before' | 'after' | 'inside';
 }
 
-const readPath = (box: HTMLElement): number[] =>
+const getPath = (box: HTMLElement): number[] =>
   box.dataset.path ? box.dataset.path.split('.').map(Number) : [];
 
 /** Where a pointer over `box` would drop: beside a rule, or into a group. */
@@ -48,7 +48,7 @@ export class ReorderController implements ReactiveController {
       const step = event.key === 'ArrowUp' ? -1 : 1;
       const { value, maxDepth } = this.host;
       this.apply(stepQueryNode(value, path, step, maxDepth), editing);
-    } else this.startDrag(event as PointerEvent, path, editing);
+    } else this.handleDrag(event as PointerEvent, path, editing);
   }
 
   /** Commits a move, keeps focus on the handle and says where it went. */
@@ -68,7 +68,10 @@ export class ReorderController implements ReactiveController {
   }
 
   /** The node under the pointer that is not part of the dragged one. */
-  private findDrop(event: PointerEvent, source: Element): Drop | undefined {
+  private getDropTarget(
+    event: PointerEvent,
+    source: Element,
+  ): Drop | undefined {
     const root = this.host.renderRoot as ShadowRoot;
     const box = root
       .elementFromPoint(event.clientX, event.clientY)
@@ -77,7 +80,7 @@ export class ReorderController implements ReactiveController {
     return getDrop(box, event.clientY);
   }
 
-  private startDrag(
+  private handleDrag(
     start: PointerEvent,
     path: QueryPath,
     editing: EditingHost,
@@ -95,7 +98,7 @@ export class ReorderController implements ReactiveController {
     };
     const move = (event: PointerEvent) => {
       source.setAttribute('data-dragging', '');
-      mark(this.findDrop(event, source));
+      mark(this.getDropTarget(event, source));
       const edge = 48;
       if (event.clientY < edge) scrollBy(0, -12);
       else if (event.clientY > innerHeight - edge) scrollBy(0, 12);
@@ -103,7 +106,7 @@ export class ReorderController implements ReactiveController {
     const finish = (commit: boolean) => {
       const target = drop;
       this.stop?.();
-      if (commit && target) this.drop(path, target, editing);
+      if (commit && target) this.applyDrop(path, target, editing);
     };
     const up = () => finish(true);
     const cancel = () => finish(false);
@@ -127,8 +130,8 @@ export class ReorderController implements ReactiveController {
     };
   }
 
-  private drop(from: QueryPath, target: Drop, editing: EditingHost): void {
-    const path = readPath(target.box);
+  private applyDrop(from: QueryPath, target: Drop, editing: EditingHost): void {
+    const path = getPath(target.box);
     const { value, maxDepth } = this.host;
     let parent = path.slice(0, -1);
     let index = path[path.length - 1]! + (target.place === 'after' ? 1 : 0);

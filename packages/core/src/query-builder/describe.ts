@@ -10,7 +10,9 @@ import type {
   QueryField,
   QueryGroup,
   QueryNode,
+  QueryOption,
   QueryRule,
+  QueryScalar,
 } from './types.js';
 
 /** Returns the text of a message key, such as the built-in `queryBuilder…` keys. */
@@ -40,14 +42,17 @@ export function getValueLabel(
   if (value === undefined || value === null || value === '') return '…';
   if (field?.type === 'boolean')
     return text(value === true ? 'queryBuilderYes' : 'queryBuilderNo');
-  const options = Array.isArray(field?.options) ? field.options : [];
+  const options = Array.isArray(field?.options)
+    ? (field.options as readonly QueryOption[])
+    : [];
   const match = options.find(
     (option) => typeof option === 'object' && option.value === value,
   );
   if (typeof match === 'object') return match.label;
-  return typeof value === 'string' && field?.type === 'text'
-    ? `"${value}"`
-    : String(value as number);
+  const plain = value as QueryScalar;
+  return typeof plain === 'string' && field?.type === 'text'
+    ? `"${plain}"`
+    : String(plain);
 }
 
 /** One rule as a short phrase. */

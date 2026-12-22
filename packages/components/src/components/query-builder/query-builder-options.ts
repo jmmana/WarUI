@@ -13,17 +13,17 @@ export class OptionsController implements ReactiveController {
   hostConnected(): void {}
 
   /** What is known about a loader's options; the first call starts it. */
-  read(load: OptionsLoader): OptionsState {
-    return this.cache.get(load) ?? this.start(load);
+  getState(load: OptionsLoader): OptionsState {
+    return this.cache.get(load) ?? this.loadOptions(load);
   }
 
   /** Runs a loader that failed once more. */
-  retry(load: OptionsLoader): void {
-    this.start(load);
+  loadAgain(load: OptionsLoader): void {
+    this.loadOptions(load);
     this.host.requestUpdate();
   }
 
-  private start(load: OptionsLoader): OptionsState {
+  private loadOptions(load: OptionsLoader): OptionsState {
     const loading: OptionsState = { state: 'loading', options: [] };
     this.cache.set(load, loading);
     const settle = (state: OptionsState) => {

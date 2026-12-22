@@ -10,7 +10,6 @@ import {
 } from '@warlockcode/warui-core/query-builder/api';
 import {
   defineFeatures,
-  getFeatureController,
   loadFeature,
   renderFeature,
 } from '../../base/features.js';
@@ -20,13 +19,18 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
-import type { OptionsController } from './query-builder-options.js';
 import { QueryBuilderBase } from './query-builder-base.js';
 import {
-  addNode,
+  createNode,
   type EditingHost,
   type QueryPath,
 } from './query-builder-editing.js';
+import {
+  getLazyOptions,
+  handleOptionsRetry,
+  handleReorder,
+  type LazyName,
+} from './query-builder-lazy.js';
 import { renderGroup } from './query-builder-render.js';
 import { queryBuilderStyles } from './query-builder-styles.js';
 import type {
@@ -35,13 +39,10 @@ import type {
   WarQueryChangeReason,
 } from './query-builder-types.js';
 import type { BuilderView } from './query-builder-view.js';
-import type { ReorderController } from './reorder-controller.js';
 
 registerMessages('query-builder', 'en', en);
 
 export type * from './query-builder-types.js';
-
-type LazyName = 'text' | 'reorder' | 'options';
 
 /**
  * Visual editor of nested AND, OR and NOT conditions over typed fields. The
@@ -139,12 +140,14 @@ export class WarQueryBuilder extends QueryBuilderBase {
     this.showSummary = false;
     this.showErrors = false;
     this.hasFailed = '';
-    this.addEventListener('invalid', () => (this.showErrors = true));
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
+    const reveal = () => (this.showErrors = true);
+    this.addEventListener('invalid', reveal);
+    this.disposables.add(() => this.removeEventListener('invalid', reveal));
   }
 
   /** Every problem of the current query: incomplete rules, empty groups and limits. */
@@ -155,28 +158,28 @@ export class WarQueryBuilder extends QueryBuilderBase {
 
   /** Appends a rule to the group at `path` (the root by default) and focuses it. */
   addRule(path: readonly number[] = []): void {
-    addNode(this.#host(), path, 'rule');
+    createNode(this.#getHost(), path, 'rule');
   }
 
   /** Appends a group with one rule to the group at `path`. */
   addGroup(path: readonly number[] = []): void {
-    addNode(this.#host(), path, 'group');
+    createNode(this.#getHost(), path, 'group');
   }
 
   /** Removes every rule, as the user would. */
   clear(): void {
-    this.#commit({ join: 'and', items: [] }, 'clear', []);
+    this.#applyChange({ join: 'and', items: [] }, 'clear', []);
   }
 
   protected getValidationMessage(): string {
     // Called while the base class constructs, before the properties exist.
     if (!this.fields) return '';
     if (this.required && !this.value.items.length)
-      return this.#text('queryBuilderRequired');
-    return this.getIssues().length ? this.#text('queryBuilderInvalid') : '';
+      return this.#getText('queryBuilderRequired');
+    return this.getIssues().length ? this.#getText('queryBuilderInvalid') : '';
   }
 
-  #text(key: string, values?: Record<string, unknown>): string {
+  #getText(key: string, values?: Record<string, unknown>): string {
     const locale = resolveLocale(
       WarUIConfig.get().locale,
       closestAttribute(this, 'lang'),
@@ -185,7 +188,7 @@ export class WarQueryBuilder extends QueryBuilderBase {
   }
 
   /** Applies a change of the user, unless a listener cancels it. */
-  #commit(
+  #applyChange(
     value: QueryGroup,
     reason: WarQueryChangeReason,
     path: QueryPath,
@@ -201,11 +204,11 @@ export class WarQueryBuilder extends QueryBuilderBase {
     return true;
   }
 
-  #host(): EditingHost {
+  #getHost(): EditingHost {
     return {
       element: this,
-      text: (key, values) => this.#text(key, values),
-      commit: (value, reason, path) => this.#commit(value, reason, path),
+      text: (key, values) => this.#getText(key, values),
+      commit: (value, reason, path) => this.#applyChange(value, reason, path),
       announce: (message) => this.#live.announce(message),
     };
   }
@@ -218,49 +221,20 @@ export class WarQueryBuilder extends QueryBuilderBase {
     return Boolean(loaded);
   }
 
-  /** The options of a field; a loader downloads the code that runs it. */
-  #options(field: QueryField): ReturnType<BuilderView['options']> {
-    const { options } = field;
-    if (typeof options !== 'function')
-      return { state: 'ready', options: options ?? [] };
-    const controller = getFeatureController<OptionsController>(this, 'options');
-    if (controller) return controller.read(options);
-    void this.#load('options');
-    return { state: 'loading', options: [] };
-  }
-
-  /** Hands a handle event to reordering; a key pressed early waits for it. */
-  #reorder(event: Event, path: QueryPath): void {
-    const isKey = event instanceof KeyboardEvent;
-    if (isKey && !/^Arrow(Up|Down)$/.test(event.key)) return;
-    if (isKey) event.preventDefault();
-    const run = () =>
-      getFeatureController<ReorderController>(this, 'reorder')?.handle(
-        event,
-        path,
-        this.#host(),
-      );
-    if (getFeatureController(this, 'reorder')) return run();
-    // A drag cannot be replayed once the code is here; a key can.
-    void this.#load('reorder').then((ok) => ok && isKey && run());
-  }
-
-  #view(): BuilderView {
+  #getView(): BuilderView {
+    const load = (name: LazyName) => this.#load(name);
     return {
-      ...this.#host(),
+      ...this.#getHost(),
       isDisabled: this.isDisabled,
       showsIssue: (node) => this.showErrors || this.#touched.has(node),
       touch: (node) => {
         this.#touched.add(node);
         this.requestUpdate();
       },
-      options: (field) => this.#options(field),
-      retryOptions: (field) => {
-        const run = field.options;
-        if (typeof run === 'function')
-          getFeatureController<OptionsController>(this, 'options')?.retry(run);
-      },
-      reorder: (event, path) => this.#reorder(event, path),
+      options: (field) => getLazyOptions(this, field, load),
+      retryOptions: (field) => handleOptionsRetry(this, field),
+      reorder: (event, path) =>
+        handleReorder(this, load, event, path, this.#getHost()),
     };
   }
 
@@ -271,7 +245,7 @@ export class WarQueryBuilder extends QueryBuilderBase {
   }
 
   override render() {
-    const text = (key: string) => this.#text(key);
+    const text = (key: string) => this.#getText(key);
     return html`${
       this.showSummary
         ? html`<p part="summary" class="summary">
@@ -284,7 +258,7 @@ export class WarQueryBuilder extends QueryBuilderBase {
         ? this.feature('text')
           ? renderFeature(this, 'text', ['readonly', text])
           : html`<p class="empty">${text('queryBuilderLoading')}</p>`
-        : renderGroup(this.#view(), this.value, [])
+        : renderGroup(this.#getView(), this.value, [])
     }
     ${
       this.hasFailed

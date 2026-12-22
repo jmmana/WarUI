@@ -22,12 +22,12 @@ interface EditorContext {
   readonly setValue: (value: QueryRule['value'], to?: QueryScalar) => void;
 }
 
-const toPair = (option: QueryOption) =>
+const getPair = (option: QueryOption) =>
   typeof option === 'object'
     ? option
     : { value: option, label: String(option) };
 
-const stop = (event: Event) => event.stopPropagation();
+const handleCustomEvent = (event: Event) => event.stopPropagation();
 
 /** The typed text as the value of the field; numbers are numbers in the JSON. */
 function parseText(field: QueryField, text: string): QueryScalar | undefined {
@@ -57,7 +57,7 @@ function renderInput(
     step=${field.step ?? (type === 'number' ? 'any' : nothing)}
     placeholder=${field.placeholder ?? nothing}
     ?disabled=${view.isDisabled}
-    .value=${live(value === undefined || value === null ? '' : String(value))}
+    .value=${live(value === undefined || value === null ? '' : String(value as string))}
     @input=${type === 'text' ? report : nothing}
     @change=${type === 'text' ? nothing : report}
   />`;
@@ -70,14 +70,14 @@ function renderSelect(
   busy: boolean,
 ) {
   const { rule, view, setValue } = context;
-  const pairs = options.map(toPair);
+  const pairs = options.map(getPair);
   if (
     rule.value !== undefined &&
     !pairs.some((pair) => pair.value === rule.value)
   )
     pairs.push({
       value: rule.value as QueryScalar,
-      label: String(rule.value as QueryScalar),
+      label: String(rule.value),
     });
   return html`<select
     part="input"
@@ -120,7 +120,7 @@ function renderChecks(context: EditorContext, options: readonly QueryOption[]) {
     aria-label=${view.text('queryBuilderValue')}
   >
     ${options
-      .map(toPair)
+      .map(getPair)
       .map(
         (pair) =>
           html`<label
@@ -185,8 +185,8 @@ export function renderEditor(context: EditorContext) {
     // A WarUI element inside must not look like a change of the whole query.
     return html`<div
       class="custom"
-      @war-change=${stop}
-      @war-before-change=${stop}
+      @war-change=${handleCustomEvent}
+      @war-before-change=${handleCustomEvent}
     >
       ${field.editor(custom)}
     </div>`;

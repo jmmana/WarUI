@@ -93,6 +93,10 @@ export const queryBuilderStyles = css`
     flex: 1 1 7rem;
     min-inline-size: 0;
   }
+  .value > input,
+  .value > select {
+    max-inline-size: 20rem;
+  }
   .checks,
   .not,
   .checks label {
@@ -184,9 +188,15 @@ export const queryBuilderStyles = css`
     opacity: 0.5;
   }
   @container (max-width: 34rem) {
-    .rule > .field,
+    .rule > .field {
+      flex: 1 1 7rem;
+    }
     .rule > .operator {
-      flex: 1 1 8rem;
+      flex: 1 1 11rem;
+    }
+    .value > input,
+    .value > select {
+      max-inline-size: 100%;
     }
     .rule > .value {
       flex-basis: 100%;

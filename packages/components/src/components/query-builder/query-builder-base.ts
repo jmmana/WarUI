@@ -5,6 +5,8 @@ import type {
 } from 'lit';
 import type { QueryGroup } from '@warlockcode/warui-core/query-builder/api';
 import { WarElement } from '../../base/war-element.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
@@ -96,12 +98,14 @@ export abstract class QueryBuilderBase extends WarElement {
 
   checkValidity(): boolean {
     this.syncForm();
-    return this.internals?.checkValidity?.() ?? !this.getValidationMessage();
+    return isInternalsValid(this.internals) ?? !this.getValidationMessage();
   }
 
   reportValidity(): boolean {
     this.syncForm();
-    return this.internals?.reportValidity?.() ?? !this.getValidationMessage();
+    return (
+      handleInternalsReport(this.internals) ?? !this.getValidationMessage()
+    );
   }
 
   formResetCallback(): void {
