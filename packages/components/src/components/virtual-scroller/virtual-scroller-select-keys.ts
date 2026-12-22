@@ -73,11 +73,20 @@ export abstract class VirtualScrollerSelectKeys extends VirtualScrollerSelection
     if (event.key === ' ' && !this.typed) return false;
     if (event.key.length !== 1) return false;
     clearTimeout(this.typedTimer);
-    this.typedTimer = setTimeout(
-      () => (this.typed = ''),
-      this.typeaheadTimeout,
-    );
     this.typed += event.key;
+    try {
+      return this.matchTyped(event);
+    } finally {
+      // Armed after the search, so a slow search does not count as a pause.
+      this.typedTimer = setTimeout(
+        () => (this.typed = ''),
+        this.typeaheadTimeout,
+      );
+    }
+  }
+
+  /** Moves focus to the next item that matches the typed buffer. */
+  protected matchTyped(event: KeyboardEvent): boolean {
     const fold = (t: string) =>
       (this.foldDiacritics
         ? t.normalize('NFD').replace(/\p{M}/gu, '')
