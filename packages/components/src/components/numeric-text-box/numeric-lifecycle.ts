@@ -1,5 +1,3 @@
-import { syncForm } from './numeric-validation.js';
-import { restore } from './numeric-validation.js';
 import type { PropertyValues } from 'lit';
 import { matches } from './numeric-shared.js';
 import { applyNumericTokens } from './numeric-theme.js';
@@ -56,7 +54,7 @@ export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): v
       changed.get('value') as number | null | undefined,
       host.value,
     );
-  if (host.allowExpressions || host.formula) void loadFeatures(host);
+  if (host.allowExpressions || host.formula) void host.loadFeatures();
   const message = host.validationMessage();
   host.invalid = message !== '';
   host.warning = !host.invalid && host.warningMessage() !== '';
@@ -104,7 +102,7 @@ export function reducedMotion(host: NumericTextBoxHost): boolean {
 export function firstUpdated(host: NumericTextBoxHost): void {
   if (host.value === null && host.defaultValue !== null)
     host.value = host.defaultValue;
-  restore(host);
+  host.restore();
   host.initialValue = host.value;
   host.dirty = false;
 }
@@ -155,7 +153,7 @@ export function updated(host: NumericTextBoxHost): void {
     host.unpair
   )
     handleAssist(host, (assist) => assist.syncFields(host));
-  syncForm(host);
+  host.syncForm();
   setInternalsValidity(
     host.internals,
     host.invalid ? { customError: true } : {},

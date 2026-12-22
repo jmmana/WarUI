@@ -1,6 +1,6 @@
 import { LiveRegionController } from '../../controllers/live-region.js';
-import { type WarSliderAnnouncementEntry, type WarSliderKeymapEntry, type WarSliderItemSemantics } from './slider-model.js';
-import { emitAnnouncement, getAccessibleName, formatDescription, getAccessibleDescription } from './slider-announce.js';
+import { type WarSliderAnnouncementEntry, type WarSliderAnnouncementCategory, type WarSliderKeymapEntry, type WarSliderItemSemantics } from './slider-model.js';
+import { handleEnqueueAnnouncement, emitAnnouncement, getAccessibleName, formatDescription, getAccessibleDescription } from './slider-announce.js';
 import { getSliderHost } from './slider-host.js';
 import { getKeymapEntries, getKeymapHelpText, getFocusedTarget, getItemSemantics, computeChangeSummaryData, getChangeSummary, formatChangeSummary } from './slider-semantics.js';
 import { WarElement } from '../../base/war-element.js';
@@ -62,6 +62,8 @@ export class SliderAccessibilityBase extends WarElement {
   private readonly dataSummaryId = `war-slider-data-summary-${this.uid}`;
 
   private readonly diagnosticsId = `war-slider-diagnostics-${this.uid}`;
+
+  private handleAnnouncementEnqueue(category: WarSliderAnnouncementCategory, text: string,): void { handleEnqueueAnnouncement(getSliderHost(this), category, text); }
 
   /** Announces a custom message or the current slider state through the single polite live region. */
   announce(message?: string): string { return emitAnnouncement(getSliderHost(this), message); }

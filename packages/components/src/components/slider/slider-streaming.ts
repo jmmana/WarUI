@@ -1,5 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
-import { resolveDefaultRaw } from './slider-value.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -115,7 +113,7 @@ export function handleTriggerDeviceConfirmation(host: SliderHost, detail: WarSli
   syncHostAttrs(host);
   host.requestUpdate();
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderPending'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderPending'));
   }
 
   if (typeof host.confirm === 'function') {
@@ -181,7 +179,7 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
     }),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderConfirmed'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderConfirmed'));
   }
   return true;
 }
@@ -189,7 +187,7 @@ export function handleConfirmPending(host: SliderHost, confirmedValue?: number |
 /** Executes rejectPending for the slider. */
 export function handleRejectPending(host: SliderHost, errorMessage?: string): boolean {
   const revertRaw =
-    host.confirmedRaw !== null ? host.confirmedRaw : resolveDefaultRaw(host);
+    host.confirmedRaw !== null ? host.confirmedRaw : host.resolveDefaultRaw();
   host.isInternalPending = false;
   host.pending = false;
   host.pendingTargetRaw = null;
@@ -214,7 +212,7 @@ export function handleRejectPending(host: SliderHost, errorMessage?: string): bo
     }),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 'error', host.deviceErrorText);
+    host.handleAnnouncementEnqueue('error', host.deviceErrorText);
   }
   return true;
 }

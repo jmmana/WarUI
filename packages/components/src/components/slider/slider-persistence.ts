@@ -1,4 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -131,7 +130,7 @@ function emitRestoreNotice(host: SliderHost, key: string, savedAt: number) {
     );
     if (host.isConnected && host.restoredPersistKey !== key) {
       host.restoredPersistKey = key;
-      handleEnqueueAnnouncement(host, 
+      host.handleAnnouncementEnqueue(
         'status',
         host.getMessage('sliderRestored', {
           value: host.getFormattedValue(true),

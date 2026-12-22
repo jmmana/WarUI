@@ -1,4 +1,3 @@
-import { msg } from './search-box-api.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { browserRecognizer } from './search-box-constants.js';
@@ -13,7 +12,7 @@ function renderRefinementChain(host: SearchBoxHost) {
             html`<li class="chip">
               ${step}<button
                 type="button"
-                aria-label=${msg(host, 'searchBoxRemoveStep', { step })}
+                aria-label=${host.msg('searchBoxRemoveStep', { step })}
                 @click=${() => host.clearRefinements(index)}
               >
                 ×
@@ -30,16 +29,16 @@ function renderSearchPager(host: SearchBoxHost, page: number) {
       html`<div class="meta" part="pager">
         <button
           type="button"
-          aria-label=${msg(host, 'searchBoxPagePrevious')}
+          aria-label=${host.msg('searchBoxPagePrevious')}
           ?disabled=${page <= 1}
           @click=${() => host.setPage((page ?? 1) - 1)}
         >
           ‹
         </button>
-        <span>${msg(host, 'searchBoxPage', { page: page })}</span>
+        <span>${host.msg('searchBoxPage', { page: page })}</span>
         <button
           type="button"
-          aria-label=${msg(host, 'searchBoxPageNext')}
+          aria-label=${host.msg('searchBoxPageNext')}
           @click=${() => host.setPage((page ?? 1) + 1)}
         >
           ›
@@ -63,7 +62,7 @@ export function renderExtras(host: SearchBoxHost) {
         <span>${host.image.file.name}</span>
         <button
           type="button"
-          aria-label=${msg(host, 'searchBoxImageClear')}
+          aria-label=${host.msg('searchBoxImageClear')}
           @click=${() => host.clearImage()}
         >
           ×
@@ -131,14 +130,14 @@ function renderMediaSearchTools(host: SearchBoxHost, pick: FilePickFactory, open
     host.voice && (host.recognizer ?? browserRecognizer())
       ? host.tool(
           'voice-button',
-          msg(host, host.listening ? 'searchBoxVoiceStop' : 'searchBoxVoice'),
+          host.msg(host.listening ? 'searchBoxVoiceStop' : 'searchBoxVoice'),
           host.listening ? '■' : '🎤',
           () => host.toggleVoice(),
           host.listening,
         )
       : nothing,
     host.imageSearch
-      ? html`${host.tool('image-button', msg(host, 'searchBoxImage'), '🖼', open('image-file'))}<input
+      ? html`${host.tool('image-button', host.msg('searchBoxImage'), '🖼', open('image-file'))}<input
             id="image-file"
             type="file"
             accept="image/*"
@@ -147,7 +146,7 @@ function renderMediaSearchTools(host: SearchBoxHost, pick: FilePickFactory, open
           />`
       : nothing,
     host.scan && detector
-      ? html`${host.tool('scan-button', msg(host, 'searchBoxScan'), '▥', open('scan-file'))}<input
+      ? html`${host.tool('scan-button', host.msg('searchBoxScan'), '▥', open('scan-file'))}<input
             id="scan-file"
             type="file"
             accept="image/*"
@@ -165,7 +164,7 @@ function renderExtraActionTools(host: SearchBoxHost) {
     host.builder
       ? host.tool(
           'builder-button',
-          msg(host, 'searchBoxBuilder'),
+          host.msg('searchBoxBuilder'),
           '☰',
           () => void host.toggleBuilder(),
           host.builderOpen,
@@ -174,7 +173,7 @@ function renderExtraActionTools(host: SearchBoxHost) {
     host.followable && host.value
       ? host.tool(
           'follow-button',
-          msg(host, 'searchBoxFollow'),
+          host.msg('searchBoxFollow'),
           host.followed ? '🔔' : '🔕',
           () => {
             host.followed = !host.followed;
@@ -188,7 +187,7 @@ function renderExtraActionTools(host: SearchBoxHost) {
       : nothing,
     host.followed && host.newCount
       ? html`<span class="badge" part="badge" role="status"
-          >${msg(host, 'searchBoxNew', { count: host.newCount })}</span
+          >${host.msg('searchBoxNew', { count: host.newCount })}</span
         >`
       : nothing,
   ];

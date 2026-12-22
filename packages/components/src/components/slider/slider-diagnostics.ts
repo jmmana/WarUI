@@ -1,4 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { getEffectiveStep } from './slider-scale-getters.js';
 import { getBounds } from './slider-option-getters.js';
 import { isDevMode } from '../../base/dev-warn.js';
@@ -27,20 +26,20 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
   host.lazyFeatureLoading = feature;
   host.lazyFeatureStatusStamp += 1;
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 
+    host.handleAnnouncementEnqueue(
       'status',
       host.getMessage('sliderLazyLoading', { feature }),
     );
   }
 
-  const promise = loadSliderFeature(feature, host);
+  const promise = startFeatureLoad(feature, host);
 
   host.lazyFeaturePromises.set(feature, promise);
   return await promise;
 }
 
 /** Starts loading a lazy feature module and reports success or fallback. */
-function loadSliderFeature(feature: WarSliderLazyFeature, host: SliderHost) {
+function startFeatureLoad(feature: WarSliderLazyFeature, host: SliderHost) {
   return (async (): Promise<WarSliderLazyFeatureStatus> => {
     try {
       const mod = await loadSliderFeatureModule(feature, host.lazyLoader);
@@ -67,7 +66,7 @@ function loadSliderFeature(feature: WarSliderLazyFeature, host: SliderHost) {
       const msg = host.getMessage('sliderLazyFallback', { feature });
       updateDiagnosticWarning(host, msg);
       if (host.isConnected) {
-        handleEnqueueAnnouncement(host, 'status', msg);
+        host.handleAnnouncementEnqueue('status', msg);
       }
       host.dispatchEvent(
         new CustomEvent<WarSliderFeatureDetail>('war-slider-feature-error', {

@@ -1,4 +1,3 @@
-import { msg } from './search-box-api.js';
 import { MAX_IMAGE_BYTES } from './search-box-constants.js';
 import type { SearchBoxHost } from './search-box-host.js';
 
@@ -9,22 +8,22 @@ export function releaseImage(host: SearchBoxHost): void {
 }
 
 /** Executes attachImage for WarSearchBox. */
-export function applyImageAttachment(host: SearchBoxHost, file: File): boolean {
+export function attachImage(host: SearchBoxHost, file: File): boolean {
   if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
-    host.status = msg(host, 'searchBoxImageRejected');
+    host.status = host.msg('searchBoxImageRejected');
     return false;
   }
-  releaseImage(host);
+  host.releaseImage();
   host.image = { file, url: URL.createObjectURL(file) };
-  host.status = msg(host, 'searchBoxImageAttached', { name: file.name });
+  host.status = host.msg('searchBoxImageAttached', { name: file.name });
   host.emit('image', { file });
   return true;
 }
 
 /** Executes clearImage for WarSearchBox. */
-export function applyClearedImage(host: SearchBoxHost): void {
+export function clearImage(host: SearchBoxHost): void {
   if (!host.image) return;
-  releaseImage(host);
+  host.releaseImage();
   host.emit('image', { file: null });
 }
 

@@ -1,4 +1,3 @@
-import { applyRawChange } from './slider-change.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -101,7 +100,7 @@ function computeWheelStepModifiers(host: SliderHost, modifier: "none" | "shift" 
 
 /** Applies the accumulated wheel steps and closes the input interaction. */
 function applyWheelSteps(host: SliderHost, steps: number, stepSize: number, useFine: boolean, prevExternal: string | number | Date) {
-  const moved = applyRawChange(host, host.internalRaw + steps * stepSize, {
+  const moved = host.applyRawChange(host.internalRaw + steps * stepSize, {
     programmatic: false,
     source: 'user',
     cause: 'wheel',

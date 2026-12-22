@@ -1,6 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
-import { applyRawChange } from './slider-change.js';
-import { resolveDefaultRaw } from './slider-value.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectiveVolumeCurve, getEffectivePreviewEffect, getBounds } from './slider-option-getters.js';
@@ -12,7 +9,7 @@ import { syncMutedToMedia } from './slider-media.js';
 /** Executes seekTo for the slider. */
 export function applySeekTo(host: SliderHost, timeSeconds: number): boolean {
   if (!Number.isFinite(timeSeconds)) return false;
-  return applyRawChange(host, timeSeconds, {
+  return host.applyRawChange(timeSeconds, {
     programmatic: true,
     source: 'programmatic',
     cause: 'programmatic',
@@ -55,7 +52,7 @@ export function setMuted(host: SliderHost, nextMuted: boolean, announce = true):
       }),
     );
     if (announce && host.isConnected) {
-      handleEnqueueAnnouncement(host, 
+      host.handleAnnouncementEnqueue(
         'status',
         host.muted
           ? host.getMessage('sliderMuted')
@@ -116,8 +113,8 @@ export function syncPreviewEffectTarget(host: SliderHost): void {
 export function applyFitZoom(host: SliderHost): boolean {
   if (isInteractionLockedState(host)) return false;
   const { min, max } = getBounds(host);
-  const cfg = resolveZoomConfig(host.zoom, min, max, resolveDefaultRaw(host));
-  const moved = applyRawChange(host, cfg.fitValue, {
+  const cfg = resolveZoomConfig(host.zoom, min, max, host.resolveDefaultRaw());
+  const moved = host.applyRawChange(cfg.fitValue, {
     programmatic: false,
     source: 'user',
     cause: 'button',
@@ -136,7 +133,7 @@ export function applyFitZoom(host: SliderHost): boolean {
     }),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 
+    host.handleAnnouncementEnqueue(
       'status',
       host.getMessage('sliderZoomLevel', { level: host.getFormattedValue(true) }),
     );
@@ -148,8 +145,8 @@ export function applyFitZoom(host: SliderHost): boolean {
 export function applyResetZoom(host: SliderHost): boolean {
   if (isInteractionLockedState(host)) return false;
   const { min, max } = getBounds(host);
-  const cfg = resolveZoomConfig(host.zoom, min, max, resolveDefaultRaw(host));
-  const moved = applyRawChange(host, cfg.defaultValue, {
+  const cfg = resolveZoomConfig(host.zoom, min, max, host.resolveDefaultRaw());
+  const moved = host.applyRawChange(cfg.defaultValue, {
     programmatic: false,
     source: 'reset',
     cause: 'reset',
@@ -168,7 +165,7 @@ export function applyResetZoom(host: SliderHost): boolean {
     }),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 
+    host.handleAnnouncementEnqueue(
       'status',
       host.getMessage('sliderZoomLevel', { level: host.getFormattedValue(true) }),
     );

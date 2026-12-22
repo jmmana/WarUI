@@ -82,8 +82,8 @@ export function clear(host: MultiSelectHost): boolean {
 }
 
 /** Executes invert for WarMultiSelect. */
-export function applyInvertedSelection(host: MultiSelectHost): boolean {
-  const result = bulk(host).invert('visible');
+export function invert(host: MultiSelectHost): boolean {
+  const result = host.bulk().invert('visible');
   host.requestUpdate();
   return result.applied;
 }
@@ -116,8 +116,8 @@ export function normalizeAll(host: MultiSelectHost, items: readonly unknown[]): 
 }
 
 /** Executes bulkSelectAll for WarMultiSelect. */
-export function applyBulkSelectAll(host: MultiSelectHost, scope: 'all' | 'visible' = 'all'): boolean {
-  const result = bulk(host).selectAll(scope);
+export function bulkSelectAll(host: MultiSelectHost, scope: 'all' | 'visible' = 'all'): boolean {
+  const result = host.bulk().selectAll(scope);
   host.requestUpdate();
   return result.applied;
 }
@@ -219,13 +219,13 @@ export function bulk(host: MultiSelectHost): BulkSelection<unknown> {
 }
 
 /** Handles onBulk callback for WarMultiSelect. */
-export function handleBulkToggle(host: MultiSelectHost): void {
+export function onBulk(host: MultiSelectHost): void {
   if (host.locked) return;
-  const selection = bulk(host);
+  const bulk = host.bulk();
   for (const o of host.results)
     host.labelCache.set(host.optionModel.committedOf(o), o.label);
-  if (selection.state('visible') === 'all') selection.clearAll('visible');
-  else selection.selectAll('visible');
+  if (bulk.state('visible') === 'all') bulk.clearAll('visible');
+  else bulk.selectAll('visible');
   host.requestUpdate();
 }
 

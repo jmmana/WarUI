@@ -1,4 +1,3 @@
-import { bulk } from './multi-select-selection.js';
 import { getKbGroupChecked } from './multi-select-keyboard.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPlaceholderFor } from './ms-mobile.js';
@@ -9,7 +8,7 @@ import { kbGroupKeys } from './multi-select-keyboard.js';
 import { computeResults, setOpen } from './multi-select-open-state.js';
 import { renderKeyHelp } from './multi-select-render-chips.js';
 import { renderVirtual } from './multi-select-render-groups.js';
-import { renderOption, getBulkPressed } from './multi-select-render-options.js';
+import { renderOption, bulkPressed } from './multi-select-render-options.js';
 import { renderCreateRow } from './multi-select-render-panel.js';
 
 /** Renders the combobox text input. */
@@ -77,11 +76,11 @@ export function renderControlButtons(host: MultiSelectHost) {
           ? html`<button
               part="bulk"
               type="button"
-              aria-pressed=${getBulkPressed(host)}
-              @click=${host.handleBulkPress}
+              aria-pressed=${bulkPressed(host)}
+              @click=${host.onBulk}
             >
               ${
-                bulk(host).state('visible') === 'all'
+                host.bulk().state('visible') === 'all'
                   ? host.clearAllText
                   : host.selectAllText
               }

@@ -1,4 +1,3 @@
-import { applyRawChange } from './slider-change.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -15,7 +14,7 @@ import { emitOrScheduleChange } from './slider-commit.js';
 export function applyStepByButton(host: SliderHost, dir: -1 | 1): boolean {
   const { min, max } = getBounds(host);
   const next = host.internalRaw + dir * getEffectiveStep(host);
-  const moved = applyRawChange(host, next, {
+  const moved = host.applyRawChange(next, {
     programmatic: false,
     source: 'user',
     cause: 'button',

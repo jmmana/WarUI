@@ -1,5 +1,3 @@
-import { syncFind } from './search-box-query.js';
-import { handleSearchRun } from './search-box-query.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { RecentStore } from './history.js';
 import { normalizeQuery, parseOperators, splitTerms } from './query.js';
@@ -49,17 +47,17 @@ export function setQuery(host: SearchBoxHost, value: string): void {
 }
 
 /** Executes submit for WarSearchBox. */
-export function handleSubmit(host: SearchBoxHost): boolean {
-  return handleSearchRun(host, 'programmatic');
+export function submit(host: SearchBoxHost): boolean {
+  return host.runSearch('programmatic');
 }
 
 /** Executes setPage for WarSearchBox. */
 export function setPage(host: SearchBoxHost, page: number): void {
   if (!Number.isInteger(page) || page < 1 || page === host.page) return;
   host.page = page;
-  host.status = msg(host, 'searchBoxPage', { page });
+  host.status = host.msg('searchBoxPage', { page });
   host.emit('page', { page });
-  handleSearchRun(host, 'page');
+  host.runSearch('page');
 }
 
 /** Computes refinements for WarSearchBox. */
@@ -68,10 +66,10 @@ export function refinements(host: SearchBoxHost): string[] {
 }
 
 /** Executes clearRefinements for WarSearchBox. */
-export function applyClearedRefinements(host: SearchBoxHost, from = 0): void {
+export function clearRefinements(host: SearchBoxHost, from = 0): void {
   host.chain = host.chain.slice(0, from);
   host.emit('refine', { chain: host.refinements });
-  syncFind(host);
+  host.syncFind();
 }
 
 /** Computes conditions for WarSearchBox. */

@@ -1,5 +1,3 @@
-import { handleSearchRun } from './search-box-query.js';
-import { msg } from './search-box-api.js';
 import { parseList } from './query.js';
 import { inlineCompletion, matchSuggestions, parseSuggestions, parseSynonyms, type Suggestion } from './suggest.js';
 import type { Entry } from './search-box-types.js';
@@ -36,7 +34,7 @@ function collectEmptyEntries(host: SearchBoxHost): Entry[] {
 }
 
 /** Collects, sorts, and groups matching suggestion entries for an active query. */
-function getQueryEntries(host: SearchBoxHost, query: string): Entry[] {
+function collectQueryEntries(host: SearchBoxHost, query: string): Entry[] {
   let entries: Entry[] = [];
     const options = {
       fuzzy: host.fuzzy,
@@ -79,26 +77,26 @@ function getQueryEntries(host: SearchBoxHost, query: string): Entry[] {
       entries.push({
         id: '',
         kind: 'manual',
-        label: msg(host, 'searchBoxManual', { value: host.value }),
+        label: host.msg('searchBoxManual', { value: host.value }),
         ranges: [],
       });
   return entries;
 }
 
 /** Computes entries for WarSearchBox. */
-export function getMenuEntries(host: SearchBoxHost): Entry[] {
+export function entries(host: SearchBoxHost): Entry[] {
   if (host.frozen) return host.frozen;
   const query = host.normalizedValue;
   const entries: Entry[] = !query
     ? collectEmptyEntries(host)
     : query.length >= host.minLength
-      ? getQueryEntries(host, query)
+      ? collectQueryEntries(host, query)
       : [];
   return entries.map((entry, index) => ({ ...entry, id: `option-${index}` }));
 }
 
 /** Executes requestSuggestions for WarSearchBox. */
-export function loadSuggestions(host: SearchBoxHost): void {
+export function requestSuggestions(host: SearchBoxHost): void {
   const provider = host.places ?? host.provider;
   const query = host.normalizedValue;
   host.controller?.abort();
@@ -134,7 +132,7 @@ export function loadSuggestions(host: SearchBoxHost): void {
       host.fetchError =
         reason instanceof Error && reason.message
           ? reason.message
-          : msg(host, 'searchBoxError');
+          : host.msg('searchBoxError');
     },
   );
 }
@@ -148,15 +146,15 @@ export function setMenu(host: SearchBoxHost, open: boolean): void {
 }
 
 /** Executes choose for WarSearchBox. */
-export function applyChosenEntry(host: SearchBoxHost, entry: Entry): void {
+export function choose(host: SearchBoxHost, entry: Entry): void {
   if (entry.kind === 'manual') {
     host.emit('manual', { value: host.value });
-    setMenu(host, false);
-    handleSearchRun(host, 'select');
+    host.setMenu(false);
+    host.runSearch('select');
     return;
   }
   host.setValue(entry.suggestion?.value ?? entry.label, true);
-  host.status = msg(host, 'searchBoxSelected', {
+  host.status = host.msg('searchBoxSelected', {
     item: entry.label,
   });
   host.emit('select', {
@@ -164,8 +162,8 @@ export function applyChosenEntry(host: SearchBoxHost, entry: Entry): void {
     kind: entry.kind,
     suggestion: entry.suggestion,
   });
-  setMenu(host, false);
-  handleSearchRun(host, 'select');
+  host.setMenu(false);
+  host.runSearch('select');
 }
 
 /** Computes ghost for WarSearchBox. */

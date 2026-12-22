@@ -1,5 +1,3 @@
-import { getSliderHost } from '../slider-host.js';
-import { handleSelectRatingStop } from '../slider-modes.js';
 /**
  * Slider rating stops feature (SLID-A06-F11): interactive rating buttons and
  * clear button for neutral-start ratings.
@@ -9,12 +7,29 @@ import { handleSelectRatingStop } from '../slider-modes.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarSlider } from '../war-slider.js';
 
+interface RatingStop {
+  value: number;
+  label: string;
+  emoji?: string;
+}
+
+interface HostInternals {
+  normalizedRatingStops: readonly RatingStop[];
+  isNeutralUntouched: boolean;
+  internalRaw: number;
+  isInteractionLocked: boolean;
+  neutralStart: boolean;
+  setRatingStop(value: number): void;
+  clearRating(): void;
+  getMessage(key: string): string;
+}
+
 /** Renders the rating stop buttons. */
 export function renderRating(
   host: WarSlider,
   accessibleName: string,
 ): TemplateResult {
-  const self = getSliderHost(host);
+  const self = host as unknown as HostInternals;
   const rStops = self.normalizedRatingStops;
   return html`<div
     class="rating-stops"
@@ -35,7 +50,7 @@ export function renderRating(
         aria-setsize=${rStops.length}
         ?data-active=${active}
         ?disabled=${self.isInteractionLocked}
-        @click=${() => handleSelectRatingStop(self, stop.value)}
+        @click=${() => self.setRatingStop(stop.value)}
       >
         ${
           stop.emoji

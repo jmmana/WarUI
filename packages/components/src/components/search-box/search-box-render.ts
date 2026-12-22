@@ -1,11 +1,3 @@
-import { setMenu } from './search-box-suggestions.js';
-import { handleSearchRun } from './search-box-query.js';
-import { handleQueryUpdate } from './search-box-query.js';
-import { msg } from './search-box-api.js';
-import { renderMeta } from './search-box-meta.js';
-import { renderTools } from './search-box-render-tools.js';
-import { renderExtras } from './search-box-render-tools.js';
-import { renderPopup } from './search-box-popup.js';
 import type { Entry } from './search-box-types.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -16,12 +8,12 @@ import type { SearchBoxHost } from './search-box-host.js';
 /** Creates focus, composition, paste, and input event handlers for the search `<input>`. */
 function createFieldInputHandlers(host: SearchBoxHost) {
   return {
-    onFocus: () => { host.focused = true; setMenu(host, true); },
-    onBlur: () => { host.focused = false; setMenu(host, false); if (host.expandable && !host.value) host.expanded = false; },
+    onFocus: () => { host.focused = true; host.setMenu(true); },
+    onBlur: () => { host.focused = false; host.setMenu(false); if (host.expandable && !host.value) host.expanded = false; },
     onCompositionStart: () => { host.composing = true; host.clock.clearTimeout(host.timer); host.emit('composition', { active: true }); },
     onCompositionEnd: (event: Event) => { host.composing = false; host.emit('composition', { active: false }); host.setValue((event.currentTarget as HTMLInputElement).value, false); },
     onPaste: (event: ClipboardEvent) => { const text = event.clipboardData?.getData('text') ?? ''; if (!/[\r\n\t]/.test(text)) return; event.preventDefault(); host.setValue(host.value + pasteToQuery(text), true); },
-    onInput: (event: Event) => { host.value = (event.currentTarget as HTMLInputElement).value; host.activeIndex = -1; setMenu(host, true); host.pickedRange = undefined; host.emit('input', { value: host.value }); if (!host.composing) handleQueryUpdate(host); },
+    onInput: (event: Event) => { host.value = (event.currentTarget as HTMLInputElement).value; host.activeIndex = -1; host.setMenu(true); host.pickedRange = undefined; host.emit('input', { value: host.value }); if (!host.composing) host.afterQueryChange(); },
   };
 }
 
@@ -31,7 +23,7 @@ function renderScopeSelect(host: SearchBoxHost, scopes: readonly string[]) {
         scopes.length
           ? html`<select
               part="scope"
-              aria-label=${msg(host, 'searchBoxScope')}
+              aria-label=${host.msg('searchBoxScope')}
               .value=${live(host.scope || (scopes[0] ?? ''))}
               ?disabled=${host.disabled}
               @change=${(event: Event) => {
@@ -81,13 +73,13 @@ function renderComboboxInput(host: SearchBoxHost, name: string, ghost: string, p
 /** Renders spinner, clear button, save-query button, tool controls, and submit button. */
 function renderFieldActions(host: SearchBoxHost) {
   return html`
-      ${host.loading || host.fetching ? html`<span class="busy" role="status" aria-label=${msg(host, 'searchBoxLoading')}></span>` : nothing}
+      ${host.loading || host.fetching ? html`<span class="busy" role="status" aria-label=${host.msg('searchBoxLoading')}></span>` : nothing}
       ${
         host.value && !host.disabled
           ? html`<button
               type="button"
               part="clear-button"
-              aria-label=${host.clearLabel || msg(host, 'searchBoxClear')}
+              aria-label=${host.clearLabel || host.msg('searchBoxClear')}
               @click=${() => host.clear()}
             >
               ×
@@ -99,27 +91,27 @@ function renderFieldActions(host: SearchBoxHost) {
           ? html`<button
               type="button"
               part="save-button"
-              aria-label=${msg(host, 'searchBoxSave')}
+              aria-label=${host.msg('searchBoxSave')}
               @click=${() => {
                 host.savedStore?.add(host.normalizedValue);
-                host.status = msg(host, 'searchBoxSavedAdded');
+                host.status = host.msg('searchBoxSavedAdded');
               }}
             >
               ★
             </button>`
           : nothing
       }
-      ${renderTools(host)}
+      ${host.renderTools()}
       ${
         host.submitButton
           ? html`<button
               type="submit"
               part="submit-button"
               ?disabled=${host.disabled}
-              aria-label=${msg(host, 'searchBoxSubmit')}
+              aria-label=${host.msg('searchBoxSubmit')}
               @click=${(event: Event) => {
                 event.preventDefault();
-                handleSearchRun(host, 'submit');
+                host.runSearch('submit');
               }}
             >
               ⌕
@@ -132,7 +124,7 @@ function renderFieldActions(host: SearchBoxHost) {
 /** Executes renderField for WarSearchBox. */
 export function renderField(host: SearchBoxHost) {
   const name =
-    host.accessibleName || (host.label ? '' : msg(host, 'searchBoxLabel'));
+    host.accessibleName || (host.label ? '' : host.msg('searchBoxLabel'));
   const scopes = parseList(host.scopes);
   const entries = host.entries;
   const popupShown =
@@ -152,8 +144,8 @@ export function renderField(host: SearchBoxHost) {
       ${renderFieldActions(host)}
       <slot name="suffix"></slot>
     </div>
-    ${renderPopup(host)} ${renderMeta(host)} ${host.renderFeature('finder')}
-    ${renderExtras(host)}
+    ${host.renderPopup()} ${host.renderMeta()} ${host.renderFeature('finder')}
+    ${host.renderExtras()}
     <div class="sr" role="status" aria-live="polite">${host.status}</div>
   `;
 }
@@ -166,7 +158,7 @@ function renderCollapsedTrigger(host: SearchBoxHost) {
       part="trigger"
       @click=${() => host.focus()}
     >
-      ${msg(host, 'searchBoxOpen')}${host.shortcut ? html` <kbd>${host.shortcut}</kbd>` : nothing}
+      ${host.msg('searchBoxOpen')}${host.shortcut ? html` <kbd>${host.shortcut}</kbd>` : nothing}
     </button>`;
   }
   if (
@@ -178,7 +170,7 @@ function renderCollapsedTrigger(host: SearchBoxHost) {
     return html`<button
       type="button"
       part="trigger"
-      aria-label=${msg(host, 'searchBoxOpen')}
+      aria-label=${host.msg('searchBoxOpen')}
       @click=${() => host.focus()}
     >
       ⌕
@@ -220,9 +212,9 @@ export function render(host: SearchBoxHost) {
       class="panel"
       part="panel"
       role=${overlay ? 'dialog' : 'search'}
-      aria-label=${ifDefined(overlay ? msg(host, 'searchBoxLabel') : undefined)}
+      aria-label=${ifDefined(overlay ? host.msg('searchBoxLabel') : undefined)}
     >
-      ${renderField(host)}
+      ${host.renderField()}
     </div>
   </div>`;
 }

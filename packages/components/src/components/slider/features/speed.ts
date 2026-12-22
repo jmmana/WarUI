@@ -1,5 +1,3 @@
-import { getSliderHost, type SliderHost } from '../slider-host.js';
-import { applyRawChange } from '../slider-change.js';
 /**
  * Slider speed controls feature (SLID-A06-F12): speed preset buttons,
  * pause/resume toggle, reset button, and animated speed preview indicator.
@@ -16,8 +14,36 @@ interface SpeedPreset {
   value: number;
 }
 
+interface SpeedConfig {
+  presets: readonly SpeedPreset[];
+  allowPause: boolean;
+  respectReducedMotion: boolean;
+}
+
+interface HostInternals {
+  effectiveSpeedConfig: SpeedConfig;
+  isSpeedPaused: boolean;
+  internalRaw: number;
+  motion: string;
+  isReducedMotion: boolean;
+  isInteractionLocked: boolean;
+  applyRawChange(
+    raw: number,
+    options: {
+      programmatic: boolean;
+      source: 'user';
+      cause: 'preset';
+      emitInput: boolean;
+      emitChange: boolean;
+    },
+  ): void;
+  togglePause(): boolean;
+  resetSpeed(): boolean;
+  getMessage(key: string): string;
+}
+
 /** Renders one speed preset button. */
-function renderSpeedPreset(self: SliderHost, p: SpeedPreset, isPaused: boolean): TemplateResult {
+function renderSpeedPreset(self: HostInternals, p: SpeedPreset, isPaused: boolean): TemplateResult {
   const active = !isPaused && Math.abs(p.value - self.internalRaw) < 1e-6;
   return html`<button
     type="button"
@@ -28,7 +54,7 @@ function renderSpeedPreset(self: SliderHost, p: SpeedPreset, isPaused: boolean):
     ?disabled=${self.isInteractionLocked}
     @click=${() => {
       self.isSpeedPaused = false;
-      applyRawChange(self, p.value, {
+      self.applyRawChange(p.value, {
         programmatic: false,
         source: 'user',
         cause: 'preset',
@@ -42,7 +68,7 @@ function renderSpeedPreset(self: SliderHost, p: SpeedPreset, isPaused: boolean):
 }
 
 /** Renders the pause and resume toggle. */
-function renderSpeedPause(self: SliderHost, isPaused: boolean): TemplateResult {
+function renderSpeedPause(self: HostInternals, isPaused: boolean): TemplateResult {
 return html`<button
     type="button"
     class="action-btn"
@@ -60,7 +86,7 @@ return html`<button
 }
 
 /** Renders the animated speed preview. */
-function renderSpeedPreview(self: SliderHost, isPaused: boolean, isReduced: boolean, currentSpeed: number): TemplateResult {
+function renderSpeedPreview(self: HostInternals, isPaused: boolean, isReduced: boolean, currentSpeed: number): TemplateResult {
   return html`<span
   class="speed-preview"
   part="speed-preview"
@@ -83,7 +109,7 @@ export function renderSpeed(
   host: WarSlider,
   accessibleName: string,
 ): { node: TemplateResult; speedDur: string } {
-  const self = getSliderHost(host);
+  const self = host as unknown as HostInternals;
   const sCfg = self.effectiveSpeedConfig;
   const currentSpeed = self.isSpeedPaused ? 0 : self.internalRaw;
   const isPaused = self.isSpeedPaused || currentSpeed <= 0;

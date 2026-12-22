@@ -1,5 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
-import { applyRawChange } from './slider-change.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { isValueMissingState, getActiveErrorMessages, getActiveWarningMessages, isInteractionLockedState } from './slider-validation-getters.js';
 import { getEffectivePresets } from './slider-option-getters.js';
@@ -70,7 +68,7 @@ export function handleReportValidity(host: SliderHost): boolean {
   const valid = host.checkValidity();
   if (!valid && host.isConnected) {
     const msg = getActiveErrorMessages(host)[0] || host.getMessage('sliderInvalidInput');
-    handleEnqueueAnnouncement(host, 'error', msg);
+    host.handleAnnouncementEnqueue('error', msg);
     handleInternalsReport(host.internals);
   }
   return valid;
@@ -179,7 +177,7 @@ function emitValidationFailure(host: SliderHost, valid: boolean, silent: boolean
   if (!valid) {
     emitInvalidEvent(host);
     if (!silent && host.isConnected && allErrors[0]) {
-      handleEnqueueAnnouncement(host, 'error', allErrors[0]);
+      host.handleAnnouncementEnqueue('error', allErrors[0]);
     }
   }
 }
@@ -235,7 +233,7 @@ export function applyPreset(host: SliderHost, target: number | string | WarSlide
   host.isTouched = true;
   const prevExternal = host.getValue();
   const prevRaw = host.internalRaw;
-  const moved = applyRawChange(host, parsed.raw, {
+  const moved = host.applyRawChange(parsed.raw, {
     programmatic: false,
     source: 'user',
     cause: 'preset',
@@ -285,7 +283,7 @@ export function handleConfirmWarning(host: SliderHost): void {
     ),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 'status', host.getMessage('sliderWarningConfirmed'));
+    host.handleAnnouncementEnqueue('status', host.getMessage('sliderWarningConfirmed'));
   }
 }
 
@@ -294,7 +292,7 @@ export function handleWarnTransition(host: SliderHost): void {
   const warnings = getActiveWarningMessages(host);
   const active = warnings.length > 0 && !host.isWarningConfirmed;
   if (active && !host.isLastWarnActive && host.isConnected && warnings[0]) {
-    handleEnqueueAnnouncement(host, 'error', warnings[0]);
+    host.handleAnnouncementEnqueue('error', warnings[0]);
   }
   host.isLastWarnActive = active;
 }

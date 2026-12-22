@@ -1,4 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -96,7 +95,7 @@ export function handleCaptureBoundaryError(host: SliderHost, source: 'renderer' 
     }),
   );
   if (host.isConnected) {
-    handleEnqueueAnnouncement(host, 'error', message);
+    host.handleAnnouncementEnqueue('error', message);
   }
 }
 

@@ -48,7 +48,7 @@ export function hooks(host: NumericTextBoxHost): NumericHooks {
 
 /** Executes parse for WarNumericTextBox. */
 export function parse(host: NumericTextBoxHost, input: string): number | null {
-  return parseText(host, hooks(host), input);
+  return parseText(host, host.hooks(), input);
 }
 
 /** Executes editText for WarNumericTextBox. */
@@ -57,8 +57,8 @@ export function handleEditText(host: NumericTextBoxHost, value: number | null): 
 }
 
 /** Executes display for WarNumericTextBox. */
-export function formatDisplayValue(host: NumericTextBoxHost, value: number | null): string {
-  return displayValue(host, hooks(host), value);
+export function display(host: NumericTextBoxHost, value: number | null): string {
+  return displayValue(host, host.hooks(), value);
 }
 
 export {

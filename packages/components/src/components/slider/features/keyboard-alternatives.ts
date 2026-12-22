@@ -1,7 +1,3 @@
-import { handleEnqueueAnnouncement } from '../slider-announce.js';
-import { applyRawChange } from '../slider-change.js';
-import { getSliderHost, type SliderHost } from '../slider-host.js';
-import { toggleTooltipByKey } from '../slider-modes.js';
 /**
  * Slider keyboard-alternatives & keymap help feature (SLID-A07-F06, SLID-A07-F07):
  * button alternatives for jump-to-min/max, step, hold-confirm, tooltip toggle,
@@ -14,6 +10,32 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { WarSliderKeymapEntry } from '../slider-model.js';
 import type { WarSlider } from '../war-slider.js';
 
+interface HostInternals {
+  keyboardAlternatives: boolean;
+  showKeymap: boolean;
+  internalRaw: number;
+  effectiveStep: number;
+  holdToFill: boolean;
+  isInteractionLocked: boolean;
+  effectiveTooltipMode: string;
+  disabled: boolean;
+  keymapId: string;
+  applyRawChange(
+    raw: number,
+    options: {
+      programmatic: boolean;
+      source: 'user';
+      cause: 'button' | 'hold';
+      emitInput: boolean;
+      emitChange: boolean;
+    },
+  ): void;
+  handleAnnouncementEnqueue(category: 'value' | 'status', text: string): void;
+  getFormattedValue(spoken?: boolean): string;
+  toggleTooltipByKey(): void;
+  getMessage(key: string, vars?: Record<string, unknown>): string;
+}
+
 export interface KeyboardAlternativesArgs {
   accessibleName: string;
   min: number;
@@ -25,7 +47,7 @@ export interface KeyboardAlternativesArgs {
 }
 
 /** Renders the jump-to-min and decrement buttons. */
-function renderAltMinDecrement(self: SliderHost, min: number, decDisabled: boolean): TemplateResult {
+function renderAltMinDecrement(self: HostInternals, min: number, decDisabled: boolean): TemplateResult {
   return html`
   <button
     type="button"
@@ -33,14 +55,14 @@ function renderAltMinDecrement(self: SliderHost, min: number, decDisabled: boole
     part="alt-min"
     ?disabled=${decDisabled}
     @click=${() => {
-      applyRawChange(self, min, {
+      self.applyRawChange(min, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      handleEnqueueAnnouncement(self, 'value', self.getFormattedValue(true));
+      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderAltJumpMin')}
@@ -52,14 +74,14 @@ function renderAltMinDecrement(self: SliderHost, min: number, decDisabled: boole
     aria-label=${self.getMessage('sliderDecrease')}
     ?disabled=${decDisabled}
     @click=${() => {
-      applyRawChange(self, self.internalRaw - self.effectiveStep, {
+      self.applyRawChange(self.internalRaw - self.effectiveStep, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      handleEnqueueAnnouncement(self, 'value', self.getFormattedValue(true));
+      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderDecrease')}
@@ -68,7 +90,7 @@ function renderAltMinDecrement(self: SliderHost, min: number, decDisabled: boole
 }
 
 /** Renders the increment and jump-to-max buttons. */
-function renderAltIncrementMax(self: SliderHost, max: number, incDisabled: boolean): TemplateResult {
+function renderAltIncrementMax(self: HostInternals, max: number, incDisabled: boolean): TemplateResult {
   return html`
   <button
     type="button"
@@ -77,14 +99,14 @@ function renderAltIncrementMax(self: SliderHost, max: number, incDisabled: boole
     aria-label=${self.getMessage('sliderIncrease')}
     ?disabled=${incDisabled}
     @click=${() => {
-      applyRawChange(self, self.internalRaw + self.effectiveStep, {
+      self.applyRawChange(self.internalRaw + self.effectiveStep, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      handleEnqueueAnnouncement(self, 'value', self.getFormattedValue(true));
+      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderIncrease')}
@@ -95,14 +117,14 @@ function renderAltIncrementMax(self: SliderHost, max: number, incDisabled: boole
     part="alt-max"
     ?disabled=${incDisabled}
     @click=${() => {
-      applyRawChange(self, max, {
+      self.applyRawChange(max, {
         programmatic: false,
         source: 'user',
         cause: 'button',
         emitInput: true,
         emitChange: true,
       });
-      handleEnqueueAnnouncement(self, 'value', self.getFormattedValue(true));
+      self.handleAnnouncementEnqueue('value', self.getFormattedValue(true));
     }}
   >
     ${self.getMessage('sliderAltJumpMax')}
@@ -111,7 +133,7 @@ function renderAltIncrementMax(self: SliderHost, max: number, incDisabled: boole
 }
 
 /** Renders the hold-to-fill confirm button. */
-function renderHoldConfirm(self: SliderHost, max: number): TemplateResult {
+function renderHoldConfirm(self: HostInternals, max: number): TemplateResult {
   return html`
 <button
     type="button"
@@ -119,15 +141,14 @@ function renderHoldConfirm(self: SliderHost, max: number): TemplateResult {
     part="alt-hold-confirm"
     ?disabled=${self.isInteractionLocked}
     @click=${() => {
-      applyRawChange(self, max, {
+      self.applyRawChange(max, {
         programmatic: false,
         source: 'user',
         cause: 'hold',
         emitInput: true,
         emitChange: true,
       });
-      handleEnqueueAnnouncement(
-        self,
+      self.handleAnnouncementEnqueue(
         'status',
         self.getMessage('sliderHoldComplete', {
           value: self.getFormattedValue(true),
@@ -141,7 +162,7 @@ function renderHoldConfirm(self: SliderHost, max: number): TemplateResult {
 }
 
 /** Renders the tooltip toggle button. */
-function renderTooltipToggle(self: SliderHost, showBubble: boolean): TemplateResult {
+function renderTooltipToggle(self: HostInternals, showBubble: boolean): TemplateResult {
   return html`
 <button
     type="button"
@@ -149,7 +170,7 @@ function renderTooltipToggle(self: SliderHost, showBubble: boolean): TemplateRes
     part="alt-tooltip"
     aria-pressed=${showBubble ? 'true' : 'false'}
     ?disabled=${self.disabled}
-    @click=${() => toggleTooltipByKey(self)}
+    @click=${() => self.toggleTooltipByKey()}
   >
     ${self.getMessage('sliderAltTooltip')}
   </button>
@@ -157,7 +178,7 @@ function renderTooltipToggle(self: SliderHost, showBubble: boolean): TemplateRes
 }
 
 /** Renders the keymap reference panel. */
-function renderKeymapPanel(self: SliderHost, keymapEntries: readonly WarSliderKeymapEntry[]): TemplateResult {
+function renderKeymapPanel(self: HostInternals, keymapEntries: readonly WarSliderKeymapEntry[]): TemplateResult {
   return html`
 <div
     class="keymap-panel"
@@ -181,7 +202,7 @@ function renderKeymapPanel(self: SliderHost, keymapEntries: readonly WarSliderKe
 }
 
 /** Renders the group of keyboard alternative buttons. */
-function renderAlternativesGroup(self: SliderHost, args: KeyboardAlternativesArgs): TemplateResult {
+function renderAlternativesGroup(self: HostInternals, args: KeyboardAlternativesArgs): TemplateResult {
   const { accessibleName, min, max, decDisabled, incDisabled, showBubble } = args;
   return html`<div
     class="keyboard-alternatives"
@@ -201,7 +222,7 @@ export function renderKeyboardAlternatives(
   host: WarSlider,
   args: KeyboardAlternativesArgs,
 ): TemplateResult {
-  const self = getSliderHost(host);
+  const self = host as unknown as HostInternals;
   return html`
     ${self.keyboardAlternatives ? renderAlternativesGroup(self, args) : nothing}
     ${self.showKeymap ? renderKeymapPanel(self, args.keymapEntries) : nothing}

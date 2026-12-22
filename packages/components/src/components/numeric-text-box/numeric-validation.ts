@@ -1,4 +1,3 @@
-import { getText } from './numeric-state.js';
 import 'lit';
 import type { NumericStats } from './numeric-types.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
@@ -50,12 +49,12 @@ export function customMessage(host: NumericTextBoxHost): string {
 /** Executes validationMessage for WarNumericTextBox. */
 export function getValidationMessage(host: NumericTextBoxHost): string {
   const v = host.validity;
-  if (v.valueMissing) return getText(host, 'required');
-  if (v.badInput) return getText(host, 'badInput');
+  if (v.valueMissing) return host.getText('required');
+  if (v.badInput) return host.getText('badInput');
   if (v.rangeUnderflow)
-    return getText(host, 'rangeUnderflow', { value: host.min! });
+    return host.getText('rangeUnderflow', { value: host.min! });
   if (v.rangeOverflow)
-    return getText(host, 'rangeOverflow', { value: host.max! });
+    return host.getText('rangeOverflow', { value: host.max! });
   return host.customMessage();
 }
 
@@ -64,9 +63,9 @@ export function getWarningMessage(host: NumericTextBoxHost): string {
   const value = host.value;
   if (value === null) return '';
   if (typeof host.warnAbove === 'number' && value > host.warnAbove)
-    return getText(host, 'warnAbove', { value: host.warnAbove });
+    return host.getText('warnAbove', { value: host.warnAbove });
   if (typeof host.warnBelow === 'number' && value < host.warnBelow)
-    return getText(host, 'warnBelow', { value: host.warnBelow });
+    return host.getText('warnBelow', { value: host.warnBelow });
   return '';
 }
 

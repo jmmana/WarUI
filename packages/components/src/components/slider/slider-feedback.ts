@@ -1,4 +1,3 @@
-import { applyRawChange } from './slider-change.js';
 import { getNormalizedStops } from './slider-option-getters.js';
 import { getEffectiveType } from './slider-locale-props.js';
 import { getNormalizedMarks } from './slider-scale-getters.js';
@@ -185,7 +184,7 @@ export function handleLinkedEvent(host: SliderHost, event: Event, commit: boolea
   target.removeAttribute('aria-invalid');
   host.isSyncing = true;
   try {
-    applyRawChange(host, parsed, {
+    host.applyRawChange(parsed, {
       programmatic: false,
       source: 'sync',
       cause: 'sync',

@@ -1,5 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
-import { resolveDefaultRaw } from './slider-value.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -131,7 +129,7 @@ function handleWillUpdateInteraction(host: SliderHost, changed: PropertyValues) 
         (changed.has('busy') && host.busy)) &&
       host.isConnected
     ) {
-      handleEnqueueAnnouncement(host, 
+      host.handleAnnouncementEnqueue(
         'status',
         host.loadingLabel || host.getMessage('sliderLoading'),
       );
@@ -182,7 +180,7 @@ function handleWillUpdateValue(host: SliderHost, changed: PropertyValues) {
       ) {
         host.invalidDataHint = '';
         host.hasExplicitValue = false;
-        host.internalRaw = resolveDefaultRaw(host);
+        host.internalRaw = host.resolveDefaultRaw();
       } else {
         const { min, max } = getBounds(host);
         host.invalidDataHint = host.getMessage('sliderInvalidRangeHint', {

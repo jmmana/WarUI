@@ -1,5 +1,3 @@
-import { create } from './multi-select-creation.js';
-import { bulk } from './multi-select-selection.js';
 import { type MultiSelectKeyAction } from './ms-keys-chords.js';
 import { multiSelectEdge, multiSelectEscapeStage, multiSelectPageStep, multiSelectPageTarget, multiSelectTagMove } from './ms-keys.js';
 import type { MultiSelectHost } from './multi-select-host.js';
@@ -66,7 +64,7 @@ export function toggleActiveOnKey(host: MultiSelectHost, event: KeyboardEvent) {
     !host.tracker.active
   ) {
     event.preventDefault();
-    create(host, host.query);
+    host.create(host.query);
     return;
   }
   if (
@@ -125,10 +123,10 @@ export function setAllOnKey(host: MultiSelectHost, event: KeyboardEvent) {
       .filter((o) => !o.disabled)
       .every((o) => host.model.has(host.optionModel.committedOf(o)));
     if (everyOn && host.results.length > 0) {
-      bulk(host).clearAll('visible');
+      host.bulk().clearAll('visible');
       keySay(host, 'allCleared');
     } else {
-      bulk(host).selectAll('visible');
+      host.bulk().selectAll('visible');
       keySay(host, 'allSelected', { n: host.model.size });
     }
     host.requestUpdate();

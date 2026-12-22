@@ -1,5 +1,5 @@
 import { type WarSliderScheduleRule, type WarSliderSpeedPreset, type WarSliderRatingStop, type WarSliderScheduleState } from './slider-model.js';
-import { handleReducedMotionChange, handleForcedColorsChange, getRatingValue, handleClearRating, togglePause, applyResetSpeed } from './slider-modes.js';
+import { handleReducedMotionChange, handleForcedColorsChange, getRatingValue, handleClearRating, handleSelectRatingStop, toggleTooltipByKey, togglePause, applyResetSpeed } from './slider-modes.js';
 import { getSliderHost } from './slider-host.js';
 import { getEffectiveSpeedConfig, isNeutralUntouchedState, getNormalizedRatingStops } from './slider-option-getters.js';
 import { handleMediaVolumeChange, handleMediaTimeUpdate, handleMediaProgress, handleMediaDurationChange } from './slider-media.js';
@@ -112,6 +112,10 @@ export class SliderMediaModesBase extends SliderPointerPopoverBase {
 
   /** Clears a selected rating back to the untouched neutral starting state. */
   clearRating(): void { handleClearRating(getSliderHost(this)); }
+
+  private setRatingStop(val: number): void { handleSelectRatingStop(getSliderHost(this), val); }
+
+  private toggleTooltipByKey(): void { toggleTooltipByKey(getSliderHost(this)); }
 
   /** Toggles pause/resume when `speed` mode is active. */
   togglePause(): boolean { return togglePause(getSliderHost(this)); }

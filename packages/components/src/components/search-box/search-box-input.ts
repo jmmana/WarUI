@@ -1,9 +1,3 @@
-import { applyFindStep } from './search-box-query.js';
-import { syncFind } from './search-box-query.js';
-import { applyChosenEntry } from './search-box-suggestions.js';
-import { setMenu } from './search-box-suggestions.js';
-import { handleSearchRun } from './search-box-query.js';
-import { msg } from './search-box-api.js';
 import type { Entry } from './search-box-types.js';
 import type { PropertyValues } from 'lit';
 import type { SearchBoxHost } from './search-box-host.js';
@@ -17,9 +11,9 @@ function handlePreNavKey(host: SearchBoxHost, event: KeyboardEvent): boolean {
     if (event.key.length === 1) host.scanner.key(host.clock.now());
     else if (event.key === 'Enter' && host.scanner.finish(host.clock.now())) {
       event.preventDefault();
-      host.status = msg(host, 'searchBoxScanned', { value: host.value });
-      setMenu(host, false);
-      handleSearchRun(host, 'scan');
+      host.status = host.msg('searchBoxScanned', { value: host.value });
+      host.setMenu(false);
+      host.runSearch('scan');
       return true;
     }
   }
@@ -38,7 +32,7 @@ function handleCommitKey(host: SearchBoxHost, event: KeyboardEvent, entries: Ent
     if (host.menuOpen) {
       event.preventDefault();
       event.stopPropagation();
-      setMenu(host, false);
+      host.setMenu(false);
     } else if (host.value) {
       event.preventDefault();
       event.stopPropagation();
@@ -50,17 +44,17 @@ function handleCommitKey(host: SearchBoxHost, event: KeyboardEvent, entries: Ent
     const active = showing ? entries[host.activeIndex] : undefined;
     if (active) {
       event.preventDefault();
-      applyChosenEntry(host, active);
+      host.choose(active);
     } else if (host.findIn && host.findState.total) {
-      applyFindStep(host, event.shiftKey ? -1 : 1);
-      handleSearchRun(host, 'submit');
+      host.stepFind(event.shiftKey ? -1 : 1);
+      host.runSearch('submit');
     } else {
-      handleSearchRun(host, 'submit');
+      host.runSearch('submit');
     }
   } else if (
     (key === 'Tab' || key === 'ArrowRight') &&
     host.ghost &&
-    atEnd(host)
+    host.atEnd()
   ) {
     event.preventDefault();
     host.setValue(host.ghost, true);
@@ -72,17 +66,17 @@ function handleNavKey(host: SearchBoxHost, event: KeyboardEvent, entries: Entry[
   const { key } = event;
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     const step = key === 'ArrowDown' ? 1 : -1;
-    if (event.altKey || (!showing && host.value !== '' && !hasPopup(host))) {
-      stepHistory(host, step === 1 ? 1 : -1, event);
+    if (event.altKey || (!showing && host.value !== '' && !host.hasPopup())) {
+      host.stepHistory(step === 1 ? 1 : -1, event);
       return;
     }
     event.preventDefault();
-    if (!host.menuOpen) setMenu(host, true);
+    if (!host.menuOpen) host.setMenu(true);
     else if (entries.length)
       host.activeIndex =
         (host.activeIndex + step + entries.length) % entries.length;
-    else stepHistory(host, step === 1 ? 1 : -1, event);
-    emitActiveAnnouncement(host);
+    else host.stepHistory(step === 1 ? 1 : -1, event);
+    host.announceActive();
   } else if (
     (key === 'Home' || key === 'End') &&
     showing &&
@@ -127,10 +121,10 @@ export function stepHistory(host: SearchBoxHost, direction: -1 | 1, event: Keybo
 }
 
 /** Executes announceActive for WarSearchBox. */
-export function emitActiveAnnouncement(host: SearchBoxHost): void {
+export function announceActive(host: SearchBoxHost): void {
   const entries = host.entries;
   if (host.menuOpen && host.activeIndex < 0 && entries.length)
-    host.status = msg(host, 'searchBoxSuggestionCount', {
+    host.status = host.msg('searchBoxSuggestionCount', {
       count: entries.length,
     });
 }
@@ -160,7 +154,7 @@ export function formResetCallback(host: SearchBoxHost): void {
 
 /** Executes firstUpdated for WarSearchBox. */
 export function firstUpdated(host: SearchBoxHost): void {
-  if (host.value) syncFind(host);
+  if (host.value) host.syncFind();
 }
 
 /** Executes updated for WarSearchBox. */
@@ -169,9 +163,9 @@ export function updated(host: SearchBoxHost, changed: PropertyValues): void {
     setInternalsFormValue(host.internals, host.disabled ? null : host.value);
   if (changed.has('value') && host.lastQuery !== host.value) {
     host.lastQuery = host.value;
-    if (changed.get('value') !== undefined) syncFind(host);
+    if (changed.get('value') !== undefined) host.syncFind();
   }
-  if (changed.has('filterIn') || changed.has('findIn')) syncFind(host);
+  if (changed.has('filterIn') || changed.has('findIn')) host.syncFind();
   host.toggleAttribute('data-has-value', !!host.value);
   host.toggleAttribute('data-focused', host.focused);
   host.toggleAttribute('data-busy', host.loading || host.fetching);
@@ -179,8 +173,8 @@ export function updated(host: SearchBoxHost, changed: PropertyValues): void {
   host.dataset.state = host.stateName;
   host.toggleAttribute('data-open', host.menuOpen);
   host.toggleAttribute('data-disabled', host.disabled);
-  syncStates(host);
-  syncTestIds(host);
+  host.syncStates();
+  host.syncTestIds();
   const locale = host.localize.locale;
   if (host.shownLocale && locale !== host.shownLocale) {
     host.answers.clear();

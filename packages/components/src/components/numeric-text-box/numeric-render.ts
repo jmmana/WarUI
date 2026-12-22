@@ -1,7 +1,3 @@
-import { liveInput } from './numeric-editing.js';
-import { save } from './numeric-validation.js';
-import { getText } from './numeric-state.js';
-import { valueText } from './numeric-lifecycle.js';
 import { renderNumericAccessories, renderNumericNotes } from './numeric-annotations.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -32,7 +28,7 @@ export function renderSpinner(host: NumericTextBoxHost, direction: 1 | -1) {
     part="spinner spinner-${up ? 'up' : 'down'}"
     data-testid="numeric-${up ? 'up' : 'down'}"
     tabindex="-1"
-    aria-label=${getText(host, up ? 'increase' : 'decrease')}
+    aria-label=${host.getText(up ? 'increase' : 'decrease')}
     @mousedown=${(e: Event) => e.preventDefault()}
     @click=${() => !host.repeat && host.stepBy(direction)}
     @pointerdown=${() => host.repeat && host.repeater.start(direction)}
@@ -67,7 +63,7 @@ function computeNumericRenderState(host: NumericTextBoxHost) {
   const message = host.validationMessage();
   const warn = host.warningMessage();
   const failure = host.errorState
-    ? getText(host, 'failure', { value: host.errorState })
+    ? host.getText('failure', { value: host.errorState })
     : '';
   const note = failure || message || warn || host.hint;
   const noteKind = message || failure ? 'error' : warn ? 'warning' : 'hint';
@@ -83,7 +79,7 @@ function computeNumericRenderState(host: NumericTextBoxHost) {
         : 0;
   // One string bound to `.style`: set through the CSS object model, and rendered on the server.
   const style = `${chars ? `inline-size:calc(${chars}ch + 1.4em);` : ''}${host.writingMode ? `writing-mode:${host.writingMode};` : ''}${host.lineHeight ? `line-height:${host.lineHeight}` : ''}`;
-  const caption = captionText(host);
+  const caption = host.captionText();
   return { text, message, note, noteKind, canEdit, canSpin, mode, raised, style, caption };
 }
 
@@ -93,8 +89,8 @@ function handleNumericInputEvent(host: NumericTextBoxHost, event: Event): void {
           host.badInput = false;
           host.notice = '';
           host.draft = (event.currentTarget as HTMLInputElement).value;
-          save(host);
-          liveInput(host, host.draft);
+          host.save();
+          host.liveInput(host.draft);
 }
 
 /** Handles focus on the numeric input, preserving full selection and triggering immediate edit-text swap. */
@@ -128,7 +124,7 @@ function renderNumericInput(host: NumericTextBoxHost, text: string, mode: string
         autocomplete="off"
         dir=${ifDefined(host.bidi || undefined)}
         .style=${style}
-        list=${ifDefined(hasSuggestions(host) ? 'suggestions' : undefined)}
+        list=${ifDefined(host.hasSuggestions() ? 'suggestions' : undefined)}
         aria-busy=${ifDefined(host.pending || host.loading ? 'true' : undefined)}
         @paste=${host.handlePaste}
         .value=${text}
@@ -141,7 +137,7 @@ function renderNumericInput(host: NumericTextBoxHost, text: string, mode: string
         aria-valuemin=${ifDefined(host.min)}
         aria-valuemax=${ifDefined(host.max)}
         aria-valuenow=${ifDefined(host.value ?? undefined)}
-        aria-valuetext=${ifDefined(valueText(host))}
+        aria-valuetext=${ifDefined(host.valueText())}
         aria-posinset=${ifDefined(host.posInSet)}
         aria-setsize=${ifDefined(host.setSize)}
         @input=${(event: Event) => handleNumericInputEvent(host, event)}
@@ -171,7 +167,7 @@ function renderNumericTrail(host: NumericTextBoxHost, canEdit: boolean, canSpin:
               type="button"
               part="clear"
               tabindex="-1"
-              aria-label=${getText(host, 'clear')}
+              aria-label=${host.getText('clear')}
               @mousedown=${(e: Event) => e.preventDefault()}
               @click=${() => host.clear()}
             >

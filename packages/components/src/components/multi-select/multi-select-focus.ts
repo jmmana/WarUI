@@ -1,4 +1,3 @@
-import { create } from './multi-select-creation.js';
 import type { MultiSelectTagMove } from './ms-keys.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectFocusInIframe, multiSelectIsInsidePress } from './ms-pointer.js';
@@ -22,7 +21,7 @@ export function handleFocusout(host: MultiSelectHost, event: FocusEvent): void {
   host.emit('blur', { relatedTarget: event.relatedTarget });
   host.markAsTouched();
   if (host.commitOnBlur && host.allowCreate && host.query.trim() !== '')
-    create(host, host.query);
+    host.create(host.query);
   setOpen(host, false);
 }
 

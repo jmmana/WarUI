@@ -1,5 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
-import { applyRawChange } from './slider-change.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncValidity } from './slider-validation.js';
 import { syncHostAttrs } from './slider-theming.js';
@@ -98,7 +96,7 @@ export function getRawValue(host: SliderHost): number {
 
 /** Executes getDefaultValue for the slider. */
 export function getDefaultValue(host: SliderHost): number | string | Date {
-  return formatExternalValue(host, resolveDefaultRaw(host));
+  return formatExternalValue(host, host.resolveDefaultRaw());
 }
 
 /** Executes setValue for the slider. */
@@ -106,7 +104,7 @@ export function setValue(host: SliderHost, next: number | string | Date, options
   const parsed = host.parseExternalInput(next);
   if (parsed === null) return false;
   host.valueKind = parsed.kind;
-  return applyRawChange(host, parsed.raw, {
+  return host.applyRawChange(parsed.raw, {
     programmatic: true,
     source: 'programmatic',
     cause: 'programmatic',
@@ -118,7 +116,7 @@ export function setValue(host: SliderHost, next: number | string | Date, options
 /** Executes stepUp for the slider. */
 export function applyStepUp(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
-  return applyRawChange(host, 
+  return host.applyRawChange(
     host.internalRaw + steps * getEffectiveStep(host),
     {
       programmatic: true,
@@ -133,7 +131,7 @@ export function applyStepUp(host: SliderHost, steps = 1): boolean {
 /** Executes stepDown for the slider. */
 export function applyStepDown(host: SliderHost, steps = 1): boolean {
   if (!Number.isFinite(steps) || steps === 0) return false;
-  return applyRawChange(host, 
+  return host.applyRawChange(
     host.internalRaw - steps * getEffectiveStep(host),
     {
       programmatic: true,
@@ -147,7 +145,7 @@ export function applyStepDown(host: SliderHost, steps = 1): boolean {
 
 /** Executes reset for the slider. */
 export function applyReset(host: SliderHost): boolean {
-  const defaultRaw = resolveDefaultRaw(host);
+  const defaultRaw = host.resolveDefaultRaw();
   const prevExternal = host.getValue();
   const prevRaw = host.internalRaw;
   const changed = defaultRaw !== host.internalRaw;
@@ -197,7 +195,7 @@ function emitResetChange(host: SliderHost, changed: boolean, defaultRaw: number,
       cause: 'reset',
     });
     if (host.isConnected) {
-      handleEnqueueAnnouncement(host, 
+      host.handleAnnouncementEnqueue(
         'status',
         host.getMessage('sliderReset', { value: host.getFormattedValue(true) }),
       );

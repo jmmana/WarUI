@@ -1,5 +1,3 @@
-import { applyRawChange } from './slider-change.js';
-import { toggleTooltipByKey } from './slider-modes.js';
 import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
@@ -129,7 +127,7 @@ function handleKeymapAction(host: SliderHost, event: KeyboardEvent, action: WarS
     return true;
   }
   if (action === 'tooltip') {
-    toggleTooltipByKey(host);
+    host.toggleTooltipByKey();
     return true;
   }
   if (action === 'reset') {
@@ -217,7 +215,7 @@ function handleKeyRepeatPhase(host: SliderHost, event: KeyboardEvent, nextRaw: n
 
   if (event.repeat) {
     host.isKeyRepeating = true;
-    const moved = applyRawChange(host, nextRaw, {
+    const moved = host.applyRawChange(nextRaw, {
       programmatic: false,
       source: 'user',
       cause: 'keyboard',
@@ -236,7 +234,7 @@ function handleKeyRepeatPhase(host: SliderHost, event: KeyboardEvent, nextRaw: n
 function applyKeyboardStep(host: SliderHost, nextRaw: number, useFine: boolean, stepSize: number) {
   const prevRaw = host.internalRaw;
   const prevExternal = host.getValue();
-  const moved = applyRawChange(host, nextRaw, {
+  const moved = host.applyRawChange(nextRaw, {
     programmatic: false,
     source: 'user',
     cause: 'keyboard',

@@ -1,11 +1,12 @@
+import { BulkSelection } from '@warlockcode/warui-core/listbox/bulk-selection';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { getMultiSelectHost } from './multi-select-host.js';
-import { selectedValues, openSrc, closeSrc, select, deselect, clear, applyInvertedSelection } from './multi-select-selection.js';
-import { applyBulkSelectAll, selectionSummary } from './multi-select-selection.js';
+import { selectedValues, openSrc, closeSrc, select, deselect, clear, invert } from './multi-select-selection.js';
+import { bulkSelectAll, selectionSummary } from './multi-select-selection.js';
 import { exportSelection, apply, handleCancel, moveValue, orderedValue, isSelected } from './multi-select-selection.js';
 import { setValueSilently, batch } from './multi-select-selection.js';
 import { setValue } from './multi-select-selection.js';
-import { handleBulkToggle, toggle } from './multi-select-selection.js';
+import { bulk, onBulk, toggle } from './multi-select-selection.js';
 import { MultiSelectBaseSearch } from './multi-select-base-search.js';
 
 export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
@@ -24,10 +25,10 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   clear(): boolean { return clear(getMultiSelectHost(this)); }
 
   /** Selects every visible option that is not selected, or the other way round. */
-  invert(): boolean { return applyInvertedSelection(getMultiSelectHost(this)); }
+  invert(): boolean { return invert(getMultiSelectHost(this)); }
 
   /** Selects every enabled option in one batched change (F25). */
-  bulkSelectAll(scope: 'all' | 'visible' = 'all'): boolean { return applyBulkSelectAll(getMultiSelectHost(this), scope); }
+  bulkSelectAll(scope: 'all' | 'visible' = 'all'): boolean { return bulkSelectAll(getMultiSelectHost(this), scope); }
 
   /** Toolbar count text, plural and number aware (F24). */
   get selectionSummary(): string { return selectionSummary(getMultiSelectHost(this)); }
@@ -59,7 +60,9 @@ export class MultiSelectBaseSelection extends MultiSelectBaseSearch {
   /** Sets the value, optionally without emitting change (A20-F14). */
   setValue(values: readonly unknown[], options: { silent?: boolean } = {},): void { setValue(getMultiSelectHost(this), values, options); }
 
-  private readonly handleBulkPress = (): void => handleBulkToggle(getMultiSelectHost(this));
+  private bulk(): BulkSelection<unknown> { return bulk(getMultiSelectHost(this)); }
+
+  private readonly onBulk = (): void => onBulk(getMultiSelectHost(this));
 
   private toggle(option: OptionItem<unknown>): void { toggle(getMultiSelectHost(this), option); }
 }

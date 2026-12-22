@@ -6,14 +6,14 @@ import { matches, watchMedia, watchWidth } from './numeric-shared.js';
 import { WarElement } from '../../base/war-element.js';
 import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
-import { willUpdate, featuresReady, now, reducedMotion, firstUpdated, focus, updated } from './numeric-lifecycle.js';
+import { willUpdate, featuresReady, loadFeatures, now, valueText, reducedMotion, firstUpdated, focus, updated } from './numeric-lifecycle.js';
 import type * as Assist from './features/assist.js';
 import { formatChanges as describeChanges, changeSummary, formatDescription as describe, getLinkMessage as linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
 import './numeric-state.js';
 import './numeric-validation.js';
 import './numeric-formula.js';
 import './numeric-editing.js';
-import { renderSpinner as spinner, render } from './numeric-render.js';
+import { hasSuggestions, isRangeBar, renderSpinner as spinner, captionText, render } from './numeric-render.js';
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Campos privados, ciclo de vida de Lit, listeners, renderizado y temas de `WarNumericTextBox`. */
@@ -141,10 +141,18 @@ export class NumericBaseLifecycle extends WarElement {
 
   override render() { return render(getNumericTextBoxHost(this)); }
 
+  private hasSuggestions(): boolean { return hasSuggestions(getNumericTextBoxHost(this)); }
+
+  private isRangeBar(): boolean { return isRangeBar(getNumericTextBoxHost(this)); }
+
   private spinner(direction: 1 | -1) { return spinner(getNumericTextBoxHost(this), direction); }
+
+  private captionText(): string { return captionText(getNumericTextBoxHost(this)); }
 
   /** Resolves when the lazily loaded parts the current options need are ready. */
   get featuresReady(): Promise<void> { return featuresReady(getNumericTextBoxHost(this)); }
+
+  private loadFeatures(): Promise<void> { return loadFeatures(getNumericTextBoxHost(this)); }
 
   private now(): number { return now(getNumericTextBoxHost(this)); }
 
@@ -155,6 +163,8 @@ export class NumericBaseLifecycle extends WarElement {
 
   /** Text description of the current value, for assistive technology and tests. */
   describe(): string { return describe(getNumericTextBoxHost(this)); }
+
+  private valueText(): string | undefined { return valueText(getNumericTextBoxHost(this)); }
 
   /** True when motion should be skipped, by the motion option or the system setting. */
   get reducedMotion(): boolean { return reducedMotion(getNumericTextBoxHost(this)); }

@@ -1,4 +1,3 @@
-import { handleEnqueueAnnouncement } from './slider-announce.js';
 import { getNormalizedZones } from './slider-scale-getters.js';
 import { findActiveZone, type NormalizedSliderZone } from './slider-model.js';
 import type { WarSliderEventDetail, WarSliderHoldDetail, WarSliderClampDetail, WarSliderZoneChangeDetail } from './slider-event-types.js';
@@ -60,7 +59,7 @@ export function handleZoneTransition(host: SliderHost, rawValue: number, externa
   emitZoneChange(host, nextZone, prevZone, externalValue, rawValue);
 
   if (nextZone?.label && host.isConnected) {
-    handleEnqueueAnnouncement(host, 
+    host.handleAnnouncementEnqueue(
       'status',
       host.getMessage('sliderZoneEntered', { zone: nextZone.label }),
     );

@@ -1,5 +1,5 @@
 import { getMultiSelectHost } from './multi-select-host.js';
-import { setFilter, clearFilter, getFilterState, getMatchInfo, applyClearMatching } from './multi-select-search.js';
+import { setFilter, clearFilter, getFilterState, getMatchInfo, clearMatching } from './multi-select-search.js';
 import { selectAllMatching } from './multi-select-search.js';
 import { filterOffThread } from './multi-select-search.js';
 import { setSearchQuery, getSearchQuery } from './multi-select-search.js';
@@ -19,7 +19,7 @@ export class MultiSelectBaseSearch extends MultiSelectBaseRenderPanel {
   getMatchInfo(value: unknown,): { tier: number; ranges: readonly [number, number][] } | undefined { return getMatchInfo(getMultiSelectHost(this), value); }
 
   /** Clears only the selected options that match the active filter (F07). */
-  clearMatching(): boolean { return applyClearMatching(getMultiSelectHost(this)); }
+  clearMatching(): boolean { return clearMatching(getMultiSelectHost(this)); }
 
   /** Query-based 'select all matching' that does not load every item (F22). */
   selectAllMatching(): { query: string; total: number | undefined } { return selectAllMatching(getMultiSelectHost(this)); }
