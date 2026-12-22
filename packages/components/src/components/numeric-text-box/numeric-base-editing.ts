@@ -4,9 +4,9 @@ import { getNumericTextBoxHost } from './numeric-host.js';
 import './numeric-lifecycle.js';
 import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
 import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, getValidationMessage as validationMessage, getWarningMessage as warningMessage, validate, validationText, formValue, count, getStats, resetStats, forget, formResetCallback, formDisabledCallback } from './numeric-validation.js';
-import { guard, convertedValue, handleSeparators, limit, parse, handleEditText, display } from './numeric-formula.js';
+import { guard, convertedValue, handleSeparators, limit, parse, handleEditText, formatDisplayValue } from './numeric-formula.js';
 import type * as Assist from './features/assist.js';
-import { change, handleCommit as commit, setValue, clear, reset, undo, redo, stepBy, handlePaste, handleKey } from './numeric-editing.js';
+import { change, handleCommit as commit, setValue, clear, reset, applyUndo, redo, applyStepCount, handlePaste, handleKey } from './numeric-editing.js';
 
 /** Validación, fórmulas, conversión, edición, historial y API de estado de `WarNumericTextBox`. */
 export class NumericBaseEditing extends NumericBaseLifecycle {
@@ -140,7 +140,7 @@ export class NumericBaseEditing extends NumericBaseLifecycle {
   protected editText(value: number | null): string { return handleEditText(getNumericTextBoxHost(this), value); }
 
   /** Formats a number the way the field shows it when it is not focused. */
-  display(value: number | null): string { return display(getNumericTextBoxHost(this), value); }
+  display(value: number | null): string { return formatDisplayValue(getNumericTextBoxHost(this), value); }
 
   private change(value: number | null, history = true): void { change(getNumericTextBoxHost(this), value, history); }
 
@@ -156,13 +156,13 @@ export class NumericBaseEditing extends NumericBaseLifecycle {
   reset(): void { reset(getNumericTextBoxHost(this)); }
 
   /** Reverts the last committed change. */
-  undo(): void { undo(getNumericTextBoxHost(this)); }
+  undo(): void { applyUndo(getNumericTextBoxHost(this)); }
 
   /** Re-applies the last reverted change. */
   redo(): void { redo(getNumericTextBoxHost(this)); }
 
   /** Moves the value by a number of steps; an empty field starts at zero. */
-  stepBy(count: number): void { stepBy(getNumericTextBoxHost(this), count); }
+  stepBy(count: number): void { applyStepCount(getNumericTextBoxHost(this), count); }
 
   private readonly handlePaste = (event: ClipboardEvent): void => handlePaste(getNumericTextBoxHost(this), event);
 

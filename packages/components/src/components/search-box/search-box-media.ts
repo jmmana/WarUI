@@ -9,7 +9,7 @@ export function releaseImage(host: SearchBoxHost): void {
 }
 
 /** Executes attachImage for WarSearchBox. */
-export function attachImage(host: SearchBoxHost, file: File): boolean {
+export function applyImageAttachment(host: SearchBoxHost, file: File): boolean {
   if (!file.type.startsWith('image/') || file.size > MAX_IMAGE_BYTES) {
     host.status = msg(host, 'searchBoxImageRejected');
     return false;
@@ -22,7 +22,7 @@ export function attachImage(host: SearchBoxHost, file: File): boolean {
 }
 
 /** Executes clearImage for WarSearchBox. */
-export function clearImage(host: SearchBoxHost): void {
+export function applyClearedImage(host: SearchBoxHost): void {
   if (!host.image) return;
   releaseImage(host);
   host.emit('image', { file: null });

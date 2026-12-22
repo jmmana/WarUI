@@ -5,7 +5,7 @@ import type * as Suggestions from './features/suggestions.js';
 import { syncStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { warn } from './text-box-warnings.js';
-import { formatLineEndings } from '../../functions/format/format-line-endings.js';
+import { formatLineEndings } from '../../functions/data/format-line-endings.js';
 import { form, validity, messagesBySeverity, errors, pending, validationState, customMessage, checkValidity, reportValidity } from './text-box-validity.js';
 import { type WarTextBoxValidity, type WarTextBoxProblem } from './text-box-types.js';
 import { type WarTextBoxMessage } from './text-box-validation.js';

@@ -112,7 +112,7 @@ export function reset(host: NumericTextBoxHost): void {
 }
 
 /** Executes undo for WarNumericTextBox. */
-export function undo(host: NumericTextBoxHost): void {
+export function applyUndo(host: NumericTextBoxHost): void {
   if (!host.past.length) return;
   countStat(host, 'undos');
   host.future.push(host.value);
@@ -127,7 +127,7 @@ export function redo(host: NumericTextBoxHost): void {
 }
 
 /** Executes stepBy for WarNumericTextBox. */
-export function stepBy(host: NumericTextBoxHost, count: number): void {
+export function applyStepCount(host: NumericTextBoxHost, count: number): void {
   if (host.disabled || host.readonly || host.plaintext) return;
   host.commit();
   countStat(host, 'steps');

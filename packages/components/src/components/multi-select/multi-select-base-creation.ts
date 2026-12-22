@@ -1,7 +1,7 @@
 import type { MultiSelectPasteSummary } from './ms-create.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { sanitize, acceptAction, parsePaste, checkCreate } from './multi-select-creation.js';
-import { retryCreate, dismissFailed, pasteEntries } from './multi-select-creation.js';
+import { applyCreateRetry, dismissFailed, applyPastedEntries } from './multi-select-creation.js';
 import { onPaste } from './multi-select-creation.js';
 import { MultiSelectBaseAccessibility } from './multi-select-base-accessibility.js';
 
@@ -19,13 +19,13 @@ export class MultiSelectBaseCreation extends MultiSelectBaseAccessibility {
   checkCreate(text: string): string | undefined { return checkCreate(getMultiSelectHost(this), text); }
 
   /** Retries a failed creation. */
-  retryCreate(text: string): boolean { return retryCreate(getMultiSelectHost(this), text); }
+  retryCreate(text: string): boolean { return applyCreateRetry(getMultiSelectHost(this), text); }
 
   /** Forgets a failed creation. */
   dismissFailed(text: string): void { dismissFailed(getMultiSelectHost(this), text); }
 
   /** Splits pasted text and runs each token through the pipeline. */
-  pasteEntries(text: string): MultiSelectPasteSummary { return pasteEntries(getMultiSelectHost(this), text); }
+  pasteEntries(text: string): MultiSelectPasteSummary { return applyPastedEntries(getMultiSelectHost(this), text); }
 
   private readonly onPaste = (event: ClipboardEvent): void => onPaste(getMultiSelectHost(this), event);
 }

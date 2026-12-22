@@ -1,7 +1,7 @@
 /** Autocomplete tokens and their diagnostics, for apps. */
 
 /** Builds an `autocomplete` value in the order the HTML standard requires. */
-export function autocompleteToken(parts: {
+export function getAutocompleteToken(parts: {
   field: string;
   section?: string;
   address?: 'shipping' | 'billing';
@@ -19,7 +19,8 @@ export function autocompleteToken(parts: {
     .join(' ');
 }
 
-export function diagnoseAutocomplete(options: {
+/** Returns the problem of an `autocomplete` value for this field, if it has one. */
+export function getAutocompleteDiagnosis(options: {
   type: string;
   autocomplete: string;
   name: string;

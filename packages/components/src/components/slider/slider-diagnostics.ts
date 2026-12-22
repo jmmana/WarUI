@@ -33,14 +33,14 @@ export async function loadFeature(host: SliderHost, feature: WarSliderLazyFeatur
     );
   }
 
-  const promise = startFeatureLoad(feature, host);
+  const promise = loadSliderFeature(feature, host);
 
   host.lazyFeaturePromises.set(feature, promise);
   return await promise;
 }
 
 /** Starts loading a lazy feature module and reports success or fallback. */
-function startFeatureLoad(feature: WarSliderLazyFeature, host: SliderHost) {
+function loadSliderFeature(feature: WarSliderLazyFeature, host: SliderHost) {
   return (async (): Promise<WarSliderLazyFeatureStatus> => {
     try {
       const mod = await loadSliderFeatureModule(feature, host.lazyLoader);

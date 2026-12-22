@@ -91,7 +91,7 @@ export function getMatchInfo(host: MultiSelectHost, value: unknown,): { tier: nu
 }
 
 /** Executes clearMatching for WarMultiSelect. */
-export function clearMatching(host: MultiSelectHost): boolean {
+export function applyClearMatching(host: MultiSelectHost): boolean {
   const result = bulk(host).clearAll('visible');
   host.requestUpdate();
   return result.applied;

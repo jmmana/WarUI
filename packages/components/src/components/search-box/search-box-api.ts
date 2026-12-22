@@ -1,5 +1,5 @@
 import { syncFind } from './search-box-query.js';
-import { runSearch } from './search-box-query.js';
+import { handleSearchRun } from './search-box-query.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { RecentStore } from './history.js';
 import { normalizeQuery, parseOperators, splitTerms } from './query.js';
@@ -49,8 +49,8 @@ export function setQuery(host: SearchBoxHost, value: string): void {
 }
 
 /** Executes submit for WarSearchBox. */
-export function submit(host: SearchBoxHost): boolean {
-  return runSearch(host, 'programmatic');
+export function handleSubmit(host: SearchBoxHost): boolean {
+  return handleSearchRun(host, 'programmatic');
 }
 
 /** Executes setPage for WarSearchBox. */
@@ -59,7 +59,7 @@ export function setPage(host: SearchBoxHost, page: number): void {
   host.page = page;
   host.status = msg(host, 'searchBoxPage', { page });
   host.emit('page', { page });
-  runSearch(host, 'page');
+  handleSearchRun(host, 'page');
 }
 
 /** Computes refinements for WarSearchBox. */
@@ -68,7 +68,7 @@ export function refinements(host: SearchBoxHost): string[] {
 }
 
 /** Executes clearRefinements for WarSearchBox. */
-export function clearRefinements(host: SearchBoxHost, from = 0): void {
+export function applyClearedRefinements(host: SearchBoxHost, from = 0): void {
   host.chain = host.chain.slice(0, from);
   host.emit('refine', { chain: host.refinements });
   syncFind(host);

@@ -18,7 +18,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
    */
   setValue(value: number | null | undefined): void {
     const host = getRatingHost(this);
-    host.commit(value);
+    host.applyCommittedValue(value);
     host.setHover(null);
   }
 
@@ -29,7 +29,7 @@ export abstract class RatingBaseApi extends RatingBaseIcon {
    */
   clear(): void {
     const host = getRatingHost(this);
-    host.commit(0);
+    host.applyCommittedValue(0);
     host.setHover(null);
   }
 

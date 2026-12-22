@@ -1,6 +1,6 @@
 import { setMenu } from './search-box-suggestions.js';
-import { runSearch } from './search-box-query.js';
-import { afterQueryChange } from './search-box-query.js';
+import { handleSearchRun } from './search-box-query.js';
+import { handleQueryUpdate } from './search-box-query.js';
 import { msg } from './search-box-api.js';
 import { renderMeta } from './search-box-meta.js';
 import { renderTools } from './search-box-render-tools.js';
@@ -21,7 +21,7 @@ function createFieldInputHandlers(host: SearchBoxHost) {
     onCompositionStart: () => { host.composing = true; host.clock.clearTimeout(host.timer); host.emit('composition', { active: true }); },
     onCompositionEnd: (event: Event) => { host.composing = false; host.emit('composition', { active: false }); host.setValue((event.currentTarget as HTMLInputElement).value, false); },
     onPaste: (event: ClipboardEvent) => { const text = event.clipboardData?.getData('text') ?? ''; if (!/[\r\n\t]/.test(text)) return; event.preventDefault(); host.setValue(host.value + pasteToQuery(text), true); },
-    onInput: (event: Event) => { host.value = (event.currentTarget as HTMLInputElement).value; host.activeIndex = -1; setMenu(host, true); host.pickedRange = undefined; host.emit('input', { value: host.value }); if (!host.composing) afterQueryChange(host); },
+    onInput: (event: Event) => { host.value = (event.currentTarget as HTMLInputElement).value; host.activeIndex = -1; setMenu(host, true); host.pickedRange = undefined; host.emit('input', { value: host.value }); if (!host.composing) handleQueryUpdate(host); },
   };
 }
 
@@ -119,7 +119,7 @@ function renderFieldActions(host: SearchBoxHost) {
               aria-label=${msg(host, 'searchBoxSubmit')}
               @click=${(event: Event) => {
                 event.preventDefault();
-                runSearch(host, 'submit');
+                handleSearchRun(host, 'submit');
               }}
             >
               ⌕

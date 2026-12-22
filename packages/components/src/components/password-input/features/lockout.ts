@@ -3,7 +3,7 @@ import type { ReactiveController } from 'lit';
 import type { WarPasswordInput } from '../war-password-input.js';
 import { getPasswordInputHost } from '../password-input-host.js';
 
-function startTimers(element: WarPasswordInput): void {
+function syncLockTimers(element: WarPasswordInput): void {
   const host = getPasswordInputHost(element);
   clearInterval(host.countdown);
   clearTimeout(host.unlockTimer);
@@ -17,6 +17,7 @@ function startTimers(element: WarPasswordInput): void {
     host.unlockTimer = setTimeout(() => element.requestUpdate(), left);
 }
 
+/** Starts the countdowns again when the retry delay or the lock changes. */
 export function createController(
   element: WarPasswordInput,
 ): ReactiveController {
@@ -24,7 +25,7 @@ export function createController(
   let lockedUntil: number | undefined;
   return {
     hostConnected() {
-      if (element.hasUpdated) startTimers(element);
+      if (element.hasUpdated) syncLockTimers(element);
     },
     hostUpdated() {
       if (
@@ -34,7 +35,7 @@ export function createController(
         return;
       retryAfter = element.retryAfter;
       lockedUntil = element.lockedUntil;
-      startTimers(element);
+      syncLockTimers(element);
     },
   };
 }

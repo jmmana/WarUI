@@ -6,10 +6,10 @@ import { type WarSearchBoxDateRange } from './extras.js';
 import type { Suggestion } from './suggest.js';
 import type { WarSearchBoxState, Entry } from './search-box-types.js';
 import { getSearchBoxHost } from './search-box-host.js';
-import { normalizedValue, terms, input, recentStore, savedStore, clear, setQuery, submit, setPage, refinements, clearRefinements, conditions, dateRange, clearHistory, pause, resume, getState, eventLog, diagnostics, exportTokens, destroy, focus, select } from './search-box-api.js';
+import { normalizedValue, terms, input, recentStore, savedStore, clear, setQuery, handleSubmit, setPage, refinements, applyClearedRefinements, conditions, dateRange, clearHistory, pause, resume, getState, eventLog, diagnostics, exportTokens, destroy, focus, select } from './search-box-api.js';
 import { setValue } from './search-box-query.js';
-import { items, entries, ghost } from './search-box-suggestions.js';
-import { attachImage, clearImage } from './search-box-media.js';
+import { items, getMenuEntries, ghost } from './search-box-suggestions.js';
+import { applyImageAttachment, applyClearedImage } from './search-box-media.js';
 import { loadFeature } from '../../base/features.js';
 import type * as Media from './features/media.js';
 import { tool } from './search-box-render-tools.js';
@@ -36,7 +36,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   setQuery(value: string): void { setQuery(getSearchBoxHost(this), value); }
 
   /** Runs a search now; returns false when the query is too short. */
-  submit(): boolean { return submit(getSearchBoxHost(this)); }
+  submit(): boolean { return handleSubmit(getSearchBoxHost(this)); }
 
   /** Goes to a result page of the current query. */
   setPage(page: number): void { setPage(getSearchBoxHost(this), page); }
@@ -45,7 +45,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   get refinements(): string[] { return refinements(getSearchBoxHost(this)); }
 
   /** Removes a refinement step and every step after it. */
-  clearRefinements(from = 0): void { clearRefinements(getSearchBoxHost(this), from); }
+  clearRefinements(from = 0): void { applyClearedRefinements(getSearchBoxHost(this), from); }
 
   /** Conditions of the current query, as plain data. */
   get conditions(): ReturnType<typeof parseOperators> { return conditions(getSearchBoxHost(this)); }
@@ -86,7 +86,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private get items(): Suggestion[] { return items(getSearchBoxHost(this)); }
 
-  private get entries(): Entry[] { return entries(getSearchBoxHost(this)); }
+  private get entries(): Entry[] { return getMenuEntries(getSearchBoxHost(this)); }
 
   private get ghost(): string { return ghost(getSearchBoxHost(this)); }
 
@@ -95,9 +95,9 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   private closeVoice(): void { this.feature<typeof Media>('media')?.closeVoice(getSearchBoxHost(this)); }
 
   /** Attaches a picture and hands it to the host through `war-image`. */
-  attachImage(file: File): boolean { return attachImage(getSearchBoxHost(this), file); }
+  attachImage(file: File): boolean { return applyImageAttachment(getSearchBoxHost(this), file); }
 
-  clearImage(): void { clearImage(getSearchBoxHost(this)); }
+  clearImage(): void { applyClearedImage(getSearchBoxHost(this)); }
 
   /** Reads a barcode from a picture where `BarcodeDetector` exists. */
   async scanImage(source: ImageBitmapSource): Promise<string | undefined> { return loadFeature<typeof Media>(this, 'media').then((media) => media?.handleImageScan(getSearchBoxHost(this), source)); }

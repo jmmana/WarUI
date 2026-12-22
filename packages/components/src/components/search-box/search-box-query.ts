@@ -1,4 +1,4 @@
-import { requestSuggestions } from './search-box-suggestions.js';
+import { loadSuggestions } from './search-box-suggestions.js';
 import { msg } from './search-box-api.js';
 import { clearFind, ensureHighlightStyles, filterItems, findInRoot, paintFind } from './find.js';
 import { parseOperators, splitTerms } from './query.js';
@@ -12,17 +12,17 @@ export function setValue(host: SearchBoxHost, value: string, notify: boolean, pr
   host.pickedRange = undefined;
   if (notify)
     host.emit('input', { value, ...(programmatic && { programmatic }) });
-  afterQueryChange(host);
+  handleQueryUpdate(host);
 }
 
 /** Executes afterQueryChange for WarSearchBox. */
-export function afterQueryChange(host: SearchBoxHost): void {
+export function handleQueryUpdate(host: SearchBoxHost): void {
   syncFind(host);
-  requestSuggestions(host);
+  loadSuggestions(host);
   if (host.debounce > 0 && !host.composing) {
     host.clock.clearTimeout(host.timer);
     host.timer = host.clock.setTimeout(
-      () => runSearch(host, 'debounce'),
+      () => handleSearchRun(host, 'debounce'),
       host.debounce,
     );
   }
@@ -37,7 +37,7 @@ export function afterQueryChange(host: SearchBoxHost): void {
 }
 
 /** Executes runSearch for WarSearchBox. */
-export function runSearch(host: SearchBoxHost, source: SearchSource): boolean {
+export function handleSearchRun(host: SearchBoxHost, source: SearchSource): boolean {
   const normalized = host.normalizedValue;
   if (
     normalized.length < host.minLength ||
@@ -120,7 +120,7 @@ export function handlePop(host: SearchBoxHost): void {
   if (!host.syncUrl || host.page === undefined) return;
   readUrl(host);
   host.emit('page', { page: host.page });
-  runSearch(host, 'history');
+  handleSearchRun(host, 'history');
 }
 
 /** Executes findRoot for WarSearchBox. */
@@ -160,7 +160,7 @@ export function scrollToMatch(host: SearchBoxHost): void {
 }
 
 /** Executes stepFind for WarSearchBox. */
-export function stepFind(host: SearchBoxHost, direction: 1 | -1): void {
+export function applyFindStep(host: SearchBoxHost, direction: 1 | -1): void {
   const total = host.findState.total;
   if (!total) return;
   const current =

@@ -10,7 +10,7 @@ interface Emitter {
 }
 
 /** Counts down once a second until nothing is left. */
-export function start(element: WarPinInput): void {
+export function syncCountdownTimer(element: WarPinInput): void {
   const host = getPinInputHost(element);
   if (host.paused) return;
   if (host.resendLeft <= 0 && host.expiresLeft <= 0) return;
@@ -36,7 +36,7 @@ export function start(element: WarPinInput): void {
 export function createController(element: WarPinInput): ReactiveController {
   return {
     hostConnected() {
-      if (element.hasUpdated) getPinInputHost(element).startTimer();
+      if (element.hasUpdated) getPinInputHost(element).syncCountdown();
     },
   };
 }

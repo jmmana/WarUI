@@ -20,4 +20,4 @@ export function lineAt(text: string, caret: number): number {
   return lineCount(text.slice(0, caret));
 }
 
-export { hardWrap, indentText, rowHeight, grow, type IndentResult, type GrowOptions } from './text-box-grow.js';
+export { formatHardWrap as hardWrap, applyIndent as indentText, measureRowHeight as rowHeight, updateGrownHeight as grow, type IndentResult, type GrowOptions } from './text-box-grow.js';

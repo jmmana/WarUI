@@ -5,9 +5,9 @@ import { PinInputBaseApi } from './pin-input-base-api.js';
 
 /** Resend and expiry timers of the pin input. */
 export abstract class PinInputBaseTimers extends PinInputBaseApi {
-  private startTimer(): void {
+  private syncCountdown(): void {
     this.endTimer();
-    this.feature<typeof Timers>('timers')?.start(
+    this.feature<typeof Timers>('timers')?.syncCountdownTimer(
       this as unknown as WarPinInput,
     );
   }

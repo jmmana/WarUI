@@ -82,7 +82,7 @@ export function clear(host: MultiSelectHost): boolean {
 }
 
 /** Executes invert for WarMultiSelect. */
-export function invert(host: MultiSelectHost): boolean {
+export function applyInvertedSelection(host: MultiSelectHost): boolean {
   const result = bulk(host).invert('visible');
   host.requestUpdate();
   return result.applied;
@@ -116,7 +116,7 @@ export function normalizeAll(host: MultiSelectHost, items: readonly unknown[]): 
 }
 
 /** Executes bulkSelectAll for WarMultiSelect. */
-export function bulkSelectAll(host: MultiSelectHost, scope: 'all' | 'visible' = 'all'): boolean {
+export function applyBulkSelectAll(host: MultiSelectHost, scope: 'all' | 'visible' = 'all'): boolean {
   const result = bulk(host).selectAll(scope);
   host.requestUpdate();
   return result.applied;
@@ -219,7 +219,7 @@ export function bulk(host: MultiSelectHost): BulkSelection<unknown> {
 }
 
 /** Handles onBulk callback for WarMultiSelect. */
-export function onBulk(host: MultiSelectHost): void {
+export function handleBulkToggle(host: MultiSelectHost): void {
   if (host.locked) return;
   const selection = bulk(host);
   for (const o of host.results)

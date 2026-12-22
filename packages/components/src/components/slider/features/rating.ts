@@ -15,23 +15,12 @@ interface RatingStop {
   emoji?: string;
 }
 
-interface HostInternals {
-  normalizedRatingStops: readonly RatingStop[];
-  isNeutralUntouched: boolean;
-  internalRaw: number;
-  isInteractionLocked: boolean;
-  neutralStart: boolean;
-  setRatingStop(value: number): void;
-  clearRating(): void;
-  getMessage(key: string): string;
-}
-
 /** Renders the rating stop buttons. */
 export function renderRating(
   host: WarSlider,
   accessibleName: string,
 ): TemplateResult {
-  const self = host as unknown as HostInternals;
+  const self = getSliderHost(host);
   const rStops = self.normalizedRatingStops;
   return html`<div
     class="rating-stops"
@@ -52,7 +41,7 @@ export function renderRating(
         aria-setsize=${rStops.length}
         ?data-active=${active}
         ?disabled=${self.isInteractionLocked}
-        @click=${() => handleSelectRatingStop(getSliderHost(self), stop.value)}
+        @click=${() => handleSelectRatingStop(self, stop.value)}
       >
         ${
           stop.emoji

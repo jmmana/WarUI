@@ -16,7 +16,7 @@ export interface PinInputHostInternals {
   readonly log: string[];
   used: number;
   resendLeft: number;
-  startTimer: () => void;
+  syncCountdown: () => void;
   gate: boolean;
   expiresLeft: number;
   stopTimer: (() => void) | undefined;
@@ -64,7 +64,7 @@ export interface PinInputHostInternals {
   unsubscribeMessages: (() => void) | undefined;
   endTimer: () => void;
   shakeTimer: number | undefined;
-  trackChange: () => void;
+  updateChangeLog: () => void;
   syncStates: () => void;
   renderStart: number;
   lastLocale: string | undefined;

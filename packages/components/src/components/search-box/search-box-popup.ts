@@ -1,5 +1,5 @@
 import { renderMetaValues } from './search-box-meta.js';
-import { choose } from './search-box-suggestions.js';
+import { applyChosenEntry } from './search-box-suggestions.js';
 import { msg } from './search-box-api.js';
 import { html, nothing } from 'lit';
 import { abbreviate } from './extras.js';
@@ -18,7 +18,7 @@ function renderPopupOption(host: SearchBoxHost, entry: Entry, index: number, hea
           role="option"
           aria-selected=${index === host.activeIndex ? 'true' : 'false'}
           @mousedown=${(event: Event) => event.preventDefault()}
-          @click=${() => choose(host, entry)}
+          @click=${() => applyChosenEntry(host, entry)}
         >
           <span>${renderLabel(host, entry)}</span>
           ${entry.detail ? html`<span class="detail">${entry.detail}</span>` : nothing}
@@ -53,7 +53,7 @@ function renderPopupEntries(host: SearchBoxHost, entries: Entry[]) {
           ? (entry.group ??
             (entry.kind === 'suggestion' || entry.kind === 'manual'
               ? ''
-              : kindLabel(host, entry.kind)))
+              : getKindLabel(host, entry.kind)))
           : '';
       group = entry.group;
       kind = entry.kind;
@@ -115,7 +115,7 @@ export function renderPopup(host: SearchBoxHost) {
 }
 
 /** Executes kindLabel for WarSearchBox. */
-export function kindLabel(host: SearchBoxHost, kind: Entry['kind']): string {
+export function getKindLabel(host: SearchBoxHost, kind: Entry['kind']): string {
   if (kind === 'recent') return msg(host, 'searchBoxRecent');
   if (kind === 'saved') return msg(host, 'searchBoxSaved');
   return msg(host, 'searchBoxPopular');

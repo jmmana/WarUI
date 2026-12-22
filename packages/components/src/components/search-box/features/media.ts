@@ -1,4 +1,4 @@
-import { runSearch } from '../search-box-query.js';
+import { handleSearchRun } from '../search-box-query.js';
 import { msg } from '../search-box-api.js';
 import { html, nothing } from 'lit';
 import { parseList } from '../query.js';
@@ -23,7 +23,7 @@ export function toggleVoice(host: SearchBoxHost): void {
     const text = results?.[0]?.[0]?.transcript?.trim();
     if (!text) return;
     host.setValue(text, true);
-    runSearch(host, 'voice');
+    handleSearchRun(host, 'voice');
   };
   recognition.onerror = (event) => {
     const error = (event as { error?: string }).error ?? 'unknown';
@@ -69,7 +69,7 @@ export async function handleImageScan(host: SearchBoxHost, source: ImageBitmapSo
     if (!code) return undefined;
     host.setValue(code, true);
     host.status = msg(host, 'searchBoxScanned', { value: code });
-    runSearch(host, 'scan');
+    handleSearchRun(host, 'scan');
     return code;
   } catch {
     return undefined;

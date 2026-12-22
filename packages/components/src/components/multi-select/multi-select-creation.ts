@@ -84,7 +84,7 @@ export function selectEntryValue(host: MultiSelectHost, label: string) {
 }
 
 /** Executes retryCreate for WarMultiSelect. */
-export function retryCreate(host: MultiSelectHost, text: string): boolean {
+export function applyCreateRetry(host: MultiSelectHost, text: string): boolean {
   host.failedEntries = host.failedEntries.filter((t) => t !== text);
   host.entryError = '';
   return create(host, text);
@@ -97,7 +97,7 @@ export function dismissFailed(host: MultiSelectHost, text: string): void {
 }
 
 /** Executes pasteEntries for WarMultiSelect. */
-export function pasteEntries(host: MultiSelectHost, text: string): MultiSelectPasteSummary {
+export function applyPastedEntries(host: MultiSelectHost, text: string): MultiSelectPasteSummary {
   const tokens = multiSelectSplitPaste(text, host.pasteDelimiters);
   const rules = {
     ...(host.normalizeEntry ? { normalize: host.normalizeEntry } : {}),

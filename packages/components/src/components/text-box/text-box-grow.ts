@@ -2,7 +2,7 @@
 import { lineCount, type WarTextBoxMetrics } from './text-box-multiline.js';
 
 /** Wraps each line at `column`, breaking words that are longer than it. */
-export function hardWrap(text: string, column: number): string {
+export function formatHardWrap(text: string, column: number): string {
   if (!(column > 0)) return text;
   return text
     .split('\n')
@@ -27,7 +27,7 @@ export interface IndentResult {
 }
 
 /** Inserts one indent at the caret, or indents or outdents the selected lines. */
-export function indentText(
+export function applyIndent(
   text: string,
   start: number,
   end: number,
@@ -55,7 +55,7 @@ export function indentText(
 }
 
 /** Height limits in pixels for `minRows` and `maxRows`. */
-export function rowHeight(area: HTMLTextAreaElement): number {
+export function measureRowHeight(area: HTMLTextAreaElement): number {
   const style = getComputedStyle(area);
   return style.lineHeight.endsWith('px')
     ? parseFloat(style.lineHeight)
@@ -70,11 +70,11 @@ export interface GrowOptions {
 }
 
 /** Sizes the textarea to its content; returns what was measured. */
-export function grow(
+export function updateGrownHeight(
   area: HTMLTextAreaElement,
   options: GrowOptions,
 ): WarTextBoxMetrics {
-  const line = rowHeight(area);
+  const line = measureRowHeight(area);
   const previous = parseFloat(area.style.height) || 0;
   const borrowed = !area.value && options.sizeToPlaceholder;
   if (borrowed) area.value = area.placeholder;

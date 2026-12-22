@@ -1,8 +1,8 @@
-import { stepFind } from './search-box-query.js';
+import { applyFindStep } from './search-box-query.js';
 import { syncFind } from './search-box-query.js';
-import { choose } from './search-box-suggestions.js';
+import { applyChosenEntry } from './search-box-suggestions.js';
 import { setMenu } from './search-box-suggestions.js';
-import { runSearch } from './search-box-query.js';
+import { handleSearchRun } from './search-box-query.js';
 import { msg } from './search-box-api.js';
 import type { Entry } from './search-box-types.js';
 import type { PropertyValues } from 'lit';
@@ -19,7 +19,7 @@ function handlePreNavKey(host: SearchBoxHost, event: KeyboardEvent): boolean {
       event.preventDefault();
       host.status = msg(host, 'searchBoxScanned', { value: host.value });
       setMenu(host, false);
-      runSearch(host, 'scan');
+      handleSearchRun(host, 'scan');
       return true;
     }
   }
@@ -50,12 +50,12 @@ function handleCommitKey(host: SearchBoxHost, event: KeyboardEvent, entries: Ent
     const active = showing ? entries[host.activeIndex] : undefined;
     if (active) {
       event.preventDefault();
-      choose(host, active);
+      applyChosenEntry(host, active);
     } else if (host.findIn && host.findState.total) {
-      stepFind(host, event.shiftKey ? -1 : 1);
-      runSearch(host, 'submit');
+      applyFindStep(host, event.shiftKey ? -1 : 1);
+      handleSearchRun(host, 'submit');
     } else {
-      runSearch(host, 'submit');
+      handleSearchRun(host, 'submit');
     }
   } else if (
     (key === 'Tab' || key === 'ArrowRight') &&
@@ -82,7 +82,7 @@ function handleNavKey(host: SearchBoxHost, event: KeyboardEvent, entries: Entry[
       host.activeIndex =
         (host.activeIndex + step + entries.length) % entries.length;
     else stepHistory(host, step === 1 ? 1 : -1, event);
-    announceActive(host);
+    emitActiveAnnouncement(host);
   } else if (
     (key === 'Home' || key === 'End') &&
     showing &&
@@ -127,7 +127,7 @@ export function stepHistory(host: SearchBoxHost, direction: -1 | 1, event: Keybo
 }
 
 /** Executes announceActive for WarSearchBox. */
-export function announceActive(host: SearchBoxHost): void {
+export function emitActiveAnnouncement(host: SearchBoxHost): void {
   const entries = host.entries;
   if (host.menuOpen && host.activeIndex < 0 && entries.length)
     host.status = msg(host, 'searchBoxSuggestionCount', {

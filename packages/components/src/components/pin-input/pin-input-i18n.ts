@@ -90,4 +90,4 @@ export function formatPinInputNumber(
   }
 }
 
-export { formatPinInputTime, sortPinInputLabels } from './pin-input-format.js';
+export { formatPinInputTime, getSortedPinInputLabels as sortPinInputLabels } from './pin-input-format.js';

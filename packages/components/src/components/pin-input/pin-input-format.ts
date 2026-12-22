@@ -18,7 +18,7 @@ export function formatPinInputTime(
 }
 
 /** Sorts labels (for example delivery channels) with locale rules. */
-export function sortPinInputLabels(
+export function getSortedPinInputLabels(
   labels: readonly string[],
   locale?: string,
 ): string[] {

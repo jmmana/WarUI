@@ -179,7 +179,7 @@ export function count(text: string, mode: CountMode): number {
   return Array.from(new Intl.Segmenter().segment(text)).length;
 }
 
-export { formatLineEndings as normaliseLineEndings } from '../../functions/format/format-line-endings.js';
+export { formatLineEndings as normaliseLineEndings } from '../../functions/data/format-line-endings.js';
 
 
 export type CounterFormat = 'used' | 'remaining';

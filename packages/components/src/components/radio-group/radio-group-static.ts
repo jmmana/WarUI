@@ -1,7 +1,7 @@
 /** Server markup and data adapters for apps; not part of the first load. */
 import type { WarRadioGroupOption } from './types.js';
 
-const escapeHtml = (text: string) =>
+const formatEscapedHtml = (text: string) =>
   text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /**
@@ -18,12 +18,12 @@ export function renderRadioGroupStatic(config: {
   const radios = options
     .map(
       (option) =>
-        `<label><input type="radio" name="${escapeHtml(name)}" value="${escapeHtml(option.value)}"` +
+        `<label><input type="radio" name="${formatEscapedHtml(name)}" value="${formatEscapedHtml(option.value)}"` +
         `${option.value === value ? ' checked' : ''}${option.disabled ? ' disabled' : ''}>` +
-        `${escapeHtml(option.label ?? option.value)}</label>`,
+        `${formatEscapedHtml(option.label ?? option.value)}</label>`,
     )
     .join('');
-  return `<war-radio-group name="${escapeHtml(name)}" value="${escapeHtml(value)}" label="${escapeHtml(label)}">${radios}</war-radio-group>`;
+  return `<war-radio-group name="${formatEscapedHtml(name)}" value="${formatEscapedHtml(value)}" label="${formatEscapedHtml(label)}">${radios}</war-radio-group>`;
 }
 
 export interface WarRadioGroupAdapter<T> {

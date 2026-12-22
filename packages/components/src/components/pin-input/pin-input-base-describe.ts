@@ -54,7 +54,7 @@ export abstract class PinInputBaseDescribe extends PinInputBaseHandlers {
   }
 
 
-  private trackChange(): void {
+  private updateChangeLog(): void {
     const host = getPinInputHost(this);
     const entry = { filled: host.chars.length, state: host.state };
     const last = host.changeLog[host.changeLog.length - 1];

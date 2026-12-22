@@ -2,7 +2,7 @@
 import type { RadioGroupHost } from '../radio-group-host.js';
 
 /** Executes runAsyncValidator for WarRadioGroup. */
-export async function runAsyncValidator(host: RadioGroupHost): Promise<void> {
+export async function handleAsyncValidator(host: RadioGroupHost): Promise<void> {
   const value = host.value;
   host.asyncError = '';
   if (!host.asyncValidator) return;
@@ -14,7 +14,7 @@ export async function runAsyncValidator(host: RadioGroupHost): Promise<void> {
 }
 
 /** Executes save for WarRadioGroup. */
-export async function save(host: RadioGroupHost, value: string, previous: string): Promise<void> {
+export async function applySaveChoice(host: RadioGroupHost, value: string, previous: string): Promise<void> {
   if (!host.saveChoice) return;
   host.busy = true;
   host.errorState = '';
@@ -31,7 +31,7 @@ export async function save(host: RadioGroupHost, value: string, previous: string
 }
 
 /** Runs both steps for a choice the user just made. */
-export function validateAndSave(host: RadioGroupHost, value: string, previous: string): void {
-  void runAsyncValidator(host);
-  void save(host, value, previous);
+export function handleChoiceSave(host: RadioGroupHost, value: string, previous: string): void {
+  void handleAsyncValidator(host);
+  void applySaveChoice(host, value, previous);
 }

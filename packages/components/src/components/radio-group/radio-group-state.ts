@@ -88,7 +88,7 @@ export function apply(host: RadioGroupHost, value: string): void {
   const cause = value ? 'user' : 'deselect';
   if (!host.commit(value, cause)) return;
   host.interact('select');
-  void runSaveFeature(host, value, previous);
+  void loadSaveFeature(host, value, previous);
 }
 
 /** Executes select for WarRadioGroup. */
@@ -255,8 +255,8 @@ export function destroy(host: RadioGroupHost): void {
 export { getTokenValues as exportTokens };
 
 /** Validates and saves a choice; the code is there once either property is set. */
-async function runSaveFeature(host: RadioGroupHost, value: string, previous: string): Promise<void> {
+async function loadSaveFeature(host: RadioGroupHost, value: string, previous: string): Promise<void> {
   const run = host.feature<typeof Save>('save') ?? (host.asyncValidator || host.saveChoice ? await loadFeature<typeof Save>(host, 'save') : undefined);
-  if (run) run.validateAndSave(host, value, previous);
+  if (run) run.handleChoiceSave(host, value, previous);
   else host.asyncError = '';
 }

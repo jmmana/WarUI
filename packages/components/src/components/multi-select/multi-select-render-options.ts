@@ -8,7 +8,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { onOptionPointerDown, handleOptionPointerMove, handleOptionClick } from './multi-select-pointer.js';
 
 /** Executes bulkPressed for WarMultiSelect. */
-export function bulkPressed(host: MultiSelectHost): string {
+export function getBulkPressed(host: MultiSelectHost): string {
   const state = bulk(host).state('visible');
   return state === 'some' ? 'mixed' : String(state === 'all');
 }

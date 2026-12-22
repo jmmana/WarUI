@@ -57,7 +57,7 @@ export function handleEditText(host: NumericTextBoxHost, value: number | null): 
 }
 
 /** Executes display for WarNumericTextBox. */
-export function display(host: NumericTextBoxHost, value: number | null): string {
+export function formatDisplayValue(host: NumericTextBoxHost, value: number | null): string {
   return displayValue(host, hooks(host), value);
 }
 

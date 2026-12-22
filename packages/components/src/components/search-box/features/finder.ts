@@ -1,12 +1,11 @@
-import { stepFind } from '../search-box-query.js';
+import { applyFindStep } from '../search-box-query.js';
 import { msg } from '../search-box-api.js';
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
+import type { SearchBoxHost } from '../search-box-host.js';
 import { html, nothing } from 'lit';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Host = Record<string, any>;
 
-export function render(host: Host) {
+/** Renders the match count and the previous and next buttons. */
+export function render(host: SearchBoxHost) {
   if (!host.findIn || !host.value) return nothing;
   const { current, total } = host.findState;
   return html`<div class="find" part="find">
@@ -15,7 +14,7 @@ export function render(host: Host) {
       type="button"
       aria-label=${msg(host, 'searchBoxFindPrevious')}
       ?disabled=${!total}
-      @click=${() => stepFind(host, -1)}
+      @click=${() => applyFindStep(host, -1)}
     >
       ↑
     </button>
@@ -23,7 +22,7 @@ export function render(host: Host) {
       type="button"
       aria-label=${msg(host, 'searchBoxFindNext')}
       ?disabled=${!total}
-      @click=${() => stepFind(host, 1)}
+      @click=${() => applyFindStep(host, 1)}
     >
       ↓
     </button>

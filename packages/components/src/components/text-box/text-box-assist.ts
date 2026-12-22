@@ -37,4 +37,4 @@ export interface WarTextBoxInputAdapter {
   getSelection(): { start: number; end: number };
 }
 
-export { autocompleteToken, diagnoseAutocomplete } from './text-box-autocomplete.js';
+export { getAutocompleteToken as autocompleteToken, getAutocompleteDiagnosis as diagnoseAutocomplete } from './text-box-autocomplete.js';

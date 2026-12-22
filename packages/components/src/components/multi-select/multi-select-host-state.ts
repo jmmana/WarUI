@@ -116,7 +116,7 @@ export interface MultiSelectHostState {
   dragFrom: number;
   labelCache: Map<unknown, string>;
   handleInvalidEvent: () => void;
-  onBulk: () => void;
+  handleBulkPress: () => void;
   disabledAt: (i: number) => boolean;
   handleChipKeydownEvent: (event: KeyboardEvent, value: unknown, index: number) => void;
   handleInputEvent: (event: Event) => void;
