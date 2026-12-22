@@ -19,7 +19,6 @@ import './rte-editor-document.js';
 import { isEditorEmpty } from './rte-editor-dom-sync.js';
 import { fireEditorEvent } from './rte-editor-events.js';
 import { handleBeforeInput, handleCompositionEnd, handleCompositionStart, handleEditorKeyDown, handleEditorPaste, handleSurfaceFocus } from './rte-editor-input.js';
-import { createToolbarContext } from './rte-editor-toolbar.js';
 import { getFontPolicy } from './rte-editor-values.js';
 
 /** The document as a versioned JSON string. */
@@ -162,7 +161,7 @@ export function renderEditor(host: RichTextEditorHost): WarRichTextEditorTemplat
   const editable = host.core.editable;
   const labelled = host.labelledBy;
   return html`<div class="frame" part="frame">
-    ${host.renderFeature('toolbar', createToolbarContext(host))}
+    ${host.renderFeature('toolbar')}
     <div
       class="surface"
       part="surface"
