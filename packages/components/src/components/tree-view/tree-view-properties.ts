@@ -1,0 +1,120 @@
+import { WarElement } from '../../base/war-element.js';
+import type {
+  WarTreeCheckMode,
+  WarTreeItem,
+  WarTreeLoader,
+  WarTreeMove,
+  WarTreeRenderer,
+  WarTreeSelectionMode,
+} from './tree-view-types.js';
+
+/** The reactive properties of war-tree-view. */
+export class TreeViewProperties extends WarElement {
+  static override properties = {
+    items: { attribute: false },
+    keyField: { type: String, attribute: 'key-field' },
+    labelField: { type: String, attribute: 'label-field' },
+    childrenField: { type: String, attribute: 'children-field' },
+    parentField: { type: String, attribute: 'parent-field' },
+    loadChildren: { attribute: false },
+    renderNode: { attribute: false },
+    label: { type: String },
+    selectionMode: { type: String, attribute: 'selection-mode' },
+    selectedKeys: { attribute: false },
+    defaultSelectedKeys: { attribute: false },
+    expandedKeys: { attribute: false },
+    defaultExpandedKeys: { attribute: false },
+    defaultExpandDepth: { type: Number, attribute: 'default-expand-depth' },
+    expandOnClick: { type: Boolean, attribute: 'expand-on-click' },
+    checkboxes: { type: Boolean, reflect: true },
+    checkMode: { type: String, attribute: 'check-mode' },
+    checkedKeys: { attribute: false },
+    defaultCheckedKeys: { attribute: false },
+    filter: { type: String },
+    virtual: { type: Boolean, reflect: true },
+    reorderable: { type: Boolean, reflect: true },
+    canDrop: { attribute: false },
+    folderIcons: { type: Boolean, attribute: 'folder-icons' },
+    disabled: { type: Boolean, reflect: true },
+    name: { type: String, reflect: true },
+    required: { type: Boolean, reflect: true },
+  };
+
+  /** Top-level nodes, or every node as a flat list when `parentField` is set. */
+  declare items: readonly WarTreeItem[];
+  /** Field that identifies a node. */
+  declare keyField: string;
+  /** Field with the text of a node. */
+  declare labelField: string;
+  /** Field with the children of a node. */
+  declare childrenField: string;
+  /** Field with the parent key; set it to give `items` as a flat list. */
+  declare parentField: string;
+  /** Loads the children of a node on its first expansion. */
+  declare loadChildren: WarTreeLoader | undefined;
+  /** Custom content of a node, in place of its label. */
+  declare renderNode: WarTreeRenderer | undefined;
+  /** Accessible name of the tree. */
+  declare label: string;
+  declare selectionMode: WarTreeSelectionMode;
+  /** Controlled selection: set it and the tree only asks for changes. */
+  declare selectedKeys: readonly string[] | undefined;
+  declare defaultSelectedKeys: readonly string[] | undefined;
+  /** Controlled expansion: set it and the tree only asks for changes. */
+  declare expandedKeys: readonly string[] | undefined;
+  declare defaultExpandedKeys: readonly string[] | undefined;
+  /** Levels open at first. */
+  declare defaultExpandDepth: number;
+  /** A click anywhere on a parent opens or closes it. */
+  declare expandOnClick: boolean;
+  declare checkboxes: boolean;
+  declare checkMode: WarTreeCheckMode;
+  /** Controlled checks. */
+  declare checkedKeys: readonly string[] | undefined;
+  declare defaultCheckedKeys: readonly string[] | undefined;
+  /** Shows only the nodes whose label holds this text, with their ancestors. */
+  declare filter: string;
+  /** Draws only the rows in view; turned on by itself past 500 rows. */
+  declare virtual: boolean;
+  /** Nodes can be moved by dragging them or with Alt and the arrow keys. */
+  declare reorderable: boolean;
+  /** Says whether a move is allowed. */
+  declare canDrop: ((move: WarTreeMove) => boolean) | undefined;
+  /** Draws folder and file icons on nodes that name none. */
+  declare folderIcons: boolean;
+  declare disabled: boolean;
+  /** Form field name: submits the checked keys, or else the selected ones. */
+  declare name: string;
+  declare required: boolean;
+
+  constructor() {
+    super();
+    this.items = [];
+    this.keyField = 'id';
+    this.labelField = 'label';
+    this.childrenField = 'children';
+    this.parentField = '';
+    this.loadChildren = undefined;
+    this.renderNode = undefined;
+    this.label = '';
+    this.selectionMode = 'single';
+    this.selectedKeys = undefined;
+    this.defaultSelectedKeys = undefined;
+    this.expandedKeys = undefined;
+    this.defaultExpandedKeys = undefined;
+    this.defaultExpandDepth = 0;
+    this.expandOnClick = false;
+    this.checkboxes = false;
+    this.checkMode = 'cascade';
+    this.checkedKeys = undefined;
+    this.defaultCheckedKeys = undefined;
+    this.filter = '';
+    this.virtual = false;
+    this.reorderable = false;
+    this.canDrop = undefined;
+    this.folderIcons = false;
+    this.disabled = false;
+    this.name = '';
+    this.required = false;
+  }
+}

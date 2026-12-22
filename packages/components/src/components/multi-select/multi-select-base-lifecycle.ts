@@ -87,6 +87,7 @@ export class MultiSelectBaseLifecycle extends MultiSelectBaseKeyboard {
     document.removeEventListener('pointerup', getMultiSelectHost(this).handleDocPointerEndEvent);
     document.removeEventListener('pointercancel', getMultiSelectHost(this).handleDocPointerCancelEvent);
     globalThis.removeEventListener?.('blur', getMultiSelectHost(this).handleWindowBlurEvent);
+    clearTimeout(getMultiSelectHost(this).searchTimer);
     endGesture(getMultiSelectHost(this), false);
     getMultiSelectHost(this).unlockScroll?.();
     getMultiSelectHost(this).unlockScroll = undefined;
