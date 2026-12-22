@@ -1,7 +1,6 @@
 import { type WarEmptyStatePerf, type WarEmptyStateContent, type WarEmptyStateProducer, type WarEmptyStateEventName } from './reliability.js';
 import { diagnostics, perf, eventLog, getState, recordEvent, connectVisibility, connectResize } from './empty-state-diagnostics.js';
 import { getEmptyStateHost } from './empty-state-host.js';
-import { openTutorial } from './empty-state-actions.js';
 import { updateContent, pause, clearFeedAnimations, loadContent, retry, destroy } from './empty-state-content.js';
 import { onFocusIn, onFocusOut } from './empty-state-accessibility.js';
 import { EmptyStateBaseAccessibility } from './empty-state-base-accessibility.js';
@@ -36,8 +35,6 @@ export class EmptyStateBaseContent extends EmptyStateBaseAccessibility {
 
   /** Return strictly local measurements and event names when enabled. */
   diagnostics() { return diagnostics(getEmptyStateHost(this)); }
-
-  protected readonly openTutorial = async (): Promise<void> => openTutorial(getEmptyStateHost(this));
 
   /** Optional connected element to focus after removal while focus was inside. */
   restoreFocusTo?: HTMLElement;

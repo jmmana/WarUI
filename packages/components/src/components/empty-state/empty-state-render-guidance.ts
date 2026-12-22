@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { clamp } from '../../base/variants.js';
-import { limitGuidance } from './guidance-sampling.js';
+import { getLimitedGuidance as limitGuidance } from './guidance-sampling.js';
+import { handleTutorialOpen, handleFileDrop, handleFileImport } from './empty-state-guidance-actions.js';
 import type {
   WarEmptyStateLink,
   WarEmptyStateStep,
@@ -57,7 +58,7 @@ function renderImportActions(host: EmptyStateHost) {
     ? html`<div
 class="actions"
 @dragover=${(event: DragEvent) => event.preventDefault()}
-@drop=${host.onDrop}
+@drop=${(event: DragEvent) => handleFileDrop(host, event)}
 >
 <label
 >${host.message('importFiles')}
@@ -65,7 +66,7 @@ class="actions"
 type="file"
 aria-describedby="import-instructions"
 multiple
-@change=${(event: Event) => host.importFiles((event.currentTarget as HTMLInputElement).files)}
+@change=${(event: Event) => handleFileImport(host, (event.currentTarget as HTMLInputElement).files)}
 /></label>
 <span id="import-instructions" hidden
 >${host.keyboardAlternatives.import}</span
@@ -151,7 +152,7 @@ function renderTutorialControl(host: EmptyStateHost) {
 <button
 type="button"
 data-tutorial
-@click=${host.openTutorial}
+@click=${() => handleTutorialOpen(host)}
 ?disabled=${host.tutorialStatus === 'loading'}
 >
 ${text(host.media?.label) || host.message('openTutorial')}

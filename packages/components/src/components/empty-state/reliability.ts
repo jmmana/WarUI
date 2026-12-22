@@ -7,9 +7,9 @@ export interface WarEmptyStatePerf {
 
 export type WarEmptyStateSampling = 'window' | 'uniform';
 
-export { limitGuidance } from './guidance-sampling.js';
+export { getLimitedGuidance as limitGuidance } from './guidance-sampling.js';
 
-interface ObserverPool<Entry, Observer> {
+export interface ObserverPool<Entry, Observer> {
   callbacks: Map<Element, (entry: Entry) => void>;
   observer: Observer;
 }
@@ -18,11 +18,6 @@ const visibilityPools = new WeakMap<
   Document,
   ObserverPool<IntersectionObserverEntry, IntersectionObserver>
 >();
-const resizePools = new WeakMap<
-  Document,
-  ObserverPool<ResizeObserverEntry, ResizeObserver>
->();
-
 export function observeEmptyStateVisibility(
   element: Element,
   callback: (entry: IntersectionObserverEntry) => void,
@@ -58,33 +53,7 @@ export function observeEmptyStateVisibility(
   };
 }
 
-export function observeEmptyStateSize(
-  element: Element,
-  callback: (entry: ResizeObserverEntry) => void,
-): (() => void) | undefined {
-  const document = element.ownerDocument;
-  const Observer = document.defaultView?.ResizeObserver;
-  if (!Observer) return undefined;
-  let pool = resizePools.get(document);
-  if (!pool) {
-    const callbacks = new Map<Element, (entry: ResizeObserverEntry) => void>();
-    const observer = new Observer((entries) => {
-      for (const entry of entries) callbacks.get(entry.target)?.(entry);
-    });
-    pool = { observer, callbacks };
-    resizePools.set(document, pool);
-  }
-  pool.callbacks.set(element, callback);
-  pool.observer.observe(element);
-  return () => {
-    pool.callbacks.delete(element);
-    pool.observer.unobserve(element);
-    if (!pool.callbacks.size) {
-      pool.observer.disconnect();
-      resizePools.delete(document);
-    }
-  };
-}
+export { observeEmptyStateSize } from './reliability-resize.js';
 
 export interface WarEmptyStateContent {
   title?: string;

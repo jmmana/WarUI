@@ -1,7 +1,7 @@
 import type { WarEmptyStateSampling } from './reliability.js';
 
 /** Selects up to limit entries, using random access only. */
-export function limitGuidance<T>(
+export function getLimitedGuidance<T>(
   entries: readonly T[] | undefined,
   limit: number,
   mode: WarEmptyStateSampling,

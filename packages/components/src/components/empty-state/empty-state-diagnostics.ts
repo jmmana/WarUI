@@ -1,5 +1,5 @@
-import { clamp } from '../../base/variants.js';
-import { observeEmptyStateSize, observeEmptyStateVisibility, type WarEmptyStateEventName, type WarEmptyStatePerf } from './reliability.js';
+import { observeEmptyStateVisibility, type WarEmptyStateEventName, type WarEmptyStatePerf } from './reliability.js';
+import type * as Resize from './features/resize.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
 /** Executes diagnostics for WarEmptyState. */
@@ -67,11 +67,5 @@ export function connectResize(host: EmptyStateHost): void {
   host.stopResize?.();
   host.stopResize = undefined;
   host.compact = false;
-  if (host.resizeMode !== 'compact' || !host.isConnected) return;
-  const threshold = clamp(host.minSize ?? 320, 1, 2000, 320);
-  host.stopResize = observeEmptyStateSize(host, (entry) => {
-    if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-      host.compact = entry.contentRect.width < threshold;
-    }
-  });
+  host.feature<typeof Resize>('resize')?.handleCompactResize(host);
 }
