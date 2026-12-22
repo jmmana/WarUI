@@ -176,7 +176,9 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   protected syncForm(): void {
     this.runAsyncValidators();
     const disabled = this.disabled || this.formDisabled;
-    setInternalsFormValue(this.internals, this.submission(disabled));
+    // Skips `serialize` where the method is missing (jsdom): there is no form value to build.
+    if (this.internals?.setFormValue)
+      setInternalsFormValue(this.internals, this.submission(disabled));
     const message = this.problem;
     const anchor =
       this.renderRoot?.querySelector<HTMLElement>('[part=trigger]') ??
