@@ -1,9 +1,6 @@
 /** State and interaction of reference lines, bands and annotations. */
-import {
-  deviationRange,
-  type Geometry,
-  type Handlers,
-} from './bar-chart-annotations.js';
+import { nothing } from 'lit';
+import type { Geometry, Handlers } from './bar-chart-annotations.js';
 import type {
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
@@ -19,19 +16,12 @@ import type {
 
 import {
   applyLineValue,
-  applyAnnotationMove,
   applyThresholdValue,
-  handleThresholdKey,
-  handleAnnotationDrag,
   computeAnnotationValue,
-} from './bar-chart-annotation-lines.js';
+} from './bar-chart-annotation-values.js';
 
-import {
-  renderAnnotationsUnder,
-  renderAnnotationsOver,
-  handleAnnotationKey,
-  renderAnnotationsBelow,
-} from './bar-chart-annotation-view.js';
+/** The lazy drawing and pointer code, see `features/annotations.ts`. */
+type AnnotationParts = typeof import('./features/annotations.js');
 
 export interface AnnotationHost {
   referenceLines: WarBarChartReferenceLine[] | undefined;
@@ -45,6 +35,8 @@ export interface AnnotationHost {
   thresholdLines?: WarBarChartThresholdLines;
   readonly renderRoot: HTMLElement | DocumentFragment;
   emit: (name: string, detail: unknown) => boolean;
+  /** Undefined until the annotations feature has loaded. */
+  parts: () => AnnotationParts | undefined;
   format: (value: number) => string;
   requestUpdate: () => void;
 }
@@ -159,7 +151,7 @@ export class AnnotationController {
   }
 
   move(id: string, dx: number, dy: number): void {
-    return applyAnnotationMove(this, id, dx, dy);
+    this.host.parts()?.applyAnnotationMove(this, id, dx, dy);
   }
 
   setThreshold(id: string, value: number): number | undefined {
@@ -167,11 +159,11 @@ export class AnnotationController {
   }
 
   thresholdKey(id: string, event: KeyboardEvent): void {
-    return handleThresholdKey(this, id, event);
+    this.host.parts()?.handleThresholdKey(this, id, event);
   }
 
   drag(kind: 'line' | 'annotation', id: string, start: PointerEvent) {
-    return handleAnnotationDrag(this, kind, id, start);
+    this.host.parts()?.handleAnnotationDrag(this, kind, id, start);
   }
 
   /** Bar color imposed by the highest threshold the value reaches. */
@@ -189,24 +181,26 @@ export class AnnotationController {
   isOutlier(value: number): boolean {
     return (this.host.statBands ?? []).some((band) => {
       if (!band.highlightOutside) return false;
-      const { from, to } = deviationRange(this.geometry, band);
+      const range = this.host.parts()?.deviationRange(this.geometry, band);
+      if (!range) return false;
+      const { from, to } = range;
       return value < from || value > to;
     });
   }
 
   under() {
-    return renderAnnotationsUnder(this);
+    return this.host.parts()?.renderAnnotationsUnder(this) ?? nothing;
   }
 
   over() {
-    return renderAnnotationsOver(this);
+    return this.host.parts()?.renderAnnotationsOver(this) ?? nothing;
   }
 
   key(event: KeyboardEvent): void {
-    return handleAnnotationKey(this, event);
+    this.host.parts()?.handleAnnotationKey(this, event);
   }
 
   below() {
-    return renderAnnotationsBelow(this);
+    return this.host.parts()?.renderAnnotationsBelow(this) ?? nothing;
   }
 }

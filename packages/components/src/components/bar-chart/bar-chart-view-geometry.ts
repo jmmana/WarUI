@@ -1,6 +1,7 @@
 // Bar geometry and value domain of one render.
 import { clamp01 } from './bar-chart-warnings.js';
-import { classPatterns, encodeBars, type Encoded } from './bar-chart-conditional.js';
+import type { Encoded } from './bar-chart-conditional.js';
+import { getChartPart } from './bar-chart-feature-gate.js';
 import { degradeTier } from './bar-chart-animation.js';
 import { planAxis } from './bar-chart-axis.js';
 import { waterfallRole } from './bar-chart-waterfall.js';
@@ -163,8 +164,9 @@ export function applyShapes(chart: BarChartHost, view: BarChartView): void {
     datum: chart.rows[shape.category]!.datum,
   }));
   const encodeStart = performance.now();
-  chart.styles_ = chart.encoding
-    ? encodeBars(
+  const rules = getChartPart<typeof import('./features/encoding.js')>(chart, 'encoding');
+  chart.styles_ = chart.encoding && rules
+    ? rules.encodeBars(
         chart.shapes,
         getMemoEncoding(chart, chart.encoding),
         isStacked(chart),
@@ -177,7 +179,7 @@ export function applyShapes(chart: BarChartHost, view: BarChartView): void {
   const strategy = chart.forcedColors?.strategy ?? 'both';
   const forced = isForcedColors(chart) && strategy !== 'system';
   if (chart.encoding?.patterns || (forced && strategy !== 'outline'))
-    classPatterns(chart.styles_);
+    rules?.classPatterns(chart.styles_);
   if (forced && strategy !== 'patterns')
     for (const style of chart.styles_.values())
       if (style.label) style.outline = true;
