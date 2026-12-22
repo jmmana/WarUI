@@ -1,4 +1,4 @@
-import { DEFAULT_ANONYMOUS_LABEL, applyCase } from './avatar-constants.js';
+import { applyCase } from './avatar-constants.js';
 import type { WarAvatarFallbackKind } from './avatar-constants.js';
 import {
   getInitials,
@@ -10,12 +10,12 @@ import type { AvatarHost } from './avatar-host.js';
 import type { Display, Snapshot, WarAvatarInitialsCase } from './avatar-types.js';
 
 /** Does display text. */
-export function getDisplayText(snapshot: Snapshot): string {
+export function getDisplayText(host: AvatarHost, snapshot: Snapshot): string {
   return snapshot.display === 'image'
-    ? 'the image'
+    ? host.formatMessage('avatarContentImage')
     : snapshot.display === 'initials'
-      ? `initials ${snapshot.initials}`
-      : 'a placeholder';
+      ? host.formatMessage('avatarContentInitials', { initials: snapshot.initials })
+      : host.formatMessage('avatarContentPlaceholder');
 }
 
 /** Returns true when letter or digit. */
@@ -71,7 +71,7 @@ export function getDisplayKind(host: AvatarHost): Display {
 /** Computes baseName for WarAvatar. */
 export function getBaseName(host: AvatarHost): string {
   if (host.anonymous) {
-    return host.anonymousLabel?.trim() || DEFAULT_ANONYMOUS_LABEL;
+    return host.anonymousLabel?.trim() || host.formatMessage('avatarAnonymous');
   }
   let base =
     host.accessibleLabel?.trim() ||
@@ -84,10 +84,10 @@ export function getBaseName(host: AvatarHost): string {
       .filter(Boolean)
       .join(', ');
   }
-  if (!base && host.showsSilhouette) base = 'Unknown user';
+  if (!base && host.showsSilhouette) base = host.formatMessage('avatarUnknown');
   const kind = resolveKind(host.kind);
   if (base && kind !== 'person') {
-    return `${base} (${host.kindLabel?.trim() || kind})`;
+    return `${base} (${host.kindLabel?.trim() || host.formatMessage(`avatarKind_${kind}`)})`;
   }
   return base;
 }

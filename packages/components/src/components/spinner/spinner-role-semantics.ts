@@ -150,6 +150,28 @@ export function completionMessage(host: SpinnerHost): string {
     : host.completionText;
 }
 
+/** Picks the success announcement: the app's own text wins over the language. */
+export function getSuccessText(host: SpinnerHost): string {
+  return host.successMessage === 'Done'
+    ? (host.strings.successLabel ?? host.successMessage)
+    : host.successMessage;
+}
+
+/** Picks the error announcement: the app's own text wins over the language. */
+export function getFailureText(host: SpinnerHost): string {
+  return host.errorMessage === 'Failed'
+    ? (host.strings.errorLabel ?? host.errorMessage)
+    : host.errorMessage;
+}
+
+/** Picks the retry button text: the app's own text wins over the language. */
+export function getRetryText(host: SpinnerHost): string {
+  const text = (host.retryLabel ?? '').trim();
+  return text === '' || text === 'Retry'
+    ? (host.strings.retryLabel ?? 'Retry')
+    : host.retryLabel;
+}
+
 /** Computes cancelText for WarSpinner. */
 export function cancelText(host: SpinnerHost): string {
   const text = (host.cancelLabel ?? '').trim();

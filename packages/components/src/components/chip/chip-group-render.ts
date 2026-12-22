@@ -1,3 +1,5 @@
+import { en } from '@warlockcode/warui-core/i18n/messages/chip-group';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { getChipGroupActiveValues } from './chip-group-items.js';
@@ -33,11 +35,31 @@ function renderChipGroupScrollButton(
     ><button
       part=${isStart ? 'scroll-start' : 'scroll-end'}
       type="button"
-      aria-label=${isStart ? host.scrollStartLabel : host.scrollEndLabel}
+      aria-label=${isStart
+        ? getGroupLabel(host, host.scrollStartLabel, 'chipGroupScrollStart')
+        : getGroupLabel(host, host.scrollEndLabel, 'chipGroupScrollEnd')}
       @click=${() => applyChipGroupScroll(host, !isStart)}
     >
       <span aria-hidden="true">${isStart ? '‹' : '›'}</span>
     </button>`;
+}
+
+registerMessages('chip-group', 'en', en);
+
+/** Reads a label in the group's language unless the app changed the default. */
+function getGroupLabel(
+  host: WarChipGroupHost,
+  label: string,
+  key: keyof typeof en,
+): string {
+  return label === en[key] ? lookupMessage(key, host.language.locale) : label;
+}
+
+/** Formats how many filters are on; the app's own word wins over the language. */
+function getActiveCount(host: WarChipGroupHost, count: number): string {
+  return host.activeLabel === 'active'
+    ? lookupMessage('chipGroupActiveCount', host.language.locale, { count })
+    : `${count} ${host.activeLabel}`;
 }
 
 /** Render the +N / show less button of a group with a visible limit. */
@@ -45,15 +67,17 @@ function renderChipGroupMore(host: WarChipGroupHost) {
   const hidden = host.hiddenCount;
   const limit = host.limit;
   if (host.loading || !(limit > 0 && host.chipCount > limit)) return nothing;
+  const less = getGroupLabel(host, host.lessLabel, 'chipGroupLess');
+  const more = getGroupLabel(host, host.moreLabel, 'chipGroupMore');
   return html`<span role="listitem" class="item"
     ><button
       part="more"
       type="button"
       aria-expanded=${host.expanded ? 'true' : 'false'}
-      aria-label=${host.expanded ? host.lessLabel : `${host.moreLabel} (${hidden})`}
+      aria-label=${host.expanded ? less : `${more} (${hidden})`}
       @click=${() => toggleChipGroupExpanded(host)}
     >
-      ${host.expanded ? host.lessLabel : `+${hidden}`}
+      ${host.expanded ? less : `+${hidden}`}
     </button></span
   >`;
 }
@@ -64,7 +88,7 @@ function renderChipGroupFilters(host: WarChipGroupHost) {
   const active = getChipGroupActiveValues(host).length;
   return html`<div part="filters">
     <span part="filters-status" role="status" aria-live="polite"
-      >${active > 0 ? `${active} ${host.activeLabel}` : ''}</span
+      >${active > 0 ? getActiveCount(host, active) : ''}</span
     >
     ${
       active > 0 && !host.disabled && !host.readonly
@@ -73,7 +97,7 @@ function renderChipGroupFilters(host: WarChipGroupHost) {
             type="button"
             @click=${() => handleChipGroupClearAll(host)}
           >
-            ${host.clearLabel}
+            ${getGroupLabel(host, host.clearLabel, 'chipGroupClear')}
           </button>`
         : nothing
     }
@@ -108,7 +132,7 @@ export function renderChipGroup(host: WarChipGroupHost) {
     ${renderChipGroupFilters(host)}
     ${
       host.loading
-        ? html`<span class="sr-only" role="status">${host.loadingLabel}</span>`
+        ? html`<span class="sr-only" role="status">${getGroupLabel(host, host.loadingLabel, 'chipGroupLoading')}</span>`
         : nothing
     }
   </div>`;

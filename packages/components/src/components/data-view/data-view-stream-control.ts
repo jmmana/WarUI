@@ -1,6 +1,7 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewSubscribable, WarDataViewEmission } from './types.js';
-import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
+import { remoteLoaded } from './data-view-remote-mutations.js';
+import { handleRemoteLoad } from './data-view-remote-load.js';
 
 /** Executes flushStream for WarDataView. */
 export function flushStream(host: DataViewHost): void {
@@ -26,7 +27,8 @@ export function applyStream(
   const loaded = remoteLoaded(host);
   if (loaded) loaded.bindStream.call(host, source);
   else
-    void remoteModule(host).then((m) => {
+    void handleRemoteLoad(host, host.lastQuery, (m) => {
+      host.loadQueued = false;
       if (host.source === source) m.bindStream.call(host, source);
     });
 }

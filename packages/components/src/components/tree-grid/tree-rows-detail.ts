@@ -84,7 +84,9 @@ export abstract class TreeRowsDetail extends TreeRowsRules {
       data-detail-toggle=${node.id}
       aria-expanded=${String(open)}
       aria-controls=${`detail-${node.id}`}
-      aria-label=${open ? 'Hide details' : 'Show details'}
+      aria-label=${open
+        ? this.grid.intl.getBuiltInText('ui.hideDetails', 'Hide details')
+        : this.grid.intl.getBuiltInText('ui.showDetails', 'Show details')}
       @click=${(e: Event) => {
         e.stopPropagation();
         this.toggleDetail(node.id);
@@ -102,7 +104,7 @@ export abstract class TreeRowsDetail extends TreeRowsRules {
     const rowData = nodeState(node).row;
     let body: unknown;
     if (d.loadData && (!st || st.status === 'loading'))
-      body = html`<span class="notice" role="status">Loading</span>`;
+      body = html`<span class="notice" role="status">${this.grid.intl.getBuiltInText('loadingText', 'Loading')}</span>`;
     else if (st?.status === 'error')
       body = html`<span class="notice" role="alert">${st.error}</span>
         <button

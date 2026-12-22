@@ -1,19 +1,23 @@
 import type { DataViewHost } from './data-view-host.js';
 import type {
-  WarDataViewItemHook,
-  WarDataViewHookContext,
   WarDataViewItem,
   WarDataViewTemplateResult,
 } from './types.js';
 import { html, nothing } from 'lit';
 import { display, toText } from './data-view-constants.js';
 import type { WarDataView } from './war-data-view.js';
+import type { WarDataViewItemHook, WarDataViewHookContext } from './types.js';
 import { dataViewFeatures as F } from './features.js';
-import { notifyGroups, handleRunHooks } from './data-view-virtual-groups-detail.js';
-import { placeCustom, highlighted } from './data-view-persisted-highlight.js';
+import { notifyGroups } from './data-view-virtual-groups-detail.js';
+import { highlighted, placeCustom } from './data-view-persisted-highlight.js';
 import { restoreLayoutFocus } from './data-view-local-mutations.js';
+import type * as HooksModule from './features/hooks.js';
+import type * as MediaModule from './features/media.js';
 
-/** Executes callHook for WarDataView. */
+type Hooks = typeof HooksModule;
+type Media = typeof MediaModule;
+
+/** Runs one item hook; an error it throws is logged, not propagated. */
 export function callHook(
   host: DataViewHost,
   hook: WarDataViewItemHook | undefined,
@@ -138,7 +142,7 @@ export function updated(host: DataViewHost): void {
   if (host.stickyHeader || host.stickyFooter) host.warnShortContainer();
   const rendered = host.renderedKeys.splice(0);
   if (rendered.length) host.onRowsRendered?.(rendered);
-  handleRunHooks(host, false);
+  host.feature<Hooks>('hooks')?.handleRunHooks(host, false);
   if (host.a11yRole) F.syncRoles?.(host);
   handleA11y(host);
   if (host.groupDataSource) F.syncLazyGroups?.(host);
@@ -147,7 +151,7 @@ export function updated(host: DataViewHost): void {
     F.syncSearchGroups?.(host);
   }
   if (host.stickyGroupHeaders) F.watchPinnedGroup?.(host);
-  observeMedia(host);
+  host.feature<Media>('media')?.setMediaObserver(host);
   if (host.virtual) for (const key of host.virtualKeys) host.measureItem(key);
 }
 /** Handles a11y for updated. */
@@ -198,34 +202,5 @@ function handleA11y(host: DataViewHost) {
   }
 }
 
-/** Executes observeMedia for WarDataView. */
-export function observeMedia(host: DataViewHost): void {
-  if (!host.mediaLazy || typeof IntersectionObserver === 'undefined') return;
-  if (host.mediaObserverMargin !== host.mediaRootMargin) {
-    host.mediaObserver?.disconnect();
-    host.mediaObserver = undefined;
-  }
-  host.mediaObserver ??= new IntersectionObserver(
-    (entries) => {
-      let changed = false;
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const image = entry.target as HTMLImageElement;
-        host.mediaObserver?.unobserve(image);
-        const src = image.dataset.src ?? '';
-        host.mediaLoaded.add(src);
-        for (const [key, item] of host.keyed)
-          if (display(item[host.mediaField ?? '']) === src)
-            host.rowCache.delete(key);
-        changed = true;
-      }
-      if (changed) host.requestUpdate();
-    },
-    { rootMargin: host.mediaRootMargin },
-  );
-  host.mediaObserverMargin = host.mediaRootMargin;
-  for (const image of host.renderRoot.querySelectorAll<HTMLImageElement>(
-    '.media img[data-src]:not([src])',
-  ))
-    host.mediaObserver.observe(image);
-}
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { setMediaObserver as observeMedia } from './features/media.js';

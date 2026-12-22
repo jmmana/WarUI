@@ -1,3 +1,5 @@
+import type {} from '@warlockcode/warui-core/i18n/messages/accordion';
+import { registeredMessage } from '@warlockcode/warui-core/i18n/registry';
 import { devWarn } from '../../base/dev-warn.js';
 
 /** Built-in message keys. Templates use {title}, {index}, {count}, and {label}. */
@@ -35,6 +37,18 @@ export interface WarAccordionMessages {
   collapsedMany: string | WarAccordionPluralForms;
   region: string;
   toggle: string;
+  selectItem: string;
+  reorderItem: string;
+  selectSection: string;
+  contents: string;
+  bulkActions: string;
+  other: string;
+  grabbed: string;
+  movedTo: string;
+  dropped: string;
+  cancelled: string;
+  bulkSelected: string;
+  bulkHidden: string;
 }
 export type WarAccordionMessageLocales = Partial<
   Record<keyof WarAccordionMessages, string>
@@ -64,6 +78,18 @@ export const accordionEnglish: WarAccordionMessages = {
   collapsedMany: '{count} sections collapsed',
   region: '{title} section',
   toggle: '{title}',
+  selectItem: 'Select {title}',
+  reorderItem: 'Reorder {title}',
+  selectSection: 'Select all in {title}',
+  contents: 'Contents',
+  bulkActions: 'Bulk actions',
+  other: 'Other',
+  grabbed: '{title}, grabbed, position {position} of {total}',
+  movedTo: '{title}, position {position} of {total}',
+  dropped: '{title} dropped, position {position} of {total}',
+  cancelled: 'Move cancelled. {title}, position {position} of {total}',
+  bulkSelected: '{count} selected',
+  bulkHidden: '{count} selected ({hidden} hidden by filter)',
 };
 const bundles = new Map<string, Partial<WarAccordionMessages>>([
   ['en', accordionEnglish],
@@ -82,7 +108,18 @@ export function subscribeAccordionLocale(notify: () => void): () => void {
     subscribers.delete(notify);
   };
 }
-export function accordionMessage(
+/** Reads a text registered by `locales/<lang>`, plural forms included. */
+function getRegisteredText(
+  key: string,
+  locale: string,
+): string | WarAccordionPluralForms | undefined {
+  const message = registeredMessage(`accordion_${key}`, locale);
+  return typeof message === 'object'
+    ? (message.variants as WarAccordionPluralForms)
+    : message;
+}
+/** Finds the message of one key along the locale fallback chain. */
+export function getAccordionMessage(
   locale: string,
   key: string,
   fallbacks: readonly string[] = [],
@@ -101,13 +138,16 @@ export function accordionMessage(
     }
   }
   for (const tag of chain) {
-    const value = bundles.get(tag)?.[key as keyof WarAccordionMessages];
+    const value =
+      bundles.get(tag)?.[key as keyof WarAccordionMessages] ??
+      getRegisteredText(key, tag);
     if (value !== undefined) return { value, locale: tag };
     missing?.(key, tag);
   }
   return { value: `[${key}]`, locale };
 }
-export function accordionMessages(
+/** Resolves every accordion text for a locale. */
+export function getAccordionMessages(
   locale: string,
   fallbacks: readonly string[] = [],
   overrides: Partial<WarAccordionMessages> = {},
@@ -116,7 +156,7 @@ export function accordionMessages(
   return Object.fromEntries(
     Object.keys(accordionEnglish).map((key) => [
       key,
-      accordionMessage(locale, key, fallbacks, overrides, missing).value,
+      getAccordionMessage(locale, key, fallbacks, overrides, missing).value,
     ]),
   ) as unknown as WarAccordionMessages;
 }
@@ -130,3 +170,8 @@ export function accordionTemplate(
     return match;
   });
 }
+
+export {
+  getAccordionMessage as accordionMessage,
+  getAccordionMessages as accordionMessages,
+};

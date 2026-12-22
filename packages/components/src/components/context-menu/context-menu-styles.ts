@@ -56,20 +56,6 @@ export const contextMenuStyles: CSSResultGroup = [
         var(--war-color-on-surface-muted)
       );
     }
-    :host([stagger]) li {
-      animation: war-context-in 150ms both;
-    }
-    @keyframes war-context-in {
-      from {
-        opacity: 0;
-        transform: translateY(0.25rem);
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host([stagger]) li {
-        animation: none;
-      }
-    }
     @media print {
       :host(:not([print-mode='default'])) [part='panel'] {
         display: none !important;
