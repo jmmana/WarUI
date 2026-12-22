@@ -213,6 +213,10 @@
       "budget": 42.8,
       "enforce": false
     },
+    "icon/war-icon": {
+      "budget": 8.5,
+      "enforce": false
+    },
     "icon-button/war-icon-button": {
       "budget": 75,
       "enforce": false
