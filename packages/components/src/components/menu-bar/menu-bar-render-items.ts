@@ -20,7 +20,7 @@ interface ItemView {
 }
 
 /** The caption of an item: icon, label with its access key, description and badge. */
-function caption(host: MenuBarHost, item: WarMenuBarItem): unknown {
+function renderCaption(host: MenuBarHost, item: WarMenuBarItem): unknown {
   if (host.itemTemplate) return host.itemTemplate(item);
   const label = host.pseudoLocale ? pseudo(item.label) : item.label;
   const key = item.accessKey?.toLowerCase();
@@ -43,7 +43,7 @@ function caption(host: MenuBarHost, item: WarMenuBarItem): unknown {
     ${item.badge ? html`<span part="badge">${item.badge}</span>` : nothing}`;
 }
 
-function entry(
+function renderEntry(
   host: MenuBarHost,
   item: WarMenuBarItem,
   first: string,
@@ -97,7 +97,7 @@ function renderLinkItem(
         title=${item.tooltip ?? nothing}
         @focus=${onFocus}
         @click=${click}
-        >${caption(host, item)}</a
+        >${renderCaption(host, item)}</a
       >`
     : html`<button
         type="button"
@@ -111,7 +111,7 @@ function renderLinkItem(
         @focus=${onFocus}
         @click=${click}
       >
-        ${caption(host, item)}
+        ${renderCaption(host, item)}
       </button>`;
 }
 
@@ -154,7 +154,7 @@ function renderLazyItem(
       }
     }}
   >
-    ${caption(host, item)}
+    ${renderCaption(host, item)}
   </button>`;
 }
 
@@ -202,7 +202,7 @@ function renderMenuItem(
       title=${item.tooltip ?? nothing}
       @focus=${onFocus}
     >
-      ${caption(host, item)}
+      ${renderCaption(host, item)}
     </button>
   </war-context-menu>`;
 }
@@ -211,7 +211,7 @@ function renderMenuItem(
 export function renderItems(host: MenuBarHost, all: WarMenuBarItem[]): unknown {
   const { shown, rest } = host.split();
   if (host.narrow)
-    return entry(
+    return renderEntry(
       host,
       { id: '__menu', label: host.text('menuBarMenu'), icon: '☰' },
       '__menu',
@@ -219,10 +219,10 @@ export function renderItems(host: MenuBarHost, all: WarMenuBarItem[]): unknown {
       { layout: host.collapseLayout },
     );
   const first = shown[0]?.id ?? '__more';
-  return html`${shown.map((item) => entry(host, item, first))}
+  return html`${shown.map((item) => renderEntry(host, item, first))}
   ${
     rest.length
-      ? entry(
+      ? renderEntry(
           host,
           { id: '__more', label: host.text('menuBarMore') },
           first,

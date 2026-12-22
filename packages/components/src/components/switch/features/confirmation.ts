@@ -35,7 +35,7 @@ async function handleConfirmAnswer(
 }
 
 /** Reports the request, then asks the handler or shows the prompt. */
-export async function ask(host: SwitchHost, next: SwitchModel, cause: WarSwitchCause): Promise<void> {
+export async function handleConfirmationRequest(host: SwitchHost, next: SwitchModel, cause: WarSwitchCause): Promise<void> {
   const info = host.detail(next, cause);
   const requested = {
     checked: next.checked,

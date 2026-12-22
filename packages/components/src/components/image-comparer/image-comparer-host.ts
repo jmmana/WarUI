@@ -15,7 +15,7 @@ export interface ImageComparerHostInternals {
   alignment: (WarImageAlignment & { before: { x: number; y: number; scale: number; }; }) | null;
   loaded: Record<string, boolean>;
   metadata: Record<"before" | "after", WarImageMetadata> | null;
-  pixels: (src: string, width: number, height: number) => Promise<ImageDataArray>;
+  loadPixels: (src: string, width: number, height: number) => Promise<ImageDataArray>;
   hist: Record<"before" | "after", number[]> | null;
   changes: WarImageChange[] | null;
   textChanges: WarTextChange[] | null;

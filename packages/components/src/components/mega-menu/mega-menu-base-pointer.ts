@@ -53,14 +53,14 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     const host = getMegaMenuHost(this);
     return item.trigger ?? host.trigger;
   }
-  private enter(item: WarMegaMenuItem, event: PointerEvent): void {
+  private handlePointerEnter(item: WarMegaMenuItem, event: PointerEvent): void {
     handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
-      panel.enter(getMegaMenuHost(this), item, event),
+      panel.handlePointerEnter(getMegaMenuHost(this), item, event),
     );
   }
-  private leave(event: PointerEvent, from: 'item' | 'panel'): void {
+  private handlePointerLeave(event: PointerEvent, from: 'item' | 'panel'): void {
     handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
-      panel.leave(getMegaMenuHost(this), event, from),
+      panel.handlePointerLeave(getMegaMenuHost(this), event, from),
     );
   }
   private activate(item: WarMegaMenuItem, event: Event): void {

@@ -2,7 +2,7 @@ import { matchesShortcut } from '../dropdown/dropdown-model.js';
 import type { MenuBarHost } from './menu-bar-host.js';
 
 /** Moves the focus along the bar, taking an open menu with it. */
-function step(host: MenuBarHost, by: number, absolute?: number): void {
+function focusStep(host: MenuBarHost, by: number, absolute?: number): void {
   const triggers = host.triggers();
   if (!triggers.length) return;
   const index = triggers.findIndex((t) => t.dataset.top === host.focused);
@@ -23,7 +23,7 @@ function step(host: MenuBarHost, by: number, absolute?: number): void {
 }
 
 /** Handles keyboard navigation of the menu bar; cancels handled keys. */
-export function onKey(host: MenuBarHost, event: KeyboardEvent): void {
+export function handleKey(host: MenuBarHost, event: KeyboardEvent): void {
   if (event.defaultPrevented) return;
   const vertical = host.orientation === 'vertical';
   const rtl = host.direction === 'rtl';
@@ -31,11 +31,11 @@ export function onKey(host: MenuBarHost, event: KeyboardEvent): void {
   const previous = vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
   const into = vertical ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
   const onTop = (event.composedPath()[0] as Element).matches?.('[data-top]');
-  if (event.key === next) step(host, 1);
-  else if (event.key === previous) step(host, -1);
-  else if (onTop && event.key === 'Home') step(host, 0, 0);
+  if (event.key === next) focusStep(host, 1);
+  else if (event.key === previous) focusStep(host, -1);
+  else if (onTop && event.key === 'Home') focusStep(host, 0, 0);
   else if (onTop && event.key === 'End')
-    step(host, 0, host.triggers().length - 1);
+    focusStep(host, 0, host.triggers().length - 1);
   else if (onTop && event.key === into && host.menuOf(host.focused))
     void host.openMenu(host.focused);
   else if (onTop && event.key.length === 1 && event.key !== ' ') {
@@ -54,7 +54,7 @@ export function onKey(host: MenuBarHost, event: KeyboardEvent): void {
 }
 
 /** Hands the pressed combination to the pending `recordShortcut()`. */
-function record(host: MenuBarHost, event: KeyboardEvent): void {
+function handleRecordedKey(host: MenuBarHost, event: KeyboardEvent): void {
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
   event.preventDefault();
   const done = host.recording!;
@@ -90,8 +90,8 @@ function openByAccessKey(host: MenuBarHost, event: KeyboardEvent): boolean {
 }
 
 /** Recording, activation key, access keys and shortcuts anywhere on the page. */
-export function onGlobalKey(host: MenuBarHost, event: KeyboardEvent): void {
-  if (host.recording) return record(host, event);
+export function handleGlobalKey(host: MenuBarHost, event: KeyboardEvent): void {
+  if (host.recording) return handleRecordedKey(host, event);
   if (host.disabled || event.defaultPrevented) return;
   if (host.activationKey && event.key === host.activationKey) {
     event.preventDefault();

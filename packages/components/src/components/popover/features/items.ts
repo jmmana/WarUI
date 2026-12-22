@@ -4,14 +4,14 @@ import type { WarPopoverItem } from '../popover-types.js';
 
 type Host = Record<string, any>;
 
-function choose(host: Host, item: WarPopoverItem): void {
+function handleChoice(host: Host, item: WarPopoverItem): void {
   if (item.disabled) return;
   host.value = item.id;
   host.fire('select', { id: item.id });
   void host.hide('select');
 }
 
-function onItemKey(host: Host, event: KeyboardEvent): void {
+function handleItemKey(host: Host, event: KeyboardEvent): void {
   const items = [
     ...(host.renderRoot as ShadowRoot).querySelectorAll<HTMLButtonElement>(
       '[part="item"]:not(:disabled)',
@@ -35,6 +35,7 @@ function onItemKey(host: Host, event: KeyboardEvent): void {
   items[next]?.focus();
 }
 
+/** Renders the item list. */
 export function render(host: Host) {
   if (!host.items) return nothing;
   if (!host.items.length)
@@ -48,7 +49,7 @@ export function render(host: Host) {
   return html`<ul
       role=${listbox ? 'listbox' : 'menu'}
       aria-label=${host.accessibleName()}
-      @keydown=${(e: KeyboardEvent) => onItemKey(host, e)}
+      @keydown=${(e: KeyboardEvent) => handleItemKey(host, e)}
     >
       ${shownItems.map(
         (item: WarPopoverItem, index: number) =>
@@ -61,7 +62,7 @@ export function render(host: Host) {
               aria-posinset=${index + 1}
               aria-setsize=${all.length}
               ?disabled=${item.disabled}
-              @click=${() => choose(host, item)}
+              @click=${() => handleChoice(host, item)}
             >
               ${item.label}
             </button>

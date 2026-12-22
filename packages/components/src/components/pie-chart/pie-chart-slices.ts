@@ -43,7 +43,7 @@ export function resolveArcSlices(
 }
 
 /** Tells whether the slices need one of the ring, sunburst, series or rose layouts. */
-function usesSpecialLayout(chart: PieChartHost): boolean {
+function hasSpecialLayout(chart: PieChartHost): boolean {
   return ['rings', 'sunburst', 'rose'].includes(chart.type) || Boolean(chart.series?.length);
 }
 
@@ -61,7 +61,7 @@ export function resolveLayout(
     sign: chart.counterClockwise ? -1 : 1,
     origin: chart.start + chart.rotation,
   };
-  if (usesSpecialLayout(chart))
+  if (hasSpecialLayout(chart))
     return chart.feature<typeof Layouts>('layouts')?.resolveSpecialLayout(context) ?? [];
   return resolveArcSlices(
     context,

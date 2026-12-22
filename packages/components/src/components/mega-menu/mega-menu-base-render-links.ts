@@ -32,7 +32,7 @@ export abstract class WarMegaMenuBaseRenderLinks extends WarMegaMenuBaseKeyboard
       ? nothing
       : html`<span class="badge" part="badge">${value}</span>`;
   }
-  private linkEl(
+  private renderMenuLink(
     link: WarMegaMenuLink,
     item: WarMegaMenuItem,
     menuRole: boolean,

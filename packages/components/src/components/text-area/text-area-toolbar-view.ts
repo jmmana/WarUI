@@ -20,7 +20,7 @@ export function renderToolbar( host: WarTextAreaHost, position: 'header' | 'foot
     resolvedPos,
   );
   const dataItems = position === 'header' ? headerItems : footerItems;
-  const includeBuiltins = shouldIncludeBuiltinTools(hasBuiltinTools, position, resolvedPos);
+  const includeBuiltins = isBuiltinToolsPosition(hasBuiltinTools, position, resolvedPos);
   const hasSlotContent = hasToolbarSlotContent(host, position);
 
   const slotEl = renderToolbarSlot(host, position);
@@ -62,7 +62,7 @@ export function renderToolbar( host: WarTextAreaHost, position: 'header' | 'foot
 }
 
 /** Decide whether the built-in tools show in this toolbar position. */
-function shouldIncludeBuiltinTools(hasBuiltinTools: boolean, position: 'header' | 'footer', resolvedPos: string): boolean {
+function isBuiltinToolsPosition(hasBuiltinTools: boolean, position: 'header' | 'footer', resolvedPos: string): boolean {
   return (
     hasBuiltinTools &&
     ((position === 'header' &&

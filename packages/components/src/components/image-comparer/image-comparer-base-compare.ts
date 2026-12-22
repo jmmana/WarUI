@@ -18,7 +18,7 @@ export abstract class ImageComparerBaseCompare extends ImageComparerBaseDiagnost
     } = {},
   ): Promise<WarImageComparerResult | null> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.compare(getImageComparerHost(this), options);
+    return tools!.computeDifference(getImageComparerHost(this), options);
   }
 
   /** The result and the settings that produced it. */

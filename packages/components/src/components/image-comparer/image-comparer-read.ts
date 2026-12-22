@@ -8,7 +8,7 @@ import { histogram } from './compare-tools.js';
 import type { ImageComparerHost } from './image-comparer-host.js';
 
 /** The pixels of an image, drawn at the given size. */
-export async function readPixels(
+export async function loadPixelData(
   host: ImageComparerHost,
   src: string,
   width: number,
@@ -28,7 +28,7 @@ export async function readPixels(
 }
 
 /** What the file says about itself, read here: size, format, camera, date. */
-export async function readMetadata(
+export async function loadMetadata(
   host: ImageComparerHost,
   side: 'before' | 'after',
 ): Promise<WarImageMetadata> {
@@ -63,12 +63,12 @@ export async function readMetadata(
 }
 
 /** Counts of brightness of one side in `bins` steps. */
-export async function histogramOf(
+export async function computeHistogram(
   host: ImageComparerHost,
   side: 'before' | 'after',
   bins: number,
 ): Promise<number[]> {
-  const data = await host.pixels(
+  const data = await host.loadPixels(
     side === 'before' ? host.beforeSrc : host.afterSrc,
     100,
     63,
@@ -77,15 +77,15 @@ export async function histogramOf(
 }
 
 /** Colour of both images at a point given as fractions (0 to 1) of the picture. */
-export async function sampleAt(
+export async function loadColorSample(
   host: ImageComparerHost,
   x: number,
   y: number,
 ): Promise<{ before: string; after: string } | null> {
   try {
     const [a, b] = await Promise.all([
-      host.pixels(host.beforeSrc, 200, 125),
-      host.pixels(host.afterSrc, 200, 125),
+      host.loadPixels(host.beforeSrc, 200, 125),
+      host.loadPixels(host.afterSrc, 200, 125),
     ]);
     const i =
       (Math.min(124, Math.floor(y * 125)) * 200 +

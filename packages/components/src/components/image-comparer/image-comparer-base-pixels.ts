@@ -6,9 +6,9 @@ import { ImageComparerBaseView } from './image-comparer-base-view.js';
 
 /** Pixel reading and automatic alignment (in the tools feature) of the image comparer. */
 export abstract class ImageComparerBasePixels extends ImageComparerBaseView {
-  private async pixels(src: string, width: number, height: number) {
+  private async loadPixels(src: string, width: number, height: number) {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.readPixels(getImageComparerHost(this), src, width, height);
+    return tools!.loadPixelData(getImageComparerHost(this), src, width, height);
   }
 
   /**
@@ -18,7 +18,7 @@ export abstract class ImageComparerBasePixels extends ImageComparerBaseView {
    */
   async autoAlign(): Promise<WarImageAlignment | null> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.autoAlign(getImageComparerHost(this));
+    return tools!.computeAlignment(getImageComparerHost(this));
   }
 
   undoAlign(): void {

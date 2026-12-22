@@ -1,7 +1,8 @@
-import { megaInTriangle, type WarMegaMenuItem } from '../mega-menu-model.js';
-import type { MegaMenuHost } from '../mega-menu-host.js';
+import { megaInTriangle, type WarMegaMenuItem } from './mega-menu-model.js';
+import type { MegaMenuHost } from './mega-menu-host.js';
 
-export function enter(
+/** Schedules opening when the pointer enters an item. */
+export function handlePointerEnter(
   host: MegaMenuHost,
   item: WarMegaMenuItem,
   event: PointerEvent,
@@ -13,7 +14,8 @@ export function enter(
   host.timer = setTimeout(() => host.open(item.id, 'hover'), host.openDelay);
 }
 
-export function leave(
+/** Schedules closing when the pointer leaves an item or panel. */
+export function handlePointerLeave(
   host: MegaMenuHost,
   event: PointerEvent,
   from: 'item' | 'panel',

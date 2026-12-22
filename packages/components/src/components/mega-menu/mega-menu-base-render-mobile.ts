@@ -7,10 +7,10 @@ export abstract class WarMegaMenuBaseRenderMobile extends WarMegaMenuBaseRenderP
   private mobile(model: WarMegaMenuItem[]): TemplateResult {
     return this.renderFeature('mobile', model) as TemplateResult;
   }
-  private plainList(model: WarMegaMenuItem[], cls: string): TemplateResult {
+  private renderPlainList(model: WarMegaMenuItem[], cls: string): TemplateResult {
     return this.renderFeature('panel', 'plain', model, cls) as TemplateResult;
   }
-  private searchBox(): TemplateResult {
+  private renderSearchBox(): TemplateResult {
     return this.renderFeature('panel', 'search') as TemplateResult;
   }
   private bottomBar(model: WarMegaMenuItem[]): TemplateResult {

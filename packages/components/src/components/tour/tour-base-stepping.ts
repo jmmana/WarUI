@@ -142,7 +142,7 @@ export abstract class WarTourBaseStepping extends WarTourBaseStarting {
       });
     this.listen(step);
     host.position();
-    host.follow();
+    host.syncFollow();
     host.card?.focus({ preventScroll: true });
     if (this.autoAdvance) this.arm(step);
   }
@@ -219,7 +219,7 @@ export abstract class WarTourBaseStepping extends WarTourBaseStarting {
   }
   /**
    * Moves to a step by index or id; unknown values are ignored.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-body.ts, features/card.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-body.ts, features/card.ts.
    */
   goTo(step: number | string, cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);

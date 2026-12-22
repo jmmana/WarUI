@@ -1,7 +1,7 @@
 import type { MenuBarHost } from './menu-bar-host.js';
 
 /** Records whether the last pointer was touch and reports the change. */
-export function noteInput(host: MenuBarHost, event: PointerEvent): void {
+export function handleInput(host: MenuBarHost, event: PointerEvent): void {
   if (event.pointerType === 'touch' || event.pointerType === 'pen') {
     if (event.pointerType === 'touch' && host.lastPointer !== 'touch') {
       host.lastPointer = 'touch';
@@ -14,8 +14,8 @@ export function noteInput(host: MenuBarHost, event: PointerEvent): void {
 }
 
 /** Remembers where a touch swipe began. */
-export function swipeStart(host: MenuBarHost, event: PointerEvent): void {
-  noteInput(host, event);
+export function handleSwipeStart(host: MenuBarHost, event: PointerEvent): void {
+  handleInput(host, event);
   if (!host.gestures || event.pointerType !== 'touch') return;
   const box = host.getBoundingClientRect();
   const rtl = host.direction === 'rtl';
@@ -29,7 +29,7 @@ export function swipeStart(host: MenuBarHost, event: PointerEvent): void {
 }
 
 /** Goes back or closes a menu when the swipe was long enough. */
-export function swipeEnd(host: MenuBarHost, event: PointerEvent): void {
+export function handleSwipeEnd(host: MenuBarHost, event: PointerEvent): void {
   const start = host.swipe;
   host.swipe = undefined;
   if (!start || start.id !== event.pointerId) return;

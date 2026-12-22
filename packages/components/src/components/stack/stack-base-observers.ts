@@ -9,7 +9,7 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
    * the code of the container feature.
    * @exception default-path
    */
-  private observeContainer(): void {
+  private syncContainer(): void {
     const host = getStackHost(this);
     if (host.stopObserving) {
       host.stopObserving();
@@ -19,10 +19,10 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
     host.containerWidth = null;
     host.observedBasis = this.responsiveBasis;
     if (this.responsiveBasis !== 'container' || !this.isConnected) return;
-    this.feature<typeof Container>('container')?.observe(host);
+    this.feature<typeof Container>('container')?.syncContainerObserver(host);
   }
   /** Re-measures when the stack or an item changes size. @exception default-path */
-  private observeLayout(): void {
+  private syncLayoutObserver(): void {
     const host = getStackHost(this);
     if (typeof ResizeObserver === 'undefined') return;
     try {

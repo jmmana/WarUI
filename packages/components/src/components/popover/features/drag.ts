@@ -2,13 +2,14 @@
 import { stackFor } from '../../../controllers/overlay/stack.js';
 import type { PopoverHost } from '../popover-host.js';
 
-function moveTo(host: PopoverHost, x: number, y: number): void {
+function applyDragPosition(host: PopoverHost, x: number, y: number): void {
   const panel = host.panel!;
   panel.style.left = `${x}px`;
   panel.style.top = `${y}px`;
 }
 
-export function drag(host: PopoverHost, event: PointerEvent): void {
+/** Drags the panel by its header. */
+export function handleDrag(host: PopoverHost, event: PointerEvent): void {
   const header = event.currentTarget as HTMLElement | null;
   if (!header) return; // the event ended before the feature loaded
   if ((event.target as Element).closest('button')) return;
@@ -20,7 +21,7 @@ export function drag(host: PopoverHost, event: PointerEvent): void {
   const move = (next: PointerEvent) => {
     if (host.movable) {
       for (const dispose of host.openCleanup.splice(0)) dispose();
-      moveTo(
+      applyDragPosition(
         host,
         start.x + next.clientX - from.x,
         start.y + next.clientY - from.y,
@@ -51,7 +52,8 @@ export function drag(host: PopoverHost, event: PointerEvent): void {
   header.addEventListener('pointerup', up);
 }
 
-export function moveByKey(host: PopoverHost, event: KeyboardEvent): void {
+/** Moves the panel with the arrow keys. */
+export function handleMoveKey(host: PopoverHost, event: KeyboardEvent): void {
   if (!host.movable) return;
   const step = {
     ArrowLeft: [-10, 0],
@@ -62,5 +64,5 @@ export function moveByKey(host: PopoverHost, event: KeyboardEvent): void {
   if (!step) return;
   event.preventDefault();
   const box = host.panel!.getBoundingClientRect();
-  moveTo(host, box.x + step[0]!, box.y + step[1]!);
+  applyDragPosition(host, box.x + step[0]!, box.y + step[1]!);
 }

@@ -45,6 +45,6 @@ export function tokenNames(css: string): string[] {
 }
 
 /** Token names of the given core styles plus the variant and theme styles. */
-export function listGroupTokenNames(coreCss: string): string[] {
+export function getGroupTokenNames(coreCss: string): string[] {
   return tokenNames(coreCss + appearanceStyles.cssText);
 }

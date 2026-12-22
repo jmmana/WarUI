@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import type { WarPopoverAction } from '../popover-types.js';
 import type { PopoverHost } from '../popover-host.js';
 
-function runAction(host: PopoverHost, action: WarPopoverAction): void {
+function handleFooterAction(host: PopoverHost, action: WarPopoverAction): void {
   host.fire('action', { id: action.id });
   void Promise.resolve()
     .then(() => action.run?.())
@@ -74,13 +74,14 @@ function renderActions(host: PopoverHost): unknown[] {
       html`<button
         type="button"
         data-severity-action=${action.severity ?? nothing}
-        @click=${() => runAction(host, action)}
+        @click=${() => handleFooterAction(host, action)}
       >
         ${action.label}
       </button>`,
   );
 }
 
+/** Renders the footer buttons. */
 export function render(host: PopoverHost): unknown[] {
   const buttons = renderActions(host);
   if (host.variant === 'confirm') buttons.push(renderConfirmButtons(host));

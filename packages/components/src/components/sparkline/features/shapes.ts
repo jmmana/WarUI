@@ -7,7 +7,7 @@ import type { SparklineHost } from '../sparkline-host.js';
 import type { Scene, Series, Shape } from '../sparkline-types.js';
 
 /** Executes drawPie for WarSparkline. */
-export function drawPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+export function renderPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
   const points = host.model[0]!.points;
   const values = points.map((p) => Math.max(0, p.y ?? 0));
   const total = values.reduce((a, b) => a + b, 0);
@@ -38,7 +38,7 @@ export function drawPie(host: SparklineHost, shapes: Shape[], positions: Scene['
 }
 
 /** Executes drawBullet for WarSparkline. */
-export function drawBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+export function renderBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
   const points = host.model[0]!.points;
   const value = points.at(-1)?.y ?? 0;
   const width = host.boxWidth;

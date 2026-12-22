@@ -62,7 +62,7 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
 
 
   /**
-   * @exception sync-public-contract Synchronous element member; callers: features/editor-field.ts, in-place-editor-a05.test.ts.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-field-view.ts, in-place-editor-a05.test.ts.
    */
   setRevealed(show: boolean): void {
     const host = getInPlaceEditorHost(this);

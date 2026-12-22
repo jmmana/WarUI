@@ -12,7 +12,7 @@ import type {
 import type { ImageComparerHost } from './image-comparer-host.js';
 
 /** Compares the pixels of both images, on this device. */
-export async function compare(
+export async function computeDifference(
   host: ImageComparerHost,
   options: WarImageComparerOptions & {
     width?: number;
@@ -24,8 +24,8 @@ export async function compare(
     const result = host.comparator
       ? await host.comparator(host.beforeSrc, host.afterSrc)
       : (await import('./image-diff.js')).diffPixels(
-          await host.pixels(host.beforeSrc, width, height),
-          await host.pixels(host.afterSrc, width, height),
+          await host.loadPixels(host.beforeSrc, width, height),
+          await host.loadPixels(host.afterSrc, width, height),
           width,
           height,
           {
@@ -49,7 +49,7 @@ export async function compare(
 }
 
 /** Turns pixel boxes into fractions of the picture. */
-function toFractions(
+function computeFractions(
   changes: WarImageChange[],
   width: number,
   height: number,
@@ -77,7 +77,7 @@ function toFractions(
  * Finds added, removed and moved parts by comparing the two images on this
  * device. Boxes are drawn on the picture; `textDiff()` covers text given by the host.
  */
-export async function detectChanges(
+export async function computeChanges(
   host: ImageComparerHost,
 ): Promise<WarImageChange[]> {
   try {
@@ -85,15 +85,15 @@ export async function detectChanges(
     const height = 125;
     const [{ diffPixels }, a, b] = await Promise.all([
       import('./image-diff.js'),
-      host.pixels(host.beforeSrc, width, height),
-      host.pixels(host.afterSrc, width, height),
+      host.loadPixels(host.beforeSrc, width, height),
+      host.loadPixels(host.afterSrc, width, height),
     ]);
     const result = diffPixels(a, b, width, height, {
       threshold: host.threshold,
       tolerance: host.tolerance,
       ignore: host.ignore,
     });
-    const changes = toFractions(
+    const changes = computeFractions(
       classifyChanges(a, b, width, result.regions),
       width,
       height,
@@ -108,10 +108,10 @@ export async function detectChanges(
 }
 
 /** Both images as grey pixels on the same small grid. */
-async function greyPair(host: ImageComparerHost, width = 64, height = 40) {
+async function loadGreyPair(host: ImageComparerHost, width = 64, height = 40) {
   const [a, b] = await Promise.all([
-    host.pixels(host.beforeSrc, width, height),
-    host.pixels(host.afterSrc, width, height),
+    host.loadPixels(host.beforeSrc, width, height),
+    host.loadPixels(host.afterSrc, width, height),
   ]);
   return { a: greyOf(a), b: greyOf(b), width, height, rgbaA: a, rgbaB: b };
 }
@@ -121,11 +121,11 @@ async function greyPair(host: ImageComparerHost, width = 64, height = 40) {
  * it, and reports a confidence from 0 to 1. Everything runs on this device.
  * Use `undoAlign()` to go back, or change `offsetX`, `offsetY` and `scale`.
  */
-export async function autoAlign(
+export async function computeAlignment(
   host: ImageComparerHost,
 ): Promise<WarImageAlignment | null> {
   try {
-    const { a, b, width, height } = await greyPair(host);
+    const { a, b, width, height } = await loadGreyPair(host);
     const found = alignGrey(a, b, width, height);
     const stage = host.renderRoot.querySelector<HTMLElement>('.stage');
     const w = stage?.clientWidth || host.hostWidth || 600;

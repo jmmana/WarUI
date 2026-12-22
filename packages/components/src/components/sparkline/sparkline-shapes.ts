@@ -28,13 +28,13 @@ export function draw(host: SparklineHost): void {
 }
 
 /** Executes drawPie for WarSparkline: draws nothing until the shapes feature loads. */
-export function drawPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.drawPie(host, shapes, positions);
+export function renderPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+  host.feature<typeof Shapes>('shapes')?.renderPie(host, shapes, positions);
 }
 
 /** Executes drawBullet for WarSparkline: draws nothing until the shapes feature loads. */
-export function drawBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.drawBullet(host, shapes, positions);
+export function renderBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+  host.feature<typeof Shapes>('shapes')?.renderBullet(host, shapes, positions);
 }
 
 /** Executes thresholdList for WarSparkline. */

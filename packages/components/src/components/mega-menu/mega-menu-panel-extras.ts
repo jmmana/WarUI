@@ -1,8 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { WarMegaMenuItem, WarMegaMenuLink } from '../mega-menu-model.js';
-import type { MegaMenuHost } from '../mega-menu-host.js';
+import type { WarMegaMenuItem, WarMegaMenuLink } from './mega-menu-model.js';
+import type { MegaMenuHost } from './mega-menu-host.js';
 
-export function plainList(
+/** Renders the items as a plain nested list. */
+export function renderPlainList(
   host: MegaMenuHost,
   model: WarMegaMenuItem[],
   cls: string,
@@ -34,7 +35,8 @@ export function plainList(
   </nav>`;
 }
 
-export function searchBox(host: MegaMenuHost): TemplateResult {
+/** Renders the search box and its results. */
+export function renderSearchBox(host: MegaMenuHost): TemplateResult {
   return html`<input
     class="search"
     part="search"

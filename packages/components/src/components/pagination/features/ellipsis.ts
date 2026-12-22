@@ -61,6 +61,7 @@ function renderEllipsisJump(
   </li>`;
 }
 
+/** Renders the clickable ellipsis. */
 export function render(
   host: PaginationHost,
   item: WarPaginationItem,

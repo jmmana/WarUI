@@ -20,8 +20,8 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `normalizeAlignContent` (stack-alignment.ts): runs on every default mount (proved by core-honest).
 - `normalizePadding` (stack-appearance.ts): runs on every default mount (proved by core-honest).
 - `isEmptyItem` (stack-items.ts): runs on every default mount (proved by core-honest).
-- `observeContainer` (stack-base-observers.ts): runs on every default mount (proved by core-honest).
-- `observeLayout` (stack-base-observers.ts): runs on every default mount (proved by core-honest).
+- `syncContainer` (stack-base-observers.ts): runs on every default mount (proved by core-honest).
+- `syncLayoutObserver` (stack-base-observers.ts): runs on every default mount (proved by core-honest).
 - `watchLocaleChanges` (stack-base-lifecycle.ts): runs on every default mount (proved by core-honest).
 - `watchViewport` (stack-base-lifecycle.ts): runs on every default mount (proved by core-honest).
 - `watchContent` (stack-base-lifecycle.ts): runs on every default mount (proved by core-honest).

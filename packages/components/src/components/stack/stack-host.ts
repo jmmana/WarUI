@@ -12,9 +12,9 @@ export interface StackInternals {
   measureDividers: () => void;
   visibleItems: () => HTMLElement[];
   refreshItems: (notify?: boolean) => void;
-  observeContainer: () => void;
+  syncContainer: () => void;
   markDividers: () => void;
-  observeLayout: () => void;
+  syncLayoutObserver: () => void;
   localeStamp: number;
   readonly onKeydown: (event: KeyboardEvent) => void;
   syncThemeAttributes: () => void;

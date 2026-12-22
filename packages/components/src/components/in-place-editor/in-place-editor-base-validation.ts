@@ -98,7 +98,7 @@ export abstract class InPlaceEditorBaseValidation extends InPlaceEditorBaseHisto
 
   /**
    * Sets the draft as if the user typed it.
-   * @exception sync-public-contract Synchronous element member; callers: features/editor-field.ts, features/editor.ts.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-field-view.ts, features/editor.ts.
    */
   setDraft(draft: unknown): void {
     const host = getInPlaceEditorHost(this);

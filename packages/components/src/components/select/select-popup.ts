@@ -1,11 +1,9 @@
 import { position, type Position } from './select-position.js';
-
 import { SelectQuery } from './select-query.js';
 
 /** Internal layer of `war-select`. */
 export abstract class SelectPopup extends SelectQuery {
   private savedScroll = 0;
-
   protected apply(open: boolean): void {
     if (open === this.shown) return;
     this.shown = open;

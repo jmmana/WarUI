@@ -117,8 +117,8 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
       part=${hasHeader ? 'header' : 'header empty-region'}
       ?data-movable=${this.movable || this.swipeToClose}
       tabindex=${this.movable ? '0' : nothing}
-      @pointerdown=${host.drag}
-      @keydown=${host.moveByKey}
+      @pointerdown=${host.handleDrag}
+      @keydown=${host.handleMoveKey}
     >
       ${
         this.icon

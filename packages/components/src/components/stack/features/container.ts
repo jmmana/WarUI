@@ -2,7 +2,7 @@ import { watchContainerWidth } from '../stack-container-observer.js';
 import type { StackHost } from '../stack-host.js';
 
 /** Follows the width of the parent, for `responsive-basis="container"`. */
-export function observe(host: StackHost): void {
+export function syncContainerObserver(host: StackHost): void {
   const done = host.stopObserving || host.containerWidth !== null;
   if (done || host.responsiveBasis !== 'container') return;
   const target = host.isConnected ? host.parentElement : null;

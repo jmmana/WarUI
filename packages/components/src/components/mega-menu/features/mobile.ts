@@ -2,7 +2,7 @@
 import { html, nothing } from 'lit';
 
 type Host = Record<string, any>;
-function swipe(
+function handleSwipe(
   host: Host,
   event: PointerEvent): void {
   if (host.mobileMode !== 'drawer' || event.pointerType === 'mouse') return;
@@ -88,7 +88,7 @@ export function render(host: Host, model: any) {
     id="mobile-menu"
     part="drawer"
     data-mode=${host.mobileMode}
-    @pointerdown=${(e: PointerEvent) => swipe(host, e)}
+    @pointerdown=${(e: PointerEvent) => handleSwipe(host, e)}
   >
     ${
       drawer

@@ -2,9 +2,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { type WarTourStep, safeHref } from '../tour-model.js';
 import type { TourHost } from '../tour-host.js';
-import { renderBody, renderProgress } from './card-body.js';
+import { renderBody, renderProgress } from '../tour-card-body.js';
 
-export { position, follow } from './card-geometry.js';
+export { updatePosition as position, syncFollow as follow } from '../tour-card-geometry.js';
 
 function renderCard(host: TourHost, step: WarTourStep): TemplateResult {
   const visible = host.visibleSteps;
@@ -78,6 +78,7 @@ function handleCardSwipe(host: TourHost, event: TouchEvent): void {
   else if (moved > 50) host.previous('swipe');
 }
 
+/** Renders the banners above the card. */
 export function renderBanners(host: TourHost, step: WarTourStep): unknown {
   return html`${
     host.preview
@@ -93,6 +94,7 @@ export function renderBanners(host: TourHost, step: WarTourStep): unknown {
   }`;
 }
 
+/** Renders the card title row. */
 export function renderCardHeader(
   host: TourHost,
   step: WarTourStep,
@@ -142,6 +144,7 @@ export function renderCardHeader(
   </header>`;
 }
 
+/** Renders the close confirmation. */
 export function renderConfirmClose(host: TourHost): TemplateResult {
   return html`<div class="row" role="alert">
     <span>${host.text('tourConfirmClose')}</span>
@@ -153,6 +156,7 @@ export function renderConfirmClose(host: TourHost): TemplateResult {
   </div>`;
 }
 
+/** Renders the step navigation buttons. */
 export function renderCardControls(
   host: TourHost,
   step: WarTourStep,
@@ -203,6 +207,7 @@ function renderSkip(host: TourHost, last: boolean): unknown {
   </div>`;
 }
 
+/** Renders the optional card extras. */
 export function renderCardExtras(host: TourHost, step: WarTourStep): unknown {
   return html`${
       host.dontShowAgain
@@ -235,6 +240,7 @@ export function renderCardExtras(host: TourHost, step: WarTourStep): unknown {
     <slot name="tooltip"></slot>`;
 }
 
+/** Renders the step card. */
 export function render(host: TourHost, step: WarTourStep): unknown {
   return renderCard(host, step);
 }

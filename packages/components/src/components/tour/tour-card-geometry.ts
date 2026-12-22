@@ -4,14 +4,16 @@ import {
   type WarTourPlacement,
   holePath,
   placeCard,
-} from '../tour-model.js';
-import type { TourHost } from '../tour-host.js';
+} from './tour-model.js';
+import type { TourHost } from './tour-host.js';
 
-export function cardElement(host: TourHost): HTMLElement | null {
+/** Returns the card element, when rendered. */
+export function getCardElement(host: TourHost): HTMLElement | null {
   return host.renderRoot?.querySelector<HTMLElement>('.card') ?? null;
 }
 
-export function boundsOf(host: TourHost): WarTourBox {
+/** Returns the box of an element with the spotlight padding. */
+export function getBoundsOf(host: TourHost): WarTourBox {
   const view = host.ownerDocument.defaultView;
   const region = host.container
     ? host.ownerDocument.querySelector(host.container)
@@ -34,16 +36,17 @@ export function boundsOf(host: TourHost): WarTourBox {
 }
 
 /** Measures the targets again and moves the overlay and card. */
-export function position(host: TourHost): void {
-  const card = cardElement(host);
+export function updatePosition(host: TourHost): void {
+  const card = getCardElement(host);
   const step = host.current;
   if (!card || !step || host.mode === 'inline') return;
-  const bounds = boundsOf(host);
+  const bounds = getBoundsOf(host);
   measureBoxes(host, step);
-  drawSpotlight(host, step, bounds);
-  placeTourCard(host, card, step, bounds);
+  renderSpotlight(host, step, bounds);
+  applyCardPlacement(host, card, step, bounds);
 }
 
+/** Measures the boxes of the highlighted targets. */
 export function measureBoxes(host: TourHost, step: WarTourStep): void {
   const padding = step.padding ?? host.spotlightPadding;
   host.boxes = host.targetElements.map((element) => {
@@ -57,7 +60,8 @@ export function measureBoxes(host: TourHost, step: WarTourStep): void {
   });
 }
 
-export function drawSpotlight(
+/** Draws the overlay holes around the targets. */
+export function renderSpotlight(
   host: TourHost,
   step: WarTourStep,
   bounds: WarTourBox,
@@ -82,7 +86,8 @@ export function drawSpotlight(
   });
 }
 
-export function placeTourCard(
+/** Places the card next to the highlighted box. */
+export function applyCardPlacement(
   host: TourHost,
   card: HTMLElement,
   step: WarTourStep,
@@ -115,10 +120,11 @@ export function placeTourCard(
   card.style.left = `${at.x}px`;
   card.style.top = `${at.y}px`;
   card.dataset['side'] = at.side;
-  pointArrow(host, first, { x: at.x, y: at.y, ...size }, at.side);
+  applyArrowPosition(host, first, { x: at.x, y: at.y, ...size }, at.side);
 }
 
-export function pointArrow(
+/** Points the arrow at the highlighted box. */
+export function applyArrowPosition(
   host: TourHost,
   target: WarTourBox | undefined,
   card: WarTourBox,
@@ -161,13 +167,13 @@ export function pointArrow(
 }
 
 /** Keeps the spotlight on a target that moves. */
-export function follow(host: TourHost): void {
+export function syncFollow(host: TourHost): void {
   host.later(
     'follow',
     () => {
       if (!host.opened || host.paused) return;
       host.position();
-      host.follow();
+      host.syncFollow();
     },
     250,
   );

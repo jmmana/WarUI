@@ -5,10 +5,10 @@ import { WarMegaMenuBaseRenderLinks } from './mega-menu-base-render-links.js';
 
 /** Panel section, featured and item rendering of the mega menu. */
 export abstract class WarMegaMenuBaseRenderPanels extends WarMegaMenuBaseRenderLinks {
-  private panelBody(item: WarMegaMenuItem): TemplateResult {
+  private renderPanelBody(item: WarMegaMenuItem): TemplateResult {
     return this.renderFeature('panel', 'body', item) as TemplateResult;
   }
-  private itemEl(item: WarMegaMenuItem, index: number): TemplateResult {
+  private renderMenuItem(item: WarMegaMenuItem, index: number): TemplateResult {
     const host = getMegaMenuHost(this);
     const label = host.textFor(item.label);
     const panel = host.hasPanel(item);
@@ -32,8 +32,8 @@ export abstract class WarMegaMenuBaseRenderPanels extends WarMegaMenuBaseRenderL
               ?data-trail=${trail}
               tabindex=${tab}
               @click=${(e: Event) => host.activate(item, e)}
-              @pointerenter=${(e: PointerEvent) => host.enter(item, e)}
-              @pointerleave=${(e: PointerEvent) => host.leave(e, 'item')}
+              @pointerenter=${(e: PointerEvent) => host.handlePointerEnter(item, e)}
+              @pointerleave=${(e: PointerEvent) => host.handlePointerLeave(e, 'item')}
               @focus=${() => {
                 if (host.openOnFocus && !host.collapsedNow)
                   this.open(item.id, 'focus');

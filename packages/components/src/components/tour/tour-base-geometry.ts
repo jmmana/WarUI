@@ -13,7 +13,7 @@ export abstract class WarTourBaseGeometry extends WarTourBaseChecklist {
   }
   /**
    * Whether the card is shown as a bottom sheet.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-geometry.ts, features/card.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-geometry.ts, features/card.ts.
    */
   get isSheet(): boolean {
     const width = this.ownerDocument.defaultView?.innerWidth ?? 1024;
@@ -45,7 +45,7 @@ export abstract class WarTourBaseGeometry extends WarTourBaseChecklist {
     );
   }
   /** Keeps the spotlight on a target that moves. */
-  private follow(): void {
+  private syncFollow(): void {
     handleFeatureCall<typeof CardFeature>(this, 'card', (card) =>
       card.follow(getTourHost(this)),
     );

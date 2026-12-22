@@ -144,18 +144,18 @@ export class WarGauge extends GaugeBaseScaleProperties {
         resized.delete(this);
       });
     }
-    this.disposables.add(() => this.release());
+    this.disposables.add(() => this.closeResources());
     host.joinGroup();
   }
 
 
-  private release(): void {
+  private closeResources(): void {
     const host = getGaugeHost(this);
     host.stop();
     clearTimeout(host.peakTimer);
     clearTimeout(host.announceTimer);
     host.leaveGroup();
-    host.ratioQuery?.removeEventListener('change', host.onRatioChange);
+    host.ratioQuery?.removeEventListener('change', host.handleRatioChange);
     host.canvasObserver?.disconnect();
     host.canvasObserver = undefined;
     host.observedCanvas = undefined;

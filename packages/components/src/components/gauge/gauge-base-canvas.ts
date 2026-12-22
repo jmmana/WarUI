@@ -15,7 +15,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
 
   private ratioQuery?: MediaQueryList;
 
-  private onRatioChange = () => this.paintCanvas();
+  private handleRatioChange = () => this.renderCanvas();
 
 
   /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. @exception default-path */
@@ -46,7 +46,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
 
 
   /** Paints the collected shapes; also on resize and when the pixel ratio changes. @exception default-path */
-  private paintCanvas(): void {
+  private renderCanvas(): void {
     const canvas = this.renderRoot?.querySelector<HTMLCanvasElement>(
       'canvas[part="canvas"]',
     );
@@ -54,7 +54,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
     if (!canvas || !win) return;
     const ratio = win.devicePixelRatio || 1;
     if (typeof ResizeObserver !== 'undefined') {
-      this.canvasObserver ??= new ResizeObserver(() => this.paintCanvas());
+      this.canvasObserver ??= new ResizeObserver(() => this.renderCanvas());
       if (this.observedCanvas !== canvas) {
         this.canvasObserver.disconnect();
         this.canvasObserver.observe(canvas);
@@ -65,9 +65,9 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
       feature.paintGauge(canvas, this.view, this.scene, feature.resolveGaugeColors(this), ratio),
     );
     // Moving the window to another screen changes the ratio: repaint then.
-    this.ratioQuery?.removeEventListener('change', this.onRatioChange);
+    this.ratioQuery?.removeEventListener('change', this.handleRatioChange);
     this.ratioQuery = win.matchMedia?.(`(resolution: ${ratio}dppx)`);
-    this.ratioQuery?.addEventListener('change', this.onRatioChange, {
+    this.ratioQuery?.addEventListener('change', this.handleRatioChange, {
       once: true,
     });
   }

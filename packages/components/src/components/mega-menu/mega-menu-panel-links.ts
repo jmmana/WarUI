@@ -1,8 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { WarMegaMenuItem, WarMegaMenuLink } from '../mega-menu-model.js';
-import type { MegaMenuHost } from '../mega-menu-host.js';
+import type { WarMegaMenuItem, WarMegaMenuLink } from './mega-menu-model.js';
+import type { MegaMenuHost } from './mega-menu-host.js';
 
-export function linkEl(
+/** Renders one link of a panel with its children. */
+export function renderMenuLink(
   host: MegaMenuHost,
   link: WarMegaMenuLink,
   item: WarMegaMenuItem,
@@ -82,7 +83,7 @@ function renderFlyout(
             data-flyout
             role=${menuRole ? 'menu' : nothing}
           >
-            ${link.children!.map((c) => linkEl(host, c, item, menuRole))}
+            ${link.children!.map((c) => renderMenuLink(host, c, item, menuRole))}
           </ul>`
         : nothing
     }

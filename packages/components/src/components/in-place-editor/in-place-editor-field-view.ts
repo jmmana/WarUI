@@ -3,7 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import {
   inPlaceEditorCount,
   inPlaceEditorText,
-} from '../in-place-editor-model.js';
+} from './in-place-editor-model.js';
 import {
   renderAutocompleteField,
   renderCheckboxField,
@@ -14,9 +14,10 @@ import {
   renderSelectField,
   renderTagsField,
   type FieldListeners,
-} from '../in-place-editor-fields.js';
-import type { InPlaceEditorHost } from '../in-place-editor-host.js';
+} from './in-place-editor-fields.js';
+import type { InPlaceEditorHost } from './in-place-editor-host.js';
 
+/** Renders the input that matches the editor type. */
 export function renderField(
   host: InPlaceEditorHost,
   input: (type: string, extra?: Record<string, unknown>) => TemplateResult,
@@ -111,6 +112,7 @@ function renderTextareaField(
   ></textarea>`;
 }
 
+/** Renders the character counter. */
 export function renderCounter(host: InPlaceEditorHost): TemplateResult {
   const n = inPlaceEditorCount(
     inPlaceEditorText(host.draft ?? ''),

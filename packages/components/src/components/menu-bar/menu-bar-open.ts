@@ -19,7 +19,7 @@ export async function openMenu(
 }
 
 /** Creates a top-level menu now, and opens it when asked. */
-export async function arm(
+export async function openArmedMenu(
   host: MenuBarHost,
   id: string,
   open: boolean,

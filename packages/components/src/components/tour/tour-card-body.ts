@@ -5,9 +5,10 @@ import {
   parseMarkdown,
   safeHref,
   keyCaps,
-} from '../tour-model.js';
-import type { TourHost } from '../tour-host.js';
+} from './tour-model.js';
+import type { TourHost } from './tour-host.js';
 
+/** Renders the body of the current step. */
 export function renderBody(host: TourHost, step: WarTourStep): unknown {
   if (host.stepTemplate) {
     try {
@@ -25,13 +26,13 @@ export function renderBody(host: TourHost, step: WarTourStep): unknown {
   ${step.text ? html`<p>${host.isolate(host.fill(step.text))}</p>` : nothing}
   ${lines
     .filter((line) => !line.list)
-    .map((line) => html`<p>${tokens(host, line.tokens)}</p>`)}
+    .map((line) => html`<p>${getTourTokens(host, line.tokens)}</p>`)}
   ${
     lines.some((line) => line.list) || step.list
       ? html`<ul>
           ${lines
             .filter((line) => line.list)
-            .map((line) => html`<li>${tokens(host, line.tokens)}</li>`)}
+            .map((line) => html`<li>${getTourTokens(host, line.tokens)}</li>`)}
           ${(step.list ?? []).map((item) => html`<li>${host.fill(item)}</li>`)}
         </ul>`
       : nothing
@@ -47,6 +48,7 @@ export function renderBody(host: TourHost, step: WarTourStep): unknown {
   ${(step.form ?? []).map((field) => renderField(host, field))}`;
 }
 
+/** Renders the media of a step. */
 export function renderMedia(host: TourHost, step: WarTourStep): unknown {
   const media = step.image ? safeHref(step.image) || step.image : '';
   return html`${
@@ -66,6 +68,7 @@ export function renderMedia(host: TourHost, step: WarTourStep): unknown {
   }`;
 }
 
+/** Renders one form field of a step. */
 export function renderField(
   host: TourHost,
   field: NonNullable<WarTourStep['form']>[number],
@@ -95,6 +98,7 @@ export function renderField(
   >`;
 }
 
+/** Renders the step progress indicator. */
 export function renderProgress(host: TourHost): unknown {
   const visible = host.visibleSteps;
   const position = visible.indexOf(host.index) + 1;
@@ -127,7 +131,8 @@ export function renderProgress(host: TourHost): unknown {
   return html`<span>${host.counter}</span>`;
 }
 
-export function tokens(host: TourHost, tokens: WarTourToken[]) {
+/** Reads the current value of the tour style tokens. */
+export function getTourTokens(host: TourHost, tokens: WarTourToken[]) {
   return tokens.map((token) => {
     const text = host.fill(token.text);
     if (token.kind === 'bold') return html`<strong>${text}</strong>`;

@@ -67,8 +67,8 @@ export interface PopoverInternals {
   readonly uid: string;
   effectiveDensity: () => "compact" | "comfortable" | "spacious";
   startAutoClose: () => void;
-  readonly drag: (event: PointerEvent) => void;
-  readonly moveByKey: (event: KeyboardEvent) => void;
+  readonly handleDrag: (event: PointerEvent) => void;
+  readonly handleMoveKey: (event: KeyboardEvent) => void;
   renderBody: () => unknown;
   renderFooter: () => unknown;
   renderPanel: (shown: boolean, heading: string | undefined) => unknown;

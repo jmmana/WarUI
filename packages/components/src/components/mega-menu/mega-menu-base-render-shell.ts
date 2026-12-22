@@ -31,7 +31,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
         ${this.renderMobileLayer(model)}
         ${host.card ? html`<div class="card" role="tooltip" part="card" style="inset-inline-start:${host.card.x}px;inset-block-start:${host.card.y}px">${host.card.text}</div>` : nothing}
       </nav>
-      ${this.printLayout ? host.plainList(model, 'plain print-only') : nothing}
+      ${this.printLayout ? host.renderPlainList(model, 'plain print-only') : nothing}
       ${this.renderExtras()}`;
   }
   private buildMoreItem(hidden: WarMegaMenuItem[]): WarMegaMenuItem {
@@ -67,7 +67,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
     >
       <slot name="start"></slot>
       ${this.renderBarItems(shown, more)}
-      ${this.searchable && !host.collapsedNow ? host.searchBox() : nothing}
+      ${this.searchable && !host.collapsedNow ? host.renderSearchBox() : nothing}
       <slot name="end"></slot>
       <slot></slot>
     </div>`;
@@ -99,7 +99,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       role=${menu ? 'menubar' : nothing}
       aria-label=${menu ? this.label || this.text('megaLabel') : nothing}
     >
-      ${shown.map((item, i) => host.itemEl(item, i))}
+      ${shown.map((item, i) => host.renderMenuItem(item, i))}
       ${more ? this.renderMoreButton() : nothing}
     </ul>`;
   }
@@ -140,7 +140,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       >
         <ul>
           ${hits.map((h) =>
-            host.linkEl(h.link, model.find((i) => i.id === h.item)!, false),
+            host.renderMenuLink(h.link, model.find((i) => i.id === h.item)!, false),
           )}
         </ul>
       </div>`;

@@ -29,7 +29,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
   /** What the file says about itself, read here: size, format, camera, date. */
   async readMetadata(side: 'before' | 'after'): Promise<WarImageMetadata> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.readMetadata(getImageComparerHost(this), side);
+    return tools!.loadMetadata(getImageComparerHost(this), side);
   }
 
   /** Loads the metadata of both images when metadata is shown. @exception default-path */
@@ -46,7 +46,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
   /** Counts of brightness of one side in `bins` steps. */
   async histogramOf(side: 'before' | 'after', bins = 32): Promise<number[]> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.histogramOf(getImageComparerHost(this), side, bins);
+    return tools!.computeHistogram(getImageComparerHost(this), side, bins);
   }
 
   /** Computes the histograms of both images when the histogram is shown. @exception default-path */
@@ -70,7 +70,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
     y: number,
   ): Promise<{ before: string; after: string } | null> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.sampleAt(getImageComparerHost(this), x, y);
+    return tools!.loadColorSample(getImageComparerHost(this), x, y);
   }
 
   /**
@@ -79,7 +79,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
    */
   async detectChanges(): Promise<WarImageChange[]> {
     const tools = await loadFeature<typeof Tools>(this, 'tools');
-    return tools!.detectChanges(getImageComparerHost(this));
+    return tools!.computeChanges(getImageComparerHost(this));
   }
 
   /** Word changes between `beforeText` and `afterText`. */

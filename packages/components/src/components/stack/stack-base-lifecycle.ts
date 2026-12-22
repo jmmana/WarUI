@@ -24,12 +24,12 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     )
       host.refreshItems(false);
     if (this.isConnected && this.responsiveBasis !== host.observedBasis)
-      host.observeContainer();
+      host.syncContainer();
     // Covers the first update after the feature loads.
-    else this.feature<typeof Container>('container')?.observe(host);
+    else this.feature<typeof Container>('container')?.syncContainerObserver(host);
     host.markDividers();
     host.measureDividers();
-    host.observeLayout();
+    host.syncLayoutObserver();
   }
   /** Connected callback, run by the default mount. @exception default-path */
   override connectedCallback(): void {
@@ -38,7 +38,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     this.watchLocaleChanges();
     host.syncThemeAttributes();
     const view = this.ownerDocument.defaultView;
-    host.observeContainer();
+    host.syncContainer();
     if (!view) return;
     this.watchViewport(view);
     host.refreshItems(false);

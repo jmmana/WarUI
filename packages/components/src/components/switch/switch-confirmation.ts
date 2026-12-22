@@ -106,7 +106,7 @@ export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCaus
   }
   handleFeatureCall<typeof Confirmation>(host, 'confirmation', (feature) => {
     // A second click may have queued while the feature was loading.
-    if (!isRequestBlocked(host, internals.busy)) void feature.ask(host, next, cause);
+    if (!isRequestBlocked(host, internals.busy)) void feature.handleConfirmationRequest(host, next, cause);
   });
 }
 

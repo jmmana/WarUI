@@ -5,7 +5,7 @@ import type { SwitchHost } from '../switch-host.js';
 import { getSwitchInternals } from '../switch-internals.js';
 
 /** Executes themeTokens for WarSwitch. */
-export function themeTokens(host: SwitchHost): { [name: string]: string } {
+export function getThemeTokens(host: SwitchHost): { [name: string]: string } {
   const internals = getSwitchInternals(host);
   const result: { [name: string]: string } = {};
   const dark = internals.scheme?.matches === true;

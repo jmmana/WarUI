@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import type { WarPaginationVariant } from '../pagination-types.js';
 import type { PaginationHost } from '../pagination-host.js';
 
+/** Renders the load-more button. */
 export function render(host: PaginationHost, variant: WarPaginationVariant) {
   const done = host.clampPage(host.page) >= host.pageCount;
   return html`${

@@ -131,7 +131,7 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   }
   /**
    * Elements highlighted by the current step.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-geometry.ts, tour-base-stepping.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-geometry.ts, tour-base-stepping.ts.
    */
   get targetElements(): Element[] {
     const step = this.current;

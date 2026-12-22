@@ -7,13 +7,13 @@ import {
   type WarMegaMenuSection,
 } from '../mega-menu-model.js';
 import type { MegaMenuHost } from '../mega-menu-host.js';
-import { linkEl } from './panel-links.js';
-import { plainList, searchBox } from './panel-extras.js';
+import { renderMenuLink } from '../mega-menu-panel-links.js';
+import { renderPlainList, renderSearchBox } from '../mega-menu-panel-extras.js';
 
-export * from './panel-keyboard.js';
-export * from './panel-hover.js';
+export * from '../mega-menu-panel-keyboard.js';
+export * from '../mega-menu-panel-hover.js';
 
-function sectionEl(
+function renderSection(
   host: MegaMenuHost,
   section: WarMegaMenuSection,
   item: WarMegaMenuItem,
@@ -26,12 +26,12 @@ function sectionEl(
   >
     ${heading ? html`<h3>${host.isolate(heading)}</h3>` : nothing}
     <ul role=${menuRole ? 'menu' : nothing}>
-      ${section.links.map((l) => linkEl(host, l, item, menuRole))}
+      ${section.links.map((l) => renderMenuLink(host, l, item, menuRole))}
     </ul>
   </section>`;
 }
 
-function featuredEl(
+function renderFeatured(
   host: MegaMenuHost,
   featured: WarMegaMenuFeatured | undefined,
   item: WarMegaMenuItem,
@@ -49,7 +49,7 @@ function featuredEl(
   </aside>`;
 }
 
-function panelBody(
+function renderPanelBody(
   host: MegaMenuHost,
   item: WarMegaMenuItem): TemplateResult {
   const menuRole = host.pattern === 'menu';
@@ -65,7 +65,7 @@ function panelBody(
         content: renderPanelSections(host, item, panel, cols, menuRole),
         featured: panel.featured,
       };
-  const feat = featuredEl(host, featured, item);
+  const feat = renderFeatured(host, featured, item);
   return html`<div class="layout" ?data-featured=${feat !== nothing}>
       ${content}${feat}
     </div>
@@ -76,7 +76,7 @@ function panelBody(
             part="footer"
             role=${menuRole ? 'menu' : nothing}
           >
-            ${panel.footer.map((l) => linkEl(host, l, item, menuRole))}
+            ${panel.footer.map((l) => renderMenuLink(host, l, item, menuRole))}
           </ul>`
         : nothing
     }
@@ -98,7 +98,7 @@ function renderPanelError(
   </p>`;
 }
 
-function filterPanelSections(
+function resolvePanelSections(
   host: MegaMenuHost,
   sections: readonly WarMegaMenuSection[] | undefined,
 ): WarMegaMenuSection[] {
@@ -152,8 +152,8 @@ function renderPanelTabs(
       class="body"
       style="--_cols:${cols}"
     >
-      ${filterPanelSections(host, tab.sections).map((s) =>
-        sectionEl(host, s, item, menuRole),
+      ${resolvePanelSections(host, tab.sections).map((s) =>
+        renderSection(host, s, item, menuRole),
       )}
     </div>
   </div>`;
@@ -167,10 +167,10 @@ function renderPanelSections(
   cols: number,
   menuRole: boolean,
 ): TemplateResult {
-  const sections = filterPanelSections(host, panel.sections);
+  const sections = resolvePanelSections(host, panel.sections);
   if (sections.length)
     return html`<div class="body" style="--_cols:${cols}">
-      ${sections.map((s) => sectionEl(host, s, item, menuRole))}
+      ${sections.map((s) => renderSection(host, s, item, menuRole))}
     </div>`;
   return html`<p part="empty">
     ${host.query.trim() ? host.text('megaNoResults') : host.text('kitEmpty')}
@@ -190,14 +190,14 @@ function openPanel(host: MegaMenuHost, item: WarMegaMenuItem): TemplateResult {
       data-width=${item.width ?? host.width}
       data-animation=${host.animation}
       @pointerenter=${() => clearTimeout(host.timer)}
-      @pointerleave=${(e: PointerEvent) => host.leave(e, 'panel')}
+      @pointerleave=${(e: PointerEvent) => host.handlePointerLeave(e, 'panel')}
     >
-      ${panelBody(host, item)}
+      ${renderPanelBody(host, item)}
     </div>`;
 }
 
 /** The feature's parts, chosen by the core stubs. */
-const PARTS = { open: openPanel, body: panelBody, link: linkEl, plain: plainList, search: searchBox };
+const PARTS = { open: openPanel, body: renderPanelBody, link: renderMenuLink, plain: renderPlainList, search: renderSearchBox };
 
 /** Renders one part of the panel. */
 export function render(

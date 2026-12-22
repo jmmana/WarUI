@@ -32,7 +32,7 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
   }
   /**
    * All steps of the current tour.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-body.ts, tour-base-definition.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-body.ts, tour-base-definition.ts.
    */
   get allSteps(): readonly WarTourStep[] {
     if (this.pattern === 'form') return this.formSteps();
@@ -55,7 +55,7 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
   }
   /**
    * Indexes of the steps whose conditions hold.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-body.ts, features/card.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-body.ts, features/card.ts.
    */
   get visibleSteps(): number[] {
     return this.allSteps.flatMap((step, index) =>
@@ -64,7 +64,7 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
   }
   /**
    * The step that is showing.
-   * @exception sync-public-contract Synchronous element member; callers: features/card-geometry.ts, tour-base-catalog.ts.
+   * @exception sync-public-contract Synchronous element member; callers: tour-card-geometry.ts, tour-base-catalog.ts.
    */
   get current(): WarTourStep | undefined {
     return this.allSteps[this.index];

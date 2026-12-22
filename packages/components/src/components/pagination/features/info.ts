@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import type { PaginationHost } from '../pagination-host.js';
 
+/** Renders the summary text. */
 export function render(host: PaginationHost) {
   const total = host.totalItems;
   const exact =

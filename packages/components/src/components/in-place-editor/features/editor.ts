@@ -5,7 +5,7 @@ import {
   inPlaceEditorText,
 } from '../in-place-editor-model.js';
 import type { InPlaceEditorHost } from '../in-place-editor-host.js';
-import { renderCounter, renderField } from './editor-field.js';
+import { renderCounter, renderField } from '../in-place-editor-field-view.js';
 
 /** The unit select of a number field. */
 function renderUnitSelect(host: InPlaceEditorHost) {
@@ -41,6 +41,7 @@ function renderButtons(host: InPlaceEditorHost) {
     : nothing;
 }
 
+/** Renders the editing UI. */
 export function render(host: InPlaceEditorHost): TemplateResult {
   const label = host.label || host.name;
   const invalid = host.errors.length > 0;

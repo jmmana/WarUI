@@ -119,7 +119,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     super.connectedCallback();
     MEGA_MENU_REGISTRY.add(this);
     host.usage = this.load(host.usage, ':usage');
-    this.addEventListener('keydown', host.onKey);
+    this.addEventListener('keydown', host.handleKey);
     this.addEventListener('focusout', host.onFocusOut);
     this.addEventListener('pointermove', host.onMove);
     this.ownerDocument.addEventListener('pointerdown', host.onOutside, true);
@@ -148,7 +148,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     const host = getMegaMenuHost(this);
     super.disconnectedCallback();
     MEGA_MENU_REGISTRY.delete(this);
-    this.removeEventListener('keydown', host.onKey);
+    this.removeEventListener('keydown', host.handleKey);
     this.removeEventListener('focusout', host.onFocusOut);
     this.removeEventListener('pointermove', host.onMove);
     this.ownerDocument.removeEventListener('pointerdown', host.onOutside, true);
@@ -184,7 +184,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     const host = getMegaMenuHost(this);
     const model = this.model;
     if (this.fallback)
-      return this.kit(html`${host.plainList(model, 'plain')}${this.renderExtras()}`);
+      return this.kit(html`${host.renderPlainList(model, 'plain')}${this.renderExtras()}`);
     return this.kit(host.renderNavigation(model));
   }
 }

@@ -1,5 +1,6 @@
-import type { MegaMenuHost } from '../mega-menu-host.js';
+import type { MegaMenuHost } from './mega-menu-host.js';
 
+/** Closes the open submenu and returns focus to its parent. */
 export function closeSubmenu(host: MegaMenuHost): void {
   const parent = host.sub;
   host.sub = '';
@@ -11,6 +12,7 @@ export function closeSubmenu(host: MegaMenuHost): void {
   );
 }
 
+/** Moves focus inside a panel with the keyboard. */
 export function handlePanelKey(
   host: MegaMenuHost,
   event: KeyboardEvent,
@@ -34,6 +36,7 @@ export function handlePanelKey(
   }
 }
 
+/** Handles the left and right arrows inside a panel. */
 export function handlePanelSideKey(
   host: MegaMenuHost,
 
@@ -53,12 +56,13 @@ export function handlePanelSideKey(
   } else if (!forward && host.sub) {
     event.preventDefault();
     closeSubmenu(host);
-  } else if (panelNeighbour(host, target, links, forward)) {
+  } else if (focusPanelNeighbour(host, target, links, forward)) {
     event.preventDefault();
   }
 }
 
-export function panelNeighbour(
+/** Focuses the link in the neighbouring column, if there is one. */
+export function focusPanelNeighbour(
   _host: MegaMenuHost,
 
   from: HTMLElement,

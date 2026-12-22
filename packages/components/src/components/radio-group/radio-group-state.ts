@@ -234,8 +234,8 @@ export function diagnostics(host: RadioGroupHost) {
 }
 
 /** Executes exportTokens for WarRadioGroup. */
-export async function exportTokens(host: RadioGroupHost): Promise<Record<string, string>> {
-  const { listGroupTokenNames } = await import('./tools.js');
+export async function getTokenValues(host: RadioGroupHost): Promise<Record<string, string>> {
+  const { getGroupTokenNames: listGroupTokenNames } = await import('./tools.js');
   const computed = host.ownerDocument.defaultView?.getComputedStyle(host);
   return Object.fromEntries(
     listGroupTokenNames(radioGroupLayoutStyles.cssText + radioGroupVariantStyles.cssText).map((name) => [

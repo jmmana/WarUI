@@ -129,7 +129,7 @@ export function rollback(host: WarCheckbox): void {
 }
 
 /** Clears every other member when an exclusive group has this box checked. */
-function clearExclusivePeers(h: H): void {
+function updateExclusivePeers(h: H): void {
   if (h.checked && h.getGroupMembers().some((member) => member.exclusive)) {
     for (const member of h.getGroupMembers())
       if (member !== h) member.setState(false, false, 'programmatic');
@@ -137,13 +137,13 @@ function clearExclusivePeers(h: H): void {
 }
 
 /** Copies the parent state down to every listed descendant once. */
-function cascadeDescendants(parent: H, seen: Set<H>): void {
+function updateDescendants(parent: H, seen: Set<H>): void {
   for (const id of parent.childIds.split(/[ ,]+/).filter(Boolean)) {
     const child = find(parent, id);
     if (!child || seen.has(child)) continue;
     seen.add(child);
     child.setState(parent.checked, false, 'programmatic');
-    cascadeDescendants(child, seen);
+    updateDescendants(child, seen);
   }
 }
 
@@ -159,7 +159,7 @@ function applyMirrors(h: H): void {
 }
 
 /** Recomputes each ancestor from its children. */
-function rollUpAncestors(h: H): void {
+function updateAncestors(h: H): void {
   let parent = find(h, h.parentId);
   const ancestors = new Set<H>();
   while (parent && !ancestors.has(parent)) {
@@ -188,10 +188,10 @@ export function sync(host: WarCheckbox): void {
   if (syncing) return;
   syncing = true;
   try {
-    clearExclusivePeers(h);
-    if (h.childIds) cascadeDescendants(h, new Set<H>([h]));
+    updateExclusivePeers(h);
+    if (h.childIds) updateDescendants(h, new Set<H>([h]));
     applyMirrors(h);
-    rollUpAncestors(h);
+    updateAncestors(h);
   } finally {
     syncing = false;
   }

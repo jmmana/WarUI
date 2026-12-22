@@ -4,8 +4,8 @@ import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
 /** Executes themeTokens for WarSwitch: empty until a theming property loads the feature. */
-export function themeTokens(host: SwitchHost): { [name: string]: string } {
-  return host.feature<typeof Theming>('theming')?.themeTokens(host) ?? {};
+export function getThemeTokens(host: SwitchHost): { [name: string]: string } {
+  return host.feature<typeof Theming>('theming')?.getThemeTokens(host) ?? {};
 }
 
 /** Executes applyTheme for WarSwitch. */

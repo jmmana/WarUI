@@ -39,7 +39,7 @@ export interface TourInternals {
   resolve: (target: WarTourTarget | undefined) => Element | null;
   fill: (text?: string) => string;
   counter: string;
-  follow: () => void;
+  syncFollow: () => void;
   held: boolean;
   detach: (() => void)[];
   hint: string;

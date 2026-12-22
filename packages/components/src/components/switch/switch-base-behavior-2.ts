@@ -9,7 +9,7 @@ import { now, diagnostics, pause, resume, shouldUpdate, destroy, loadFeature, fa
 import { historySummary } from './switch-persistence.js';
 import { type WarSwitchAdapter } from './switch-adapters.js';
 import { activeLocale, msg, setMessages, numberOptions, formattedValues, sortedLabels } from './switch-locale.js';
-import { themeTokens, applyTheme, exportTokens } from './switch-theme.js';
+import { getThemeTokens, applyTheme, exportTokens } from './switch-theme.js';
 import { referencedText, accessibleName, stateText, describe, itemInfo, keyMap, keyboardAlternatives, announce, describeChanges, changeSummary } from './switch-accessibility.js';
 import './switch-value.js';
 import { type SwitchModel } from './switch-state.js';
@@ -149,7 +149,7 @@ export class SwitchBaseBehavior2 extends SwitchBaseBehavior1 {
 
   protected readonly onScheme = (): void => this.applyTheme();
 
-  protected themeTokens(): { [name: string]: string } { return themeTokens(getSwitchHost(this)); }
+  protected themeTokens(): { [name: string]: string } { return getThemeTokens(getSwitchHost(this)); }
 
   protected applyTheme(): void { applyTheme(getSwitchHost(this)); }
 
