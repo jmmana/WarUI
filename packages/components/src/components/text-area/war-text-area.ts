@@ -89,6 +89,10 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       props: { recentValuesOpen: false },
       load: () => import('./features/recent-values.js'),
     },
+    pattern: {
+      props: { pattern: '', preview: undefined, prompts: [], languages: [], deriveTitle: undefined },
+      load: () => import('./features/pattern.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},

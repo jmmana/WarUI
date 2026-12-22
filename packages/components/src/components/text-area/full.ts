@@ -8,7 +8,8 @@ import * as versions from './features/versions.js';
 import * as annotations from './features/annotations.js';
 import * as recentValues from './features/recent-values.js';
 import * as api from './features/api.js';
+import * as pattern from './features/pattern.js';
 
-provideFeatures(WarTextArea, { emoji, diagnostics, find, versions, annotations, recentValues, api });
+provideFeatures(WarTextArea, { emoji, diagnostics, find, versions, annotations, recentValues, api, pattern });
 
 export * from './war-text-area.js';

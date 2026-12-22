@@ -1,46 +1,21 @@
 import type { PropertyValues } from 'lit';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { countLines } from './text-area-helpers.js';
-import {
-  normalizeRenderBudget,
-  recordRenderSample,
-} from './text-area-reliability-helpers.js';
+import { normalizeRenderBudget, recordRenderSample } from './text-area-reliability-helpers.js';
 import type { WarTextAreaPerfDetail } from './text-area-feature-event-types.js';
 import { handlePerfNow } from './text-area-host-utilities.js';
-import {
-  resolveEffectiveBoxConfig,
-  syncAutoGrow,
-  syncGutterHeights,
-} from './text-area-layout-sizing.js';
+import { resolveEffectiveBoxConfig, syncAutoGrow, syncGutterHeights } from './text-area-layout-sizing.js';
 import { getMessage, syncLocaleChange } from './text-area-i18n-messages.js';
-import {
-  getShadowActiveElement,
-  handleSlotHasLightChild,
-} from './text-area-accessibility.js';
+import { getShadowActiveElement, handleSlotHasLightChild } from './text-area-accessibility.js';
 import { getChangeSnapshot } from './text-area-announcements.js';
 import { syncDynamicStyles } from './text-area-theming.js';
 import { syncPortal } from './text-area-lifecycle-control.js';
-import {
-  applySelectionToElement,
-  focusTextarea,
-} from './text-area-selection.js';
-import {
-  syncFormValidity,
-  syncHostFlags,
-} from './text-area-form-integration.js';
+import { applySelectionToElement, focusTextarea } from './text-area-selection.js';
+import { syncFormValidity, syncHostFlags } from './text-area-form-integration.js';
 import { computeValidationState } from './text-area-validation-state.js';
-import {
-  emitValidationIfChanged,
-  handleAnnounceValidationChanges,
-} from './text-area-validation-events.js';
-import {
-  syncBackdropScroll,
-  syncScrollCues,
-} from './text-area-layout-observation.js';
-import {
-  syncCommentPreviewDom,
-  syncPatternChangeNotifications,
-} from './text-area-patterns-comment.js';
+import { emitValidationIfChanged, handleAnnounceValidationChanges } from './text-area-validation-events.js';
+import { syncBackdropScroll, syncScrollCues } from './text-area-layout-observation.js';
+import type * as Pattern from './features/pattern.js';
 import type { WarTextArea } from './war-text-area.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
@@ -116,7 +91,10 @@ function syncLayoutAfterUpdate(host: WarTextAreaHost, changed: PropertyValues, b
       const end = host.value.length;
       ta.setSelectionRange(end, end);
     });
-  } syncCommentPreviewDom(host, box.isCommentPreview); syncPatternChangeNotifications(host, changed);
+  }
+  const view = host.feature<typeof Pattern>('pattern');
+  view?.syncCommentPreviewDom(host, box.isCommentPreview);
+  view?.syncPatternChangeNotifications(host, changed);
 }
 
 /** Announce changes after update for updated. */
