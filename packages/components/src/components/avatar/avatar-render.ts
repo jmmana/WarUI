@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { enumOr } from '../../base/variants.js';
-import { isValidColor } from '../badge/badge-color.js';
+import { featureModule } from '../../base/features.js';
 import { PLACEHOLDERS } from './avatar-constants.js';
 import type { WarAvatarFallbackKind } from './avatar-constants.js';
 import { colorFromName } from './avatar-helpers.js';
@@ -81,7 +81,8 @@ function resolveRenderState(host: AvatarHost) {
   const sprite = Boolean(host.activeSprite);
   const ring = host.ringKind;
   const ringValue = String(host.ringColor ?? '').trim();
-  const ringColor = ring === 'solid' && isValidColor(ringValue) ? ringValue : undefined;
+  const check = featureModule<typeof import('./features/ring-color.js')>(host, 'ringColor');
+  const ringColor = ring === 'solid' && check?.isValidColor(ringValue) ? ringValue : undefined;
   const padding = host.padding ?? (host.fit === 'contain' ? 'sm' : undefined);
   const frameStyle = { '--war-avatar-ring-custom': ringColor };
   const face = renderFace(host, kind);
