@@ -1,5 +1,5 @@
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { applyMultiChoose } from './autocomplete-multi-overflow.js';
+import { autoCompleteFeature } from './autocomplete-features.js';
 
 /** Handles ArrowDown: opens the list, loads more or moves down. */
 export function handleArrowDownKey(host: AutocompleteHost, event: KeyboardEvent): void {
@@ -72,7 +72,7 @@ export function handleTabKey(host: AutocompleteHost): void {
   const tab =
     host.tabBehavior ?? (host.selectOnTab ? 'commit' : 'discard');
   if (tab === 'commit' && host.open && active && !active.disabled) {
-    if (host.multiple) applyMultiChoose(host, active);
+    if (host.multiple) autoCompleteFeature('multi').applyMultiChoose(host, active);
     else host.model.select(host.optionModel.committedOf(active));
   }
   host.setOpen(false);

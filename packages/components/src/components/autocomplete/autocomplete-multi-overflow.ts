@@ -1,5 +1,4 @@
 import { applyCollectA11yIssues } from './autocomplete-a11y-issues.js';
-import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteSafeLocale } from './autocomplete-i18n.js';
 import { autoCompleteTypeToJump } from './autocomplete-keys.js';
@@ -8,18 +7,6 @@ import { autoCompleteTypeToJump } from './autocomplete-keys.js';
 export function applyResetQuery(host: AutocompleteHost): void {
   host.typed = false;
   host.model.setInputValue('', { emitEvent: false });
-}
-
-/** Executes applyMultiChoose for WarAutocomplete. */
-export function applyMultiChoose(host: AutocompleteHost, option: OptionItem<unknown>): void {
-  const value = host.optionModel.committedOf(option);
-  if (host.multiModel.has(value)) {
-    if (host.toggleOnReselect) host.multiModel.deselect(value);
-  } else host.multiModel.select(value);
-  if (host.clearQueryOnSelect) host.applyResetQuery();
-  if (host.closeOnPick) host.setOpen(false);
-  host.input?.focus();
-  host.requestUpdate();
 }
 
 /** Executes isGroupingReady for WarAutocomplete. */
@@ -140,17 +127,6 @@ export function canAcceptGhostKey(host: AutocompleteHost, key: string): boolean 
         : key
     : key;
   return host.ghostAcceptKeys.includes(mapped);
-}
-
-/** Executes applyDropTag for WarAutocomplete. */
-export function applyDropTag(host: AutocompleteHost, to: number): void {
-  const from = host.dragFrom;
-  host.dragFrom = -1;
-  if (from < 0 || from === to) return;
-  if (host.multiModel.reorder(from, to)) {
-    host.emit('tag-reorder', { oldIndex: from, newIndex: to });
-    host.requestUpdate();
-  }
 }
 
 /** Executes setOverflowPopup for WarAutocomplete. */
