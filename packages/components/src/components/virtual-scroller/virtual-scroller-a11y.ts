@@ -1,4 +1,4 @@
-/** Built-in screen reader texts of the virtual scroller, by language. */
+/** Built-in screen reader texts: English and Spanish; other languages arrive with `features/translations`. */
 const texts: Record<string, Record<string, string>> = {
   en: {
     loading: 'Loading',
@@ -58,86 +58,14 @@ const texts: Record<string, Record<string, string>> = {
     moveDown: 'Bajar el elemento {position} de {count}',
     printTruncated: 'Solo se imprimen las primeras {max} de {total} filas.',
   },
-  ar: {
-    loading: 'جارٍ التحميل',
-    noData: 'لا توجد بيانات',
-    noResults: 'لا توجد نتائج',
-    failed: 'تعذر التحميل',
-    retry: 'إعادة المحاولة',
-    indicator: 'العنصر {first} من {total}',
-    loadStart: 'جارٍ تحميل المزيد من النتائج',
-    loadDone: 'تم تحميل {count} نتيجة، من أصل {total}',
-    'loadDone.zero': 'لم يتم تحميل أي نتيجة، من أصل {total}',
-    'loadDone.one': 'تم تحميل نتيجة واحدة، من أصل {total}',
-    'loadDone.two': 'تم تحميل نتيجتين، من أصل {total}',
-    'loadDone.few': 'تم تحميل {count} نتائج، من أصل {total}',
-    'loadDone.many': 'تم تحميل {count} نتيجة، من أصل {total}',
-    loadError: 'تعذر التحميل. استخدم إعادة المحاولة.',
-    keyboardHint:
-      'استخدم مفاتيح الأسهم للتنقل، وHome وEnd للقفز، وPage Up وPage Down للتنقل بالصفحة.',
-    positionRange: 'عرض العناصر من {from} إلى {to} من {total}',
-    positionNow: 'العنصر {index} من {total}، {percent} بالمئة',
-    loadingItem: 'جارٍ تحميل العنصر {index}',
-    empty: 'لا توجد عناصر',
-    itemOf: 'العنصر {index} من {total}',
-    endOfFeed: 'نهاية القائمة',
-    totalResolved: '{total} نتيجة',
-    searchResult: '{count} تطابق',
-    showAll: 'عرض كل الصفوف (يتيح البحث في الصفحة)',
-    showAllTooLarge: 'عدد الصفوف كبير جدا. استخدم مربع البحث.',
-    search: 'بحث في الصفوف',
-    moved: 'تم النقل إلى الموضع {position} من {count}',
-    printTruncated: 'تتم طباعة أول {max} من {total} صف فقط.',
-  },
-  he: {
-    loading: 'טוען',
-    noData: 'אין נתונים',
-    noResults: 'אין תוצאות',
-    failed: 'הטעינה נכשלה',
-    retry: 'נסה שוב',
-    loadDone: 'נטענו {count} תוצאות, {total} בסך הכול',
-    'loadDone.one': 'נטענה תוצאה אחת, {total} בסך הכול',
-    indicator: 'פריט {first} מתוך {total}',
-  },
-  fa: {
-    loading: 'در حال بارگذاری',
-    noData: 'داده‌ای نیست',
-    noResults: 'نتیجه‌ای نیست',
-    failed: 'بارگذاری ناموفق بود',
-    retry: 'تلاش دوباره',
-    loadDone: '{count} نتیجه بارگذاری شد، از {total}',
-    indicator: 'مورد {first} از {total}',
-  },
-  ja: {
-    loading: '読み込み中',
-    noData: 'データがありません',
-    noResults: '結果がありません',
-    failed: '読み込みに失敗しました',
-    retry: '再試行',
-    loadDone: '{count}件を読み込みました（全{total}件）',
-    indicator: '{total}件中{first}件目',
-  },
-  de: {
-    loading: 'Wird geladen',
-    noData: 'Keine Daten',
-    noResults: 'Keine Ergebnisse',
-    failed: 'Laden fehlgeschlagen',
-    retry: 'Erneut versuchen',
-    loadDone: '{count} Ergebnisse geladen, {total} insgesamt',
-    'loadDone.one': '{count} Ergebnis geladen, {total} insgesamt',
-    indicator: 'Eintrag {first} von {total}',
-  },
-  pl: {
-    loadDone: 'Załadowano {count} wyników, razem {total}',
-    'loadDone.one': 'Załadowano {count} wynik, razem {total}',
-    'loadDone.few': 'Załadowano {count} wyniki, razem {total}',
-  },
-  ru: {
-    loadDone: 'Загружено {count} результатов, всего {total}',
-    'loadDone.one': 'Загружен {count} результат, всего {total}',
-    'loadDone.few': 'Загружено {count} результата, всего {total}',
-  },
 };
+
+/** Adds built-in tables of further languages, once the translations feature has loaded. */
+export function virtualScrollerAddBuiltInTexts(
+  tables: Record<string, Record<string, string>>,
+): void {
+  Object.assign(texts, tables);
+}
 
 const registry = new Map<string, Record<string, string>>();
 
@@ -150,6 +78,13 @@ export function virtualScrollerRegisterLocale(
     ...registry.get(locale.toLowerCase()),
     ...messages,
   });
+}
+
+/** Whether a language has built-in texts that arrive with `features/translations`. */
+export function virtualScrollerNeedsTranslations(language: string): boolean {
+  return ['ar', 'he', 'fa', 'ja', 'de', 'pl', 'ru'].includes(
+    language.slice(0, 2).toLowerCase(),
+  );
 }
 
 /** Languages whose text runs from right to left. */

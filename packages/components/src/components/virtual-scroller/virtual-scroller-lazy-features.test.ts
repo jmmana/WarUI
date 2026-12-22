@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
+import { virtualScrollerText } from './virtual-scroller-a11y.js';
 
-type Name = 'grid' | 'rail' | 'reorder';
+type Name = 'grid' | 'rail' | 'reorder' | 'translations';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -89,5 +90,18 @@ describe('virtual scroller: features that hold the paint', () => {
     load.release();
     await list.updateComplete;
     expect(find(list, '.item .moves')).not.toBeNull();
+  });
+
+  it('falls back to English with Retry, then shows the language', async () => {
+    const { list, load } = await failThenRetry('translations', {
+      locale: 'de',
+      items: [],
+    });
+    expect(find(list, '[part="empty"]')!.textContent).toContain('No data');
+    load.release();
+    await tick();
+    await list.updateComplete;
+    expect(virtualScrollerText('de', 'noData')).toBe('Keine Daten');
+    expect(find(list, '[part="empty"]')!.textContent).toContain('Keine Daten');
   });
 });

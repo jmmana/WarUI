@@ -82,6 +82,10 @@ export class WarVirtualScroller extends VirtualScrollerFeaturePaint {
       props: { reorderable: false },
       load: () => import('./features/reorder.js'),
     },
+    translations: {
+      props: [],
+      load: () => import('./features/translations.js'),
+    },
   });
 
   /** Adds or extends the built-in texts of a language for every list. */

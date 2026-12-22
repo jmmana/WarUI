@@ -1,6 +1,11 @@
 import { html, nothing } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { VirtualScrollerItemsRender } from './virtual-scroller-items-render.js';
+import {
+  virtualScrollerAddBuiltInTexts,
+  virtualScrollerNeedsTranslations,
+} from './virtual-scroller-a11y.js';
+import type * as Translations from './features/translations.js';
 import type { WarVirtualScrollerTemplateResult } from './virtual-scroller-api-types.js';
 
 /**
@@ -27,14 +32,19 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
       ['grid', this.layout === 'grid'],
       ['rail', this.indexRail],
       ['reorder', this.reorderable],
+      ['translations', virtualScrollerNeedsTranslations(this.language)],
     ];
     return needed.filter(([, on]) => on).map(([name]) => name);
   }
 
   /** Loads one of them and remembers a failure. */
   private async loadPaintFeature(name: string): Promise<void> {
-    const loaded = await loadFeature(this, name).catch(() => undefined);
+    const loaded = await loadFeature<Partial<typeof Translations>>(
+      this,
+      name,
+    ).catch(() => undefined);
     if (!loaded) this.failedFeatures.add(name);
+    else if (loaded.texts) virtualScrollerAddBuiltInTexts(loaded.texts);
   }
 
   protected override renderFeatureFailure():
