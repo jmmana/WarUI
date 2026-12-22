@@ -469,6 +469,10 @@
       "budget": 62.4,
       "enforce": false
     },
+    "video-player/war-video-player": {
+      "budget": 16.7,
+      "enforce": false
+    },
     "virtual-scroller/war-virtual-scroller": {
       "budget": 151.9,
       "enforce": false

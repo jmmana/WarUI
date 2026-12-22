@@ -9,7 +9,7 @@ export class ControlsController implements ReactiveController {
   #abort: AbortController | null = null;
   #isOverBar = false;
   #isTouch = false;
-  #wasIdle = false;
+  #isIdleBefore = false;
 
   constructor(readonly host: WarVideoPlayer) {}
 
@@ -25,7 +25,7 @@ export class ControlsController implements ReactiveController {
       'pointerdown',
       (event) => {
         this.#isTouch = event.pointerType === 'touch';
-        this.#wasIdle = host.isIdle;
+        this.#isIdleBefore = host.isIdle;
         this.handleActivity();
       },
       options,
@@ -54,13 +54,13 @@ export class ControlsController implements ReactiveController {
   hostDisconnected(): void {
     this.#abort?.abort();
     this.#abort = null;
-    this.#stopTimer();
+    this.#applyTimerStop();
     this.host.isIdle = false;
   }
 
   hostUpdated(): void {
     if (this.host.state !== 'playing') {
-      this.#stopTimer();
+      this.#applyTimerStop();
       this.host.isIdle = false;
     } else if (this.#timer === undefined && !this.host.isIdle)
       this.handleActivity();
@@ -68,7 +68,7 @@ export class ControlsController implements ReactiveController {
 
   /** Shows the controls and starts counting again. */
   handleActivity(): void {
-    this.#stopTimer();
+    this.#applyTimerStop();
     this.host.isIdle = false;
     if (this.host.state === 'playing')
       this.#timer = setTimeout(
@@ -88,7 +88,7 @@ export class ControlsController implements ReactiveController {
     this.host.requestUpdate();
   }
 
-  #stopTimer(): void {
+  #applyTimerStop(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
   }
@@ -117,8 +117,8 @@ export class ControlsController implements ReactiveController {
     const { host } = this;
     host.shadowRoot?.querySelector<HTMLElement>('.frame')?.focus();
     if (this.#isTouch && host.state === 'playing') {
-      if (!this.#wasIdle && !host.persistControls) {
-        this.#stopTimer();
+      if (!this.#isIdleBefore && !host.persistControls) {
+        this.#applyTimerStop();
         host.isIdle = true;
       }
     } else host.togglePlay();

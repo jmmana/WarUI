@@ -4,7 +4,6 @@ import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { VideoPlayerApi } from './video-player-api.js';
-import { DEFAULT_PLAYBACK_RATES } from './video-player-base.js';
 import {
   applyDetach,
   getMediaLink,
@@ -84,7 +83,6 @@ export class WarVideoPlayer extends VideoPlayerApi {
         persistControls: false,
         controlsTimeout: 2500,
         seekStep: 5,
-        playbackRates: DEFAULT_PLAYBACK_RATES,
         disableShortcuts: false,
       },
       load: () => import('./features/controls.js'),

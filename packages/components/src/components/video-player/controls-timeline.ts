@@ -27,7 +27,7 @@ export function getTimeline(host: WarVideoPlayer): Timeline {
   return { start, length, at };
 }
 
-const toPercent = (value: number, length: number): string =>
+const formatPercent = (value: number, length: number): string =>
   `${length ? Math.min(100, Math.max(0, (value / length) * 100)) : 0}%`;
 
 /** Renders the ranges already downloaded. */
@@ -42,7 +42,7 @@ function renderBuffered(host: WarVideoPlayer, line: Timeline): unknown {
         html`<span
           class="buffered"
           part="buffered"
-          style="left:${toPercent(from, line.length)};width:${toPercent(to - from, line.length)}"
+          style="left:${formatPercent(from, line.length)};width:${formatPercent(to - from, line.length)}"
         ></span>`,
       );
   }
@@ -62,7 +62,7 @@ function renderChapterMarks(host: WarVideoPlayer, line: Timeline): unknown {
       html`<span
         class="chapter"
         part="chapter"
-        style="left:${toPercent(chapter.startTime - line.start, line.length)}"
+        style="left:${formatPercent(chapter.startTime - line.start, line.length)}"
       ></span>`,
   );
 }
@@ -122,7 +122,7 @@ export function renderTimeline(
       <span
         class="played"
         part="played"
-        style="width:${toPercent(line.at, line.length)}"
+        style="width:${formatPercent(line.at, line.length)}"
       ></span>
       ${renderChapterMarks(host, line)}
     </span>

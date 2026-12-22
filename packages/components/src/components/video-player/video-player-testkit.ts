@@ -24,7 +24,8 @@ export function loadMediaStubs(): void {
   });
 }
 
-export async function create(
+/** Puts a player in the page and waits for it. */
+export async function createPlayer(
   properties: Partial<WarVideoPlayer> = {},
 ): Promise<WarVideoPlayer> {
   const player = document.createElement('war-video-player');
@@ -34,18 +35,20 @@ export async function create(
   return player;
 }
 
-export const find = <T extends Element = HTMLElement>(
+/** Gets an element inside the player. */
+export const getPart = <T extends Element = HTMLElement>(
   player: WarVideoPlayer,
   selector: string,
 ): T | null => player.shadowRoot!.querySelector<T>(selector);
 
-export const sources = (player: WarVideoPlayer): string[] =>
+/** Gets the addresses of the sources on the video. */
+export const getSourceUrls = (player: WarVideoPlayer): string[] =>
   Array.from(player.media!.querySelectorAll('source'), (item) =>
     item.getAttribute('src')!,
   );
 
 /** Gives the video a length and a position that the test can move. */
-export function fakeClock(
+export function applyFakeClock(
   player: WarVideoPlayer,
   duration = 100,
 ): HTMLVideoElement {
@@ -66,7 +69,8 @@ export function fakeClock(
   return video;
 }
 
-export async function send(
+/** Sends a media event and waits for the update. */
+export async function emitMedia(
   player: WarVideoPlayer,
   type: string,
 ): Promise<void> {
@@ -74,7 +78,8 @@ export async function send(
   await player.updateComplete;
 }
 
-export function press(target: Element, key: string): KeyboardEvent {
+/** Presses a key on an element of the player. */
+export function emitKey(target: Element, key: string): KeyboardEvent {
   const event = new KeyboardEvent('keydown', {
     key,
     bubbles: true,

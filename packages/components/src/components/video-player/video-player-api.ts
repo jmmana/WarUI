@@ -135,10 +135,9 @@ export abstract class VideoPlayerApi extends VideoPlayerBase {
     if (root.fullscreenElement === this)
       return this.ownerDocument.exitFullscreen();
     if (this.requestFullscreen) return this.requestFullscreen();
-    (
-      this.media as
-        (HTMLVideoElement & { webkitEnterFullscreen?(): void }) | null
-    )?.webkitEnterFullscreen?.();
+    const video: (HTMLVideoElement & { webkitEnterFullscreen?(): void }) | null =
+      this.media;
+    video?.webkitEnterFullscreen?.();
   }
 
   /** Enters or leaves picture-in-picture, where the browser has it. */
