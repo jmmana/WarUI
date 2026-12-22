@@ -48,7 +48,6 @@ export interface PopoverInternals {
   frames: number;
   containsNode: (node: Node | null) => boolean;
   abort: AbortController | undefined;
-  isTop: () => boolean;
   deepActive: () => Element | null;
   lastSummary: string;
   renders: number;
@@ -67,6 +66,7 @@ export interface PopoverInternals {
   readonly uid: string;
   effectiveDensity: () => "compact" | "comfortable" | "spacious";
   startAutoClose: () => void;
+  pendingOpen: Promise<void> | undefined;
   readonly handleDrag: (event: PointerEvent) => void;
   readonly handleMoveKey: (event: KeyboardEvent) => void;
   renderBody: () => unknown;

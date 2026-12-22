@@ -1,18 +1,14 @@
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import {
-  getFloatingLibrary,
-  loadFloatingLibrary,
-  applyPanelHold,
-  applyPanelRelease,
-  type FloatingLibrary,
-} from '../../controllers/overlay/floating-loader.js';
 import { FOCUSABLE } from './popover-shared.js';
 import { getPopoverHost } from './popover-host.js';
+import {
+  getPopoverSurface,
+  loadPopoverSurface,
+} from './popover-surface-loader.js';
 import { WarPopoverBaseBinding } from './popover-base-binding.js';
 
 /** Density, boundary, safe insets and repositioning of the popover. */
 export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
-  /** Recomputes the position of the open panel. */
   /** The instance value, else the `WarUIConfig` default, else comfortable. */
   protected effectiveDensity(): 'compact' | 'comfortable' | 'spacious' {
     const value = this.density ?? WarUIConfig.get().density;
@@ -54,123 +50,10 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     probe.remove();
     return out;
   }
+  /** Recomputes the position of the open panel. */
   async reposition(): Promise<void> {
-    const host = getPopoverHost(this);
-    const panel = host.panel;
-    const reference = host.reference();
-    // A panel that stops being positioned (inline, no anchor) must not stay hidden.
-    if (!panel || !reference || !host.present || this.inline)
-      return applyPanelRelease(panel);
-    const sheet =
-      this.sheetBelow > 0 &&
-      (this.ownerDocument.defaultView?.innerWidth ?? Infinity) <
-        this.sheetBelow;
-    panel.dataset.presentation = sheet ? 'sheet' : 'floating';
-    if (sheet) return applyPanelRelease(panel);
-    if (this.dock !== 'none') {
-      applyPanelRelease(panel);
-      this.applyDock(panel);
-      return;
-    }
-    if (this.matchWidth && reference instanceof Element) {
-      panel.style.inlineSize = `${reference.getBoundingClientRect().width}px`;
-    }
-    const tip = this.renderRoot.querySelector<HTMLElement>('[part="arrow"]');
-    applyPanelHold(panel);
-    const started = performance.now();
-    const result = await this.computePanelPosition(reference, panel, tip);
-    host.positionMs = performance.now() - started;
-    applyPanelRelease(panel);
-    if (!host.present) return;
-    this.applyPosition(reference, panel, tip, result);
-  }
-  private applyDock(panel: HTMLElement): void {
-    const [block, inline] = this.dock.split('-') as [string, string];
-    panel.style.inset = 'auto';
-    panel.style.setProperty(block === 'top' ? 'top' : 'bottom', '0.5rem');
-    panel.style.setProperty(
-      inline === 'start' ? 'inset-inline-start' : 'inset-inline-end',
-      '0.5rem',
-    );
-  }
-  private async computePanelPosition(
-    reference: Parameters<FloatingLibrary['computePosition']>[0],
-    panel: HTMLElement,
-    tip: HTMLElement | null,
-  ): Promise<Awaited<ReturnType<FloatingLibrary['computePosition']>>> {
-    const { computePosition, offset, flip, shift, size, arrow, hide } =
-      getFloatingLibrary() ?? (await loadFloatingLibrary());
-    const padding = this.collisionPadding;
-    const edge = this.safeArea ? this.safeInsets() : undefined;
-    const collide = {
-      padding: edge ?? padding,
-      ...(this.boundaryElement() ? { boundary: this.boundaryElement() } : {}),
-    };
-    try {
-      return await computePosition(reference, panel, {
-        strategy: 'fixed',
-        placement: this.placement,
-        middleware: [
-          offset({
-            mainAxis: this.offset + (tip ? this.arrowSize / 2 : 0),
-            alignmentAxis: this.alignOffset || null,
-            crossAxis: this.alignOffset,
-          }),
-          ...(this.flip ? [flip(collide)] : []),
-          ...(this.shift ? [shift(collide)] : []),
-          size({
-            ...collide,
-            apply: ({ availableHeight }) => {
-              const limit = this.maxHeight || Math.max(80, availableHeight);
-              panel.style.maxBlockSize = `${limit}px`;
-            },
-          }),
-          ...(tip ? [arrow({ element: tip, padding: 6 })] : []),
-          ...(this.hideWhenDetached ? [hide()] : []),
-        ],
-      });
-    } catch {
-      // Minimal or mocked layout: fall back to the anchor point, never throw.
-      const point = this.anchorPoint ?? { x: 0, y: 0 };
-      return {
-        x: point.x,
-        y: point.y,
-        placement: this.placement,
-        strategy: 'fixed',
-        middlewareData: {},
-      };
-    }
-  }
-  private applyPosition(
-    reference: Parameters<FloatingLibrary['computePosition']>[0],
-    panel: HTMLElement,
-    tip: HTMLElement | null,
-    result: Awaited<ReturnType<FloatingLibrary['computePosition']>>,
-  ): void {
-    const host = getPopoverHost(this);
-    panel.style.left = `${Math.max(0, Number.isFinite(result.x) ? result.x : 0)}px`;
-    panel.style.top = `${Math.max(0, Number.isFinite(result.y) ? result.y : 0)}px`;
-    panel.style.visibility = result.middlewareData.hide?.referenceHidden
-      ? 'hidden'
-      : '';
-    panel.dataset.placement = result.placement;
-    host.placedAt = result.placement;
-    if (tip) {
-      const { x, y } = result.middlewareData.arrow ?? {};
-      tip.style.left = x === undefined ? '' : `${x}px`;
-      tip.style.top = y === undefined ? '' : `${y}px`;
-    }
-    const spot =
-      this.renderRoot.querySelector<HTMLElement>('[part="spotlight"]');
-    if (spot) {
-      const box = reference.getBoundingClientRect();
-      Object.assign(spot.style, {
-        left: `${box.x - 4}px`,
-        top: `${box.y - 4}px`,
-        width: `${box.width + 8}px`,
-        height: `${box.height + 8}px`,
-      });
-    }
+    const surface = getPopoverSurface() ?? (await loadPopoverSurface());
+    await surface?.positionPanel(getPopoverHost(this));
   }
   private focusables(): HTMLElement[] {
     const host = getPopoverHost(this);
