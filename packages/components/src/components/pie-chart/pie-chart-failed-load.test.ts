@@ -5,7 +5,7 @@ const original = { ...WarPieChart.features };
 
 /** Gives the layouts feature a fresh entry with a controlled load. */
 function stubLoad(load: () => Promise<object>) {
-  WarPieChart.features.layouts = { ...original.layouts, load };
+  WarPieChart.features.layouts = { ...original.layouts, load } as never;
 }
 
 function mount() {

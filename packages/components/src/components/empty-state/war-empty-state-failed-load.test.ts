@@ -5,7 +5,7 @@ const original = { ...WarEmptyState.features };
 
 /** Gives the guidance feature a fresh entry with a controlled load. */
 function stubLoad(load: () => Promise<object>) {
-  WarEmptyState.features.guidance = { ...original.guidance, load };
+  WarEmptyState.features.guidance = { ...original.guidance, load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));
@@ -45,7 +45,7 @@ describe('war-empty-state without the guidance chunk', () => {
   });
 
   it('shows Retry after each failure and loads on the next one', async () => {
-    const load = vi.fn(offline);
+    const load = vi.fn<() => Promise<object>>(offline);
     stubLoad(load);
     const element = mount({ support: 'Contact us' });
     await vi.waitFor(() => expect(retry(element)).toBeTruthy());

@@ -22,23 +22,27 @@ export function draw(host: SparklineHost): void {
     host.metrics.geometry = performance.now() - start;
     return;
   }
-  // Pie and bullet fall back to the line if their chunk failed to load.
-  const own = host.type === 'pie' || host.type === 'bullet';
-  if (!own || hasFeatureFailed(host, 'shapes'))
-    host.drawCartesian(shapes, positions, width, height);
-  else if (host.type === 'pie') host.drawPie(shapes, positions);
-  else host.drawBullet(shapes, positions);
+  if (host.type === 'pie') host.drawPie(shapes, positions);
+  else if (host.type === 'bullet') host.drawBullet(shapes, positions);
+  else host.drawCartesian(shapes, positions, width, height);
   host.metrics.geometry = performance.now() - start;
+}
+
+/** Draws the values as a line when the chunk of the chosen shape failed to load. */
+function renderLineFallback(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+  host.drawCartesian(shapes, positions, host.boxWidth, host.boxHeight);
 }
 
 /** Executes drawPie for WarSparkline: draws nothing until the shapes feature loads. */
 export function renderPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.renderPie(host, shapes, positions);
+  if (hasFeatureFailed(host, 'shapes')) renderLineFallback(host, shapes, positions);
+  else host.feature<typeof Shapes>('shapes')?.renderPie(host, shapes, positions);
 }
 
 /** Executes drawBullet for WarSparkline: draws nothing until the shapes feature loads. */
 export function renderBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.renderBullet(host, shapes, positions);
+  if (hasFeatureFailed(host, 'shapes')) renderLineFallback(host, shapes, positions);
+  else host.feature<typeof Shapes>('shapes')?.renderBullet(host, shapes, positions);
 }
 
 /** Executes thresholdList for WarSparkline. */

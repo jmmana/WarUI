@@ -5,7 +5,7 @@ const original = { ...WarImageComparer.features };
 
 /** Gives the panels feature a fresh entry with a controlled load. */
 function stubLoad(load: () => Promise<object>) {
-  WarImageComparer.features.panels = { ...original.panels, load };
+  WarImageComparer.features.panels = { ...original.panels, load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));

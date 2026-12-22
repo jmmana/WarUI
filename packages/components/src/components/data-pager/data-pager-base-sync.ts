@@ -102,10 +102,11 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
     ];
     const names = facts.filter(([, on]) => on).map(([name]) => name);
     this.dataset.state = names.join(' ') || 'ready';
+    const states = getCustomStates(host.internals);
     for (const [name, on] of facts) {
       try {
-        if (on) getCustomStates(host.internals)?.add(name);
-        else getCustomStates(host.internals)?.delete(name);
+        if (on) states?.add(name);
+        else states?.delete(name);
       } catch {
         /* older engines reject plain state names */
       }

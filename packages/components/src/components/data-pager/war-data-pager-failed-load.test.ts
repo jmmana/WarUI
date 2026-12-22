@@ -5,7 +5,7 @@ const original = { ...WarDataPager.features };
 
 /** Gives a feature a fresh, not yet loaded entry with a controlled load. */
 function stubLoad(name: 'jumper' | 'variants', load: () => Promise<object>) {
-  WarDataPager.features[name] = { ...original[name], load };
+  WarDataPager.features[name] = { ...original[name], load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));

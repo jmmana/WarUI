@@ -1,13 +1,29 @@
 /** Action, confirm and tour step buttons. Loaded once `actions`, `variant` or `steps` is set. */
 import { html, nothing } from 'lit';
+import type { WarPopoverAction } from '../popover-types.js';
 import type { PopoverHost } from '../popover-host.js';
-import { closeWithAnswer, handleFooterAction } from '../popover-choices.js';
+
+function handleFooterAction(host: PopoverHost, action: WarPopoverAction): void {
+  host.fire('action', { id: action.id });
+  void Promise.resolve()
+    .then(() => action.run?.())
+    .then(() => {
+      if (!action.keepOpen) void host.hide('action');
+    })
+    .catch((error: unknown) => {
+      host.error = String(error);
+      host.fire('error', { error: String(error) });
+    });
+}
 
 function renderConfirmButtons(host: PopoverHost): unknown {
   return html`<button
       type="button"
       data-cancel
-      @click=${() => closeWithAnswer(host, 'cancel')}
+      @click=${() => {
+        host.fire('cancel', undefined);
+        void host.hide('cancel');
+      }}
     >
       ${host.text('popoverCancel')}
     </button>
@@ -15,7 +31,10 @@ function renderConfirmButtons(host: PopoverHost): unknown {
       type="button"
       data-confirm
       data-severity-action=${host.severity === 'danger' ? 'danger' : 'primary'}
-      @click=${() => closeWithAnswer(host, 'confirm')}
+      @click=${() => {
+        host.fire('confirm', undefined);
+        void host.hide('confirm');
+      }}
     >
       ${host.text('popoverConfirm')}
     </button>`;

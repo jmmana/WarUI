@@ -5,9 +5,8 @@ import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseItems } from './popover-base-items.js';
 import { hasFeatureFailed } from '../../base/feature-failure.js';
 import {
-  renderPlainFooter,
   renderPlainItems,
-  renderPlainPicker,
+  renderRetryNotice,
 } from './popover-failed-parts.js';
 
 /** Body, items, picker, footer and trigger rendering of the popover. */
@@ -67,10 +66,10 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
       ? renderPlainItems(getPopoverHost(this))
       : this.renderFeature('items');
   }
-  /** The picker, as a native input if its chunk failed. */
+  /** The picker, or a Retry notice if its chunk failed. */
   private renderPicker(): unknown {
     return this.picker !== 'none' && hasFeatureFailed(this, 'picker')
-      ? renderPlainPicker(getPopoverHost(this))
+      ? renderRetryNotice(getPopoverHost(this))
       : this.renderFeature('picker');
   }
   /** Renders footer. */
@@ -79,7 +78,7 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
       !!this.actions?.length || this.variant === 'confirm' || !!this.steps;
     const buttons =
       hasButtons && hasFeatureFailed(this, 'footer')
-        ? renderPlainFooter(getPopoverHost(this))
+        ? renderRetryNotice(getPopoverHost(this))
         : this.renderFeature('footer');
     const slotted = !!this.querySelector(':scope > [slot="footer"]');
     return html`<div

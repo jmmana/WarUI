@@ -6,7 +6,7 @@ type Name = 'size' | 'jumper' | 'more';
 
 /** Gives a feature a fresh, not yet loaded entry with a controlled load. */
 function stubLoad(name: Name, load: () => Promise<object>) {
-  WarPagination.features[name] = { ...original[name], load };
+  WarPagination.features[name] = { ...original[name], load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));
@@ -43,7 +43,7 @@ describe.each([
   });
 
   it('shows Retry after each failure and loads on the next one', async () => {
-    const load = vi.fn(offline);
+    const load = vi.fn<() => Promise<object>>(offline);
     stubLoad(name, load);
     const element = await mount(props);
     const retry = () => find(element, '[part="error"] button');

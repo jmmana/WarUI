@@ -6,7 +6,7 @@ type Name = 'panel' | 'mobile' | 'bottom';
 
 /** Gives a feature a fresh, not yet loaded entry with a controlled load. */
 function stubLoad(name: Name, load: () => Promise<object>) {
-  WarMegaMenu.features[name] = { ...original[name], load };
+  WarMegaMenu.features[name] = { ...original[name], load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));

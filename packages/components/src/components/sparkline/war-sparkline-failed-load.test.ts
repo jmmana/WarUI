@@ -6,7 +6,7 @@ type Name = 'shapes' | 'table' | 'worker';
 
 /** Gives a feature a fresh, not yet loaded entry with a controlled load. */
 function stubLoad(name: Name, load: () => Promise<object>) {
-  WarSparkline.features![name] = { ...original[name], load };
+  WarSparkline.features[name] = { ...original[name], load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));

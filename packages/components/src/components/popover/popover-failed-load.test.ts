@@ -6,7 +6,7 @@ type Name = 'items' | 'picker' | 'footer';
 
 /** Gives a feature a fresh, not yet loaded entry with a controlled load. */
 function stubLoad(name: Name, load: () => Promise<object>) {
-  WarPopover.features[name] = { ...original[name], load };
+  WarPopover.features[name] = { ...original[name], load } as never;
 }
 
 const offline = () => Promise.reject(new Error('offline'));
@@ -57,50 +57,31 @@ describe('war-popover without the items chunk', () => {
   });
 });
 
-describe('war-popover without the picker chunk', () => {
-  it('shows a native input that keeps the value', async () => {
-    stubLoad('picker', offline);
-    const element = mount({ picker: 'date' });
-    await vi.waitFor(() =>
-      expect(findAll(element, 'input[type="date"]')).toHaveLength(1),
-    );
-    const input = findAll(element, 'input')[0] as HTMLInputElement;
-    input.value = '2026-05-04';
-    input.dispatchEvent(new Event('change'));
-    expect(element.value).toBe('2026-05-04');
-  });
-});
+describe.each([
+  ['picker', { picker: 'date' as const }, 'input[type="date"]'],
+  ['footer', { variant: 'confirm' as const }, '[data-confirm]'],
+] as const)('war-popover without the %s chunk', (name, props, part) => {
+  const retry = (element: WarPopover) =>
+    findAll(element, '[part="error"] button')[0];
 
-describe('war-popover without the footer chunk', () => {
-  it('shows no stand-in while the load is pending', async () => {
-    stubLoad('footer', () => new Promise(() => {}));
-    const element = mount({ variant: 'confirm' });
+  it('shows no notice while the load is pending', async () => {
+    stubLoad(name, () => new Promise(() => {}));
+    const element = mount(props);
     await settle();
-    expect(labels(element)).not.toContain('Confirm');
+    expect(retry(element)).toBeUndefined();
   });
 
-  it('shows working confirm and action buttons', async () => {
-    stubLoad('footer', offline);
-    const run = vi.fn();
-    const element = mount({
-      variant: 'confirm',
-      actions: [{ id: 'x', label: 'Export', run, keepOpen: true }],
-    });
-    const confirmed = vi.fn();
-    element.addEventListener('war-confirm', confirmed);
-    await vi.waitFor(() => expect(labels(element)).toContain('Confirm'));
-    press(element, 'Export');
-    await vi.waitFor(() => expect(run).toHaveBeenCalled());
-    press(element, 'Confirm');
-    expect(confirmed).toHaveBeenCalled();
-  });
-
-  it('shows the tour buttons', async () => {
-    stubLoad('footer', offline);
-    const element = mount({ steps: [{ content: 'One' }, { content: 'Two' }] });
-    await vi.waitFor(() => expect(labels(element)).toContain('Next'));
-    press(element, 'Next');
-    await element.updateComplete;
-    expect(labels(element)).toContain('Done');
+  it('shows Retry after each failure and loads on the next one', async () => {
+    const load = vi.fn<() => Promise<object>>(offline);
+    stubLoad(name, load);
+    const element = mount(props);
+    await vi.waitFor(() => expect(retry(element)).toBeDefined());
+    retry(element)!.click();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(retry(element)).toBeDefined());
+    load.mockImplementation(original[name].load);
+    retry(element)!.click();
+    await vi.waitFor(() => expect(findAll(element, part)).toHaveLength(1));
+    expect(retry(element)).toBeUndefined();
   });
 });

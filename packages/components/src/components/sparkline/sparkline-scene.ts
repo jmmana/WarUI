@@ -7,8 +7,8 @@ import type { WarSparkline } from './war-sparkline.js';
 import type * as Worker_ from './features/worker.js';
 import { hasFeatureFailed } from '../../base/feature-failure.js';
 
-/** Starts the worker feature: no points while it loads, the main thread if it failed. */
-function downsampleInWorker(
+/** Points from the worker feature: none while it loads, the main thread if it failed. */
+export function createWorker(
   host: SparklineHost,
   order: number,
   points: WarSparklinePoint[],
@@ -55,7 +55,7 @@ function getSeriesPoints(
     points = (
       host.workerPoints.get(order) ??
       (host.worker && typeof Worker === 'function'
-        ? downsampleInWorker(host, order, all, limit)
+        ? createWorker(host, order, all, limit)
         : getDownsampled(all, limit, host.downsampleMethod))
     ).map((p, index) => ({ ...p, index }));
   return { all, points, total };
@@ -174,3 +174,5 @@ export function willUpdate(host: SparklineHost, changed: PropertyValues): void {
 
 export { createModel as build };
 
+
+export { createWorker as startWorker };
