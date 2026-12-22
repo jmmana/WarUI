@@ -74,7 +74,6 @@ export class WarPinInput extends PinInputBaseEntryProperties {
         tooltip: '',
         keyboardAlternatives: false,
         expiresIn: 0,
-        textAlternative: 'off',
       },
       load: () => import('./features/options.js'),
     },

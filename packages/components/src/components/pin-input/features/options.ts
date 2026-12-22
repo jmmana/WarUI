@@ -51,16 +51,9 @@ export function renderToggle(host: Host) {
     : nothing;
 }
 
-/** Renders the text alternative, the tooltip and the paste and clear buttons. */
+/** Renders the tooltip and the paste and clear buttons. */
 export function renderExtras(host: Host) {
-  const text = host.textAlternative;
-  return html`${
-      text === 'visible' || text === 'hidden'
-        ? html`<span part="text" class=${text === 'hidden' ? 'sr' : ''}
-            >${host.describe()}</span
-          >`
-        : nothing
-    }${host.tooltip && host.tooltipOpen
+  return html`${host.tooltip && host.tooltipOpen
     ? html`<span part="tooltip" role="tooltip"
         ><slot name="tooltip">${host.tooltip}</slot></span
       >`
