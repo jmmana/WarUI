@@ -477,12 +477,12 @@ test('DOCU-A03-F07 below the threshold one canvas is used and above it only tile
   const events = collect(el, 'tilerendered');
   el.zoom = 4;
   await el.updateComplete;
-  await settle(0);
+  // The tile painting code loads on demand: wait for the tiles, not for a time.
+  await vi.waitFor(() => expect(events).toHaveLength(6));
   const tiles = el.getVisibleTiles(1);
   expect(tiles).toHaveLength(6);
   expect(tiles.every((t) => t.col <= 2 && t.row <= 1)).toBe(true);
   expect([tiles[0]!.col, tiles[0]!.row]).toEqual([1, 0]);
-  expect(events).toHaveLength(6);
   expect(
     events.find((e) => e.detail['col'] === 0 && e.detail['row'] === 0)!.detail,
   ).toMatchObject({
@@ -549,12 +549,13 @@ test('DOCU-A03-F07 scrolling renders the new tiles, drops the old ones and the g
   expect(el.getPageElement(1)!.dataset['tiles']).toBe('grid');
   layout(el, 2000, 4000);
   part(el, '.pages')!.dispatchEvent(new Event('scroll'));
-  await settle(30);
-  const rows = el.getVisibleTiles(1).map((t) => t.row);
-  expect(Math.min(...rows)).toBe(3);
-  expect(el.getPageElement(1)!.querySelectorAll('.tile').length).toBe(
-    rows.length,
-  );
+  await vi.waitFor(() => {
+    const rows = el.getVisibleTiles(1).map((t) => t.row);
+    expect(Math.min(...rows)).toBe(3);
+    expect(el.getPageElement(1)!.querySelectorAll('.tile').length).toBe(
+      rows.length,
+    );
+  });
   fake.restore();
   vi.unstubAllGlobals();
 });
