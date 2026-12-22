@@ -10,7 +10,7 @@ export function renderStatus(ui: SpreadsheetUi) {
   const { locale } = ui.session.format;
   const t = (key: string) => ui.text(key);
   return html`<div class="status" part="status">
-    <span class="message" role="status">${ui.message}</span>
+    <span class="message" role="status">${ui.message || nothing}</span>
     ${
       count > 1
         ? html`<span>${t('count')}: ${count}</span> ${

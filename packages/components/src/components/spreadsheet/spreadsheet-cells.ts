@@ -83,7 +83,8 @@ function renderCell(
     span ?? { top: row, left: column, bottom: row, right: column },
   );
   const classes = getCellClasses(frame, row, column, value, selected, isActive);
-  // Nothing around the text: a wrapped cell keeps white space.
+  // Nothing around the text: a wrapped cell keeps white space. An empty one
+  // is `nothing`: hydration has no text node to update for ''.
   // prettier-ignore
   return html`<div
     id=${getCellId(row, column)}
@@ -98,7 +99,7 @@ function renderCell(
     data-row=${row}
     data-column=${column}
     style=${styleMap({ ...box, top: '0', ...getCellStyle(style) })}
-  >${text}${data?.note ? html`<span class="note-mark" aria-hidden="true"></span>` : nothing}</div>`;
+  >${text || nothing}${data?.note ? html`<span class="note-mark" aria-hidden="true"></span>` : nothing}</div>`;
 }
 
 function renderRowCells(frame: Frame, row: number): unknown[] {

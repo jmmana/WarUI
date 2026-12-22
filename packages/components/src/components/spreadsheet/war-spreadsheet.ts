@@ -23,7 +23,6 @@ import { SpreadsheetSession } from './spreadsheet-session.js';
 import { spreadsheetStyles } from './spreadsheet-styles.js';
 import type {
   WarCellValue,
-  WarSpreadsheetSelectionDetail,
   WarWorkbook,
 } from './spreadsheet-types.js';
 import { SpreadsheetUi } from './spreadsheet-ui.js';
@@ -32,6 +31,8 @@ import {
   handleCommandCall,
   handlePreload,
   loadChrome,
+  loadExport,
+  loadServerChrome,
   renderSpreadsheet,
 } from './spreadsheet-view.js';
 
@@ -151,6 +152,11 @@ export class WarSpreadsheet extends WarElement {
     this.requestUpdate('value');
   }
 
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const update = () => super.scheduleUpdate();
+    return loadServerChrome(this.#ui)?.then(update) ?? update();
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
@@ -245,16 +251,12 @@ export class WarSpreadsheet extends WarElement {
 
   /** The current sheet as CSV. */
   exportCsv(): Promise<Blob | undefined> {
-    return this.#ui
-      .loadInteraction()
-      .then((m) => m?.createExport(this.#ui, 'csv'));
+    return loadExport(this.#ui, 'csv');
   }
 
   /** The workbook as XLSX. */
   exportXlsx(): Promise<Blob | undefined> {
-    return this.#ui
-      .loadInteraction()
-      .then((m) => m?.createExport(this.#ui, 'xlsx'));
+    return loadExport(this.#ui, 'xlsx');
   }
 
   async #loadEngine(): Promise<void> {
@@ -272,13 +274,11 @@ export class WarSpreadsheet extends WarElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.#resize ??= createGridObserver(this.#ui);
-    const detail: WarSpreadsheetSelectionDetail =
-      this.#session.describeSelection();
+    const detail = this.#session.describeSelection();
     const key = `${detail.sheet}!${detail.range}!${detail.cell}`;
     if (key === this.#selection) return;
-    const first = !this.#selection;
+    if (this.#selection) this.emit('selection-change', detail);
     this.#selection = key;
-    if (!first) this.emit('selection-change', detail);
   }
 
   override render() {
