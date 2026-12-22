@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import type { DiagramHost } from './diagram-host.js';
-import { handleExport, onImportFile } from './diagram-export.js';
+import { handleToolbarExport, handleToolbarImport } from './diagram-export.js';
 import { onZoomPreset, onZoomValue } from './diagram-keyboard-zoom.js';
 
 /** Renders the zoom out, value, preset and zoom in controls. */
@@ -113,7 +113,7 @@ function renderExportImport(host: DiagramHost) {
       @change=${(e: Event) => {
         const el = e.target as HTMLSelectElement;
         if (el.value)
-          handleExport(host, el.value as 'json' | 'svg' | 'png' | 'sql');
+          handleToolbarExport(host, el.value as 'json' | 'svg' | 'png' | 'sql');
         el.value = '';
       }}
     >
@@ -129,7 +129,7 @@ function renderExportImport(host: DiagramHost) {
         accept="application/json,.json"
         aria-label=${host.extras.t('toolbar.import')}
         ?disabled=${host.readOnly}
-        @change=${(e: Event) => onImportFile(host, e)}
+        @change=${(e: Event) => handleToolbarImport(host, e)}
     /></label>
   `;
 }

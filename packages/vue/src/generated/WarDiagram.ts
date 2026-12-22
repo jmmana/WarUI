@@ -12,7 +12,9 @@ import type {
   DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramPoint,
   DiagramReconcileMode,
+  DiagramTableOptions,
   DiagramTextDirectionOption,
   DiagramThemeName,
   DiagramViewportState,
@@ -51,6 +53,8 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  connectorEditing?: boolean;
+  tableOptions?: DiagramTableOptions | undefined;
   searchEnabled?: boolean;
   searchCaseSensitive?: boolean;
   searchWholeWord?: boolean;
@@ -212,6 +216,10 @@ export const WarDiagram = defineComponent({
       type: null as unknown as PropType<'orthogonal' | 'curved' | 'straight'>,
     },
     allowSelfReference: { type: Boolean, default: undefined },
+    connectorEditing: { type: Boolean, default: undefined },
+    tableOptions: {
+      type: null as unknown as PropType<DiagramTableOptions | undefined>,
+    },
     searchEnabled: { type: Boolean, default: undefined },
     searchCaseSensitive: { type: Boolean, default: undefined },
     searchWholeWord: { type: Boolean, default: undefined },
@@ -468,6 +476,17 @@ export const WarDiagram = defineComponent({
     'node-state-change': (
       event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
     ) => event instanceof CustomEvent,
+    'table-toggle': (event: CustomEvent<{ id: string; expanded: boolean }>) =>
+      event instanceof CustomEvent,
+    'table-colors': (
+      event: CustomEvent<{
+        colors: Record<string, string>;
+        conflicts: [string, string][];
+      }>,
+    ) => event instanceof CustomEvent,
+    'connector-route-change': (
+      event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -513,6 +532,10 @@ export const WarDiagram = defineComponent({
           node.relationshipRouting = props.relationshipRouting;
         if (props.allowSelfReference !== undefined)
           node.allowSelfReference = props.allowSelfReference;
+        if (props.connectorEditing !== undefined)
+          node.connectorEditing = props.connectorEditing;
+        if (props.tableOptions !== undefined)
+          node.tableOptions = props.tableOptions;
         if (props.searchEnabled !== undefined)
           node.searchEnabled = props.searchEnabled;
         if (props.searchCaseSensitive !== undefined)
@@ -866,6 +889,24 @@ export const WarDiagram = defineComponent({
             event: CustomEvent<{ id: string; states: DiagramNodeState[] }>,
           ) => {
             emit('node-state-change', event);
+          },
+          'on:war-table-toggle': (
+            event: CustomEvent<{ id: string; expanded: boolean }>,
+          ) => {
+            emit('table-toggle', event);
+          },
+          'on:war-table-colors': (
+            event: CustomEvent<{
+              colors: Record<string, string>;
+              conflicts: [string, string][];
+            }>,
+          ) => {
+            emit('table-colors', event);
+          },
+          'on:war-connector-route-change': (
+            event: CustomEvent<{ id: string; points: DiagramPoint[] }>,
+          ) => {
+            emit('connector-route-change', event);
           },
         },
         [...(slots.default?.() ?? [])],

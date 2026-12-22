@@ -9,7 +9,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { nodeLabel } from './diagram-constants.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPointerTarget } from './pointer-target.js';
-import { userMaySelect, layoutConnector } from './diagram-connector-selection.js';
+import { userMaySelect, computeConnectorLayout } from './diagram-connector-selection.js';
 import { findLinkClass } from './diagram-find.js';
 import { onItemArrow, itemName } from './diagram-focus-navigation.js';
 import { tabStop } from './diagram-groups-toolbar.js';
@@ -82,7 +82,7 @@ function connectorStyles(
 
 /** Executes renderConnector for WarDiagram. */
 export function renderConnector(host: DiagramHost, connector: DiagramConnector, nodes: Map<string, DiagramNode>, parallel: Map<string, { index: number; count: number }>,) {
-  const layout = layoutConnector(host, connector, nodes, parallel);
+  const layout = computeConnectorLayout(host, connector, nodes, parallel);
   if (!layout) return nothing;
   const { merged, width, route, source, target } = layout;
   const style = merged.style ?? {};
@@ -94,9 +94,11 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
   const labels = renderConnectorLabels(merged.labels, route);
   const name = `Connector from ${nodeLabel(source) || source.id} to ${nodeLabel(target) || target.id}`;
   const selectable = host.connectorsSelectable;
+  // pathLength=1 only while drawing in: it would rescale every dash pattern into a solid line.
+  const drawing = host.effect?.id === connector.id;
   return svg`
     <g
-      class=${`diagram-connector${host.effect?.id === connector.id ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+      class=${`diagram-connector${drawing ? ' drawing' : ''}${host.animatedEdges && connector.data?.er === true && motionAllowed(host) ? ' flow' : ''}${findLinkClass(host, connector)}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
       data-connector-id=${connector.id}
       data-route=${route.type}
       style=${styleMap(group)}
@@ -112,7 +114,7 @@ export function renderConnector(host: DiagramHost, connector: DiagramConnector, 
       @pointerleave=${() => setHoveredConnector(host, undefined)}
     >
       <path class="connector-hit" aria-hidden="true" d=${route.path} stroke-width=${Math.max(width, host.connectorHitWidth)}></path>
-      <path part="connector" class="connector" pathLength="1" d=${route.path} style=${styleMap(line)}></path>
+      <path part="connector" class="connector" pathLength=${drawing ? '1' : nothing} d=${route.path} style=${styleMap(line)}></path>
       ${decorator(layout.sourceDecorator, route.source, 'source')}
       ${decorator(layout.targetDecorator, route.target, 'target')}
       ${labels}
