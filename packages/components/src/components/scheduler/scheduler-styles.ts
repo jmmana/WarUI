@@ -34,7 +34,7 @@ export const schedulerStyles = css`
     flex-wrap: wrap;
     gap: 0.25rem;
   }
-  .title {
+  .toolbar .title {
     flex: 1;
     margin: 0;
     font-size: var(--war-font-size-md, 1rem);
