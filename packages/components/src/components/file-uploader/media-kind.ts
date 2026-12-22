@@ -18,7 +18,8 @@ export const EDIT_DEFAULTS: Required<EditOps> = {
   bottom: 0,
 };
 
-export function mediaKind(
+/** Returns the preview kind of a file from its MIME type and name. */
+export function getMediaKind(
   type: string,
   name: string,
 ): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'other' {

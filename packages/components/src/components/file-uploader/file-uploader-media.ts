@@ -1,7 +1,7 @@
 import type { WarFileUploaderImageOps } from './processing.js';
 import type { WarFileUploaderCaptureKind } from './capture.js';
 import type { WarFileUploaderDialog } from './dialogs.js';
-import { EDIT_DEFAULTS, mediaKind } from './media-kind.js';
+import { EDIT_DEFAULTS, getMediaKind as mediaKind } from './media-kind.js';
 import { stopStream } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
 

@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { formatBytes, formatDate } from './format.js';
-import { mediaKind } from './media-kind.js';
+import { getMediaKind } from './media-kind.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
 
@@ -256,7 +256,7 @@ export function renderName(host: FileUploaderHost, item: WarFileUploaderItem) {
 /** Executes renderThumb for WarFileUploader. */
 export function renderThumb(host: FileUploaderHost, item: WarFileUploaderItem) {
   const file = item.file;
-  const kind = mediaKind(file?.type ?? '', item.name);
+  const kind = getMediaKind(file?.type ?? '', item.name);
   if (kind === 'image' && (item.url || (file && host.readable(file))))
     return html`<img
 part="thumbnail"

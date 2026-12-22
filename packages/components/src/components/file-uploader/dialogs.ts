@@ -1,7 +1,7 @@
 /** Preview, editor and capture dialogs of WarFileUploader. */
 import { html, nothing } from 'lit';
 import { isRecording, type WarFileUploaderCaptureKind } from './capture.js';
-import { mediaKind, type EditOps } from './media-kind.js';
+import { getMediaKind, type EditOps } from './media-kind.js';
 import type { WarFileUploaderImageOps } from './processing.js';
 
 export type WarFileUploaderDialog =
@@ -29,7 +29,9 @@ export function editOps(o: Required<EditOps>): WarFileUploaderImageOps {
   };
 }
 
-export { EDIT_DEFAULTS, mediaKind } from './media-kind.js';
+export { EDIT_DEFAULTS } from './media-kind.js';
+/** Kept for deep imports of this path. */
+export { getMediaKind as mediaKind } from './media-kind.js';
 
 type T = (key: string, params?: Record<string, string>) => string;
 
@@ -43,7 +45,7 @@ export function renderViewBody(
   zoom: boolean,
   toggleZoom: () => void,
 ) {
-  switch (mediaKind(type, name)) {
+  switch (getMediaKind(type, name)) {
     case 'image':
       return html`<img
 src=${url}
