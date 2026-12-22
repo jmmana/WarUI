@@ -34,6 +34,15 @@ export const ER_SQL_TYPES: readonly string[] = [
   'JSON',
 ];
 
+/** How `war-diagram` draws its ER tables (`tableOptions`). */
+export interface DiagramTableOptions {
+  collapsedColumns?: number;
+  colors?: Record<string, string>;
+  autoColors?: boolean;
+  notes?: string[];
+  flowLegend?: boolean | string;
+}
+
 export interface ErColumn {
   id: string;
   name: string;

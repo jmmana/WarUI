@@ -162,6 +162,7 @@ export {
   layoutErTables,
   refreshErTableNode,
   validateErRelationship,
+  type DiagramTableOptions,
   type ErCardinality,
   type ErColumn,
   type ErTable,

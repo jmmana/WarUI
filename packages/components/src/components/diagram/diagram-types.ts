@@ -3,13 +3,7 @@ export type ErEditor =
   | { kind: 'column'; nodeId: string; columnId: string; x: number; y: number }
   | { kind: 'table'; nodeId: string; x: number; y: number };
 
-export interface DiagramTableOptions {
-  collapsedColumns?: number;
-  colors?: Record<string, string>;
-  autoColors?: boolean;
-  notes?: string[];
-  flowLegend?: boolean | string;
-}
+export type { DiagramTableOptions } from '@warlockcode/warui-core/diagram/er';
 
 export type SelectionSource = 'user' | 'api' | 'keyboard';
 
