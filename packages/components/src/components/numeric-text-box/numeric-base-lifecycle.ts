@@ -8,12 +8,12 @@ import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
 import { willUpdate, featuresReady, loadFeatures, now, valueText, reducedMotion, firstUpdated, focus, updated } from './numeric-lifecycle.js';
 import type * as Assist from './features/assist.js';
-import { describeChanges, changeSummary, describe, linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
+import { formatChanges as describeChanges, changeSummary, formatDescription as describe, getLinkMessage as linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
 import './numeric-state.js';
 import './numeric-validation.js';
 import './numeric-formula.js';
 import './numeric-editing.js';
-import { hasSuggestions, isRangeBar, spinner, captionText, render } from './numeric-render.js';
+import { hasSuggestions, isRangeBar, renderSpinner as spinner, captionText, render } from './numeric-render.js';
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Campos privados, ciclo de vida de Lit, listeners, renderizado y temas de `WarNumericTextBox`. */
@@ -110,16 +110,6 @@ export class NumericBaseLifecycle extends WarElement {
 
   override disconnectedCallback(): void {
     getNumericTextBoxHost(this).destroy();
-    clearTimeout(getNumericTextBoxHost(this).timer);
-    getNumericTextBoxHost(this).repeater.stop();
-    cancelAnimationFrame(getNumericTextBoxHost(this).frame);
-    clearTimeout(getNumericTextBoxHost(this).asyncTimer);
-    getNumericTextBoxHost(this).unlink?.();
-    getNumericTextBoxHost(this).unformula?.();
-    getNumericTextBoxHost(this).unpair?.();
-    getNumericTextBoxHost(this).formulaKey = '';
-    getNumericTextBoxHost(this).paired = null;
-    getNumericTextBoxHost(this).linked = null;
     super.disconnectedCallback();
   }
 

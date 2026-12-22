@@ -1,22 +1,20 @@
 import 'lit';
 import '../../base/registration.js';
 import '../../base/war-element.js';
-import { markValues } from './rte-commands.js';
+import './rte-commands.js';
 import './rte-core.js';
 import './rte-doc.js';
 import './rte-serialize.js';
 import './rte-schema.js';
 import './rte-state.js';
-import { richTextToolbarLabels, normalizeColor, parseSize, richTextDefaultSizes, type RichTextSizeConfig, richTextDefaultFonts, richTextDefaultTextPalette, richTextValueAttr } from './rte-marks.js';
+import { normalizeColor, richTextDefaultSizes, type RichTextSizeConfig, richTextDefaultFonts, richTextDefaultTextPalette } from './rte-marks.js';
 import './rte-styles.js';
 import './rte-view.js';
 import type { WarRichTextEditorRange } from './rte-public.js';
 import '../../base/features.js';
 
 import { type RichTextEditorHost } from './rte-editor-host.js';
-import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { MARK_COMMANDS } from './rte-editor-constants.js';
-import { fireEditorEvent } from './rte-editor-events.js';
 
 /** Executes getFontPolicy for WarRichTextEditor. */
 export function getFontPolicy(host: RichTextEditorHost): { fontStacks: string[]; fontPolicy: 'strip' | 'map' } {
@@ -53,48 +51,6 @@ export function decreaseFontSize(host: RichTextEditorHost): boolean {
 
 }
 
-/** Applies a typed or preset size, clamped to the configured range. */
-export function applyFontSize(host: RichTextEditorHost, raw: string, user = true): boolean {
-  const internals = getRichTextEditorInternals(host);
-  internals.valueMessage = '';
-  const c = getSizeConfig(host);
-  const text = raw.trim();
-  if (text === '') {
-    const ok = host.core.runAsUser('unsetMark', 'fontSize');
-    host.requestUpdate();
-    return ok;
-  }
-  const n = /^\d+(\.\d{1,2})?$/.test(text)
-    ? Number(text)
-    : parseSize(text, c.unit);
-  if (n === null || !Number.isFinite(n) || n <= 0) {
-    internals.valueMessage = 'Invalid value for font size';
-    fireEditorEvent(host, 
-      'markrejected',
-      { mark: 'fontSize', value: raw, reason: 'invalid' },
-      'onMarkRejected',
-    );
-    host.requestUpdate();
-    return false;
-  }
-  const size = Math.min(c.max, Math.max(c.min, n));
-  if (size !== n) {
-    internals.valueMessage = `Size limited to ${size}${c.unit} (allowed ${c.min} to ${c.max})`;
-    fireEditorEvent(host, 
-      'markadjusted',
-      { mark: 'fontSize', requested: n, applied: size },
-      'onMarkAdjusted',
-    );
-  }
-  const attrs = { size: `${size}${c.unit}` };
-  const ok = user
-    ? host.core.runAsUser('setMark', 'fontSize', attrs)
-    : host.core.run('setMark', 'fontSize', attrs);
-  host.requestUpdate();
-  return ok;
-
-}
-
 /** Executes getValueEntries for WarRichTextEditor. */
 export function getValueEntries(host: RichTextEditorHost, mark: string): { label: string; value: string }[] {
   const o = host.markOptions?.[mark];
@@ -104,21 +60,6 @@ export function getValueEntries(host: RichTextEditorHost, mark: string): { label
     );
   const palette = o?.palette?.length ? o.palette : richTextDefaultTextPalette;
   return palette.map((p) => ({ label: p.name, value: p.color }));
-
-}
-
-/** Executes getValueState for WarRichTextEditor. */
-export function getValueState(host: RichTextEditorHost, mark: string): { current: string; mixed: boolean; has: boolean; } {
-  const { values, uncovered } = markValues(
-    host.core.state,
-    mark,
-    richTextValueAttr[mark]!,
-  );
-  return {
-    current: values.length === 1 ? values[0]! : '',
-    mixed: values.length > 1 || (values.length === 1 && uncovered),
-    has: values.length > 0,
-  };
 
 }
 
@@ -134,34 +75,6 @@ export function normalizeMarkValue(host: RichTextEditorHost, mark: string, value
       ? value
       : null;
   return value;
-
-}
-
-/** Applies a value mark (a color, a font family or a size) after validating the value. */
-export function applyMarkValue(host: RichTextEditorHost, mark: string, raw: string | null): boolean {
-  const internals = getRichTextEditorInternals(host);
-  internals.valueMessage = '';
-  if (raw === null || raw === '') {
-    const ok = host.core.runAsUser('unsetMark', mark);
-    host.requestUpdate();
-    return ok;
-  }
-  const value = normalizeMarkValue(host, mark, raw);
-  if (value === null) {
-    internals.valueMessage = `Invalid value for ${(richTextToolbarLabels[mark] ?? mark).toLowerCase()}`;
-    fireEditorEvent(host, 
-      'markrejected',
-      { mark, value: raw, reason: 'invalid' },
-      'onMarkRejected',
-    );
-    host.requestUpdate();
-    return false;
-  }
-  const ok = host.core.runAsUser('setMark', mark, {
-    [richTextValueAttr[mark]!]: value,
-  });
-  host.requestUpdate();
-  return ok;
 
 }
 
@@ -186,10 +99,10 @@ export function handleEditorClearFormatting(host: RichTextEditorHost, range?: Wa
 
 }
 
-/** Executes handleToolbarAction for WarRichTextEditor. */
-export function handleToolbarAction(host: RichTextEditorHost, name: string): void {
-  const internals = getRichTextEditorInternals(host);
-  runEditorCommand(host, name);
-  internals.surface?.focus();
-
-}
+// Former names, kept for deep imports.
+export {
+  applyFontSize,
+  applyMarkValue,
+  getValueState,
+  handleToolbarAction,
+} from './rte-toolbar-context.js';
