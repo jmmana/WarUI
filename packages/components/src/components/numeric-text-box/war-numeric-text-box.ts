@@ -76,6 +76,18 @@ export class WarNumericTextBox extends NumericBaseIntegrationProperties {
       props: { rangeBar: false, rangeBarEditable: false },
       load: () => import('./features/range.js'),
     },
+    assist: {
+      props: {
+        animateChanges: false,
+        suggestions: '',
+        asyncValidator: undefined,
+        link: '',
+        formula: '',
+        pairWith: '',
+        convertTo: '',
+      },
+      load: () => import('./features/assist.js'),
+    },
   });
 
   static override styles = numericStyles;
