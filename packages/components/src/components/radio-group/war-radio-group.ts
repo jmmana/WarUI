@@ -84,6 +84,15 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
 
   static override styles = [WarElement.styles, radioGroupLayoutStyles, radioGroupVariantStyles];
 
+  /** @internal */
+  formError = '';
+
+  /** A form's message, shown instead of the group's own ones; '' removes it. */
+  setFormError(message: string): void {
+    this.formError = message;
+    this.requestUpdate();
+  }
+
   constructor() {
     super();
     Object.assign(this, RADIO_GROUP_STATIC_DEFAULTS, {
