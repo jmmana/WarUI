@@ -9,8 +9,6 @@ import {
   cellKey,
   formatAddress,
   formatRect,
-  keyColumn,
-  keyRow,
   rectOf,
   type CellPoint,
   type CellRect,
@@ -37,7 +35,7 @@ import type {
   WarSpreadsheetChangeReason,
   WarSpreadsheetSelectionDetail,
 } from './spreadsheet-types.js';
-import { changeDetail } from './spreadsheet-changes.js';
+import { createChangeDetail } from './spreadsheet-changes.js';
 
 export interface SessionHost {
   /** Says what changed; false cancels it. */
@@ -72,8 +70,8 @@ export class SpreadsheetSession {
 
   constructor(readonly host: SessionHost) {
     this.#history.register<Entry>('operations', {
-      undo: (entry) => void this.#replay(entry.undo, 'undo'),
-      redo: (entry) => void this.#replay(entry.redo, 'redo'),
+      undo: (entry) => void this.#applyStep(entry.undo, 'undo'),
+      redo: (entry) => void this.#applyStep(entry.redo, 'redo'),
     });
   }
 
@@ -153,12 +151,12 @@ export class SpreadsheetSession {
     if (!operations.length) return false;
     const active = this.sheet;
     const inverse = this.#apply(operations, reason);
-    const detail = changeDetail(reason, operations, inverse, () =>
+    const detail = createChangeDetail(reason, operations, inverse, () =>
       this.toJSON(),
     );
     if (!this.host.accept(detail)) {
       this.#apply(inverse, reason);
-      this.#keepSheet(active);
+      this.#applyActiveSheet(active);
       this.host.changed();
       return false;
     }
@@ -178,13 +176,13 @@ export class SpreadsheetSession {
     return this.#history.redo();
   }
 
-  #replay(
+  #applyStep(
     operations: readonly SheetOperation[],
     reason: 'undo' | 'redo',
   ): void {
     const inverse = this.#apply(operations, reason);
     this.host.accept(
-      changeDetail(reason, operations, inverse, () => this.toJSON()),
+      createChangeDetail(reason, operations, inverse, () => this.toJSON()),
     );
     this.host.changed();
   }
@@ -195,19 +193,19 @@ export class SpreadsheetSession {
   ): SheetOperation[] {
     const active = this.sheet;
     const inverse = applyOperations(this.book, operations);
-    this.#keepSheet(active);
+    this.#applyActiveSheet(active);
     this.#version++;
-    this.#recalculate(operations, reason);
+    this.#updateValues(operations, reason);
     return inverse;
   }
 
-  #keepSheet(sheet: SheetState): void {
+  #applyActiveSheet(sheet: SheetState): void {
     const at = this.book.sheets.indexOf(sheet);
     this.#active =
       at >= 0 ? at : Math.min(this.#active, this.book.sheets.length - 1);
   }
 
-  #recalculate(
+  #updateValues(
     operations: readonly SheetOperation[],
     reason: WarSpreadsheetChangeReason,
   ): void {
@@ -238,7 +236,7 @@ export class SpreadsheetSession {
     return expandToMerges(this.sheet, rectOf(anchor, focus));
   }
 
-  #clamp({ row, column }: CellPoint): CellPoint {
+  #getClamped({ row, column }: CellPoint): CellPoint {
     const { rows, columns } = this.sheet.meta;
     return {
       row: Math.min(Math.max(row, 0), rows - 1),
@@ -248,7 +246,7 @@ export class SpreadsheetSession {
 
   /** Makes a cell active; with `extend` the block grows from the anchor. */
   select(point: CellPoint, extend = false): void {
-    const next = this.#clamp(point);
+    const next = this.#getClamped(point);
     const selection = this.selection;
     selection.focus = next;
     if (!extend) selection.anchor = selection.active = next;
@@ -257,11 +255,14 @@ export class SpreadsheetSession {
 
   selectRect(rect: CellRect): void {
     const selection = this.selection;
-    selection.active = selection.anchor = this.#clamp({
+    selection.active = selection.anchor = this.#getClamped({
       row: rect.top,
       column: rect.left,
     });
-    selection.focus = this.#clamp({ row: rect.bottom, column: rect.right });
+    selection.focus = this.#getClamped({
+      row: rect.bottom,
+      column: rect.right,
+    });
     this.host.changed();
   }
 
@@ -277,27 +278,5 @@ export class SpreadsheetSession {
       ...(cell?.f !== undefined && { formula: cell.f }),
       ...(cell?.note !== undefined && { note: cell.note }),
     };
-  }
-
-  /** Count and sum of the numbers in the selection (stored cells only). */
-  statistics(): { count: number; numbers: number; sum: number } {
-    const r = this.range;
-    let count = 0;
-    let numbers = 0;
-    let sum = 0;
-    for (const key of this.sheet.cells.keys()) {
-      const row = keyRow(key);
-      const column = keyColumn(key);
-      if (row < r.top || row > r.bottom) continue;
-      if (column < r.left || column > r.right) continue;
-      const value = this.value(row, column);
-      if (value === null) continue;
-      count++;
-      if (typeof value === 'number') {
-        numbers++;
-        sum += value;
-      }
-    }
-    return { count, numbers, sum };
   }
 }

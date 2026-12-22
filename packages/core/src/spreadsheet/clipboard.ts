@@ -25,7 +25,9 @@ export const toHtmlTable = (rows: readonly (readonly string[])[]): string =>
     .map(
       (row) =>
         `<tr>${row
-          .map((text) => `<td>${escapeHtml(text).replaceAll('\n', '<br>')}</td>`)
+          .map(
+            (text) => `<td>${escapeHtml(text).replaceAll('\n', '<br>')}</td>`,
+          )
           .join('')}</tr>`,
     )
     .join('')}</table>`;

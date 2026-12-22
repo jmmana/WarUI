@@ -4,16 +4,14 @@ import { loadFeature } from '../../base/features.js';
 import type * as files from './features/files.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
-async function loadFiles(
-  ui: SpreadsheetUi,
-): Promise<typeof files | undefined> {
+async function loadFiles(ui: SpreadsheetUi): Promise<typeof files | undefined> {
   const module = await loadFeature<typeof files>(ui.host, 'files');
   if (!module) ui.say(ui.text('loadError'));
   return module;
 }
 
 /** Replaces the workbook with the content of a file; one step of history. */
-export async function importFile(
+export async function loadFile(
   ui: SpreadsheetUi,
   file: File,
 ): Promise<boolean> {
@@ -21,12 +19,15 @@ export async function importFile(
   const module = await loadFiles(ui);
   if (!module) return false;
   try {
-    const value = await module.readFile(ui.session, file, {
+    const value = await module.parseFile(ui.session, file, {
       maxBytes: ui.host.maxFileBytes,
       maxCells: ui.host.maxFileCells,
     });
     const next = readWorkbook(value);
-    return ui.session.commit([{ type: 'sheets', sheets: next.sheets }], 'import');
+    return ui.session.commit(
+      [{ type: 'sheets', sheets: next.sheets }],
+      'import',
+    );
   } catch (error) {
     const large = /too[- ](large|many)/.test(String(error));
     ui.say(ui.text(large ? 'fileTooLarge' : 'fileError'));
@@ -34,21 +35,23 @@ export async function importFile(
   }
 }
 
-export async function exportFile(
+/** Creates the file of the workbook in the asked format. */
+export async function createExport(
   ui: SpreadsheetUi,
   kind: 'csv' | 'xlsx',
 ): Promise<Blob | undefined> {
   const module = await loadFiles(ui);
   return kind === 'csv'
-    ? module?.exportCsv(ui.session)
-    : module?.exportXlsx(ui.session);
+    ? module?.createCsvBlob(ui.session)
+    : module?.createXlsxBlob(ui.session);
 }
 
-export async function download(
+/** Hands the exported file to the browser as a download. */
+export async function handleDownload(
   ui: SpreadsheetUi,
   kind: 'csv' | 'xlsx',
 ): Promise<void> {
-  const blob = await exportFile(ui, kind);
+  const blob = await createExport(ui, kind);
   if (!blob) return;
   const document = ui.host.ownerDocument;
   const url = URL.createObjectURL(blob);

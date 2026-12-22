@@ -12,7 +12,7 @@ import type {
 } from './spreadsheet-types.js';
 
 /** Pairs each cell operation with what it replaced. */
-function cellChanges(
+function getCellChanges(
   operations: readonly SheetOperation[],
   inverse: readonly SheetOperation[],
 ): WarSpreadsheetCellChange[] {
@@ -31,7 +31,7 @@ function cellChanges(
 }
 
 /** The detail of `war-change`; the lists are built only when read. */
-export function changeDetail(
+export function createChangeDetail(
   reason: WarSpreadsheetChangeReason,
   operations: readonly SheetOperation[],
   inverse: readonly SheetOperation[],
@@ -42,10 +42,27 @@ export function changeDetail(
   return {
     reason,
     get changes() {
-      return (changes ??= cellChanges(operations, inverse));
+      return (changes ??= getCellChanges(operations, inverse));
     },
     get value() {
       return (value ??= workbook());
+    },
+  };
+}
+
+/** Creates the event detail that reports when the application reads the value. */
+export function createSentDetail(
+  detail: WarSpreadsheetChangeDetail,
+  onRead: () => void,
+): WarSpreadsheetChangeDetail {
+  return {
+    reason: detail.reason,
+    get changes() {
+      return detail.changes;
+    },
+    get value() {
+      onRead();
+      return detail.value;
     },
   };
 }

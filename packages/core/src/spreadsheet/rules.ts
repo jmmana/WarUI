@@ -57,8 +57,7 @@ export const validationAt = (
 /** Whether a value is accepted by a rule. An empty cell always is. */
 export function isValidValue(rule: WarValidationRule, value: Scalar): boolean {
   if (value === null || value === '') return true;
-  if (rule.type === 'list')
-    return (rule.options ?? []).includes(String(value));
+  if (rule.type === 'list') return (rule.options ?? []).includes(String(value));
   const n =
     rule.type === 'textLength'
       ? String(value).length

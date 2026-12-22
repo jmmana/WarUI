@@ -17,7 +17,11 @@ import { shiftReferences } from './references.js';
 import { normalizeCell } from './workbook.js';
 
 /** Whether a cell refuses edits: locked, or on a protected sheet and not opened. */
-export function isLocked(sheet: SheetState, row: number, column: number): boolean {
+export function isLocked(
+  sheet: SheetState,
+  row: number,
+  column: number,
+): boolean {
   const locked = sheet.cells.get(cellKey(row, column))?.locked;
   return locked === true || (sheet.meta.protected && locked !== false);
 }
@@ -121,14 +125,23 @@ function fillLine(
   const series =
     values.every((v) => typeof v === 'number' || typeof v === 'string') &&
     (seed.length > 1 || typeof values[0] === 'string')
-      ? fillSeries(values as (string | number)[], targets.length, 'series', reverse)
+      ? fillSeries(
+          values as (string | number)[],
+          targets.length,
+          'series',
+          reverse,
+        )
       : undefined;
   return targets.flatMap((to, i) => {
     if (isLocked(sheet, to.row, to.column)) return [];
     const n = seed.length;
     const at = reverse ? n - 1 - (i % n) : i % n;
     const source = from[at]!;
-    let cell = movedContent(seed[at], to.row - source.row, to.column - source.column);
+    let cell = movedContent(
+      seed[at],
+      to.row - source.row,
+      to.column - source.column,
+    );
     if (series) cell = { ...cell, v: series[i]! };
     const old = sheet.cells.get(cellKey(to.row, to.column));
     return [
@@ -147,20 +160,28 @@ export function fillRange(
   target: CellRect,
 ): SheetOperation[] {
   const vertical = target.top < source.top || target.bottom > source.bottom;
-  const reverse = vertical ? target.top < source.top : target.left < source.left;
+  const reverse = vertical
+    ? target.top < source.top
+    : target.left < source.left;
   const [low, high] = vertical
     ? [source.left, source.right]
     : [source.top, source.bottom];
   const [from, to] = vertical
-    ? reverse ? [target.top, source.top - 1] : [source.bottom + 1, target.bottom]
-    : reverse ? [target.left, source.left - 1] : [source.right + 1, target.right];
+    ? reverse
+      ? [target.top, source.top - 1]
+      : [source.bottom + 1, target.bottom]
+    : reverse
+      ? [target.left, source.left - 1]
+      : [source.right + 1, target.right];
   const [first, last] = vertical
     ? [source.top, source.bottom]
     : [source.left, source.right];
   const out: SheetOperation[] = [];
   for (let across = low; across <= high; across++) {
     const point = (along: number): CellPoint =>
-      vertical ? { row: along, column: across } : { row: across, column: along };
+      vertical
+        ? { row: along, column: across }
+        : { row: across, column: along };
     const points: CellPoint[] = [];
     for (let i = first; i <= last; i++) points.push(point(i));
     const targets: CellPoint[] = [];
@@ -221,7 +242,9 @@ export function toggleMerge(
   sheet: SheetState,
   rect: CellRect,
 ): SheetOperation[] {
-  const rest = sheet.meta.merges.filter((m) => !rectsTouch(parseRect(m)!, rect));
+  const rest = sheet.meta.merges.filter(
+    (m) => !rectsTouch(parseRect(m)!, rect),
+  );
   if (rest.length !== sheet.meta.merges.length)
     return [{ type: 'meta', sheet, meta: { merges: rest } }];
   if (rect.top === rect.bottom && rect.left === rect.right) return [];

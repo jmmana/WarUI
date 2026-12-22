@@ -14,11 +14,11 @@ import {
   numberArg,
 } from './function-arguments.js';
 
-const total = (values: readonly number[]) =>
-  values.reduce((a, b) => a + b, 0);
+const total = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 
 function rounded(args: readonly SheetArg[], how: (n: number) => number) {
-  const factor = 10 ** Math.trunc(args[1] === undefined ? 0 : numberArg(args[1]));
+  const factor =
+    10 ** Math.trunc(args[1] === undefined ? 0 : numberArg(args[1]));
   const n = numberArg(args[0]);
   const scaled = Number((Math.abs(n) * factor).toPrecision(15));
   return finiteResult((Math.sign(n) * how(scaled)) / factor || 0);
@@ -78,9 +78,15 @@ function registerConditional(registry: FunctionRegistry): void {
   reg('AVERAGEIF', 2, 3, ([range, criteria, values]) =>
     mean(pick(values ?? range, matching([range!, criteria!]))),
   );
-  reg('MAXIFS', 3, undefined, ([values, ...pairs]) =>
-    pick(values, matching(pairs)).reduce((a, b) => Math.max(a, b), -Infinity) ||
-    0,
+  reg(
+    'MAXIFS',
+    3,
+    undefined,
+    ([values, ...pairs]) =>
+      pick(values, matching(pairs)).reduce(
+        (a, b) => Math.max(a, b),
+        -Infinity,
+      ) || 0,
   );
   reg('MINIFS', 3, undefined, ([values, ...pairs]) => {
     const found = pick(values, matching(pairs));

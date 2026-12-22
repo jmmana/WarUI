@@ -39,7 +39,9 @@ export function normalizeCell(
       : { v: input };
   const { v, f, s, note, locked } = input;
   const cell: WarSheetCell = {
-    ...(f ? { f: f.startsWith('=') ? f : `=${f}` } : v !== undefined && v !== '' && { v }),
+    ...(f
+      ? { f: f.startsWith('=') ? f : `=${f}` }
+      : v !== undefined && v !== '' && { v }),
     ...(s && Object.keys(s).length > 0 && { s }),
     ...(note && { note }),
     ...(locked !== undefined && { locked }),
@@ -119,7 +121,11 @@ export function freeSheetName(
   wanted: string,
   except?: SheetState,
 ): string {
-  const base = wanted.replace(/[\\/?*[\]:!]/g, ' ').trim().slice(0, 31) || 'Sheet';
+  const base =
+    wanted
+      .replace(/[\\/?*[\]:!]/g, ' ')
+      .trim()
+      .slice(0, 31) || 'Sheet';
   const taken = new Set(
     book.sheets.filter((s) => s !== except).map((s) => s.name.toLowerCase()),
   );
@@ -129,12 +135,13 @@ export function freeSheetName(
 }
 
 /** Sheets of a JSON value; an empty value gives one empty sheet. */
-export function readWorkbook(
-  value: WarWorkbook | null | undefined,
-): BookState {
+export function readWorkbook(value: WarWorkbook | null | undefined): BookState {
   const book: BookState = { sheets: [] };
   for (const data of value?.sheets ?? []) {
-    const name = freeSheetName(book, data.name || `Sheet${book.sheets.length + 1}`);
+    const name = freeSheetName(
+      book,
+      data.name || `Sheet${book.sheets.length + 1}`,
+    );
     book.sheets.push(createSheet({ ...data, name }));
   }
   if (!book.sheets.length) book.sheets.push(createSheet({ name: 'Sheet1' }));
@@ -164,7 +171,9 @@ export function writeSheet(sheet: SheetState): WarSheetData {
     ...(some(m.widths) && {
       columnWidths: named(m.widths, indexToColumnLetters),
     }),
-    ...(some(m.heights) && { rowHeights: named(m.heights, (i) => String(i + 1)) }),
+    ...(some(m.heights) && {
+      rowHeights: named(m.heights, (i) => String(i + 1)),
+    }),
     ...(m.hiddenColumns.length && {
       hiddenColumns: m.hiddenColumns.map(indexToColumnLetters),
     }),

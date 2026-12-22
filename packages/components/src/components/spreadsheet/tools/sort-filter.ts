@@ -14,7 +14,7 @@ import type { WarRangeFilter } from '@warlockcode/warui-core/spreadsheet/model';
 import type { SpreadsheetUi } from '../spreadsheet-ui.js';
 
 /** The block a command works on: the selection, or the used block around the active cell. */
-export function dataBlock(ui: SpreadsheetUi): CellRect {
+export function getDataBlock(ui: SpreadsheetUi): CellRect {
   const range = ui.session.range;
   if (range.top !== range.bottom || range.left !== range.right) return range;
   const filled = (row: number, column: number) =>
@@ -35,21 +35,20 @@ export function dataBlock(ui: SpreadsheetUi): CellRect {
 /** A first row of texts over at least one other kind of value reads as a header. */
 function hasHeader(ui: SpreadsheetUi, rect: CellRect): boolean {
   if (rect.bottom <= rect.top) return false;
-  let other = false;
+  let hasOtherKind = false;
   for (let c = rect.left; c <= rect.right; c++) {
     if (typeof ui.session.value(rect.top, c) !== 'string') return false;
     const below = ui.session.value(rect.top + 1, c);
-    other ||= below !== null && typeof below !== 'string';
+    hasOtherKind ||= below !== null && typeof below !== 'string';
   }
-  return other;
+  return hasOtherKind;
 }
 
-export function sortSelection(ui: SpreadsheetUi, descending: boolean): boolean {
-  const block = dataBlock(ui);
+/** Sorts the rows of the data block by the column of the active cell. */
+export function applySort(ui: SpreadsheetUi, descending: boolean): boolean {
+  const block = getDataBlock(ui);
   const column = ui.session.selection.active.column;
-  const rect = hasHeader(ui, block)
-    ? { ...block, top: block.top + 1 }
-    : block;
+  const rect = hasHeader(ui, block) ? { ...block, top: block.top + 1 } : block;
   const operations = sortRange(ui.session.sheet, {
     rect,
     column,
@@ -79,10 +78,10 @@ export interface FilterState {
 }
 
 /** What the filter menu of the active column shows. */
-export function filterState(ui: SpreadsheetUi): FilterState {
+export function getFilterState(ui: SpreadsheetUi): FilterState {
   const column = ui.session.selection.active.column;
   const current = ui.session.sheet.meta.filter;
-  const rect = current ? parseRect(current.range)! : dataBlock(ui);
+  const rect = current ? parseRect(current.range)! : getDataBlock(ui);
   const filter = current ?? { range: formatRect(rect), columns: {} };
   const values = new Set<string>();
   for (let row = rect.top + 1; row <= rect.bottom; row++)
@@ -98,6 +97,7 @@ export function filterState(ui: SpreadsheetUi): FilterState {
   };
 }
 
+/** Sets the values shown by the filter of a column. */
 export function setFilter(
   ui: SpreadsheetUi,
   filter: WarRangeFilter | undefined,

@@ -39,14 +39,20 @@ function numberFormat(s: WarCellStyle): string | undefined {
 function xlsxStyle(s: WarCellStyle): XlsxCellStyle {
   const code = numberFormat(s);
   const thin = { style: 'thin' } as const;
-  const side = (letter: string) => (s.border?.includes(letter) ? thin : undefined);
+  const side = (letter: string) =>
+    s.border?.includes(letter) ? thin : undefined;
   return {
     ...((s.bold || s.italic || s.color) && {
       font: { bold: s.bold, italic: s.italic, color: s.color },
     }),
     ...(s.background && { fill: { color: s.background } }),
     ...(s.border && {
-      border: { top: side('t'), right: side('r'), bottom: side('b'), left: side('l') },
+      border: {
+        top: side('t'),
+        right: side('r'),
+        bottom: side('b'),
+        left: side('l'),
+      },
     }),
     ...((s.align || s.wrap) && {
       alignment: { horizontal: s.align, wrapText: s.wrap },

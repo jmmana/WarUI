@@ -63,8 +63,7 @@ export function filteredRows(
   const rect = filter && parseRect(filter.range);
   if (!rect) return [];
   const tests = Object.entries(filter.columns).map(
-    ([letters, accepted]) =>
-      [columnIndex(letters), new Set(accepted)] as const,
+    ([letters, accepted]) => [columnIndex(letters), new Set(accepted)] as const,
   );
   const out: number[] = [];
   for (let row = rect.top + 1; row <= rect.bottom; row++)

@@ -2,16 +2,27 @@
 import { html, nothing } from 'lit';
 import { cellKey } from '@warlockcode/warui-core/spreadsheet/address';
 import type { WarCellStyle } from '@warlockcode/warui-core/spreadsheet/model';
-import { applyStyle, merge, toggleStyle } from './spreadsheet-actions.js';
-import { runRowCommand, type RowCommand } from './spreadsheet-commands.js';
-import { download, importFile } from './spreadsheet-files.js';
+import {
+  applyStyle,
+  toggleMergedCells,
+  toggleStyle,
+} from './spreadsheet-actions.js';
+import { handleRowCommand, type RowCommand } from './spreadsheet-commands.js';
+import { handleDownload, loadFile } from './spreadsheet-files.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
 type Tool = 'find' | 'format' | 'rules' | 'filter';
 
-const numberFormats = ['general', 'number', 'currency', 'percent', 'date', 'text'] as const;
+const numberFormats = [
+  'general',
+  'number',
+  'currency',
+  'percent',
+  'date',
+  'text',
+] as const;
 
-function button(
+function renderButton(
   ui: SpreadsheetUi,
   key: string,
   glyph: string,
@@ -29,16 +40,23 @@ function button(
     aria-pressed=${options.pressed === undefined ? nothing : String(options.pressed)}
     ?disabled=${options.disabled}
     @click=${run}
-  >${glyph}</button>`;
+  >
+    ${glyph}
+  </button>`;
 }
 
-function history(ui: SpreadsheetUi) {
+function renderHistoryButtons(ui: SpreadsheetUi) {
   const { session, host } = ui;
-  return html`${button(ui, 'undo', '↶', () => session.undo(), { disabled: host.readonly || !session.canUndo })}
-  ${button(ui, 'redo', '↷', () => session.redo(), { disabled: host.readonly || !session.canRedo })}`;
+  return html`${renderButton(ui, 'undo', '↶', () => session.undo(), { disabled: host.readonly || !session.canUndo })}
+  ${renderButton(ui, 'redo', '↷', () => session.redo(), { disabled: host.readonly || !session.canRedo })}`;
 }
 
-function colour(ui: SpreadsheetUi, key: 'color' | 'background', label: string, glyph: string) {
+function renderColourPicker(
+  ui: SpreadsheetUi,
+  key: 'color' | 'background',
+  label: string,
+  glyph: string,
+) {
   return html`<label class="colour" title=${ui.text(label)}>
     <span aria-hidden="true">${glyph}</span>
     <input
@@ -51,7 +69,7 @@ function colour(ui: SpreadsheetUi, key: 'color' | 'background', label: string, g
   </label>`;
 }
 
-function select(
+function renderSelect(
   ui: SpreadsheetUi,
   label: string,
   options: readonly (readonly [string, string])[],
@@ -68,56 +86,68 @@ function select(
   </select>`;
 }
 
-function looks(ui: SpreadsheetUi, s: WarCellStyle) {
+function renderStyleControls(ui: SpreadsheetUi, s: WarCellStyle) {
   const t = (key: string) => ui.text(key);
-  return html`${button(ui, 'bold', 'B', () => toggleStyle(ui, 'bold'), { pressed: !!s.bold })}
-    ${button(ui, 'italic', 'I', () => toggleStyle(ui, 'italic'), { pressed: !!s.italic })}
-    ${colour(ui, 'color', 'textColor', 'A')}
-    ${colour(ui, 'background', 'fillColor', '▨')}
-    ${select(
-      ui,
-      'align',
-      [['', t('alignAuto')], ['left', t('alignLeft')], ['center', t('alignCenter')], ['right', t('alignRight')]],
-      s.align ?? '',
-      (v) => applyStyle(ui, { align: (v || undefined) as WarCellStyle['align'] }),
-    )}
-    ${button(ui, 'borders', '⊞', () => applyStyle(ui, { border: s.border ? undefined : 'trbl' }), { pressed: !!s.border })}
-    ${button(ui, 'wrap', '↵', () => toggleStyle(ui, 'wrap'), { pressed: !!s.wrap })}
-    ${button(ui, 'merge', '⇔', () => merge(ui))}`;
+  return html`${renderButton(ui, 'bold', 'B', () => toggleStyle(ui, 'bold'), { pressed: !!s.bold })}
+  ${renderButton(ui, 'italic', 'I', () => toggleStyle(ui, 'italic'), { pressed: !!s.italic })}
+  ${renderColourPicker(ui, 'color', 'textColor', 'A')}
+  ${renderColourPicker(ui, 'background', 'fillColor', '▨')}
+  ${renderSelect(
+    ui,
+    'align',
+    [
+      ['', t('alignAuto')],
+      ['left', t('alignLeft')],
+      ['center', t('alignCenter')],
+      ['right', t('alignRight')],
+    ],
+    s.align ?? '',
+    (v) => applyStyle(ui, { align: (v || undefined) as WarCellStyle['align'] }),
+  )}
+  ${renderButton(ui, 'borders', '⊞', () => applyStyle(ui, { border: s.border ? undefined : 'trbl' }), { pressed: !!s.border })}
+  ${renderButton(ui, 'wrap', '↵', () => toggleStyle(ui, 'wrap'), { pressed: !!s.wrap })}
+  ${renderButton(ui, 'merge', '⇔', () => toggleMergedCells(ui))}`;
 }
 
-function formats(ui: SpreadsheetUi, s: WarCellStyle) {
+function renderFormatControls(ui: SpreadsheetUi, s: WarCellStyle) {
   const digits = s.decimals ?? (s.format === 'percent' ? 0 : 2);
-  return html`${select(
-      ui,
-      'numberFormat',
-      numberFormats.map((f) => [f, ui.text(`format_${f}`)] as const),
-      s.format ?? 'general',
-      (v) => applyStyle(ui, { format: v === 'general' ? undefined : (v as WarCellStyle['format']), decimals: undefined }),
-    )}
-    ${button(ui, 'moreDecimals', '.00', () => applyStyle(ui, { decimals: Math.min(digits + 1, 10) }))}
-    ${button(ui, 'fewerDecimals', '.0', () => applyStyle(ui, { decimals: Math.max(digits - 1, 0) }))}`;
+  return html`${renderSelect(
+    ui,
+    'numberFormat',
+    numberFormats.map((f) => [f, ui.text(`format_${f}`)] as const),
+    s.format ?? 'general',
+    (v) =>
+      applyStyle(ui, {
+        format: v === 'general' ? undefined : (v as WarCellStyle['format']),
+        decimals: undefined,
+      }),
+  )}
+  ${renderButton(ui, 'moreDecimals', '.00', () => applyStyle(ui, { decimals: Math.min(digits + 1, 10) }))}
+  ${renderButton(ui, 'fewerDecimals', '.0', () => applyStyle(ui, { decimals: Math.max(digits - 1, 0) }))}`;
 }
 
-function actions(ui: SpreadsheetUi) {
+function renderActionButtons(ui: SpreadsheetUi) {
   const { host } = ui;
-  const tool = (key: Tool, glyph: string) => button(ui, key, glyph, () => ui.openTool(key));
+  const tool = (key: Tool, glyph: string) =>
+    renderButton(ui, key, glyph, () => ui.openTool(key));
   const structural = (key: RowCommand, glyph: string) =>
-    button(ui, key, glyph, () => runRowCommand(ui, key), { disabled: host.readonly });
-  return html`${tool('format', '#…')}
-    ${structural('sortAscending', 'A↓')} ${structural('sortDescending', 'Z↓')}
-    ${tool('filter', '▽')} ${tool('rules', '◧')} ${tool('find', '⌕')}
-    ${structural('insertRow', '+―')} ${structural('insertColumn', '+|')}
-    ${structural('deleteRows', '−―')} ${structural('deleteColumns', '−|')}
-    ${structural('hideRows', '⊟')} ${structural('hideColumns', '⊡')}
-    ${structural('showAll', '⊕')} ${structural('freeze', '❄')}`;
+    renderButton(ui, key, glyph, () => handleRowCommand(ui, key), {
+      disabled: host.readonly,
+    });
+  return html`${tool('format', '#…')} ${structural('sortAscending', 'A↓')}
+  ${structural('sortDescending', 'Z↓')} ${tool('filter', '▽')}
+  ${tool('rules', '◧')} ${tool('find', '⌕')} ${structural('insertRow', '+―')}
+  ${structural('insertColumn', '+|')} ${structural('deleteRows', '−―')}
+  ${structural('deleteColumns', '−|')} ${structural('hideRows', '⊟')}
+  ${structural('hideColumns', '⊡')} ${structural('showAll', '⊕')}
+  ${structural('freeze', '❄')}`;
 }
 
-function files(ui: SpreadsheetUi) {
+function renderFileButtons(ui: SpreadsheetUi) {
   const { host } = ui;
-  return html`${button(ui, 'importFile', '⇪', () => host.renderRoot.querySelector<HTMLInputElement>('.file')?.click(), { disabled: host.readonly })}
-    ${button(ui, 'exportCsv', 'CSV', () => void download(ui, 'csv'))}
-    ${button(ui, 'exportXlsx', 'XLSX', () => void download(ui, 'xlsx'))}
+  return html`${renderButton(ui, 'importFile', '⇪', () => host.renderRoot.querySelector<HTMLInputElement>('.file')?.click(), { disabled: host.readonly })}
+    ${renderButton(ui, 'exportCsv', 'CSV', () => void handleDownload(ui, 'csv'))}
+    ${renderButton(ui, 'exportXlsx', 'XLSX', () => void handleDownload(ui, 'xlsx'))}
     <input
       class="file"
       type="file"
@@ -126,22 +156,27 @@ function files(ui: SpreadsheetUi) {
       @change=${(e: Event) => {
         const input = e.target as HTMLInputElement;
         const file = input.files?.[0];
-        if (file) void importFile(ui, file);
+        if (file) void loadFile(ui, file);
         input.value = '';
       }}
     />`;
 }
 
 /** Arrow keys move between the controls of the toolbar. */
-function toolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
+function handleToolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   const forward = ui.host.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
   const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   const bar = event.currentTarget as HTMLElement;
-  const items = [...bar.querySelectorAll<HTMLElement>('button, select, input[type=color]')].filter(
-    (item) => !item.matches(':disabled'),
-  );
+  const items = [
+    ...bar.querySelectorAll<HTMLElement>('button, select, input[type=color]'),
+  ].filter((item) => !item.matches(':disabled'));
   const at = items.indexOf(event.target as HTMLElement);
-  const next = { [forward]: at + 1, [back]: at - 1, Home: 0, End: items.length - 1 }[event.key];
+  const next = {
+    [forward]: at + 1,
+    [back]: at - 1,
+    Home: 0,
+    End: items.length - 1,
+  }[event.key];
   if (next === undefined) return;
   event.preventDefault();
   const item = items[(next + items.length) % items.length]!;
@@ -150,6 +185,7 @@ function toolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   item.focus();
 }
 
+/** Renders the toolbar of history, format, structure and file controls. */
 export function renderToolbar(ui: SpreadsheetUi) {
   const { row, column } = ui.session.selection.active;
   const style = ui.session.sheet.cells.get(cellKey(row, column))?.s ?? {};
@@ -158,12 +194,12 @@ export function renderToolbar(ui: SpreadsheetUi) {
     part="toolbar"
     role="toolbar"
     aria-label=${ui.text('toolbar')}
-    @keydown=${(e: KeyboardEvent) => toolbarKey(ui, e)}
+    @keydown=${(e: KeyboardEvent) => handleToolbarKey(ui, e)}
     @focusin=${(e: FocusEvent) => ((e.target as HTMLElement).tabIndex = 0)}
   >
-    <span class="group">${history(ui)}</span>
-    ${ui.host.readonly ? nothing : html`<span class="group">${looks(ui, style)}</span><span class="group">${formats(ui, style)}</span>`}
-    <span class="group">${actions(ui)}</span>
-    <span class="group">${files(ui)}</span>
+    <span class="group">${renderHistoryButtons(ui)}</span>
+    ${ui.host.readonly ? nothing : html`<span class="group">${renderStyleControls(ui, style)}</span><span class="group">${renderFormatControls(ui, style)}</span>`}
+    <span class="group">${renderActionButtons(ui)}</span>
+    <span class="group">${renderFileButtons(ui)}</span>
   </div>`;
 }

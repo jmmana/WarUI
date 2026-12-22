@@ -12,29 +12,30 @@ interface Search {
 
 const searches = new WeakMap<SpreadsheetUi, Search>();
 
-function search(ui: SpreadsheetUi): Search {
+function getSearch(ui: SpreadsheetUi): Search {
   let state = searches.get(ui);
-  if (!state) searches.set(ui, (state = { query: '', matchCase: false, at: -1 }));
+  if (!state)
+    searches.set(ui, (state = { query: '', matchCase: false, at: -1 }));
   return state;
 }
 
-function matches(ui: SpreadsheetUi) {
-  const { query, matchCase } = search(ui);
+function getMatches(ui: SpreadsheetUi) {
+  const { query, matchCase } = getSearch(ui);
   return findCells(ui.session.sheet, query, (r, c) => ui.session.text(r, c), {
     matchCase,
   });
 }
 
 /** Cells to mark while the find panel is open. */
-export function foundKeys(ui: SpreadsheetUi): Set<number> {
+export function getFoundKeys(ui: SpreadsheetUi): Set<number> {
   if (ui.tool !== 'find') return new Set();
-  return new Set(matches(ui).map((p) => cellKey(p.row, p.column)));
+  return new Set(getMatches(ui).map((p) => cellKey(p.row, p.column)));
 }
 
 /** Selects the next or previous match. */
-export function findNext(ui: SpreadsheetUi, step: 1 | -1): boolean {
-  const state = search(ui);
-  const found = matches(ui);
+export function focusMatch(ui: SpreadsheetUi, step: 1 | -1): boolean {
+  const state = getSearch(ui);
+  const found = getMatches(ui);
   if (!found.length) {
     ui.say(ui.text('noMatches'));
     return false;
@@ -48,19 +49,21 @@ export function findNext(ui: SpreadsheetUi, step: 1 | -1): boolean {
   return true;
 }
 
+/** Sets the text to find and moves to its first match. */
 export function setQuery(ui: SpreadsheetUi, query: string): void {
-  const state = search(ui);
+  const state = getSearch(ui);
   state.query = query;
   state.at = -1;
   ui.refresh();
 }
 
-export function findRender(ui: SpreadsheetUi) {
-  const state = search(ui);
+/** Renders the panel that finds text in the sheet. */
+export function renderFindPanel(ui: SpreadsheetUi) {
+  const state = getSearch(ui);
   return html`<form
     @submit=${(e: Event) => {
       e.preventDefault();
-      findNext(ui, 1);
+      focusMatch(ui, 1);
     }}
   >
     <input
@@ -70,11 +73,20 @@ export function findRender(ui: SpreadsheetUi) {
       .value=${state.query}
       @input=${(e: Event) => setQuery(ui, (e.target as HTMLInputElement).value)}
     />
-    <label><input type="checkbox" ?checked=${state.matchCase} @change=${(e: Event) => {
-      state.matchCase = (e.target as HTMLInputElement).checked;
-      setQuery(ui, state.query);
-    }} /> ${ui.text('matchCase')}</label>
-    <button type="button" @click=${() => findNext(ui, -1)}>${ui.text('previous')}</button>
+    <label
+      ><input
+        type="checkbox"
+        ?checked=${state.matchCase}
+        @change=${(e: Event) => {
+          state.matchCase = (e.target as HTMLInputElement).checked;
+          setQuery(ui, state.query);
+        }}
+      />
+      ${ui.text('matchCase')}</label
+    >
+    <button type="button" @click=${() => focusMatch(ui, -1)}>
+      ${ui.text('previous')}
+    </button>
     <button type="submit">${ui.text('next')}</button>
   </form>`;
 }

@@ -30,7 +30,12 @@ interface Copied {
 /** What this page copied last, to keep formulas and styles when pasted back. */
 const copied = new WeakMap<SpreadsheetUi, Copied>();
 
-export function copy(ui: SpreadsheetUi, event: ClipboardEvent, cut: boolean): void {
+/** Writes the selection to the clipboard as TSV and as an HTML table. */
+export function handleCopy(
+  ui: SpreadsheetUi,
+  event: ClipboardEvent,
+  cut: boolean,
+): void {
   if (ui.editor || !event.clipboardData) return;
   const rect = ui.session.range;
   const texts: string[][] = [];
@@ -49,7 +54,7 @@ export function copy(ui: SpreadsheetUi, event: ClipboardEvent, cut: boolean): vo
 }
 
 /** Pasting our own copy: cells with their styles, formulas moved with them. */
-function ownBlock(ui: SpreadsheetUi, own: Copied): SheetOperation[] {
+function getCopiedOperations(ui: SpreadsheetUi, own: Copied): SheetOperation[] {
   const at = ui.session.range;
   const height = own.cells.length;
   const width = own.cells[0]!.length;
@@ -70,25 +75,34 @@ function ownBlock(ui: SpreadsheetUi, own: Copied): SheetOperation[] {
     }),
   );
   const cleared = own.cut ? clearRange(ui.session.sheet, own.rect) : [];
-  return [...cleared, ...writeBlock(ui.session.sheet, { row: at.top, column: at.left }, block)];
+  return [
+    ...cleared,
+    ...writeBlock(ui.session.sheet, { row: at.top, column: at.left }, block),
+  ];
 }
 
 /** Pasting text from elsewhere: each entry is read as if it were typed. */
-function textBlock(ui: SpreadsheetUi, rows: string[][]): SheetOperation[] {
+function getTextOperations(
+  ui: SpreadsheetUi,
+  rows: string[][],
+): SheetOperation[] {
   const { sheet, format } = ui.session;
   const at = ui.session.range;
   const block = rows.map((line, r) =>
     line.map((text, c) => {
       const old = sheet.cells.get(cellKey(at.top + r, at.left + c));
       // Formulas of another program are pasted as text.
-      const entry = text.startsWith('=') ? { v: text } : parseEntry(text, format, old?.s);
+      const entry = text.startsWith('=')
+        ? { v: text }
+        : parseEntry(text, format, old?.s);
       return withContent(old, entry);
     }),
   );
   return writeBlock(sheet, { row: at.top, column: at.left }, block);
 }
 
-export function paste(ui: SpreadsheetUi, event: ClipboardEvent): void {
+/** Writes the clipboard block at the selection, without running any pasted markup. */
+export function handlePaste(ui: SpreadsheetUi, event: ClipboardEvent): void {
   if (ui.editor || !event.clipboardData) return;
   event.preventDefault();
   if (!ui.editableRange()) return ui.say(ui.text('lockedCell'));
@@ -97,12 +111,24 @@ export function paste(ui: SpreadsheetUi, event: ClipboardEvent): void {
   const same = own && own.text === text.replace(/\n$/, '');
   const rows = same
     ? []
-    : readClipboard(event.clipboardData.getData('text/html'), text, ui.host.ownerDocument);
+    : readClipboard(
+        event.clipboardData.getData('text/html'),
+        text,
+        ui.host.ownerDocument,
+      );
   if (!same && !rows.length) return;
   const at = ui.session.range;
-  if (!ui.session.commit(same ? ownBlock(ui, own) : textBlock(ui, rows), 'paste')) return;
+  if (
+    !ui.session.commit(
+      same ? getCopiedOperations(ui, own) : getTextOperations(ui, rows),
+      'paste',
+    )
+  )
+    return;
   const height = same ? own.cells.length : rows.length;
-  const width = same ? own.cells[0]!.length : Math.max(...rows.map((r) => r.length));
+  const width = same
+    ? own.cells[0]!.length
+    : Math.max(...rows.map((r) => r.length));
   ui.session.selectRect({
     top: at.top,
     left: at.left,

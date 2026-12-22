@@ -27,10 +27,14 @@ export function registerInfoFunctions(registry: FunctionRegistry): void {
     const v = first(value);
     return isSheetError(v) && v.code === '#N/A' ? first(other) : v;
   });
-  reg('XOR', 1, undefined, (args) =>
-    args.flatMap((a) => cellsOf(a)).filter((v) => numberArg(v) !== 0).length %
-      2 ===
+  reg(
+    'XOR',
     1,
+    undefined,
+    (args) =>
+      args.flatMap((a) => cellsOf(a)).filter((v) => numberArg(v) !== 0).length %
+        2 ===
+      1,
   );
   reg('ISNUMBER', 1, 1, ([a]) => typeof first(a) === 'number');
   reg('ISTEXT', 1, 1, ([a]) => typeof first(a) === 'string');

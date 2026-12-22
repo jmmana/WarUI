@@ -2,12 +2,12 @@
 import type { SheetState } from '@warlockcode/warui-core/spreadsheet/model';
 import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 
-export const defaultColumnWidth = 100;
-export const defaultRowHeight = 24;
-export const rowHeaderWidth = 48;
-export const columnHeaderHeight = 24;
+export const DEFAULT_COLUMN_WIDTH = 100;
+export const DEFAULT_ROW_HEIGHT = 24;
+export const ROW_HEADER_WIDTH = 48;
+export const COLUMN_HEADER_HEIGHT = 24;
 /** A hidden row or column takes (next to) no room. */
-const hiddenSize = 1e-7;
+const HIDDEN_SIZE = 1e-7;
 
 export interface Axis {
   readonly count: number;
@@ -39,7 +39,7 @@ function createAxis(
     if (index < count) axis.measure(index, size, 0, 0);
   };
   for (const [index, size] of Object.entries(sizes)) set(Number(index), size);
-  for (const index of hidden) set(index, hiddenSize);
+  for (const index of hidden) set(index, HIDDEN_SIZE);
   const offset = (index: number) => axis.offset(index);
   return {
     count,
@@ -78,6 +78,7 @@ export interface Layout {
   readonly columns: Axis;
 }
 
+/** Creates the row and column positions of a sheet, frozen panes included. */
 export function createLayout(
   sheet: SheetState,
   filtered: readonly number[],
@@ -86,14 +87,14 @@ export function createLayout(
   return {
     rows: createAxis(
       m.rows,
-      defaultRowHeight,
+      DEFAULT_ROW_HEIGHT,
       m.heights,
       new Set([...m.hiddenRows, ...filtered]),
       m.frozenRows,
     ),
     columns: createAxis(
       m.columns,
-      defaultColumnWidth,
+      DEFAULT_COLUMN_WIDTH,
       m.widths,
       new Set(m.hiddenColumns),
       m.frozenColumns,
@@ -102,14 +103,14 @@ export function createLayout(
 }
 
 /** The nearest shown index from `index` in a direction, or `index` itself. */
-export function nextShown(axis: Axis, index: number, step: number): number {
+export function getNextShown(axis: Axis, index: number, step: number): number {
   for (let i = index + step; i >= 0 && i < axis.count; i += step)
     if (!axis.hidden.has(i)) return i;
   return index;
 }
 
 /** The scroll position that shows an index, keeping the current one if it can. */
-export function scrollToShow(
+export function getRevealScroll(
   axis: Axis,
   index: number,
   scroll: number,

@@ -68,8 +68,7 @@ export function referenceRect(ref: FormulaReference): CellRect | undefined {
 
 /** A sheet name as written in a formula, quoted when it needs to be. */
 export function quoteSheetName(name: string): string {
-  const plain =
-    /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !parseAddress(name);
+  const plain = /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !parseAddress(name);
   return plain ? name : `'${name.replaceAll("'", "''")}'`;
 }
 
@@ -141,11 +140,7 @@ export function movedSpan(
 const partRe = /^(\$?)([A-Za-z]+)(\$?)(\d+)$/;
 
 /** Rewrites one end of a reference with a new row or column. */
-function movePart(
-  part: string,
-  axis: 'row' | 'column',
-  index: number,
-): string {
+function movePart(part: string, axis: 'row' | 'column', index: number): string {
   const [, c$, letters, r$, digits] = partRe.exec(part)!;
   return axis === 'row'
     ? `${c$}${letters!.toUpperCase()}${r$}${index + 1}`

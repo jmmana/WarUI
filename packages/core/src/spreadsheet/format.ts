@@ -1,6 +1,10 @@
 /** The text a cell shows. Display only: formulas always read the stored value. */
 import { fromSerial } from '../grid/sheet-date-functions.js';
-import { formatSheetNumber, toText, type Scalar } from '../grid/sheet-functions.js';
+import {
+  formatSheetNumber,
+  toText,
+  type Scalar,
+} from '../grid/sheet-functions.js';
 import { dateTimeFormatter, numberFormatter } from '../i18n/formatters.js';
 import { usesDecimalComma } from './locale-formula.js';
 import type { WarCellStyle } from './model.js';

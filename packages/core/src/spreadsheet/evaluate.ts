@@ -8,7 +8,11 @@ import {
   type FormulaAst,
   type FormulaBinaryOp,
 } from '../grid/formula-parser.js';
-import { SheetError, isSheetError, type SheetErrorCode } from '../grid/sheet-errors.js';
+import {
+  SheetError,
+  isSheetError,
+  type SheetErrorCode,
+} from '../grid/sheet-errors.js';
 import {
   compareScalars,
   isRange,
@@ -103,8 +107,16 @@ function binary(op: FormulaBinaryOp, left: Scalar, right: Scalar): Scalar {
 
 /** Functions that receive error values instead of passing them on. */
 const tolerant = new Set([
-  'IFERROR', 'IFNA', 'ISERROR', 'ISBLANK', 'ISNUMBER', 'ISTEXT', 'COUNT',
-  'COUNTA', 'COUNTIF', 'COUNTIFS',
+  'IFERROR',
+  'IFNA',
+  'ISERROR',
+  'ISBLANK',
+  'ISNUMBER',
+  'ISTEXT',
+  'COUNT',
+  'COUNTA',
+  'COUNTIF',
+  'COUNTIFS',
 ]);
 /** Functions that only need their first argument to be free of errors. */
 const firstOnly = new Set(['IF', 'CHOOSE', 'IFS', 'XLOOKUP']);

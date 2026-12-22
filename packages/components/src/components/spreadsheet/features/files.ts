@@ -20,10 +20,11 @@ export interface FileLimits {
   readonly maxCells: number;
 }
 
-const xlsxType =
+const XLSX_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export function exportCsv(session: SpreadsheetSession): Blob {
+/** Creates the CSV file of the shown sheet, with formula-like text neutralised. */
+export function createCsvBlob(session: SpreadsheetSession): Blob {
   const { sheet, format } = session;
   const text = sheetToCsv(
     sheet,
@@ -40,18 +41,19 @@ export function exportCsv(session: SpreadsheetSession): Blob {
   return new Blob(['\uFEFF', text], { type: 'text/csv;charset=utf-8' });
 }
 
-export function exportXlsx(session: SpreadsheetSession): Blob {
+/** Creates the XLSX file of the whole workbook. */
+export function createXlsxBlob(session: SpreadsheetSession): Blob {
   let engine = session.engine;
   if (!engine) {
     engine = createCalculationEngine(() => session.book);
     engine.rebuild();
   }
   const bytes = workbookToXlsx(session.book, engine.value);
-  return new Blob([bytes], { type: xlsxType });
+  return new Blob([bytes], { type: XLSX_TYPE });
 }
 
 /** A CSV file becomes a sheet of entries; formulas in it stay text. */
-function csvWorkbook(
+function parseCsvWorkbook(
   session: SpreadsheetSession,
   bytes: ArrayBuffer,
   name: string,
@@ -73,7 +75,7 @@ function csvWorkbook(
 }
 
 /** The workbook of a file, or an error beyond the limits. */
-export async function readFile(
+export async function parseFile(
   session: SpreadsheetSession,
   file: File,
   limits: FileLimits,
@@ -82,5 +84,10 @@ export async function readFile(
   const bytes = await file.arrayBuffer();
   if (/\.xlsx$/i.test(file.name))
     return xlsxToWorkbook(new Uint8Array(bytes), limits);
-  return csvWorkbook(session, bytes, file.name.replace(/\.[^.]+$/, ''), limits);
+  return parseCsvWorkbook(
+    session,
+    bytes,
+    file.name.replace(/\.[^.]+$/, ''),
+    limits,
+  );
 }

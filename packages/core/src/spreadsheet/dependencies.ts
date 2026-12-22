@@ -1,5 +1,11 @@
 /** Which formulas read which cells, and the order to calculate them in. */
-import { cellKey, keyColumn, keyRow, rectContains, type CellRect } from './address.js';
+import {
+  cellKey,
+  keyColumn,
+  keyRow,
+  rectContains,
+  type CellRect,
+} from './address.js';
 import type { FormulaNode } from './engine.js';
 import type { SheetState } from './model.js';
 
@@ -96,7 +102,11 @@ export class DependencyIndex {
       if (!node) continue;
       const out: number[] = [];
       const row = keyRow(node.key);
-      for (const next of this.dependents(node.sheet.id, row, keyColumn(node.key))) {
+      for (const next of this.dependents(
+        node.sheet.id,
+        row,
+        keyColumn(node.key),
+      )) {
         if (!waiting.has(next)) queue.push(next);
         waiting.set(next, (waiting.get(next) ?? 0) + 1);
         out.push(next);

@@ -66,6 +66,10 @@ export function matchesCriteria(value: Scalar, criteria: Scalar): boolean {
 }
 
 /** Registers SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, MOD, POWER, SQRT, SUMIF and COUNTIF. */
+/** The smallest or largest number without spreading it, 0 when there are none. */
+const extreme = (values: number[], pick: (a: number, b: number) => number) =>
+  values.length ? values.reduce((a, b) => pick(a, b)) : 0;
+
 export function registerMathFunctions(registry: FunctionRegistry): void {
   const reg = (
     name: string,
@@ -105,8 +109,6 @@ export function registerMathFunctions(registry: FunctionRegistry): void {
         : new SheetError('#DIV/0!');
     },
   );
-  const extreme = (values: number[], pick: (a: number, b: number) => number) =>
-    values.length ? values.reduce((a, b) => pick(a, b)) : 0;
   reg('MIN', 1, undefined, 'Smallest number, 0 when there are none.', (a) =>
     extreme(numbersOf(a), Math.min),
   );

@@ -50,7 +50,9 @@ describe('spreadsheet files', () => {
   it('refuses a file beyond its limits', () => {
     const { book, engine } = loaded();
     const bytes = workbookToXlsx(book, engine.value);
-    expect(() => xlsxToWorkbook(bytes, { maxBytes: 10, maxCells: 1e6 })).toThrow();
+    expect(() =>
+      xlsxToWorkbook(bytes, { maxBytes: 10, maxCells: 1e6 }),
+    ).toThrow();
     expect(() => xlsxToWorkbook(bytes, { maxBytes: 1e6, maxCells: 2 })).toThrow(
       /too many cells/,
     );
@@ -58,7 +60,9 @@ describe('spreadsheet files', () => {
 
   it('neutralises text that starts a formula in CSV', () => {
     const book = readWorkbook({
-      sheets: [{ name: 'S', cells: { A1: { v: '=cmd|x' }, B1: -5, C1: 'a,b' } }],
+      sheets: [
+        { name: 'S', cells: { A1: { v: '=cmd|x' }, B1: -5, C1: 'a,b' } },
+      ],
     });
     const sheet = book.sheets[0]!;
     const csv = sheetToCsv(sheet, (r, c) => sheet.cells.get(c)?.v);

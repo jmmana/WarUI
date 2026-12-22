@@ -9,10 +9,10 @@ import { lookupMessage } from '../../base/messages.js';
 import { isLocked } from '@warlockcode/warui-core/spreadsheet/editing';
 import type { SheetMeta } from '@warlockcode/warui-core/spreadsheet/model';
 import {
-  columnHeaderHeight,
+  COLUMN_HEADER_HEIGHT,
   createLayout,
-  rowHeaderWidth,
-  scrollToShow,
+  ROW_HEADER_WIDTH,
+  getRevealScroll,
   type Layout,
 } from './spreadsheet-layout.js';
 import type { SpreadsheetSession } from './spreadsheet-session.js';
@@ -78,7 +78,9 @@ export class SpreadsheetUi {
   }
 
   /** Whether the user may change a cell. */
-  editable({ row, column }: CellPoint = this.session.selection.active): boolean {
+  editable(
+    { row, column }: CellPoint = this.session.selection.active,
+  ): boolean {
     return !this.host.readonly && !isLocked(this.session.sheet, row, column);
   }
 
@@ -96,8 +98,8 @@ export class SpreadsheetUi {
 
   get viewport(): { width: number; height: number } {
     return {
-      width: Math.max(0, this.width - rowHeaderWidth),
-      height: Math.max(0, this.height - columnHeaderHeight),
+      width: Math.max(0, this.width - ROW_HEADER_WIDTH),
+      height: Math.max(0, this.height - COLUMN_HEADER_HEIGHT),
     };
   }
 
@@ -118,7 +120,9 @@ export class SpreadsheetUi {
     this.refresh();
     void this.loadTools().then(async () => {
       await this.host.updateComplete;
-      this.host.renderRoot.querySelector<HTMLElement>('.panel .focus-me')?.focus();
+      this.host.renderRoot
+        .querySelector<HTMLElement>('.panel .focus-me')
+        ?.focus();
     });
   }
 
@@ -141,8 +145,13 @@ export class SpreadsheetUi {
     const { rows, columns } = this.layout;
     const rtl = this.host.matches(':dir(rtl)') ? -1 : 1;
     const view = this.viewport;
-    this.scrollTop = scrollToShow(rows, row, this.scrollTop, view.height);
-    this.scrollLeft = scrollToShow(columns, column, this.scrollLeft, view.width);
+    this.scrollTop = getRevealScroll(rows, row, this.scrollTop, view.height);
+    this.scrollLeft = getRevealScroll(
+      columns,
+      column,
+      this.scrollLeft,
+      view.width,
+    );
     this.host.updateComplete.then(() => {
       grid.scrollTop = this.scrollTop;
       grid.scrollLeft = this.scrollLeft * rtl;

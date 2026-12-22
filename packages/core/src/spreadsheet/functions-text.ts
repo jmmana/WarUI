@@ -1,12 +1,7 @@
 /** Text functions beyond the shared set. */
 import { SheetError } from '../grid/sheet-errors.js';
 import { toText, type FunctionRegistry } from '../grid/sheet-functions.js';
-import {
-  cellsOf,
-  definer,
-  numberArg,
-  textArg,
-} from './function-arguments.js';
+import { cellsOf, definer, numberArg, textArg } from './function-arguments.js';
 
 const maxText = 32_767;
 
@@ -22,7 +17,9 @@ export function registerTextFunctions(registry: FunctionRegistry): void {
     const source = textArg(text);
     const at = numberArg(start) - 1;
     if (at < 0 || numberArg(count) < 0) return new SheetError('#VALUE!');
-    return source.slice(0, at) + textArg(to) + source.slice(at + numberArg(count));
+    return (
+      source.slice(0, at) + textArg(to) + source.slice(at + numberArg(count))
+    );
   });
   const locate = (name: string, fold: (s: string) => string) =>
     reg(name, 2, 3, ([needle, text, start]) => {
@@ -41,7 +38,10 @@ export function registerTextFunctions(registry: FunctionRegistry): void {
   reg('PROPER', 1, 1, ([text]) =>
     textArg(text)
       .toLowerCase()
-      .replace(/(^|[^\p{L}])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()),
+      .replace(
+        /(^|[^\p{L}])(\p{L})/gu,
+        (_m, a: string, b: string) => a + b.toUpperCase(),
+      ),
   );
   reg('EXACT', 2, 2, ([a, b]) => textArg(a) === textArg(b));
   reg('TEXTJOIN', 3, undefined, ([separator, skip, ...parts]) =>

@@ -5,7 +5,7 @@
  */
 import { SheetError } from '../grid/sheet-errors.js';
 import type { Scalar, SheetArg } from '../grid/sheet-functions.js';
-import { cellKey, keyColumn, keyRow } from './address.js';
+import { keyColumn, keyRow } from './address.js';
 import { DependencyIndex, formulaId, type Precedent } from './dependencies.js';
 import {
   circularError,
@@ -14,8 +14,8 @@ import {
   type CompiledFormula,
 } from './evaluate.js';
 import { createSpreadsheetRegistry } from './functions.js';
+import { createRangeReader, getPrecedents } from './precedents.js';
 import type { BookState, SheetState } from './model.js';
-import { referenceRect } from './references.js';
 
 export interface FormulaNode {
   readonly id: number;
@@ -36,120 +36,89 @@ export interface CalculationEngine {
   value(sheet: SheetState, key: number): Scalar;
 }
 
+/** The formulas of a workbook as nodes of a dependency graph. */
+class FormulaGraph implements CalculationEngine {
+  readonly #registry = createSpreadsheetRegistry();
+  readonly #nodes = new Map<number, FormulaNode>();
+  readonly #volatile = new Set<number>();
+  readonly #index = new DependencyIndex();
+  readonly #read = createRangeReader((sheet, key) => this.value(sheet, key));
+
+  constructor(
+    readonly book: () => BookState,
+    readonly now: () => Date,
+  ) {}
+
+  /** Bound, so that it can be handed to the exporters as a function. */
+  readonly value = (sheet: SheetState, key: number): Scalar => {
+    const node = this.#nodes.get(formulaId(sheet.id, key));
+    return node ? node.value : (sheet.cells.get(key)?.v ?? null);
+  };
+
+  rebuild(): void {
+    this.#nodes.clear();
+    this.#volatile.clear();
+    this.#index.clear();
+    for (const sheet of this.book().sheets)
+      for (const [key, cell] of sheet.cells)
+        if (cell.f !== undefined) this.#set(sheet, key);
+    this.#run(this.#nodes.keys());
+  }
+
+  update(changes: readonly { sheet: SheetState; key: number }[]): number {
+    const start = new Set<number>(this.#volatile);
+    for (const { sheet, key } of changes) {
+      const id = this.#set(sheet, key);
+      if (id !== undefined) start.add(id);
+      for (const dependent of this.#index.dependents(
+        sheet.id,
+        keyRow(key),
+        keyColumn(key),
+      ))
+        start.add(dependent);
+    }
+    return this.#run(start);
+  }
+
+  /** Reads the formula of one cell again; returns its node id when it has one. */
+  #set(sheet: SheetState, key: number): number | undefined {
+    const id = formulaId(sheet.id, key);
+    const old = this.#nodes.get(id);
+    if (old) this.#index.remove(old);
+    this.#nodes.delete(id);
+    this.#volatile.delete(id);
+    const formula = sheet.cells.get(key)?.f;
+    if (formula === undefined) return undefined;
+    const compiled = compileFormula(formula, this.#registry);
+    const precedents = getPrecedents(this.book(), sheet, compiled);
+    const node = { id, sheet, key, compiled, precedents, value: null };
+    this.#nodes.set(id, node);
+    this.#index.add(node);
+    if (compiled.volatile) this.#volatile.add(id);
+    return id;
+  }
+
+  /** Evaluates the start cells and all that depends on them, precedents first. */
+  #run(start: Iterable<number>): number {
+    this.#read.clear();
+    const { order, cyclic } = this.#index.order(start, this.#nodes);
+    const context = { now: this.now() };
+    for (const node of cyclic) node.value = circularError;
+    for (const node of order)
+      node.value = evaluateCompiled(node.compiled, {
+        registry: this.#registry,
+        context,
+        reference: (i) => this.#read.read(node.precedents[i]),
+      });
+    this.#read.clear();
+    return order.length + cyclic.length;
+  }
+}
+
+/** Creates the engine that calculates the formulas of a workbook. */
 export function createCalculationEngine(
   book: () => BookState,
   now: () => Date = () => new Date(),
 ): CalculationEngine {
-  const registry = createSpreadsheetRegistry();
-  const nodes = new Map<number, FormulaNode>();
-  const volatile = new Set<number>();
-  const index = new DependencyIndex();
-  const ranges = new Map<string, SheetArg>();
-
-  const value = (sheet: SheetState, key: number): Scalar => {
-    const node = nodes.get(formulaId(sheet.id, key));
-    return node ? node.value : (sheet.cells.get(key)?.v ?? null);
-  };
-
-  function read(precedent: Precedent | undefined): SheetArg {
-    if (!precedent) return new SheetError('#REF!');
-    const { sheet, rect, range } = precedent;
-    if (!range) return value(sheet, cellKey(rect.top, rect.left));
-    const bottom = Math.min(rect.bottom, sheet.meta.rows - 1);
-    const right = Math.min(rect.right, sheet.meta.columns - 1);
-    const id = `${sheet.id}:${rect.top}:${rect.left}:${bottom}:${right}`;
-    const cached = ranges.get(id);
-    if (cached !== undefined) return cached;
-    const values: Scalar[] = [];
-    for (let r = rect.top; r <= bottom; r++)
-      for (let c = rect.left; c <= right; c++)
-        values.push(value(sheet, cellKey(r, c)));
-    const out = {
-      rows: Math.max(0, bottom - rect.top + 1),
-      cols: Math.max(0, right - rect.left + 1),
-      values,
-    };
-    ranges.set(id, out);
-    return out;
-  }
-
-  function precedentsOf(
-    sheet: SheetState,
-    compiled: CompiledFormula,
-  ): (Precedent | undefined)[] {
-    return compiled.refs.map((ref) => {
-      const name = ref.sheet?.toLowerCase();
-      const target =
-        name === undefined
-          ? sheet
-          : book().sheets.find((s) => s.name.toLowerCase() === name);
-      const rect = referenceRect(ref);
-      return target && rect
-        ? { sheet: target, rect, range: ref.to !== undefined }
-        : undefined;
-    });
-  }
-
-  function set(sheet: SheetState, key: number): number | undefined {
-    const id = formulaId(sheet.id, key);
-    const old = nodes.get(id);
-    if (old) index.remove(old);
-    nodes.delete(id);
-    volatile.delete(id);
-    const formula = sheet.cells.get(key)?.f;
-    if (formula === undefined) return undefined;
-    const compiled = compileFormula(formula, registry);
-    const precedents = precedentsOf(sheet, compiled);
-    const node = { id, sheet, key, compiled, precedents, value: null };
-    nodes.set(id, node);
-    index.add(node);
-    if (compiled.volatile) volatile.add(id);
-    return id;
-  }
-
-  function evaluate(node: FormulaNode, context: { now: Date }): void {
-    node.value = evaluateCompiled(node.compiled, {
-      registry,
-      context,
-      reference: (i) => read(node.precedents[i]),
-    });
-  }
-
-  /** Evaluates the start cells and all that depends on them, precedents first. */
-  function run(start: Iterable<number>): number {
-    ranges.clear();
-    const { order, cyclic } = index.order(start, nodes);
-    const context = { now: now() };
-    for (const node of cyclic) node.value = circularError;
-    for (const node of order) evaluate(node, context);
-    ranges.clear();
-    return order.length + cyclic.length;
-  }
-
-  return {
-    value,
-    rebuild() {
-      nodes.clear();
-      volatile.clear();
-      index.clear();
-      for (const sheet of book().sheets)
-        for (const [key, cell] of sheet.cells)
-          if (cell.f !== undefined) set(sheet, key);
-      run(nodes.keys());
-    },
-    update(changes) {
-      const start = new Set<number>(volatile);
-      for (const { sheet, key } of changes) {
-        const id = set(sheet, key);
-        if (id !== undefined) start.add(id);
-        for (const dependent of index.dependents(
-          sheet.id,
-          keyRow(key),
-          keyColumn(key),
-        ))
-          start.add(dependent);
-      }
-      return run(start);
-    },
-  };
+  return new FormulaGraph(book, now);
 }

@@ -6,7 +6,7 @@ import {
   removeSheet,
   renameSheet,
 } from '@warlockcode/warui-core/spreadsheet/structure';
-import { sortSelection } from '../tools/sort-filter.js';
+import { applySort } from '../tools/sort-filter.js';
 import { foundKeys, renderTool } from '../tools/panel.js';
 
 export { toolStyles as styles } from '../tools/tool-styles.js';
@@ -18,6 +18,6 @@ export {
   removeSheet,
   renameSheet,
   renderTool,
-  sortSelection,
+  applySort as sortSelection,
 };
 export { applyFilters } from '../tools/sort-filter.js';

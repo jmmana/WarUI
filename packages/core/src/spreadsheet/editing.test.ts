@@ -17,7 +17,10 @@ const en = { locale: 'en-US', currency: 'USD' };
 describe('spreadsheet editing', () => {
   it('reads entries by locale', () => {
     expect(parseEntry('1.234,5', es)).toEqual({ v: 1234.5 });
-    expect(parseEntry('12%', en)).toEqual({ v: 0.12, s: { format: 'percent' } });
+    expect(parseEntry('12%', en)).toEqual({
+      v: 0.12,
+      s: { format: 'percent' },
+    });
     expect(parseEntry('05/03/2026', es).s).toEqual({ format: 'date' });
     expect(parseEntry('007', en)).toEqual({ v: '007' });
     expect(parseEntry("'=1", en)).toEqual({ v: '=1' });
@@ -25,14 +28,21 @@ describe('spreadsheet editing', () => {
   });
 
   it('writes what it reads', () => {
-    for (const cell of [{ v: 1234.5 }, { v: '12' }, { f: '=A1+1.5' }, { v: true }])
+    for (const cell of [
+      { v: 1234.5 },
+      { v: '12' },
+      { f: '=A1+1.5' },
+      { v: true },
+    ])
       expect(parseEntry(entryText(cell, es), es)).toMatchObject(cell);
   });
 
   it('keeps strings and sheet names when changing separators', () => {
     const local = `=IF(A1>1.5,"a,b",'x,y'!A1)`;
     expect(toLocalFormula(local, 'es-CO')).toBe(`=IF(A1>1,5;"a,b";'x,y'!A1)`);
-    expect(toStoredFormula(toLocalFormula(local, 'es-CO'), 'es-CO')).toBe(local);
+    expect(toStoredFormula(toLocalFormula(local, 'es-CO'), 'es-CO')).toBe(
+      local,
+    );
     expect(displayText(0.5, { format: 'percent' }, es)).toContain('50');
   });
 
@@ -57,7 +67,12 @@ describe('spreadsheet editing', () => {
     const before = JSON.stringify(book.sheets.map(writeSheet));
     const undo = applyOperations(
       book,
-      changeStructure(book, a!, { axis: 'row', kind: 'insert', at: 1, count: 2 }),
+      changeStructure(book, a!, {
+        axis: 'row',
+        kind: 'insert',
+        at: 1,
+        count: 2,
+      }),
     );
     expect(writeSheet(a!).cells).toMatchObject({
       A4: { v: 2 },
@@ -92,7 +107,10 @@ describe('spreadsheet editing', () => {
         value: (r, c) => sheet.cells.get(r * 16384 + c)?.v ?? null,
       }),
     );
-    expect(writeSheet(sheet).cells).toMatchObject({ A1: { v: 4 }, A4: { v: 1 } });
+    expect(writeSheet(sheet).cells).toMatchObject({
+      A1: { v: 4 },
+      A4: { v: 1 },
+    });
     run(toggleMerge(sheet, parseRect('C1:D2')!));
     expect(sheet.meta.merges).toEqual(['C1:D2']);
     const meta = {
@@ -103,6 +121,8 @@ describe('spreadsheet editing', () => {
     };
     expect(conditionalStyle(meta, 0, 0, 3)).toEqual({ bold: true });
     expect(conditionalStyle(meta, 0, 0, 1)).toBeUndefined();
-    expect(isValidValue({ range: 'A1', type: 'integer', max: 3 }, 2.5)).toBe(false);
+    expect(isValidValue({ range: 'A1', type: 'integer', max: 3 }, 2.5)).toBe(
+      false,
+    );
   });
 });

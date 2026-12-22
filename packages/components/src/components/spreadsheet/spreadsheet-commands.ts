@@ -1,7 +1,7 @@
 /** Workbook commands: rows, columns, sheets and freezing. */
 import type { SheetState } from '@warlockcode/warui-core/spreadsheet/model';
 import type { SheetOperation } from '@warlockcode/warui-core/spreadsheet/operations';
-import { nextShown } from './spreadsheet-layout.js';
+import { getNextShown } from './spreadsheet-layout.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
 export type RowCommand =
@@ -18,11 +18,11 @@ export type RowCommand =
 
 export type SheetCommand = 'add' | 'remove' | 'rename' | 'move';
 
-const span = (from: number, to: number): number[] =>
+const getSpan = (from: number, to: number): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** Hiding, showing and freezing change only the layout of the sheet. */
-function layoutCommand(
+function getLayoutOperations(
   ui: SpreadsheetUi,
   command: RowCommand,
 ): SheetOperation[] {
@@ -30,12 +30,14 @@ function layoutCommand(
   const { meta } = sheet;
   const r = ui.session.range;
   const { active } = ui.session.selection;
-  const merge = (a: readonly number[], b: number[]) => [...new Set([...a, ...b])];
+  const merge = (a: readonly number[], b: number[]) => [
+    ...new Set([...a, ...b]),
+  ];
   const change =
     command === 'hideRows'
-      ? { hiddenRows: merge(meta.hiddenRows, span(r.top, r.bottom)) }
+      ? { hiddenRows: merge(meta.hiddenRows, getSpan(r.top, r.bottom)) }
       : command === 'hideColumns'
-        ? { hiddenColumns: merge(meta.hiddenColumns, span(r.left, r.right)) }
+        ? { hiddenColumns: merge(meta.hiddenColumns, getSpan(r.left, r.right)) }
         : command === 'showAll'
           ? { hiddenRows: [], hiddenColumns: [] }
           : meta.frozenRows || meta.frozenColumns
@@ -45,25 +47,27 @@ function layoutCommand(
 }
 
 /** Moves the selection from what was just hidden to the nearest shown cell. */
-function leaveHidden(ui: SpreadsheetUi, command: RowCommand): void {
+function applyShownSelection(ui: SpreadsheetUi, command: RowCommand): void {
   const r = ui.session.range;
   const { active } = ui.session.selection;
   const row = command === 'hideRows';
   const axis = row ? ui.layout.rows : ui.layout.columns;
-  const after = nextShown(axis, row ? r.bottom : r.right, 1);
-  const to = axis.hidden.has(after) ? nextShown(axis, row ? r.top : r.left, -1) : after;
+  const after = getNextShown(axis, row ? r.bottom : r.right, 1);
+  const to = axis.hidden.has(after)
+    ? getNextShown(axis, row ? r.top : r.left, -1)
+    : after;
   ui.session.select(row ? { ...active, row: to } : { ...active, column: to });
 }
 
 /** Structure and sorting use code that loads with the tools. */
-export async function runRowCommand(
+export async function handleRowCommand(
   ui: SpreadsheetUi,
   command: RowCommand,
 ): Promise<boolean> {
   if (ui.host.readonly) return false;
   if (/^(hide|show|freeze)/.test(command)) {
-    const done = ui.session.commit(layoutCommand(ui, command), 'layout');
-    if (done && command.startsWith('hide')) leaveHidden(ui, command);
+    const done = ui.session.commit(getLayoutOperations(ui, command), 'layout');
+    if (done && command.startsWith('hide')) applyShownSelection(ui, command);
     return done;
   }
   const tools = await ui.loadTools();
@@ -90,7 +94,8 @@ export async function runRowCommand(
   );
 }
 
-export async function runSheetCommand(
+/** Runs a command that adds, renames, moves or removes a sheet. */
+export async function handleSheetCommand(
   ui: SpreadsheetUi,
   command: SheetCommand,
   sheet: SheetState = ui.session.sheet,
@@ -116,4 +121,3 @@ export async function runSheetCommand(
   if (done && command === 'add') ui.session.showSheet(book.sheets.length);
   return done;
 }
-

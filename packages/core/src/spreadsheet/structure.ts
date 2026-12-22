@@ -9,7 +9,12 @@ import {
   parseRect,
   type CellRect,
 } from './address.js';
-import type { BookState, SheetMeta, SheetState, WarSheetCell } from './model.js';
+import type {
+  BookState,
+  SheetMeta,
+  SheetState,
+  WarSheetCell,
+} from './model.js';
 import type { SheetOperation } from './operations.js';
 import {
   adjustReferences,
@@ -20,7 +25,10 @@ import {
 } from './references.js';
 import { createSheet, freeSheetName } from './workbook.js';
 
-function movedRange(range: string, change: StructureChange): string | undefined {
+function movedRange(
+  range: string,
+  change: StructureChange,
+): string | undefined {
   const r = parseRect(range);
   if (!r) return range;
   const rows = change.axis === 'row';
@@ -60,7 +68,10 @@ function movedSizes(
 const movedList = (list: readonly number[], change: StructureChange) =>
   list.flatMap((i) => movedIndex(i, change) ?? []);
 
-function movedMeta(meta: SheetMeta, change: StructureChange): Partial<SheetMeta> {
+function movedMeta(
+  meta: SheetMeta,
+  change: StructureChange,
+): Partial<SheetMeta> {
   const rows = change.axis === 'row';
   const delta = change.kind === 'insert' ? change.count : -change.count;
   const frozen = rows ? meta.frozenRows : meta.frozenColumns;
@@ -128,7 +139,8 @@ export function changeStructure(
       const next = rewritten(cell, change, targets);
       const to = same ? movedKey(key, change) : key;
       if (to === key && next === cell) continue;
-      if (to !== key) removed.push({ type: 'cell', sheet: each, key, cell: undefined });
+      if (to !== key)
+        removed.push({ type: 'cell', sheet: each, key, cell: undefined });
       if (to !== undefined)
         written.push({ type: 'cell', sheet: each, key: to, cell: next });
     }

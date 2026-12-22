@@ -89,7 +89,9 @@ describe('spreadsheet formulas', () => {
   });
 
   it('has at least 75 functions', () => {
-    expect(createSpreadsheetRegistry().listFunctions().length).toBeGreaterThanOrEqual(75);
+    expect(
+      createSpreadsheetRegistry().listFunctions().length,
+    ).toBeGreaterThanOrEqual(75);
   });
 
   it('recalculates only what depends on a change, and leaves cycles', () => {

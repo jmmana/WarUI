@@ -3,13 +3,13 @@ import {
   cellKey,
   type CellPoint,
 } from '@warlockcode/warui-core/spreadsheet/address';
-import { clearSelection, fillFrom, toggleStyle } from './spreadsheet-actions.js';
-import { startEdit } from './spreadsheet-editor.js';
-import { nextShown, type Axis } from './spreadsheet-layout.js';
+import { applyClear, applyFill, toggleStyle } from './spreadsheet-actions.js';
+import { openEditor } from './spreadsheet-editor.js';
+import { getNextShown, type Axis } from './spreadsheet-layout.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 
 /** Ctrl+arrow: the end of the run of filled cells, or the next filled one. */
-function edge(
+function getEdgeCell(
   ui: SpreadsheetUi,
   from: CellPoint,
   rows: number,
@@ -17,8 +17,10 @@ function edge(
 ): CellPoint {
   const { layout, session } = ui;
   const step = (p: CellPoint): CellPoint => ({
-    row: rows ? nextShown(layout.rows, p.row, rows) : p.row,
-    column: columns ? nextShown(layout.columns, p.column, columns) : p.column,
+    row: rows ? getNextShown(layout.rows, p.row, rows) : p.row,
+    column: columns
+      ? getNextShown(layout.columns, p.column, columns)
+      : p.column,
   });
   const filled = (p: CellPoint) => {
     const cell = session.sheet.cells.get(cellKey(p.row, p.column));
@@ -38,11 +40,11 @@ function edge(
   return at;
 }
 
-const page = (axis: Axis, index: number, pixels: number): number =>
+const getPageIndex = (axis: Axis, index: number, pixels: number): number =>
   axis.at(Math.max(0, axis.offset(index) + pixels));
 
 /** Where a navigation key leads from a cell; undefined for other keys. */
-function target(
+function getKeyTarget(
   ui: SpreadsheetUi,
   event: KeyboardEvent,
   from: CellPoint,
@@ -52,10 +54,10 @@ function target(
   const forward = ui.host.matches(':dir(rtl)') ? -1 : 1;
   const arrow = (r: number, c: number): CellPoint =>
     jump
-      ? edge(ui, from, r, c)
+      ? getEdgeCell(ui, from, r, c)
       : {
-          row: r ? nextShown(rows, from.row, r) : from.row,
-          column: c ? nextShown(columns, from.column, c) : from.column,
+          row: r ? getNextShown(rows, from.row, r) : from.row,
+          column: c ? getNextShown(columns, from.column, c) : from.column,
         };
   switch (event.key) {
     case 'ArrowUp':
@@ -69,18 +71,21 @@ function target(
     case 'Home':
       return { row: jump ? 0 : from.row, column: 0 };
     case 'End':
-      return lastCell(ui, jump ? undefined : from.row);
+      return getLastCell(ui, jump ? undefined : from.row);
     case 'PageDown':
-      return { ...from, row: page(rows, from.row, ui.viewport.height) };
+      return { ...from, row: getPageIndex(rows, from.row, ui.viewport.height) };
     case 'PageUp':
-      return { ...from, row: page(rows, from.row, -ui.viewport.height) };
+      return {
+        ...from,
+        row: getPageIndex(rows, from.row, -ui.viewport.height),
+      };
     default:
       return undefined;
   }
 }
 
 /** The last used cell of a row, or of the sheet. */
-function lastCell(ui: SpreadsheetUi, row?: number): CellPoint {
+function getLastCell(ui: SpreadsheetUi, row?: number): CellPoint {
   let lastRow = 0;
   let column = 0;
   for (const key of ui.session.sheet.cells.keys()) {
@@ -92,7 +97,10 @@ function lastCell(ui: SpreadsheetUi, row?: number): CellPoint {
   return { row: row ?? lastRow, column };
 }
 
-function selectAxis(ui: SpreadsheetUi, axis: 'row' | 'column' | 'all'): void {
+function applyAxisSelection(
+  ui: SpreadsheetUi,
+  axis: 'row' | 'column' | 'all',
+): void {
   const { rows, columns } = ui.session.sheet.meta;
   const r = ui.session.range;
   ui.session.selectRect({
@@ -104,49 +112,51 @@ function selectAxis(ui: SpreadsheetUi, axis: 'row' | 'column' | 'all'): void {
 }
 
 const shortcuts: Record<string, (ui: SpreadsheetUi, shift: boolean) => void> = {
-  a: (ui) => selectAxis(ui, 'all'),
+  a: (ui) => applyAxisSelection(ui, 'all'),
   b: (ui) => toggleStyle(ui, 'bold'),
   i: (ui) => toggleStyle(ui, 'italic'),
-  d: (ui) => fillFrom(ui, 'down'),
-  r: (ui) => fillFrom(ui, 'right'),
+  d: (ui) => applyFill(ui, 'down'),
+  r: (ui) => applyFill(ui, 'right'),
   z: (ui, shift) => void (shift ? ui.session.redo() : ui.session.undo()),
   y: (ui) => void ui.session.redo(),
   f: (ui) => ui.openTool('find'),
-  ' ': (ui) => selectAxis(ui, 'column'),
+  ' ': (ui) => applyAxisSelection(ui, 'column'),
 };
 
 /** Handles the keys that are not navigation. True when used. */
-function command(ui: SpreadsheetUi, event: KeyboardEvent): boolean {
+function handleCommandKey(ui: SpreadsheetUi, event: KeyboardEvent): boolean {
   const { key } = event;
   const control = event.ctrlKey || event.metaKey;
   if (control && (key === 'PageDown' || key === 'PageUp')) {
     ui.session.showSheet(ui.session.sheetIndex + (key === 'PageDown' ? 1 : -1));
     return true;
   }
-  const shortcut = control && !event.altKey ? shortcuts[key.toLowerCase()] : undefined;
+  const shortcut =
+    control && !event.altKey ? shortcuts[key.toLowerCase()] : undefined;
   if (shortcut) shortcut(ui, event.shiftKey);
-  else if (key === ' ' && event.shiftKey) selectAxis(ui, 'row');
-  else if (key === 'Enter' || key === 'F2') startEdit(ui);
-  else if (key === 'Delete' || key === 'Backspace') clearSelection(ui);
+  else if (key === ' ' && event.shiftKey) applyAxisSelection(ui, 'row');
+  else if (key === 'Enter' || key === 'F2') openEditor(ui);
+  else if (key === 'Delete' || key === 'Backspace') applyClear(ui);
   else if (key === 'Escape') {
     if (ui.tool) ui.closeTool();
     const { active } = ui.session.selection;
     ui.session.select(active);
-  } else if (!control && [...key].length === 1) startEdit(ui, key);
-  else if (key === 'Process') startEdit(ui, '');
+  } else if (!control && [...key].length === 1) openEditor(ui, key);
+  else if (key === 'Process') openEditor(ui, '');
   else return false;
   return true;
 }
 
-export function gridKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
+/** Handles the keys of the grid following the WAI-ARIA grid pattern. */
+export function handleGridKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   if (event.defaultPrevented || ui.editor) return;
   const selection = ui.session.selection;
   const from = event.shiftKey ? selection.focus : selection.active;
-  const next = target(ui, event, from);
+  const next = getKeyTarget(ui, event, from);
   if (next) {
     ui.session.select(next, event.shiftKey);
     ui.reveal(next);
-  } else if (!command(ui, event)) return;
+  } else if (!handleCommandKey(ui, event)) return;
   // A composed character still has to reach the editor.
   if (event.key !== 'Process') event.preventDefault();
   event.stopPropagation();
