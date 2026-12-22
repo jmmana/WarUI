@@ -23,9 +23,7 @@ function cutPolygon(
 ): GeoRing[] {
   const out: GeoRing[] = [];
   for (const ring of rings) {
-    const moved = shift
-      ? ring.map((v, i) => (i % 2 ? v : v + shift))
-      : ring;
+    const moved = shift ? ring.map((v, i) => (i % 2 ? v : v + shift)) : ring;
     const cut = clipEdge(clipEdge(moved, west, 1), west + 360, -1);
     if (cut.length >= 6) out.push(cut);
     else if (!out.length) return [];
@@ -37,10 +35,7 @@ function cutPolygon(
  * A polygon with unwrapped longitudes placed on a map centred on `central`: in
  * one piece when it fits, otherwise in two, one at each side of the map.
  */
-export function placePolygon(
-  rings: GeoRing[],
-  central: number,
-): GeoRing[][] {
+export function placePolygon(rings: GeoRing[], central: number): GeoRing[][] {
   const outer = rings[0]!;
   let min = Infinity;
   let max = -Infinity;

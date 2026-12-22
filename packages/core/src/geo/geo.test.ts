@@ -36,11 +36,7 @@ const collection = (coordinates: unknown, type = 'Polygon') => ({
 
 describe('projections', () => {
   test('put the centre at the origin with north up', () => {
-    for (const name of [
-      'mercator',
-      'equal-area',
-      'equirectangular',
-    ] as const) {
+    for (const name of ['mercator', 'equal-area', 'equirectangular'] as const) {
       const project = createProjection(name, 20);
       for (const value of project(20, 0)) expect(value).toBeCloseTo(0);
       expect(project(30, 10)[0]).toBeGreaterThan(0);
@@ -135,9 +131,7 @@ describe('simplification', () => {
   test('drops vertices below the tolerance', () => {
     const rank = rankVertices(line);
     expect(writeRingPath(line, rank, 0)).toContain('5,0.1');
-    expect(writeRingPath(line, rank, 1)).toBe(
-      'M0,0L10,0L10,10L0,10L0,0Z',
-    );
+    expect(writeRingPath(line, rank, 1)).toBe('M0,0L10,0L10,10L0,10L0,0Z');
   });
 
   test('returns nothing for a ring smaller than the tolerance', () => {

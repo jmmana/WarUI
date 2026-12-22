@@ -25,7 +25,10 @@ export function listTiles(request: GeoTileRequest): GeoTile[] {
   const turn = 2 * Math.PI * fit.scale;
   const level = Math.max(
     0,
-    Math.min(request.maxLevel, Math.ceil(Math.log2((turn * view.k) / 256) - 0.3)),
+    Math.min(
+      request.maxLevel,
+      Math.ceil(Math.log2((turn * view.k) / 256) - 0.3),
+    ),
   );
   const count = 2 ** level;
   const size = turn / count;

@@ -17,8 +17,7 @@ function unwrapRing(positions: readonly WarGeoPosition[]): GeoRing {
     let lon = Number(position[0]);
     const lat = Number(position[1]);
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-    if (previous !== undefined)
-      lon -= 360 * Math.round((lon - previous) / 360);
+    if (previous !== undefined) lon -= 360 * Math.round((lon - previous) / 360);
     previous = lon;
     ring.push(lon, lat);
   }

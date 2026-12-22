@@ -81,9 +81,7 @@ export function convertTopology(
   if (!object) throw new Error(`The topology has no object ${objectName}`);
   const arcs = decodeArcs(topology);
   const list =
-    object.type === 'GeometryCollection'
-      ? (object.geometries ?? [])
-      : [object];
+    object.type === 'GeometryCollection' ? (object.geometries ?? []) : [object];
   return {
     type: 'FeatureCollection',
     features: list.map((item) => toFeature(item, arcs)),
