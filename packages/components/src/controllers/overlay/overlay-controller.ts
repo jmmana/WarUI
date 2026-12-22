@@ -1,10 +1,15 @@
-import { autoUpdate, type Placement } from '@floating-ui/dom';
+import type { Placement } from '@floating-ui/dom';
 import { type ReactiveController } from 'lit';
 import { FocusTrapController } from '../focus-trap.js';
 import { type ControllerHost } from '../focus-utils.js';
 import { stackFor } from './stack.js';
 import { lockScroll } from './scroll-lock.js';
 import { updateOverlayPosition } from './overlay-position.js';
+import {
+  syncWithAnchor,
+  applyPanelHold,
+  loadFloatingOnUse,
+} from './floating-loader.js';
 import type {
   OpenLayer,
   OverlayCloseReason,
@@ -40,6 +45,8 @@ export class OverlayController implements ReactiveController {
         : [];
     });
     host.addController(this);
+    // A plain controller host (in tests) may not be an event target.
+    if (host instanceof EventTarget) loadFloatingOnUse(host);
   }
 
   get isOpen(): boolean {
@@ -73,6 +80,7 @@ export class OverlayController implements ReactiveController {
     panel.hidden = false;
     if (this.options.mode === 'hint') panel.inert = true;
     this.openLayer(layer, panel, wasHidden);
+    applyPanelHold(panel);
 
     const document = panel.ownerDocument;
     stackFor(document).push(this);
@@ -84,7 +92,7 @@ export class OverlayController implements ReactiveController {
     if (this.options.autoReposition === false) {
       this.updatePosition();
       this.active.cleanup = () => undefined;
-    } else this.active.cleanup = autoUpdate(anchor, panel, this.updatePosition);
+    } else this.active.cleanup = syncWithAnchor(anchor, panel, this.updatePosition);
     this.host.requestUpdate();
     this.emit('open', { anchor });
     return true;

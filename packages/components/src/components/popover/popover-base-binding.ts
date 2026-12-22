@@ -1,4 +1,4 @@
-import { type VirtualElement } from '@floating-ui/dom';
+import type { VirtualElement } from '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseAnchor } from './popover-base-anchor.js';
 

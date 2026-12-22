@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import { pseudo, sanitizeHtml } from './popover-format.js';
-import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseItems } from './popover-base-items.js';
 
