@@ -51,6 +51,10 @@ export class WarDataView extends DataViewRenderBase {
       props: { groupBy: undefined },
       load: () => import('./features/local-groups.js'),
     },
+    transition: {
+      props: { transition: 'none' },
+      load: () => import('./features/transition.js'),
+    },
     media: {
       props: { mediaField: undefined },
       load: () => import('./features/media.js'),
