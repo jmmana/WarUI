@@ -1,4 +1,3 @@
-import { LiveRegionController } from '../../controllers/live-region.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarRating } from './war-rating.js';
 
@@ -17,7 +16,6 @@ export interface RatingHostInternals {
   scale: number;
   fromDefault: boolean;
   syncHostAttrs: () => void;
-  readonly live: LiveRegionController;
   message: (key: string, values?: Readonly<Record<string, string | number>>) => string;
   interactive: boolean;
   num: (value: number) => string;

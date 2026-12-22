@@ -68,6 +68,10 @@ export class WarRating extends RatingBaseValueProperties {
       props: { showLabel: false, labelFormat: null },
       load: () => import('./features/readout.js'),
     },
+    announce: {
+      props: { announceChange: false },
+      load: () => import('./features/announce.js'),
+    },
     unstyled: {
       props: { unstyled: false },
       load: () => import('./features/unstyled.js'),

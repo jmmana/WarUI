@@ -6,6 +6,8 @@ import {
 } from './rating-normalize.js';
 import { keyboardSteps } from './rating-constants.js';
 import { getRatingHost } from './rating-host.js';
+import { getFeatureController } from '../../base/features.js';
+import type { LiveRegionController } from '../../controllers/live-region.js';
 import { RatingBaseApi } from './rating-base-api.js';
 
 /** Pointer and keyboard interaction and labels of the rating. */
@@ -25,7 +27,7 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
     if (value === previousValue) return;
     this.emit('change', { value, previousValue });
     if (host.announceChange)
-      host.live.announce(
+      getFeatureController<LiveRegionController>(this, 'announce')?.announce(
         value > 0
           ? this.valueText(value, host.scale)
           : host.message('ratingCleared'),
