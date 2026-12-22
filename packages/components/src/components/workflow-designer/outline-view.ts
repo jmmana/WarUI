@@ -34,7 +34,9 @@ export function renderBadge(
   id: string,
   t: Translate,
 ) {
-  const count = host.problems.filter((problem) => problem.stepId === id).length;
+  const count = host.ui.problems.filter(
+    (problem) => problem.stepId === id,
+  ).length;
   return count
     ? html`<span class="badge"
         ><span aria-hidden="true">! ${count}</span

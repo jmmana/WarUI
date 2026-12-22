@@ -27,7 +27,6 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-tabs': { property: 'value', event: 'war-value-change' },
   'war-gauge': { property: 'value', event: 'war-value-change' },
   'war-timeline': { property: 'value', event: 'war-value-change' },
-  'war-workflow-designer': { property: 'value', event: 'war-value-change' },
 };
 
 

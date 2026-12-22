@@ -44,7 +44,7 @@ function handleConnectionStart(
   const handle = event.target as HTMLElement;
   if (handle.hasPointerCapture?.(event.pointerId))
     handle.releasePointerCapture(event.pointerId);
-  host.connectingFrom = id;
+  host.ui.connectingFrom = id;
 }
 
 /** One button for each way out of a step. */
@@ -126,7 +126,7 @@ function renderLink(
         : html`<button
             type="button"
             class="insert"
-            aria-pressed=${host.selectedConnection === link.id}
+            aria-pressed=${host.ui.selectedConnection === link.id}
             aria-label=${t('workflowInsert', { from: name(link.from), to: name(link.to) })}
             @click=${insert}
           >

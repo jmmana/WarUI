@@ -25,7 +25,8 @@ function renderToolbar(
   editing: EditingController,
   t: Translate,
 ) {
-  const nothingSelected = !host.selectedIds.length && !host.selectedConnection;
+  const nothingSelected =
+    !host.selectedIds.length && !host.ui.selectedConnection;
   return html`<div
     class="toolbar"
     part="toolbar"
@@ -127,7 +128,11 @@ function renderPalette(
     searches.set(host, (event.target as HTMLInputElement).value);
     host.requestUpdate();
   };
-  return html`<details class="palette" part="palette" ?open=${!host.isNarrow}>
+  return html`<details
+    class="palette"
+    part="palette"
+    ?open=${!host.ui.isNarrow}
+  >
     <summary>${t('workflowPalette')}</summary>
     <input
       type="search"
@@ -149,7 +154,9 @@ function renderPalette(
 
 /** The hint shown while a connection waits for its target. */
 function renderConnectHint(host: WarWorkflowDesigner, t: Translate) {
-  const from = host.flow.steps.find((step) => step.id === host.connectingFrom);
+  const from = host.flow.steps.find(
+    (step) => step.id === host.ui.connectingFrom,
+  );
   if (!from) return nothing;
   return html`<p class="connect-hint" role="status">
     ${t('workflowConnectFrom', { name: getStepName(from, host.types, t) })}.

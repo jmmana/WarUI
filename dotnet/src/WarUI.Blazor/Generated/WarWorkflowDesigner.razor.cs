@@ -28,19 +28,13 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? RunStatus { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
-    [Parameter] public JsonElement? SelectedConnection { get; set; }
-    [Parameter] public JsonElement? Problems { get; set; }
-    [Parameter] public JsonElement? ConnectingFrom { get; set; }
-    [Parameter] public bool? HasFailed { get; set; }
-    [Parameter] public bool? FormDisabled { get; set; }
-    [Parameter] public JsonElement? IsNarrow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnProblems { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
-    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -52,8 +46,6 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
         ["label"] = Label,
         ["view"] = View,
         ["orientation"] = Orientation,
-        ["hasFailed"] = HasFailed,
-        ["formDisabled"] = FormDisabled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,7 +60,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-select"] = nameof(ReceiveOnSelect),
                 ["war-problems"] = nameof(ReceiveOnProblems),
-            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveModelValue) });
+            });
         }
 
         if (module is null) return;
@@ -85,18 +77,19 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["orientation"] = Orientation,
             ["runStatus"] = RunStatus,
             ["selectedIds"] = SelectedIds,
-            ["selectedConnection"] = SelectedConnection,
-            ["problems"] = Problems,
-            ["connectingFrom"] = ConnectingFrom,
-            ["hasFailed"] = HasFailed,
-            ["formDisabled"] = FormDisabled,
-            ["isNarrow"] = IsNarrow,
         });
     }
 
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.Clone();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
     }
 
@@ -116,15 +109,6 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnProblems(JsonElement detail)
     {
         await OnProblems.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveModelValue(JsonElement detail)
-    {
-        Value = detail.GetString();
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
     }
 
     public async ValueTask DisposeAsync()

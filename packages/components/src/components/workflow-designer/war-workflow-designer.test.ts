@@ -281,6 +281,6 @@ describe('war-workflow-designer', () => {
     all(element, 'war-diagram .card')[1]!.click();
     expect(element.selectedIds).toEqual(['d']);
     all(element, 'war-diagram .insert')[0]!.click();
-    expect(element.selectedConnection).toBe('a');
+    expect(element.ui.selectedConnection).toBe('a');
   });
 });

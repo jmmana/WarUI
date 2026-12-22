@@ -8,20 +8,20 @@ export const workflowStyles = css`
     min-inline-size: 0;
     overflow: auto;
     font-size: var(--war-font-size-sm, 0.875rem);
-    --_line: var(--war-color-outline, #767b85);
-    --_surface: var(--war-color-surface, #fff);
-    --_accent: var(--war-color-primary, #3156d3);
+    --_line: var(--war-color-outline, GrayText);
+    --_surface: var(--war-color-surface, Canvas);
+    --_accent: var(--war-color-primary, Highlight);
     --_running: var(
       --war-workflow-designer-running,
-      var(--war-color-primary, #3156d3)
+      var(--war-color-primary, Highlight)
     );
     --_done: var(
       --war-workflow-designer-done,
-      var(--war-color-success, #1a7f46)
+      var(--war-color-success, currentColor)
     );
     --_failed: var(
       --war-workflow-designer-failed,
-      var(--war-color-danger, #b3261e)
+      var(--war-color-danger, currentColor)
     );
   }
   .frame {

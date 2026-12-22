@@ -88,7 +88,8 @@ export class EditingController implements ReactiveController {
 
   /** Adds a step where the selection is, then selects it. */
   addAtSelection(typeId: string): void {
-    const { selectedConnection, selectedIds } = this.host;
+    const { selectedIds } = this.host;
+    const { selectedConnection } = this.host.ui;
     const place = selectedConnection
       ? { connection: selectedConnection }
       : { after: selectedIds.at(-1) };
@@ -109,7 +110,7 @@ export class EditingController implements ReactiveController {
   }
 
   removeSelection(): void {
-    const connection = this.host.selectedConnection;
+    const connection = this.host.ui.selectedConnection;
     if (!connection) return this.remove(this.host.selectedIds);
     this.disconnect(connection);
     this.host.select([]);

@@ -71,7 +71,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
     this.disposables.add(
       watchWidth(
         this,
-        (width) => (this.isNarrow = width > 0 && width < NARROW_WIDTH),
+        (width) => (this.ui.isNarrow = width > 0 && width < NARROW_WIDTH),
       ),
     );
   }
@@ -135,7 +135,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
     const t = this.getText;
     const editing = !this.isLocked && this.feature('editing');
     return html`<div
-      class=${`frame${this.isNarrow ? ' narrow' : ''}${editing ? ' editable' : ''}`}
+      class=${`frame${this.ui.isNarrow ? ' narrow' : ''}${editing ? ' editable' : ''}`}
       role="group"
       aria-label=${this.label || t('workflowLabel')}
     >

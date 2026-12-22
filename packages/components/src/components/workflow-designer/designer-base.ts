@@ -19,6 +19,7 @@ import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage } from '../../base/messages.js';
 import { WarElement } from '../../base/war-element.js';
 import type { Translate } from './texts.js';
+import { DesignerUi } from './ui-state.js';
 import type { EditingController } from './features/editing.js';
 import type { ValidationController } from './features/validation.js';
 
@@ -45,10 +46,6 @@ export class WorkflowDesignerBase extends WarElement {
     orientation: { reflect: true },
     runStatus: { attribute: false },
     selectedIds: { attribute: false },
-    selectedConnection: { attribute: false },
-    problems: { state: true },
-    connectingFrom: { state: true },
-    isNarrow: { state: true },
     hasFailed: { state: true },
     formDisabled: { state: true },
   };
@@ -69,16 +66,13 @@ export class WorkflowDesignerBase extends WarElement {
   /** Status of each step of a run, by step id. Setting it makes the designer read-only. */
   declare runStatus: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   declare selectedIds: string[];
-  declare selectedConnection: string | null;
-  declare problems: readonly WorkflowProblem[];
-  declare connectingFrom: string | null;
-  /** @internal */
-  declare isNarrow: boolean;
-  declare hasFailed: boolean;
-  declare formDisabled: boolean;
+  declare protected hasFailed: boolean;
+  declare protected formDisabled: boolean;
 
   /** @internal */
   readonly internals = this.attachInternals?.();
+  /** @internal */
+  readonly ui = new DesignerUi(() => this.requestUpdate());
   #flow: { from: unknown; value: WorkflowValue } | undefined;
   #types: { from: unknown; value: WorkflowTypes } | undefined;
 
@@ -91,9 +85,7 @@ export class WorkflowDesignerBase extends WarElement {
     this.view = 'auto';
     this.orientation = 'vertical';
     this.selectedIds = [];
-    this.selectedConnection = this.connectingFrom = null;
-    this.problems = [];
-    this.isNarrow = this.hasFailed = false;
+    this.hasFailed = false;
   }
 
   /** @internal The value as a checked workflow. */
@@ -126,7 +118,7 @@ export class WorkflowDesignerBase extends WarElement {
   /** @internal The view in use. */
   get activeView(): 'canvas' | 'outline' {
     if (this.view !== 'auto') return this.view;
-    return this.isNarrow ? 'outline' : 'canvas';
+    return this.ui.isNarrow ? 'outline' : 'canvas';
   }
 
   /** @internal Looks a text up in the language of the page. */
@@ -225,21 +217,21 @@ export class WorkflowDesignerBase extends WarElement {
   /** @internal Selects steps or one connection, and says so. */
   select(stepIds: string[], connectionId: string | null = null): void {
     if (
-      connectionId === this.selectedConnection &&
+      connectionId === this.ui.selectedConnection &&
       stepIds.join('\n') === this.selectedIds.join('\n')
     )
       return;
     this.selectedIds = stepIds;
-    this.selectedConnection = connectionId;
+    this.ui.selectedConnection = connectionId;
     this.emit('select', { stepIds, connectionId });
   }
 
   /** @internal A step was activated: it is selected, or ends a connection being drawn. */
   pick(id: string): void {
-    const from = this.connectingFrom;
+    const from = this.ui.connectingFrom;
     if (from === null || from === id) return this.select([id]);
     void this.connect(from, id).then((done) => done && this.select([id]));
-    this.connectingFrom = null;
+    this.ui.connectingFrom = null;
   }
 
   /** @internal Asks the application, then applies a new flow. */

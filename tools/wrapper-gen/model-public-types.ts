@@ -4,6 +4,7 @@ const INHERITED_TYPE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   WarImageViewer: ['WarTile'],
   WarImageComparer: ['WarTile'],
   WarDashboardLayout: ['Dashboard'],
+  WarWorkflowDesigner: ['Workflow'],
   WarMaskedInput: ['WarTextBox'],
   WarPieChart: ['WarChart'],
   WarScatterChart: ['WarChart', 'WarScatter'],

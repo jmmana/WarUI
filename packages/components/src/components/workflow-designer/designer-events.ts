@@ -18,7 +18,7 @@ const SHORTCUTS: Readonly<Record<string, Commands>> = {
   },
   delete: (editing) => editing.removeSelection(),
   backspace: (editing) => editing.removeSelection(),
-  c: (_, host) => (host.connectingFrom = host.selectedIds.at(-1) ?? null),
+  c: (_, host) => (host.ui.connectingFrom = host.selectedIds.at(-1) ?? null),
   a: (_, host) =>
     host.shadowRoot?.querySelector<HTMLInputElement>('.palette input')?.focus(),
 };
@@ -53,8 +53,8 @@ function handleKey(
     isTyping(event)
   )
     return;
-  if (event.key === 'Escape' && host.connectingFrom !== null) {
-    host.connectingFrom = null;
+  if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
+    host.ui.connectingFrom = null;
   } else {
     const mod = event.ctrlKey || event.metaKey ? 'mod+' : '';
     const key = `${mod}${mod && event.shiftKey ? 'shift+' : ''}${event.key.toLowerCase()}`;
@@ -81,7 +81,7 @@ function handleDrop(
 /** Ends a connection drawn by dragging from an output handle to another step. */
 function handleRelease(host: WarWorkflowDesigner, event: Event): void {
   const to = getPlace(event).after;
-  if (host.connectingFrom !== null && to && to !== host.connectingFrom)
+  if (host.ui.connectingFrom !== null && to && to !== host.ui.connectingFrom)
     host.pick(to);
 }
 

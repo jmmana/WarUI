@@ -10,6 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  WorkflowChangeReason,
+  WorkflowProblem,
+  WorkflowRunStatus,
+  WorkflowStepType,
+  WorkflowValue,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -24,12 +31,6 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
-  selectedConnection?: string | null;
-  problems?: readonly WorkflowProblem[];
-  connectingFrom?: string | null;
-  hasFailed?: boolean;
-  formDisabled?: boolean;
-  isNarrow?: unknown;
 };
 
 @Component({
@@ -70,12 +71,6 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     Readonly<Record<string, WorkflowRunStatus>> | undefined
   >();
   readonly selectedIds = input<string[]>();
-  readonly selectedConnection = input<string | null>();
-  readonly problems = input<readonly WorkflowProblem[]>();
-  readonly connectingFrom = input<string | null>();
-  readonly hasFailed = input<boolean>();
-  readonly formDisabled = input<boolean>();
-  readonly isNarrow = input<unknown>();
   readonly change = output<
     CustomEvent<{
       value: WorkflowValue;
@@ -83,12 +78,10 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       reason: WorkflowChangeReason;
     }>
   >();
-  readonly valueChangeEvent = output<CustomEvent<{ value: WorkflowValue }>>();
+  readonly valueChange = output<CustomEvent<{ value: WorkflowValue }>>();
   readonly select =
     output<CustomEvent<{ stepIds: string[]; connectionId: string | null }>>();
-  readonly problemsEvent =
-    output<CustomEvent<{ problems: WorkflowProblem[] }>>();
-  readonly valueChange = output<string>();
+  readonly problems = output<CustomEvent<{ problems: WorkflowProblem[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -118,19 +111,6 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       if (runStatus !== undefined) control.runStatus = runStatus;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
-      const selectedConnection = this.selectedConnection();
-      if (selectedConnection !== undefined)
-        control.selectedConnection = selectedConnection;
-      const problems = this.problems();
-      if (problems !== undefined) control.problems = problems;
-      const connectingFrom = this.connectingFrom();
-      if (connectingFrom !== undefined) control.connectingFrom = connectingFrom;
-      const hasFailed = this.hasFailed();
-      if (hasFailed !== undefined) control.hasFailed = hasFailed;
-      const formDisabled = this.formDisabled();
-      if (formDisabled !== undefined) control.formDisabled = formDisabled;
-      const isNarrow = this.isNarrow();
-      if (isNarrow !== undefined) control.isNarrow = isNarrow;
     });
   }
 
@@ -168,13 +148,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: WorkflowValue }>;
 
-    this.valueChangeEvent.emit(customEvent);
-    // Ignore events of nested elements and cancelled changes.
-    if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<string>).detail;
-    this.formValue.set(next);
-    this.onChange(next);
-    this.valueChange.emit(next);
+    this.valueChange.emit(customEvent);
   }
 
   protected handleonSelect(event: Event): void {
@@ -189,6 +163,6 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   protected handleonProblems(event: Event): void {
     const customEvent = event as CustomEvent<{ problems: WorkflowProblem[] }>;
 
-    this.problemsEvent.emit(customEvent);
+    this.problems.emit(customEvent);
   }
 }

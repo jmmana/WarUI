@@ -21,13 +21,13 @@ export class ValidationController implements ReactiveController {
   run(): readonly WorkflowProblem[] {
     const { host } = this;
     if (this.#checked?.[0] === host.flow && this.#checked[1] === host.types)
-      return host.problems;
+      return host.ui.problems;
     this.#checked = [host.flow, host.types];
     const problems = validateWorkflow(host.flow, host.types);
     const key = JSON.stringify(problems);
     if (key !== this.#key) {
       this.#key = key;
-      host.problems = problems;
+      host.ui.problems = problems;
       // Outside the update, so a listener may change the host.
       queueMicrotask(() =>
         host.dispatchEvent(
@@ -39,7 +39,7 @@ export class ValidationController implements ReactiveController {
         ),
       );
     }
-    return host.problems;
+    return host.ui.problems;
   }
 
   willUpdate(): void {
@@ -47,7 +47,7 @@ export class ValidationController implements ReactiveController {
     const { host } = this;
     const invalid =
       host.required &&
-      host.problems.some((problem) => problem.severity === 'error');
+      host.ui.problems.some((problem) => problem.severity === 'error');
     setInternalsValidity(
       host.internals,
       invalid ? { customError: true } : {},
@@ -91,7 +91,7 @@ export function getProblemText(
 /** Renders the list of problems. */
 export function render(host: WarWorkflowDesigner, t: Translate) {
   if (!getFeatureController(host, 'validation')) return undefined;
-  const { problems } = host;
+  const { problems } = host.ui;
   return html`<section
     class="problems"
     part="problems"
