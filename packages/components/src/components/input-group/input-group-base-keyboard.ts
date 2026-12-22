@@ -1,3 +1,4 @@
+import type * as Suggest from './features/suggest.js';
 import { getInputGroupHost } from './input-group-host.js';
 import { WarInputGroupBaseForm } from './input-group-base-form.js';
 
@@ -70,7 +71,7 @@ export abstract class WarInputGroupBaseKeyboard extends WarInputGroupBaseForm {
     }
     if (event.key === 'Enter' && host.active >= 0) {
       event.preventDefault();
-      host.pick(host.options_[host.active]!);
+      this.feature<typeof Suggest>('suggest')?.pick(host, host.options_[host.active]!);
       return true;
     }
     return false;

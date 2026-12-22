@@ -37,7 +37,6 @@ export interface InputGroupInternals {
   readonly internals: ElementInternals;
   options_: readonly WarInputGroupSuggestion[];
   active: number;
-  pick: (item: WarInputGroupSuggestion) => void;
   pending: string;
   requestId: number;
   recentValues: string[];
