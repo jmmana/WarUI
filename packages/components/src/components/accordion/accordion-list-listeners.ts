@@ -1,5 +1,8 @@
 import { WarAccordionUpdate } from './accordion-list-update.js';
 import { WarAccordionItem } from './war-accordion-item.js';
+import { loadFeature } from '../../base/features.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Reorder from './features/reorder.js';
 
 /** Event listeners the constructor adds. */
 export abstract class WarAccordionListeners extends WarAccordionUpdate {
@@ -32,12 +35,7 @@ export abstract class WarAccordionListeners extends WarAccordionUpdate {
       else this.deselectItem(item.value);
       item.selected = this.selectedIds.includes(item.value);
     });
-    this.addEventListener('pointerdown', (event) =>
-      this.handlePointerDown(event),
-    );
-    this.addEventListener('war-accordion-handle-key', (event) =>
-      this.handleGrabKey(event as CustomEvent<{ key: string }>),
-    );
+    this.#setReorderListeners();
     this.addEventListener('war-accordion-item-find', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
@@ -52,6 +50,28 @@ export abstract class WarAccordionListeners extends WarAccordionUpdate {
       'touchstart',
     ])
       this.addEventListener(name, this.handleIntent);
+  }
+  /** Forwards pointer and handle keys to the reorder feature. */
+  #setReorderListeners(): void {
+    this.addEventListener('pointerdown', (event) => {
+      if (!this.reorderable) return;
+      const reorder = this.feature<typeof Reorder>('reorder');
+      // A drag cannot be replayed once the pointer is up: only fetch the code.
+      if (reorder) reorder.handlePointerDown(this, event);
+      else void loadFeature(this, 'reorder');
+    });
+    this.addEventListener('war-accordion-handle-key', (event) => {
+      if (!this.reorderable || !this.keyboardReorder) return;
+      // The path is empty once dispatch ends: read it before any load.
+      const item = event
+        .composedPath()
+        .find((node) => node instanceof WarAccordionItem);
+      const { key } = (event as CustomEvent<{ key: string }>).detail;
+      if (item)
+        handleFeatureCall<typeof Reorder>(this, 'reorder', (reorder) =>
+          reorder.handleGrabKey(this, item, key),
+        );
+    });
   }
   /** Listens for panels opening and closing. */
   protected setPanelListeners(): void {
