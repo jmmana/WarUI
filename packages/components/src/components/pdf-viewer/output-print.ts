@@ -14,7 +14,7 @@ interface PrintJob {
 const jobs = new WeakMap<PdfViewerBase, PrintJob>();
 
 /** Stops the job and removes what it made. */
-export function cancelPrint(host: PdfViewerBase): void {
+export function handlePrintCancel(host: PdfViewerBase): void {
   const job = jobs.get(host);
   host.printing = null;
   if (!job) return;
@@ -25,7 +25,7 @@ export function cancelPrint(host: PdfViewerBase): void {
 }
 
 /** One page as an image address. */
-async function drawPage(
+async function renderPrintPage(
   document: WarPdfViewerDocument,
   number: number,
   signal: AbortSignal,
@@ -90,10 +90,11 @@ async function openDialog(
   frame.contentWindow!.print();
 }
 
-export async function printFile(host: PdfViewerBase): Promise<void> {
+/** Draws every page into a hidden frame and prints it. */
+export async function handlePrint(host: PdfViewerBase): Promise<void> {
   const document = host.handle;
   if (host.disablePrint || !document || host.printing) return;
-  cancelPrint(host);
+  handlePrintCancel(host);
   const job: PrintJob = { abort: new AbortController(), urls: [] };
   jobs.set(host, job);
   const total = document.pageCount;
@@ -102,7 +103,7 @@ export async function printFile(host: PdfViewerBase): Promise<void> {
   try {
     let first: { width: number; height: number } | undefined;
     for (let number = 1; number <= total; number++) {
-      const page = await drawPage(document, number, signal);
+      const page = await renderPrintPage(document, number, signal);
       if (signal.aborted) return URL.revokeObjectURL(page.url);
       job.urls.push(page.url);
       first ??= page;
@@ -113,7 +114,7 @@ export async function printFile(host: PdfViewerBase): Promise<void> {
     host.printing = null;
   } catch {
     if (signal.aborted) return;
-    cancelPrint(host);
+    handlePrintCancel(host);
     host.announceText('pdfViewerPrintError');
   }
 }

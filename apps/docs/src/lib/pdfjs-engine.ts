@@ -163,8 +163,7 @@ export function createPdfjsEngine(pdfjs: typeof PdfJs): WarPdfViewerEngine {
       return {
         pageCount: doc.numPages,
         getPage: (number) => toPage(pdfjs, doc, number),
-        getOutline: async () =>
-          toOutline(doc, (await doc.getOutline()) ?? []),
+        getOutline: async () => toOutline(doc, (await doc.getOutline()) ?? []),
         getData: () => doc.getData(),
         destroy: () => void task.destroy(),
       } satisfies WarPdfViewerDocument;

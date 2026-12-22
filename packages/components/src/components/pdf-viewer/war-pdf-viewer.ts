@@ -113,7 +113,8 @@ export class WarPdfViewer extends PdfViewerApi {
       void loadFeature(this, 'sidebar').then(
         (found) => found || (this.failedChunk = true),
       );
-    if (changed.has('hideToolbar') && !this.hideToolbar) void this.loadToolbar();
+    if (changed.has('hideToolbar') && !this.hideToolbar)
+      void this.loadToolbar();
   }
 
   override render() {

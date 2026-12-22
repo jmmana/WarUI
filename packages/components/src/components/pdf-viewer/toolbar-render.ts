@@ -55,24 +55,24 @@ function renderPaging(host: PdfViewerApi, ready: boolean): TemplateResult {
       run: () => host.previousPage(),
     })}
     <span class="position" dir="ltr">
-    <input
-      class="page-input"
-      part="page-input"
-      inputmode="numeric"
-      autocomplete="off"
-      aria-label=${host.getText('pdfViewerPage')}
-      .value=${live(ready ? String(host.page) : '')}
-      ?disabled=${!ready}
-      @change=${(event: Event) => handlePageInput(host, event)}
-      @focus=${(event: Event) => (event.target as HTMLInputElement).select()}
-    />
-    <span class="total"
-      >${
-        ready
-          ? host.getText('pdfViewerOfTotal', { total: host.pageCount })
-          : ''
-      }</span
-    >
+      <input
+        class="page-input"
+        part="page-input"
+        inputmode="numeric"
+        autocomplete="off"
+        aria-label=${host.getText('pdfViewerPage')}
+        .value=${live(ready ? String(host.page) : '')}
+        ?disabled=${!ready}
+        @change=${(event: Event) => handlePageInput(host, event)}
+        @focus=${(event: Event) => (event.target as HTMLInputElement).select()}
+      />
+      <span class="total"
+        >${
+          ready
+            ? host.getText('pdfViewerOfTotal', { total: host.pageCount })
+            : ''
+        }</span
+      >
     </span>
     ${renderButton(host, {
       icon: 'next',
@@ -83,12 +83,10 @@ function renderPaging(host: PdfViewerApi, ready: boolean): TemplateResult {
   </div>`;
 }
 
-function renderZoomSelect(
-  host: PdfViewerApi,
-  ready: boolean,
-): TemplateResult {
+function renderZoomSelect(host: PdfViewerApi, ready: boolean): TemplateResult {
   const value = String(host.zoom);
-  const listed = typeof host.zoom !== 'number' || ZOOM_STEPS.includes(host.zoom);
+  const listed =
+    typeof host.zoom !== 'number' || ZOOM_STEPS.includes(host.zoom);
   const option = (id: string, text: string) =>
     html`<option value=${id} ?selected=${id === value}>${text}</option>`;
   const percent = new Intl.NumberFormat(host.locale, { style: 'percent' });
@@ -208,6 +206,7 @@ function handleToolbarKey(host: PdfViewerApi, event: KeyboardEvent): void {
   buttons[next]?.focus();
 }
 
+/** Renders every control of the toolbar. */
 export function renderToolbar(host: PdfViewerApi): TemplateResult {
   const ready = host.viewerState === 'ready';
   // The enabled buttons are known after this render.

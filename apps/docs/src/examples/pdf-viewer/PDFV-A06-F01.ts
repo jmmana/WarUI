@@ -1,5 +1,8 @@
 import type { Example } from '../../lib/examples.js';
-import { pdfViewerSources, renderPdfViewer } from '../../lib/pdf-viewer-example.js';
+import {
+  pdfViewerSources,
+  renderPdfViewer,
+} from '../../lib/pdf-viewer-example.js';
 
 const example: Example = {
   featureId: 'PDFV-A06-F01',

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createFakeEngine,
   createViewer,
-  waitForPages,
+  getDrawnViewer,
 } from './pdf-viewer-testkit.js';
 import { getDownloadName } from './output-download.js';
 
@@ -24,22 +24,23 @@ describe('war-pdf-viewer download and print', () => {
     const clicked = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});
-    URL.createObjectURL = vi.fn(() => 'blob:x');
+    const createUrl = vi.fn(() => 'blob:x');
+    URL.createObjectURL = createUrl;
     const viewer = await createViewer({
       engine: createFakeEngine().engine,
       src: 'a.pdf',
     });
-    await waitForPages(viewer);
+    await getDrawnViewer(viewer);
     await viewer.download();
-    expect(URL.createObjectURL).toHaveBeenCalled();
+    expect(createUrl).toHaveBeenCalled();
     expect(clicked).toHaveBeenCalled();
   });
 
   it('draws every page, then opens the print dialog', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:page');
     URL.revokeObjectURL = vi.fn();
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
-      (done) => done(new Blob(['x'])),
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
+      done(new Blob(['x'])),
     );
     // happy-dom loads no frames: give them a window of their own.
     const print = vi.fn();
@@ -57,7 +58,7 @@ describe('war-pdf-viewer download and print', () => {
       engine: createFakeEngine({ pages: 3 }).engine,
       src: 'a.pdf',
     });
-    await waitForPages(viewer);
+    await getDrawnViewer(viewer);
     await viewer.print();
     expect(document.querySelector('iframe[data-war-print]')).not.toBeNull();
     expect(target.querySelectorAll('img')).toHaveLength(3);

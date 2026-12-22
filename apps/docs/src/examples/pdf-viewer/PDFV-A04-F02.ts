@@ -1,5 +1,8 @@
 import type { Example } from '../../lib/examples.js';
-import { pdfViewerSources, renderPdfViewer } from '../../lib/pdf-viewer-example.js';
+import {
+  pdfViewerSources,
+  renderPdfViewer,
+} from '../../lib/pdf-viewer-example.js';
 
 const example: Example = {
   featureId: 'PDFV-A04-F02',
@@ -30,8 +33,7 @@ const example: Example = {
     await renderPdfViewer(
       target,
       {
-        zoom:
-          zoom === 'fit-width' || zoom === 'fit-page' ? zoom : Number(zoom),
+        zoom: zoom === 'fit-width' || zoom === 'fit-page' ? zoom : Number(zoom),
       },
       ['war-zoom-change'],
     );

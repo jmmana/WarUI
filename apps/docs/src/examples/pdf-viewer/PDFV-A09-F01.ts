@@ -1,5 +1,8 @@
 import type { Example } from '../../lib/examples.js';
-import { pdfViewerSources, renderPdfViewer } from '../../lib/pdf-viewer-example.js';
+import {
+  pdfViewerSources,
+  renderPdfViewer,
+} from '../../lib/pdf-viewer-example.js';
 
 const example: Example = {
   featureId: 'PDFV-A09-F01',
@@ -10,7 +13,9 @@ const example: Example = {
     'Every match is highlighted, the current one stands out, and Enter moves to the next.',
   element: 'war-pdf-viewer',
   status: 'stable',
-  controls: [{ name: 'query', label: 'Query', type: 'text', default: 'viewer' }],
+  controls: [
+    { name: 'query', label: 'Query', type: 'text', default: 'viewer' },
+  ],
   sources: pdfViewerSources('', `await viewer.search('viewer');`),
   async render(target, values) {
     const viewer = await renderPdfViewer(target, {}, ['war-search-change']);

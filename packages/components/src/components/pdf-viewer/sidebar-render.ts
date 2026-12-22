@@ -14,7 +14,7 @@ import type { SidebarController } from './sidebar-controller.js';
 const VIEWS = ['thumbnails', 'outline'] as const;
 
 /** Goes to a page; on a narrow viewer the panel covers it, so it closes. */
-function showPage(host: PdfViewerApi, page: number): void {
+function openPage(host: PdfViewerApi, page: number): void {
   host.goToPage(page);
   const frame = host.renderRoot.querySelector('.frame');
   if (frame && frame.clientWidth && frame.clientWidth < 480) host.sidebar = '';
@@ -104,7 +104,7 @@ function renderThumbnails(host: PdfViewerApi): TemplateResult {
             tabindex=${page === host.page ? 0 : -1}
             aria-current=${page === host.page ? 'page' : nothing}
             aria-label=${host.getText('pdfViewerGoToPage', { page })}
-            @click=${() => showPage(host, page)}
+            @click=${() => openPage(host, page)}
           >
             <span class="paper" aria-hidden="true"></span>
             <span aria-hidden="true">${page}</span>
@@ -125,7 +125,7 @@ function renderEntry(
       type="button"
       class="entry"
       aria-current=${item.page === host.page ? 'page' : nothing}
-      @click=${() => showPage(host, item.page!)}
+      @click=${() => openPage(host, item.page!)}
     >
       ${item.title}
     </button>`;
@@ -199,6 +199,7 @@ function renderOutline(
   </div>`;
 }
 
+/** Renders the tabs and the chosen view. */
 export function renderSidebar(
   host: PdfViewerApi,
   sidebar: SidebarController,

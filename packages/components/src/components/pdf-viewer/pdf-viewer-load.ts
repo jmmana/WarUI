@@ -101,7 +101,7 @@ export async function openDocument(host: PdfViewerBase): Promise<void> {
       },
     });
     if (abort.signal.aborted) return document.destroy();
-    await showDocument(host, document, abort.signal);
+    await openPages(host, document, abort.signal);
   } catch (error) {
     if (abort.signal.aborted || handlePassword(host, error)) return;
     handleLoadError(host, 'load', error);
@@ -109,7 +109,7 @@ export async function openDocument(host: PdfViewerBase): Promise<void> {
 }
 
 /** Keeps the opened document and downloads the code that shows it. */
-async function showDocument(
+async function openPages(
   host: PdfViewerBase,
   document: WarPdfViewerDocument,
   signal: AbortSignal,
@@ -119,7 +119,10 @@ async function showDocument(
   const pages = await loadFeature(host, 'pages');
   if (signal.aborted) return;
   if (!pages) return handleLoadError(host, 'load', 'chunk');
-  host.page = Math.min(Math.max(1, Math.trunc(host.page) || 1), host.totalPages);
+  host.page = Math.min(
+    Math.max(1, Math.trunc(host.page) || 1),
+    host.totalPages,
+  );
   host.status = 'ready';
   host.announceText('pdfViewerLoaded', { total: host.totalPages });
   host.send('load', { pageCount: host.totalPages });

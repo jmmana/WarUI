@@ -83,6 +83,7 @@ function getCountText(host: PdfViewerApi): string {
   return host.getText(busy ? 'pdfViewerSearching' : 'pdfViewerSearchNone');
 }
 
+/** Renders the query box, the count and the buttons. */
 export function renderSearchBar(
   host: PdfViewerApi,
   search: SearchController,

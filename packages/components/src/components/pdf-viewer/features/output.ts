@@ -3,9 +3,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { css } from 'lit';
 import type { WarPdfViewer } from '../war-pdf-viewer.js';
 
-export { saveFile } from '../output-download.js';
-export { printFile, cancelPrint } from '../output-print.js';
-import { cancelPrint } from '../output-print.js';
+export { handleDownload } from '../output-download.js';
+export { handlePrint, handlePrintCancel } from '../output-print.js';
+import { handlePrintCancel } from '../output-print.js';
 
 export const styles = css`
   .printing {
@@ -30,7 +30,11 @@ export function render(host: WarPdfViewer): TemplateResult | typeof nothing {
         total: job.total,
       })}</span
     >
-    <button type="button" class="action" @click=${() => cancelPrint(host)}>
+    <button
+      type="button"
+      class="action"
+      @click=${() => handlePrintCancel(host)}
+    >
       ${host.getText('pdfViewerCancel')}
     </button>
   </div>`;

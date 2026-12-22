@@ -1,9 +1,6 @@
 /** Links of a page. Only safe protocols, opened without access to this page. */
 import type { PdfViewerBase } from './pdf-viewer-base.js';
-import type {
-  WarPdfViewerLink,
-  WarPdfViewerPage,
-} from './pdf-viewer-types.js';
+import type { WarPdfViewerLink, WarPdfViewerPage } from './pdf-viewer-types.js';
 import { getSafeUrl } from './pdf-viewer-url.js';
 
 /** An anchor for an outside address; the application may cancel it. */
@@ -22,10 +19,7 @@ export function createUrlLink(
 }
 
 /** A button that jumps inside the document. */
-function createPageLink(
-  host: PdfViewerBase,
-  page: number,
-): HTMLButtonElement {
+function createPageLink(host: PdfViewerBase, page: number): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.addEventListener('click', () => {
@@ -34,6 +28,7 @@ function createPageLink(
   return button;
 }
 
+/** Builds the link boxes of a page, without unsafe addresses. */
 export function renderLinks(
   host: PdfViewerBase,
   page: WarPdfViewerPage,

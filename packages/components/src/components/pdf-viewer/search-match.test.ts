@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findMatches } from './search-match.js';
+import { getMatches } from './search-match.js';
 import { getSafeUrl } from './pdf-viewer-url.js';
 import {
   CSS_UNITS,
@@ -20,26 +20,28 @@ const run = (text: string, endsLine = false) => ({
 
 describe('pdf search matching', () => {
   it('finds a match across runs and line ends', () => {
-    expect(findMatches([run('Hel'), run('lo', true), run('there')], 'lo th'))
-      .toEqual([
-        [
-          { run: 1, start: 0, end: 2 },
-          { run: 2, start: 0, end: 2 },
-        ],
-      ]);
+    expect(
+      getMatches([run('Hel'), run('lo', true), run('there')], 'lo th'),
+    ).toEqual([
+      [
+        { run: 1, start: 0, end: 2 },
+        { run: 2, start: 0, end: 2 },
+      ],
+    ]);
   });
 
   it('ignores case and accents unless asked to match case', () => {
-    expect(findMatches([run('Árbol arbol')], 'arbol')).toHaveLength(2);
+    expect(getMatches([run('Árbol arbol')], 'arbol')).toHaveLength(2);
     expect(
-      findMatches([run('Árbol arbol')], 'arbol', { matchCase: true }),
+      getMatches([run('Árbol arbol')], 'arbol', { matchCase: true }),
     ).toHaveLength(1);
   });
 
   it('matches whole words', () => {
     const options = { wholeWord: true };
-    expect(findMatches([run('cat concat cat.')], 'cat', options))
-      .toHaveLength(2);
+    expect(getMatches([run('cat concat cat.')], 'cat', options)).toHaveLength(
+      2,
+    );
   });
 });
 

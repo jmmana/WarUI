@@ -25,14 +25,15 @@ async function getFileBlob(host: PdfViewerBase): Promise<Blob | null> {
   return data ? new Blob([data.slice()], { type }) : null;
 }
 
-export async function saveFile(host: PdfViewerBase): Promise<void> {
+/** Saves the file of the open document. */
+export async function handleDownload(host: PdfViewerBase): Promise<void> {
   if (host.disableDownload || !host.handle) return;
   const name = getDownloadName(host);
   try {
     const blob = await getFileBlob(host);
     if (blob) return void downloadBlob(blob, name);
     const link = document.createElement('a');
-    link.href = String(host.src);
+    link.href = typeof host.src === 'string' ? host.src : '';
     link.download = name;
     link.rel = 'noopener';
     link.click();

@@ -50,6 +50,7 @@ function createSpan(
   return span;
 }
 
+/** Builds the selectable text of a page. */
 export function renderTextLayer(
   page: WarPdfViewerPage,
   runs: readonly WarPdfViewerTextRun[],
@@ -69,7 +70,10 @@ export function renderTextLayer(
 }
 
 /** Wraps the matched pieces of a span in `<mark>`; plain text nodes only. */
-function markSpan(span: HTMLSpanElement, ranges: readonly TextRange[]): void {
+function renderMarks(
+  span: HTMLSpanElement,
+  ranges: readonly TextRange[],
+): void {
   const text = span.textContent ?? '';
   const current = ranges.filter((range) => range.current);
   const segments = highlightSegments(
@@ -93,14 +97,13 @@ function markSpan(span: HTMLSpanElement, ranges: readonly TextRange[]): void {
 }
 
 /** Replaces the highlights of a layer. */
-export function markLayer(
+export function updateHighlights(
   layer: TextLayer,
   ranges: readonly TextRange[],
 ): void {
   layer.spans.forEach((span, run) => {
     const own = ranges.filter((range) => range.run === run);
-    if (own.length) markSpan(span, own);
-    else if (span.firstElementChild)
-      span.textContent = span.textContent ?? '';
+    if (own.length) renderMarks(span, own);
+    else if (span.firstElementChild) span.textContent = span.textContent ?? '';
   });
 }

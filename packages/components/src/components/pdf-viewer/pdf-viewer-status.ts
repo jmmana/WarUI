@@ -73,6 +73,7 @@ function renderLoading(host: PdfViewerApi): TemplateResult {
   </div>`;
 }
 
+/** Renders the empty, loading, password or error message. */
 export function renderStatus(host: PdfViewerApi): TemplateResult {
   const state = host.viewerState;
   return html`<div class="status" part="status">

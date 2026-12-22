@@ -69,29 +69,33 @@ export abstract class PdfViewerApi extends PdfViewerBase {
     query: string,
     options: WarPdfViewerSearchOptions = {},
   ): Promise<WarPdfViewerSearchDetail> {
-    const feature =
-      await loadFeature<typeof import('./features/search.js')>(this, 'search');
+    const feature = await loadFeature<typeof import('./features/search.js')>(
+      this,
+      'search',
+    );
     await this.updateComplete;
-    return feature ? feature.runSearch(this, query, options) : this.searchInfo;
+    return feature
+      ? feature.handleSearch(this, query, options)
+      : this.searchInfo;
   }
 
   findNext(): void {
-    this.feature<typeof import('./features/search.js')>('search')?.showMatch(
-      this,
-      1,
-    );
+    this.feature<typeof import('./features/search.js')>(
+      'search',
+    )?.handleMatchStep(this, 1);
   }
 
   findPrevious(): void {
-    this.feature<typeof import('./features/search.js')>('search')?.showMatch(
-      this,
-      -1,
-    );
+    this.feature<typeof import('./features/search.js')>(
+      'search',
+    )?.handleMatchStep(this, -1);
   }
 
   /** Removes the highlights. */
   clearSearch(): void {
-    this.feature<typeof import('./features/search.js')>('search')?.clear(this);
+    this.feature<typeof import('./features/search.js')>(
+      'search',
+    )?.handleSearchClear(this);
   }
 
   /** Opens the search bar and puts the focus in it. */
@@ -112,17 +116,21 @@ export abstract class PdfViewerApi extends PdfViewerBase {
 
   /** Saves the file. */
   async download(): Promise<void> {
-    const feature =
-      await loadFeature<typeof import('./features/output.js')>(this, 'output');
+    const feature = await loadFeature<typeof import('./features/output.js')>(
+      this,
+      'output',
+    );
     if (!feature) return void (this.failedChunk = true);
-    await feature.saveFile(this);
+    await feature.handleDownload(this);
   }
 
   /** Prepares every page and opens the print dialog of the browser. */
   async print(): Promise<void> {
-    const feature =
-      await loadFeature<typeof import('./features/output.js')>(this, 'output');
+    const feature = await loadFeature<typeof import('./features/output.js')>(
+      this,
+      'output',
+    );
     if (!feature) return void (this.failedChunk = true);
-    await feature.printFile(this);
+    await feature.handlePrint(this);
   }
 }

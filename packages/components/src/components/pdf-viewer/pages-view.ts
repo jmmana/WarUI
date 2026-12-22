@@ -16,9 +16,7 @@ export function getRenderScale(
 ): number {
   const wanted = scale * ratio;
   const pixels = page.width * page.height * wanted * wanted;
-  return pixels > MAX_PIXELS
-    ? wanted * Math.sqrt(MAX_PIXELS / pixels)
-    : wanted;
+  return pixels > MAX_PIXELS ? wanted * Math.sqrt(MAX_PIXELS / pixels) : wanted;
 }
 
 function createBox(className: string, part = ''): HTMLDivElement {
@@ -70,11 +68,11 @@ export class PageView {
     const key = scale.toFixed(4);
     if (key === this.drawn) return;
     this.drawn = key;
-    void this.draw();
+    void this.renderCanvas();
   }
 
   /** Draws the canvas, then the text and links over it. */
-  private async draw(): Promise<void> {
+  private async renderCanvas(): Promise<void> {
     this.abort?.abort();
     const abort = (this.abort = new AbortController());
     const { signal } = abort;
@@ -97,14 +95,14 @@ export class PageView {
       this.element.classList.add('is-drawn');
       this.owner.setPageSize(this.page, source);
     } catch {
-      if (!signal.aborted) this.fail();
+      if (!signal.aborted) this.renderFailure();
       return;
     }
-    await this.layText(this.source, signal);
+    await this.renderOverlayLayers(this.source, signal);
   }
 
   /** Adds, or rescales, the text layer and the links. */
-  private async layText(
+  private async renderOverlayLayers(
     source: WarPdfViewerPage,
     signal: AbortSignal,
   ): Promise<void> {
@@ -122,7 +120,7 @@ export class PageView {
   }
 
   /** A broken page does not break the document. */
-  private fail(): void {
+  private renderFailure(): void {
     const { host } = this.owner;
     this.drawn = '';
     this.content.replaceChildren();
@@ -139,7 +137,7 @@ export class PageView {
     retry.addEventListener('click', () => {
       this.source = undefined;
       this.drawn = 'retry';
-      void this.draw();
+      void this.renderCanvas();
     });
     box.append(message, retry);
     this.content.append(box);

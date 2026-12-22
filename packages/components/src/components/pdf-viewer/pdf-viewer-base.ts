@@ -136,7 +136,10 @@ export abstract class PdfViewerBase extends WarElement {
   }
 
   /** @internal Tells screen readers about a change. */
-  announceText(key: string, values: Record<string, string | number> = {}): void {
+  announceText(
+    key: string,
+    values: Record<string, string | number> = {},
+  ): void {
     this.announcer.announce(this.getText(key, values));
   }
 

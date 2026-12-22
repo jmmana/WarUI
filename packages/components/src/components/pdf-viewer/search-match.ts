@@ -15,7 +15,7 @@ export interface MatchPart {
 const WORD = /[\p{L}\p{N}_]/u;
 
 /** The text of a page and, for each character, the run and offset it came from. */
-export function joinRuns(runs: readonly WarPdfViewerTextRun[]): {
+export function getJoinedText(runs: readonly WarPdfViewerTextRun[]): {
   text: string;
   origin: [number, number][];
 } {
@@ -32,7 +32,7 @@ export function joinRuns(runs: readonly WarPdfViewerTextRun[]): {
 }
 
 /** Folds case and accents unless the reader asked to match case. */
-function fold(text: string, options: WarPdfViewerSearchOptions) {
+function getFolded(text: string, options: WarPdfViewerSearchOptions) {
   return normalizeText(text, {
     caseSensitive: options.matchCase === true,
     ignoreDiacritics: options.matchCase !== true,
@@ -58,15 +58,15 @@ function getParts(
 }
 
 /** Every match on a page, each as the run parts it covers. */
-export function findMatches(
+export function getMatches(
   runs: readonly WarPdfViewerTextRun[],
   query: string,
   options: WarPdfViewerSearchOptions = {},
 ): MatchPart[][] {
-  const needle = fold(query, options).text;
+  const needle = getFolded(query, options).text;
   if (!needle.trim()) return [];
-  const { text, origin } = joinRuns(runs);
-  const hay = fold(text, options);
+  const { text, origin } = getJoinedText(runs);
+  const hay = getFolded(text, options);
   const found: MatchPart[][] = [];
   let at = hay.text.indexOf(needle);
   while (at >= 0) {

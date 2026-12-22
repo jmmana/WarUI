@@ -21,9 +21,7 @@ export function getRotation(degrees: number): number {
 
 /** The size of a page as shown after a rotation. */
 export function getRotatedSize(size: PageSize, rotation: number): PageSize {
-  return rotation % 180
-    ? { width: size.height, height: size.width }
-    : size;
+  return rotation % 180 ? { width: size.height, height: size.width } : size;
 }
 
 /** Keeps a percentage inside the limits. */

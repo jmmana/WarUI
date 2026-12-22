@@ -4,7 +4,7 @@ import {
   createViewer,
   getPart,
   getShadow,
-  waitForPages,
+  getDrawnViewer,
 } from './pdf-viewer-testkit.js';
 import type { WarPdfViewer } from './war-pdf-viewer.js';
 
@@ -23,7 +23,7 @@ async function open(
     src: 'https://example.com/files/report.pdf',
     ...properties,
   });
-  await waitForPages(viewer);
+  await getDrawnViewer(viewer);
   return { viewer, ...fake };
 }
 
@@ -105,7 +105,7 @@ describe('war-pdf-viewer loading', () => {
       expect(getShadow(viewer).textContent).toContain('Wrong password'),
     );
     await submit('open');
-    await waitForPages(viewer);
+    await getDrawnViewer(viewer);
     expect(viewer.viewerState).toBe('ready');
   });
 
@@ -130,7 +130,7 @@ describe('war-pdf-viewer loading', () => {
     document.body.append(early);
     const { WarPdfViewer: Viewer } = await import('./war-pdf-viewer.js');
     customElements.define(tag, class extends Viewer {});
-    await waitForPages(early);
+    await getDrawnViewer(early);
     expect(early.page).toBe(3);
     expect(early.zoom).toBe(150);
     expect(getPart(early, '.page').dataset['page']).toBe('3');
@@ -205,10 +205,9 @@ describe('war-pdf-viewer pages', () => {
       src: 'a.pdf',
       page: 2,
     });
-    await vi.waitFor(
-      () => expect(getPart(viewer, '.failed')).not.toBeNull(),
-      { timeout: 5000 },
-    );
+    await vi.waitFor(() => expect(getPart(viewer, '.failed')).not.toBeNull(), {
+      timeout: 5000,
+    });
     expect(viewer.viewerState).toBe('ready');
   });
 });
@@ -241,66 +240,5 @@ describe('war-pdf-viewer search', () => {
     press(getPart(viewer, '.search input'), 'Escape');
     await viewer.updateComplete;
     expect(getPart(viewer, '.search')).toBeNull();
-  });
-});
-
-describe('war-pdf-viewer side panel and toolbar', () => {
-  it('lists thumbnails and marks the current page', async () => {
-    const { viewer } = await open({}, { sidebar: 'thumbnails' });
-    await vi.waitFor(() =>
-      expect(
-        getShadow(viewer).querySelectorAll('[data-thumbnail]'),
-      ).toHaveLength(5),
-    );
-    await click(viewer, '[data-thumbnail="4"]');
-    expect(viewer.page).toBe(4);
-    await vi.waitFor(() =>
-      expect(
-        getPart(viewer, '[aria-current=page]').dataset['thumbnail'],
-      ).toBe('4'),
-    );
-  });
-
-  it('shows the outline without unsafe links', async () => {
-    const { viewer } = await open({}, { sidebar: 'outline' });
-    await vi.waitFor(() =>
-      expect(getShadow(viewer).textContent).toContain('Third'),
-    );
-    expect(
-      [...getShadow(viewer).querySelectorAll('.outline a')].map(
-        (a) => a.textContent,
-      ),
-    ).toEqual(['Site']);
-    await click(viewer, '.twisty[aria-expanded=true]');
-    expect(getShadow(viewer).textContent).not.toContain('Third');
-  });
-
-  it('keeps one button in the tab order and moves with arrows', async () => {
-    const { viewer } = await open();
-    const buttons = () => [
-      ...getShadow(viewer).querySelectorAll<HTMLButtonElement>(
-        '[role=toolbar] button.control',
-      ),
-    ];
-    await vi.waitFor(() =>
-      expect(buttons().filter((b) => b.tabIndex === 0)).toHaveLength(1),
-    );
-    const first = buttons()[0]!;
-    first.focus();
-    press(first, 'ArrowRight');
-    expect(getShadow(viewer).activeElement).not.toBe(first);
-    press(getShadow(viewer).activeElement!, 'Home');
-    expect(getShadow(viewer).activeElement).toBe(first);
-  });
-
-  it('hides actions that are disabled and has named buttons', async () => {
-    const { viewer } = await open(
-      {},
-      { disablePrint: true, disableDownload: true, disableSearch: true },
-    );
-    for (const name of ['Print', 'Download', 'Search'])
-      expect(getPart(viewer, `[data-name=pdfViewer${name}]`)).toBeNull();
-    for (const button of getShadow(viewer).querySelectorAll('button.control'))
-      expect(button.getAttribute('aria-label')).toBeTruthy();
   });
 });

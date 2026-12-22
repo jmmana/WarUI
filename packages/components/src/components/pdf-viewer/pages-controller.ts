@@ -42,21 +42,21 @@ export class PagesController {
   hostConnected(): void {}
 
   hostDisconnected(): void {
-    this.reset();
+    this.closeViewport();
   }
 
   hostUpdated(): void {
     const viewport =
       this.host.renderRoot.querySelector<HTMLElement>('.viewport');
-    if (!viewport || !this.host.handle) return this.reset();
-    if (viewport !== this.viewport) this.attach(viewport);
+    if (!viewport || !this.host.handle) return this.closeViewport();
+    if (viewport !== this.viewport) this.syncViewport(viewport);
     if (this.host.handle !== this.doc) return void this.open(this.host.handle);
     this.sync();
   }
 
   /** Listens to the viewport that was just rendered. */
-  private attach(viewport: HTMLElement): void {
-    this.reset();
+  private syncViewport(viewport: HTMLElement): void {
+    this.closeViewport();
     this.viewport = viewport;
     viewport.addEventListener('scroll', this.handleScroll, { passive: true });
     if (typeof ResizeObserver === 'function') {
@@ -65,7 +65,7 @@ export class PagesController {
     }
   }
 
-  private reset(): void {
+  private closeViewport(): void {
     this.viewport?.removeEventListener('scroll', this.handleScroll);
     this.watcher?.disconnect();
     cancelAnimationFrame?.(this.frame);
@@ -110,20 +110,20 @@ export class PagesController {
   }
 
   /** Lays out at a new scale or rotation, keeping the reading position. */
-  private relayout(): void {
+  private updateLayout(): void {
     const { host } = this;
     const fraction =
       host.page === this.shownPage && this.axis
         ? getReadingOffset(this.axis, this.viewport!, this.shownPage)
         : 0;
-    this.layout();
+    this.createAxis();
     this.scrollToPage(host.page);
     if (!fraction) return;
     const axis = this.axis!;
     const size = axis.offset(host.page) - axis.offset(host.page - 1);
     this.viewport!.scrollTop += fraction * size;
     this.ownScroll = this.viewport!.scrollTop;
-    this.draw();
+    this.renderPages();
   }
 
   /** Applies zoom, rotation, viewport size and page to what is shown. */
@@ -145,13 +145,13 @@ export class PagesController {
       this.key = key;
       this.scale = scale;
       host.zoomPercent = Math.round((scale / CSS_UNITS) * 100);
-      this.relayout();
+      this.updateLayout();
     } else if (host.page !== this.shownPage) this.scrollToPage(host.page);
-    else this.draw();
+    else this.renderPages();
   }
 
   /** Builds the virtual axis for the current scale. */
-  private layout(): void {
+  private createAxis(): void {
     const count = this.doc!.pageCount;
     this.axis = new VirtualAxis({
       count,
@@ -165,11 +165,11 @@ export class PagesController {
         0,
         this.viewport!.clientHeight,
       );
-    this.resizeSheet();
+    this.updateSheet();
   }
 
   /** Gives the scroll area its height and the width of the widest page. */
-  private resizeSheet(): void {
+  private updateSheet(): void {
     const sheet = this.viewport!.querySelector<HTMLElement>('.sheet')!;
     let width = 0;
     for (const page of this.sizes.keys())
@@ -192,7 +192,7 @@ export class PagesController {
     );
     this.ownScroll = viewport.scrollTop;
     this.setShownPage(index + 1);
-    this.draw();
+    this.renderPages();
   }
 
   /** Records the page in view and tells the page of the application. */
@@ -215,16 +215,14 @@ export class PagesController {
       if (!viewport || !axis) return;
       if (Math.abs(viewport.scrollTop - this.ownScroll) > 2) {
         this.ownScroll = -1;
-        this.setShownPage(
-          getPageAtScroll(axis, viewport, this.doc!.pageCount),
-        );
+        this.setShownPage(getPageAtScroll(axis, viewport, this.doc!.pageCount));
       }
-      this.draw();
+      this.renderPages();
     });
   };
 
   /** Adds the pages near the viewport and removes the others. */
-  private draw(): void {
+  private renderPages(): void {
     const { viewport, axis } = this;
     if (!viewport || !axis) return;
     const { visible } = axis.visibleRange(
@@ -239,11 +237,11 @@ export class PagesController {
         view.remove();
         this.views.delete(page);
       }
-    for (let page = start + 1; page <= end; page++) this.place(page);
+    for (let page = start + 1; page <= end; page++) this.renderPage(page);
   }
 
   /** Creates or moves one page. */
-  private place(page: number): void {
+  private renderPage(page: number): void {
     const { viewport, axis } = this;
     let view = this.views.get(page);
     if (!view) {
@@ -277,12 +275,12 @@ export class PagesController {
       viewport.scrollTop,
       viewport.clientHeight,
     );
-    this.resizeSheet();
+    this.updateSheet();
     viewport.scrollTop = scroll;
     if (wasOwn) this.ownScroll = viewport.scrollTop;
     // A wider page can change what "fit" means.
     if (typeof this.host.zoom === 'string') this.sync();
-    this.draw();
+    this.renderPages();
   }
 
   get document(): WarPdfViewerDocument | null {

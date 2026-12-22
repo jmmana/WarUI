@@ -128,7 +128,11 @@ export const pdfViewerStyles = css`
     cursor: pointer;
   }
   .control:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--war-color-on-surface) 10%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 10%,
+      transparent
+    );
   }
   .control:disabled {
     opacity: 0.4;

@@ -22,24 +22,24 @@ export class SidebarController {
   hostConnected(): void {}
 
   hostDisconnected(): void {
-    this.stop();
+    this.closeObserver();
   }
 
   hostUpdated(): void {
     const doc = this.host.handle;
     if (doc !== this.doc) {
-      this.stop();
+      this.closeObserver();
       this.doc = doc;
       this.outline = null;
       this.collapsed.clear();
-      if (doc) void this.readOutline(doc);
+      if (doc) void this.loadOutline(doc);
     }
     const list = this.host.renderRoot.querySelector('.thumbnails');
-    if (list !== this.list) this.watch(list);
-    if (list && this.shownPage !== this.host.page) this.revealCurrent(list);
+    if (list !== this.list) this.createObserver(list);
+    if (list && this.shownPage !== this.host.page) this.syncCurrent(list);
   }
 
-  private async readOutline(doc: WarPdfViewerDocument): Promise<void> {
+  private async loadOutline(doc: WarPdfViewerDocument): Promise<void> {
     let outline: readonly WarPdfViewerOutlineItem[] = [];
     try {
       outline = (await doc.getOutline?.()) ?? [];
@@ -51,7 +51,7 @@ export class SidebarController {
     this.host.requestUpdate();
   }
 
-  private stop(): void {
+  private closeObserver(): void {
     this.observer?.disconnect();
     for (const abort of this.drawing.values()) abort.abort();
     this.drawing.clear();
@@ -60,15 +60,16 @@ export class SidebarController {
   }
 
   /** Observes the thumbnails of a list that was just rendered. */
-  private watch(list: Element | null): void {
-    this.stop();
+  private createObserver(list: Element | null): void {
+    this.closeObserver();
     this.list = list;
     if (!list || typeof IntersectionObserver !== 'function') return;
     this.observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries)
-          if (entry.isIntersecting) void this.draw(entry.target as HTMLElement);
-          else this.release(entry.target);
+          if (entry.isIntersecting)
+            void this.renderThumbnail(entry.target as HTMLElement);
+          else this.closeThumbnail(entry.target);
       },
       { root: list, rootMargin: '200px' },
     );
@@ -76,7 +77,7 @@ export class SidebarController {
       this.observer.observe(button);
   }
 
-  private async draw(button: HTMLElement): Promise<void> {
+  private async renderThumbnail(button: HTMLElement): Promise<void> {
     if (this.drawing.has(button)) return;
     const abort = new AbortController();
     this.drawing.set(button, abort);
@@ -103,7 +104,7 @@ export class SidebarController {
   }
 
   /** Frees a thumbnail that scrolled far away. */
-  private release(button: Element): void {
+  private closeThumbnail(button: Element): void {
     this.drawing.get(button)?.abort();
     this.drawing.delete(button);
     const canvas = button.querySelector('canvas');
@@ -113,11 +114,11 @@ export class SidebarController {
   }
 
   /** Draws the thumbnails again, after a rotation. */
-  redraw(): void {
-    this.watch(this.list);
+  updateThumbnails(): void {
+    this.createObserver(this.list);
   }
 
-  private revealCurrent(list: Element): void {
+  private syncCurrent(list: Element): void {
     this.shownPage = this.host.page;
     const current = list.querySelector<HTMLElement>(
       `[data-thumbnail="${this.host.page}"]`,
@@ -136,6 +137,6 @@ export class SidebarController {
   hostUpdate(): void {
     if (this.turn === this.host.turn) return;
     this.turn = this.host.turn;
-    void this.host.updateComplete.then(() => this.redraw());
+    void this.host.updateComplete.then(() => this.updateThumbnails());
   }
 }

@@ -12,6 +12,7 @@ import type { WarPdfViewer } from '../war-pdf-viewer.js';
 
 export { searchStyles as styles } from '../search-styles.js';
 
+/** Creates the search behaviour of one viewer. */
 export function createController(host: WarPdfViewer): SearchController {
   return new SearchController(host);
 }
@@ -19,26 +20,28 @@ export function createController(host: WarPdfViewer): SearchController {
 const getSearch = (host: PdfViewerBase) =>
   getFeatureController<SearchController>(host, 'search');
 
+/** Renders the search bar. */
 export function render(host: WarPdfViewer): TemplateResult | undefined {
   const search = getSearch(host);
   return search && renderSearchBar(host, search);
 }
 
-export function runSearch(
+/** Searches the document and resolves with the matches. */
+export function handleSearch(
   host: PdfViewerBase,
   query: string,
   options: WarPdfViewerSearchOptions,
 ): Promise<WarPdfViewerSearchDetail> {
   const search = getSearch(host);
-  return search
-    ? search.run(query, options)
-    : Promise.resolve(host.searchInfo);
+  return search ? search.run(query, options) : Promise.resolve(host.searchInfo);
 }
 
-export function showMatch(host: PdfViewerBase, step: 1 | -1): void {
+/** Moves to the next or previous match. */
+export function handleMatchStep(host: PdfViewerBase, step: 1 | -1): void {
   getSearch(host)?.step(step);
 }
 
-export function clear(host: PdfViewerBase): void {
+/** Removes the search and its highlights. */
+export function handleSearchClear(host: PdfViewerBase): void {
   getSearch(host)?.clear();
 }

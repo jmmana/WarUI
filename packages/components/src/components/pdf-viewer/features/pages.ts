@@ -11,6 +11,7 @@ export function createController(host: WarPdfViewer): PagesController {
   return new PagesController(host);
 }
 
+/** Renders the empty viewport the controller fills. */
 export function render(host: WarPdfViewer): TemplateResult {
   // Lit owns the two empty boxes; the controller owns what is inside them.
   return html`<div

@@ -14,6 +14,7 @@ export interface FakeOptions {
   brokenPage?: number;
 }
 
+/* eslint-disable @typescript-eslint/require-await -- the engine contract is asynchronous. */
 /** Page `n` holds a title line and a line with a link next to it. */
 export function createFakePage(number: number): WarPdfViewerPage {
   return {
@@ -43,6 +44,7 @@ export function createFakePage(number: number): WarPdfViewerPage {
   };
 }
 
+/** An engine with fake pages, outline and links. */
 export function createFakeEngine(options: FakeOptions = {}): {
   engine: { open: ReturnType<typeof vi.fn<WarPdfViewerEngine['open']>> };
   getPage: ReturnType<typeof vi.fn<WarPdfViewerDocument['getPage']>>;
@@ -76,10 +78,12 @@ export function createFakeEngine(options: FakeOptions = {}): {
   return { engine: { open }, getPage, destroy };
 }
 
+/** The shadow root of a viewer. */
 export function getShadow(viewer: WarPdfViewer): ShadowRoot {
   return viewer.shadowRoot!;
 }
 
+/** The first element of a viewer that matches. */
 export function getPart<T extends Element = HTMLElement>(
   viewer: WarPdfViewer,
   selector: string,
@@ -88,7 +92,7 @@ export function getPart<T extends Element = HTMLElement>(
 }
 
 /** Waits until the viewer is ready, its toolbar there and a page drawn. */
-export async function waitForPages(viewer: WarPdfViewer): Promise<void> {
+export async function getDrawnViewer(viewer: WarPdfViewer): Promise<void> {
   await vi.waitFor(
     () => {
       if (!getPart(viewer, '.page .text')) throw new Error('not drawn');
@@ -99,6 +103,7 @@ export async function waitForPages(viewer: WarPdfViewer): Promise<void> {
   await viewer.updateComplete;
 }
 
+/** Adds a viewer with these properties to the page. */
 export async function createViewer(
   properties: Partial<WarPdfViewer> = {},
 ): Promise<WarPdfViewer> {
