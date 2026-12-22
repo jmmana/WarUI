@@ -205,7 +205,8 @@ export function handleGridKey(
   void handleCellScroll(host, nr, nc, 'auto')
     .then(() => t.updateComplete)
     .then(() => {
-      if (t.focusModel === 'roving')
+      // Not after the user has entered a widget: that would take focus from it.
+      if (t.focusModel === 'roving' && !t.interactive)
         getCellElement(t, nr, nc)?.focus({ preventScroll: true });
     });
 }

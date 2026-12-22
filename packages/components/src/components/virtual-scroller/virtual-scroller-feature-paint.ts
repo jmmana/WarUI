@@ -21,14 +21,14 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
     const missing = this.getNeededFeatures().filter(
       (name) => !this.failedFeatures.has(name) && !this.feature(name),
     );
-    if (!missing.length) return this.startPaint();
+    if (!missing.length) return this.handlePaint();
     return Promise.all(missing.map((name) => this.loadPaintFeature(name))).then(
-      () => this.startPaint(),
+      () => this.handlePaint(),
     );
   }
 
   /** Swaps in the block loader once it has arrived, then renders. */
-  private startPaint(): void | Promise<unknown> {
+  private handlePaint(): void | Promise<unknown> {
     const source =
       this.fetchRange && this.src.isIdle
         ? this.feature<typeof Source>('source')
@@ -41,7 +41,7 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
   }
 
   /** Whether the scroll track is drawn by the list. */
-  private needsTrack(): boolean {
+  private isTrackDrawn(): boolean {
     return (
       this.customScrollbar ||
       (this.scrollbar !== null && this.resolvedScrollbar === 'overlay')
@@ -52,7 +52,7 @@ export abstract class VirtualScrollerFeaturePaint extends VirtualScrollerItemsRe
   private getNeededFeatures(): string[] {
     const needed: [string, boolean][] = [
       ['source', !!this.fetchRange],
-      ['fallback', !!this.fallbackStrategy || this.needsTrack()],
+      ['fallback', !!this.fallbackStrategy || this.isTrackDrawn()],
       ['grid', this.layout === 'grid'],
       ['rail', this.indexRail],
       ['reorder', this.reorderable],

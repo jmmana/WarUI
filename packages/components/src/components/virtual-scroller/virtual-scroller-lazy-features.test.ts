@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarVirtualScroller } from './war-virtual-scroller.js';
+import type { WarFeature } from '../../base/features.js';
 import { virtualScrollerText } from './virtual-scroller-a11y.js';
 
 type Name =
@@ -28,7 +29,7 @@ const tick = () => new Promise((done) => setTimeout(done, 30));
 
 /** Makes the loads of a feature fail until `recover`, then holds them until `release`. */
 function controlLoad(name: Name): { recover(): void; release(): void } {
-  const feature = WarVirtualScroller.features[name];
+  const feature: WarFeature = WarVirtualScroller.features[name];
   const real = feature.load;
   let failing = true;
   let release = () => {};
