@@ -21,10 +21,7 @@ import {
 import type { RowCommand } from './spreadsheet-commands.js';
 import { SpreadsheetSession } from './spreadsheet-session.js';
 import { spreadsheetStyles } from './spreadsheet-styles.js';
-import type {
-  WarCellValue,
-  WarWorkbook,
-} from './spreadsheet-types.js';
+import type { WarCellValue, WarWorkbook } from './spreadsheet-types.js';
 import { SpreadsheetUi } from './spreadsheet-ui.js';
 import { SpreadsheetValue } from './spreadsheet-value.js';
 import {

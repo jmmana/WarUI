@@ -73,10 +73,7 @@ function renderColourPicker(
   key: 'color' | 'background',
   label: 'textColor' | 'fillColor',
 ) {
-  return html`<label
-    class="colour ${key === 'color' ? 'extra' : ''}"
-    title=${ui.text(label)}
-  >
+  return html`<label class="colour extra" title=${ui.text(label)}>
     ${renderToolbarIcon(label)}
     <input
       type="color"

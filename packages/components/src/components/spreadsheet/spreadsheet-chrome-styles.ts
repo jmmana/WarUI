@@ -129,6 +129,9 @@ export const chromeStyles = css`
   @container (max-width: 720px) {
     .toolbar .more {
       display: inline-flex;
+      position: sticky;
+      inset-inline-end: 0;
+      background: var(--war-spreadsheet-background);
     }
     .toolbar:not(.expanded) .extra {
       display: none;
