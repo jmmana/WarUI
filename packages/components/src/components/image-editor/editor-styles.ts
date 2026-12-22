@@ -82,7 +82,12 @@ export const editorStyles = css`
   .sheet {
     position: absolute;
     /* A checkerboard shows transparent pixels. */
-    background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+    color-scheme: light;
+    background: repeating-conic-gradient(
+        color-mix(in srgb, CanvasText 18%, Canvas) 0 25%,
+        Canvas 0 50%
+      )
+      0 0 / 16px 16px;
   }
   canvas {
     display: block;
@@ -156,6 +161,6 @@ export const editorStyles = css`
     inset: 0.375rem;
     border: 2px solid var(--war-image-editor-accent, var(--war-color-primary));
     border-radius: 50%;
-    background: #fff;
+    background: var(--war-color-surface);
   }
 `;

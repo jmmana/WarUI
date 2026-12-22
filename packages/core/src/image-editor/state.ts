@@ -82,6 +82,15 @@ export const ADJUST_PRESETS: Readonly<
   document: { grayscale: 100, contrast: 35, brightness: 8, sharpen: 30 },
 };
 
+/** Colours painted into the picture itself; content, not theme. */
+export const ANNOTATION_COLORS = {
+  stroke: '#e11d48',
+  redact: '#000000',
+  highlight: '#facc15',
+  /** Behind transparent pixels in formats without them. */
+  paper: '#ffffff',
+} as const;
+
 const TYPES: readonly AnnotationType[] = [
   'text',
   'arrow',
@@ -136,7 +145,10 @@ const record = (value: unknown): Record<string, unknown> =>
     : {};
 
 /** A colour safe to give to a canvas: `#rgb`, `#rrggbb` or `#rrggbbaa`. */
-export function safeColor(value: unknown, fallback = '#e11d48'): string {
+export function safeColor(
+  value: unknown,
+  fallback: string = ANNOTATION_COLORS.stroke,
+): string {
   return typeof value === 'string' &&
     /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(value)
     ? value
@@ -162,7 +174,10 @@ function parseAnnotation(value: unknown, index: number): EditAnnotation | null {
     y1: coordinate(source.y1),
     x2: coordinate(source.x2),
     y2: coordinate(source.y2),
-    color: safeColor(source.color, type === 'redact' ? '#000000' : undefined),
+    color: safeColor(
+      source.color,
+      type === 'redact' ? ANNOTATION_COLORS.redact : undefined,
+    ),
     width: bound(source.width, 1, 1000, 4),
   };
   if (type === 'freehand') result.points = parsePoints(source.points);

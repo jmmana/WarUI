@@ -26,7 +26,7 @@ export const annotateStyles = css`
   }
   .object[aria-current='true'] {
     border: 1px dashed var(--war-image-editor-accent, var(--war-color-primary));
-    outline: 1px dashed #fff;
+    outline: 1px dashed var(--war-color-surface);
   }
   textarea {
     min-inline-size: 12rem;

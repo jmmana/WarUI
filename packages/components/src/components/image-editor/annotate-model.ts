@@ -6,9 +6,10 @@ import {
   type Point,
 } from '@warlockcode/warui-core/image-editor/geometry';
 import { moveAnnotation } from '@warlockcode/warui-core/image-editor/annotations';
-import type {
-  AnnotationType,
-  EditAnnotation,
+import {
+  ANNOTATION_COLORS,
+  type AnnotationType,
+  type EditAnnotation,
 } from '@warlockcode/warui-core/image-editor/state';
 import type { EditorController } from './editor-controller.js';
 
@@ -38,8 +39,8 @@ export const MODES: readonly Mode[] = [
 ];
 
 const DEFAULT_COLORS: Partial<Record<AnnotationType, string>> = {
-  redact: '#000000',
-  highlight: '#facc15',
+  redact: ANNOTATION_COLORS.redact,
+  highlight: ANNOTATION_COLORS.highlight,
 };
 
 const choices = new WeakMap<EditorController, Choices>();
@@ -68,7 +69,7 @@ export const getModeText = (mode: Mode) =>
 
 /** The colour chosen for a type. */
 export const getColor = (choice: Choices, type: AnnotationType) =>
-  choice.colors[type] ?? DEFAULT_COLORS[type] ?? '#e11d48';
+  choice.colors[type] ?? DEFAULT_COLORS[type] ?? ANNOTATION_COLORS.stroke;
 
 /** The longest side of the image. */
 export const getLongSide = (editor: EditorController) =>

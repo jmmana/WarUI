@@ -7,7 +7,10 @@ import type {
   EditSize,
   ImageEditState,
 } from '@warlockcode/warui-core/image-editor/state';
-import { safeColor } from '@warlockcode/warui-core/image-editor/state';
+import {
+  ANNOTATION_COLORS,
+  safeColor,
+} from '@warlockcode/warui-core/image-editor/state';
 import type { WarImageEditorExportOptions } from './image-editor-types.js';
 import { createCanvas, renderImage, type AnyCanvas } from './image-render.js';
 
@@ -88,7 +91,7 @@ export async function createExport(
       ...target,
       background:
         type === 'image/jpeg'
-          ? safeColor(options.background, '#ffffff')
+          ? safeColor(options.background, ANNOTATION_COLORS.paper)
           : undefined,
     });
     const blob = await createFileWithin(canvas, type, quality, maxBytes);
