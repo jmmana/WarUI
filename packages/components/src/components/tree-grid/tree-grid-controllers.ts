@@ -13,7 +13,8 @@ import { TreeSelection } from './tree-selection.js';
 import { TreeEditing } from './tree-editing.js';
 import { TreeEditingUiGate } from './tree-editing-ui-gate.js';
 import { TreeClipboard } from './tree-clipboard.js';
-import { TreeDnd } from './tree-dnd.js';
+import type { TreeDnd } from './tree-dnd.js';
+import { TreeDndGate } from './tree-dnd-gate.js';
 import { TreeRows } from './tree-rows.js';
 import { TreeScale } from './tree-scale.js';
 import { TreeServer } from './tree-server.js';
@@ -103,7 +104,14 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly clip: TreeClipboard;
 
-  readonly dnd: TreeDnd;
+  private dndController!: TreeDndGate | TreeDnd;
+
+  /** Drag and drop: the stand-in until the drag code arrives, then all of it. */
+  get dnd(): TreeDndGate | TreeDnd {
+    if (this.dndController instanceof TreeDndGate)
+      this.dndController = this.dndController.getController();
+    return this.dndController;
+  }
 
   readonly rowx: TreeRows;
 
@@ -236,7 +244,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
     this.edit = new TreeEditing(this.gridSelf);
     this.editUi = new TreeEditingUiGate(this.gridSelf, this.edit);
     this.clip = new TreeClipboard(this.gridSelf, this.edit, this.editUi);
-    this.dnd = new TreeDnd(this.gridSelf);
+    this.dndController = new TreeDndGate(this.gridSelf);
     this.rowx = new TreeRows(this.gridSelf);
     this.scale = new TreeScale(this.gridSelf);
     this.server = new TreeServer(this.gridSelf);

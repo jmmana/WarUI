@@ -117,3 +117,35 @@ test('menu code is asked for as soon as the menu is enabled', async () => {
   );
   expect(el.api.isContextMenuOpen()).toBe(true);
 });
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test('a move made before the drag code arrives can still be undone after', async () => {
+  const held = createHeldTreeFeature('drag');
+  const el = await make({
+    rowDragEnabled: true,
+    keyboardMoveEnabled: true,
+    data: [...data(), { id: 'b', name: 'Beta', code: 'B' }],
+  });
+  await el.moveNodes(['b'], 'a', 'before');
+  expect(el.enterMoveMode('a')).toBe(true);
+  await held.release();
+  expect(el.undoMove()).toBe(true);
+});
+
+test('a failed drag load shows Retry and programmatic moves still work', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const held = createHeldTreeFeature('drag');
+  const el = await make({
+    rowDragEnabled: true,
+    data: [...data(), { id: 'b', name: 'Beta', code: 'B' }],
+  });
+  await held.fail();
+  await tick();
+  expect(el.shadowRoot!.querySelector('[data-part-error]')).not.toBeNull();
+  expect((await el.moveNodes(['b'], 'a', 'before')).status).toBe('moved');
+  el.shadowRoot!.querySelector<HTMLElement>('[data-retry-part]')!.click();
+  await held.release();
+  await el.updateComplete;
+  expect(el.shadowRoot!.querySelector('[data-part-error]')).toBeNull();
+});

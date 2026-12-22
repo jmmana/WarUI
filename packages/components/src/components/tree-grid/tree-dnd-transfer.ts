@@ -3,7 +3,6 @@ import type { WarTreeGrid } from './war-tree-grid.js';
 import type {
   TreeDropPosition,
   TreeMoveResult,
-  Hist,
 } from './tree-dnd-types.js';
 import { type TreeNode, treeStr } from './tree-model.js';
 import { TreeDndExternal } from './tree-dnd-external.js';
@@ -65,7 +64,7 @@ export abstract class TreeDndTransfer extends TreeDndExternal {
     const nodes = this.dedupe(ids);
     const target = other.getNodeById(targetId);
     if (!nodes.length || !target) return fail('notFound');
-    const { parent, index } = other.dnd.destination([], target, position);
+    const { parent, index } = other.dnd.resolveDestination(target, position);
     const reason = this.transferBlocked(nodes, other, {
       target,
       position,
@@ -214,47 +213,6 @@ export abstract class TreeDndTransfer extends TreeDndExternal {
     );
     const detail = { ids: addedIds, from: nodes.map((n) => n.id), effect };
     this.fire('nodes-transferred', detail);
-    other.dnd.fire('nodes-transferred', detail);
-  }
-
-  pushTransfer(
-    ids: string[],
-    rows: unknown[],
-    parentId: string | null,
-    index: number,
-    from: WarTreeGrid,
-    removed: unknown[],
-    origins: { parentId: string | null; index: number }[],
-    effect: 'move' | 'copy',
-  ): void {
-    const entry: Hist = {
-      moves: [],
-      redo: [],
-      undoFn: () => {
-        this.grid.applyTransaction({ remove: ids });
-        if (effect === 'move')
-          removed.forEach((row, i) =>
-            from.applyTransaction({
-              add: [row],
-              parentId: origins[i]!.parentId,
-              addIndex: origins[i]!.index,
-            }),
-          );
-      },
-      redoFn: () => {
-        this.grid.applyTransaction({ add: rows, parentId, addIndex: index });
-        if (effect === 'move')
-          from.applyTransaction({
-            remove: origins.map((_, i) =>
-              String(
-                (removed[i] as Record<string, unknown>)[from.idField ?? 'id'],
-              ),
-            ),
-          });
-      },
-    };
-    this.history.length = this.cursor;
-    this.history.push(entry);
-    this.cursor = this.history.length;
+    other.dnd.emitTransferred(detail);
   }
 }
