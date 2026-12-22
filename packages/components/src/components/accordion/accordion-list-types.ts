@@ -1,3 +1,4 @@
+import type { WarAccordionSection } from './accordion-sections.js';
 import type { WarAccordionItem } from './war-accordion-item.js';
 
 export type WarAccordionExpandMode = 'single' | 'multiple';
@@ -88,3 +89,12 @@ export interface WarAccordionDefaults {
   density: 'compact' | 'comfortable' | 'spacious' | '';
   variant: string;
 }
+
+/** The theme feature module, loaded on demand. */
+export type Theme = typeof import('./features/theme.js');
+/** The persistence feature module, loaded on demand. */
+export type Persist = typeof import('./features/persist.js');
+/** One row of the list: an item or a section heading. */
+export type UnitOf =
+  | { kind: 'item'; entry: WarAccordionData; index: number; collapsed: boolean }
+  | { kind: 'section'; section: WarAccordionSection; collapsed: boolean };
