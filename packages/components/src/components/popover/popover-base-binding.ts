@@ -13,7 +13,7 @@ interface AnchorPointerState {
 /** Binding the popover to its anchor or to the text selection. */
 export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
   /** Finds the anchor and attaches its triggers. */
-  private bindAnchor(): void {
+  private setAnchorBinding(): void {
     const host = getPopoverHost(this);
     host.unbindAnchor();
     const store = host.anchorCleanup;

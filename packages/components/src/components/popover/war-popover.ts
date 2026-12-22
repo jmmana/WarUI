@@ -115,7 +115,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     if (this.name) POPOVER_REGISTRY.set(this.name, this);
     void this.updateComplete.then(() => {
       if (!this.isConnected) return;
-      host.bindAnchor();
+      host.setAnchorBinding();
       // The first pointer or focus on the trigger downloads the positioning code.
       for (const target of [this, host.anchorElement])
         if (target) loadPopoverOnUse(target);
@@ -173,12 +173,12 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
         changed.has(key),
       )
     )
-      host.bindAnchor();
+      host.setAnchorBinding();
     if (changed.has('anchor') && host.anchorElement)
       loadPopoverOnUse(host.anchorElement);
     if (changed.has('open')) {
       if (this.open) {
-        if (!host.anchorElement) host.bindAnchor();
+        if (!host.anchorElement) host.setAnchorBinding();
         host.applyMount();
       } else host.unmount();
     } else if (host.present && this.open) {

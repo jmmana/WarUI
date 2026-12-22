@@ -52,7 +52,7 @@ export interface PopoverInternals {
   lastSummary: string;
   renders: number;
   busyContent: unknown;
-  bindAnchor: () => void;
+  setAnchorBinding: () => void;
   unsubscribeConfig: (() => void) | undefined;
   bound: boolean;
   request: (open: boolean, reason: WarPopoverReason) => void;
