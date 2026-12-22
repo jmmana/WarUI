@@ -2,7 +2,7 @@ import 'lit';
 import '../../base/registration.js';
 import '../../base/war-element.js';
 import './viewer-decoders.js';
-import { WarDocumentViewerWorkerPool, type WorkerLike } from './viewer-extend.js';
+import type { WorkerLike } from './viewer-worker-pool.js';
 import { WarDocumentViewerDiagnostics, withDecodeTimeout } from './viewer-formats.js';
 import './viewer-format.js';
 import './viewer-loader.js';
@@ -20,7 +20,7 @@ import { requestPassword } from './document-viewer-decoders.js';
 
 /** Executes openDocumentHandle for WarDocumentViewer. */
 /** Runs optional decoder worker preprocessing off the main thread when enabled. */
-async function runDecoderWorkerPrep(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, bytes: Uint8Array, info: WarDocumentViewerInfo, diag: WarDocumentViewerDiagnostics): Promise<unknown> {
+async function handleDecoderWorkerPrep(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, bytes: Uint8Array, info: WarDocumentViewerInfo, diag: WarDocumentViewerDiagnostics): Promise<unknown> {
   const internals = getDocumentViewerInternals(host);
   let prepared: unknown;
   if (
@@ -28,14 +28,17 @@ async function runDecoderWorkerPrep(host: DocumentViewerHost, decoder: WarDocume
     host.worker?.enabled &&
     typeof Worker !== 'undefined'
   ) {
-    if (!internals.pool) {
-      internals.pool = new WarDocumentViewerWorkerPool(
-        (url) => new Worker(url) as unknown as WorkerLike,
-        Math.max(1, host.worker.poolSize ?? 2),
-      );
-    }
+    const size = Math.max(1, host.worker.poolSize ?? 2);
+    const url = decoder.workerUrl;
     try {
-      prepared = await internals.pool.run(decoder.workerUrl, {
+      const { WarDocumentViewerWorkerPool } = await import('./viewer-worker-pool.js');
+      // A viewer removed while the code loaded keeps no pool.
+      if (!host.isConnected) return prepared;
+      internals.pool ??= new WarDocumentViewerWorkerPool(
+        (script) => new Worker(script) as unknown as WorkerLike,
+        size,
+      );
+      prepared = await internals.pool.run(url, {
         bytes: bytes.slice(),
         info,
       });
@@ -83,7 +86,7 @@ async function invokeDecoderWithTimeout(host: DocumentViewerHost, decoder: WarDo
 export async function openDocumentHandle(host: DocumentViewerHost, decoder: WarDocumentViewerDecoder, bytes: Uint8Array, info: WarDocumentViewerInfo, id: number, controller: AbortController, diag: WarDocumentViewerDiagnostics,): Promise<WarDocumentViewerDocumentHandle> {
   let password: string | undefined;
   let attempt = 0;
-  const prepared = await runDecoderWorkerPrep(host, decoder, bytes, info, diag);
+  const prepared = await handleDecoderWorkerPrep(host, decoder, bytes, info, diag);
   for (;;) {
     try {
       return await invokeDecoderWithTimeout(host, decoder, bytes, info, password, prepared, controller.signal, diag);
