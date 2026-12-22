@@ -22,7 +22,7 @@ export interface ToggleButtonInternals {
   initialized: boolean;
   write: (next: boolean) => void;
   syncForm: () => void;
-  announceState: () => void;
+  emitStateAnnouncement: () => void;
   warnUnlabelled: () => void;
   slotText: string;
   announced: boolean | undefined;

@@ -12,6 +12,22 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  data?: unknown;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
   size?: 'sm' | 'md' | 'lg';
@@ -36,7 +52,6 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   numberingSystem?: string | undefined;
   date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -46,16 +61,6 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
-  numberFormat?: Intl.NumberFormatOptions;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      }
-  >;
   selectable?: boolean;
   selected?: boolean;
   required?: boolean;
@@ -84,7 +89,6 @@ type NativeElement = HTMLElement & {
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
-  data?: unknown;
   disableEmpty?: boolean;
   pinnable?: boolean;
   pinned?: boolean;
@@ -141,6 +145,10 @@ type NativeElement = HTMLElement & {
 
 export interface WarChipProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'data'
+  | 'dateFormat'
+  | 'numberFormat'
+  | 'messages'
   | 'label'
   | 'variant'
   | 'size'
@@ -158,7 +166,6 @@ export interface WarChipProps extends Omit<
   | 'locale'
   | 'numberingSystem'
   | 'date'
-  | 'dateFormat'
   | 'calendar'
   | 'timeZone'
   | 'currency'
@@ -168,8 +175,6 @@ export interface WarChipProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'bidi'
-  | 'numberFormat'
-  | 'messages'
   | 'selectable'
   | 'selected'
   | 'required'
@@ -189,7 +194,6 @@ export interface WarChipProps extends Omit<
   | 'readonly'
   | 'reason'
   | 'shape'
-  | 'data'
   | 'disableEmpty'
   | 'pinnable'
   | 'pinned'
@@ -262,6 +266,22 @@ export interface WarChipProps extends Omit<
   | 'menuContent'
   | 'tooltipContent'
 > {
+  data?: unknown;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
   size?: 'sm' | 'md' | 'lg';
@@ -286,7 +306,6 @@ export interface WarChipProps extends Omit<
   locale?: string | undefined;
   numberingSystem?: string | undefined;
   date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -296,16 +315,6 @@ export interface WarChipProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
-  numberFormat?: Intl.NumberFormatOptions;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      }
-  >;
   selectable?: boolean;
   selected?: boolean;
   required?: boolean;
@@ -334,7 +343,6 @@ export interface WarChipProps extends Omit<
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
-  data?: unknown;
   disableEmpty?: boolean;
   pinnable?: boolean;
   pinned?: boolean;
@@ -461,6 +469,10 @@ export interface WarChipProps extends Omit<
 
 export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
   {
+    data,
+    dateFormat,
+    numberFormat,
+    messages,
     label,
     variant,
     size,
@@ -478,7 +490,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     locale,
     numberingSystem,
     date,
-    dateFormat,
     calendar,
     timeZone,
     currency,
@@ -488,8 +499,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     pseudoLocale,
     writingMode,
     bidi,
-    numberFormat,
-    messages,
     selectable,
     selected,
     required,
@@ -509,7 +518,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     readonly,
     reason,
     shape,
-    data,
     disableEmpty,
     pinnable,
     pinned,
@@ -592,6 +600,10 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (data !== undefined) node.data = data;
+    if (dateFormat !== undefined) node.dateFormat = dateFormat;
+    if (numberFormat !== undefined) node.numberFormat = numberFormat;
+    if (messages !== undefined) node.messages = messages;
     if (label !== undefined) node.label = label;
     if (variant !== undefined) node.variant = variant;
     if (size !== undefined) node.size = size;
@@ -609,7 +621,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (locale !== undefined) node.locale = locale;
     if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
     if (date !== undefined) node.date = date;
-    if (dateFormat !== undefined) node.dateFormat = dateFormat;
     if (calendar !== undefined) node.calendar = calendar;
     if (timeZone !== undefined) node.timeZone = timeZone;
     if (currency !== undefined) node.currency = currency;
@@ -619,8 +630,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
     if (writingMode !== undefined) node.writingMode = writingMode;
     if (bidi !== undefined) node.bidi = bidi;
-    if (numberFormat !== undefined) node.numberFormat = numberFormat;
-    if (messages !== undefined) node.messages = messages;
     if (selectable !== undefined) node.selectable = selectable;
     if (selected !== undefined) node.selected = selected;
     if (required !== undefined) node.required = required;
@@ -640,7 +649,6 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     if (readonly !== undefined) node.readonly = readonly;
     if (reason !== undefined) node.reason = reason;
     if (shape !== undefined) node.shape = shape;
-    if (data !== undefined) node.data = data;
     if (disableEmpty !== undefined) node.disableEmpty = disableEmpty;
     if (pinnable !== undefined) node.pinnable = pinnable;
     if (pinned !== undefined) node.pinned = pinned;

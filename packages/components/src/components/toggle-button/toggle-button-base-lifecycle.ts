@@ -1,6 +1,7 @@
 import type { PropertyValues } from 'lit';
 import { enumOr, WAR_SIZES, WAR_TONES, WAR_APPEARANCES, WAR_SHAPES } from '../../base/variants.js';
-import { pickOne, TOGGLE_THEMES, TOGGLE_VARIANTS, TOGGLE_COLORS, TOGGLE_ALIGNS, inheritedDensity } from './toggle-button-visual.js';
+import { TOGGLE_THEMES, TOGGLE_VARIANTS, TOGGLE_COLORS, TOGGLE_ALIGNS } from './toggle-button-visual-styles.js';
+import { getInheritedDensity } from './toggle-button-inherit.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseCommit } from './toggle-button-base-commit.js';
 
@@ -31,14 +32,14 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
     if (changed.has('appearance') && this.appearance !== undefined)
       this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
     if (changed.has('theme') && this.theme !== undefined)
-      this.theme = pickOne(this.theme, TOGGLE_THEMES, undefined);
+      this.theme = enumOr(this.theme, TOGGLE_THEMES, undefined);
     if (changed.has('variant') && this.variant !== undefined)
-      this.variant = pickOne(this.variant, TOGGLE_VARIANTS, undefined);
+      this.variant = enumOr(this.variant, TOGGLE_VARIANTS, undefined);
     if (changed.has('color') && this.color !== undefined)
-      this.color = pickOne(this.color, TOGGLE_COLORS, undefined);
+      this.color = enumOr(this.color, TOGGLE_COLORS, undefined);
     if (changed.has('align') && this.align !== undefined)
-      this.align = pickOne(this.align, TOGGLE_ALIGNS, undefined);
-    const density = this.density ?? inheritedDensity(this);
+      this.align = enumOr(this.align, TOGGLE_ALIGNS, undefined);
+    const density = this.density ?? getInheritedDensity(this);
     if (density) this.setAttribute('data-density', density);
     else this.removeAttribute('data-density');
     if (changed.has('shape') && this.shape !== undefined)
@@ -49,7 +50,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
     const host = getToggleButtonHost(this);
     host.syncFlags();
     host.syncForm();
-    host.announceState();
+    host.emitStateAnnouncement();
     host.warnUnlabelled();
     const base = this.renderRoot.querySelector<HTMLElement>('[part~=base]');
     if (host.refocus && base && this.shadowRoot?.activeElement !== base)

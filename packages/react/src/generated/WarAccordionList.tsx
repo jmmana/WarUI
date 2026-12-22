@@ -48,6 +48,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
   showItemCount?: boolean;
   sortBy?: string;
   sortDirection?: WarAccordionSortDirection;
@@ -103,7 +105,6 @@ type NativeElement = HTMLElement & {
   announceDebounce?: number;
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
-  hiddenUntilFound?: boolean;
   groups?: readonly WarAccordionGroupConfig[];
   groupBy?: WarAccordionGroupBy | undefined;
   groupField?: string;
@@ -117,8 +118,6 @@ type NativeElement = HTMLElement & {
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
-  collapseDescendants?: boolean;
-  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -128,6 +127,8 @@ type NativeElement = HTMLElement & {
   stickyStacking?: 'stack' | 'replace';
   stickyOffset?: number;
   stickyContainer?: string;
+  hiddenUntilFound?: boolean;
+  reentrancyLimit?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedIds?: string[];
   printMode?: 'expandAll' | 'asIs' | 'none';
@@ -207,20 +208,19 @@ type NativeElement = HTMLElement & {
   deferMountTimeout?: number;
   prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
   prefetchDelay?: number;
-  hashSync?: boolean;
   animationStrategy?: 'height' | 'compositor';
   scrollAnchoring?: boolean;
   scrollIntoViewOnExpand?: boolean;
   measureStrategy?: 'resize-observer' | 'once';
   heightTransition?: 'auto-animate' | 'instant';
+  collapseDescendants?: boolean;
+  hashSync?: boolean;
   hashLinking?: boolean;
   closeChildrenOnCollapse?: boolean;
   staggerDelay?: number;
   maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
-  persistence?: WarAccordionPersistence | undefined;
-  guard?: WarAccordionGuard | undefined;
   loading?: boolean;
   skeletonCount?: number;
   searchable?: boolean;
@@ -264,6 +264,8 @@ type NativeElement = HTMLElement & {
 
 export interface WarAccordionListProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'persistence'
+  | 'guard'
   | 'showItemCount'
   | 'sortBy'
   | 'sortDirection'
@@ -314,7 +316,6 @@ export interface WarAccordionListProps extends Omit<
   | 'announceDebounce'
   | 'showBulkControls'
   | 'bulkLabels'
-  | 'hiddenUntilFound'
   | 'groups'
   | 'groupBy'
   | 'groupField'
@@ -328,8 +329,6 @@ export interface WarAccordionListProps extends Omit<
   | 'autoExpandSections'
   | 'sectionMatchCount'
   | 'restoreSectionsOnClear'
-  | 'collapseDescendants'
-  | 'reentrancyLimit'
   | 'stickyHeaders'
   | 'scrollIntoViewOnOpen'
   | 'scrollBehavior'
@@ -339,6 +338,8 @@ export interface WarAccordionListProps extends Omit<
   | 'stickyStacking'
   | 'stickyOffset'
   | 'stickyContainer'
+  | 'hiddenUntilFound'
+  | 'reentrancyLimit'
   | 'selectionMode'
   | 'selectedIds'
   | 'printMode'
@@ -413,20 +414,19 @@ export interface WarAccordionListProps extends Omit<
   | 'deferMountTimeout'
   | 'prefetchOn'
   | 'prefetchDelay'
-  | 'hashSync'
   | 'animationStrategy'
   | 'scrollAnchoring'
   | 'scrollIntoViewOnExpand'
   | 'measureStrategy'
   | 'heightTransition'
+  | 'collapseDescendants'
+  | 'hashSync'
   | 'hashLinking'
   | 'closeChildrenOnCollapse'
   | 'staggerDelay'
   | 'maxStaggerTotal'
   | 'persistKey'
   | 'persistStorage'
-  | 'persistence'
-  | 'guard'
   | 'loading'
   | 'skeletonCount'
   | 'searchable'
@@ -467,6 +467,8 @@ export interface WarAccordionListProps extends Omit<
   | 'onItemsChange'
   | 'emptyContent'
 > {
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
   showItemCount?: boolean;
   sortBy?: string;
   sortDirection?: WarAccordionSortDirection;
@@ -522,7 +524,6 @@ export interface WarAccordionListProps extends Omit<
   announceDebounce?: number;
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
-  hiddenUntilFound?: boolean;
   groups?: readonly WarAccordionGroupConfig[];
   groupBy?: WarAccordionGroupBy | undefined;
   groupField?: string;
@@ -536,8 +537,6 @@ export interface WarAccordionListProps extends Omit<
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
-  collapseDescendants?: boolean;
-  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -547,6 +546,8 @@ export interface WarAccordionListProps extends Omit<
   stickyStacking?: 'stack' | 'replace';
   stickyOffset?: number;
   stickyContainer?: string;
+  hiddenUntilFound?: boolean;
+  reentrancyLimit?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedIds?: string[];
   printMode?: 'expandAll' | 'asIs' | 'none';
@@ -626,20 +627,19 @@ export interface WarAccordionListProps extends Omit<
   deferMountTimeout?: number;
   prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
   prefetchDelay?: number;
-  hashSync?: boolean;
   animationStrategy?: 'height' | 'compositor';
   scrollAnchoring?: boolean;
   scrollIntoViewOnExpand?: boolean;
   measureStrategy?: 'resize-observer' | 'once';
   heightTransition?: 'auto-animate' | 'instant';
+  collapseDescendants?: boolean;
+  hashSync?: boolean;
   hashLinking?: boolean;
   closeChildrenOnCollapse?: boolean;
   staggerDelay?: number;
   maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
-  persistence?: WarAccordionPersistence | undefined;
-  guard?: WarAccordionGuard | undefined;
   loading?: boolean;
   skeletonCount?: number;
   searchable?: boolean;
@@ -691,6 +691,8 @@ export interface WarAccordionListProps extends Omit<
 export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
   function WarAccordionList(
     {
+      persistence,
+      guard,
       showItemCount,
       sortBy,
       sortDirection,
@@ -741,7 +743,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       announceDebounce,
       showBulkControls,
       bulkLabels,
-      hiddenUntilFound,
       groups,
       groupBy,
       groupField,
@@ -755,8 +756,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       autoExpandSections,
       sectionMatchCount,
       restoreSectionsOnClear,
-      collapseDescendants,
-      reentrancyLimit,
       stickyHeaders,
       scrollIntoViewOnOpen,
       scrollBehavior,
@@ -766,6 +765,8 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       stickyStacking,
       stickyOffset,
       stickyContainer,
+      hiddenUntilFound,
+      reentrancyLimit,
       selectionMode,
       selectedIds,
       printMode,
@@ -840,20 +841,19 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       deferMountTimeout,
       prefetchOn,
       prefetchDelay,
-      hashSync,
       animationStrategy,
       scrollAnchoring,
       scrollIntoViewOnExpand,
       measureStrategy,
       heightTransition,
+      collapseDescendants,
+      hashSync,
       hashLinking,
       closeChildrenOnCollapse,
       staggerDelay,
       maxStaggerTotal,
       persistKey,
       persistStorage,
-      persistence,
-      guard,
       loading,
       skeletonCount,
       searchable,
@@ -904,6 +904,8 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (guard !== undefined) node.guard = guard;
       if (showItemCount !== undefined) node.showItemCount = showItemCount;
       if (sortBy !== undefined) node.sortBy = sortBy;
       if (sortDirection !== undefined) node.sortDirection = sortDirection;
@@ -967,8 +969,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (showBulkControls !== undefined)
         node.showBulkControls = showBulkControls;
       if (bulkLabels !== undefined) node.bulkLabels = bulkLabels;
-      if (hiddenUntilFound !== undefined)
-        node.hiddenUntilFound = hiddenUntilFound;
       if (groups !== undefined) node.groups = groups;
       if (groupBy !== undefined) node.groupBy = groupBy;
       if (groupField !== undefined) node.groupField = groupField;
@@ -991,9 +991,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.sectionMatchCount = sectionMatchCount;
       if (restoreSectionsOnClear !== undefined)
         node.restoreSectionsOnClear = restoreSectionsOnClear;
-      if (collapseDescendants !== undefined)
-        node.collapseDescendants = collapseDescendants;
-      if (reentrancyLimit !== undefined) node.reentrancyLimit = reentrancyLimit;
       if (stickyHeaders !== undefined) node.stickyHeaders = stickyHeaders;
       if (scrollIntoViewOnOpen !== undefined)
         node.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
@@ -1004,6 +1001,9 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (stickyStacking !== undefined) node.stickyStacking = stickyStacking;
       if (stickyOffset !== undefined) node.stickyOffset = stickyOffset;
       if (stickyContainer !== undefined) node.stickyContainer = stickyContainer;
+      if (hiddenUntilFound !== undefined)
+        node.hiddenUntilFound = hiddenUntilFound;
+      if (reentrancyLimit !== undefined) node.reentrancyLimit = reentrancyLimit;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;
       if (printMode !== undefined) node.printMode = printMode;
@@ -1096,7 +1096,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
         node.deferMountTimeout = deferMountTimeout;
       if (prefetchOn !== undefined) node.prefetchOn = prefetchOn;
       if (prefetchDelay !== undefined) node.prefetchDelay = prefetchDelay;
-      if (hashSync !== undefined) node.hashSync = hashSync;
       if (animationStrategy !== undefined)
         node.animationStrategy = animationStrategy;
       if (scrollAnchoring !== undefined) node.scrollAnchoring = scrollAnchoring;
@@ -1105,6 +1104,9 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (measureStrategy !== undefined) node.measureStrategy = measureStrategy;
       if (heightTransition !== undefined)
         node.heightTransition = heightTransition;
+      if (collapseDescendants !== undefined)
+        node.collapseDescendants = collapseDescendants;
+      if (hashSync !== undefined) node.hashSync = hashSync;
       if (hashLinking !== undefined) node.hashLinking = hashLinking;
       if (closeChildrenOnCollapse !== undefined)
         node.closeChildrenOnCollapse = closeChildrenOnCollapse;
@@ -1112,8 +1114,6 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (maxStaggerTotal !== undefined) node.maxStaggerTotal = maxStaggerTotal;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (persistStorage !== undefined) node.persistStorage = persistStorage;
-      if (persistence !== undefined) node.persistence = persistence;
-      if (guard !== undefined) node.guard = guard;
       if (loading !== undefined) node.loading = loading;
       if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
       if (searchable !== undefined) node.searchable = searchable;
