@@ -1,6 +1,8 @@
+import { en } from '@warlockcode/warui-core/i18n/messages/funnel-chart';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { resolveFunnelUpdate, syncFunnelExtras } from './funnel-extras.js';
 import { type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
-import { buildFunnelTableData } from './funnel-chart-table.js';
+import { createFunnelTableData } from './funnel-chart-table.js';
 import { renderFunnel } from './funnel-chart-draw.js';
 import { getFunnelChartHost } from './funnel-chart-host.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -19,6 +21,8 @@ export interface WarFunnelChartStageContext {
   /** Path of the built-in shape. */
   path: string;
 }
+
+registerMessages('funnel-chart', 'en', en);
 
 /**
  * Funnel, pyramid and conversion bar chart. Stages keep the given order unless
@@ -269,7 +273,17 @@ export class WarFunnelChart extends WarChartElement {
     const m = this.metric(mark.key)!;
     const target = this.targetOf(mark);
     const slow = this.bottleneck && m.step < this.bottleneck;
-    return `${mark.label}: ${this.formatValue(mark.value)}, ${this.percent(m.ofFirst)} of first, ${this.percent(m.step)} of previous${target === null ? '' : `, target ${this.formatValue(target)}`}${slow ? ', bottleneck' : ''}${this.delta(mark)}`;
+    const { resolvedLocale } = getFunnelChartHost(this);
+    const read = (key: string, values?: Record<string, string>) =>
+      lookupMessage(key, resolvedLocale, values);
+    const summary = read('funnelChartSummary', {
+      label: mark.label,
+      value: this.formatValue(mark.value),
+      first: this.percent(m.ofFirst),
+      previous: this.percent(m.step),
+    });
+    const goal = target === null ? '' : read('funnelChartTarget', { value: this.formatValue(target) });
+    return `${summary}${goal}${slow ? read('funnelChartBottleneck') : ''}${this.delta(mark)}`;
   }
 
   protected override tooltipContent(mark: WarChartMark): unknown {
@@ -277,7 +291,7 @@ export class WarFunnelChart extends WarChartElement {
   }
 
   override getTableData(): WarChartTableData {
-    return buildFunnelTableData(getFunnelChartHost(this));
+    return createFunnelTableData(getFunnelChartHost(this));
   }
 
   protected override draw(
