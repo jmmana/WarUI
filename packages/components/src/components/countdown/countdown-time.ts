@@ -86,7 +86,6 @@ function finite(value: number): number | undefined {
  * Parses a span: a number is milliseconds; a string accepts a unit suffix
  * (`ms`, `s`, `m`, `h`, `d`) and defaults to milliseconds. Negative or invalid
  * values return `undefined`; huge values are capped at {@link MAX_SPAN_MS}.
- * @link MAX_SPAN_MS}.
  */
 export function parseSpan(value: unknown, signed = false): number | undefined {
   let ms: number | undefined;

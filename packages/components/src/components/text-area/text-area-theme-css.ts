@@ -213,10 +213,7 @@ function formatPaletteVariables(
   return entries.join(' ');
 }
 
-/**
- * Builds theme token CSS rules from `@warlockcode/warui-themes` without color literals.
- * @warlockcode/warui-themes` without color literals. @exception default-path
- */
+/** Builds theme token CSS rules from `@warlockcode/warui-themes` without color literals. */
 export function createThemeTokenCss(): string {
   const lightInternal = formatPaletteVariables(themes.light, '--_ta-theme');
   const darkInternal = formatPaletteVariables(themes.dark, '--_ta-theme');
