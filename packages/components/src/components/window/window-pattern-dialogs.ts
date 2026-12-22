@@ -53,13 +53,24 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 export const button = (text: string, run: () => void, slot = '') =>
   el('button', { type: 'button', textContent: text, onclick: run, slot });
 
+/** Creates a dialog window and resolves its button labels. */
 export function open(options: WarWindowPatternOptions) {
   const { container, labels, ...template } = options;
   const window = windows.create(
     { width: '380', height: '260', ...template },
     container,
   );
-  return { window, text: { ...LABELS, ...labels } };
+  return { window, text: { ...getLabels(window), ...labels } };
+}
+
+/** Reads the dialog labels from the window's texts, in its locale. */
+function getLabels(window: WarWindow): Required<WarWindowPatternLabels> {
+  return Object.fromEntries(
+    Object.keys(LABELS).map((key) => [
+      key,
+      window.text(`window${key[0]!.toUpperCase()}${key.slice(1)}`),
+    ]),
+  ) as Required<WarWindowPatternLabels>;
 }
 
 export let queue: Promise<unknown> = Promise.resolve();
