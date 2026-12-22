@@ -1,4 +1,4 @@
-import { html, nothing } from 'lit';
+import { html } from 'lit';
 import { PIN_INPUT_STATES } from './pin-input-states.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import { formatPinInputNumber, pinInputMessage, pinInputPseudo } from './pin-input-i18n.js';
@@ -14,14 +14,7 @@ export abstract class PinInputBaseText extends PinInputBaseDescribe {
     const description = [this.describe(), host.idText(host.describedBy)]
       .filter(Boolean)
       .join(' ');
-    const text = host.textAlternative;
-    return html`<span class="sr" id="description">${description}</span>${
-        text === 'visible' || text === 'hidden'
-          ? html`<span part="text" class=${text === 'hidden' ? 'sr' : ''}
-              >${this.describe()}</span
-            >`
-          : nothing
-      }${this.feature<typeof Options>('options')?.renderExtras(host)}`;
+    return html`<span class="sr" id="description">${description}</span>${this.feature<typeof Options>('options')?.renderExtras(host)}`;
   }
 
 

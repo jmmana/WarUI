@@ -74,8 +74,17 @@ export class WarPinInput extends PinInputBaseEntryProperties {
         tooltip: '',
         keyboardAlternatives: false,
         expiresIn: 0,
+        textAlternative: 'off',
       },
       load: () => import('./features/options.js'),
+    },
+    announce: {
+      props: { announce: 'errors' },
+      load: () => import('./features/announce.js'),
+    },
+    timers: {
+      props: { resendIn: 0, expiresIn: 0 },
+      load: () => import('./features/timers.js'),
     },
     amount: {
       props: { amount: undefined, currency: '', unit: '' },
