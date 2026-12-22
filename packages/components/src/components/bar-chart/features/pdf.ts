@@ -4,7 +4,8 @@ import { getTongue } from '../bar-chart-series-text.js';
 import { buildPdf, rasterise, type WarBarChartPdf } from '../bar-chart-pdf.js';
 
 type Host = Record<string, any>;
-export async function exportPdf(host: Host, options: WarBarChartPdf = {}): Promise<Blob> {
+/** Builds the PDF file of the chart, as vector drawing or raster picture. */
+export async function createPdfExport(host: Host, options: WarBarChartPdf = {}): Promise<Blob> {
     const pdf: WarBarChartPdf = { ...host.exportOptions?.pdf, ...options };
     await document.fonts?.ready;
     const svgText = host.toSVG();
@@ -43,3 +44,6 @@ export async function exportPdf(host: Host, options: WarBarChartPdf = {}): Promi
     });
     return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
+
+/** Former name, kept for deep imports of this module. */
+export { createPdfExport as exportPdf };

@@ -160,8 +160,8 @@ export class BarChartApiExport extends BarChartApiOverlay {
   /** The chart as a PDF 1.7 file built in the browser: vector paths and text, or a raster picture. */
   async exportPDF(options: WarBarChartPdf = {}): Promise<Blob> {
     const chart = this as unknown as BarChartHost;
-    const { exportPdf } = await import('./features/pdf.js');
-    return exportPdf(chart, options);
+    const { createPdfExport } = await import('./features/pdf.js');
+    return createPdfExport(chart, options);
   }
 
   /**
