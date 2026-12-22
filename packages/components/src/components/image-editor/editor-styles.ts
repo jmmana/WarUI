@@ -2,6 +2,26 @@ import { css } from 'lit';
 
 /** Toolbar, stage and panel of a loaded editor. */
 export const editorStyles = css`
+  button {
+    min-block-size: 2.25rem;
+    min-inline-size: 2.25rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-md, 0.375rem);
+    background: var(--war-color-surface);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  :focus-visible {
+    outline: 2px solid
+      var(--war-image-editor-accent, var(--war-color-focus, Highlight));
+    outline-offset: 1px;
+  }
   .editor {
     display: flex;
     flex: 1;
@@ -10,6 +30,8 @@ export const editorStyles = css`
   }
   .toolbar {
     display: flex;
+    box-sizing: border-box;
+    block-size: 3.25rem;
     flex: none;
     gap: 0.375rem;
     align-items: center;

@@ -1,10 +1,6 @@
 export const en = {
   imageEditorLabel: 'Image editor',
-  imageEditorEmpty: 'No image selected.',
-  imageEditorLoading: 'Loading the image…',
   imageEditorToolbar: 'Editing tools',
-  imageEditorToolFailed: 'This tool could not be loaded.',
-  imageEditorRetry: 'Retry',
   imageEditorErrorLoad:
     'The image could not be loaded. Check the address and that its server allows cross-origin requests.',
   imageEditorErrorTainted:
@@ -117,11 +113,7 @@ export const en = {
 
 export const es: typeof en = {
   imageEditorLabel: 'Editor de imágenes',
-  imageEditorEmpty: 'No hay ninguna imagen seleccionada.',
-  imageEditorLoading: 'Cargando la imagen…',
   imageEditorToolbar: 'Herramientas de edición',
-  imageEditorToolFailed: 'No se pudo cargar esta herramienta.',
-  imageEditorRetry: 'Reintentar',
   imageEditorErrorLoad:
     'No se pudo cargar la imagen. Revisa la dirección y que su servidor permita solicitudes de otros orígenes.',
   imageEditorErrorTainted:

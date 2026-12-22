@@ -6,6 +6,7 @@ import {
   parseRatio,
   ratioRect,
 } from '@warlockcode/warui-core/image-editor/geometry';
+import { en } from '@warlockcode/warui-core/i18n/messages/image-editor';
 import {
   createEditState,
   parseEditState,
@@ -17,7 +18,7 @@ import {
   type WarFeatureController,
 } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
-import { lookupMessage } from '../../base/messages.js';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { EditHistory } from './editor-history.js';
@@ -31,6 +32,8 @@ import type {
 } from './image-editor-types.js';
 import type { ToolModule } from './tool-module.js';
 import type { WarImageEditor } from './war-image-editor.js';
+
+registerMessages('image-editor', 'en', en);
 
 const ERRORS: Record<WarImageEditorErrorCode, string> = {
   load: 'imageEditorErrorLoad',

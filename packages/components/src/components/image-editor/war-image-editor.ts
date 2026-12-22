@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { en } from '@warlockcode/warui-core/i18n/messages/image-editor';
+import { en } from '@warlockcode/warui-core/i18n/messages/image-editor-shell';
 import {
   defineFeatures,
   getFeatureController,
@@ -21,7 +21,7 @@ import type {
   WarImageEditorTool,
 } from './image-editor-types.js';
 
-registerMessages('imageEditor', 'en', en);
+registerMessages('image-editor-shell', 'en', en);
 
 export type * from './image-editor-types.js';
 
@@ -192,7 +192,9 @@ export class WarImageEditor extends WarElement {
   }
 
   override render() {
-    if (this.feature('editor')) return renderFeature(this, 'editor', []);
+    // A server has the code but no controller: it renders the shell below.
+    if (getFeatureController(this, 'editor'))
+      return renderFeature(this, 'editor', []);
     const locale = resolveLocale(
       WarUIConfig.get().locale,
       closestAttribute(this, 'lang'),
@@ -205,10 +207,12 @@ export class WarImageEditor extends WarElement {
           ${text('imageEditorRetry')}
         </button>
       </div>`;
+    // The empty bar holds the place of the toolbar, so nothing jumps.
     return this.src
-      ? html`<div class="message" part="status" role="status">
-          ${text('imageEditorLoading')}
-        </div>`
+      ? html`<div class="bar" aria-hidden="true"></div>
+          <div class="message" part="status" role="status">
+            ${text('imageEditorLoading')}
+          </div>`
       : html`<div class="message" part="status">
           <slot name="empty">${text('imageEditorEmpty')}</slot>
         </div>`;

@@ -22,24 +22,9 @@ export const imageEditorStyles = css`
     padding: var(--war-space-md, 1rem);
     text-align: center;
   }
-  button {
-    min-block-size: 2.25rem;
-    min-inline-size: 2.25rem;
-    padding-inline: 0.625rem;
-    border: 1px solid var(--war-color-border);
-    border-radius: var(--war-radius-md, 0.375rem);
-    background: var(--war-color-surface);
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  button:disabled {
-    cursor: default;
-    opacity: 0.45;
-  }
-  :focus-visible {
-    outline: 2px solid
-      var(--war-image-editor-accent, var(--war-color-focus, Highlight));
-    outline-offset: 1px;
+  .bar {
+    flex: none;
+    block-size: 3.25rem;
+    border-block-end: 1px solid var(--war-color-border);
   }
 `;
