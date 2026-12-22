@@ -5,8 +5,15 @@ import type { Snapshot } from './pivot-grid-diagnostics.js';
 import type { PivotGridHost } from './pivot-grid-host.js';
 import type { WarPivotGridPreserveState } from './pivot-grid-render-types.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
-import { PivotLoader, PivotProviderSession, PivotStream, cubeFields, loadProviderResult, streamToChanges } from './pivot-sources.js';
-import type { CubeProvider } from './pivot-sources.js';
+import { PivotLoader, PivotStream, streamToChanges } from './pivot-sources.js';
+
+/** Counts the source detachments of a grid, so a late lazy load can tell it is stale. */
+const sourceEpochs = new WeakMap<PivotGridHost, number>();
+
+/** Returns the number of times the source of a grid was detached. */
+export function getSourceEpoch(host: PivotGridHost): number {
+  return sourceEpochs.get(host) ?? 0;
+}
 
 /** Executes bind for WarPivotGrid. */
 export function syncBind(host: PivotGridHost, records: readonly WarPivotGridRecord[], keep?: Snapshot): void {
@@ -82,6 +89,7 @@ export function handleReport(host: PivotGridHost): void {
 
 /** Executes detachSource for WarPivotGrid. */
 export function closeDetachSource(host: PivotGridHost): void {
+  sourceEpochs.set(host, getSourceEpoch(host) + 1);
   host.loader?.cancel();
   host.unsubscribeStream?.();
   host.unsubscribeStream = undefined;
@@ -157,61 +165,6 @@ export function syncAttachSource(host: PivotGridHost): void {
   createLoader(host, ds);
   createStream(host, ds);
   if (ds.provider) void host.providerConnect();
-}
-
-/** Executes providerConnect for WarPivotGrid. */
-export async function handleProviderConnect(host: PivotGridHost): Promise<void> {
-  const ds = host.dataSource;
-  if (!ds?.provider) return;
-  const session = new PivotProviderSession(ds.provider);
-  host.session = session;
-  try {
-    const caps = await session.connect();
-    if (caps.cube) await host.cubeSelect(ds.cube);
-    await host.providerLoad();
-  } catch (error) {
-    host.emit('provider-error', { error });
-  }
-}
-
-/** Executes cubeSelect for WarPivotGrid. */
-export async function handleCubeSelect(host: PivotGridHost, cube: string | undefined): Promise<void> {
-  const provider = host.dataSource?.provider as CubeProvider | undefined;
-  if (!provider?.getCubes || !cube) return;
-  const meta = await provider.getCubeMetadata(cube);
-  const previous = host.activeCube;
-  host.cubeFieldList = cubeFields(meta);
-  host.activeCube = cube;
-  if (previous && previous !== cube) {
-    host.rows = [];
-    host.columns = [];
-    host.values = [];
-    host.overrides = { rows: new Map(), columns: new Map() };
-    host.emit('state-reconciled', {
-      reason: 'cube-changed',
-      from: previous,
-      to: cube,
-    });
-  }
-}
-
-/** Executes providerLoad for WarPivotGrid. */
-export async function handleProviderLoad(host: PivotGridHost): Promise<void> {
-  const session = host.session;
-  if (!session) return;
-  const id = ++host.seq;
-  host.loading = true;
-  try {
-    const result = await loadProviderResult(session, host.currentLayout(), {
-      rows: host.expandedKeys('rows'),
-      columns: host.expandedKeys('columns'),
-    });
-    if (id === host.seq) host.result = host.post(result);
-  } catch (error) {
-    host.emit('provider-error', { error });
-  } finally {
-    if (id === host.seq) host.loading = false;
-  }
 }
 
 /** Executes reload for WarPivotGrid. */
