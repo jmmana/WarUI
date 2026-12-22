@@ -1,11 +1,10 @@
-import type { MultiSelectRequestPhase } from './ms-async.js';
 import type { MultiSelectHost } from './multi-select-host.js';
-import type { DataSourceFn } from '@warlockcode/warui-core/listbox/async-source';
-import { multiSelectMapResponse } from './ms-async.js';
-import { multiSelectLoadMoreNeeded, multiSelectQueryAllowed } from './ms-large.js';
+
+type SourceModule = typeof import('./features/source.js');
+import { multiSelectLoadMoreNeeded } from './ms-large.js';
 import { MultiSelectModuleLoader } from './ms-perf.js';
-import { multiSelectWithTimeout } from './ms-safety.js';
-import { AsyncSource } from '@warlockcode/warui-core/listbox/async-source';
+import type { AsyncSource } from '@warlockcode/warui-core/listbox/async-source';
+import { featureModule, loadFeature } from '../../base/features.js';
 import { syncForm } from './multi-select-form.js';
 import { afterStateChange } from './multi-select-open-state.js';
 import { siblingValues } from './multi-select-selection.js';
@@ -83,68 +82,45 @@ export function handleRunAsync(host: MultiSelectHost): void {
     });
 }
 
-/** Executes setupSource for WarMultiSelect. */
+/** Connects the data source, through a stand-in while its code is on the way. */
 export function syncSetupSource(host: MultiSelectHost): void {
   teardownSource(host);
   if (!host.dataSource) return;
-  const user = host.dataSource;
-  const note = (phase: MultiSelectRequestPhase, query: string): void => {
-    host.emit('request', { phase, query });
-    if (host.debugLog) host.requestLog.add({ phase, query, at: Date.now() });
-  };
-  const wrapped = wrapDataSource(host, user, note);
-  const source = new AsyncSource<unknown>({
-    dataSource: wrapped,
-    debounceMs: host.debounce,
-    fetchOnFocus: host.fetchOn === 'focus',
-  });
-  host.source = source;
-  host.unsubscribeSource = source.subscribe(() => host.requestUpdate());
-  if (host.fetchOn === 'mount') source.input('');
+  const module = featureModule<SourceModule>(host, 'source');
+  if (module) module.setupSource(host);
+  else host.source = createPendingSource(host) as unknown as AsyncSource<unknown>;
 }
 
-/** Wraps the user data source with request logging, timeout and response checks. */
-export function wrapDataSource(host: MultiSelectHost, user: DataSourceFn<unknown>, note: (phase: MultiSelectRequestPhase, query: string) => void) {
-  const wrapped: DataSourceFn<unknown> = (ctx) => {
-    const query = (ctx as { query?: string }).query ?? '';
-    if (host.offline) return Promise.reject(new Error('offline'));
-    if (!multiSelectQueryAllowed(query, host.minQueryLength))
-      return Promise.resolve([]);
-    note('start', query);
-    const aborted = (): boolean =>
-      (ctx as { signal?: AbortSignal }).signal?.aborted === true;
-    return multiSelectWithTimeout(
-      Promise.resolve(user({ ...ctx, params: host.sourceParams })),
-      host.requestTimeoutMs,
-    ).then(
-      (res) => {
-        if (aborted()) {
-          note('abort', query);
-          return [];
-        }
-        if (host.validateResponse && !host.validateResponse(res)) {
-          host.emit('data-warning', {
-            warnings: [
-              {
-                code: 'RESPONSE_REJECTED',
-                message: 'validateResponse refused the response',
-              },
-            ],
-          });
-          return [];
-        }
-        const mapped = multiSelectMapResponse(res, host.transformResponse);
-        host.serverTotal = mapped.total;
-        note('success', query);
-        return mapped.items;
-      },
-      (error: unknown) => {
-        note(aborted() ? 'abort' : 'error', query);
-        throw error;
-      },
-    );
+/** Stands in for the source: loading, then an error whose Retry loads again. */
+function createPendingSource(host: MultiSelectHost) {
+  let query: string | undefined;
+  const pending = {
+    state: 'loading' as 'loading' | 'error',
+    results: [] as readonly unknown[],
+    input(text: string): void {
+      query = text;
+    },
+    retry(): void {
+      // Retry asks for results, so fetch once the source is there.
+      query ??= host.query;
+      pending.state = 'loading';
+      host.requestUpdate();
+      void load();
+    },
+    dispose(): void {},
   };
-  return wrapped;
+  const load = async (): Promise<void> => {
+    const module = await loadFeature<SourceModule>(host, 'source');
+    // Replaced or removed meanwhile: nothing to take over.
+    if ((host.source as unknown) !== pending) return;
+    if (module) {
+      module.setupSource(host);
+      if (query !== undefined) (host.source as AsyncSource<unknown> | undefined)?.input(query);
+    } else pending.state = 'error';
+    host.requestUpdate();
+  };
+  void load();
+  return pending;
 }
 
 /** Executes teardownSource for WarMultiSelect. */
@@ -156,4 +132,5 @@ export function teardownSource(host: MultiSelectHost): void {
   host.sourceItems = undefined;
 }
 
+export { getWrappedDataSource as wrapDataSource } from './features/source.js';
 export * from './multi-select-option-resolution.js';
