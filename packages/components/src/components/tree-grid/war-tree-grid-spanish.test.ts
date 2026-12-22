@@ -19,6 +19,8 @@ it('keeps the English texts', async () => {
 
 it('writes the texts in Spanish', async () => {
   registerMessages('tree-grid', 'es', es);
-  expect(await readEmptyGrid('es')).toContain('Sin datos');
+  const text = await readEmptyGrid('es');
+  expect(text).toContain('Sin datos');
+  expect(text).toContain('Nombre');
   expect(Object.keys(es)).toEqual(Object.keys(en));
 });
