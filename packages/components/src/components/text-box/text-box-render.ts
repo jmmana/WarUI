@@ -92,9 +92,7 @@ function renderErrorBox(host: TextBoxHost, id: string, message: string) {
           ? html`<ul role="list">
               ${host.errors.map((item) => html`<li>${item}</li>`)}
             </ul>`
-          : message
-            ? html`<span aria-hidden="true">⚠ </span>${message}`
-            : nothing
+          : message || nothing
       }
     </div>`;
 }

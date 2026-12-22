@@ -1,7 +1,7 @@
 /** Draws only the rows in view (past 500 rows, or with `virtual`). */
 import { css, html, type ReactiveController } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { fixedRowWindow } from '../../../base/row-window.js';
+import { getRowParts } from '../../../base/row-window.js';
 import type { TreeViewRow } from '../tree-view-data.js';
 import type { TreeViewHost } from '../tree-view-host.js';
 
@@ -62,28 +62,18 @@ export function renderRows(
 ): unknown {
   const height = controllers.get(host)?.height ?? 32;
   const tree = getTree(host);
-  const { start, end } = fixedRowWindow(
+  const parts = getRowParts(
     rows.length,
     height,
     OVERSCAN,
     tree?.scrollTop ?? 0,
     tree?.clientHeight || 24 * 16,
+    focused,
+  ).map((part, at) =>
+    'gap' in part
+      ? { key: `gap${at}`, size: part.gap }
+      : { key: `row:${rows[part.index]!.key}`, row: rows[part.index]! },
   );
-  const from = Math.min(start, Math.max(0, rows.length - OVERSCAN * 2));
-  const shown: number[] = [];
-  for (let index = from; index < end; index++) shown.push(index);
-  // The focused row stays in the page, or scrolling would drop the focus.
-  if (focused >= 0 && focused < from) shown.unshift(focused);
-  if (focused >= end) shown.push(focused);
-  const parts: { key: string; row?: TreeViewRow; size?: number }[] = [];
-  let next = 0;
-  for (const index of [...shown, rows.length]) {
-    if (index > next)
-      parts.push({ key: `gap${parts.length}`, size: (index - next) * height });
-    const row = rows[index];
-    if (row) parts.push({ key: `row:${row.key}`, row });
-    next = index + 1;
-  }
   return repeat(
     parts,
     (part) => part.key,

@@ -8,6 +8,7 @@ export interface RowView {
   row: TreeViewRow;
   label: string;
   item: {
+    kind?: unknown;
     icon?: string | undefined;
     href?: string | undefined;
     target?: string | undefined;
@@ -86,7 +87,9 @@ export function renderRow(view: RowView): TemplateResult {
 
 function renderIcon(view: RowView): TemplateResult {
   const { row, item, folderIcons } = view;
-  const drawn = row.expandable ? (row.expanded ? openFolder : folder) : file;
+  // An item of kind `folder` stays a folder when it has nothing inside.
+  const leaf = item.kind === 'folder' ? folder : file;
+  const drawn = row.expandable ? (row.expanded ? openFolder : folder) : leaf;
   return html`<span part="icon" aria-hidden="true"
     ><slot name="icon-${row.key}"
       >${item.icon ?? (folderIcons ? drawn : '')}</slot

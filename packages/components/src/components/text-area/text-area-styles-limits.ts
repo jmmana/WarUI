@@ -112,7 +112,7 @@ export const textAreaLimitsStyles = css`
         align-items: flex-start;
         gap: var(--war-space-xs, 0.25rem);
         margin: 0;
-        font-size: var(--war-font-size-xs, 0.75rem);
+        font-size: var(--war-font-size-sm, 0.875rem);
         line-height: var(--war-line-height-normal, 1.4);
         text-align: start;
         overflow-wrap: anywhere;

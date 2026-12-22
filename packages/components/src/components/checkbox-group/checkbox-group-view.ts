@@ -68,16 +68,23 @@ export function renderGroupHeader(ctx: RenderContext): TemplateResult {
   `;
 }
 
-/** Renders select all, search, loading, messages and actions. */
+/** Renders the messages shown under the options. */
+export function renderMessages(ctx: RenderContext): TemplateResult {
+  const { host } = ctx;
+  return html`
+    ${host.limitError || (!host.valid && !host.error) ? html`<div part="error" role="alert">${host.limitError ?? host.limitMessage()}</div>` : nothing}
+    ${host.error ? html`<div id=${`${host.id || 'checkbox-group'}-error`} part="validation-error" role="alert">${host.error}</div>` : nothing}
+    ${host.warning ? html`<div id=${`${host.id || 'checkbox-group'}-warning`} part="validation-warning" role="status">${host.warning}</div>` : nothing}
+    ${host.success ? html`<div id=${`${host.id || 'checkbox-group'}-success`} part="validation-success" role="status">${host.success}</div>` : nothing}
+  `;
+}
+
+/** Renders select all, search, loading and actions. */
 export function renderToolbar(ctx: RenderContext): TemplateResult {
   const { host } = ctx;
   return html`
     ${host.feature<typeof Panels>('panels')?.renderFilters(ctx)}
     ${host.loading ? html`<div part="loading" role="status">${host.text('checkboxGroupLoading')}</div>` : nothing}
-    ${host.limitError || !host.valid ? html`<div part="error" role="alert">${host.limitError ?? host.limitMessage()}</div>` : nothing}
-    ${host.error ? html`<div id=${`${host.id || 'checkbox-group'}-error`} part="validation-error" role="alert">${host.error}</div>` : nothing}
-    ${host.warning ? html`<div id=${`${host.id || 'checkbox-group'}-warning`} part="validation-warning" role="status">${host.warning}</div>` : nothing}
-    ${host.success ? html`<div id=${`${host.id || 'checkbox-group'}-success`} part="validation-success" role="status">${host.success}</div>` : nothing}
     ${host.actions && host.selectedCount ? html`<div part="actions" role="toolbar" aria-label=${host.text('checkboxGroupActions')}><slot name="actions"></slot></div>` : nothing}
   `;
 }

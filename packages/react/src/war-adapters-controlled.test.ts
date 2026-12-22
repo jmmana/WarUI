@@ -221,10 +221,13 @@ test('DRAW-A13-F02 controlled: only `open` moves the drawer', async () => {
 test('BUTT-A12-F02 the accessible name reaches the inner button', async () => {
   const ref = createRef<HTMLElement>();
   await render(h(WarButton, { ref, 'aria-label': 'Close panel', icon: 'x' }));
+  // `updateComplete` resolves once the lazy feature chunks have loaded and
+  // rendered, however long that takes; the inner button is read after that,
+  // because a late render may replace it.
+  await (ref.current as HTMLElement & { updateComplete: Promise<unknown> })
+    .updateComplete;
   const inner = ref.current!.shadowRoot!.querySelector('button')!;
-  await vi.waitFor(() =>
-    expect(inner.getAttribute('aria-label')).toBe('Close panel'),
-  );
+  expect(inner.getAttribute('aria-label')).toBe('Close panel');
 });
 
 test('server markup hydrates without warnings and then receives the props', async () => {

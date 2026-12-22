@@ -737,10 +737,10 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       h.s.fetchRange = api.fetchRange as never;
       h.s.totalCount = api.totalCount;
       h.s.blockSize = 50;
-      await wait(150);
-      const done = h
-        .events('announce')
-        .filter((e) => /loaded/u.test(e.detail.message));
+      const loadedMessages = () =>
+        h.events('announce').filter((e) => /loaded/u.test(e.detail.message));
+      await h.until(() => loadedMessages().length > 0, 'the load is announced');
+      const done = loadedMessages();
       h.check(
         done.length === 1,
         'overlapping loads give one completion message',
@@ -777,12 +777,12 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         retryAttempts: 0,
         blockSize: 50,
       });
-      await wait(60);
-      h.check(
-        /Failed to load/u.test(
-          root(failing).querySelector('[data-live="assertive"]')?.textContent ??
-            '',
-        ),
+      await h.until(
+        () =>
+          /Failed to load/u.test(
+            root(failing).querySelector('[data-live="assertive"]')
+              ?.textContent ?? '',
+          ),
         'a failed load is announced assertively with a retry hint',
       );
       h.check(
@@ -797,11 +797,12 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         totalCount: 500,
         blockSize: 50,
       });
-      await wait(40);
-      const spoken = root(es).querySelector(
-        '[data-live="polite"]',
-      )?.textContent;
-      h.check(/cargados/u.test(spoken ?? ''), 'the locale changes the text');
+      const spoken = (s: typeof es) =>
+        root(s).querySelector('[data-live="polite"]')?.textContent ?? '';
+      await h.until(
+        () => /cargados/u.test(spoken(es)),
+        'the locale changes the text',
+      );
       es.locale = 'ar';
       es.announceMessage(es.messages?.x ?? 'x');
       const ar = await h.fresh({
@@ -812,11 +813,8 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
         totalCount: 500,
         blockSize: 50,
       });
-      await wait(40);
-      h.check(
-        /تم تحميل/u.test(
-          root(ar).querySelector('[data-live="polite"]')?.textContent ?? '',
-        ),
+      await h.until(
+        () => /تم تحميل/u.test(spoken(ar)),
         'Arabic has its own text',
       );
     },
@@ -958,9 +956,16 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       cities[150000] = { id: 150000, name: 'Zamboanga' };
       h.s.items = cities;
       await h.settle();
-      await h.key('z');
-      await h.key('a');
-      await h.key('m');
+      // Typed in one go: a pause between keys, such as a busy machine adds,
+      // would reset the buffer.
+      const type = async (...keys: string[]) => {
+        for (const key of keys)
+          view(h.s).dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true }),
+          );
+        await h.settle();
+      };
+      await type('z', 'a', 'm');
       h.check(h.s.activeIndex === 150000, '"zam" finds a far item');
       h.check(!!node(h, 150000), 'and brings it into view');
       await wait(340);
@@ -979,9 +984,7 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       );
       h.s.typeaheadMatchMode = 'includes';
       await wait(340);
-      await h.key('o');
-      await h.key('a');
-      await h.key('n');
+      await type('o', 'a', 'n');
       h.check(
         h.s.activeIndex === 150000,
         'includes mode matches inside the text',
@@ -1018,10 +1021,8 @@ export const virtualScrollerSpecsA08: VirtualScrollerSpec[] = [
       view(lazyList).dispatchEvent(
         new KeyboardEvent('keydown', { key: 'q', bubbles: true }),
       );
-      await wait(40);
-      await lazyList.updateComplete;
-      h.check(
-        lazyList.activeIndex === 777,
+      await h.until(
+        () => lazyList.activeIndex === 777,
         'an async search finds unloaded data',
       );
     },

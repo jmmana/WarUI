@@ -153,6 +153,7 @@ export const SWITCH_LAYOUT_STYLES = css`
         border-color: var(--war-color-danger);
       }
       [part='error'] {
+        display: block;
         color: var(--war-color-danger);
         font-size: var(--war-font-size-sm);
       }

@@ -27,7 +27,8 @@ export const DIAGRAM_CORE_STYLES = css`
         padding: 0.375rem;
         border-block-end: 1px solid var(--war-diagram-color-border-subtle);
       }
-      .toolbar button {
+      .toolbar button,
+      .toolbar select {
         min-inline-size: 2rem;
         min-block-size: 2rem;
         border: 1px solid var(--war-diagram-color-border-subtle);
@@ -66,13 +67,16 @@ export const DIAGRAM_CORE_STYLES = css`
       .toolbar.view {
         padding-inline-end: 6.5rem;
       }
-      .zoom-readout {
-        min-inline-size: 3.5rem;
-        text-align: center;
-        font-variant-numeric: tabular-nums;
+      /* The number field shows the level: the presets show only their arrow. */
+      .zoom-preset {
+        inline-size: 2rem;
+        text-indent: 10em;
+      }
+      .zoom-preset option {
+        text-indent: 0;
       }
       .zoom-value {
-        inline-size: 4.5rem;
+        inline-size: 3.5rem;
         min-block-size: 2rem;
         border: 1px solid var(--war-diagram-color-border-subtle);
         border-radius: var(--war-diagram-radius-small);

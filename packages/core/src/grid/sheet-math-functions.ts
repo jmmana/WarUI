@@ -10,7 +10,7 @@ import {
 } from './sheet-functions.js';
 
 /** Numbers of a call: ranges contribute only real numbers (text, booleans and blanks are skipped); direct arguments are coerced. */
-function numbersOf(args: readonly SheetArg[]): number[] {
+export function numbersOf(args: readonly SheetArg[]): number[] {
   const out: number[] = [];
   for (const arg of args) {
     if (isRange(arg)) {
@@ -66,6 +66,10 @@ export function matchesCriteria(value: Scalar, criteria: Scalar): boolean {
 }
 
 /** Registers SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, ROUND, ABS, MOD, POWER, SQRT, SUMIF and COUNTIF. */
+/** The smallest or largest number without spreading it, 0 when there are none. */
+const extreme = (values: number[], pick: (a: number, b: number) => number) =>
+  values.length ? values.reduce((a, b) => pick(a, b)) : 0;
+
 export function registerMathFunctions(registry: FunctionRegistry): void {
   const reg = (
     name: string,
@@ -106,10 +110,10 @@ export function registerMathFunctions(registry: FunctionRegistry): void {
     },
   );
   reg('MIN', 1, undefined, 'Smallest number, 0 when there are none.', (a) =>
-    Math.min(...numbersOf(a), ...(numbersOf(a).length ? [] : [0])),
+    extreme(numbersOf(a), Math.min),
   );
   reg('MAX', 1, undefined, 'Largest number, 0 when there are none.', (a) =>
-    Math.max(...numbersOf(a), ...(numbersOf(a).length ? [] : [0])),
+    extreme(numbersOf(a), Math.max),
   );
   reg(
     'COUNT',

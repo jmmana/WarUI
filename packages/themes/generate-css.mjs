@@ -26,13 +26,25 @@ function media(query, css) {
     .join('\n')}\n}\n`;
 }
 
+/**
+ * Native date, time and select controls follow `color-scheme`, which is inherited
+ * into shadow roots. It is never set on the document root, so the page canvas of
+ * an application does not change.
+ */
+const scheme = (selector, value) => `${selector} {\n  color-scheme: ${value};\n}\n`;
+
 const explicitThemes = Object.entries(themes).map(([theme, colors]) => [
   theme,
   rule(
     `[data-war-theme="${theme}"], war-empty-state[theme="${theme}"]`,
     colors,
     'color-',
-  ),
+  ) +
+    scheme(
+      `:where([data-war-theme="${theme}"]:not(:root), [data-war-theme="${theme}"] body)`,
+      // The high contrast palette has a black surface.
+      theme === 'light' ? 'light' : 'dark',
+    ),
 ]);
 const declarations = [
   rule(':root', { ...scales, ...densities.normal }),
@@ -40,7 +52,8 @@ const declarations = [
   media(
     'prefers-color-scheme: dark',
     // :where() keeps the specificity of `:root`, so app overrides still win.
-    rule(':root:where(:not([data-war-theme]))', themes.dark, 'color-'),
+    rule(':root:where(:not([data-war-theme]))', themes.dark, 'color-') +
+      scheme(':where(:root:where(:not([data-war-theme])) body)', 'dark'),
   ),
   rule('war-empty-state[theme="auto"]', themes.light, 'color-'),
   media(
