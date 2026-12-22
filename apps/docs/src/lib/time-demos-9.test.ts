@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { timeDemos9, rangeOf, endOf } from './time-demos-9.js';
 import { openExample } from './datetime-test-kit.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 const open = (id: string) => openExample(id, 'time-picker');
+warmUpExample(() => open(Object.keys(timeDemos9)[0]!));
 type X = Awaited<ReturnType<typeof open>>;
 const slots = (el: Element | undefined) => [
   ...(el?.shadowRoot?.querySelectorAll<HTMLElement>('[data-slot]') ?? []),
