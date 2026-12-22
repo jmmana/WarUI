@@ -1,6 +1,5 @@
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { pseudo, type WarPopoverFormatters, popoverFormatters } from './popover-format.js';
-import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseState } from './popover-base-state.js';
 
