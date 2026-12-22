@@ -1,3 +1,4 @@
+import { getViewerText } from './viewer-texts.js';
 import {
   WarDocumentViewerError,
   type WarDocumentViewerDecoded,
@@ -126,7 +127,7 @@ export function createPdfInfoDecoder(
           const page = host.ownerDocument.createElement('div');
           page.className = 'page page-placeholder';
           page.dataset['page'] = '1';
-          page.textContent = `${info.fileName || 'PDF'}: ${pageCount} pages. Register a PDF decoder to paint them.`;
+          page.textContent = getViewerText(host, 'documentViewerPdfPages', '{name}: {pages} pages. Register a PDF decoder to paint them.', { name: info.fileName || 'PDF', pages: pageCount });
           host.replaceChildren(page);
         },
       };
@@ -135,7 +136,7 @@ export function createPdfInfoDecoder(
       const page = host.ownerDocument.createElement('div');
       page.className = 'page page-placeholder';
       page.dataset['page'] = '1';
-      page.textContent = `${info.fileName || 'PDF'}: first bytes received.`;
+      page.textContent = getViewerText(host, 'documentViewerPdfReceived', '{name}: first bytes received.', { name: info.fileName || 'PDF' });
       host.replaceChildren(page);
       return true;
     },

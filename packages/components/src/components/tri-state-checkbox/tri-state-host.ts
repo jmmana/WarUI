@@ -8,25 +8,25 @@ import type { WarTriStateCheckbox } from './war-tri-state-checkbox.js';
 export interface TriStateHostInternals {
   customMessage: string;
   readonly localize: LocalizeController;
-  valueFor: (state: "unchecked" | "indeterminate" | "checked") => string;
+  getValueFor: (state: "unchecked" | "indeterminate" | "checked") => string;
   formDisabled: boolean;
   controlled: "unchecked" | "indeterminate" | "checked" | undefined;
   active: "unchecked" | "indeterminate" | "checked";
-  notifyProgrammatic: (previous: "unchecked" | "indeterminate" | "checked") => void;
+  emitProgrammaticChange: (previous: "unchecked" | "indeterminate" | "checked") => void;
   changedByUser: boolean;
   contactRecorded: boolean;
   initialized: boolean;
   initialState: () => "unchecked" | "indeterminate" | "checked";
-  commit: (next: "unchecked" | "indeterminate" | "checked", source: Source) => void;
-  step: (direction: 1 | -1, source: Source) => void;
+  applyState: (next: "unchecked" | "indeterminate" | "checked", source: Source) => void;
+  applyStep: (direction: 1 | -1, source: Source) => void;
   interacting: boolean;
   showError: () => boolean;
   readonly internals: ElementInternals;
   formValue: () => string | null;
-  detail: (state: "unchecked" | "indeterminate" | "checked", previousState: "unchecked" | "indeterminate" | "checked", source: Source) => WarTriStateChangeDetail;
+  getDetail: (state: "unchecked" | "indeterminate" | "checked", previousState: "unchecked" | "indeterminate" | "checked", source: Source) => WarTriStateChangeDetail;
   updateIndicator: (source?: string) => void;
-  stateText: (state: "unchecked" | "indeterminate" | "checked") => string;
-  accessibleName: () => string;
+  getStateText: (state: "unchecked" | "indeterminate" | "checked") => string;
+  getAccessibleName: () => string;
   syncTestHooks: () => void;
 }
 

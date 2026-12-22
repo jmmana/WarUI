@@ -1,3 +1,4 @@
+import type * as Extras from './features/extras.js';
 import type * as Formatting from './features/formatting.js';
 import type * as Spotlight from './features/spotlight.js';
 import { html, nothing } from 'lit';
@@ -10,7 +11,7 @@ import { getEdgeOf } from './backdrop-constants.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
 import type { WarBackdrop } from './war-backdrop.js';
-import { closeValue, isTop } from './backdrop-visibility.js';
+import { isTop } from './backdrop-visibility.js';
 import { getT, getNum, getEta, getShort } from './backdrop-locale.js';
 import { computePending } from './backdrop-status.js';
 import './backdrop-events.js';
@@ -97,55 +98,6 @@ function renderFeatureSlots(host: BackdropHost) {
       })}`;
 }
 
-/** Renders the close button and its hint tooltip. */
-function renderCloseButton(host: BackdropHost, corner: string | undefined) {
-  if (!corner) return nothing;
-  return html`<button
-        part="close"
-        type="button"
-        class=${'close ' + corner}
-        aria-label=${host.closeLabel || getT(host, 'backdropClose')}
-        aria-describedby=${host.closeHint ? 'hint' : nothing}
-        @mouseenter=${() => (host.hintOpen = true)}
-        @mouseleave=${() => (host.hintOpen = false)}
-        @focus=${() => (host.hintOpen = true)}
-        @blur=${() => (host.hintOpen = false)}
-        @click=${() => void closeValue(host, 'close-button')}
-      >
-        &times;
-      </button>
-      ${
-        host.closeHint
-          ? html`<span
-              id="hint"
-              part="hint"
-              role="tooltip"
-              class=${'hint ' + corner}
-              ?hidden=${!host.hintOpen}
-              >${host.closeHint}</span
-            >`
-          : nothing
-      }`;
-}
-
-/** Renders the description and alternative text spans. */
-function renderTexts(host: BackdropHost) {
-  return html`${
-    host.description
-      ? html`<span id="desc" class="sr">${host.description}</span>`
-      : nothing
-  }
-      ${
-        host.textAlt
-          ? html`<span
-              part="text-alt"
-              class=${host.textAlt === 'sr' ? 'sr' : ''}
-              >${host.describe()}</span
-            >`
-          : nothing
-      }`;
-}
-
 /** Executes render for WarBackdrop. */
 export function render(host: BackdropHost) {
   const internals = getBackdropInternals(host);
@@ -186,8 +138,8 @@ export function render(host: BackdropHost) {
         <slot></slot>
       </div>
       ${renderFeatureSlots(host)}
-      ${renderTexts(host)}
-      ${renderCloseButton(host, corner)}
+      ${host.feature<typeof Extras>('extras')?.renderTexts(host)}
+      ${host.feature<typeof Extras>('extras')?.renderCloseButton(host, corner)}
     </div>
   </div>`;
 }

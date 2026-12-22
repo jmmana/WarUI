@@ -272,7 +272,7 @@ export declare function createComputedColumns<TRow extends object>(options: Comp
   "create-grid.d.ts": "import { type ValueCacheOptions } from './value-cache.js';
 import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
-import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
+import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-report.js';
 import { type ServerExportOptions, type ServerExportState } from './server-export.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import type { XlsxImageColumnOptions } from './xlsx-images.js';
@@ -1058,12 +1058,31 @@ export interface Diagnostics {
 export declare function createDiagnostics(options?: DiagnosticsOptions): Diagnostics;
 /** Serialises a report for local download. Never sent anywhere by the grid. */
 export declare function exportDiagnosticsJson(report: DiagnosticsReport): string;",
-  "dropped-features.d.ts": "/**
+  "dropped-features.d.ts": "import type { DroppedFeature, DroppedReport } from './dropped-report.js';
+/**
  * GRID-A20-F42: what an import could not read or an export could not write.
  * \`scanXlsxDropped\` lists the unsupported parts of a workbook (charts, pivot
  * tables, macros, images, notes, conditional formatting...);
  * \`droppedFromExportWarnings\` maps export warnings; \`buildDroppedReport\`
  * groups, logs in development builds and can abort with \`failOnDrop\`.
+ */
+export { buildDroppedReport, DroppedFeaturesError, type DroppedFeature, type DroppedGroup, type DroppedReport, type DroppedReportOptions, } from './dropped-report.js';
+/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
+export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
+    readonly maxBytes?: number;
+}): DroppedFeature[];
+/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
+export declare function droppedFromExportWarnings(warnings: readonly {
+    readonly code: string;
+    readonly columnId?: string;
+}[]): DroppedFeature[];
+export interface DroppedFeaturesEvent extends DroppedReport {
+    readonly source: string;
+}",
+  "dropped-report.d.ts": "/**
+ * GRID-A20-F42: groups what was dropped, logs it in development builds and can
+ * abort with \`failOnDrop\`. Kept apart from the workbook scanner so a grid does
+ * not load the ZIP reader.
  */
 export interface DroppedFeature {
     /** Kind of feature, for example \`chart\`, \`pivot table\`, \`macro\`. */
@@ -1095,19 +1114,7 @@ export declare class DroppedFeaturesError extends Error {
     readonly report: DroppedReport;
     constructor(report: DroppedReport);
 }
-export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
-/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
-export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
-    readonly maxBytes?: number;
-}): DroppedFeature[];
-/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
-export declare function droppedFromExportWarnings(warnings: readonly {
-    readonly code: string;
-    readonly columnId?: string;
-}[]): DroppedFeature[];
-export interface DroppedFeaturesEvent extends DroppedReport {
-    readonly source: string;
-}",
+export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;",
   "events.d.ts": "import type { GridAfterPrintEvent, GridBeforePrintEvent } from './print-layout.js';
 import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';

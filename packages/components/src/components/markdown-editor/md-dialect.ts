@@ -8,7 +8,7 @@ export interface MdExtOptionMap {
   strikethrough: { singleTilde: boolean };
   taskLists: { interactive: boolean };
   autolinks: { protocols: string[] };
-  footnotes: { idPrefix: string; sectionLabel: string };
+  footnotes: { idPrefix: string; sectionLabel: string; backLabel?: string };
   definitionLists: { tight: boolean };
   abbreviations: { globals: Record<string, string> };
   containers: { unknown: 'div' | 'paragraph' | 'strip' };

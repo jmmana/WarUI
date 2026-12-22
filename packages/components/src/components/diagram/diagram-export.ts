@@ -1,5 +1,6 @@
-import { DiagramExportError,escapeDiagramXml,namespaceDiagramSvgIds,resolveDiagramRasterSize,setDiagramPngDpi } from '@warlockcode/warui-core/diagram/export';
+import { DiagramExportError,escapeDiagramXml,namespaceDiagramSvgIds } from '@warlockcode/warui-core/diagram/export';
 import { sanitizeDiagramPaint } from '@warlockcode/warui-core/diagram/style';
+import { loadFeature } from '../../base/features.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPngOptions,DiagramSvgOptions } from './diagram-types.js';
 
@@ -100,107 +101,49 @@ export function exportSvg(host: DiagramHost, options: number | DiagramSvgOptions
     );
   }
 
-/** Executes exportPng for WarDiagram. */
-export async function exportPng(host: DiagramHost, options: number | DiagramPngOptions = {}): Promise<Blob> {
+/** The on-demand module that rasterizes PNGs and runs the toolbar file actions. */
+type ExportFiles = typeof import('./features/export-files.js');
+
+/** Creates the PNG of the diagram: the SVG is taken now, the raster code loads on demand. */
+export async function createPngExport(host: DiagramHost, options: number | DiagramPngOptions = {}): Promise<Blob> {
   const opts = typeof options === 'number' ? { scale: options } : options;
   const bounds = host.getContentBounds();
   if (!bounds) throw new DiagramExportError('Nothing to export.');
   const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
-  const size = resolveDiagramRasterSize(
-    bounds.width + padding * 2,
-    bounds.height + padding * 2,
-    opts,
-  );
   const svgText = host.exportSvg({
     padding,
     background: opts.background ?? 'surface',
   });
-  const image = new Image();
-  const url = URL.createObjectURL(
-    new Blob([svgText], { type: 'image/svg+xml' }),
-  );
-  try {
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () =>
-        reject(new DiagramExportError('Could not render the diagram.'));
-      image.src = url;
-    });
-    const canvas = host.ownerDocument.createElement('canvas');
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const context = canvas.getContext('2d');
-    if (!context)
-      throw new DiagramExportError('The browser cannot create a canvas host large. Use a lower scale.');
-    context.drawImage(image, 0, 0, size.width, size.height);
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      try {
-        canvas.toBlob(
-          (b) => (b ? resolve(b) : reject(new DiagramExportError('PNG failed. The canvas may be too large; use a lower scale.'))),
-          'image/png',
-        );
-      } catch {
-        reject(new DiagramExportError('The canvas is tainted by a cross-origin image and cannot be exported.'));
-      }
-    });
-    const bytes = setDiagramPngDpi(new Uint8Array(await blob.arrayBuffer()), size.dpi);
-    return new Blob([bytes as BlobPart], { type: 'image/png' });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const feature = await loadFeature<ExportFiles>(host, 'exportFiles');
+  if (!feature) throw new DiagramExportError('Could not load the export code.');
+  return feature.createPngFromSvg(host, svgText, bounds.width + padding * 2, bounds.height + padding * 2, opts);
 }
 
-/** Executes download for WarDiagram. */
-export function download(host: DiagramHost, name: string, blob: Blob): void {
-  const url = URL.createObjectURL(blob);
-  const a = host.ownerDocument.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  host.emit('export', { name, size: blob.size });
+/** Tells the user, and the app through `war-import-error`, that a toolbar file action could not load. */
+function handleLoadFailure(host: DiagramHost, key: 'export.loadFailed' | 'import.loadFailed'): void {
+  const message = host.extras.t(key);
+  host.announce(message);
+  host.requestUpdate();
+  host.emit('import-error', { message });
 }
 
-/** Executes onExport for WarDiagram. */
-export function handleExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
-  if (kind === 'png') {
-    host.exportPng().then(
-      (b) => download(host, 'diagram.png', b),
-      () => undefined,
-    );
-    return;
-  }
-  const text =
-    kind === 'json'
-      ? host.exportJson()
-      : kind === 'svg'
-        ? host.exportSvg()
-        : host.exportSql();
-  const type =
-    kind === 'json'
-      ? 'application/json'
-      : kind === 'svg'
-        ? 'image/svg+xml'
-        : 'text/plain';
-  download(host, `diagram.${kind}`, new Blob([text], { type }));
+/** Downloads the diagram in the format picked in the toolbar, loading the code on demand. */
+export function handleToolbarExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
+  void loadFeature<ExportFiles>(host, 'exportFiles').then((feature) => {
+    if (feature) return feature.handleExport(host, kind);
+    handleLoadFailure(host, 'export.loadFailed');
+  });
 }
 
-/** Executes onImportFile for WarDiagram. */
-export function onImportFile(host: DiagramHost, event: Event): void {
+/** Imports the file picked in the toolbar; reports `war-import-error` when the code cannot load. */
+export function handleToolbarImport(host: DiagramHost, event: Event): void {
+  // Read now: after the load the event no longer names the input.
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  file.text().then(
-    (text) => {
-      try {
-        host.importJson(text);
-      } catch (error) {
-        host.emit('import-error', {
-          message: error instanceof Error ? error.message : 'Invalid file.',
-        });
-      }
-      input.value = '';
-    },
-    () => undefined,
-  );
+  void loadFeature<ExportFiles>(host, 'exportFiles').then((feature) => {
+    if (feature) return feature.loadImportFile(host, input, file);
+    input.value = '';
+    handleLoadFailure(host, 'import.loadFailed');
+  });
 }

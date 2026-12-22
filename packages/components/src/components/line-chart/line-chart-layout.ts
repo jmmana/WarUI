@@ -1,9 +1,6 @@
 import type { LineChartHost } from './line-chart-host.js';
+import { applyDrawPart } from './line-chart-parts.js';
 import type { WarLineChartResizeDetail } from './line-chart-types.js';
-import {
-  lineChartDrawMarkers,
-  lineChartResolveColor,
-} from './line-chart-markers.js';
 
 /** Observe for the line chart. */
 export function applyResizeObserver(chart: LineChartHost): void {
@@ -41,17 +38,8 @@ export function applySize(
   });
 }
 
-/** Draw canvas for the line chart. */
+/** Draws the canvas markers, when this render has a canvas. */
 export function renderCanvas(chart: LineChartHost): void {
-  const cv =
-    chart.renderRoot.querySelector<HTMLCanvasElement>('.marker-canvas');
-  const ctx = cv?.getContext?.('2d');
-  if (!cv || !ctx) return;
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  lineChartDrawMarkers(
-    ctx,
-    chart.markPos,
-    (c) => lineChartResolveColor(chart, c),
-    chart.selectedKeys,
-  );
+  if (chart.renderRoot.querySelector('.marker-canvas'))
+    applyDrawPart(chart, 'canvas', (part) => part.renderMarkerCanvas(chart));
 }

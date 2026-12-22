@@ -1,7 +1,6 @@
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteFeature } from './autocomplete-features.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
-import { getGroupConfig, getGroupStorage } from './autocomplete-create-groups.js';
 
 /** Splits the raw query into its scope prefix and normalized text. */
 export function parseResultsQuery(host: AutocompleteHost) {
@@ -70,8 +69,8 @@ export function applyResultsGrouping(
     }
     host.groupModel ??= new (autoCompleteFeature('groups').GroupModel)<unknown>(
       {
-        ...getGroupConfig(host),
-        ...(host.persistGroupState ? { storage: getGroupStorage(host) } : {}),
+        ...autoCompleteFeature('groups').getGroupConfig(host),
+        ...(host.persistGroupState ? { storage: autoCompleteFeature('groups').getGroupStorage(host) } : {}),
         ...(host.collapsedGroups
           ? {
               initialCollapsed:
@@ -80,7 +79,7 @@ export function applyResultsGrouping(
           : {}),
       },
     );
-    host.groupModel.update(getGroupConfig(host));
+    host.groupModel.update(autoCompleteFeature('groups').getGroupConfig(host));
     host.groupRows = host.groupModel.setItems(flat, query);
     return host.groupModel.options;
 }

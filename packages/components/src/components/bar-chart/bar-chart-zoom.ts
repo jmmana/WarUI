@@ -1,5 +1,5 @@
 /** Category viewport of `war-bar-chart`: window math, gestures and controls. */
-import { renderZoomTrack } from './bar-chart-zoom-track.js';
+import { nothing } from 'lit';
 import type {
   WarBarChartViewport,
   WarBarChartZoom,
@@ -54,6 +54,9 @@ export function zoomViewport(
   return clampViewport({ start, end: start + next }, total, zoom);
 }
 
+/** The lazy pointer, key and scrollbar code, see `features/zoom.ts`. */
+type ZoomParts = typeof import('./features/zoom.js');
+
 export interface ZoomHost {
   zoom: WarBarChartZoom | undefined;
   viewport: WarBarChartViewport | undefined;
@@ -65,20 +68,25 @@ export interface ZoomHost {
   announce(text: string): void;
   emit(name: string, detail: unknown): boolean;
   requestUpdate(): void;
+  /** Undefined until the zoom feature has loaded. */
+  parts(): ZoomParts | undefined;
 }
 
 export class ZoomController {
   private past: WarBarChartViewport[] = [];
   private future: WarBarChartViewport[] = [];
-  private pointers = new Map<number, { x: number; y: number }>();
-  private from?: { at: number; view: WarBarChartViewport; gap: number };
-  private hinted = -Infinity;
+  /** Pointers down on the plot. */
+  pointers = new Map<number, { x: number; y: number }>();
+  /** Where the drag in progress started. */
+  from?: { at: number; view: WarBarChartViewport; gap: number };
+  /** Time of the last wheel hint. */
+  hinted = -Infinity;
   /** Selection rectangle of a drag-to-zoom, as plot shares. */
   brush?: [number, number];
   /** True right after a drag, so the click that follows is ignored. */
   dragged = false;
 
-  constructor(private host: ZoomHost) {}
+  constructor(readonly host: ZoomHost) {}
 
   get enabled(): boolean {
     return Boolean(this.host.zoom?.enabled);
@@ -148,112 +156,20 @@ export class ZoomController {
     return text !== Boolean(this.host.reversed);
   }
 
-  /** Share of the plot under the pointer along the category axis. */
-  private share(event: { clientX: number; clientY: number }, node: Element) {
-    const box = node.getBoundingClientRect();
-    const along = this.host.horizontalBars
-      ? (event.clientY - box.top) / (box.height || 1)
-      : (event.clientX - box.left) / (box.width || 1);
-    const share = Number.isFinite(along)
-      ? Math.max(0, Math.min(1, along))
-      : 0.5;
-    return this.flipped ? 1 - share : share;
-  }
-
   wheel = (event: WheelEvent): void => {
-    if (!this.enabled || this.host.zoom?.wheel === false) return;
-    const modifier = this.host.zoom?.wheelModifier ?? 'ctrl';
-    const held =
-      modifier === 'none' ||
-      (modifier === 'ctrl'
-        ? event.ctrlKey || event.metaKey
-        : modifier === 'alt'
-          ? event.altKey
-          : event.shiftKey);
-    if (!held) {
-      if (Date.now() - this.hinted > 5000) {
-        this.hinted = Date.now();
-        this.host.announce('zoomHint');
-      }
-      return;
-    }
-    event.preventDefault();
-    const speed = this.host.zoom?.speed ?? 0.2;
-    const anchor =
-      this.host.zoom?.anchor === 'center'
-        ? 0.5
-        : this.share(event, event.currentTarget as Element);
-    this.by(event.deltaY > 0 ? 1 + speed : 1 - speed, anchor);
+    this.host.parts()?.handleZoomWheel(this, event);
   };
 
   down = (event: PointerEvent): void => {
-    if (!this.enabled) return;
-    this.dragged = false;
-    this.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
-    const node = event.currentTarget as Element;
-    const [a, b] = [...this.pointers.values()];
-    this.from = {
-      at: this.share(event, node),
-      view: this.view,
-      gap: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0,
-    };
+    this.host.parts()?.handleZoomPress(this, event);
   };
 
   move = (event: PointerEvent): void => {
-    if (!this.from || !this.pointers.has(event.pointerId)) return;
-    const node = event.currentTarget as Element;
-    this.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
-    const { view, at, gap } = this.from;
-    const span = view.end - view.start;
-    const [a, b] = [...this.pointers.values()];
-    if (a && b && gap) {
-      const now = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      this.dragged = true;
-      this.set(
-        zoomViewport(
-          view,
-          gap / now,
-          0.5,
-          this.host.total,
-          this.host.zoom ?? {},
-        ),
-      );
-      return;
-    }
-    const share = this.share(event, node);
-    const box = node.getBoundingClientRect();
-    const size = this.host.horizontalBars ? box.height : box.width;
-    if (!this.dragged && Math.abs(share - at) * size < 4) return;
-    this.dragged = true;
-    node.setPointerCapture?.(event.pointerId);
-    if (this.host.zoom?.drag === 'brush') {
-      this.brush = [Math.min(at, share), Math.max(at, share)];
-      this.host.requestUpdate();
-    } else {
-      const start = view.start - (share - at) * span;
-      this.set({ start, end: start + span }, false);
-    }
+    this.host.parts()?.applyZoomDrag(this, event);
   };
 
   up = (event: PointerEvent): void => {
-    this.pointers.delete(event.pointerId);
-    if (this.brush && this.from) {
-      const { view } = this.from;
-      const span = view.end - view.start;
-      const start = view.start + Math.floor(this.brush[0] * span);
-      const end = view.start + Math.ceil(this.brush[1] * span);
-      this.brush = undefined;
-      if (end - start >= (this.host.zoom?.minSpan ?? 1))
-        this.set({ start, end });
-      this.host.requestUpdate();
-    }
-    this.from = undefined;
+    this.host.parts()?.handleZoomRelease(this, event);
   };
 
   /** Escape drops a brush in progress. */
@@ -264,26 +180,14 @@ export class ZoomController {
   }
 
   key = (event: KeyboardEvent): void => {
-    if (!this.enabled) return;
-    if (event.key === '+' || event.key === '=') this.by(0.8);
-    else if (event.key === '-') this.by(1.25);
-    else if (event.key === '0') this.reset();
-    else if (event.key === 'PageDown')
-      this.pan(this.view.end - this.view.start);
-    else if (event.key === 'PageUp') this.pan(this.view.start - this.view.end);
-    else if (event.key === 'Escape') this.cancel();
-    else return;
-    event.preventDefault();
+    this.host.parts()?.handleZoomKey(this, event);
   };
 
   /** Scrollbar and range navigator under the plot. */
   render(totals: number[], label: (key: string) => string) {
-    return renderZoomTrack(
-      this,
-      this.host.zoom,
-      this.host.total,
-      totals,
-      label,
+    return (
+      this.host.parts()?.renderZoomTrack(this, this.host.zoom, this.host.total, totals, label) ??
+      nothing
     );
   }
 }

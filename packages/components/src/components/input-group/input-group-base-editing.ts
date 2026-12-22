@@ -77,7 +77,7 @@ export abstract class WarInputGroupBaseEditing extends WarInputGroupBaseValues {
     this.values = next;
     host.save();
   }
-  private onPartInput(part: WarInputGroupPart, target: HTMLInputElement): void {
+  private handlePartInput(part: WarInputGroupPart, target: HTMLInputElement): void {
     const host = getInputGroupHost(this);
     const value = this.transform(target.value, part.name);
     if (this.controlled) {
@@ -108,7 +108,7 @@ export abstract class WarInputGroupBaseEditing extends WarInputGroupBaseValues {
       if (this.pattern === 'otp' && this.value.length === this.length && value)
         this.fire('complete', { value: this.value });
     }
-    void host.suggest(value);
+    void host.updateSuggestions(value);
   }
   private schedule(part: string): void {
     const send = () => {

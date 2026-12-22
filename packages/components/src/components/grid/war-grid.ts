@@ -1,24 +1,12 @@
 import { WarGridFeatureProperties } from './grid-feature-properties.js';
-import { type WarGridColumn, type WarGridFilterModel, type WarGridFilterOptions, type WarGridPaginationOptions, type WarGridOptions, type WarGridSelectionMode, type WarGridViewOptions } from '@warlockcode/warui-core/grid/element';
-import { type GridApi } from '@warlockcode/warui-core/grid/create-grid';
-import { type GridConfig } from '@warlockcode/warui-core/grid/config';
-import { type GridView } from '@warlockcode/warui-core/grid/view/grid-view';
-import '@warlockcode/warui-core/grid/element-tree';
-import '@warlockcode/warui-core/grid/element-chrome';
-import '@warlockcode/warui-core/grid/element-validation';
-import '@warlockcode/warui-core/grid/element-texts';
-import '@warlockcode/warui-core/grid/element-changes';
-import { type WarGridChromeState, type WarGridCommand, type WarGridExportFormat, type WarGridExportOptions } from '@warlockcode/warui-core/grid/element-workspace';
-import '@warlockcode/warui-core/grid/element-access';
-import '@warlockcode/warui-core/grid/element-server';
-import { type WarGridGroupingOptions } from '@warlockcode/warui-core/grid/element-grouping';
-import { type FilterStore } from '@warlockcode/warui-core/grid/filter-kit';
-import { type Pagination } from '@warlockcode/warui-core/grid/pagination';
-import '@warlockcode/warui-core/grid/element-column-groups';
-import '@warlockcode/warui-core/grid/element-spreadsheet';
-import '@warlockcode/warui-core/grid/element-sync';
-import '@warlockcode/warui-core/grid/element-formulas';
-import '@warlockcode/warui-core/grid/element-pivot';
+import type { WarGridColumn, WarGridFilterModel, WarGridFilterOptions, WarGridPaginationOptions, WarGridOptions, WarGridSelectionMode, WarGridViewOptions } from '@warlockcode/warui-core/grid/element';
+import type { GridApi } from '@warlockcode/warui-core/grid/create-grid';
+import type { GridConfig } from '@warlockcode/warui-core/grid/config';
+import type { GridView } from '@warlockcode/warui-core/grid/view/grid-view';
+import type { WarGridChromeState, WarGridCommand, WarGridExportFormat, WarGridExportOptions } from '@warlockcode/warui-core/grid/element-workspace';
+import type { WarGridGroupingOptions } from '@warlockcode/warui-core/grid/element-grouping';
+import type { FilterStore } from '@warlockcode/warui-core/grid/filter-kit';
+import type { Pagination } from '@warlockcode/warui-core/grid/pagination';
 
 export type {
   WarGridActiveCellChangeDetail,

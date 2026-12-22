@@ -85,7 +85,7 @@ function renderFootnotesHtml(
       const backs = Array.from({ length: refs }, (_, r) => {
         const target =
           r === 0 ? `${pre}fnref-${id}` : `${pre}fnref-${id}-${r + 1}`;
-        return `<a href="#${target}" class="footnote-back" role="doc-backlink" aria-label="Back to reference ${i + 1}${refs > 1 ? `-${r + 1}` : ''}">↩${r > 0 ? `<sup>${r + 1}</sup>` : ''}</a>`;
+        return `<a href="#${target}" class="footnote-back" role="doc-backlink" aria-label="${mdEscape(fn.backLabel ?? 'Back to reference')} ${i + 1}${refs > 1 ? `-${r + 1}` : ''}">↩${r > 0 ? `<sup>${r + 1}</sup>` : ''}</a>`;
       }).join(' ');
       items += `<li id="${pre}fn-${id}" data-footnote="${i + 1}">${body} ${backs}</li>`;
       if (def)

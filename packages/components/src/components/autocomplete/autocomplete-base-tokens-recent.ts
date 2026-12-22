@@ -1,9 +1,13 @@
 import { AutocompleteBaseTagsValues } from './autocomplete-base-tags-values.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { applyAddRecent, applyClearRecent, computeExportRecent, getRecent, getThemeTokens, applyImportRecent, handleSheetPointerDown, applyPinRecent, emitRecent, applyRedo, applyRemoveRecent, setConsent, setRecent, setTokens, applyStartEdit, applyUndo } from './autocomplete-tokens-recent.js';
+import { autoCompleteFeature } from './autocomplete-features.js';
+import { applyAddRecent, applyClearRecent, computeExportRecent, getRecent, getThemeTokens, applyImportRecent, applyPinRecent, emitRecent, applyRedo, applyRemoveRecent, setConsent, setRecent, setTokens, applyStartEdit, applyUndo } from './autocomplete-tokens-recent.js';
 
 export class AutocompleteBaseTokensRecent extends AutocompleteBaseTagsValues {
-  private readonly handleSheetPointerDown = (event: PointerEvent): void => handleSheetPointerDown(getAutocompleteHost(this), event);
+  private readonly handleSheetPointerDown = (event: PointerEvent): void => {
+    const host = getAutocompleteHost(this);
+    if (host.inSheetMode) autoCompleteFeature('sheet').handleSheetPointerDown(host, event);
+  };
 
   /** Sets design tokens (CSS custom properties) on this field only; fires `war-theme-change`. */
   setTokens(tokens: Readonly<Record<string, string>>): void { setTokens(getAutocompleteHost(this), tokens); }

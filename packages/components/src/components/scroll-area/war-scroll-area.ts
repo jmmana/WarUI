@@ -74,6 +74,10 @@ export class WarScrollArea extends ScrollAreaBaseBehaviorProperties {
       },
       load: () => import('./features/gesture.js'),
     },
+    theme: {
+      props: { theme: 'auto' },
+      load: () => import('./features/theme.js'),
+    },
   });
 }
 
