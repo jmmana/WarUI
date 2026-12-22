@@ -1,13 +1,13 @@
 import { handleFilesAdd } from './file-uploader-add.js';
 import { browse } from './file-uploader-interaction.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
-import { type WarFileUploaderReject, type WarFileUploaderItem } from './file-uploader-types.js';
+import type { WarFileUploaderReject, WarFileUploaderItem } from './file-uploader-types.js';
 import { willUpdate, announceChange } from './file-uploader-lifecycle.js';
 import { uploads, pump, startPending, start, uploadAll, pause, resume, cancel } from './file-uploader-queue-control.js';
 import { resumeStorageKey, handleUploadRun } from './file-uploader-runner.js';
 import { limitFor, getAsyncChecks } from './file-uploader-validation.js';
 import { addFromUrl, replace, summaryData, selection, sort, moveUp, moveDown, move } from './file-uploader-items.js';
-import { type QueueSummary, type SortKey } from './queue.js';
+import type { QueueSummary, SortKey } from './queue.js';
 import { FileUploaderBaseBehavior1 } from './file-uploader-base-behavior-1.js';
 
 /** Behavior group 2 of the file-uploader. */

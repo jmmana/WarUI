@@ -3,7 +3,7 @@ import { validLocale, localizeDigits, formatMeasure, parseDate, formatWhen, labe
 import { summariseCount } from './reliability.js';
 import { formatCount } from './badge-count.js';
 import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
-import { formatMessage } from '@warlockcode/warui-core';
+import { formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import type { WarBadgeStatus } from './badge-types.js';
 import { getBadgeHost } from './badge-host.js';
 import { BadgeBaseLifecycle } from './badge-base-lifecycle.js';

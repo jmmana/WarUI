@@ -1,6 +1,6 @@
 import { abbreviateGraphemes } from '../../base/i18n-kit.js';
 import { detectDirection } from '@warlockcode/warui-core/i18n/locale';
-import { validateMessage, type Message, type MessageValues, formatMessage } from '@warlockcode/warui-core';
+import { validateMessage, type Message, type MessageValues, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { resolveCopyLocale } from './copy-i18n-numbers.js';
 
 /** Creates an `Intl.Collator` for `locale`, falling back to `'en'` if invalid. */

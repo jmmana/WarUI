@@ -7,7 +7,7 @@ import type {
 } from './month-year-picker-range.js';
 import { setRange, applyOpenRange, focusEndpoint, applyPreset, _setHoverPoint, _computePreviewRange } from './month-year-picker-range-commit.js';
 import { _handleRangeCellPick } from './month-year-picker-range-draft.js';
-import { _handlePanelNav, _handleRangeGridKeyDown, _handleRangeInputCommit } from './month-year-picker-range-keyboard-input.js';
+import type * as RangeKeys from './month-year-picker-range-keyboard-input.js';
 import { _handleRangePointerDown } from './month-year-picker-range-pointer.js';
 import { _handleRangePointerEnter, _handleRangePointerUp } from './month-year-picker-range-pointer.js';
 import { MonthYearPickerMultiBase } from './month-year-picker-base-multi.js';
@@ -81,18 +81,19 @@ export abstract class MonthYearPickerRangeBase extends MonthYearPickerMultiBase 
   }
 
   protected _handlePanelNav(panelIndex: number, delta: number): void {
-    _handlePanelNav(getMonthYearPickerHost(this), panelIndex, delta);
+    // Only the range templates call these three, and they load with that code.
+    this.feature<typeof RangeKeys>('range')?._handlePanelNav(getMonthYearPickerHost(this), panelIndex, delta);
   }
 
   protected _handleRangeGridKeyDown(
     event: KeyboardEvent,
     panelIndex: number,
   ): void {
-    _handleRangeGridKeyDown(getMonthYearPickerHost(this), event, panelIndex);
+    this.feature<typeof RangeKeys>('range')?._handleRangeGridKeyDown(getMonthYearPickerHost(this), event, panelIndex);
   }
 
   protected _handleRangeInputCommit(field: 'start' | 'end'): void {
-    _handleRangeInputCommit(getMonthYearPickerHost(this), field);
+    this.feature<typeof RangeKeys>('range')?._handleRangeInputCommit(getMonthYearPickerHost(this), field);
   }
 
   protected _handleRangePointerDown(pt: WarMonthYearPickerRangePoint): void {
