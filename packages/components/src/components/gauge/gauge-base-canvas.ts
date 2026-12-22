@@ -1,5 +1,7 @@
 import { GAUGE_CANVAS_THRESHOLD } from './gauge-types.js';
-import { type WarGaugePrimitive, paintGauge, resolveGaugeColors } from './gauge-canvas.js';
+import type { WarGaugePrimitive } from './gauge-canvas.js';
+import type * as Canvas from './gauge-canvas.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { nothing, svg } from 'lit';
 import { getGaugeHost } from './gauge-host.js';
 import { GaugeBaseGeometry } from './gauge-base-geometry.js';
@@ -59,7 +61,9 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
         this.observedCanvas = canvas;
       }
     }
-    paintGauge(canvas, this.view, this.scene, resolveGaugeColors(this), ratio);
+    handleFeatureCall<typeof Canvas>(this, 'canvas', (feature) =>
+      feature.paintGauge(canvas, this.view, this.scene, feature.resolveGaugeColors(this), ratio),
+    );
     // Moving the window to another screen changes the ratio: repaint then.
     this.ratioQuery?.removeEventListener('change', this.onRatioChange);
     this.ratioQuery = win.matchMedia?.(`(resolution: ${ratio}dppx)`);
