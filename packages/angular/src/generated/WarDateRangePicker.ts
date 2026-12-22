@@ -83,7 +83,6 @@ export class WarDateRangePicker implements ControlValueAccessor {
   readonly beforeChange = output<CustomEvent<{ value: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
   readonly openChange = output<CustomEvent<{ open: boolean }>>();
-  readonly valueChange = output<string>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -163,12 +162,6 @@ export class WarDateRangePicker implements ControlValueAccessor {
     const value = this.control()?.nativeElement.value;
     if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
-    // Ignore events of nested elements and cancelled changes.
-    if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<string>).detail;
-    this.formValue.set(next);
-    this.onChange(next);
-    this.valueChange.emit(next);
   }
 
   protected handleonOpenChange(event: Event): void {

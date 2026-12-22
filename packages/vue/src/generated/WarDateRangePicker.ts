@@ -60,9 +60,8 @@ export const WarDateRangePicker = defineComponent({
     name: String,
     disabled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
-    value: String,
-    readonly: { type: Boolean, default: undefined },
     modelValue: String,
+    readonly: { type: Boolean, default: undefined },
   },
   emits: {
     'before-change': (event: CustomEvent<{ value: string }>) =>
@@ -71,7 +70,7 @@ export const WarDateRangePicker = defineComponent({
       event instanceof CustomEvent,
     'open-change': (event: CustomEvent<{ open: boolean }>) =>
       event instanceof CustomEvent,
-    'update:modelValue': (value: string) => value !== undefined,
+    'update:modelValue': (value: string) => typeof value === 'string',
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -102,8 +101,7 @@ export const WarDateRangePicker = defineComponent({
         if (props.name !== undefined) node.name = props.name;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.required !== undefined) node.required = props.required;
-        if ((props.modelValue ?? props.value) !== undefined)
-          node.value = props.modelValue ?? props.value;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.readonly !== undefined) node.readonly = props.readonly;
       },
       { flush: 'post' },
@@ -120,10 +118,8 @@ export const WarDateRangePicker = defineComponent({
           },
           'on:war-change': (event: CustomEvent<{ value: string }>) => {
             emit('change', event);
-            // Ignore events of nested elements and cancelled changes.
-            if (event.target !== event.currentTarget || event.defaultPrevented)
-              return;
-            emit('update:modelValue', event.detail);
+            const value = control.value?.value;
+            if (value !== undefined) emit('update:modelValue', value);
           },
           'on:war-open-change': (event: CustomEvent<{ open: boolean }>) => {
             emit('open-change', event);

@@ -73,7 +73,7 @@ public partial class WarDateRangePicker : IAsyncDisposable
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
-            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveModelValue) });
+            });
         }
 
         if (module is null) return;
@@ -110,6 +110,10 @@ public partial class WarDateRangePicker : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(WarDateRangePickerChangeDetail detail)
     {
+        Value = detail.Value;
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
         await OnChange.InvokeAsync(detail);
     }
 
@@ -117,15 +121,6 @@ public partial class WarDateRangePicker : IAsyncDisposable
     public async Task ReceiveOnOpenChange(WarDateRangePickerOpenChangeDetail detail)
     {
         await OnOpenChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveModelValue(JsonElement detail)
-    {
-        Value = detail.GetString();
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
     }
 
     public async ValueTask DisposeAsync()
