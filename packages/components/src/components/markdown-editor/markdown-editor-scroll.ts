@@ -1,3 +1,5 @@
+import { featureModule } from '../../base/features.js';
+import type * as ViewsFeature from './features/views.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import type { MdBlock } from './md-parse.js';
 import { type MdPosition, mdToAst } from './md-ast.js';
@@ -106,6 +108,14 @@ export function applyViewRestore(editor: MarkdownEditorHost): void {
   if (internals.focused && ta) ta.focus({ preventScroll: true });
 }
 
+/** Follows a scroll in the other pane; the code comes with the other views. */
+function syncPaneScroll(
+  editor: MarkdownEditorHost,
+  origin: 'source' | 'preview',
+): void {
+  featureModule<typeof ViewsFeature>(editor, 'views')?.syncFrom(editor, origin);
+}
+
 /** Handle source scroll for the markdown editor. */
 export function handleSourceScroll(editor: MarkdownEditorHost): void {
   if (editor.sourceHighlighting) {
@@ -116,103 +126,14 @@ export function handleSourceScroll(editor: MarkdownEditorHost): void {
       hl.scrollLeft = ta.scrollLeft;
     }
   }
-  if (editor.currentMode === 'split') syncFrom(editor, 'source');
+  if (editor.currentMode === 'split') syncPaneScroll(editor, 'source');
 }
 
 /** Handle preview scroll for the markdown editor. */
 export function handlePreviewScroll(editor: MarkdownEditorHost): void {
-  if (editor.currentMode === 'split') syncFrom(editor, 'preview');
+  if (editor.currentMode === 'split') syncPaneScroll(editor, 'preview');
 }
 
-/** Scrolls the source to the preview block under the top edge of the preview. */
-function applyPreviewToSourceScroll(
-  editor: MarkdownEditorHost,
-  preview: HTMLElement,
-  source: HTMLElement,
-): void {
-  const a = getScrollAnchor(editor);
-  void a;
-  const blocks = [...(editor.previewElement?.children ?? [])].filter((c) =>
-    c.hasAttribute('data-line'),
-  ) as HTMLElement[];
-  let hit: HTMLElement | undefined;
-  for (const b of blocks)
-    if (b.offsetTop + b.offsetHeight > preview.scrollTop) {
-      hit = b;
-      break;
-    }
-  if (hit) {
-    const lh = getLineHeight(editor);
-    const line = Number(hit.dataset['line']);
-    const frac = mdClamp(
-      (preview.scrollTop - hit.offsetTop) / Math.max(1, hit.offsetHeight),
-      0,
-      1,
-    );
-    source.scrollTop = (line + frac * (Number(hit.dataset['end']) - line)) * lh;
-  }
-}
-
-/** True when scroll sync is on and its direction allows the origin to drive the other pane. */
-function isScrollSyncAllowed(
-  editor: MarkdownEditorHost,
-  origin: 'source' | 'preview',
-): boolean {
-  if (!editor.syncScroll) return false;
-  if (editor.syncScrollDirection === 'source-to-preview')
-    return origin === 'source';
-  if (editor.syncScrollDirection === 'preview-to-source')
-    return origin === 'preview';
-  return true;
-}
-
-/** Sync from for the markdown editor. */
-export function syncFrom(
-  editor: MarkdownEditorHost,
-  origin: 'source' | 'preview',
-): void {
-  const internals = getMarkdownEditorInternals(editor);
-  if (internals.syncing || !isScrollSyncAllowed(editor, origin)) return;
-  const preview = editor.previewElement?.parentElement;
-  const source = editor.sourceElement;
-  if (!preview || !source) return;
-  internals.syncing = true;
-  try {
-    if (editor.syncScrollMode === 'proportional') {
-      const from = origin === 'source' ? source : preview;
-      const to = origin === 'source' ? preview : source;
-      const range = Math.max(1, from.scrollHeight - from.clientHeight);
-      to.scrollTop =
-        (from.scrollTop / range) *
-        Math.max(0, to.scrollHeight - to.clientHeight);
-    } else if (origin === 'source') {
-      const lh = getLineHeight(editor);
-      applyAnchor(
-        editor,
-        {
-          line: Math.floor(source.scrollTop / lh),
-          offset: (source.scrollTop % lh) / lh,
-        },
-        'preview',
-      );
-    } else {
-      applyPreviewToSourceScroll(editor, preview, source);
-    }
-  } finally {
-    // Release on the next frame so the echoed scroll event is ignored.
-    queueMicrotask(() => {
-      internals.syncing = false;
-    });
-    const later =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame
-        : (cb: () => void) => setTimeout(cb, 0);
-    internals.syncing = true;
-    later(() => {
-      internals.syncing = false;
-    });
-  }
-}
 
 /** Spans for the markdown editor. */
 export function getSourceSpans(

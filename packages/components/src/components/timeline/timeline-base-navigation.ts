@@ -4,7 +4,8 @@ import { resolvedLocale, text, setMessages, tag, number, plural, formatDate, whe
 import { type WarTimelineMessages } from './timeline-messages.js';
 import { loadMore } from './timeline-data.js';
 import { type WarTimelineItem } from './timeline-core.js';
-import { extent, pxPerDay, scaled, snapMs, handleKey, open, time_, onPointerDown, onPointerMove, onPointerUp, onScroll } from './timeline-interaction.js';
+import { extent, pxPerDay, scaled, snapMs, handleKey, open, onScroll } from './timeline-interaction.js';
+import type * as Dragging from './features/dragging.js';
 import './timeline-render-layout.js';
 import { TimelineEditingBase } from './timeline-base-editing.js';
 
@@ -70,13 +71,11 @@ export class TimelineNavigationBase extends TimelineEditingBase {
 
   protected open(id: string): void { open(getTimelineHost(this), id); }
 
-  protected time_(event: PointerEvent, canvas: Element): number { return time_(getTimelineHost(this), event, canvas); }
+  protected readonly onPointerDown = (event: PointerEvent) => this.feature<typeof Dragging>('dragging')?.handlePointerDown(getTimelineHost(this), event);
 
-  protected readonly onPointerDown = (event: PointerEvent) => onPointerDown(getTimelineHost(this), event);
+  protected readonly onPointerMove = (event: PointerEvent) => this.feature<typeof Dragging>('dragging')?.handlePointerMove(getTimelineHost(this), event);
 
-  protected readonly onPointerMove = (event: PointerEvent) => onPointerMove(getTimelineHost(this), event);
-
-  protected readonly onPointerUp = () => onPointerUp(getTimelineHost(this));
+  protected readonly onPointerUp = () => this.feature<typeof Dragging>('dragging')?.handlePointerUp(getTimelineHost(this));
 
   protected readonly onScroll = () => onScroll(getTimelineHost(this));
 

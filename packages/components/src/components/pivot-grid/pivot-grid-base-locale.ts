@@ -3,7 +3,7 @@ import type { WarPivotGridFieldFilter } from './pivot-layout-ui.js';
 import { WarPivotGridA11yController, type WarPivotGridA11yHost } from './pivot-a11-dom.js';
 import { PivotFilterModel } from './pivot-filter-model.js';
 import { PivotEngine, type PivotAxisNode } from './pivot-engine.js';
-import { PivotLoader, PivotStream, PivotProviderSession, PivotWorkerClient, type WarPivotGridCubeField } from './pivot-sources.js';
+import type { PivotLoader, PivotStream, PivotProviderSession, PivotWorkerClient, WarPivotGridCubeField } from './pivot-sources.js';
 import type { WarPivotGridRecord } from './pivot-schema.js';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { handleWillUpdate } from './pivot-grid-lifecycle.js';

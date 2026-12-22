@@ -7,7 +7,7 @@ import type { WarDocumentViewerLayerName, WarDocumentViewerRenderDiagnostics } f
 import type { WarDocumentViewerTemplateResult } from './document-viewer-constants.js';
 import { getDocumentViewerHost } from './document-viewer-host.js';
 import { cancelLoad, close, destroy, download, openFilePicker, pauseAnimation, playAnimation, reload, retryLoad } from './document-viewer-controls.js';
-import { getDecoders, getDiagnostics, registerDecoder, runConformance, unregisterDecoder } from './document-viewer-decoders.js';
+import { getDecoders, getDiagnostics, registerDecoder, handleConformance, unregisterDecoder } from './document-viewer-decoders.js';
 import { getDocumentBytes, getMemoryUsage, handleViewerDisconnected, handleViewerUpdated } from './document-viewer-lifecycle.js';
 import { load } from './document-viewer-loading.js';
 import { getEffectivePixelRatio, getLayerBuildCount, getPageElement, getRenderDiagnostics, getRenderScale, getVisibleTiles, setLayerEnabled } from './document-viewer-queries.js';
@@ -31,7 +31,7 @@ export class DocumentViewerBaseLifecycle extends WarElement {
 
   getDecoders(): WarDocumentViewerDecoder[] { return getDecoders(getDocumentViewerHost(this)); }
 
-  async runConformance( decoder: WarDocumentViewerDecoder, fixtures: { valid: Uint8Array; corrupt: Uint8Array }, ): Promise<WarDocumentViewerConformanceResult[]> { return runConformance(getDocumentViewerHost(this), decoder, fixtures); }
+  async runConformance( decoder: WarDocumentViewerDecoder, fixtures: { valid: Uint8Array; corrupt: Uint8Array }, ): Promise<WarDocumentViewerConformanceResult[]> { return handleConformance(getDocumentViewerHost(this), decoder, fixtures); }
 
   getDiagnostics(): WarDocumentViewerDiagnosticEntry[] { return getDiagnostics(getDocumentViewerHost(this)); }
 
