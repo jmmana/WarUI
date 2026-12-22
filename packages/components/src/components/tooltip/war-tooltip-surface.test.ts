@@ -3,8 +3,10 @@ import { WarTooltip } from './war-tooltip.js';
 
 afterEach(() => document.body.replaceChildren());
 
+type Surface = typeof import('./features/surface.js');
+
 /** A tooltip class of its own, so each test controls when its engine arrives. */
-function createTooltipClass(tag: string, load: () => Promise<object>) {
+function createTooltipClass(tag: string, load: () => Promise<Surface>) {
   const surface = { props: {}, load: vi.fn(load) };
   class LateTooltip extends WarTooltip {
     static override features = { ...WarTooltip.features, surface };

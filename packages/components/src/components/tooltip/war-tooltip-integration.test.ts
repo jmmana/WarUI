@@ -1,9 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { tooltipTesting } from './tooltip-testing.js';
 import type { WarTooltipPositionDetail } from './tooltip-integration.js';
-import { WarTooltip } from './war-tooltip.js';
+import { WarTooltip } from './full.js';
 import { WarTooltipProvider } from './war-tooltip-provider.js';
-import './full.js'; // positions are read right after opening
 
 vi.mock('@floating-ui/dom', () => ({
   autoUpdate: (_reference: unknown, _panel: unknown, refresh: () => void) => {

@@ -1,6 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { WarTooltip } from './war-tooltip.js';
-import './full.js'; // positions are read right after opening
+import { WarTooltip } from './full.js';
 
 async function create(options: Partial<WarTooltip> = {}) {
   const tooltip = new WarTooltip();
