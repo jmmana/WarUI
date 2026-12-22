@@ -6,6 +6,8 @@ import type { WarTextBoxValidity } from './text-box-types.js';
 import { graphemes } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 
 /** Computes form for WarTextBox. */
 export function form(host: TextBoxHost): HTMLFormElement | null {
@@ -76,14 +78,14 @@ export function customMessage(host: TextBoxHost): string {
 /** Executes checkValidity for WarTextBox. */
 export function checkValidity(host: TextBoxHost): boolean {
   host.sync();
-  return host.internals?.checkValidity() ?? host.validity.valid;
+  return isInternalsValid(host.internals) ?? host.validity.valid;
 }
 
 /** Executes reportValidity for WarTextBox. */
 export function reportValidity(host: TextBoxHost): boolean {
   host.sync();
   host.showErrors = true;
-  return host.internals?.reportValidity() ?? host.validity.valid;
+  return handleInternalsReport(host.internals) ?? host.validity.valid;
 }
 
 /** Computes blocked for WarTextBox. */

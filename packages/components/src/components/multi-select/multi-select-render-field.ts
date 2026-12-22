@@ -1,3 +1,4 @@
+import { getKbGroupChecked } from './multi-select-keyboard.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPlaceholderFor } from './ms-mobile.js';
 import { html, nothing } from 'lit';
@@ -6,7 +7,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { kbGroupKeys } from './multi-select-keyboard.js';
 import { computeResults, setOpen } from './multi-select-open-state.js';
 import { renderKeyHelp } from './multi-select-render-chips.js';
-import { renderVirtual, renderGroups, renderVirtualGroups } from './multi-select-render-groups.js';
+import { renderVirtual } from './multi-select-render-groups.js';
 import { renderOption, bulkPressed } from './multi-select-render-options.js';
 import { renderCreateRow } from './multi-select-render-panel.js';
 
@@ -155,11 +156,9 @@ function renderListContent(host: MultiSelectHost) {
               ? host.renderFeature('columns')
               : host.virtualActive
                 ? renderVirtual(host)
-                : host.virtualGroups
-                  ? renderVirtualGroups(host)
-                  : host.groupRows
-                    ? renderGroups(host)
-                    : host.results.map((option) => renderOption(host, option))
+                : host.groupRows
+                  ? host.renderFeature('groupBy', { option: renderOption, isChecked: getKbGroupChecked })
+                  : host.results.map((option) => renderOption(host, option))
         }
   `;
 }

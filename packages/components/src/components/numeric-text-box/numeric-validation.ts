@@ -1,6 +1,7 @@
 import 'lit';
 import type { NumericStats } from './numeric-types.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Executes setCustomValidity for WarNumericTextBox. */
 export function setCustomValidity(host: NumericTextBoxHost, message: string): void {
@@ -147,7 +148,7 @@ export function forget(host: NumericTextBoxHost): void {
 /** Executes syncForm for WarNumericTextBox. */
 export function syncForm(host: NumericTextBoxHost): void {
   const off = host.disabled || host.formDisabled || host.value === null;
-  host.internals?.setFormValue?.(off ? null : host.formValue);
+  setInternalsFormValue(host.internals, off ? null : host.formValue);
 }
 
 /** Executes formResetCallback for WarNumericTextBox. */

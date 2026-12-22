@@ -1,6 +1,8 @@
 import { inspectPdf, sniffType } from './logic.js';
 import type { WarFileUploaderReject } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 
 /** Computes validity for WarFileUploader. */
 export function validity(host: FileUploaderHost): ValidityState | undefined {
@@ -9,12 +11,12 @@ export function validity(host: FileUploaderHost): ValidityState | undefined {
 
 /** Executes checkValidity for WarFileUploader. */
 export function checkValidity(host: FileUploaderHost): boolean {
-  return host.internals?.checkValidity() ?? host.problem === '';
+  return isInternalsValid(host.internals) ?? host.problem === '';
 }
 
 /** Executes reportValidity for WarFileUploader. */
 export function reportValidity(host: FileUploaderHost): boolean {
-  return host.internals?.reportValidity() ?? true;
+  return handleInternalsReport(host.internals) ?? true;
 }
 
 /** Computes value for WarFileUploader. */

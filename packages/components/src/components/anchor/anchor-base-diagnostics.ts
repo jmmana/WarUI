@@ -5,12 +5,13 @@ import { AnchorBaseReadState } from './anchor-base-read-state.js';
 
 /** Statistics, diagnostics, descriptions and item updates of the anchor. */
 export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
-  /** Local click and copy counts by section. */
+  /** Local click and copy counts by section. @exception sync-public-contract */
   getStats(): Record<string, number> {
     const host = getAnchorHost(this);
     return Object.fromEntries(host.stats);
   }
 
+  /** Stays in the core because the public API reads getState synchronously. @exception sync-public-contract */
   getState(): WarAnchorState {
     const host = getAnchorHost(this);
     return {
@@ -23,6 +24,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     };
   }
 
+  /** Stays in the core because the public API reads diagnostics synchronously. @exception sync-public-contract */
   diagnostics(): {
     renders: number;
     measures: number;
@@ -45,7 +47,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     };
   }
 
-  /** The whole list as text. */
+  /** The whole list as text. @exception sync-public-contract */
   describe(): string {
     const host = getAnchorHost(this);
     return this.entries()
@@ -56,7 +58,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
       .join('. ');
   }
 
-  /** What changed since the previous call. */
+  /** What changed since the previous call. @exception sync-public-contract */
   describeChanges(): string {
     const host = getAnchorHost(this);
     const next = this.describe();
@@ -66,7 +68,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     return before ? `Was: ${before}. Now: ${next}` : `Now: ${next}`;
   }
 
-  /** The current value of every public style token. */
+  /** The current value of every public style token. @exception sync-public-contract */
   exportTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     return Object.fromEntries(
@@ -91,7 +93,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     );
   }
 
-  /** Replaces one entry. */
+  /** Replaces one entry. @exception sync-public-contract */
   updateItem(id: string, patch: Partial<WarAnchorItem>): void {
     const host = getAnchorHost(this);
     const apply = (items: readonly WarAnchorItem[]): WarAnchorItem[] =>
@@ -105,7 +107,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     host.items = apply(host.items ?? []);
   }
 
-  /** Loads the entries again. */
+  /** Loads the entries again. @exception sync-public-contract */
   async retry(): Promise<void> {
     const host = getAnchorHost(this);
     if (!host.loadItems) return;
@@ -122,6 +124,7 @@ export abstract class AnchorBaseDiagnostics extends AnchorBaseReadState {
     this.measure();
   }
 
+  /** Stays in the core because the public API reads focus synchronously. @exception sync-public-contract */
   override focus(options?: FocusOptions): void {
     const host = getAnchorHost(this);
     (

@@ -4,6 +4,8 @@ import { quotaState } from './server.js';
 import type { WarFileUploaderItem, WarFileUploaderDiagnostics } from './file-uploader-types.js';
 import { STATUS_KEYS, TOKENS } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Executes t for WarFileUploader. */
 export function t(host: FileUploaderHost, key: string, params: Record<string, string> = {}): string {
@@ -89,7 +91,7 @@ function syncFormValue(host: FileUploaderHost): void {
     host.reported = finished;
     host.emit('change', { value: host.value });
   }
-  host.internals?.setFormValue(host.name ? data : null);
+  setInternalsFormValue(host.internals, host.name ? data : null);
   const busy =
     host.blockSubmit &&
     host.items.some(
@@ -108,7 +110,7 @@ function syncFormValue(host: FileUploaderHost): void {
     : flags.valueMissing
       ? host.t('fileBrowse')
       : '';
-  host.internals?.setValidity(flags, host.problem);
+  setInternalsValidity(host.internals, flags, host.problem);
 }
 
 /** Attaches the live capture stream to the preview video. */

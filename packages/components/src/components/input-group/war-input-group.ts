@@ -52,6 +52,27 @@ export class WarInputGroup extends WarInputGroupBaseRenderView {
       props: { pattern: '' },
       load: () => import('./features/extra.js'),
     },
+    actions: {
+      props: {
+        confirmActions: undefined,
+        menuItems: undefined,
+        copyable: false,
+        generator: undefined,
+        voiceInput: undefined,
+        scanner: undefined,
+        actionLabel: '',
+        clearable: false,
+        steppers: false,
+        shortcuts: undefined,
+        writeClipboard: undefined,
+        onSubmit: null,
+      },
+      load: () => import('./features/actions.js'),
+    },
+    suggest: {
+      props: { suggestions: undefined, provider: undefined },
+      load: () => import('./features/suggest.js'),
+    },
   });
 
   static override styles = [WarElement.styles, inputGroupStyles];

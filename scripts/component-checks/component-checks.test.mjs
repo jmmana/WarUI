@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { findBadDefaults } from './defaults.mjs';
 import { compareBaseline, findDuplicates, shrink } from './duplicates.mjs';
+import { findDirectCalls, findInternalsViolations } from './internals.mjs';
 import { findUndeclared } from './lazy-declared.mjs';
 import { findOrphans } from './orphans.mjs';
 
@@ -86,4 +87,22 @@ test('duplicates: the baseline can shrink but never grows', () => {
 test('current code passes every check against the committed baseline', async () => {
   const { checkDefaults } = await import('./defaults.mjs');
   assert.deepEqual(checkDefaults(), []);
+});
+
+test('internals: direct calls are found, helpers and host methods are not', () => {
+  const found = findDirectCalls(
+    [
+      'host.internals?.setFormValue(null);',
+      'const i = host.internals; i.setValidity({});',
+      'host.internals?.states?.add("on");',
+      'function f(x: ElementInternals) { x.reportValidity(); }',
+      'host.setValidity({}); field.checkValidity(); if (internals?.setFormValue) {}',
+      'setInternalsFormValue(host.internals, null);',
+    ].join('\n'),
+  );
+  assert.deepEqual(found, ['1: setFormValue', '2: setValidity', '3: states', '4: reportValidity']);
+});
+
+test('internals: current source has no direct call outside the helpers and the allow list', () => {
+  assert.deepEqual(findInternalsViolations(), []);
 });

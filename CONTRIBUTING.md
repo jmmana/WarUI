@@ -83,7 +83,8 @@ Every component stays light: a small core, and each optional feature in its own 
    A feature loads when one of its props differs from the declared default, or on demand through `loadFeature(host, 'persist')`. `<component>/full.ts` loads all of them at once; a subclass spreads `{ ...Parent.features }`. Every public method or getter that belongs to a feature is async (`async getRows(): Promise<Row[]>`): the feature may not be loaded yet.
 2. **Fresh defaults.** Write array and object defaults inline (`[]`, `{}`), so every instance gets its own. Never a shared constant, never `Object.freeze(...)`; the declared default must equal what the constructor sets.
 3. **No copies.** Before writing a helper, search `packages/components/src/base/`, `packages/components/src/features/shared/` and `packages/core`. Shared logic goes in a shared module and is imported; never paste it into a second component. No optional code outside the pattern: a `features/` file nothing loads is dead weight.
-4. **Checks (run them before you push).**
+4. **No direct `ElementInternals` calls.** jsdom ships an incomplete `ElementInternals`, so components use the guarded helpers in `packages/components/src/functions/form/` (`setInternalsFormValue`, `setInternalsValidity`, `isInternalsValid`, `handleInternalsReport`, `getCustomStates`). `check-components` rejects new direct calls; its allow list only shrinks.
+5. **Checks (run them before you push).**
    ```bash
    node_modules/.bin/tsc -b packages/core packages/themes packages/components
    node scripts/check-components.mjs                          # lazy leaks, undeclared features, orphan files, duplicates, defaults

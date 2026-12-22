@@ -56,6 +56,17 @@ export class WarSplitter extends SplitterBaseProperties {
       props: { rearrange: false, dockable: false },
       load: () => import('./features/dnd.js'),
     },
+    extras: {
+      props: {
+        collapseButtons: false,
+        showSize: false,
+        safeAreas: false,
+        keyboardAvoidance: false,
+        drawerBelow: 0,
+        breakpoints: null,
+      },
+      load: () => import('./features/extras.js'),
+    },
     floating: {
       props: { floatable: false, floated: false },
       load: () => import('./features/floating.js'),

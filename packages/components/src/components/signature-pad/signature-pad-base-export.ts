@@ -1,3 +1,5 @@
+import type * as Export from './features/export.js';
+import { loadFeature } from '../../base/features.js';
 import { type WarSignaturePadInk, strokeBounds, strokeMarkup } from './signature-model.js';
 import type { WarSignaturePadExport } from './signature-pad-types.js';
 import { SVG_NS } from './signature-pad-values.js';
@@ -6,6 +8,9 @@ import { SignaturePadBaseValidation } from './signature-pad-base-validation.js';
 
 /** Export of the signature pad as SVG, image, blob and metadata. */
 export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation {
+  /**
+   * @exception sync-public-contract: runs inside the public synchronous toSVG().
+   */
   private get ink(): WarSignaturePadInk {
     const host = getSignaturePadHost(this);
     return {
@@ -18,7 +23,10 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }
 
 
-  /** Where the ink sits, so a document can place it. */
+  /**
+   * Where the ink sits, so a document can place it.
+   * @exception sync-public-contract: public synchronous method of war-signature-pad that returns its result.
+   */
   placement(padding = 8): {
     x: number;
     y: number;
@@ -38,6 +46,9 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }
 
 
+  /**
+   * @exception sync-public-contract: runs inside the public synchronous toSVG().
+   */
   private stampText(): string {
     const host = getSignaturePadHost(this);
     const date = host.signedAt ? this.format(new Date(host.signedAt)) : '';
@@ -47,7 +58,10 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }
 
 
-  /** The signature as vector markup. */
+  /**
+   * The signature as vector markup.
+   * @exception sync-public-contract: public synchronous method of war-signature-pad that returns its result.
+   */
   toSVG(options: WarSignaturePadExport = {}): string {
     const host = getSignaturePadHost(this);
     const box = options.trim
@@ -72,26 +86,26 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }
 
 
+  /** Loads the export code, or throws: a failed load must never pass for a blank signature. */
+  private async loadExport(): Promise<typeof Export> {
+    const feature = await loadFeature<typeof Export>(this, 'export');
+    if (!feature) throw new Error('war-signature-pad: the export code could not be loaded.');
+    return feature;
+  }
+
+
   /** PNG or JPEG data URL, drawn locally. */
   async toDataURL(
     type: 'image/png' | 'image/jpeg' | 'image/svg+xml' = 'image/png',
     options: WarSignaturePadExport & { quality?: number } = {},
   ): Promise<string> {
+    // The ink is read now, so a later clear() does not change the picture.
     const markup = this.toSVG({
       ...options,
       background: options.background ?? type === 'image/jpeg',
     });
-    const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-    if (type === 'image/svg+xml') return source;
-    const view = this.ownerDocument.defaultView!;
-    const image = new view.Image();
-    image.src = source;
-    await image.decode();
-    const canvas = this.ownerDocument.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    canvas.getContext('2d')?.drawImage(image, 0, 0);
-    return canvas.toDataURL(type, options.quality);
+    const feature = await this.loadExport();
+    return feature.formatDataUrl(this, markup, type, options.quality);
   }
 
 
@@ -99,13 +113,8 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
     type: 'image/png' | 'image/jpeg' | 'image/svg+xml' = 'image/png',
     options: WarSignaturePadExport & { quality?: number } = {},
   ): Promise<Blob> {
-    const url = await this.toDataURL(type, options);
-    const comma = url.indexOf(',');
-    const data = url.slice(comma + 1);
-    const bytes = url.slice(0, comma).includes('base64')
-      ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
-      : new TextEncoder().encode(decodeURIComponent(data));
-    return new Blob([bytes], { type });
+    const [url, feature] = await Promise.all([this.toDataURL(type, options), this.loadExport()]);
+    return feature.parseBlob(url, type);
   }
 
 
@@ -116,28 +125,15 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
     pointerType: string;
     hash: string;
   }> {
-    const host = getSignaturePadHost(this);
-    const bytes = new TextEncoder().encode(JSON.stringify(host.strokes));
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return {
-      strokes: host.strokes.length,
-      duration: host.strokes.reduce(
-        (n, s) => n + (s.points.at(-1)?.[3] ?? 0),
-        0,
-      ),
-      pointerType: host.pointerType,
-      hash: [...new Uint8Array(digest)]
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join(''),
-    };
+    const { strokes, pointerType } = getSignaturePadHost(this);
+    const feature = await this.loadExport();
+    return feature.computeMetadata(strokes, pointerType);
   }
 
 
   async download(name = 'signature.svg'): Promise<void> {
     const type = name.endsWith('.png') ? 'image/png' : 'image/svg+xml';
-    const link = this.ownerDocument.createElement('a');
-    link.href = await this.toDataURL(type, { trim: true });
-    link.download = name;
-    link.click();
+    const [url, feature] = await Promise.all([this.toDataURL(type, { trim: true }), this.loadExport()]);
+    feature.handleDownload(this.ownerDocument, url, name);
   }
 }

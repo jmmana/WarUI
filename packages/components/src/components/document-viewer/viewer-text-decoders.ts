@@ -1,13 +1,29 @@
-import { WarDocumentViewerError, type WarDocumentViewerDecoded, type WarDocumentViewerDecoder, type WarDocumentViewerInfo } from './viewer-types.js';
-import { decodeTextBytes, renderMarkdown, renderText } from './viewer-media.js';
-
+import {
+  WarDocumentViewerError,
+  type WarDocumentViewerDecoded,
+  type WarDocumentViewerDecoder,
+  type WarDocumentViewerInfo,
+} from './viewer-types.js';
+import { decodeTextBytes, renderText } from './viewer-media.js';
 
 /** Settings and callbacks the viewer lends to the built-in decoders. */
-import { type BuiltInContext, countPdfPages, isPdfEncrypted, pageBox, singlePage } from './viewer-decoder-shared.js';
-import { createImageDecoder, createSvgDecoder, createTiffDecoder } from './viewer-image-decoders.js';
+import {
+  type BuiltInContext,
+  countPdfPages,
+  isPdfEncrypted,
+  pageBox,
+  singlePage,
+} from './viewer-decoder-shared.js';
+import {
+  createImageDecoder,
+  createSvgDecoder,
+  createTiffDecoder,
+} from './viewer-image-decoders.js';
 
 /** Creates the built-in plain text decoder. */
-export function createTextDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder {
+export function createTextDecoder(
+  ctx: BuiltInContext,
+): WarDocumentViewerDecoder {
   const text: WarDocumentViewerDecoder = {
     name: 'text',
     formats: ['text'],
@@ -32,43 +48,45 @@ export function createTextDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder
 }
 
 /** Creates the built-in sanitized Markdown decoder. */
-export function createMarkdownDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder {
+export function createMarkdownDecoder(
+  ctx: BuiltInContext,
+): WarDocumentViewerDecoder {
   const markdown: WarDocumentViewerDecoder = {
     name: 'markdown',
     formats: ['markdown'],
     capabilities: { search: true, textLayer: true, zoom: true },
-    open({ bytes }) {
+    async open({ bytes }) {
+      // The Markdown renderer downloads with the first Markdown document.
+      const { renderMarkdown } = await import('./viewer-media-markdown.js');
       const options = ctx.markdown();
       const source = decodeTextBytes(bytes).text;
-      return Promise.resolve(
-        singlePage((host) => {
-          const page = pageBox(host, 1);
-          page.classList.add('markdown');
-          const body = new DOMParser().parseFromString(
-            `<body>${renderMarkdown(source, options)}</body>`,
-            'text/html',
-          ).body;
-          for (const el of [
-            ...body.querySelectorAll('script,iframe,object,embed,style'),
-          ])
-            el.remove();
-          for (const el of body.querySelectorAll('*'))
-            for (const attr of [...el.attributes])
-              if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
-          page.append(...body.childNodes);
-          page.addEventListener('click', (event) => {
-            const link = (event.target as Element).closest?.(
-              'a[data-link-policy]',
-            );
-            if (!link) return;
-            if (link.getAttribute('data-link-policy') === 'intercept') {
-              event.preventDefault();
-              ctx.linkClick(link.getAttribute('href') ?? '', event);
-            }
-          });
-          host.replaceChildren(page);
-        }),
-      );
+      return singlePage((host) => {
+        const page = pageBox(host, 1);
+        page.classList.add('markdown');
+        const body = new DOMParser().parseFromString(
+          `<body>${renderMarkdown(source, options)}</body>`,
+          'text/html',
+        ).body;
+        for (const el of [
+          ...body.querySelectorAll('script,iframe,object,embed,style'),
+        ])
+          el.remove();
+        for (const el of body.querySelectorAll('*'))
+          for (const attr of [...el.attributes])
+            if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
+        page.append(...body.childNodes);
+        page.addEventListener('click', (event) => {
+          const link = (event.target as Element).closest?.(
+            'a[data-link-policy]',
+          );
+          if (!link) return;
+          if (link.getAttribute('data-link-policy') === 'intercept') {
+            event.preventDefault();
+            ctx.linkClick(link.getAttribute('href') ?? '', event);
+          }
+        });
+        host.replaceChildren(page);
+      });
     },
   };
 
@@ -76,7 +94,9 @@ export function createMarkdownDecoder(ctx: BuiltInContext): WarDocumentViewerDec
 }
 
 /** Creates the built-in PDF metadata and placeholder decoder. */
-export function createPdfInfoDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder {
+export function createPdfInfoDecoder(
+  ctx: BuiltInContext,
+): WarDocumentViewerDecoder {
   const pdf: WarDocumentViewerDecoder = {
     name: 'pdf-info',
     formats: ['pdf'],
@@ -124,7 +144,9 @@ export function createPdfInfoDecoder(ctx: BuiltInContext): WarDocumentViewerDeco
 }
 
 /** Creates the built-in decoders, bound to one viewer. */
-export function createBuiltInDecoders(ctx: BuiltInContext): WarDocumentViewerDecoder[] {
+export function createBuiltInDecoders(
+  ctx: BuiltInContext,
+): WarDocumentViewerDecoder[] {
   return [
     createImageDecoder(ctx),
     createSvgDecoder(ctx),

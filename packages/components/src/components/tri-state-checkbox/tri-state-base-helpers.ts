@@ -2,6 +2,7 @@ import type { WarTriState, Source, WarTriStateChangeDetail } from './tri-state-t
 import { isState } from './tri-state-values.js';
 import { getTriStateHost } from './tri-state-host.js';
 import { TriStateBaseStateApi } from './tri-state-base-state-api.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Labels, announcements and transitions of the tri-state checkbox. */
 export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
@@ -37,6 +38,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Builds the change detail that the public `setState()` and `reset()` methods emit. @exception sync-public-contract */
   private detail(
     state: WarTriState,
     previousState: WarTriState,
@@ -53,7 +55,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Spoken name of a state in the active language (custom label or built-in). */
+  /** Spoken name of a state in the active language (custom label or built-in). @exception sync-public-contract */
   getStateName(state: WarTriState = this.getState()): string {
     const host = getTriStateHost(this);
     return (
@@ -69,14 +71,14 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** The resolved language of this control. */
+  /** The resolved language of this control. @exception sync-public-contract */
   get locale(): string {
     const host = getTriStateHost(this);
     return host.localize.locale;
   }
 
 
-  /** The resolved writing direction of this control. */
+  /** The resolved writing direction of this control. @exception sync-public-contract */
   get direction(): 'ltr' | 'rtl' {
     const host = getTriStateHost(this);
     const computed =
@@ -87,7 +89,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Localized "2 of 4 selected" summary with locale-formatted numbers. */
+  /** Localized "2 of 4 selected" summary with locale-formatted numbers. @exception sync-public-contract */
   formatSelectionSummary(selected: number, total: number): string {
     const host = getTriStateHost(this);
     const format = new Intl.NumberFormat(host.localize.locale);
@@ -98,7 +100,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** The submitted value of a state (checkedValue, indeterminateValue, uncheckedValue). */
+  /** The submitted value of a state (checkedValue, indeterminateValue, uncheckedValue). @exception sync-public-contract */
   getSerializedValue(state: WarTriState = this.getState()): string {
     return this.valueFor(state);
   }
@@ -117,7 +119,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
-  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
+  /** Computes the accessible name that the public state methods write to the form internals. @exception sync-public-contract */
   private accessibleName(): string {
     const host = getTriStateHost(this);
     const direct = this.getAttribute('aria-label');
@@ -142,6 +144,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Updates the form value and internals for the public `setState()`, `toggle()` and `reset()` methods. @exception sync-public-contract */
   private updateIndicator(source = 'change'): void {
     const host = getTriStateHost(this);
     const now = this.getState();
@@ -154,7 +157,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
         : `${name}: ${this.getStateName(now)}`;
     }
     this.recorded = now;
-    host.internals?.setFormValue?.(host.formValue());
+    setInternalsFormValue(host.internals, host.formValue());
     if (host.validationTiming === 'onChange' && this.validity.valueMissing)
       host.errorShown = true;
     else if (this.validity.valid) host.errorShown = false;
@@ -163,6 +166,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Emits the change after the public `state` setter, which reports synchronously. @exception sync-public-contract */
   private notifyProgrammatic(previous: WarTriState): void {
     const host = getTriStateHost(this);
     const next = this.getState();
@@ -173,6 +177,7 @@ export abstract class TriStateBaseHelpers extends TriStateBaseStateApi {
   }
 
 
+  /** Commits a state change for the public `setState()` and `reset()` methods. @exception sync-public-contract */
   private commit(next: WarTriState, source: Source): void {
     const host = getTriStateHost(this);
     const previous = this.getState();

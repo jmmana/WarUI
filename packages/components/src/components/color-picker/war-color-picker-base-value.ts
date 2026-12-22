@@ -16,15 +16,17 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
   }
 
 
+  /** Stays in the core because the public API or its teardown runs currentValue synchronously. @exception sync-public-contract */
   get currentValue(): string {
     return this.formatAs(this.format);
   }
 
-  /** Full-precision internal colour (HSV with unit alpha); never rounded. */
+  /** Full-precision internal colour (HSV with unit alpha); never rounded. @exception sync-public-contract */
   getColor(): Required<WarColorPickerColor> {
     return normalize(this.color);
   }
 
+  /** Formats the color for the public `value` getter. @exception sync-public-contract */
   protected formatAs(format: WarColorPickerFormat): string {
     const name = this.preferNamedOutput && format === 'hex' ? 'name' : format;
     return features.format
@@ -32,10 +34,12 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
       : serializeColor(this.color, format as 'hex');
   }
 
+  /** Stays in the core because the public API or its teardown runs isOpen synchronously. @exception sync-public-contract */
   get isOpen(): boolean {
     return !this.disabled && (this.open ?? this.internalOpen);
   }
 
+  /** Stays in the core because the public API or its teardown runs triggerProps synchronously. @exception sync-public-contract */
   get triggerProps(): WarColorPickerTriggerProps {
     return {
       'aria-haspopup': 'dialog',
@@ -51,14 +55,17 @@ export abstract class WarColorPickerBaseValue extends WarColorPickerBaseInternal
     };
   }
 
+  /** Stays in the core because the public API or its teardown runs show synchronously. @exception sync-public-contract */
   show(): void {
     this.requestOpen(true, 'programmatic');
   }
 
+  /** Stays in the core because the public API or its teardown runs hide synchronously. @exception sync-public-contract */
   hide(): void {
     this.requestOpen(false, 'programmatic');
   }
 
+  /** Stays in the core because the public API or its teardown runs toggle synchronously. @exception sync-public-contract */
   toggle(): void {
     this.requestOpen(!this.isOpen, 'programmatic');
   }

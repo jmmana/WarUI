@@ -62,3 +62,20 @@ export function handleChipDragEnd(host: MultiSelectHost, e: DragEvent): void {
   host.dragFrom = -1;
   (e.currentTarget as HTMLElement).removeAttribute('data-dragging');
 }
+
+/** Remembers where a touch is; moving before the pickup cancels it. */
+export function handleChipTouchMove(host: MultiSelectHost, e: PointerEvent): void {
+  host.lastTouchX = e.clientX;
+  // Moving before pickup cancels it so the strip scrolls normally.
+  if (host.touchLift < 0 && host.touchTimer.pending) {
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6)
+      host.touchTimer.cancel();
+  }
+}
+
+/** Drops the lifted chip, or cancels the pickup. */
+export function handleChipTouchEnd(host: MultiSelectHost, commit: boolean): void {
+  host.touchTimer.cancel();
+  if (host.touchLift >= 0)
+    host.dropLifted(commit ? host.lastTouchX : undefined, commit);
+}
