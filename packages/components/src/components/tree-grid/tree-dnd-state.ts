@@ -12,8 +12,6 @@ import { groups } from './tree-dnd-registry.js';
 
 /** State, wiring and lifecycle of the drag and drop controller. */
 export abstract class TreeDndState {
-  abstract stopScroll(): void;
-  protected abstract winUp: (event: PointerEvent) => void;
   protected abstract cleanup(): void;
   abstract cancelDrag(
     reason?: 'escape' | 'outside' | 'blur' | 'dataChange' | 'api',
@@ -25,16 +23,6 @@ export abstract class TreeDndState {
     source: TreeMoveSource,
   ): void;
   protected abstract restore(moves: TreeMoveRecord[]): void;
-  protected abstract crossGridTarget(
-    event: PointerEvent,
-  ): { grid: WarTreeGrid; id: string; position: TreeDropPosition } | undefined;
-  protected abstract transferTo(
-    other: WarTreeGrid,
-    id: string,
-    position: TreeDropPosition,
-    event?: PointerEvent,
-  ): Promise<unknown>;
-
   /** The nodes being dragged, or empty. */
   dragged: TreeNode[] = [];
 

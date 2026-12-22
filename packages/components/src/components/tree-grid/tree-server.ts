@@ -3,26 +3,15 @@
  * paged roots, paged children, infinite blocks, worker tasks and the
  * performance harness.
  */
-import { type PropertyDeclarations, type PropertyValues, nothing, html } from 'lit';
+import { type PropertyDeclarations, type PropertyValues } from 'lit';
 import { TreeNode } from './tree-model.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { type TreeWorkerOptions, type TreePerfMetrics, TREE_BUDGETS, TREE_BENCHMARK_PRESETS } from './tree-server-types.js';
+import { type TreeWorkerOptions, type TreePerfMetrics, TREE_BENCHMARK_PRESETS } from './tree-server-types.js';
 import { TreeServerInfinite } from './tree-server-infinite.js';
+import { TREE_SERVER_PROPERTIES } from './tree-server-properties.js';
 
 export class TreeServer extends TreeServerInfinite {
-  static properties: PropertyDeclarations = {
-    rowModelType: { attribute: 'row-model-type' },
-    totalRootCount: { attribute: 'total-root-count', type: Number },
-    loadingRowRenderer: { attribute: false },
-    childLoadMode: { attribute: 'child-load-mode' },
-    blockSize: { attribute: 'block-size', type: Number },
-    maxBlocksInCache: { attribute: 'max-blocks-in-cache', type: Number },
-    infiniteSource: { attribute: 'infinite-source' },
-    infiniteDebounceMs: { attribute: 'infinite-debounce-ms', type: Number },
-    worker: { attribute: false },
-    perfOverlay: { attribute: 'perf-overlay', type: Boolean },
-    benchmarkPreset: { attribute: 'benchmark-preset' },
-  };
+  static properties: PropertyDeclarations = TREE_SERVER_PROPERTIES;
 
   sync(changed: PropertyValues): void {
     if (this.serverPaged) {
@@ -122,64 +111,6 @@ export class TreeServer extends TreeServerInfinite {
           : [];
       worker.postMessage({ id, kind, payload }, transfer);
     });
-  }
-
-  // ------------------------------------------------------------------- perf
-
-  beginRender(): void {
-    this.renderStart = performance.now();
-  }
-
-  endRender(): void {
-    const d = performance.now() - this.renderStart;
-    if (!this.firstRender) this.firstRender = d;
-    this.frames.push(d);
-    if (this.frames.length > 240) this.frames.shift();
-  }
-
-  getPerfMetrics(): TreePerfMetrics {
-    const sorted = [...this.frames].sort((a, b) => a - b);
-    const at = (p: number) =>
-      sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
-    let nodes = 0;
-    this.grid.model.forEachNode(() => nodes++);
-    const heap = (
-      performance as unknown as { memory?: { usedJSHeapSize: number } }
-    ).memory?.usedJSHeapSize;
-    return {
-      nodes,
-      domNodes: this.grid.shadowRoot?.querySelectorAll('*').length ?? 0,
-      firstRenderMs: this.firstRender,
-      frameP50: at(0.5),
-      frameP95: at(0.95),
-      frames: sorted.length,
-      heapBytes: heap,
-      heapBytesPerNode: heap !== undefined && nodes ? heap / nodes : undefined,
-      flattenMs: this.grid.model.flatStats.ms,
-    };
-  }
-
-  checkBudgets(
-    m: TreePerfMetrics = this.getPerfMetrics(),
-  ): Record<string, boolean> {
-    return {
-      firstRender: m.firstRenderMs <= TREE_BUDGETS.firstRenderMs,
-      frameP95: m.frameP95 <= TREE_BUDGETS.frameP95,
-      domNodes: m.domNodes <= TREE_BUDGETS.domNodes,
-      ...(m.heapBytesPerNode === undefined
-        ? {}
-        : { heap: m.heapBytesPerNode <= TREE_BUDGETS.bytesPerNode }),
-    };
-  }
-
-  renderOverlay(): unknown {
-    if (!this.g.perfOverlay) return nothing;
-    const m = this.getPerfMetrics();
-    this.fire('perf-metrics', m);
-    return html`<div class="perf" role="status" aria-label="Performance">
-      rows ${m.nodes} · dom ${m.domNodes} · render p50
-      ${m.frameP50.toFixed(1)}ms p95 ${m.frameP95.toFixed(1)}ms
-    </div>`;
   }
 
   async runBenchmark(

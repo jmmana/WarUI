@@ -54,14 +54,12 @@ export abstract class TreeEditingUiKeys extends TreeEditingUiEvents {
     return false;
   }
 
-
   /** Saves the batch with the save shortcut. */
   protected saveBatchByKey(event: KeyboardEvent): boolean {
     event.preventDefault();
     this.saveBatch();
     return true;
   }
-
 
   /** Toggles a checkbox cell with the space key when it is editable. */
   protected toggleByKey(
@@ -78,17 +76,6 @@ export abstract class TreeEditingUiKeys extends TreeEditingUiEvents {
     return false;
   }
 
-
-  /** Tells whether the key is one of the configured edit triggers. */
-  protected isOpenTrigger(event: KeyboardEvent): boolean {
-    const tr = this.triggers();
-    return (
-      (event.key === 'F2' && tr.includes('f2')) ||
-      (event.key === 'Enter' && !event.shiftKey && tr.includes('enter'))
-    );
-  }
-
-
   /** Starts editing a cell when the key is an edit trigger. */
   protected openByTrigger(
     event: KeyboardEvent,
@@ -97,22 +84,6 @@ export abstract class TreeEditingUiKeys extends TreeEditingUiEvents {
   ): boolean {
     if (this.startCell(hit.id, col)) {
       event.preventDefault();
-      return true;
-    }
-    return false;
-  }
-
-  protected historyKey(event: KeyboardEvent, mod: boolean): boolean {
-    if (!mod) return false;
-    const k = event.key.toLowerCase();
-    if (k === 'z' && !event.shiftKey) {
-      event.preventDefault();
-      this.ed.undo();
-      return true;
-    }
-    if (k === 'y' || (k === 'z' && event.shiftKey)) {
-      event.preventDefault();
-      this.ed.redo();
       return true;
     }
     return false;
