@@ -1,11 +1,12 @@
-import { addUnits } from '@warlockcode/warui-core/datetime/period';
-import { wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
 import { clampPanes, offsetOfMonth, shiftPanesOnSelect, topMonthAt } from './range-more.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
-import { handleMonthBlocked } from './date-time-picker-calendar-cell.js';
+import { addUnits, periodBounds } from '@warlockcode/warui-core/datetime/period';
+import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
+import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 
 /** Executes scrollToMonth for WarDateTimePicker. */
@@ -13,7 +14,9 @@ export function handleScrollToMonth(host: DateTimePickerHost, target: number | s
   const el = host.renderRoot.querySelector<HTMLElement>(
     '.months[data-scroll]',
   );
-  if (!el || !host.scrollMode) return false;
+  if (!host.scrollMode) return false;
+  if (!el)
+    return handlePanelCall(host, () => handleScrollToMonth(host, target));
   let index = target;
   if (typeof target === 'string') {
     const base_ = host.scrollBase ?? host.cursor;
@@ -168,4 +171,11 @@ export function handleMonthsScroll(host: DateTimePickerHost, event: Event): void
   )
     host.scrollExtra += 12;
   host.requestUpdate();
+}
+
+/** Executes monthBlocked for WarDateTimePicker. */
+export function handleMonthBlocked(host: DateTimePickerHost, year: number, month: number): boolean {
+  const wall = partsToWall({ year, month, day: 1 }) ?? 0;
+  const bounds = periodBounds('month', wall, getPeriodOptions(host));
+  return host.blocked(bounds.start, bounds.end);
 }

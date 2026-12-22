@@ -1,7 +1,7 @@
 import { DateTimeModel } from '@warlockcode/warui-core/datetime/model';
 import { SegmentEditor } from '@warlockcode/warui-core/datetime/segments';
 import type { PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
-import { OverlayController, type OverlayOptions } from '../../controllers/overlay/overlay-controller.js';
+import type { OverlayController, OverlayOptions } from '../../controllers/overlay/overlay-controller.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarDateTimePickerTimeViolation } from './range-time.js';
 import type { WarDayMeta } from './range-annotations.js';
@@ -104,8 +104,9 @@ export interface DateTimePickerHostState {
   rangeClock: { start?: string; end?: string; };
   lastComparison: string | undefined;
   popupOptions: OverlayOptions;
-  popup: OverlayController;
-  sheet: OverlayController;
+  popup: OverlayController | undefined;
+  sheet: OverlayController | undefined;
+  panelState: 'failed' | 'loading' | undefined;
   mediaQuery: MediaQueryList | undefined;
   mediaKey: string;
   lastMode: PickerMode | undefined;
