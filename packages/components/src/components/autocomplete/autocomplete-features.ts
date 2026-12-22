@@ -7,6 +7,7 @@
  */
 import type * as core from '@warlockcode/warui-core';
 import { devWarn } from '../../base/dev-warn.js';
+import type * as asyncOptions from './autocomplete-async-options.js';
 import type * as devtools from './autocomplete-devtools.js';
 import type * as scope from './autocomplete-scope.js';
 import type * as security from './autocomplete-security.js';
@@ -24,7 +25,8 @@ import type * as tags from './autocomplete-feature-tags.js';
 
 export interface AutoCompleteFeatureMap {
   /** Server data sources: paging, retries, caching and adapters. */
-  async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'>;
+  async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'> &
+    Pick<typeof asyncOptions, 'computeMapGroups' | 'getAsyncOptions'>;
   /** Recent searches, pinned items and the empty-query sections. */
   history: Pick<
     typeof core,
