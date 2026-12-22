@@ -65,11 +65,11 @@ ${t === 'source' ? labels.source : labels.preview}
 }
 
 /** Renders the source pane with its highlight layer and textarea. */
-export function renderSourcePane(editor: MarkdownEditorHost) {
+export function renderSourcePane(editor: MarkdownEditorHost, highlight: unknown) {
   const internals = getMarkdownEditorInternals(editor);
   return html`<div class="pane" data-pane="source">
 <div class="stack">
-${editor.renderFeature('highlighting')}
+${highlight}
 <textarea
 part="source"
 class="source"
@@ -106,6 +106,20 @@ lang=${editor.lang || nothing}
 >${getMessage(editor, 'tabHint')}</span
 >
 </div>`;
+}
+
+/**
+ * Renders a preview or rich pane. Until the views chunk has loaded, or if it
+ * fails to, the document shows as plain (escaped) text instead of nothing.
+ */
+export function renderViewPane(
+  editor: MarkdownEditorHost,
+  pane: 'preview' | 'rich',
+  empty: boolean,
+) {
+  const view = editor.renderFeature('views', pane, empty);
+  if (view !== nothing) return view;
+  return html`<div class="pane" data-pane="plain" style="white-space:pre-wrap">${editor.text}</div>`;
 }
 
 export { renderRichPane } from './markdown-editor-view-rich-pane.js';
