@@ -183,3 +183,36 @@ test('a failed server load shows an error, and Retry brings the rows', async () 
   await tick();
   expect(el.shadowRoot!.textContent).toContain('Alpha');
 });
+
+const filtered = {
+  columns: [{ field: 'name', filterable: true }],
+  columnMenu: true,
+};
+const openFilter = (el: Element) =>
+  el.shadowRoot!.querySelector<HTMLElement>('[data-menu="name"]')!.click();
+const panel = (el: Element) => el.shadowRoot!.querySelector('[data-menu-panel]');
+
+test('the filter menu opens when its code arrives', async () => {
+  const held = createHeldTreeFeature('columnFilter');
+  const el = await make(filtered);
+  openFilter(el);
+  await tick();
+  expect(panel(el)).toBeNull();
+  await held.release();
+  await el.updateComplete;
+  expect(panel(el)).not.toBeNull();
+});
+
+test('a failed filter menu load shows Retry, which opens it', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const held = createHeldTreeFeature('columnFilter');
+  const el = await make(filtered);
+  openFilter(el);
+  await held.fail();
+  await tick();
+  expect(el.shadowRoot!.querySelector('[data-part-error]')).not.toBeNull();
+  el.shadowRoot!.querySelector<HTMLElement>('[data-retry-part]')!.click();
+  await held.release();
+  await el.updateComplete;
+  expect(panel(el)).not.toBeNull();
+});

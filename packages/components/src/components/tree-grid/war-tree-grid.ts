@@ -38,6 +38,10 @@ export class WarTreeGrid extends TreeGridCells {
   static override styles = [WarElement.styles, ...treeGridStyles];
 
   static override features = defineFeatures({
+    columnFilter: {
+      props: {},
+      load: () => import('./features/column-filter.js'),
+    },
     drag: {
       props: {
         rowDragEnabled: undefined,
