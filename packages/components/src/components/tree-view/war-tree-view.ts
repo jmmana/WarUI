@@ -1,6 +1,5 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { en } from '@warlockcode/warui-core/i18n/messages/tree-view';
 import {
   defineFeatures,
@@ -8,20 +7,14 @@ import {
   getFeatureController,
   loadFeature,
 } from '../../base/features.js';
-import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
-import { lookupMessage, registerMessages } from '../../base/messages.js';
+import { watchLocale } from '../../base/locale-watch.js';
+import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { WarUIConfig } from '../../base/war-ui-config.js';
-import { LiveRegionController } from '../../controllers/live-region.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type { TreeViewRow } from './tree-view-data.js';
-import type {
-  ChecksFeature,
-  FilterFeature,
-  TreeViewHost,
-} from './tree-view-host.js';
+import type { ChecksFeature, TreeViewHost } from './tree-view-host.js';
 import { TreeViewInteraction } from './tree-view-interaction.js';
 import { getCurrentKey, renderNodeRow } from './tree-view-rows.js';
 import { treeViewStyles } from './tree-view-styles.js';
@@ -110,7 +103,6 @@ export class WarTreeView extends TreeViewInteraction {
   });
 
   readonly #internals: ElementInternals | undefined;
-  readonly #live = new LiveRegionController(this);
   #isFormDisabled = false;
   #hasFormValue = false;
 
@@ -125,26 +117,18 @@ export class WarTreeView extends TreeViewInteraction {
   override connectedCallback(): void {
     super.connectedCallback();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
+    this.#handleMarkup();
+  }
+
+  /** Loads the reader of a nested list once the element holds one. */
+  #handleMarkup(): void {
     if (this.querySelector(':scope > ul, :scope > ol'))
       void this.need('markup');
   }
 
-  override message(
-    key: string,
-    values: Record<string, string | number> = {},
-  ): string {
-    const locale = resolveLocale(
-      WarUIConfig.get().locale,
-      closestAttribute(this, 'lang'),
-    );
-    return lookupMessage(key, locale).replace(
-      /\{(\w+)\}/g,
-      (all, name: string) => String(values[name] ?? all),
-    );
-  }
-
-  override announce(text: string): void {
-    this.#live.announce(text);
+  override firstUpdated(): void {
+    // A parser may connect the element before it has read the list inside.
+    this.#handleMarkup();
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -223,7 +207,7 @@ export class WarTreeView extends TreeViewInteraction {
         : undefined;
     if (virtual)
       return virtual.renderRows(
-        this as TreeViewHost,
+        this,
         rows,
         rows.findIndex((row) => row.key === current),
         draw,
@@ -273,6 +257,7 @@ export class WarTreeView extends TreeViewInteraction {
       >
         ${this.#renderRows(rows)}
       </div>
+      <slot hidden @slotchange=${this.#handleMarkup}></slot>
       ${rows.length ? nothing : html`<div part="empty">${this.message(empty)}</div>`}`;
   }
 }

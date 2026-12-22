@@ -2,7 +2,8 @@ import { afterEach } from 'vitest';
 import './full.js';
 import type { WarTreeItem, WarTreeView } from './war-tree-view.js';
 
-export const data = (): WarTreeItem[] => [
+/** The sample tree of the tests. */
+export const getData = (): WarTreeItem[] => [
   {
     id: 'src',
     label: 'src',
@@ -20,32 +21,39 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-export async function mount(props: Partial<WarTreeView> = {}) {
+/** Mounts a tree with the sample data and waits for it. */
+export async function createTree(props: Partial<WarTreeView> = {}) {
   const tree = document.createElement('war-tree-view');
-  Object.assign(tree, { items: data(), ...props });
+  Object.assign(tree, { items: getData(), ...props });
   document.body.append(tree);
   await tree.updateComplete;
   return tree;
 }
 
-export const rows = (tree: WarTreeView) => [
+/** The rows on screen. */
+export const getRows = (tree: WarTreeView) => [
   ...tree.shadowRoot!.querySelectorAll<HTMLElement>('[role=treeitem]'),
 ];
-export const keys = (tree: WarTreeView) =>
-  rows(tree).map((row) => row.dataset.key);
-export const row = (tree: WarTreeView, key: string) =>
-  rows(tree).find((entry) => entry.dataset.key === key)!;
-export const focused = (tree: WarTreeView) =>
+/** The keys of the rows on screen. */
+export const getKeys = (tree: WarTreeView) =>
+  getRows(tree).map((row) => row.dataset.key);
+/** The row with this key. */
+export const getRow = (tree: WarTreeView, key: string) =>
+  getRows(tree).find((entry) => entry.dataset.key === key)!;
+/** The key of the focused row. */
+export const getFocused = (tree: WarTreeView) =>
   (tree.shadowRoot!.activeElement as HTMLElement | null)?.dataset.key;
-export const part = (tree: WarTreeView, key: string, name: string) =>
-  row(tree, key).querySelector<HTMLElement>(`[part~="${name}"]`)!;
+/** A part inside one row. */
+export const getPart = (tree: WarTreeView, key: string, name: string) =>
+  getRow(tree, key).querySelector<HTMLElement>(`[part~="${name}"]`)!;
 
-export async function press(
+/** Presses a key on the focused row. */
+export async function emitKey(
   tree: WarTreeView,
   key: string,
   init: KeyboardEventInit = {},
 ) {
-  const target = tree.shadowRoot!.activeElement ?? rows(tree)[0]!;
+  const target = tree.shadowRoot!.activeElement ?? getRows(tree)[0]!;
   target.dispatchEvent(
     new KeyboardEvent('keydown', {
       key,
@@ -58,12 +66,14 @@ export async function press(
   await tree.updateComplete;
 }
 
+/** Focuses the row with this key. */
 export async function focus(tree: WarTreeView, key: string) {
   tree.focusKey(key);
   await tree.updateComplete;
 }
 
-export async function click(
+/** Clicks an element of the tree. */
+export async function emitClick(
   tree: WarTreeView,
   element: HTMLElement,
   init: MouseEventInit = {},

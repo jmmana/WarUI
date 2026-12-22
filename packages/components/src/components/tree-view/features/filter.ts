@@ -7,11 +7,11 @@ import type { TreeNode, TreeViewRow } from '../tree-view-data.js';
 import type { FilterFeature, TreeViewHost } from '../tree-view-host.js';
 
 /** A cheap form of a text to search in: no accents, no case. */
-const plain = (text: string) =>
+const getPlainText = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The same with the offsets back to the original, for the highlight. */
-const fold = (text: string) =>
+const getFoldedText = (text: string) =>
   normalizeText(text, { ignoreDiacritics: true, trim: false });
 
 class Filter implements FilterFeature {
@@ -25,7 +25,7 @@ class Filter implements FilterFeature {
   constructor(private readonly host: TreeViewHost) {}
 
   rows(): TreeViewRow[] | undefined {
-    const needle = plain(this.host.filter.trim());
+    const needle = getPlainText(this.host.filter.trim());
     if (needle !== this.#needle) {
       this.#needle = needle;
       this.#choices.clear();
@@ -42,7 +42,7 @@ class Filter implements FilterFeature {
     const keep = new Set<TreeNode>();
     let matches = 0;
     data.model.forEachNode((node) => {
-      if (!plain(data.label(node)).includes(this.#needle)) return;
+      if (!getPlainText(data.label(node)).includes(this.#needle)) return;
       matches++;
       for (let at: TreeNode | undefined = node; at; at = at.parent)
         keep.add(at);
@@ -91,7 +91,7 @@ class Filter implements FilterFeature {
 
   range(label: string): readonly [number, number] | undefined {
     if (!this.#needle) return undefined;
-    const folded = fold(label);
+    const folded = getFoldedText(label);
     const at = folded.text.indexOf(this.#needle);
     return at < 0 ? undefined : mapRange(folded, at, at + this.#needle.length);
   }

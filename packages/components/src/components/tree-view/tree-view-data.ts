@@ -97,7 +97,7 @@ export class TreeViewData {
     const open = new Set(keys.map(String));
     const expanded = this.model.expanded;
     for (const key of [...expanded])
-      if (!open.has(key)) this.model.setExpanded(key, false);
+      if (!open.has(key)) void this.model.setExpanded(key, false);
     for (const key of open) if (!expanded.has(key)) expanded.add(key);
     this.loadExpanded();
   }

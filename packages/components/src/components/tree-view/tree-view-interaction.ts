@@ -77,7 +77,7 @@ export class TreeViewInteraction extends TreeViewState {
     return this.visibleRows().find((row) => row.key === element?.dataset.key);
   }
 
-  protected handleClick(event: MouseEvent): void {
+  protected readonly handleClick = (event: MouseEvent): void => {
     const row = this.#getRowOf(event);
     // A link clicked from Enter has already been reported.
     if (!row || (event.detail === 0 && (event.target as Element).closest('a')))
@@ -99,29 +99,29 @@ export class TreeViewInteraction extends TreeViewState {
     this.#handleActivate(row, event);
     if (this.expandOnClick && row.expandable)
       this.setOpen(row.key, !row.expanded);
-  }
+  };
 
-  protected handleDoubleClick(event: MouseEvent): void {
+  protected readonly handleDoubleClick = (event: MouseEvent): void => {
     const row = this.#getRowOf(event);
     const control = (event.target as Element).closest(
       '[part="expander"], [part="checkbox"], [part="retry"], a',
     );
     if (row?.expandable && !control && !this.expandOnClick)
       this.setOpen(row.key, !row.expanded);
-  }
+  };
 
-  protected handleKeydown(event: KeyboardEvent): void {
+  protected readonly handleKeydown = (event: KeyboardEvent): void => {
     // Keys on controls of a custom template stay with those controls.
     const target = event.target as HTMLElement;
     if (!target.classList.contains('row')) return;
     this.#keyboard.handle(event, target.dataset.key!);
-  }
+  };
 
-  protected handleFocus(event: FocusEvent): void {
+  protected readonly handleFocus = (event: FocusEvent): void => {
     const row = (event.target as Element).closest<HTMLElement>('.row');
     const key = row?.dataset.key;
     if (key === undefined || key === this.focusedKey) return;
     this.focusedKey = key;
     this.requestUpdate();
-  }
+  };
 }

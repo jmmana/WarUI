@@ -1,4 +1,9 @@
+import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { getFeatureController, loadFeature } from '../../base/features.js';
+import { closestAttribute } from '../../base/locale-watch.js';
+import { lookupMessage } from '../../base/messages.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
 import { TreeViewData, type TreeViewRow } from './tree-view-data.js';
 import type { ChecksFeature, FilterFeature } from './tree-view-host.js';
 import { TreeViewProperties } from './tree-view-properties.js';
@@ -23,13 +28,24 @@ export class TreeViewState extends TreeViewProperties {
   protected wantsFocus = false;
   protected hasFeatureFailed = false;
 
-  /** Text of a message of the tree, in the current language. */
-  message(_key: string, _values?: Record<string, string | number>): string {
-    return '';
+  readonly #live = new LiveRegionController(this);
+
+  /** @internal Text of a message of the tree, in the current language. */
+  message(key: string, values: Record<string, string | number> = {}): string {
+    const locale = resolveLocale(
+      WarUIConfig.get().locale,
+      closestAttribute(this, 'lang'),
+    );
+    return lookupMessage(key, locale).replace(
+      /\{(\w+)\}/g,
+      (all, name: string) => String(values[name] ?? all),
+    );
   }
 
-  /** Says something to screen readers. */
-  announce(_text: string): void {}
+  /** @internal Says something to screen readers. */
+  announce(text: string): void {
+    this.#live.announce(text);
+  }
 
   /** @internal */
   emitEvent<T>(name: string, detail: T, cancelable = false): boolean {
