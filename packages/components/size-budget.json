@@ -113,6 +113,10 @@
       "budget": 99.7,
       "enforce": false
     },
+    "command-palette/war-command-palette": {
+      "budget": 12.4,
+      "enforce": false
+    },
     "context-menu/war-context-menu": {
       "budget": 98,
       "enforce": false
@@ -211,6 +215,10 @@
     },
     "heatmap/war-heatmap": {
       "budget": 42.8,
+      "enforce": false
+    },
+    "icon/war-icon": {
+      "budget": 8.5,
       "enforce": false
     },
     "icon-button/war-icon-button": {

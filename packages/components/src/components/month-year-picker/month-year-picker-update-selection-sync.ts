@@ -120,8 +120,9 @@ function handleHas(changed: PropertyValues, host: MonthYearPickerHost) {
 export function syncMultiRangeProperties(
   host: MonthYearPickerHost,
   changed: PropertyValues,
+  isOpened = false,
 ): void {
-  emitWarValidate(changed, host);
+  emitWarValidate(changed, host, isOpened);
 
   if (changed.has('viewYear')) {
     if (host.panelNavigation === 'linked') {
@@ -158,7 +159,7 @@ export function syncMultiRangeProperties(
 }
 
 /** Emits war validate for syncMultiRangeProperties. */
-function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
+function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost, isOpened: boolean) {
   if (changed.has('minSelections') || changed.has('maxSelections')) {
     _checkMultiMinMaxWarning(host);
     host._emit('war-validate', { validity: host.validity });
@@ -178,11 +179,7 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
     host._internalMulti = _orderMultiList(host, host._internalMulti);
   }
 
-  if (changed.has('open') && host.open && host.selectionMode === 'multiple') {
-    if (host.commitMode === 'apply') {
-      host._multiDraft = host._activeMultiList().map((i) => ({ ...i }));
-    }
-  }
+  if (isOpened) syncOpenedDraft(host);
 
   if (changed.has('granularity') && host.selectionMode === 'range') {
     // Clear incomplete range, normalize complete range
@@ -202,4 +199,10 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
     }
     _syncRangeInputsFromValue(host);
   }
+}
+
+/** Stages the applied selection when a multiple picker that applies on demand opens. */
+export function syncOpenedDraft(host: MonthYearPickerHost): void {
+  if (host.selectionMode !== 'multiple' || host.commitMode !== 'apply') return;
+  host._multiDraft = host._activeMultiList().map((i) => ({ ...i }));
 }

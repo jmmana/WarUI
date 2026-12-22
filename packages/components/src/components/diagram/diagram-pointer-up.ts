@@ -137,9 +137,11 @@ export function startTouchInertia(host: DiagramHost): void {
   host.inertiaFrame = view.requestAnimationFrame(step);
 }
 
-/** Handles onWheel callback for WarDiagram. */
-export function onWheel(host: DiagramHost, event: WheelEvent): void {
+/** Zooms or pans with the wheel, as `wheelAction` says. */
+export function handleWheel(host: DiagramHost, event: WheelEvent): void {
+  if (host.wheelAction === 'none') return;
   event.preventDefault();
+  if (host.wheelAction === 'pan') return host.panBy(-event.deltaX, -event.deltaY);
   const bounds = (
     event.currentTarget as SVGSVGElement
   ).getBoundingClientRect();
@@ -149,3 +151,5 @@ export function onWheel(host: DiagramHost, event: WheelEvent): void {
     event.clientY - bounds.top,
   );
 }
+
+export { handleWheel as onWheel };

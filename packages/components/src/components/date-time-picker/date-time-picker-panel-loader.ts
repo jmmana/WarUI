@@ -5,6 +5,7 @@ import {
   type WarFeatures,
 } from '../../base/features.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { applyServerMarkupDrop } from '../../base/apply-server-markup-drop.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 
 export type PanelModule = typeof import('./features/panel.js');
@@ -121,12 +122,7 @@ export async function handlePanelHold(host: DateTimePickerHost): Promise<void> {
   await loadPanel(host);
   if (getPanelModule(host)) return;
   // Without the panel code the server markup cannot be hydrated: render anew.
-  for (const node of Array.from(host.shadowRoot?.children ?? []))
-    if (node.localName !== 'style') node.remove();
-  // Lit's hydrate support names this flag differently in each of its builds.
-  const flags = host as unknown as Record<string, boolean>;
-  for (const flag of ['_$AG', '_$needsHydration'])
-    if (flag in flags) flags[flag] = false;
+  applyServerMarkupDrop(host);
 }
 
 /** Renders the panel, or nothing while its code or a matching server node is missing. */

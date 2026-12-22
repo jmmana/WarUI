@@ -110,6 +110,10 @@ type NativeElement = HTMLElement & {
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -302,6 +306,10 @@ export class WarDiagram {
   readonly decoratorScaleWithStroke = input<boolean>();
   readonly dashScaleWithStroke = input<boolean>();
   readonly snapToGrid = input<number>();
+  readonly htmlOverlay = input<boolean>();
+  readonly fitOnLoad = input<boolean>();
+  readonly wheelAction = input<'zoom' | 'pan' | 'none'>();
+  readonly toolbar = input<'full' | 'view' | 'none'>();
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
@@ -556,6 +564,10 @@ export class WarDiagram {
       );
       syncProp(control, 'dashScaleWithStroke', this.dashScaleWithStroke());
       syncProp(control, 'snapToGrid', this.snapToGrid());
+      syncProp(control, 'htmlOverlay', this.htmlOverlay());
+      syncProp(control, 'fitOnLoad', this.fitOnLoad());
+      syncProp(control, 'wheelAction', this.wheelAction());
+      syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'model', this.model());
       syncProp(control, 'viewport', this.viewport());
       syncProp(control, 'selectedIds', this.selectedIds());

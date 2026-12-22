@@ -16,9 +16,11 @@ export {
 export {
   WarDiagram,
   type WarDiagramHandle,
+  type WarDiagramPanels,
   type WarDiagramProps,
 } from './war-diagram.js';
 export { WarSpinner, type WarSpinnerProps } from './war-spinner.js';
+export { WarIconSvg, type WarIconSvgProps } from './war-icon-svg.js';
 export { useMasonry, type UseMasonryResult } from './use-masonry.js';
 export {
   useSpinner,

@@ -111,6 +111,10 @@ type NativeElement = HTMLElement & {
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -247,6 +251,10 @@ export interface WarDiagramProps extends Omit<
   | 'decoratorScaleWithStroke'
   | 'dashScaleWithStroke'
   | 'snapToGrid'
+  | 'htmlOverlay'
+  | 'fitOnLoad'
+  | 'wheelAction'
+  | 'toolbar'
   | 'model'
   | 'viewport'
   | 'selectedIds'
@@ -408,6 +416,10 @@ export interface WarDiagramProps extends Omit<
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -648,6 +660,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       decoratorScaleWithStroke,
       dashScaleWithStroke,
       snapToGrid,
+      htmlOverlay,
+      fitOnLoad,
+      wheelAction,
+      toolbar,
       model,
       viewport,
       selectedIds,
@@ -813,6 +829,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       syncProp(node, 'decoratorScaleWithStroke', decoratorScaleWithStroke);
       syncProp(node, 'dashScaleWithStroke', dashScaleWithStroke);
       syncProp(node, 'snapToGrid', snapToGrid);
+      syncProp(node, 'htmlOverlay', htmlOverlay);
+      syncProp(node, 'fitOnLoad', fitOnLoad);
+      syncProp(node, 'wheelAction', wheelAction);
+      syncProp(node, 'toolbar', toolbar);
       syncProp(node, 'model', model);
       syncProp(node, 'viewport', viewport);
       syncProp(node, 'selectedIds', selectedIds);
