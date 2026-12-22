@@ -57,7 +57,8 @@ export class WarChatCodeBlock extends WarElement {
   };
 
   protected override render() {
-    const t = chatMessages(this.locale || 'en', this.strings);
+    const lang = this.locale || this.ownerDocument.documentElement.lang || 'en';
+    const t = chatMessages(lang, this.strings);
     const bodyId = 'code-body';
     return html`<div part="header">
         <span part="title"
