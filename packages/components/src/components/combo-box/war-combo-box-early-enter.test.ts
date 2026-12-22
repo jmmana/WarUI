@@ -7,7 +7,7 @@ import type { WarComboBox } from './war-combo-box.js';
 afterEach(() => document.body.replaceChildren());
 
 async function mount(props: Partial<WarComboBox> = {}) {
-  const el = document.createElement('war-combo-box');
+  const el = document.createElement('war-combo-box') as WarComboBox;
   Object.assign(el, { multiple: true, allowCustom: true, ...props });
   const limits: unknown[] = [];
   el.addEventListener('war-limit', (e) => limits.push((e as CustomEvent).detail));

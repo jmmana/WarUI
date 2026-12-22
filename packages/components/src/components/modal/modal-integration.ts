@@ -61,7 +61,7 @@ export const modalAdapters = {
 };
 
 /** Keeps a host value and a controlled modal in sync; returns an unbind. */
-export function bindModal<T>(
+function createModalBinding<T>(
   modal: WarModal,
   adapter: ModalAdapter<T>,
   value: T,
@@ -79,6 +79,8 @@ export function bindModal<T>(
   modal.addEventListener('war-open-change', listen);
   return () => modal.removeEventListener('war-open-change', listen);
 }
+// The public name stays; the function follows the verb + object standard.
+export { createModalBinding as bindModal };
 
 /** Registers the modal under another tag prefix, for micro-frontends. */
 export function defineModalAs(

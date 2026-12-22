@@ -135,7 +135,7 @@ export async function warDrawerRunConformance(
 }
 
 /** Two-way `open` binding for adapters (bind:open, signals): returns a disposer. */
-export function warDrawerBindOpen(
+function createOpenBinding(
   drawer: HTMLElement & { open: boolean },
   get: () => boolean,
   set: (open: boolean) => void,
@@ -148,3 +148,5 @@ export function warDrawerBindOpen(
   drawer.addEventListener('war-open-change', fn);
   return () => drawer.removeEventListener('war-open-change', fn);
 }
+// The public name stays; the function follows the verb + object standard.
+export { createOpenBinding as warDrawerBindOpen };

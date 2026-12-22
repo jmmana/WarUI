@@ -31,6 +31,41 @@ const vueModels: Readonly<
   },
 };
 
+/** The `on:` entries that re-emit the element's events and feed its models. */
+function renderListeners(element: ElementModel, modelsValue: boolean): string[] {
+  const model = element.model;
+  const modelProp =
+    model?.property === 'value' ? 'modelValue' : model?.property;
+  const extra = vueModels[element.tag];
+  const eventName = (name: string) => name.slice(4);
+  return element.events.map(({ name, type }) => {
+    const own =
+      name === extra?.event
+        ? `
+        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
+        : '';
+    const twoWay =
+      name === model?.event
+        ? `
+        // Ignore events of nested elements and cancelled changes.
+        if (event.target !== event.currentTarget || event.defaultPrevented) return;
+        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
+        : '';
+    const update =
+      modelsValue && name === 'war-change'
+        ? `
+        const value = control.value?.value;
+        if (value !== undefined) emit('update:modelValue', value);`
+        : '';
+    const guard = isOwnStateEvent(name)
+      ? '\n        if (event.target !== event.currentTarget) return;'
+      : '';
+    return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {${guard}
+        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
+      },`;
+  });
+}
+
 export function renderVue(element: ElementModel): string {
   const numericValue = element.properties.find(
     ({ name, type }) => name === 'value' && type.includes('number'),
@@ -76,32 +111,7 @@ export function renderVue(element: ElementModel): string {
     emitDeclarations.push(
       `    'update:${extra.property}': (value: ${extra.type}) => typeof value === '${extra.type}',`,
     );
-  const listeners = element.events.map(({ name, type }) => {
-    const own =
-      name === extra?.event
-        ? `
-        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
-        : '';
-    const twoWay =
-      name === model?.event
-        ? `
-        // Ignore events of nested elements and cancelled changes.
-        if (event.target !== event.currentTarget || event.defaultPrevented) return;
-        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
-        : '';
-    const update =
-      modelsValue && name === 'war-change'
-        ? `
-        const value = control.value?.value;
-        if (value !== undefined) emit('update:modelValue', value);`
-        : '';
-    const guard = isOwnStateEvent(name)
-      ? '\n        if (event.target !== event.currentTarget) return;'
-      : '';
-    return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {${guard}
-        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
-      },`;
-  });
+  const listeners = renderListeners(element, modelsValue);
   const assignments = element.properties.map(({ name }) => {
     const source =
       model?.property === 'value' && name === 'value'
