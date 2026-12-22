@@ -162,11 +162,6 @@ export const rangeDemos2: Record<string, Feature> = {
     behaviour: 'Previous and next buttons move one month.',
     props: range(),
   },
-  'DATE-A05-F02': {
-    title: 'Two side-by-side linked months',
-    behaviour: 'Two linked months move together.',
-    props: range({ ...picked, numberOfMonths: 2 }),
-  },
   'DATE-A05-F03': {
     title: 'N months in a configurable grid',
     behaviour: 'Three months in a row.',
@@ -209,11 +204,6 @@ export const rangeDemos2: Record<string, Feature> = {
     title: 'Month/year dropdown caption',
     behaviour: 'Month and year dropdowns in the caption.',
     props: range({ monthDropdown: true, yearDropdown: true }),
-  },
-  'DATE-A05-F12': {
-    title: 'Today button',
-    behaviour: 'The Today button moves the view to the current month.',
-    props: range({ showTodayButton: true }),
   },
   'DATE-A05-F13': {
     title: 'Keyboard navigation across months',

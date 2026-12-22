@@ -1,4 +1,7 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import {
+  syncWithAnchor,
+  getFloatingLibrary,
+} from '../../controllers/overlay/floating-loader.js';
 import { numberOr } from './tooltip-guide-state.js';
 import { type TooltipGuideHost, getTooltipGuideInternals } from './tooltip-guide-internals.js';
 import { getPanel, togglePopover } from './tooltip-guide-target.js';
@@ -48,7 +51,7 @@ export function syncPosition(host: TooltipGuideHost): void {
       if (spotlight && internals.visible && host.spotlight)
         updateSpotlightPosition(host, spotlight, target);
     };
-    internals.untrack = autoUpdate(target, floating, update, {
+    internals.untrack = syncWithAnchor(target, floating, update, {
       animationFrame: true,
       layoutShift: true,
     });
@@ -57,6 +60,10 @@ export function syncPosition(host: TooltipGuideHost): void {
 /** Computes and applies the floating position of one layer next to the target. */
 export function updateLayerPosition(host: TooltipGuideHost, target: HTMLElement, layer: HTMLElement, marker: boolean, epoch: number): void {
   const internals = getTooltipGuideInternals(host);
+  const library = getFloatingLibrary();
+  // Still downloading: this runs again on arrival.
+  if (!library) return;
+  const { computePosition, flip, offset, shift } = library;
   void computePosition(target, layer, {
       strategy: 'fixed',
       placement: marker ? 'right-start' : 'top',

@@ -1,4 +1,6 @@
 /** WarDropdown with every feature loaded synchronously. */
+import * as floating from '../../controllers/overlay/floating-library.js';
+import { setFloatingLibrary } from '../../controllers/overlay/floating-loader.js';
 import { provideFeatures } from '../../base/features.js';
 import { WarDropdown } from './war-dropdown.js';
 import * as drag from '../popover/features/drag.js';
@@ -13,6 +15,8 @@ import * as search from './features/search.js';
 import * as storage from './features/storage.js';
 import * as theming from './features/theming.js';
 import * as virtual from './features/virtual.js';
+
+setFloatingLibrary(floating);
 
 provideFeatures(WarDropdown, {
   drag,

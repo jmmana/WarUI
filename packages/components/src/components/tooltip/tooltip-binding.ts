@@ -1,3 +1,4 @@
+import { loadFloatingOnUse } from '../../controllers/overlay/floating-loader.js';
 import { resolveSource } from './tooltip-chart-binding.js';
 import { DISABLED_CONTROL } from './tooltip-constants.js';
 import { getAnchorReference, handleWrapper, syncNativeTitle } from './tooltip-delegation.js';
@@ -24,6 +25,7 @@ function applyDisabledWrapper(wrapper: Element | null | undefined, source: Eleme
 function applyTriggerListeners(host: TooltipHost, listener: HTMLElement | null | undefined, options: { signal: AbortSignal }) {
   const internals = getTooltipInternals(host);
   if (!internals.delegateRoot) {
+    if (listener) loadFloatingOnUse(listener);
     listener?.addEventListener('pointerenter', internals.enterTrigger, options);
     listener?.addEventListener('pointerleave', internals.leaveTrigger, options);
     listener?.addEventListener('focusin', internals.focusTrigger, options);

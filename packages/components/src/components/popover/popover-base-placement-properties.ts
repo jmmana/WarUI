@@ -1,5 +1,4 @@
 import type { PropertyDeclarations } from 'lit';
-import '@floating-ui/dom';
 
 import { BOOLEAN_DEFAULT_TRUE } from './popover-shared.js';
 

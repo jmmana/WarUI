@@ -277,7 +277,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarDataList | Data & Grids | [#58](https://github.com/jmmana/warui/issues/58) | 291 | 291 | **100.0 %** |
 | 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 268 | **92.1 %** |
 | 🟢 WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 288 | **100.0 %** |
-| ⚪ WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 0 | **0.0 %** |
+| 🟡 WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 11 | **1.5 %** |
 | 🟢 WarDataPager | Data & Grids | [#2559](https://github.com/jmmana/warui/issues/2559) | 108 | 108 | **100.0 %** |
 | 🟢 WarButton | Buttons & Triggers | [#63](https://github.com/jmmana/warui/issues/63) | 290 | 290 | **100.0 %** |
 | 🟢 WarIconButton | Buttons & Triggers | [#2619](https://github.com/jmmana/warui/issues/2619) | 108 | 108 | **100.0 %** |
@@ -316,7 +316,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 132 | **100.0 %** |
 | 🟢 WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 267 | **100.0 %** |
 | 🟢 WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 132 | **100.0 %** |
-| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 505 | **66.8 %** |
+| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 511 | **67.6 %** |
 | 🟢 WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 700 | **100.0 %** |
 | 🟢 WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 292 | **100.0 %** |
 | 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 353 | **45.4 %** |
@@ -333,7 +333,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 132 | **100.0 %** |
 | 🟢 WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 291 | **100.0 %** |
 | 🟢 WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 272 | **100.0 %** |
-| ⚪ WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | **0.0 %** |
+| 🟡 WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 12 | **1.6 %** |
 | 🟢 WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 108 | **100.0 %** |
 | 🟡 WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 5 | **0.7 %** |
 | 🟢 WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 108 | **100.0 %** |

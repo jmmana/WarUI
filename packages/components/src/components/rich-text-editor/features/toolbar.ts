@@ -1,4 +1,6 @@
 import { renderCustomValueInput, renderSizeControls } from '../rte-toolbar-controls.js';
+import { getHeadingPressed } from '../rte-toolbar-headings.js';
+import { getToolbarLabel, getToolbarText } from '../rte-toolbar-labels.js';
 /**
  * Toolbar: the formatting toolbar, its highlight, font size and value
  * (color, font family) controls. Loaded when `toolbar` is set.
@@ -8,7 +10,6 @@ import { blockingMark } from '../rte-commands.js';
 import {
   ariaShortcut,
   detectPlatform,
-  richTextToolbarLabels,
   type RichTextPaletteEntry,
   type RichTextSizeConfig,
   richTextValueAttr,
@@ -52,7 +53,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
       type="button"
       part="toolbar-button"
       data-command="highlight"
-      aria-label="Highlight"
+      aria-label=${getToolbarText(c.host, 'rteHighlight')}
       aria-pressed=${state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false'}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
@@ -61,14 +62,14 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
           c.host.isMarkActive('highlight') === 'all' ? null : last,
         )}
     >
-      Highlight
+      ${getToolbarText(c.host, 'rteHighlight')}
     </button>
     ${
       multicolor
         ? html`<select
             part="toolbar-select"
             data-command="highlight-color"
-            aria-label="Highlight color"
+            aria-label=${getToolbarText(c.host, 'rteHighlightColor')}
             ?disabled=${!editable}
             @change=${(e: Event) => {
               const v = (e.target as HTMLSelectElement).value;
@@ -76,7 +77,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
             }}
           >
             <option value="" ?selected=${state === 'none'}>
-              No highlight
+              ${getToolbarText(c.host, 'rteNoHighlight')}
             </option>
             ${palette.map(
               (p) =>
@@ -84,7 +85,7 @@ function renderHighlight(c: ToolbarContext, editable: boolean): WarRichTextEdito
                   value=${p.color}
                   ?selected=${state !== 'none' && p.color === current}
                 >
-                  ${p.name}
+                  ${getToolbarLabel(c.host, p.name)}
                 </option>`,
             )}
           </select>`
@@ -106,7 +107,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
       type="button"
       part="toolbar-button"
       data-command="decreaseFontSize"
-      aria-label="Decrease font size"
+      aria-label=${getToolbarText(c.host, 'rteSizeDown')}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
       @click=${step(-1)}
@@ -118,7 +119,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
       type="button"
       part="toolbar-button"
       data-command="increaseFontSize"
-      aria-label="Increase font size"
+      aria-label=${getToolbarText(c.host, 'rteSizeUp')}
       ?disabled=${!editable}
       @mousedown=${(e: Event) => e.preventDefault()}
       @click=${step(1)}
@@ -130,7 +131,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
 }
 
 function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRichTextEditorTemplateResult {
-  const label = richTextToolbarLabels[mark] ?? mark;
+  const label = getToolbarLabel(c.host, mark);
   const entries = c.valueEntries(mark);
   const st = c.valueState(mark);
   const custom =
@@ -151,11 +152,11 @@ function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRic
       }}
     >
       <option value="" ?selected=${!st.has && !st.mixed}>
-        ${mark === 'fontFamily' ? 'Default' : 'Default color'}
+        ${getToolbarText(c.host, mark === 'fontFamily' ? 'rteDefault' : 'rteDefaultColor')}
       </option>
       ${
         st.mixed
-          ? html`<option value="__mixed" selected disabled>Mixed</option>`
+          ? html`<option value="__mixed" selected disabled>${getToolbarText(c.host, 'rteMixed')}</option>`
           : nothing
       }
       ${
@@ -178,6 +179,50 @@ function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRic
   </span>`;
 }
 
+/** Renders the button of one mark or block command. */
+function renderCommandButton(c: ToolbarContext, name: string, view: ButtonView): WarRichTextEditorTemplateResult {
+  const isMark = MARK_COMMANDS.has(name);
+  const state = isMark ? c.host.isMarkActive(name) : 'none';
+  const binding = view.keymap[name];
+  const blocker = isMark ? blockingMark(c.host.core.state, name) : null;
+  const label = getToolbarLabel(c.host, name);
+  const heading = getHeadingPressed(c.host.core.state, name);
+  return html`<button
+    type="button"
+    part="toolbar-button"
+    data-command=${name}
+    aria-label=${label}
+    aria-pressed=${
+      isMark
+        ? state === 'all'
+          ? 'true'
+          : state === 'some'
+            ? 'mixed'
+            : 'false'
+        : (heading ?? nothing)
+    }
+    aria-keyshortcuts=${binding ? ariaShortcut(binding, view.platform) : nothing}
+    ?disabled=${!view.editable}
+    aria-disabled=${blocker ? 'true' : nothing}
+    title=${
+      blocker
+        ? getToolbarText(c.host, 'rteUnavailable', { block: getToolbarLabel(c.host, blocker).toLowerCase() })
+        : nothing
+    }
+    @mousedown=${(e: Event) => e.preventDefault()}
+    @click=${() => c.onToolbar(name)}
+  >
+    ${label}
+  </button>`;
+}
+
+/** What every command button of one render shares. */
+interface ButtonView {
+  platform: ReturnType<typeof detectPlatform>;
+  keymap: Record<string, string>;
+  editable: boolean;
+}
+
 /** Renders the toolbar of an editor; the context defaults to the editor's own actions. */
 export function render(
   host: WarRichTextEditor,
@@ -197,43 +242,13 @@ function renderToolbarBar(c: ToolbarContext): WarRichTextEditorTemplateResult | 
     class="toolbar"
     part="toolbar"
     role="toolbar"
-    aria-label="Formatting"
+    aria-label=${getToolbarText(c.host, 'rteFormatting')}
   >
     ${items.map((name) => {
       if (name === 'highlight') return renderHighlight(c, editable);
       if (name === 'fontSize') return renderSize(c, editable);
       if (richTextValueAttr[name]) return renderValue(c, name, editable);
-      const isMark = MARK_COMMANDS.has(name);
-      const state = isMark ? c.host.isMarkActive(name) : 'none';
-      const binding = keymap[name];
-      const blocker = isMark ? blockingMark(c.host.core.state, name) : null;
-      return html`<button
-        type="button"
-        part="toolbar-button"
-        data-command=${name}
-        aria-label=${richTextToolbarLabels[name] ?? name}
-        aria-pressed=${
-          isMark
-            ? state === 'all'
-              ? 'true'
-              : state === 'some'
-                ? 'mixed'
-                : 'false'
-            : nothing
-        }
-        aria-keyshortcuts=${binding ? ariaShortcut(binding, platform) : nothing}
-        ?disabled=${!editable}
-        aria-disabled=${blocker ? 'true' : nothing}
-        title=${
-          blocker
-            ? `Not available inside ${richTextToolbarLabels[blocker]?.toLowerCase() ?? blocker}`
-            : nothing
-        }
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => c.onToolbar(name)}
-      >
-        ${richTextToolbarLabels[name] ?? name}
-      </button>`;
+      return renderCommandButton(c, name, { platform, keymap, editable });
     })}
   </div>`;
 }

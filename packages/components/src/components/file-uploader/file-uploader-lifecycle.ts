@@ -97,6 +97,7 @@ function syncFormValue(host: FileUploaderHost): void {
     host.items.some(
       (i) =>
         i.status === 'uploading' ||
+        i.status === 'verifying' ||
         i.status === 'pending' ||
         i.status === 'checking',
     );
@@ -202,14 +203,14 @@ export function willUpdate(host: FileUploaderHost, changed: Map<string, unknown>
   }
 }
 
-/** Executes announceChange for WarFileUploader. */
-export function announceChange(host: FileUploaderHost, before: WarFileUploaderItem[] | undefined): void {
+/** Writes what screen readers hear when rows change status. */
+function setAnnouncement(host: FileUploaderHost, before: WarFileUploaderItem[] | undefined): void {
   const prev = new Map((before ?? []).map((i) => [i.id, i.status]));
   const lines: string[] = [];
   for (const item of host.items) {
     if (prev.get(item.id) === item.status) continue;
     if (host.announceLevel === 'errors' && item.status !== 'error') continue;
-    lines.push(`${item.name}: ${host.t(STATUS_KEYS[item.status])}`);
+    lines.push(`${item.name}: ${item.statusText ?? host.t(STATUS_KEYS[item.status])}`);
   }
   // Bursts become one message instead of one per file.
   if (lines.length > 0)
@@ -218,3 +219,5 @@ export function announceChange(host: FileUploaderHost, before: WarFileUploaderIt
         ? `${String(lines.length)} ${host.t('fileList')}`
         : lines.join('. ');
 }
+
+export { setAnnouncement as announceChange };
