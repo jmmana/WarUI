@@ -56,7 +56,6 @@ export interface CandlestickChartInternals {
   time(t: number, long?: boolean): string;
   readonly step: number;
   local(t: number): { day: string; minutes: number; weekday: number };
-  inSession(t: number): boolean;
   buildMarks(records: unknown[]): WarChartMark[];
   shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[];
   paintCanvas(): void;

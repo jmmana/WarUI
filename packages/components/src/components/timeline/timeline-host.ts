@@ -73,7 +73,7 @@ export interface TimelineInternals {
   actions(item: WarTimelineItem): import("lit").TemplateResult<1>;
   row(item: WarTimelineItem, flags: string[]): import("lit").TemplateResult<1>;
   evenList(items: WarTimelineItem[], flag: (i: WarTimelineItem) => string[]): import("lit").TemplateResult<1>;
-  scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[]): import("lit").TemplateResult<1>;
+  scaledList(items: WarTimelineItem[], [from, to]: [number, number], flag: (i: WarTimelineItem) => string[]): unknown;
   axisRow([from, to]: [number, number]): import("lit").TemplateResult<1>;
   canvas(items: WarTimelineItem[]): import("lit").TemplateResult<1>;
   details(id: string, part: string): import("lit").TemplateResult<1> | typeof nothing;

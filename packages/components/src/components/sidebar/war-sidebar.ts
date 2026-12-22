@@ -64,6 +64,10 @@ export class WarSidebar extends SidebarLocalePropertiesBase {
       props: { workspaces: undefined, searchable: false, tagFilter: false },
       load: () => import('./features/tools.js'),
     },
+    adjust: {
+      props: { resizable: false, sortable: false, editing: false },
+      load: () => import('./features/adjust.js'),
+    },
     bar: {
       props: {
         quickActions: undefined,
