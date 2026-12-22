@@ -6,7 +6,7 @@ import { renderBody, renderProgress } from './card-body.js';
 
 export { position, follow } from './card-geometry.js';
 
-export function renderCard(host: TourHost, step: WarTourStep): TemplateResult {
+function renderCard(host: TourHost, step: WarTourStep): TemplateResult {
   const visible = host.visibleSteps;
   const last = !step.next && !step.branches && host.index === visible.at(-1);
   const type = step.type ?? 'card';
@@ -53,8 +53,7 @@ export function renderCard(host: TourHost, step: WarTourStep): TemplateResult {
   </div>`;
 }
 
-export function renderButton(
-  host: TourHost,
+function renderButton(
   text: string,
   run: () => void,
   primary = false,
@@ -70,7 +69,7 @@ export function renderButton(
   </button>`;
 }
 
-export function handleCardSwipe(host: TourHost, event: TouchEvent): void {
+function handleCardSwipe(host: TourHost, event: TouchEvent): void {
   const x = event.changedTouches[0]?.clientX;
   if (host.touchX === null || x === undefined) return;
   const moved = (x - host.touchX) * (host.direction === 'rtl' ? -1 : 1);
@@ -146,10 +145,8 @@ export function renderCardHeader(
 export function renderConfirmClose(host: TourHost): TemplateResult {
   return html`<div class="row" role="alert">
     <span>${host.text('tourConfirmClose')}</span>
-    ${renderButton(host, host.text('tourLeave'), () =>
-      host.stop('closed', 'button'),
-    )}
-    ${renderButton(host, host.text('tourStay'), () => {
+    ${renderButton(host.text('tourLeave'), () => host.stop('closed', 'button'))}
+    ${renderButton(host.text('tourStay'), () => {
       host.confirming = false;
       host.requestUpdate();
     })}
@@ -166,20 +163,18 @@ export function renderCardControls(
       ${renderProgress(host)}
       <span class="grow"></span>
       ${(step.actions ?? []).map((action) =>
-        renderButton(host, action.label, () => {
+        renderButton(action.label, () => {
           host.send('action', { id: action.id, step: step.id ?? '' });
         }),
       )}
       ${(step.branches ?? []).map((branch) =>
         renderButton(
-          host,
           branch.label,
           () => host.goTo(branch.next, 'button'),
           true,
         ),
       )}
       ${renderButton(
-        host,
         host.prevLabel || host.text('tourBack'),
         () => host.previous('button'),
         false,
@@ -189,7 +184,6 @@ export function renderCardControls(
         step.branches
           ? nothing
           : renderButton(
-              host,
               last
                 ? host.finishLabel || host.text('tourFinish')
                 : host.nextLabel || host.text('tourNext'),
@@ -199,15 +193,14 @@ export function renderCardControls(
             )
       }
     </footer>
-    ${
-      host.skippable && !last
-        ? html`<div class="row">
-            ${renderButton(host, host.text('tourSkip'), () =>
-              host.skip('button'),
-            )}
-          </div>`
-        : nothing
-    }`;
+    ${renderSkip(host, last)}`;
+}
+
+function renderSkip(host: TourHost, last: boolean): unknown {
+  if (!host.skippable || last) return nothing;
+  return html`<div class="row">
+    ${renderButton(host.text('tourSkip'), () => host.skip('button'))}
+  </div>`;
 }
 
 export function renderCardExtras(host: TourHost, step: WarTourStep): unknown {

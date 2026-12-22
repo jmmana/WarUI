@@ -6,7 +6,10 @@ import { WarTourBaseDefinition } from './tour-base-definition.js';
 
 /** Loading tours, completion, reset, state and blocking reasons of the tour. */
 export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
-  /** Reads a tour from JSON text or data; returns false when unusable. */
+  /**
+   * Reads a tour from JSON text or data; returns false when unusable.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts, war-tour.test.ts.
+   */
   loadTour(source: unknown, name = ''): boolean {
     let data: unknown = source;
     try {
@@ -29,13 +32,19 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
       return false;
     }
   }
-  /** Whether this version of a tour was finished. */
+  /**
+   * Whether this version of a tour was finished.
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-catalog.ts.
+   */
   isCompleted(name = this.tour): boolean {
     const host = getTourHost(this);
     const definition = host.registry[name] ?? this.tours?.[name];
     return host.saved.done[name] === (definition?.version ?? this.version);
   }
-  /** Forgets saved progress. */
+  /**
+   * Forgets saved progress.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   reset(): void {
     const host = getTourHost(this);
     host.memory = createEmptyMemory();
@@ -44,6 +53,9 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
     host.fired = {};
     this.requestUpdate();
   }
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-catalog.test.ts.
+   */
   getState(): WarTourState {
     const host = getTourHost(this);
     return {
@@ -56,7 +68,10 @@ export abstract class WarTourBaseCatalog extends WarTourBaseDefinition {
       completed: Object.keys(host.saved.done),
     };
   }
-  /** Why a tour would not start now; empty when it would. */
+  /**
+   * Why a tour would not start now; empty when it would.
+   * @exception sync-public-contract Synchronous element member; callers: tour-base-starting.ts, war-tour-catalog.test.ts.
+   */
   blockedReason(name = this.tour, cause: WarTourCause = 'auto'): string {
     const host = getTourHost(this);
     const definition = host.registry[name] ?? this.tours?.[name];

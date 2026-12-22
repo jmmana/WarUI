@@ -7,7 +7,10 @@ import { WarTourBaseCatalog } from './tour-base-catalog.js';
 export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
   // ---- running -------------------------------------------------------------
 
-  /** Starts a tour, optionally by name. */
+  /**
+   * Starts a tour, optionally by name.
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-checklist.ts.
+   */
   start(name = this.tour, cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     const reason = this.blockedReason(name, cause);
@@ -49,7 +52,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
     void host.show(this.allSteps[from] ? from : first, cause);
     return true;
   }
-  /** Starts the tour named in the address; unknown names are ignored. */
+  /**
+   * Starts the tour named in the address; unknown names are ignored.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   startFromUrl(url = this.ownerDocument.defaultView?.location.href): boolean {
     try {
       const name = new URL(url ?? '', 'http://localhost').searchParams.get(
@@ -60,7 +66,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
       return false;
     }
   }
-  /** Queues a tour; the highest priority runs first, within `cap`. */
+  /**
+   * Queues a tour; the highest priority runs first, within `cap`.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   request(name: string): void {
     const host = getTourHost(this);
     if (!host.queue.includes(name)) host.queue.push(name);
@@ -69,7 +78,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
     host.queue.sort((a, b) => priority(b) - priority(a));
     this.later('queue', () => this.drain(), 0);
   }
-  /** Tours still waiting for their turn. */
+  /**
+   * Tours still waiting for their turn.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   get queued(): readonly string[] {
     const host = getTourHost(this);
     return [...host.queue];
@@ -80,7 +92,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
     const next = host.queue.shift();
     if (next && !this.start(next, 'trigger')) this.drain();
   }
-  /** Reports a host event, which may start a tour. */
+  /**
+   * Reports a host event, which may start a tour.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-targets.test.ts.
+   */
   notify(event: string): boolean {
     const host = getTourHost(this);
     const trigger = this.triggers?.find((entry) => entry.event === event);
@@ -90,7 +105,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
     host.fired[event] = times + 1;
     return this.start(trigger.tour, 'trigger');
   }
-  /** Starts by `auto-start`, waiting while the page is busy. */
+  /**
+   * Starts by `auto-start`, waiting while the page is busy.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-targets.test.ts.
+   */
   checkAutoStart(): boolean {
     const host = getTourHost(this);
     if (host.busy()) {
@@ -111,7 +129,10 @@ export abstract class WarTourBaseStarting extends WarTourBaseCatalog {
       return null;
     }
   }
-  /** Elements highlighted by the current step. */
+  /**
+   * Elements highlighted by the current step.
+   * @exception sync-public-contract Synchronous element member; callers: features/card-geometry.ts, tour-base-stepping.ts.
+   */
   get targetElements(): Element[] {
     const step = this.current;
     return [step?.target, ...(step?.targets ?? [])].flatMap((target) => {

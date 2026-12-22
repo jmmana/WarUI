@@ -198,6 +198,7 @@ export abstract class WarTourBaseStepping extends WarTourBaseStarting {
     }
     return true;
   }
+  /** @exception default-path */
   private clearStep(): void {
     const host = getTourHost(this);
     for (const dispose of host.detach.splice(0)) dispose();
@@ -216,7 +217,10 @@ export abstract class WarTourBaseStepping extends WarTourBaseStarting {
       }
     return true;
   }
-  /** Moves to a step by index or id; unknown values are ignored. */
+  /**
+   * Moves to a step by index or id; unknown values are ignored.
+   * @exception sync-public-contract Synchronous element member; callers: features/card-body.ts, features/card.ts.
+   */
   goTo(step: number | string, cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     const index =

@@ -11,12 +11,18 @@ export abstract class WarTourBaseGeometry extends WarTourBaseChecklist {
   private get card(): HTMLElement | null {
     return this.renderRoot?.querySelector<HTMLElement>('.card') ?? null;
   }
-  /** Whether the card is shown as a bottom sheet. */
+  /**
+   * Whether the card is shown as a bottom sheet.
+   * @exception sync-public-contract Synchronous element member; callers: features/card-geometry.ts, features/card.ts.
+   */
   get isSheet(): boolean {
     const width = this.ownerDocument.defaultView?.innerWidth ?? 1024;
     return this.mobileLayout === 'sheet' && width < this.mobileBreakpoint;
   }
-  /** The highlighted boxes, the card side and the card box. */
+  /**
+   * The highlighted boxes, the card side and the card box.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   getGeometry(): {
     holes: WarTourBox[];
     side: WarTourPlacement;
