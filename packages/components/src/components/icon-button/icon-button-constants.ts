@@ -38,7 +38,7 @@ export const MAX_ICON_PX = 128;
 export const COLOR =
   /^(#[\da-f]{3,8}|[a-z]{3,30}|(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([\d\s.,%/a-z-]{1,60}\)|var\(--[\w-]{1,60}\))$/i;
 
-/** Parses `icon-size`: a number or `<n>px` (8-128) or `<n>rem|em` (0.5-8). Anything else is `undefined`. */
+/** Parses `icon-size`: a number or `<n>px` (8-128) or `<n>rem|em` (0.5-8). Anything else is `undefined`. @exception default-path */
 export function parseIconSize(value: unknown): string | undefined {
   const match = /^\s*(\d+(?:\.\d+)?)\s*(px|rem|em)?\s*$/.exec(
     typeof value === 'number' || typeof value === 'string' ? String(value) : '',
@@ -50,7 +50,7 @@ export function parseIconSize(value: unknown): string | undefined {
   return `${clamp(n, MIN_ICON_PX, MAX_ICON_PX)}px`;
 }
 
-/** Validates `color`: a safe CSS colour or a tone name. `currentColor`/`inherit` resolve to `undefined` (inherit). */
+/** Validates `color`: a safe CSS colour or a tone name. `currentColor`/`inherit` resolve to `undefined` (inherit). @exception default-path */
 export function parseIconColor(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();
@@ -61,7 +61,7 @@ export function parseIconColor(value: unknown): string | undefined {
     : text;
 }
 
-/** Accepts only gradients and plain colours; URLs, scripts and braces are dropped. */
+/** Accepts only gradients and plain colours; URLs, scripts and braces are dropped. @exception default-path */
 export function safeBackground(value: unknown): string | undefined {
   const v = typeof value === 'string' ? value.trim() : '';
   if (!v || v.length > 300 || /url\(|expression|[;{}<>\\]|@import/i.test(v))

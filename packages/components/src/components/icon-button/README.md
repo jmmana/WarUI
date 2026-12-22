@@ -1,0 +1,70 @@
+# war-icon-button
+
+## Core exceptions
+
+These functions stay in the core on purpose. Each one is tagged `@exception default-path` in its JSDoc.
+
+- `onIconButtonMessages` (icon-button-i18n.ts): runs on every default mount (proved by core-honest).
+- `iconButtonStateNames` (icon-button-theme.ts): runs on every default mount (proved by core-honest).
+- `(anonymous)` (icon-button-theme.ts): runs on every default mount (proved by core-honest).
+- `syncStates` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `watchWidth` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `watchVisibility` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `hardDisabled` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `restoreToggle` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `watchResponsive` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `busy` (icon-button-state.ts): runs on every default mount (proved by core-honest).
+- `parseIconSize` (icon-button-constants.ts): runs on every default mount (proved by core-honest).
+- `parseIconColor` (icon-button-constants.ts): runs on every default mount (proved by core-honest).
+- `safeBackground` (icon-button-constants.ts): runs on every default mount (proved by core-honest).
+- `willUpdate` (icon-button-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `firstUpdated` (icon-button-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `updated` (icon-button-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `trackChanges` (icon-button-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `joinParts` (icon-button-a11y.ts): runs on every default mount (proved by core-honest).
+- `warnWithoutLabel` (icon-button-locale.ts): runs on every default mount (proved by core-honest).
+- `rtl` (icon-button-locale.ts): runs on every default mount (proved by core-honest).
+- `mirrored` (icon-button-locale.ts): runs on every default mount (proved by core-honest).
+- `effectiveSpec` (icon-button-icon.ts): runs on every default mount (proved by core-honest).
+- `effectiveFilled` (icon-button-icon.ts): runs on every default mount (proved by core-honest).
+- `refreshIcon` (icon-button-icon.ts): runs on every default mount (proved by core-honest).
+- `syncSlotted` (icon-button-icon.ts): runs on every default mount (proved by core-honest).
+- `createHoverListeners` (icon-button-behaviour.ts): runs on every default mount (proved by core-honest).
+- `createActionListeners` (icon-button-behaviour.ts): runs on every default mount (proved by core-honest).
+- `applyBehaviour` (icon-button-behaviour.ts): runs on every default mount (proved by core-honest).
+- `computeDescribedBy` (icon-button-render-parts.ts): runs on every default mount (proved by core-honest).
+- `computeLiveText` (icon-button-render-parts.ts): runs on every default mount (proved by core-honest).
+- `renderA11yNodes` (icon-button-render-parts.ts): runs on every default mount (proved by core-honest).
+- `renderContents` (icon-button-render-parts.ts): runs on every default mount (proved by core-honest).
+- `computePieces` (icon-button-render-parts.ts): runs on every default mount (proved by core-honest).
+- `renderGlyph` (icon-button-render.ts): runs on every default mount (proved by core-honest).
+- `renderIcon` (icon-button-render.ts): runs on every default mount (proved by core-honest).
+- `renderOverlays` (icon-button-render.ts): runs on every default mount (proved by core-honest).
+- `render` (icon-button-render.ts): runs on every default mount (proved by core-honest).
+- `syncStates` (icon-button-base-state.ts): runs on every default mount (proved by core-honest).
+- `trackChanges` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `watchResponsive` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `wireBehaviour` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `syncShortcut` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `wrap` (icon-builtins.ts): runs on every default mount (proved by core-honest).
+- `connectedCallback` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `watchWidth` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `watchVisibility` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `willUpdate` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `firstUpdated` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `updated` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `warnWithoutLabel` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `effectiveSpec` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `effectiveFilled` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `refreshIcon` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `syncSlotted` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `rtl` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `mirrored` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `hardDisabled` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `restoreToggle` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `busy` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `renderGlyph` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `renderIcon` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `renderOverlays` (icon-button-base-lifecycle.ts): runs on every default mount (proved by core-honest).
+- `run` (icon-button-base-behaviour-properties.ts): runs on every default mount (proved by core-honest).
+- `run` (war-icon-button.ts): runs on every default mount (proved by core-honest).

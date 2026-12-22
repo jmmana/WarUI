@@ -124,6 +124,7 @@ export class WarIconButton extends IconButtonBehaviourPropertiesBase {
     ICON_BUTTON_VARIANTS_STYLES,
     ICON_BUTTON_OVERLAYS_STYLES,
   ];
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.addEventListener('pointerenter', () => this.setFact('hovered', true));
