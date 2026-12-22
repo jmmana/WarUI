@@ -152,6 +152,7 @@ export abstract class InPlaceEditorBaseValueProperties extends InPlaceEditorBase
 
   declare form: string;
 
+  /** @exception default-path */
   constructor() {
     super();
     this.value = '';

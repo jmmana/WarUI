@@ -1,5 +1,5 @@
 import type { Memory } from './tour-memory.js';
-import type { WarTourDefinition, WarTourRule, WarTourTarget, WarTourBox, WarTourStep, WarTourPlacement, WarTourToken } from './tour-model.js';
+import type { WarTourDefinition, WarTourRule, WarTourTarget, WarTourBox, WarTourStep, WarTourPlacement } from './tour-model.js';
 import type { WarTourCause } from './tour-types.js';
 import type { TemplateResult } from 'lit';
 import type { WarTour } from './war-tour.js';
@@ -7,6 +7,12 @@ import type { WarTour } from './war-tour.js';
 /** Private members of WarTour that the split behavior classes reach through the host view. */
 export interface TourInternals {
   memory: Memory | null;
+  card: HTMLElement | null;
+  direction: 'ltr' | 'rtl';
+  fail: (error: unknown) => void;
+  isolate: (text: string) => TemplateResult | string;
+  later: (key: string, run: () => void, ms: number) => void;
+  send: (name: string, detail: unknown, cancelable?: boolean) => boolean;
   registry: Record<string, WarTourDefinition>;
   saved: Memory;
   shown: number;
@@ -34,7 +40,6 @@ export interface TourInternals {
   fill: (text?: string) => string;
   counter: string;
   follow: () => void;
-  card: HTMLElement | null;
   held: boolean;
   detach: (() => void)[];
   hint: string;
@@ -46,13 +51,10 @@ export interface TourInternals {
   drain: () => void;
   used: Set<string>;
   side: WarTourPlacement;
-  tokens: (tokens: WarTourToken[]) => (string | TemplateResult<1>)[];
   onKey: (event: KeyboardEvent) => void;
   hold: (value: boolean) => void;
   touchX: number | null;
   requestClose: (cause: WarTourCause) => void;
-  renderBody: (step: WarTourStep) => unknown;
-  renderProgress: () => unknown;
   onDocumentKey: (event: KeyboardEvent) => void;
   onMove: () => void;
   armDiscovery: () => void;

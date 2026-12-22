@@ -5,7 +5,7 @@ import type { ControlType } from './pagination-types.js';
 import { GLYPHS, SHORT, NAMES } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes name for WarPagination. */
+/** Executes name for WarPagination. @exception default-path */
 export function name(host: PaginationHost): string {
   if (host.labelledby) {
     const root = host.getRootNode() as Document | ShadowRoot;
@@ -26,7 +26,7 @@ export function pageText(host: PaginationHost, page: number): string {
   }).format(page);
 }
 
-/** Executes isOff for WarPagination. */
+/** Executes isOff for WarPagination. @exception default-path */
 export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   if (host.disabled || host.loading) return true;
   if (item.type === 'page') return false;
@@ -36,79 +36,25 @@ export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   return count < 2 || (back ? page <= 1 : page >= count);
 }
 
-/** Renders the ellipsis as a select of the omitted pages. */
-function renderEllipsisMenu(host: PaginationHost, from: number, to: number, label: string) {
-  const pages = Array.from(
-    { length: Math.min(to - from + 1, 200) },
-    (_, index) => from + index,
-  );
-  return html`<li>
-    <span part="ellipsis"
-      ><select
-        aria-label=${label}
-        ?disabled=${host.disabled || host.loading}
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          host.navigate(Number(select.value), 'click');
-          select.value = '';
-        }}
-      >
-        <option value="" selected>…</option>
-        ${pages.map(
-          (page) =>
-            html`<option value=${page}>${host.pageText(page)}</option>`,
-        )}
-      </select></span
-    >
-  </li>`;
-}
-
-/** Renders the ellipsis as a button that jumps towards the omitted range. */
-function renderEllipsisJump(
-  host: PaginationHost,
-  item: WarPaginationItem,
-  from: number,
-  to: number,
-  label: string,
-) {
-  const page = host.clampPage(host.page);
-  const target = host.jumpStep
-    ? page + (to < page ? -host.jumpStep : host.jumpStep)
-    : Math.floor((from + to) / 2);
-  return html`<li>
-    <button
-      type="button"
-      part="ellipsis"
-      data-type=${item.type}
-      aria-label=${label}
-      title=${label}
-      ?disabled=${host.disabled || host.loading}
-      @click=${() => host.navigate(target, 'click')}
-    >
-      <span aria-hidden="true"><slot name=${item.type}>…</slot></span>
-    </button>
-  </li>`;
-}
-
 /** Executes renderEllipsis for WarPagination. */
 export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   const from = item.fromPage ?? 1;
   const to = item.toPage ?? from;
   const label = host.text('paginationOmitted', { from, to });
-  if (host.ellipsisAction === 'menu') return renderEllipsisMenu(host, from, to, label);
-  if (host.ellipsisAction === 'jump') return renderEllipsisJump(host, item, from, to, label);
+  if (host.ellipsisAction !== 'none')
+    return host.renderFeature('ellipsis', item, from, to, label);
   return html`<li>
     <span part="ellipsis" aria-hidden="true"><slot name=${item.type}>…</slot></span
     ><span class="sr">${label}</span>
   </li>`;
 }
 
-/** Executes slots for WarPagination. */
+/** Executes slots for WarPagination. @exception default-path */
 export function slots(host: PaginationHost, item: WarPaginationItem, current: boolean): string[] {
   return ['item', item.type, ...(current ? ['current'] : [])];
 }
 
-/** Executes slotClass for WarPagination. */
+/** Executes slotClass for WarPagination. @exception default-path */
 export function slotClass(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   const names = host.slots(item, current)
     .map((slot) => host.classNames?.[slot])
@@ -117,7 +63,7 @@ export function slotClass(host: PaginationHost, item: WarPaginationItem, current
   return names || nothing;
 }
 
-/** Executes slotStyle for WarPagination. */
+/** Executes slotStyle for WarPagination. @exception default-path */
 export function slotStyle(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   const style = host.slots(item, current)
     .map((slot) => host.partStyles?.[slot])
@@ -126,7 +72,7 @@ export function slotStyle(host: PaginationHost, item: WarPaginationItem, current
   return style || nothing;
 }
 
-/** Executes renderContent for WarPagination. */
+/** Executes renderContent for WarPagination. @exception default-path */
 export function renderContent(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   if (host.renderItemContent) return host.renderItemContent(item, current);
   if (item.type === 'page')
@@ -146,7 +92,7 @@ export function renderContent(host: PaginationHost, item: WarPaginationItem, cur
   return icon;
 }
 
-/** Computes the accessible label of a page or control item. */
+/** Computes the accessible label of a page or control item. @exception default-path */
 function computeItemLabel(
   host: PaginationHost,
   item: WarPaginationItem,
@@ -208,7 +154,7 @@ function renderItemLink(host: PaginationHost, item: WarPaginationItem, p: ItemPa
   </li>`;
 }
 
-/** Executes renderItem for WarPagination. */
+/** Executes renderItem for WarPagination. @exception default-path */
 export function renderItem(host: PaginationHost, item: WarPaginationItem) {
   if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
     return host.renderEllipsis(item);

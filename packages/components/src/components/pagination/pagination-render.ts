@@ -4,38 +4,14 @@ import type { WarPaginationVariant } from './pagination-types.js';
 import './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes renderMore for WarPagination. */
+/** Draws the load-more button with the `more` feature. */
 export function renderMore(host: PaginationHost, variant: WarPaginationVariant) {
-  const done = host.clampPage(host.page) >= host.pageCount;
-  return html`${
-      variant === 'infinite' && !done && !host.loading && !host.error
-        ? html`<span class="sentinel">&nbsp;</span>`
-        : nothing
-    }<button
-      type="button"
-      part="more"
-      ?disabled=${done || host.disabled || host.loading}
-      @click=${() => host.loadMore()}
-    >
-      ${host.text(host.loading ? 'paginationLoading' : 'paginationLoadMore')}
-    </button>`;
+  return host.renderFeature('more', variant);
 }
 
-/** Executes renderInfo for WarPagination. */
+/** Draws the summary text with the `info` feature. */
 export function renderInfo(host: PaginationHost) {
-  const total = host.totalItems;
-  const exact =
-    host.numberNotation === 'compact' && total !== undefined
-      ? new Intl.NumberFormat(host.localize.locale).format(total)
-      : nothing;
-  return html`<span
-      part="info"
-      data-placement=${host.infoPlacement}
-      title=${exact}
-      ><slot name="info">${host.infoText}</slot></span
-    ><span class="live" role="status" aria-live=${host.announcePoliteness}
-      >${host.announcement}</span
-    >`;
+  return host.renderFeature('info');
 }
 
 /** Executes renderSize for WarPagination. */
@@ -48,7 +24,7 @@ export function renderJumper(host: PaginationHost) {
   return host.renderFeature('jumper');
 }
 
-/** Renders the page items as a list, with the summary item in the compact variant. */
+/** Renders the page items as a list, with the summary item in the compact variant. @exception default-path */
 function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
   return html`<ul @keydown=${(event: KeyboardEvent) => host.onKeydown(event)}>
         ${repeat(
@@ -67,7 +43,7 @@ function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
       </ul>`;
 }
 
-/** Renders the load error message with its retry button. */
+/** Renders the load error message with its retry button. @exception default-path */
 function renderLoadError(host: PaginationHost) {
   return host.error
     ? html`<span part="error" role="alert"
@@ -79,7 +55,7 @@ function renderLoadError(host: PaginationHost) {
     : nothing;
 }
 
-/** Executes render for WarPagination. */
+/** Executes render for WarPagination. @exception default-path */
 export function render(host: PaginationHost) {
   if (host.isEmpty && host.hideWhenEmpty) return nothing;
   if (host.hideOnSinglePage && host.pageCount <= 1) return nothing;

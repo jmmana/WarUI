@@ -55,6 +55,7 @@ export abstract class WarPopoverBaseAppearanceProperties extends WarPopoverBaseL
   declare label: string;
   declare description: string;
 
+  /** @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

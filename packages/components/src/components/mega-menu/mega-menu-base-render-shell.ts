@@ -5,6 +5,7 @@ import { WarMegaMenuBaseRenderMobile } from './mega-menu-base-render-mobile.js';
 
 /** Navigation shell rendering of the mega menu: bar, search results, open panel and mobile layer. */
 export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMobile {
+  /** @exception default-path */
   private renderNavigation(model: WarMegaMenuItem[]): TemplateResult {
     const host = getMegaMenuHost(this);
     const isUnlimited = host.visibleCount < 0 || this.overflow !== 'more';
@@ -52,6 +53,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       columns: 1,
     };
   }
+  /** @exception default-path */
   private renderBar(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -70,6 +72,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       <slot></slot>
     </div>`;
   }
+  /** @exception default-path */
   private renderBarItems(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -117,6 +120,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </button>
     </li>`;
   }
+  /** @exception default-path */
   private renderSearchResults(
     model: WarMegaMenuItem[],
     openItem: WarMegaMenuItem | undefined,
@@ -146,25 +150,13 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </div>`;
     return nothing;
   }
+  /** @exception default-path */
   private renderOpenPanel(panelItem: WarMegaMenuItem | null | undefined): unknown {
     const host = getMegaMenuHost(this);
     if (!panelItem || host.collapsedNow) return nothing;
-    const menu = host.pattern === 'menu';
-    return html`${host.backdrop ? html`<div class="backdrop" part="backdrop" @click=${() => this.closePanel('outside')}></div>` : nothing}
-      <div
-        class="panel"
-        part="panel"
-        id="panel-${panelItem.id}"
-        role=${menu ? 'menu' : 'region'}
-        aria-label=${host.textFor(panelItem.label)}
-        data-width=${panelItem.width ?? this.width}
-        data-animation=${host.animation}
-        @pointerenter=${() => clearTimeout(host.timer)}
-        @pointerleave=${(e: PointerEvent) => host.leave(e, 'panel')}
-      >
-        ${host.panelBody(panelItem)}
-      </div>`;
+    return this.renderFeature('panel', 'open', panelItem);
   }
+  /** @exception default-path */
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {
     const host = getMegaMenuHost(this);
     if (host.collapsedNow && this.mobileMode === 'bottom')

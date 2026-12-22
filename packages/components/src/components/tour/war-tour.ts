@@ -63,6 +63,10 @@ export class WarTour extends WarTourBaseRenderCard {
       },
       load: () => import('./features/panels.js'),
     },
+    card: {
+      props: { opened: false },
+      load: () => import('./features/card.js'),
+    },
   });
   static override styles = [WarKitElement.styles as never, tourStyles];
 
@@ -70,6 +74,7 @@ export class WarTour extends WarTourBaseRenderCard {
     super();
   }
 
+  /** @exception default-path */
   override connectedCallback(): void {
     const host = getTourHost(this);
     super.connectedCallback();
@@ -109,6 +114,7 @@ export class WarTour extends WarTourBaseRenderCard {
     };
   }
 
+  /** @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getTourHost(this);
     super.updated(changed);
@@ -150,6 +156,7 @@ export class WarTour extends WarTourBaseRenderCard {
     this.requestUpdate();
   }
 
+  /** @exception default-path */
   private renderTour(): unknown {
     const host = getTourHost(this);
     if (!this.opened) return nothing;
@@ -205,6 +212,7 @@ export class WarTour extends WarTourBaseRenderCard {
     return this.renderFeature('panels');
   }
 
+  /** @exception default-path */
   protected override render() {
     const host = getTourHost(this);
     return this.kit(

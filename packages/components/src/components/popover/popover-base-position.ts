@@ -7,12 +7,12 @@ import { WarPopoverBaseBinding } from './popover-base-binding.js';
 /** Density, boundary, safe insets and repositioning of the popover. */
 export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
   /** Recomputes the position of the open panel. */
-  /** The instance value, else the `WarUIConfig` default, else comfortable. */
+  /** The instance value, else the `WarUIConfig` default, else comfortable. @exception default-path */
   protected effectiveDensity(): 'compact' | 'comfortable' | 'spacious' {
     const value = this.density ?? WarUIConfig.get().density;
     return value === 'compact' || value === 'spacious' ? value : 'comfortable';
   }
-  /** The element that limits collision detection, or `undefined` for the viewport. */
+  /** The element that limits collision detection, or `undefined` for the viewport. @exception default-path */
   boundaryElement(): Element | undefined {
     if (!this.boundary) return undefined;
     if (typeof this.boundary !== 'string') return this.boundary;
@@ -22,7 +22,10 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       ) ?? undefined
     );
   }
-  /** Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch. */
+  /**
+   * Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch.
+   * @exception sync-public-contract Synchronous element member; callers: popover-base-position.ts.
+   */
   safeInsets(): { top: number; right: number; bottom: number; left: number } {
     const doc = this.ownerDocument;
     const probe = doc.createElement('div');
@@ -46,6 +49,7 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     probe.remove();
     return out;
   }
+  /** @exception default-path */
   async reposition(): Promise<void> {
     const host = getPopoverHost(this);
     const panel = host.panel;
@@ -80,6 +84,7 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       '0.5rem',
     );
   }
+  /** @exception default-path */
   private async computePanelPosition(
     reference: Parameters<typeof computePosition>[0],
     panel: HTMLElement,
@@ -126,6 +131,7 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       };
     }
   }
+  /** @exception default-path */
   private applyPosition(
     reference: Parameters<typeof computePosition>[0],
     panel: HTMLElement,
@@ -173,7 +179,10 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     walk(panel);
     return found;
   }
-  /** Moves focus into the panel. */
+  /**
+   * Moves focus into the panel.
+   * @exception sync-public-contract Synchronous element member; callers: popover-base-handlers.ts, popover-base-overlay.ts.
+   */
   focusPanel(): void {
     const host = getPopoverHost(this);
     (this.focusables()[0] ?? host.panel)?.focus();

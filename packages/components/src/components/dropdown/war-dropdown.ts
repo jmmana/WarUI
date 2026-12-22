@@ -55,6 +55,11 @@ export class WarDropdown extends DropdownBaseSelectionProperties {
   /** Loaded when their properties are set; `full` loads all. */
   static override features = defineFeatures({
     ...WarPopover.features,
+    // A dropdown's default variant is `menu`, which needs no footer buttons.
+    footer: {
+      props: { variant: 'menu', actions: undefined, steps: undefined },
+      load: () => import('../popover/features/footer.js'),
+    },
     search: {
       props: { searchable: false, allowCreate: false },
       load: () => import('./features/search.js'),

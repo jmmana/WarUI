@@ -20,12 +20,18 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
+   */
   get canRedo(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.redoStack.length > 0;
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-display.ts, in-place-editor-a03.test.ts.
+   */
   undo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.undoStack.length) return false;
@@ -38,6 +44,9 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
+   */
   redo(): boolean {
     const host = getInPlaceEditorHost(this);
     if (!host.redoStack.length) return false;
@@ -50,7 +59,10 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
 
   // Conflicts -------------------------------------------------------------------
 
-  /** Called when the server reports another version. */
+  /**
+   * Called when the server reports another version.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
+   */
   reportRemote(
     remote: unknown,
     version: number,
@@ -71,6 +83,9 @@ export abstract class InPlaceEditorBaseHistory extends InPlaceEditorBaseSave {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a03.test.ts.
+   */
   get conflict(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.hasConflict;

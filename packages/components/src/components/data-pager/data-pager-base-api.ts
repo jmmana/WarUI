@@ -27,7 +27,7 @@ import type { WarDataPager } from './war-data-pager.js';
 export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   // --- reliability ---------------------------------------------------------
 
-  /** True when `total` is set but is not a whole number of items. */
+  /** True when `total` is set but is not a whole number of items. @exception default-path */
   get invalid(): boolean {
     const host = getDataPagerHost(this);
     const total: unknown = host.total;
@@ -40,6 +40,9 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   get errorState(): { message: string; page: number } | undefined {
     const host = getDataPagerHost(this);
     return host.error
@@ -48,12 +51,18 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   getState(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.state;
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   diagnostics(): {
     renders: number;
     lastRenderMs: number;
@@ -70,20 +79,29 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /** Applies several properties in one render. */
+  /**
+   * Applies several properties in one render.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   patch(values: Partial<WarDataPager>): Promise<boolean> {
     Object.assign(this, values);
     return this.updateComplete;
   }
 
 
-  /** Stops repainting until `resume()`; state keeps changing. */
+  /**
+   * Stops repainting until `resume()`; state keeps changing.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   pause(): void {
     const host = getDataPagerHost(this);
     host.paused = true;
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a09.test.ts.
+   */
   resume(): void {
     const host = getDataPagerHost(this);
     host.paused = false;
@@ -91,6 +109,9 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a08.test.ts, war-data-pager-a09.test.ts.
+   */
   destroy(): void {
     const host = getDataPagerHost(this);
     host.cancelPrefetch();
@@ -111,6 +132,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
+  /** @exception default-path */
   protected override shouldUpdate(): boolean {
     const host = getDataPagerHost(this);
     return !host.paused;

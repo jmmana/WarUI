@@ -8,6 +8,7 @@ import { WarPopoverBasePosition } from './popover-base-position.js';
 
 /** Mounting, activating and unmounting the floating panel. */
 export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
+  /** @exception default-path */
   private mount(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.phaseTimer);
@@ -21,6 +22,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       (host.stats.reasons[host.reason] ?? 0) + 1;
     void this.updateComplete.then(() => this.activate());
   }
+  /** @exception default-path */
   private activate(): void {
     const host = getPopoverHost(this);
     const panel = host.panel;
@@ -48,6 +50,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
         : host.text('popoverOpened', { name: host.accessibleName() }),
     );
   }
+  /** @exception default-path */
   private showTopLayer(panel: HTMLElement): void {
     if (this.inline) return;
     try {
@@ -56,6 +59,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       /* the top layer is optional */
     }
   }
+  /** @exception default-path */
   private closeGroupPeers(): void {
     if (!this.group) return;
     for (const other of this.ownerDocument.querySelectorAll<WarPopover>(
@@ -69,6 +73,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       )
         void other.hide('group');
   }
+  /** @exception default-path */
   private bindDismissListeners(
     store: (() => void)[],
     doc: Document,
@@ -90,6 +95,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
         true,
       );
   }
+  /** @exception default-path */
   private bindOpenPosition(
     store: (() => void)[],
     view: Window,
@@ -107,6 +113,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     else void this.reposition();
     host.listen(store, view, 'resize', () => this.queueReposition());
   }
+  /** @exception default-path */
   private settleOpenPhase(view: Window): void {
     const host = getPopoverHost(this);
     if (host.phase === 'opening')
@@ -119,6 +126,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       host.fire('after-open', { open: true, reason: host.reason });
     }, host.effectiveDuration());
   }
+  /** @exception default-path */
   private startAutoClose(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.autoTimer);
@@ -128,7 +136,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
         this.autoClose,
       );
   }
-  /** Coalesces resize and scroll updates into one position calculation per frame. */
+  /** Coalesces resize and scroll updates into one position calculation per frame. @exception default-path */
   private queueReposition(): void {
     const host = getPopoverHost(this);
     if (host.frame) return;
@@ -143,6 +151,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       void this.reposition();
     });
   }
+  /** @exception default-path */
   private teardownOpen(): void {
     const host = getPopoverHost(this);
     if (host.frame) {
@@ -152,6 +161,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     for (const dispose of host.openCleanup.splice(0)) dispose();
     clearTimeout(host.autoTimer);
   }
+  /** @exception default-path */
   private unmount(immediate = false): void {
     const host = getPopoverHost(this);
     if (!host.present) return;
@@ -175,6 +185,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     if (!immediate)
       host.say(host.text('popoverClosed', { name: host.accessibleName() }));
   }
+  /** @exception default-path */
   private rememberDismissal(reason: string): void {
     const host = getPopoverHost(this);
     if (
@@ -190,6 +201,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
         /* storage disabled */
       }
   }
+  /** @exception default-path */
   private restoreAnchorFocus(reason: string, focusWasInside: boolean): void {
     const host = getPopoverHost(this);
     if (
@@ -202,6 +214,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
       host.restoring = false;
     }
   }
+  /** @exception default-path */
   private finishClose(reason: string): void {
     const host = getPopoverHost(this);
     const panel = host.panel;
@@ -214,6 +227,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     host.phase = 'closed';
     host.fire('after-close', { open: false, reason });
   }
+  /** @exception default-path */
   protected deepActive(): Element | null {
     let active = this.ownerDocument.activeElement;
     while (active?.shadowRoot?.activeElement)

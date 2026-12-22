@@ -6,9 +6,11 @@ import { WarPopoverBaseOpening } from './popover-base-opening.js';
 
 /** Anchor resolution and listener helpers of the popover. */
 export abstract class WarPopoverBaseAnchor extends WarPopoverBaseOpening {
+  /** @exception default-path */
   protected get panel(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('[part="panel"]');
   }
+  /** @exception default-path */
   protected resolveAnchor(): Element | null {
     const step = this.steps?.[this.stepIndex];
     const wanted = step?.anchor ?? this.anchor;
@@ -25,11 +27,13 @@ export abstract class WarPopoverBaseAnchor extends WarPopoverBaseOpening {
     const host = getPopoverHost(this);
     return !!host.anchorElement?.matches(':disabled, [aria-disabled="true"]');
   }
+  /** @exception default-path */
   private unbindAnchor(): void {
     const host = getPopoverHost(this);
     for (const dispose of host.anchorCleanup.splice(0)) dispose();
     host.anchorElement = null;
   }
+  /** @exception default-path */
   protected listen<T extends Event>(
     store: (() => void)[],
     target: EventTarget,

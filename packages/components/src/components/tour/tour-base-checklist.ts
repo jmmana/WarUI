@@ -6,7 +6,10 @@ import { WarTourBaseNavigation } from './tour-base-navigation.js';
 export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   // ---- onboarding ----------------------------------------------------------
 
-  /** Checklist tasks with their completion state. */
+  /**
+   * Checklist tasks with their completion state.
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, tour-base-checklist.ts.
+   */
   get tasks(): WarTourTask[] {
     const host = getTourHost(this);
     return (this.checklist ?? []).map((task) => ({
@@ -14,7 +17,10 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       done: task.done || host.saved.tasks.includes(task.id),
     }));
   }
-  /** Marks a checklist task done. */
+  /**
+   * Marks a checklist task done.
+   * @exception sync-public-contract Synchronous element member; callers: tour-base-navigation.ts, war-tour-catalog.test.ts.
+   */
   complete(id: string): boolean {
     const host = getTourHost(this);
     const task = this.tasks.find((entry) => entry.id === id);
@@ -29,7 +35,10 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     this.requestUpdate();
     return true;
   }
-  /** Chooses a role path, which sets the checklist and starts its tour. */
+  /**
+   * Chooses a role path, which sets the checklist and starts its tour.
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour-catalog.test.ts.
+   */
   choosePath(id: string): boolean {
     const path = this.paths?.find((entry) => entry.id === id);
     if (!path) return false;
@@ -37,7 +46,10 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     this.send('interaction', { action: 'path', id });
     return this.start(path.tour, 'button');
   }
-  /** Tells the discovery prompt that a feature was used. */
+  /**
+   * Tells the discovery prompt that a feature was used.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour-catalog.test.ts.
+   */
   markUsed(feature: string): void {
     const host = getTourHost(this);
     host.used.add(feature);
@@ -46,7 +58,10 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       this.requestUpdate();
     }
   }
-  /** Unread product announcements. */
+  /**
+   * Unread product announcements.
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour-catalog.test.ts.
+   */
   get unread(): number {
     const host = getTourHost(this);
     return (this.announcements ?? []).filter(
@@ -64,6 +79,7 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     host.prompt = null;
     this.requestUpdate();
   }
+  /** @exception default-path */
   private armDiscovery(): void {
     const host = getTourHost(this);
     const rule = this.discovery;
@@ -82,7 +98,10 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       rule.after,
     );
   }
-  /** Shows the reminder when there is unfinished progress. */
+  /**
+   * Shows the reminder when there is unfinished progress.
+   * @exception sync-public-contract Synchronous element member; callers: war-tour.ts, war-tour-catalog.test.ts.
+   */
   checkReminder(): boolean {
     const host = getTourHost(this);
     if (

@@ -59,6 +59,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
 
   // --- lifecycle -----------------------------------------------------------
 
+  /** @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDataPagerHost(this);
     host.renderStart = host.clock?.() ?? performance.now();
@@ -76,7 +77,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     this.syncAnnouncement();
   }
 
-  /** Clears the cache and resets to the first page when a reset, filter or sort key changed. */
+  /** Clears the cache and resets to the first page when a reset, filter or sort key changed. @exception default-path */
   private syncResetKeys(changed: PropertyValues): void {
     const host = getDataPagerHost(this);
     const reset = (name: 'resetKey' | 'filterKey' | 'sortKey') =>
@@ -92,7 +93,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     if (wants && host.index > 0) this.change('reset', 0, host.perPage, 'data');
   }
 
-  /** Moves an out-of-range or invalid page into range and reports the correction once. */
+  /** Moves an out-of-range or invalid page into range and reports the correction once. @exception default-path */
   private syncPageCorrection(): void {
     const host = getDataPagerHost(this);
     const index = host.index;
@@ -116,7 +117,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     if (!host.controlled) host.page = index + host.base;
   }
 
-  /** Announces the page text when it changed since the last update. */
+  /** Announces the page text when it changed since the last update. @exception default-path */
   private syncAnnouncement(): void {
     const host = getDataPagerHost(this);
     const state = this.state;

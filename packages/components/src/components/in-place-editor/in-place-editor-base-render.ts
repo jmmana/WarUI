@@ -1,5 +1,5 @@
 import { type TemplateResult, html, nothing } from 'lit';
-import { inPlaceEditorNormalizeUrl, inPlaceEditorText, inPlaceEditorMarkdown } from './in-place-editor-model.js';
+import { inPlaceEditorNormalizeUrl, inPlaceEditorText } from './in-place-editor-model.js';
 import { getInPlaceEditorHost } from './in-place-editor-host.js';
 import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
 
@@ -13,6 +13,7 @@ import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
 export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   // Render ------------------------------------------------------------------------
 
+  /** @exception default-path */
   protected override render(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const status = this.error || this.loading ? this.renderStatus(false) : null;
@@ -20,7 +21,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
       html`<div class="root" part="root">
           ${
             status ??
-            html`${host.editing ? this.renderEditing() : this.renderDisplay()}
+            html`${host.editing ? this.renderFeature('editor') : this.renderDisplay()}
             ${this.renderStatus2()}`
           }
         </div>
@@ -29,6 +30,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
+  /** @exception default-path */
   private renderStatus2(): TemplateResult | typeof nothing {
     const host = getInPlaceEditorHost(this);
     const blocked = !host.editing && this.blockedReason;
@@ -88,6 +90,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
+  /** @exception default-path */
   private renderDisplay(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const shown = this.displayValue;
@@ -151,78 +154,6 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
-  /** The unit select of a number field. */
-  private renderUnitSelect() {
-    const host = getInPlaceEditorHost(this);
-    return host.units.length && host.type === 'number'
-      ? html`<select
-          class="field"
-          aria-label=${this.unit || 'unit'}
-          @change=${(e: Event) => {
-            this.unit = (e.target as HTMLSelectElement).value;
-          }}
-        >
-          ${host.units.map((u) => html`<option value=${u} ?selected=${u === this.unit}>${u}</option>`)}
-        </select>`
-      : nothing;
-  }
 
-  /** The save and cancel buttons. */
-  private renderButtons() {
-    const host = getInPlaceEditorHost(this);
-    return host.showButtons
-      ? html`<span class="row" part="buttons">
-          <button
-            type="button"
-            part="save"
-            @click=${() => void this.save()}
-            ?disabled=${host.saving}
-          >
-            ${host.saveLabel || this.msg('save')}
-          </button>
-          <button type="button" part="cancel" @click=${() => this.cancel()}>
-            ${host.cancelLabel || this.msg('cancel')}
-          </button>
-        </span>`
-      : nothing;
-  }
 
-  private renderEditing(): TemplateResult {
-    const host = getInPlaceEditorHost(this);
-    const label = this.label || host.name;
-    const invalid = host.errors.length > 0;
-    const input = (type: string, extra: Record<string, unknown> = {}) =>
-      html`<input
-        class="field"
-        part="editor"
-        .type=${type}
-        .value=${inPlaceEditorText(host.draft ?? '')}
-        name=${host.name || nothing}
-        form=${host.form || nothing}
-        placeholder=${host.placeholder || nothing}
-        maxlength=${host.maxLength !== undefined && host.type !== 'number' ? host.maxLength : nothing}
-        min=${host.min ?? nothing}
-        max=${host.max ?? nothing}
-        step=${host.step ?? nothing}
-        ?required=${host.required}
-        aria-label=${label || nothing}
-        aria-invalid=${invalid ? 'true' : 'false'}
-        aria-describedby=${invalid ? 'err' : nothing}
-        autocomplete=${extra.autocomplete ?? nothing}
-        @input=${(e: Event) => this.setDraft((e.target as HTMLInputElement).value)}
-        @keydown=${(e: KeyboardEvent) => host.onFieldKey(e)}
-        @blur=${(e: FocusEvent) => host.onBlurOut(e)}
-      />`;
-    const slotted = this.querySelector('[slot="editor"]');
-    let field: TemplateResult;
-    if (host.type === 'custom' || slotted)
-      field = html`<slot name="editor"></slot>`;
-    else field = host.renderField(input, label, invalid);
-    return html`<div class="row" part="row">
-        ${field}
-        ${this.renderUnitSelect()} ${this.renderButtons()}
-      </div>
-      ${host.counter ? host.renderCounter() : nothing}
-      ${host.preview ? html`<div class="hint-text" part="preview">${host.previewTemplate ? host.previewTemplate(host.draft) : host.type === 'richtext' ? '' : inPlaceEditorMarkdown(inPlaceEditorText(host.draft))}</div>` : nothing}`;
-  }
 }

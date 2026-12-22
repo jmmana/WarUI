@@ -6,6 +6,7 @@ import { WarPopoverBaseItems } from './popover-base-items.js';
 
 /** Body, items, picker, footer and trigger rendering of the popover. */
 export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
+  /** @exception default-path */
   protected renderBody(): unknown {
     const host = getPopoverHost(this);
     if (this.error)
@@ -61,79 +62,19 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
   private renderPicker(): unknown {
     return this.renderFeature('picker');
   }
+  /** @exception default-path */
   private renderFooter(): unknown {
-    const host = getPopoverHost(this);
-    const buttons: unknown[] = (this.actions ?? []).map(
-      (action) =>
-        html`<button
-          type="button"
-          data-severity-action=${action.severity ?? nothing}
-          @click=${() => host.runAction(action)}
-        >
-          ${action.label}
-        </button>`,
-    );
-    if (this.variant === 'confirm') buttons.push(this.renderConfirmButtons());
-    if (this.steps) buttons.push(this.renderStepControls());
+    const buttons = this.renderFeature('footer');
+    const hasButtons =
+      !!this.actions?.length || this.variant === 'confirm' || !!this.steps;
     const slotted = !!this.querySelector(':scope > [slot="footer"]');
     return html`<div
-      part=${buttons.length || slotted ? 'footer' : 'footer empty-region'}
+      part=${hasButtons || slotted ? 'footer' : 'footer empty-region'}
     >
       <slot name="footer"></slot>${buttons}
     </div>`;
   }
-  private renderConfirmButtons(): unknown {
-    const host = getPopoverHost(this);
-    return html`<button
-        type="button"
-        data-cancel
-        @click=${() => {
-          host.fire('cancel', undefined);
-          void this.hide('cancel');
-        }}
-      >
-        ${host.text('popoverCancel')}
-      </button>
-      <button
-        type="button"
-        data-confirm
-        data-severity-action=${this.severity === 'danger' ? 'danger' : 'primary'}
-        @click=${() => {
-          host.fire('confirm', undefined);
-          void this.hide('confirm');
-        }}
-      >
-        ${host.text('popoverConfirm')}
-      </button>`;
-  }
-  private renderStepControls(): unknown {
-    const host = getPopoverHost(this);
-    const steps = this.steps!;
-    const last = this.stepIndex >= steps.length - 1;
-    return html`<span part="step">
-        ${host.text('popoverStep', {
-          current: this.format.number(this.stepIndex + 1),
-          total: this.format.number(steps.length),
-        })}
-      </span>
-      <button
-        type="button"
-        data-back
-        ?disabled=${this.stepIndex === 0}
-        @click=${() => this.goTo(this.stepIndex - 1)}
-      >
-        ${host.text('popoverBack')}
-      </button>
-      <button
-        type="button"
-        data-next
-        @click=${() =>
-          last ? void this.hide('action') : this.goTo(this.stepIndex + 1)}
-      >
-        ${host.text(last ? 'popoverDone' : 'popoverNext')}
-      </button>`;
-  }
-  /** The anchor area; subclasses can supply a built-in trigger. */
+  /** The anchor area; subclasses can supply a built-in trigger. @exception default-path */
   protected renderTrigger(): unknown {
     return html`<slot
       name="trigger"

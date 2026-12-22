@@ -7,18 +7,21 @@ import { DataPagerBaseSync } from './data-pager-base-sync.js';
 export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   // --- model ---------------------------------------------------------------
 
+  /** @exception default-path */
   private get base(): 0 | 1 {
     const host = getDataPagerHost(this);
     return Number(host.pageBase) === 0 ? 0 : 1;
   }
 
 
+  /** @exception default-path */
   private get perPage(): number {
     const host = getDataPagerHost(this);
     return wholeOr(host.pageSize, DEFAULT_PAGE_SIZE);
   }
 
 
+  /** @exception default-path */
   private get knownTotal(): number | undefined {
     const host = getDataPagerHost(this);
     if (host.items) return host.items.length;
@@ -27,13 +30,14 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Zero-based page as the host set it, before clamping. */
+  /** Zero-based page as the host set it, before clamping. @exception default-path */
   private get rawIndex(): number {
     const host = getDataPagerHost(this);
     return Math.max(0, wholeOr(Number(host.page) - this.base, 0));
   }
 
 
+  /** @exception default-path */
   private get index(): number {
     const host = getDataPagerHost(this);
     const count = pageCountOf(this.knownTotal, this.perPage);
@@ -43,7 +47,7 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** The current, clamped state. Safe to read before the element is connected. */
+  /** The current, clamped state. Safe to read before the element is connected. @exception default-path */
   get state(): WarPagerState {
     const host = getDataPagerHost(this);
     const total = this.knownTotal;
@@ -81,7 +85,10 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** The slice of `items` on the current page (empty without `items`). */
+  /**
+   * The slice of `items` on the current page (empty without `items`).
+   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-config.ts, war-data-pager.test.ts.
+   */
   get pageItems(): readonly unknown[] {
     const host = getDataPagerHost(this);
     if (!host.items) return [];
@@ -94,24 +101,36 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
 
   // --- imperative API ------------------------------------------------------
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   first(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('first', 0, this.perPage, 'api');
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   previous(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('previous', this.index - 1, this.perPage, 'api');
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: paging.ts, war-data-pager-a05.test.ts.
+   */
   next(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('next', this.index + 1, this.perPage, 'api');
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   last(): WarPagerState {
     const host = getDataPagerHost(this);
     const count = pageCountOf(this.knownTotal, this.perPage);
@@ -121,7 +140,10 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Goes to a page in `pageBase` units; invalid numbers are ignored and the rest clamped. */
+  /**
+   * Goes to a page in `pageBase` units; invalid numbers are ignored and the rest clamped.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a08.test.ts, war-data-pager.test.ts.
+   */
   goTo(page: number): WarPagerState {
     const host = getDataPagerHost(this);
     const number = Number(page);
@@ -135,7 +157,10 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Changes the page size using the `keep-position` rule; 0 means All. */
+  /**
+   * Changes the page size using the `keep-position` rule; 0 means All.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   setPageSize(size: number): WarPagerState {
     const host = getDataPagerHost(this);
     const next = wholeOr(size, -1);
@@ -144,7 +169,10 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Server mode: the reply for `requestId` arrived. Stale replies return false and are ignored. */
+  /**
+   * Server mode: the reply for `requestId` arrived. Stale replies return false and are ignored.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   complete(requestId: number, result: WarPageResult = {}): boolean {
     const host = getDataPagerHost(this);
     if (host.pending !== requestId) return false;
@@ -163,7 +191,10 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Server mode: the request failed. Returns to the last confirmed page; stale failures return false. */
+  /**
+   * Server mode: the request failed. Returns to the last confirmed page; stale failures return false.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager.test.ts.
+   */
   fail(requestId: number, message = ''): boolean {
     const host = getDataPagerHost(this);
     if (host.pending !== requestId) return false;

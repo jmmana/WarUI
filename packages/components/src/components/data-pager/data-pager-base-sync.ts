@@ -7,6 +7,7 @@ import { DataPagerBaseConfig } from './data-pager-base-config.js';
 import type { WarDataPager } from './war-data-pager.js';
 /** Keyboard, groups, jumping and DOM sync of the data pager. */
 export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
+  /** @exception default-path */
   private readonly onKey = (event: KeyboardEvent): void => {
     const host = getDataPagerHost(this);
     if (host.shortcuts === undefined || event.defaultPrevented) return;
@@ -55,6 +56,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** @exception default-path */
   private get isCompact(): boolean {
     const host = getDataPagerHost(this);
     return host.compact || host.narrow;
@@ -87,6 +89,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** @exception default-path */
   private syncDom(): void {
     const host = getDataPagerHost(this);
     const facts: [string, boolean][] = [
@@ -122,6 +125,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** @exception default-path */
   protected override updated(): void {
     const host = getDataPagerHost(this);
     host.renders++;

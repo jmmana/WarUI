@@ -77,6 +77,18 @@ export class WarPagination extends PaginationRuntimePropertiesBase {
       props: { showQuickJumper: false },
       load: () => import('./features/jumper.js'),
     },
+    info: {
+      props: { showInfo: false },
+      load: () => import('./features/info.js'),
+    },
+    more: {
+      props: { variant: 'numeric', breakpoints: undefined },
+      load: () => import('./features/more.js'),
+    },
+    ellipsis: {
+      props: { ellipsisAction: 'none' },
+      load: () => import('./features/ellipsis.js'),
+    },
   });
   static override properties = {
     ...PaginationNavigationPropertiesBase.properties,

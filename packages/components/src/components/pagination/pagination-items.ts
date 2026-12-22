@@ -17,6 +17,7 @@ export interface WarPaginationItem {
   toPage?: number;
 }
 
+/** @exception default-path */
 function whole(value: number, fallback: number, min: number): number {
   return Number.isFinite(value) ? Math.max(min, Math.floor(value)) : fallback;
 }
@@ -24,6 +25,7 @@ function whole(value: number, fallback: number, min: number): number {
 /**
  * The page numbers and ellipses between the step controls. Constant time in
  * `count`: only the visible pages are generated.
+ * @exception default-path
  */
 export function paginationRange(
   page: number,

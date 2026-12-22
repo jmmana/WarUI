@@ -17,6 +17,7 @@ export abstract class WarTourBaseKeyboard extends WarTourBaseGeometry {
       Escape: 'close',
     };
   }
+  /** @exception default-path */
   private onKey = (event: KeyboardEvent): void => {
     const from = event.composedPath()[0] as HTMLElement;
     const action = this.keys[event.key];

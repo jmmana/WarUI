@@ -6,7 +6,7 @@ import { DataPagerBaseState } from './data-pager-base-state.js';
 
 /** Accessible names, descriptions, key map and messages of the data pager. */
 export abstract class DataPagerBaseDescription extends DataPagerBaseState {
-  /** Name of the navigation landmark. */
+  /** Name of the navigation landmark. @exception default-path */
   get accessibleName(): string {
     const host = getDataPagerHost(this);
     return (
@@ -18,7 +18,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Pages and page size, plus any `aria-describedby` text. */
+  /** Pages and page size, plus any `aria-describedby` text. @exception default-path */
   get accessibleDescription(): string {
     const host = getDataPagerHost(this);
     const state = host.state;
@@ -36,7 +36,10 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Text alternative of what the pager shows. */
+  /**
+   * Text alternative of what the pager shows.
+   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-change.ts, data-pager-base-render.ts.
+   */
   describe(): string {
     const host = getDataPagerHost(this);
     const state = host.state;
@@ -53,7 +56,10 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** What the last page change did; empty before any change. */
+  /**
+   * What the last page change did; empty before any change.
+   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-description.ts, war-data-pager-a05.test.ts.
+   */
   get changeSummary(): string {
     const host = getDataPagerHost(this);
     return host.changes
@@ -65,12 +71,18 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
+   */
   describeChanges(): string {
     return this.changeSummary;
   }
 
 
-  /** Keys that act on the pager: native keys plus the configured shortcuts. */
+  /**
+   * Keys that act on the pager: native keys plus the configured shortcuts.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
+   */
   get keymap(): { key: string; action: string }[] {
     const host = getDataPagerHost(this);
     const native = [
@@ -97,7 +109,10 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Every pointer action and its keyboard path. */
+  /**
+   * Every pointer action and its keyboard path.
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a05.test.ts.
+   */
   get keyboardAlternatives(): { control: string; keys: string }[] {
     return Array.from(
       this.shadowRoot?.querySelectorAll('button, select, input') ?? [],
@@ -123,6 +138,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   // --- text and formats ----------------------------------------------------
 
+  /** @exception default-path */
   private text(key: string, values?: MessageValues): string {
     const host = getDataPagerHost(this);
     const locale = host.i18n.locale;
@@ -135,6 +151,9 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: war-data-pager-a07.test.ts.
+   */
   setMessages(messages: Record<string, string>): void {
     const host = getDataPagerHost(this);
     host.messages = { ...host.messages, ...messages };

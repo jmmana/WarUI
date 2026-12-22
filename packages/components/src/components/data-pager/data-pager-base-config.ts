@@ -90,6 +90,7 @@ export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
   }
 
 
+  /** @exception default-path */
   private bindTarget(): void {
     const host = getDataPagerHost(this);
     const id = host.forId?.trim();
@@ -115,6 +116,7 @@ export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
   }
 
 
+  /** @exception default-path */
   private schedulePrefetch(): void {
     const host = getDataPagerHost(this);
     clearTimeout(host.prefetchTimer);

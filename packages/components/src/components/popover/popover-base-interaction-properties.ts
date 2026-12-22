@@ -67,6 +67,7 @@ export abstract class WarPopoverBaseInteractionProperties extends WarPopoverBase
   declare spotlight: boolean;
   declare announce: WarPopoverAnnounce;
 
+  /** @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

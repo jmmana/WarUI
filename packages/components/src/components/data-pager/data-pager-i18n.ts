@@ -13,6 +13,7 @@ export function setDataPagerMessages(
   for (const listener of listeners) listener();
 }
 
+/** @exception default-path */
 export function dataPagerMessage(
   locale: string,
   key: string,
@@ -23,6 +24,7 @@ export function dataPagerMessage(
   );
 }
 
+/** @exception default-path */
 export function onDataPagerMessages(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

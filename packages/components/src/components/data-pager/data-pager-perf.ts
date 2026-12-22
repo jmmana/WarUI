@@ -5,7 +5,7 @@ type Watcher = () => void;
 const watched = new Map<Element, Watcher>();
 let shared: ResizeObserver | undefined;
 
-/** Watches an element's size through one observer shared by every pager. */
+/** Watches an element's size through one observer shared by every pager. @exception default-path */
 export function observeDataPagerSize(
   element: Element,
   watcher: Watcher,

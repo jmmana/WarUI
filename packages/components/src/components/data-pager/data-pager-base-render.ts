@@ -6,7 +6,10 @@ import { DataPagerBaseExtras } from './data-pager-base-extras.js';
 
 /** Retry, tooltip and the main render of the data pager. */
 export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
-  /** Retries the failed request. */
+  /**
+   * Retries the failed request.
+   * @exception sync-public-contract Synchronous element member; callers: data-pager-base-extras.ts, war-data-pager-a09.test.ts.
+   */
   retry(): void {
     const host = getDataPagerHost(this);
     const target = host.failed;
@@ -25,6 +28,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
   }
 
 
+  /** @exception default-path */
   protected override render() {
     const host = getDataPagerHost(this);
     const state = this.state;
@@ -57,7 +61,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     </nav>`;
   }
 
-  /** The layout parts to show, in order: `nav`, `size` and `summary`. */
+  /** The layout parts to show, in order: `nav`, `size` and `summary`. @exception default-path */
   private getLayoutTokens(): string[] {
     const host = getDataPagerHost(this);
     const known = ['nav', 'size', 'summary'];
@@ -68,7 +72,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     return tokens;
   }
 
-  /** The invalid-configuration or empty-content nav that replaces the pager, if one applies. */
+  /** The invalid-configuration or empty-content nav that replaces the pager, if one applies. @exception default-path */
   private renderPlaceholder(empty: boolean) {
     const host = getDataPagerHost(this);
     if (this.invalid)
@@ -87,7 +91,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     return undefined;
   }
 
-  /** One part of the layout: the page buttons, the summary text or the page size select. */
+  /** One part of the layout: the page buttons, the summary text or the page size select. @exception default-path */
   private renderSection(token: string, state: WarPagerState, empty: boolean) {
     const host = getDataPagerHost(this);
     if (token === 'nav')
@@ -120,7 +124,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     </label>`;
   }
 
-  /** The text alternative and the tooltip that describe the pager. */
+  /** The text alternative and the tooltip that describe the pager. @exception default-path */
   private renderDescriptions() {
     const host = getDataPagerHost(this);
     return html`${

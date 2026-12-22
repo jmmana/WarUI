@@ -12,6 +12,7 @@ import { PaginationStateBase } from './pagination-base-state.js';
 
 /** Holds the lifecycle, navigation API and data loading members of the pagination. */
 export class PaginationApiBase extends PaginationStateBase {
+  /** @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasUpdated)
@@ -51,37 +52,63 @@ export class PaginationApiBase extends PaginationStateBase {
     getPaginationHost(this).abort?.abort();
   }
 
+  /** @exception default-path */
   protected override firstUpdated(): void { firstUpdated(getPaginationHost(this)); }
 
-  /** Whether no total is known and paging follows `hasMore`. */
+  /** Whether no total is known and paging follows `hasMore`. @exception default-path */
   protected get unknownTotal(): boolean { return unknownTotal(getPaginationHost(this)); }
 
+  /** @exception default-path */
   protected get rowsPerPage(): number { return rowsPerPage(getPaginationHost(this)); }
 
-  /** Warnings raised while normalising `page`, `pageSize` and `totalItems`. */
+  /**
+   * Warnings raised while normalising `page`, `pageSize` and `totalItems`.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
+   */
   get configWarningList(): readonly string[] { return configWarningList(getPaginationHost(this)); }
 
-  /** Converts a page (1-based) to the configured `indexBase`. */
+  /**
+   * Converts a page (1-based) to the configured `indexBase`.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-base-update.ts, pagination-loading.ts.
+   */
   toIndex(page: number): number { return toIndex(getPaginationHost(this), page); }
 
-  /** Converts a value in `indexBase` to a page (1-based). */
+  /**
+   * Converts a value in `indexBase` to a page (1-based).
+   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts.
+   */
   fromIndex(index: number): number { return fromIndex(getPaginationHost(this), index); }
 
-  /** The current page in `indexBase`. */
+  /**
+   * The current page in `indexBase`.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
+   */
   get pageIndex(): number { return pageIndex(getPaginationHost(this)); }
 
-  /** Moves to a page given in `indexBase`. */
+  /**
+   * Moves to a page given in `indexBase`.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
+   */
   goToIndex(index: number, source: WarPaginationSource = 'api'): boolean { return goToIndex(getPaginationHost(this), index, source); }
 
-  /** Cursors kept for pages after the first, oldest first. */
+  /**
+   * Cursors kept for pages after the first, oldest first.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-loading.ts, pagination-api.test.ts.
+   */
   get cursorHistory(): readonly string[] { return cursorHistory(getPaginationHost(this)); }
 
-  /** Drops every kept cursor; the next load starts from the beginning. */
+  /**
+   * Drops every kept cursor; the next load starts from the beginning.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-api.test.ts.
+   */
   resetCursorHistory(): void { resetCursorHistory(getPaginationHost(this)); }
 
   protected trimCursors(): void { trimCursors(getPaginationHost(this)); }
 
-  /** The exact range in bigint mode, from `bigTotal`, `bigPage` and `bigPageSize`. */
+  /**
+   * The exact range in bigint mode, from `bigTotal`, `bigPage` and `bigPageSize`.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts.
+   */
   getBigRange(): BigRange { return getBigRange(getPaginationHost(this)); }
 
   /** Page numbers around the current bigint page; `null` is an ellipsis. */
@@ -93,34 +120,50 @@ export class PaginationApiBase extends PaginationStateBase {
   /** Explains what number mode would lose for the current `bigTotal`. */
   get precisionWarning(): string | undefined { return getPrecisionWarning(getPaginationHost(this)); }
 
+  /** @exception default-path */
   getState(): WarPaginationState { return getState(getPaginationHost(this)); }
 
+  /** @exception default-path */
   getRangeInfo(): WarPaginationRangeInfo { return getRangeInfo(getPaginationHost(this)); }
 
   get canPrevious(): boolean { return canPrevious(getPaginationHost(this)); }
 
   get canNext(): boolean { return canNext(getPaginationHost(this)); }
 
+  /** @exception default-path */
   get isEmpty(): boolean { return isEmpty(getPaginationHost(this)); }
 
+  /** @exception default-path */
   get pageCount(): number { return pageCount(getPaginationHost(this)); }
 
-  /** The page controls and page numbers, in display order. */
+  /** The page controls and page numbers, in display order. @exception default-path */
   get items(): WarPaginationItem[] { return items(getPaginationHost(this)); }
 
-  /** Moves to a page, clamped to the valid range. Returns whether it moved. */
+  /**
+   * Moves to a page, clamped to the valid range. Returns whether it moved.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-cursors.ts, pagination-loading.ts.
+   */
   goTo(page: number, source: WarPaginationSource = 'api'): boolean { return goTo(getPaginationHost(this), page, source); }
 
-  /** Changes the page size; `'all'` shows every item. */
+  /**
+   * Changes the page size; `'all'` shows every item.
+   * @exception sync-public-contract Synchronous element member; callers: features/size.ts, pagination-loading.ts.
+   */
   setPageSize(size: number | 'all', strategy: WarPaginationSizeStrategy = getPaginationHost(this).pageSizeStrategy, source: WarPaginationSource = 'api',): boolean { return setPageSize(getPaginationHost(this), size, strategy, source); }
 
   protected requestChange(page: number, pageSize: number, source: WarPaginationSource, all = getPaginationHost(this).allSelected && pageSize === this.rowsPerPage,): boolean { return requestChange(getPaginationHost(this), page, pageSize, source, all); }
 
   protected apply(page: number, pageSize: number, all: boolean, previous: WarPaginationState, source: WarPaginationSource,): void { apply(getPaginationHost(this), page, pageSize, all, previous, source); }
 
-  /** Applies a debounced navigation now. */
+  /**
+   * Applies a debounced navigation now.
+   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
+   */
   flush(): boolean { return flush(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-base-api.ts, pagination-navigation.ts.
+   */
   cancelPending(): void { cancelPending(getPaginationHost(this)); }
 
   /** The page waiting for the debounce delay, if any. */
@@ -131,27 +174,44 @@ export class PaginationApiBase extends PaginationStateBase {
   /** Drops cached pages and loads the current one again. */
   refresh(): Promise<void> { return refresh(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-render.ts.
+   */
   retry(): Promise<void> { return retry(getPaginationHost(this)); }
 
   protected async fetchPage(page: number, signal: AbortSignal,): Promise<WarPaginationResponse> { return fetchPage(getPaginationHost(this), page, signal); }
 
   protected async load(from: number | undefined): Promise<void> { return load(getPaginationHost(this), from); }
 
+  /** @exception default-path */
   protected readonly readUrl = (): void => readUrl(getPaginationHost(this));
 
   protected write(): void { write(getPaginationHost(this)); }
 
+  /** @exception default-path */
   protected restore(): void { restore(getPaginationHost(this)); }
 
   clearPersistedState(): void { clearPersistedState(getPaginationHost(this)); }
 
   focusQuickJumper(): void { focusQuickJumper(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
+   */
   first(): boolean { return first(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
+   */
   previous(): boolean { return previous(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts, pagination-api.test.ts.
+   */
   next(): boolean { return next(getPaginationHost(this)); }
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: pagination-navigation.ts.
+   */
   last(): boolean { return last(getPaginationHost(this)); }
 }

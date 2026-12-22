@@ -13,7 +13,7 @@ export function getMessage(host: PaginationHost, key: string, values: Record<str
   return host.text(key, values);
 }
 
-/** Executes text for WarPagination. */
+/** Executes text for WarPagination. @exception default-path */
 export function text(host: PaginationHost, key: string, values: Record<string, string | number> = {},): string {
   const tag = (host.lang || host.localize.locale).toLowerCase();
   const language = tag.split('-')[0]!;
@@ -35,7 +35,7 @@ export function text(host: PaginationHost, key: string, values: Record<string, s
   );
 }
 
-/** Executes loadLocale for WarPagination. */
+/** Executes loadLocale for WarPagination. @exception default-path */
 export function loadLocale(host: PaginationHost): void {
   const tag = (host.lang || host.localize.locale).toLowerCase();
   const loader = loaders.get(tag);
@@ -160,7 +160,7 @@ export function formatInfoText(host: PaginationHost): string {
   return text;
 }
 
-/** Executes announce for WarPagination. */
+/** Executes announce for WarPagination. @exception default-path */
 export function announce(host: PaginationHost): void {
   if (host.loading) return;
   const info = host.getRangeInfo();

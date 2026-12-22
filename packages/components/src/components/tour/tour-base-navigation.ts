@@ -4,7 +4,10 @@ import { WarTourBaseStepping } from './tour-base-stepping.js';
 
 /** Next, previous, skip, stop, pause and resume of the tour. */
 export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
-  /** Goes forward, or finishes on the last step. */
+  /**
+   * Goes forward, or finishes on the last step.
+   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
+   */
   next(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     const step = this.current;
@@ -36,7 +39,10 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     }
     return this.goTo(target, cause);
   }
-  /** Goes back along the path that was taken. */
+  /**
+   * Goes back along the path that was taken.
+   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
+   */
   previous(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     if (!this.opened) return false;
@@ -47,11 +53,17 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     void host.show(index, cause);
     return true;
   }
-  /** Ends the tour as skipped. */
+  /**
+   * Ends the tour as skipped.
+   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, war-tour-flow.test.ts.
+   */
   skip(cause: WarTourCause = 'api'): void {
     this.stop('skipped', cause);
   }
-  /** Ends the tour. */
+  /**
+   * Ends the tour.
+   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, tour-base-keyboard.ts.
+   */
   stop(
     reason: 'finished' | 'skipped' | 'closed' | 'error' = 'closed',
     cause: WarTourCause = 'api',
@@ -82,7 +94,10 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     this.requestUpdate();
     this.later('queue', () => host.drain(), 0);
   }
-  /** Collapses to a bubble; the step is kept. */
+  /**
+   * Collapses to a bubble; the step is kept.
+   * @exception sync-public-contract Synchronous element member; callers: features/card.ts, war-tour-flow.test.ts.
+   */
   pause(): void {
     const host = getTourHost(this);
     if (!this.opened) return;
@@ -91,6 +106,9 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     this.cancelLater('follow');
     this.requestUpdate();
   }
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: features/panels.ts, war-tour.ts.
+   */
   resume(): void {
     const host = getTourHost(this);
     if (host.paused) {

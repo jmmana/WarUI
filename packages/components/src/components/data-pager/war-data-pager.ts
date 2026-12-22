@@ -175,6 +175,7 @@ import { DataPagerBasePageProperties } from './data-pager-base-page-properties.j
  * @cssprop --war-data-pager-font-scale - Text size multiplier.
  */
 export class WarDataPager extends DataPagerBasePageProperties {
+  /** @exception default-path */
   constructor() {
     super();
     try {
@@ -190,11 +191,16 @@ export class WarDataPager extends DataPagerBasePageProperties {
       props: { jumper: false },
       load: () => import('./features/jumper.js'),
     },
+    variants: {
+      props: { variant: 'default' },
+      load: () => import('./features/variants.js'),
+    },
   });
 
 
 
 
+  /** @exception default-path */
   override connectedCallback(): void {
     const host = getDataPagerHost(this);
     super.connectedCallback();
