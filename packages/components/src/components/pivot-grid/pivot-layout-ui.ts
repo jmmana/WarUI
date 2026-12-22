@@ -3,6 +3,10 @@ import { PivotLayoutPanelBase } from './pivot-layout-ui-base-panel.js';
 
 export class PivotLayoutController extends PivotLayoutPanelBase {
 
+  protected asController(): PivotLayoutController {
+    return this;
+  }
+
   dispose(): void {
     clearTimeout(this.searchTimer);
     clearTimeout(this.announceTimer);
