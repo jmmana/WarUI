@@ -1,3 +1,5 @@
+import type * as Reorder from './features/reorder.js';
+import type { WarVirtualScroller } from './war-virtual-scroller.js';
 import { virtualScrollerEditable } from './virtual-scroller-a11y.js';
 import { VirtualScrollerSelection } from './virtual-scroller-selection.js';
 
@@ -18,7 +20,15 @@ export abstract class VirtualScrollerSelectKeys extends VirtualScrollerSelection
       event.preventDefault();
       return true;
     }
-    if (this.keyboardReorder(event, here)) return true;
+    const reorder = this.feature<typeof Reorder>('reorder');
+    if (
+      reorder?.handleReorderKey(
+        this as unknown as WarVirtualScroller,
+        event,
+        here,
+      )
+    )
+      return true;
     if (this.typeAhead(event)) return true;
     if (this.selectionMode === 'none') return false;
     if (mod && key.toLowerCase() === 'a' && this.selectionMode === 'multiple') {
@@ -49,21 +59,21 @@ export abstract class VirtualScrollerSelectKeys extends VirtualScrollerSelection
     id: unknown,
     multiple: boolean,
   ): void {
-      if (event.ctrlKey) {
-        const keep = this.anchorKey;
-        this.toggleSelection(id);
-        this.anchorKey = keep;
-      } else if (event.shiftKey && multiple && this.anchorKey !== undefined)
-        this.selectRange(this.anchorKey, id);
-      else if (multiple && this.selectionBehavior === 'toggle')
-        this.toggleSelection(id);
-      else if (
-        this.allowDeselect &&
-        this.selectionMode === 'single' &&
-        this.isSelected(id)
-      )
-        this.toggleSelection(id);
-      else this.select(id);
+    if (event.ctrlKey) {
+      const keep = this.anchorKey;
+      this.toggleSelection(id);
+      this.anchorKey = keep;
+    } else if (event.shiftKey && multiple && this.anchorKey !== undefined)
+      this.selectRange(this.anchorKey, id);
+    else if (multiple && this.selectionBehavior === 'toggle')
+      this.toggleSelection(id);
+    else if (
+      this.allowDeselect &&
+      this.selectionMode === 'single' &&
+      this.isSelected(id)
+    )
+      this.toggleSelection(id);
+    else this.select(id);
   }
 
   protected typeAhead(event: KeyboardEvent): boolean {
@@ -73,11 +83,20 @@ export abstract class VirtualScrollerSelectKeys extends VirtualScrollerSelection
     if (event.key === ' ' && !this.typed) return false;
     if (event.key.length !== 1) return false;
     clearTimeout(this.typedTimer);
-    this.typedTimer = setTimeout(
-      () => (this.typed = ''),
-      this.typeaheadTimeout,
-    );
     this.typed += event.key;
+    try {
+      return this.matchTyped(event);
+    } finally {
+      // Armed after the search, so a slow search does not count as a pause.
+      this.typedTimer = setTimeout(
+        () => (this.typed = ''),
+        this.typeaheadTimeout,
+      );
+    }
+  }
+
+  /** Moves focus to the next item that matches the typed buffer. */
+  protected matchTyped(event: KeyboardEvent): boolean {
     const fold = (t: string) =>
       (this.foldDiacritics
         ? t.normalize('NFD').replace(/\p{M}/gu, '')
@@ -196,7 +215,17 @@ export abstract class VirtualScrollerSelectKeys extends VirtualScrollerSelection
     }
   }
 
-  protected abstract openMenu(index: number, trigger: string, x: number, y: number, native?: Event, rect?: DOMRect): void;
-  protected abstract keyboardReorder(event: KeyboardEvent, here: number): boolean;
-  protected abstract collated(c: Intl.Collator, text: string, query: string): boolean;
+  protected abstract openMenu(
+    index: number,
+    trigger: string,
+    x: number,
+    y: number,
+    native?: Event,
+    rect?: DOMRect,
+  ): void;
+  protected abstract collated(
+    c: Intl.Collator,
+    text: string,
+    query: string,
+  ): boolean;
 }

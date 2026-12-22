@@ -4,6 +4,7 @@
 import * as floating from '../../controllers/overlay/floating-library.js';
 import { setFloatingLibrary } from '../../controllers/overlay/floating-loader.js';
 import { provideFeatures } from '../../base/features.js';
+import * as panel from './features/panel.js';
 import * as compare from './features/compare.js';
 import * as presets from './features/presets.js';
 import * as zones from './features/zones.js';
@@ -12,6 +13,7 @@ import { WarDateTimePicker } from './war-date-time-picker.js';
 setFloatingLibrary(floating);
 
 provideFeatures(WarDateTimePicker, {
+  panel,
   zones,
   compare,
   presets,
