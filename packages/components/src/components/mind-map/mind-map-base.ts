@@ -105,16 +105,6 @@ export class MindMapBase extends WarElement {
     return (key, values) => lookupMessage(key, locale, values);
   }
 
-  /** @internal False once the application set a different map. */
-  get isOwnValue(): boolean {
-    const own = this.appliedValue;
-    if (!own) return false;
-    // A wrapper may hand the same map back as another object, such as a proxy.
-    return (
-      this.value === own || JSON.stringify(this.root) === JSON.stringify(own)
-    );
-  }
-
   /** @internal The text of a topic as it is shown. */
   getName(topic: WarMindMapTopic): string {
     return topic.text || this.getText('mindMapCentral');
@@ -196,14 +186,9 @@ export class MindMapBase extends WarElement {
   async toggleDetails(): Promise<void> {
     this.ui.isPanelOpen = !this.ui.isPanelOpen;
     if (!this.ui.isPanelOpen || !this.isEditable) return;
-    this.select(this.selectedIds[0] ?? this.root.id);
     const module = await loadFeature<DetailsModule>(this, 'details');
-    if (!module) this.hasFailed = true;
-    else {
-      this.requestUpdate();
-      await this.updateComplete;
-      module.focusPanel(this);
-    }
+    if (module) await module.handlePanel(this);
+    else this.hasFailed = true;
   }
 
   /** @internal The editing feature, loaded. */

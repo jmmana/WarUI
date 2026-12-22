@@ -1,5 +1,5 @@
 /** The `<video>` element: sources, media events, clip range and errors. */
-import { loadFeature } from '../../base/features.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import type { VideoPlayerBase } from './video-player-base.js';
 import type {
   WarVideoErrorKind,
@@ -175,25 +175,6 @@ function applyStartPosition(
   if (target > 0) video.currentTime = target;
 }
 
-/** Stops or restarts at the end of the clip. */
-function applyClipEnd(host: VideoPlayerBase, video: HTMLVideoElement): void {
-  if (!(host.endTime > 0) || video.currentTime < host.endTime) return;
-  if (host.loop) {
-    video.currentTime = host.startTime;
-    return;
-  }
-  if (video.paused) return;
-  video.pause();
-  host.state = 'ended';
-  host.emitPlayerEvent('ended', getTimes(video));
-}
-
-/** Goes back to the start of the clip and plays on. */
-function applyRestart(host: VideoPlayerBase, video: HTMLVideoElement): void {
-  video.currentTime = host.startTime;
-  void video.play()?.catch(() => {});
-}
-
 /** Gets the position and the length of the video. */
 export function getTimes(video: HTMLVideoElement | null) {
   return {
@@ -241,10 +222,11 @@ function handleMediaEvent(host: VideoPlayerBase, event: Event): void {
     return;
   }
   if (type === 'loadedmetadata') applyStartPosition(host, video);
-  if (type === 'timeupdate') applyClipEnd(host, video);
+  const clip = featureModule<typeof import('./features/clip.js')>(host, 'clip');
+  if (type === 'timeupdate') clip?.applyClipEnd(host, video);
   if (type === 'pause' && host.state === 'ended') return;
-  if (type === 'ended' && host.loop && host.startTime > 0)
-    return applyRestart(host, video);
+  if (clip && type === 'ended' && host.loop && host.startTime > 0)
+    return clip.applyRestart(host, video);
   updateState(host, video, type);
   const { buffered } = video;
   host.clock = `${video.currentTime}/${video.duration}/${buffered.length}/${

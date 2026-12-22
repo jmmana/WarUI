@@ -1,4 +1,4 @@
-import { CONTAINERS, type Masonry } from './grid-system-types.js';
+import { CONTAINERS, type Masonry, type Animate } from './grid-system-types.js';
 import { columnsFor, breakpointFor, responsive, type WarGridSystemCellSpec, placement } from './grid-system-model.js';
 import { getGridSystemHost, type GridSystemHost } from './grid-system-host.js';
 import { GridSystemBaseCells } from './grid-system-base-cells.js';
@@ -63,7 +63,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     }
     this.labelVisibleCells(host);
     this.pack(grid);
-    if (host.animated) this.flip();
+    this.feature<Animate>('animate')?.handleFlip(this, host);
     host.requestStats();
   }
 
@@ -200,30 +200,5 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   private pack(grid: HTMLElement): void {
     const host = getGridSystemHost(this);
     this.feature<Masonry>('masonry')?.pack(grid, host.cells(), host.masonry);
-  }
-
-
-  /** Animates cells from their previous position to the new one. */
-  private flip(): void {
-    const host = getGridSystemHost(this);
-    if (this.motion === 'reduce') return;
-    if (
-      this.motion === 'auto' &&
-      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    )
-      return;
-    for (const cell of host.cells()) {
-      const before = host.rects.get(cell);
-      if (!before || cell.hidden || typeof cell.animate !== 'function')
-        continue;
-      const after = cell.getBoundingClientRect();
-      const dx = before.left - after.left;
-      const dy = before.top - after.top;
-      if (!dx && !dy) continue;
-      cell.animate(
-        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-        { duration: 250, easing: 'ease-out' },
-      );
-    }
   }
 }
