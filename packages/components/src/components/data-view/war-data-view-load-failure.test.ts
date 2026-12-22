@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { WarDataView } from './war-data-view.js';
 
-const { remote, persistedLayout, breakpoints } = WarDataView.features;
+const features = WarDataView.features;
+const remote = features.remote;
+const persistedLayout = features.persistedLayout;
+const breakpoints = features.breakpoints;
 const loads = { remote: remote.load, persisted: persistedLayout.load, breakpoints: breakpoints.load };
 
 afterEach(() => {
@@ -11,10 +14,12 @@ afterEach(() => {
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-const fail = (feature: typeof remote) =>
+type Loadable = { load: () => Promise<object> };
+
+const fail = (feature: Loadable) =>
   vi.spyOn(feature, 'load').mockImplementation(() => Promise.reject(new Error('offline')));
 
-function delay(feature: typeof remote, real: () => Promise<object>) {
+function delay(feature: Loadable, real: () => Promise<object>) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => (release = resolve));
   const spy = vi.spyOn(feature, 'load').mockImplementation(() => gate.then(real));
