@@ -8661,13 +8661,8 @@ export class WarVirtualScroller extends WarKitElement {
     const random = perfKit.seededRandom(seed);
     const scenarios: perfKit.WarVirtualScrollerBenchmarkResult['scenarios'] =
       {};
-    const frame = (): Promise<void> =>
-      new Promise((done) => setTimeout(done, 0));
-    const run = async (
-      name: string,
-      step: (i: number) => void | Promise<void>,
-    ): Promise<void> => {
-      scenarios[name] = await this.measureScenario(steps, step, frame);
+    const run = async (name: string, step: (i: number) => unknown) => {
+      scenarios[name] = await this.measureScenario(steps, step);
     };
     const total = Math.max(1, this.getTotalSize());
     const saved = { items: this.items, height: this.height };
@@ -8706,8 +8701,7 @@ export class WarVirtualScroller extends WarKitElement {
   /** Runs one benchmark scenario and returns its numbers. */
   private async measureScenario(
     steps: number,
-    step: (i: number) => void | Promise<void>,
-    frame: () => Promise<void>,
+    step: (i: number) => unknown,
   ): Promise<
     perfKit.WarVirtualScrollerBenchmarkResult['scenarios'][string]
   > {
@@ -8721,7 +8715,7 @@ export class WarVirtualScroller extends WarKitElement {
       for (let i = 0; i < steps; i++) {
         await step(i);
         await this.updateComplete;
-        await frame();
+        await new Promise((done) => setTimeout(done, 0));
         nodes = Math.max(
           nodes,
           this.shadowRoot?.querySelectorAll('.item').length ?? 0,
