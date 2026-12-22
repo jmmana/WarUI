@@ -34,7 +34,8 @@ const finite = (n: number): number | undefined =>
 
 /** The civil day of an all-day value: the text's date, or the day in `zone`. */
 export function toCivilDay(value: unknown, zone: string): number | undefined {
-  if (typeof value === 'string' && value.length === 10) return fromDayKey(value);
+  if (typeof value === 'string' && value.length === 10)
+    return fromDayKey(value);
   const instant = toInstant(value, zone);
   return instant === undefined
     ? undefined

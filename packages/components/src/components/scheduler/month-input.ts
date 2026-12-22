@@ -5,19 +5,24 @@ import {
   weekStart,
 } from '@warlockcode/warui-core/scheduler/civil';
 import { stepDate } from '@warlockcode/warui-core/scheduler/range';
-import { goToDate, goToView, selectSpan, send } from './scheduler-actions.js';
+import {
+  setShownDate,
+  setShownView,
+  setSelectedSpan,
+  emitEvent,
+} from './scheduler-actions.js';
 import { getState } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
 /** The `data-*` value on the event's path. */
-function pathData(event: Event, name: string): string | undefined {
+function getPathData(event: Event, name: string): string | undefined {
   for (const node of event.composedPath())
     if (node instanceof HTMLElement && node.dataset[name] !== undefined)
       return node.dataset[name];
   return undefined;
 }
 
-const wholeDays = (from: number, to: number) => ({
+const getWholeDays = (from: number, to: number) => ({
   startWall: from,
   endWall: to + DAY_MS,
   allDay: true,
@@ -25,21 +30,21 @@ const wholeDays = (from: number, to: number) => ({
 
 /** "+N more" opens the day; a click on a day books it. */
 export function handleMonthClick(host: WarScheduler, event: Event): void {
-  const more = pathData(event, 'more');
+  const more = getPathData(event, 'more');
   if (more !== undefined) {
-    if (!send(host, 'more-click', { date: more })) return;
-    goToDate(host, fromDayKey(more)!);
-    goToView(host, 'day');
+    if (!emitEvent(host, 'more-click', { date: more })) return;
+    setShownDate(host, fromDayKey(more)!);
+    setShownView(host, 'day');
     return;
   }
-  const day = fromDayKey(pathData(event, 'day') ?? '');
+  const day = fromDayKey(getPathData(event, 'day') ?? '');
   if (day === undefined) return;
   getState(host).day = day;
-  selectSpan(host, wholeDays(day, day));
+  setSelectedSpan(host, getWholeDays(day, day));
 }
 
 /** Where a key takes the focused day. */
-function nextDay(
+function getNextDay(
   host: WarScheduler,
   day: number,
   key: string,
@@ -60,25 +65,22 @@ function nextDay(
 }
 
 /** Keys on a day of the month; leaving the month shows the next one. */
-export function handleMonthKey(
-  host: WarScheduler,
-  event: KeyboardEvent,
-): void {
-  if (pathData(event, 'more') !== undefined) return;
-  const day = fromDayKey(pathData(event, 'day') ?? '');
+export function handleMonthKey(host: WarScheduler, event: KeyboardEvent): void {
+  if (getPathData(event, 'more') !== undefined) return;
+  const day = fromDayKey(getPathData(event, 'day') ?? '');
   if (day === undefined) return;
   const state = getState(host);
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    return selectSpan(host, wholeDays(day, day));
+    return setSelectedSpan(host, getWholeDays(day, day));
   }
-  const next = nextDay(host, day, event.key);
+  const next = getNextDay(host, day, event.key);
   if (next === undefined) return;
   event.preventDefault();
   const ctx = state.context!;
   const sameMonth =
     new Date(next).getUTCMonth() === new Date(ctx.date).getUTCMonth();
-  if (!sameMonth && !goToDate(host, next)) return;
+  if (!sameMonth && !setShownDate(host, next)) return;
   state.day = next;
   state.focusNext = `[data-day="${toDayKey(next)}"]`;
   host.requestUpdate();

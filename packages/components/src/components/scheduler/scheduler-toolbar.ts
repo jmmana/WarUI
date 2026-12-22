@@ -1,10 +1,14 @@
 import { html, type TemplateResult } from 'lit';
 import { DAY_MS } from '@warlockcode/warui-core/scheduler/civil';
 import type { WarSchedulerView } from '@warlockcode/warui-core/scheduler/types';
-import { goByPeriod, goToDate, goToView } from './scheduler-actions.js';
+import {
+  setShownPeriod,
+  setShownDate,
+  setShownView,
+} from './scheduler-actions.js';
 import type { SchedulerContext } from './scheduler-context.js';
 import { formatPeriod } from './scheduler-format.js';
-import { viewName } from './scheduler-grid.js';
+import { formatViewName } from './scheduler-grid.js';
 import { getState } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
@@ -18,7 +22,7 @@ export function renderToolbar(
     html`<button
       type="button"
       aria-label=${ctx.text(key)}
-      @click=${() => goByPeriod(host, direction)}
+      @click=${() => setShownPeriod(host, direction)}
     >
       <span aria-hidden="true">${arrow}</span>
     </button>`;
@@ -27,7 +31,7 @@ export function renderToolbar(
       ${nav('schedulerPrevious', '‹', -1)}
       <button
         type="button"
-        @click=${() => goToDate(host, ctx.now - (ctx.now % DAY_MS))}
+        @click=${() => setShownDate(host, ctx.now - (ctx.now % DAY_MS))}
       >
         ${ctx.text('schedulerToday')}
       </button>
@@ -53,9 +57,9 @@ const renderViewButton = (
     type="button"
     data-view=${view}
     aria-pressed=${ctx.view === view}
-    @click=${() => goToView(host, view)}
+    @click=${() => setShownView(host, view)}
   >
-    ${ctx.text(`schedulerView${viewName(view)}`)}
+    ${ctx.text(`schedulerView${formatViewName(view)}`)}
   </button>`;
 
 /** The dialog around the application's `details` slot. */

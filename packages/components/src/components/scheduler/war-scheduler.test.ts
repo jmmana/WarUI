@@ -22,7 +22,13 @@ const EVENTS: WarSchedulerEvent[] = [
     end: '2026-03-03T15:30:00Z',
     resourceId: 'r2',
   },
-  { id: 'c', title: 'Course', start: '2026-03-04', end: '2026-03-05', allDay: true },
+  {
+    id: 'c',
+    title: 'Course',
+    start: '2026-03-04',
+    end: '2026-03-05',
+    allDay: true,
+  },
 ];
 
 const BASE = {
@@ -47,7 +53,11 @@ const one = (host: WarScheduler, selector: string) =>
   host.shadowRoot!.querySelector<HTMLElement>(selector)!;
 const event = (host: WarScheduler, key: string) =>
   one(host, `[data-key="${key}"]`);
-const press = (target: HTMLElement, key: string, more: KeyboardEventInit = {}) =>
+const press = (
+  target: HTMLElement,
+  key: string,
+  more: KeyboardEventInit = {},
+) =>
   target.dispatchEvent(
     new KeyboardEvent('keydown', {
       key,
@@ -116,10 +126,12 @@ describe('war-scheduler views', () => {
       ],
     });
     const headings = all(scheduler, '[part="column-header"]').map((h) =>
-      h.textContent!.trim(),
+      h.textContent.trim(),
     );
     expect(headings).toEqual(['Room 1', 'Room 2']);
-    expect(event(scheduler, 'b').closest('[data-col]')!.getAttribute('data-col')).toBe('1');
+    expect(
+      event(scheduler, 'b').closest('[data-col]')!.getAttribute('data-col'),
+    ).toBe('1');
   });
 
   it('counts what a month day hides and opens the day', async () => {
@@ -130,7 +142,7 @@ describe('war-scheduler views', () => {
     }));
     const scheduler = await mount({ view: 'month', events });
     const more = one(scheduler, '[data-more]');
-    expect(more.textContent!.trim()).toBe('+2 more');
+    expect(more.textContent.trim()).toBe('+2 more');
     more.click();
     await scheduler.updateComplete;
     expect(scheduler.view).toBe('day');
@@ -163,9 +175,13 @@ describe('war-scheduler data and actions', () => {
       .mockRejectedValueOnce(new Error('no'))
       .mockResolvedValue(EVENTS);
     const scheduler = await mount({ provider });
-    await vi.waitFor(() => expect(one(scheduler, '[part="retry"]')).not.toBeNull());
+    await vi.waitFor(() =>
+      expect(one(scheduler, '[part="retry"]')).not.toBeNull(),
+    );
     one(scheduler, '[part="retry"]').click();
-    await vi.waitFor(() => expect(all(scheduler, '[data-key]')).toHaveLength(3));
+    await vi.waitFor(() =>
+      expect(all(scheduler, '[data-key]')).toHaveLength(3),
+    );
     expect(provider).toHaveBeenCalledTimes(2);
     expect(provider.mock.calls[0]![0]).toMatchObject({
       start: '2026-03-01T00:00:00.000Z',
@@ -191,7 +207,9 @@ describe('war-scheduler data and actions', () => {
     const scheduler = await mount();
     const chosen = detailsOf(scheduler, 'war-slot-select');
     one(scheduler, '[data-col="0"][data-row="0"]').click();
-    press(one(scheduler, '[data-col="0"][data-row="0"]'), 'ArrowDown', { shiftKey: true });
+    press(one(scheduler, '[data-col="0"][data-row="0"]'), 'ArrowDown', {
+      shiftKey: true,
+    });
     await scheduler.updateComplete;
     press(one(scheduler, '[data-col="0"][data-row="1"]'), 'Enter');
     expect(chosen[1]).toMatchObject({
@@ -202,7 +220,10 @@ describe('war-scheduler data and actions', () => {
 
   it('moves and resizes with the keyboard and keeps the change', async () => {
     const scheduler = await mount();
-    const changes = detailsOf<WarSchedulerChangeDetail>(scheduler, 'war-event-change');
+    const changes = detailsOf<WarSchedulerChangeDetail>(
+      scheduler,
+      'war-event-change',
+    );
     press(event(scheduler, 'a'), 'ArrowDown', { altKey: true });
     await vi.waitFor(() => expect(changes).toHaveLength(1));
     await scheduler.updateComplete;
@@ -217,7 +238,9 @@ describe('war-scheduler data and actions', () => {
 
   it('keeps the event when the change is canceled, blocked or read only', async () => {
     const scheduler = await mount({
-      blockedTimes: [{ start: '2026-03-04T00:00:00Z', end: '2026-03-05T00:00:00Z' }],
+      blockedTimes: [
+        { start: '2026-03-04T00:00:00Z', end: '2026-03-05T00:00:00Z' },
+      ],
     });
     const changes = detailsOf(scheduler, 'war-event-change');
     press(event(scheduler, 'a'), 'ArrowRight', { altKey: true });

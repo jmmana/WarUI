@@ -4,11 +4,11 @@ import {
   resizeOccurrence,
 } from '@warlockcode/warui-core/scheduler/edit';
 import type { SchedulerOccurrence } from '@warlockcode/warui-core/scheduler/types';
-import { shiftBetween, type SchedulerSpot } from './drag-locate.js';
-import { commitChange, selectSpan } from './scheduler-actions.js';
+import { computeShift, type SchedulerSpot } from './drag-locate.js';
+import { applyChange, setSelectedSpan } from './scheduler-actions.js';
 import type { SchedulerColumn } from './scheduler-columns.js';
-import { cellSpan } from './scheduler-grid-keyboard.js';
-import { slotMinutes } from './scheduler-grid.js';
+import { getCellSpan } from './scheduler-grid-keyboard.js';
+import { getSlotMinutes } from './scheduler-grid.js';
 import { getState } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
@@ -23,15 +23,15 @@ export interface SchedulerGesture {
 }
 
 /** The row of the time grid at a minute; -1 over the all-day strip. */
-function rowAt(gesture: SchedulerGesture, spot: SchedulerSpot): number {
+function getRowAt(gesture: SchedulerGesture, spot: SchedulerSpot): number {
   if (spot.minute === undefined) return -1;
   const ctx = getState(gesture.host).context!;
   const row = Math.floor((spot.minute - ctx.rules.minMinute) / ctx.slot);
-  return Math.min(row, slotMinutes(ctx).length - 1);
+  return Math.min(row, getSlotMinutes(ctx).length - 1);
 }
 
 /** Highlights the free time between the start of the drag and `to`. */
-function previewSpan(gesture: SchedulerGesture, to: SchedulerSpot): void {
+function updateSpanPreview(gesture: SchedulerGesture, to: SchedulerSpot): void {
   const { from, columns, host } = gesture;
   const state = getState(host);
   if (from.col === undefined) {
@@ -42,17 +42,17 @@ function previewSpan(gesture: SchedulerGesture, to: SchedulerSpot): void {
     };
     return;
   }
-  const start = rowAt(gesture, from);
-  const end = start < 0 ? -1 : Math.max(0, rowAt(gesture, to));
-  state.selection = cellSpan(host, columns[from.col]!, start, end);
+  const start = getRowAt(gesture, from);
+  const end = start < 0 ? -1 : Math.max(0, getRowAt(gesture, to));
+  state.selection = getCellSpan(host, columns[from.col]!, start, end);
 }
 
 /** The dragged event as it would be with the pointer at `to`. */
-function previewItem(gesture: SchedulerGesture, to: SchedulerSpot): void {
+function updateItemPreview(gesture: SchedulerGesture, to: SchedulerSpot): void {
   const { from, columns, item, host } = gesture;
   const state = getState(host);
   const ctx = state.context!;
-  const shift = shiftBetween(from, to, ctx.slot);
+  const shift = computeShift(from, to, ctx.slot);
   const resourceId =
     !gesture.isResize && to.col !== undefined && columns[to.col]!.holds
       ? columns[to.col]!.resourceId || undefined
@@ -65,14 +65,17 @@ function previewItem(gesture: SchedulerGesture, to: SchedulerSpot): void {
 }
 
 /** Shows what letting go at `to` would do. */
-export function preview(gesture: SchedulerGesture, to: SchedulerSpot): void {
-  if (gesture.item) previewItem(gesture, to);
-  else previewSpan(gesture, to);
+export function updatePreview(
+  gesture: SchedulerGesture,
+  to: SchedulerSpot,
+): void {
+  if (gesture.item) updateItemPreview(gesture, to);
+  else updateSpanPreview(gesture, to);
   gesture.host.requestUpdate();
 }
 
 /** Ends a drag; `keep` applies it. */
-export function finish(gesture: SchedulerGesture, keep: boolean): void {
+export function applyGesture(gesture: SchedulerGesture, keep: boolean): void {
   const { host, item } = gesture;
   const state = getState(host);
   const { draft, selection } = state;
@@ -80,10 +83,10 @@ export function finish(gesture: SchedulerGesture, keep: boolean): void {
   host.requestUpdate();
   if (!item) {
     state.selection = undefined;
-    if (keep && selection) selectSpan(host, selection);
+    if (keep && selection) setSelectedSpan(host, selection);
     return;
   }
   if (!keep || !draft) return;
   const kind = gesture.isResize ? 'resize' : 'move';
-  commitChange(host, item, draft.item, kind, draft.resourceId);
+  applyChange(host, item, draft.item, kind, draft.resourceId);
 }

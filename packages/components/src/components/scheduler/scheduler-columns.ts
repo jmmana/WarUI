@@ -14,7 +14,7 @@ export interface SchedulerColumn {
 }
 
 /** One column per shown day. */
-export const dayColumns = (ctx: SchedulerContext): SchedulerColumn[] =>
+export const getDayColumns = (ctx: SchedulerContext): SchedulerColumn[] =>
   ctx.range.days.map((day) => ({
     day,
     heading: formatWall(ctx.locale, day, { weekday: 'short', day: 'numeric' }),

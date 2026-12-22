@@ -7,7 +7,7 @@ export type SchedulerFeatureName =
   'month' | 'agenda' | 'drag' | 'resources' | 'recurrence';
 
 /** What must be loaded before this render can be drawn. */
-export function neededFeatures(
+export function getNeededFeatures(
   host: WarScheduler,
   ctx: SchedulerContext,
 ): SchedulerFeatureName[] {
@@ -20,7 +20,7 @@ export function neededFeatures(
 }
 
 /** Loads a feature; a failure shows the retry message. */
-export async function useFeature<T>(
+export async function loadSchedulerFeature<T>(
   host: WarScheduler,
   name: SchedulerFeatureName,
 ): Promise<T | undefined> {

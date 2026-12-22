@@ -76,11 +76,7 @@ export const schedulerGridStyles = css`
     border-block-start: 0;
   }
   .slot.off {
-    background: color-mix(
-      in srgb,
-      var(--war-color-on-surface) 6%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--war-color-on-surface) 6%, transparent);
   }
   .slot.blocked,
   .slot.skipped {

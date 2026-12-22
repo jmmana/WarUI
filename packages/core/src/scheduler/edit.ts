@@ -32,11 +32,19 @@ export function moveOccurrence(
   if (item.allDay) {
     const days = Math.round((item.endWall - item.startWall) / DAY_MS);
     const start = item.startWall + shift.days * DAY_MS;
-    return { ...item, ...dayOccurrence(item.event, start, days, zone), key: item.key };
+    return {
+      ...item,
+      ...dayOccurrence(item.event, start, days, zone),
+      key: item.key,
+    };
   }
   const start = wallToInstant(item.startWall + delta, zone);
   const end = start + (item.endMs - item.startMs);
-  return { ...item, ...timedOccurrence(item.event, start, end, zone), key: item.key };
+  return {
+    ...item,
+    ...timedOccurrence(item.event, start, end, zone),
+    key: item.key,
+  };
 }
 
 /** The occurrence with its end moved; it never gets shorter than `step` minutes or one day. */
@@ -55,7 +63,10 @@ export function resizeOccurrence(
   const delta = shift.days * DAY_MS + shift.minutes * MINUTE_MS;
   if (!delta) return item;
   const wall = instantToWall(item.endMs, zone) + delta;
-  const end = Math.max(wallToInstant(wall, zone), item.startMs + step * MINUTE_MS);
+  const end = Math.max(
+    wallToInstant(wall, zone),
+    item.startMs + step * MINUTE_MS,
+  );
   const next = timedOccurrence(item.event, item.startMs, end, zone);
   return { ...item, ...next, key: item.key };
 }
@@ -81,7 +92,8 @@ export function refuseSpan(
   if (hit) return 'blocked';
   if (span.allDay) return undefined;
   const { startWall, endWall } = span;
-  if (outside(startWall, endWall, rules.minMinute, rules.maxMinute)) return 'hours';
+  if (outside(startWall, endWall, rules.minMinute, rules.maxMinute))
+    return 'hours';
   const work = rules.business;
   if (!work) return undefined;
   return !work.days.includes(weekDayOf(startWall)) ||

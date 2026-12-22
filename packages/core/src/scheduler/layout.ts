@@ -81,8 +81,7 @@ export function layoutRow(
   const bars: SchedulerBar[] = [];
   for (const item of items) {
     const end = Math.max(item.endWall, item.startWall + 1);
-    const touches = (day: number) =>
-      item.startWall < day + DAY_MS && end > day;
+    const touches = (day: number) => item.startWall < day + DAY_MS && end > day;
     const first = days.findIndex(touches);
     if (first < 0) continue;
     let last = days.length - 1;

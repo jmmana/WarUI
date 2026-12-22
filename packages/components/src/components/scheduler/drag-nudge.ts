@@ -5,17 +5,17 @@ import {
   type SchedulerShift,
 } from '@warlockcode/warui-core/scheduler/edit';
 import type { SchedulerOccurrence } from '@warlockcode/warui-core/scheduler/types';
-import { commitChange } from './scheduler-actions.js';
+import { applyChange } from './scheduler-actions.js';
 import type { SchedulerContext } from './scheduler-context.js';
 import { getState } from './scheduler-state.js';
-import { columnsOf, type SchedulerFeatureLookup } from './scheduler-view.js';
+import { getColumns, type SchedulerFeatureLookup } from './scheduler-view.js';
 import type { WarScheduler } from './war-scheduler.js';
 
 const isTimeGrid = (ctx: SchedulerContext): boolean =>
   ctx.view !== 'month' && ctx.view !== 'agenda';
 
 /** What an arrow key shifts an event by; `undefined` when it means nothing here. */
-function keyShift(
+function getKeyShift(
   ctx: SchedulerContext,
   item: SchedulerOccurrence,
   key: string,
@@ -29,7 +29,7 @@ function keyShift(
 }
 
 /** In the work week a day step goes to the next shown day, over the weekend. */
-function toShownDay(
+function resolveShownShift(
   ctx: SchedulerContext,
   item: SchedulerOccurrence,
   shift: SchedulerShift,
@@ -42,7 +42,7 @@ function toShownDay(
 }
 
 /** The resource one column before or after, in the day view. */
-function nextResource(
+function getNextResource(
   host: WarScheduler,
   item: SchedulerOccurrence,
   days: number,
@@ -50,14 +50,14 @@ function nextResource(
 ): { resourceId?: string } | undefined {
   const ctx = getState(host).context!;
   if (ctx.view !== 'day' || !host.resources.length) return undefined;
-  const columns = columnsOf(host, ctx, lookup);
+  const columns = getColumns(host, ctx, lookup);
   const at = columns.findIndex((c) => c.holds?.(item.event.resourceId));
   const target = columns[at + days];
   return { resourceId: target ? target.resourceId : item.event.resourceId };
 }
 
 /** Alt and an arrow move the event; Shift and an arrow move its end. */
-export function nudge(
+export function applyNudge(
   host: WarScheduler,
   key: string,
   pressed: string,
@@ -67,19 +67,29 @@ export function nudge(
   const ctx = getState(host).context!;
   const item = ctx.items.find((i) => i.key === key);
   if (!item || item.event.editable === false) return;
-  const shift = keyShift(ctx, item, pressed);
+  const shift = getKeyShift(ctx, item, pressed);
   if (!shift) return;
   if (!move) {
     const sideways = shift.days && !item.allDay && isTimeGrid(ctx);
     if (sideways) return;
     const next = resizeOccurrence(item, shift, ctx.zone, ctx.slot);
-    return commitChange(host, item, next, 'resize');
+    return applyChange(host, item, next, 'resize');
   }
   const resource = shift.days
-    ? nextResource(host, item, shift.days, lookup)
+    ? getNextResource(host, item, shift.days, lookup)
     : undefined;
   if (resource)
-    return commitChange(host, item, item, 'move', resource.resourceId || undefined);
-  const next = moveOccurrence(item, toShownDay(ctx, item, shift), ctx.zone);
-  commitChange(host, item, next, 'move');
+    return applyChange(
+      host,
+      item,
+      item,
+      'move',
+      resource.resourceId || undefined,
+    );
+  const next = moveOccurrence(
+    item,
+    resolveShownShift(ctx, item, shift),
+    ctx.zone,
+  );
+  applyChange(host, item, next, 'move');
 }

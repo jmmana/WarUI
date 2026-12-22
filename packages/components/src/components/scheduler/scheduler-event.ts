@@ -5,7 +5,7 @@ import { formatLongDay, formatTime } from './scheduler-format.js';
 import type { WarScheduler } from './war-scheduler.js';
 
 /** The colour of an event: its own, its category's or its resource's. */
-export function eventColor(
+export function getEventColor(
   host: WarScheduler,
   item: SchedulerOccurrence,
 ): string | undefined {
@@ -18,7 +18,7 @@ export function eventColor(
 }
 
 /** When an occurrence happens, in words. */
-export function eventTime(
+export function formatEventTime(
   ctx: SchedulerContext,
   item: SchedulerOccurrence,
 ): string {
@@ -28,7 +28,7 @@ export function eventTime(
 }
 
 /** The whole description screen readers hear. */
-function eventLabel(
+function formatEventLabel(
   host: WarScheduler,
   ctx: SchedulerContext,
   item: SchedulerOccurrence,
@@ -40,7 +40,7 @@ function eventLabel(
   return [
     event.title,
     day === end ? day : `${day} – ${end}`,
-    eventTime(ctx, item),
+    formatEventTime(ctx, item),
     host.resources.find((r) => r.id === event.resourceId)?.title,
     host.categories.find((c) => c.id === event.category)?.label,
     event.recurrence || item.occurrence ? ctx.text('schedulerRepeats') : '',
@@ -65,7 +65,7 @@ export function renderEvent(
   item: SchedulerOccurrence,
   look: EventLook = {},
 ): TemplateResult {
-  const color = eventColor(host, item);
+  const color = getEventColor(host, item);
   const editable = !host.readonly && item.event.editable !== false;
   return html`<button
     type="button"
@@ -74,7 +74,7 @@ export function renderEvent(
     data-key=${item.key}
     tabindex="-1"
     style="${color ? `--event-color:${color};` : ''}${look.style ?? ''}"
-    aria-label=${eventLabel(host, ctx, item)}
+    aria-label=${formatEventLabel(host, ctx, item)}
     aria-describedby=${editable ? 'hint' : nothing}
     ?data-editable=${editable}
   >

@@ -2,10 +2,10 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type * as Agenda from './features/agenda.js';
 import type * as Month from './features/month.js';
 import type * as Resources from './features/resources.js';
-import { dayColumns, type SchedulerColumn } from './scheduler-columns.js';
+import { getDayColumns, type SchedulerColumn } from './scheduler-columns.js';
 import type { SchedulerContext } from './scheduler-context.js';
 import { renderTimeGrid } from './scheduler-grid.js';
-import { neededFeatures } from './scheduler-load.js';
+import { getNeededFeatures } from './scheduler-load.js';
 import { getState } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
@@ -13,7 +13,7 @@ import type { WarScheduler } from './war-scheduler.js';
 export type SchedulerFeatureLookup = <T>(name: string) => T | undefined;
 
 /** The columns of the time grid: days, or the resources of a day. */
-export function columnsOf(
+export function getColumns(
   host: WarScheduler,
   ctx: SchedulerContext,
   lookup: SchedulerFeatureLookup,
@@ -22,7 +22,7 @@ export function columnsOf(
     ctx.view === 'day' && host.resources.length
       ? lookup<typeof Resources>('resources')
       : undefined;
-  return resources?.resourceColumns(host, ctx) ?? dayColumns(ctx);
+  return resources?.getResourceColumns(host, ctx) ?? getDayColumns(ctx);
 }
 
 /** A message in the place of the calendar, with a Retry button after a failure. */
@@ -31,7 +31,11 @@ function renderMessage(
   key: string,
   retry?: () => void,
 ): TemplateResult {
-  return html`<div class="message" part="message" role=${retry ? 'alert' : 'status'}>
+  return html`<div
+    class="message"
+    part="message"
+    role=${retry ? 'alert' : 'status'}
+  >
     <span>${ctx.text(key)}</span>
     ${
       retry
@@ -55,16 +59,18 @@ export function renderBody(
       state.hasFailed = false;
       host.requestUpdate();
     });
-  if (neededFeatures(host, ctx).some((name) => !lookup(name)))
+  if (getNeededFeatures(host, ctx).some((name) => !lookup(name)))
     return renderMessage(ctx, 'schedulerLoading');
   if (state.data.hasError)
     return renderMessage(ctx, 'schedulerLoadError', () => host.refetch());
   const busy = state.data.isLoading
-    ? html`<div class="busy" role="status">${ctx.text('schedulerLoading')}</div>`
+    ? html`<div class="busy" role="status">
+        ${ctx.text('schedulerLoading')}
+      </div>`
     : nothing;
   if (ctx.view === 'month')
     return [busy, lookup<typeof Month>('month')!.renderMonth(host, ctx)];
   if (ctx.view === 'agenda')
     return [busy, lookup<typeof Agenda>('agenda')!.renderAgenda(host, ctx)];
-  return [busy, renderTimeGrid(host, ctx, columnsOf(host, ctx, lookup))];
+  return [busy, renderTimeGrid(host, ctx, getColumns(host, ctx, lookup))];
 }

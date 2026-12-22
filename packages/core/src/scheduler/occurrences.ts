@@ -31,5 +31,7 @@ export function listOccurrences(
     const end = Math.max(one.endWall, one.startWall + 1);
     if (one.startWall < toWall && end > fromWall) list.push(one);
   }
-  return list.sort((a, b) => a.startWall - b.startWall || b.endWall - a.endWall);
+  return list.sort(
+    (a, b) => a.startWall - b.startWall || b.endWall - a.endWall,
+  );
 }

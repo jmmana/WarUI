@@ -8,15 +8,15 @@ import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Recurrence from './features/recurrence.js';
-import { goByPeriod, goToDate } from './scheduler-actions.js';
-import { buildContext, type SchedulerContext } from './scheduler-context.js';
+import { setShownPeriod, setShownDate } from './scheduler-actions.js';
+import { createContext, type SchedulerContext } from './scheduler-context.js';
 import { handleClick, handleKeydown } from './scheduler-input.js';
 import {
   loadEditing,
   setUpScheduler,
   syncScheduler,
 } from './scheduler-lifecycle.js';
-import { neededFeatures, useFeature } from './scheduler-load.js';
+import { getNeededFeatures, loadSchedulerFeature } from './scheduler-load.js';
 import { getState } from './scheduler-state.js';
 import { schedulerGridStyles } from './scheduler-grid-styles.js';
 import { schedulerStyles } from './scheduler-styles.js';
@@ -189,20 +189,20 @@ export class WarScheduler extends WarElement {
 
   /** Shows the period before. */
   previous(): void {
-    this.#context();
-    goByPeriod(this, -1);
+    this.#getContext();
+    setShownPeriod(this, -1);
   }
 
   /** Shows the next period. */
   next(): void {
-    this.#context();
-    goByPeriod(this, 1);
+    this.#getContext();
+    setShownPeriod(this, 1);
   }
 
   /** Shows today. */
   today(): void {
-    const { now } = this.#context();
-    goToDate(this, now - (now % DAY_MS));
+    const { now } = this.#getContext();
+    setShownDate(this, now - (now % DAY_MS));
   }
 
   /** Asks the provider again for the shown range. */
@@ -212,7 +212,7 @@ export class WarScheduler extends WarElement {
 
   /** The shown instants as ISO UTC strings, `end` excluded. */
   getRange(): { start: string; end: string } {
-    const { range, zone } = this.#context();
+    const { range, zone } = this.#getContext();
     const iso = (wall: number) =>
       new Date(wallToInstant(wall, zone)).toISOString();
     return { start: iso(range.start), end: iso(range.end) };
@@ -234,9 +234,9 @@ export class WarScheduler extends WarElement {
   }
 
   /** The last render's context, made now when there is none yet. */
-  #context(): SchedulerContext {
+  #getContext(): SchedulerContext {
     const expand = this.feature<typeof Recurrence>('recurrence')?.expand;
-    const context = buildContext(this, expand, false);
+    const context = createContext(this, expand, false);
     getState(this).context = context;
     return context;
   }
@@ -250,9 +250,10 @@ export class WarScheduler extends WarElement {
     const state = getState(this);
     if (changed.has('provider') && this.hasUpdated) state.data.stop();
     const expand = this.feature<typeof Recurrence>('recurrence')?.expand;
-    state.context = buildContext(this, expand, this.direction === 'rtl');
-    for (const name of neededFeatures(this, state.context))
-      if (!this.feature(name) && !state.hasFailed) void useFeature(this, name);
+    state.context = createContext(this, expand, typeof document !== 'undefined' && this.direction === 'rtl');
+    for (const name of getNeededFeatures(this, state.context))
+      if (!this.feature(name) && !state.hasFailed)
+        void loadSchedulerFeature(this, name);
   }
 
   protected override firstUpdated(): void {
@@ -266,7 +267,8 @@ export class WarScheduler extends WarElement {
     syncScheduler(this);
   }
 
-  readonly #lookup = <T>(name: string): T | undefined => this.feature<T>(name);
+  readonly #getFeature = <T>(name: string): T | undefined =>
+    this.feature<T>(name);
 
   override render() {
     const ctx = getState(this).context!;
@@ -277,10 +279,10 @@ export class WarScheduler extends WarElement {
       ${renderToolbar(this, ctx)}
       <div
         class="frame"
-        @click=${(e: MouseEvent) => handleClick(this, e, this.#lookup)}
-        @keydown=${(e: KeyboardEvent) => handleKeydown(this, e, this.#lookup)}
+        @click=${(e: MouseEvent) => handleClick(this, e, this.#getFeature)}
+        @keydown=${(e: KeyboardEvent) => handleKeydown(this, e, this.#getFeature)}
       >
-        ${renderBody(this, this.#lookup)}
+        ${renderBody(this, this.#getFeature)}
       </div>
       <span id="hint" class="sr-only">${ctx.text('schedulerHint')}</span>
       ${renderDetails(this, ctx)}

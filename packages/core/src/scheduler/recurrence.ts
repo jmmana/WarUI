@@ -89,9 +89,7 @@ export function expandRecurrence(
   const base = toOccurrence(event, zone);
   if (!base || !event.recurrence) return base ? [base] : [];
   const own = base.allDay ? zone : event.timeZone || zone;
-  const first = base.allDay
-    ? base.startWall
-    : instantToWall(base.startMs, own);
+  const first = base.allDay ? base.startWall : instantToWall(base.startMs, own);
   const length = base.endMs - base.startMs;
   const days = Math.round((base.endWall - base.startWall) / DAY_MS);
   // Two days of margin cover the distance between any two zones.

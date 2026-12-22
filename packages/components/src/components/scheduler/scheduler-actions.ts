@@ -18,7 +18,7 @@ import type {
 import type { WarScheduler } from './war-scheduler.js';
 
 /** Sends a `war-*` event; false when a listener canceled it. */
-export function send(
+export function emitEvent(
   host: WarScheduler,
   name: string,
   detail: unknown,
@@ -35,22 +35,25 @@ export function send(
 }
 
 /** Shows another date for the user, unless a listener keeps the current one. */
-export function goToDate(host: WarScheduler, wall: number): boolean {
+export function setShownDate(host: WarScheduler, wall: number): boolean {
   const ctx = getState(host).context!;
   const date = toDayKey(wall);
   const previous = toDayKey(ctx.date);
   if (date === previous) return false;
-  if (!send(host, 'date-change', { date, previous })) return false;
+  if (!emitEvent(host, 'date-change', { date, previous })) return false;
   getState(host).selection = undefined;
   host.date = date;
   return true;
 }
 
 /** Shows another view for the user, unless a listener keeps the current one. */
-export function goToView(host: WarScheduler, view: WarSchedulerView): boolean {
+export function setShownView(
+  host: WarScheduler,
+  view: WarSchedulerView,
+): boolean {
   const previous = getState(host).context!.view;
   if (view === previous) return false;
-  if (!send(host, 'view-change', { view, previous })) return false;
+  if (!emitEvent(host, 'view-change', { view, previous })) return false;
   const state = getState(host);
   state.selection = undefined;
   state.cursor = { col: 0, row: 0 };
@@ -60,16 +63,16 @@ export function goToView(host: WarScheduler, view: WarSchedulerView): boolean {
 }
 
 /** One period back or forward. */
-export function goByPeriod(host: WarScheduler, direction: 1 | -1): boolean {
+export function setShownPeriod(host: WarScheduler, direction: 1 | -1): boolean {
   const ctx = getState(host).context!;
-  return goToDate(
+  return setShownDate(
     host,
     stepDate(ctx.view, ctx.date, direction, host.agendaDays),
   );
 }
 
 /** The times of a span as events report them. */
-function describeSpan(
+function formatSpan(
   host: WarScheduler,
   span: SchedulerSpan,
 ): WarSchedulerSlotDetail {
@@ -84,10 +87,7 @@ function describeSpan(
 }
 
 /** Says why a span cannot be booked. */
-function announceRefusal(
-  host: WarScheduler,
-  span: SchedulerSpan,
-): boolean {
+function handleRefusal(host: WarScheduler, span: SchedulerSpan): boolean {
   const state = getState(host);
   const reason = refuseSpan(span, state.context!.rules, span.resourceId);
   if (!reason) return false;
@@ -104,22 +104,22 @@ export function openDetails(host: WarScheduler): void {
 }
 
 /** The user chose free time, to create an event. */
-export function selectSpan(host: WarScheduler, span: SchedulerSpan): void {
-  if (host.readonly || announceRefusal(host, span)) return;
+export function setSelectedSpan(host: WarScheduler, span: SchedulerSpan): void {
+  if (host.readonly || handleRefusal(host, span)) return;
   const state = getState(host);
-  const allowed = send(host, 'slot-select', describeSpan(host, span));
+  const allowed = emitEvent(host, 'slot-select', formatSpan(host, span));
   state.selection = allowed ? span : undefined;
   if (allowed) openDetails(host);
   host.requestUpdate();
 }
 
 /** The times and data of one occurrence as events report them. */
-function describeItem(
+function formatItem(
   host: WarScheduler,
   item: SchedulerOccurrence,
 ): WarSchedulerEventDetail {
   return {
-    ...describeSpan(host, { ...item, resourceId: item.event.resourceId }),
+    ...formatSpan(host, { ...item, resourceId: item.event.resourceId }),
     event: item.event,
     occurrence: item.occurrence,
   };
@@ -129,11 +129,11 @@ function describeItem(
 export function openEvent(host: WarScheduler, key: string): void {
   const item = getState(host).context!.items.find((i) => i.key === key);
   if (!item) return;
-  if (send(host, 'event-click', describeItem(host, item))) openDetails(host);
+  if (emitEvent(host, 'event-click', formatItem(host, item))) openDetails(host);
 }
 
 /** The events to save after `after` replaces the occurrence `before`. */
-function changedEvents(
+function getChangedEvents(
   host: WarScheduler,
   before: SchedulerOccurrence,
   after: SchedulerOccurrence,
@@ -158,7 +158,7 @@ function changedEvents(
 }
 
 /** Says where an event went. */
-function announceChange(
+function emitAnnouncement(
   host: WarScheduler,
   item: SchedulerOccurrence,
   kind: 'move' | 'resize',
@@ -173,7 +173,7 @@ function announceChange(
 }
 
 /** The user moved or resized an event: tell the application, then keep it. */
-export function commitChange(
+export function applyChange(
   host: WarScheduler,
   before: SchedulerOccurrence,
   after: SchedulerOccurrence,
@@ -184,20 +184,20 @@ export function commitChange(
     before.startMs === after.startMs &&
     before.endMs === after.endMs &&
     resourceId === before.event.resourceId;
-  if (same || announceRefusal(host, { ...after, resourceId })) return;
-  const events = changedEvents(host, before, after, resourceId);
+  if (same || handleRefusal(host, { ...after, resourceId })) return;
+  const events = getChangedEvents(host, before, after, resourceId);
   const detail: WarSchedulerChangeDetail = {
-    ...describeSpan(host, { ...after, resourceId }),
+    ...formatSpan(host, { ...after, resourceId }),
     event: before.event,
     occurrence: before.occurrence,
     kind,
     ...events,
   };
-  if (!send(host, 'event-change', detail)) return;
+  if (!emitEvent(host, 'event-change', detail)) return;
   const { series, changed } = events;
   const next = series ? [series, changed] : [changed];
   const state = getState(host);
   state.focusNext = `[data-key="${CSS.escape(series ? changed.id : before.key)}"]`;
   state.data.replace(before.event.id, next);
-  announceChange(host, after, kind);
+  emitAnnouncement(host, after, kind);
 }

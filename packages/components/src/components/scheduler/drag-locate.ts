@@ -11,34 +11,34 @@ export interface SchedulerSpot {
 }
 
 /** Whether `x` falls between the sides of an element. */
-const spans = (box: DOMRect, x: number): boolean =>
+const isWithin = (box: DOMRect, x: number): boolean =>
   x >= box.left && x < box.right;
 
 /** The day of the month view under a point. */
-function locateDay(
+function getDayAt(
   root: ParentNode,
   x: number,
   y: number,
 ): SchedulerSpot | undefined {
   for (const cell of root.querySelectorAll<HTMLElement>('[data-day]')) {
     const box = cell.getBoundingClientRect();
-    if (spans(box, x) && y >= box.top && y < box.bottom)
+    if (isWithin(box, x) && y >= box.top && y < box.bottom)
       return { day: fromDayKey(cell.dataset['day']!)! };
   }
   return undefined;
 }
 
 /** The column and time of the time grid under a point. */
-export function locate(
+export function getSpotAt(
   root: ParentNode,
   ctx: SchedulerContext,
   days: readonly number[],
   x: number,
   y: number,
 ): SchedulerSpot | undefined {
-  if (ctx.view === 'month') return locateDay(root, x, y);
+  if (ctx.view === 'month') return getDayAt(root, x, y);
   const cells = [...root.querySelectorAll<HTMLElement>('.all-day-cell')];
-  const col = cells.findIndex((c) => spans(c.getBoundingClientRect(), x));
+  const col = cells.findIndex((c) => isWithin(c.getBoundingClientRect(), x));
   const slots = root.querySelector('.slots');
   if (col < 0 || !slots) return undefined;
   const day = days[col]!;
@@ -50,7 +50,7 @@ export function locate(
 }
 
 /** Days and snapped minutes from one spot to another. */
-export function shiftBetween(
+export function computeShift(
   from: SchedulerSpot,
   to: SchedulerSpot,
   slot: number,
@@ -63,7 +63,7 @@ export function shiftBetween(
 }
 
 /** Scrolls the time grid when the pointer is at its top or bottom edge. */
-export function scrollAtEdge(root: ParentNode, y: number): void {
+export function handleEdgeScroll(root: ParentNode, y: number): void {
   const scroller = root.querySelector('.scroller');
   if (!scroller) return;
   const box = scroller.getBoundingClientRect();

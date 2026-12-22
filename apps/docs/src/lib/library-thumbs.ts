@@ -1072,6 +1072,15 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     hot(59, 24, 26, 16),
     box(96, 20, 26, 14),
   ),
+  WarScheduler: j(
+    box(8, 8, 128, 56),
+    line(8, 20, 136, 20),
+    line(50, 8, 50, 64),
+    line(93, 8, 93, 64),
+    hot(12, 26, 34, 14),
+    hot(54, 36, 34, 22),
+    box(97, 30, 34, 12),
+  ),
   WarTimeline: j(
     line(40, 6, 40, 66),
     times(3, (i) =>

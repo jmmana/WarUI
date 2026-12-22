@@ -1,7 +1,7 @@
 const cache = new Map<string, Intl.DateTimeFormat>();
 
 /** A formatter for wall-clock milliseconds (kept as UTC), cached. */
-function formatter(
+function getFormatter(
   locale: string,
   options: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat {
@@ -19,7 +19,7 @@ export const formatWall = (
   locale: string,
   wall: number,
   options: Intl.DateTimeFormatOptions,
-): string => formatter(locale, options).format(wall);
+): string => getFormatter(locale, options).format(wall);
 
 /** Hour and minutes in the locale's clock. */
 export const formatTime = (locale: string, wall: number): string =>
@@ -45,7 +45,7 @@ export function formatPeriod(
       month: 'short',
       year: 'numeric',
     });
-  return formatter(locale, {
+  return getFormatter(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

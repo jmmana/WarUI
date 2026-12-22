@@ -69,7 +69,8 @@ export interface WarSchedulerBlockedTime {
   title?: string;
 }
 
-export type WarSchedulerView = 'day' | 'week' | 'work-week' | 'month' | 'agenda';
+export type WarSchedulerView =
+  'day' | 'week' | 'work-week' | 'month' | 'agenda';
 
 /** One appearance of an event, with its instants and its wall-clock times in the shown zone. */
 export interface SchedulerOccurrence {

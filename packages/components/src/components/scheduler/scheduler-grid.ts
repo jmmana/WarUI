@@ -1,5 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import { DAY_MS, parseClock, weekDayOf } from '@warlockcode/warui-core/scheduler/civil';
+import {
+  DAY_MS,
+  parseClock,
+  weekDayOf,
+} from '@warlockcode/warui-core/scheduler/civil';
 import { isSkippedWall } from '@warlockcode/warui-core/scheduler/edit';
 import {
   isLong,
@@ -10,7 +14,7 @@ import {
 } from '@warlockcode/warui-core/scheduler/layout';
 import type { SchedulerOccurrence } from '@warlockcode/warui-core/scheduler/types';
 import type { SchedulerColumn } from './scheduler-columns.js';
-import { atMinute, type SchedulerContext } from './scheduler-context.js';
+import { getWallAt, type SchedulerContext } from './scheduler-context.js';
 import { renderEvent } from './scheduler-event.js';
 import { formatTime } from './scheduler-format.js';
 import { getState } from './scheduler-state.js';
@@ -28,7 +32,7 @@ interface Grid {
 }
 
 /** The events a column shows. */
-export const columnItems = (
+export const getColumnItems = (
   ctx: SchedulerContext,
   column: SchedulerColumn,
 ): readonly SchedulerOccurrence[] =>
@@ -37,22 +41,25 @@ export const columnItems = (
     : ctx.items;
 
 /** Start minute of every slot between the minimum and maximum times. */
-export function slotMinutes(ctx: SchedulerContext): number[] {
+export function getSlotMinutes(ctx: SchedulerContext): number[] {
   const { minMinute, maxMinute } = ctx.rules;
   const count = Math.ceil((maxMinute - minMinute) / ctx.slot);
   return Array.from({ length: count }, (_, i) => minMinute + i * ctx.slot);
 }
 
 /** The bars of the all-day strip, column by column when they are resources. */
-function allDayBars(
+function getAllDayBars(
   ctx: SchedulerContext,
   columns: readonly SchedulerColumn[],
 ): SchedulerBar[] {
   const long = (items: readonly SchedulerOccurrence[]) => items.filter(isLong);
   if (columns[0]?.resourceId === undefined)
-    return layoutRow(long(ctx.items), columns.map((c) => c.day));
+    return layoutRow(
+      long(ctx.items),
+      columns.map((c) => c.day),
+    );
   return columns.flatMap((column, col) =>
-    layoutRow(long(columnItems(ctx, column)), [column.day]).map((bar) => ({
+    layoutRow(long(getColumnItems(ctx, column)), [column.day]).map((bar) => ({
       ...bar,
       first: col,
       last: col,
@@ -76,10 +83,10 @@ function isSelected(
 }
 
 /** The shading of a slot, and what it is called. */
-function slotState(grid: Grid, column: SchedulerColumn, minute: number) {
+function getSlotState(grid: Grid, column: SchedulerColumn, minute: number) {
   const { ctx, host } = grid;
-  const from = atMinute(column.day, minute);
-  const to = atMinute(column.day, minute + ctx.slot);
+  const from = getWallAt(column.day, minute);
+  const to = getWallAt(column.day, minute + ctx.slot);
   if (isSkippedWall(from, ctx.zone))
     return { kind: 'skipped', note: ctx.text('schedulerSkipped') };
   const blocked = ctx.rules.blocked.some(
@@ -99,7 +106,7 @@ function slotState(grid: Grid, column: SchedulerColumn, minute: number) {
 }
 
 /** Where a timed block sits inside the body of the grid. */
-function blockStyle(grid: Grid, col: number, block: SchedulerBlock): string {
+function getBlockStyle(grid: Grid, col: number, block: SchedulerBlock): string {
   const { minMinute, maxMinute } = grid.ctx.rules;
   const total = maxMinute - minMinute;
   const from = Math.max(block.from, minMinute);
@@ -114,17 +121,17 @@ function blockStyle(grid: Grid, col: number, block: SchedulerBlock): string {
 }
 
 /** The blocks that start in one slot. */
-function blocksOfRow(grid: Grid, col: number, row: number): unknown {
+function renderRowBlocks(grid: Grid, col: number, row: number): unknown {
   const { minMinute, maxMinute } = grid.ctx.rules;
-  return grid.blocks[col]!
-    .filter((b) => b.to > minMinute && b.from < maxMinute)
+  return grid.blocks[col]!.filter((b) => b.to > minMinute && b.from < maxMinute)
     .filter(
-      (b) => Math.max(0, Math.floor((b.from - minMinute) / grid.ctx.slot)) === row,
+      (b) =>
+        Math.max(0, Math.floor((b.from - minMinute) / grid.ctx.slot)) === row,
     )
     .map((block) =>
       renderEvent(grid.host, grid.ctx, block.item, {
         className: 'timed',
-        style: blockStyle(grid, col, block),
+        style: getBlockStyle(grid, col, block),
         time: formatTime(grid.ctx.locale, block.item.startWall),
         grip: true,
       }),
@@ -135,8 +142,8 @@ function blocksOfRow(grid: Grid, col: number, row: number): unknown {
 function renderSlot(grid: Grid, col: number, row: number): TemplateResult {
   const column = grid.columns[col]!;
   const minute = grid.minutes[row]!;
-  const { kind, note } = slotState(grid, column, minute);
-  const from = atMinute(column.day, minute);
+  const { kind, note } = getSlotState(grid, column, minute);
+  const from = getWallAt(column.day, minute);
   const cursor = getState(grid.host).cursor;
   const time = formatTime(grid.ctx.locale, from);
   return html`<div
@@ -147,10 +154,10 @@ function renderSlot(grid: Grid, col: number, row: number): TemplateResult {
     data-row=${row}
     tabindex=${cursor.col === col && cursor.row === row ? 0 : -1}
     aria-label=${[column.label, time, note].filter(Boolean).join(', ')}
-    aria-selected=${isSelected(grid, col, from, atMinute(column.day, minute + grid.ctx.slot))}
+    aria-selected=${isSelected(grid, col, from, getWallAt(column.day, minute + grid.ctx.slot))}
     aria-disabled=${kind === 'blocked' || kind === 'skipped' ? 'true' : nothing}
   >
-    ${blocksOfRow(grid, col, row)}
+    ${renderRowBlocks(grid, col, row)}
   </div>`;
 }
 
@@ -251,16 +258,16 @@ export function renderTimeGrid(
     host,
     ctx,
     columns,
-    minutes: slotMinutes(ctx),
-    blocks: columns.map((c) => layoutDay(columnItems(ctx, c), c.day)),
-    bars: allDayBars(ctx, columns),
+    minutes: getSlotMinutes(ctx),
+    blocks: columns.map((c) => layoutDay(getColumnItems(ctx, c), c.day)),
+    bars: getAllDayBars(ctx, columns),
   };
   return html`<div class="scroller">
     <div
       role="grid"
       part="grid"
       class="time-grid"
-      aria-label=${ctx.text(`schedulerView${viewName(ctx.view)}`)}
+      aria-label=${ctx.text(`schedulerView${formatViewName(ctx.view)}`)}
       aria-multiselectable="true"
       style="--cols:${columns.length}"
     >
@@ -274,5 +281,5 @@ export function renderTimeGrid(
 }
 
 /** `work-week` as `WorkWeek`, the end of a text key. */
-export const viewName = (view: string): string =>
+export const formatViewName = (view: string): string =>
   view.replace(/(^|-)(\w)/g, (_, _dash: string, c: string) => c.toUpperCase());

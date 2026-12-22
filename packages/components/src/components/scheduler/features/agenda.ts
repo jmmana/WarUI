@@ -2,7 +2,7 @@
 import { css, html, type TemplateResult } from 'lit';
 import { DAY_MS } from '@warlockcode/warui-core/scheduler/civil';
 import type { SchedulerContext } from '../scheduler-context.js';
-import { eventTime, renderEvent } from '../scheduler-event.js';
+import { formatEventTime, renderEvent } from '../scheduler-event.js';
 import { formatLongDay } from '../scheduler-format.js';
 import type { WarScheduler } from '../war-scheduler.js';
 
@@ -69,7 +69,7 @@ function renderAgendaDay(
       ${items.map(
         (item) =>
           html`<li>
-            ${renderEvent(host, ctx, item, { time: eventTime(ctx, item) })}
+            ${renderEvent(host, ctx, item, { time: formatEventTime(ctx, item) })}
           </li>`,
       )}
     </ul>

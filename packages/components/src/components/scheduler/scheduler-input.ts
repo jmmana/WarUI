@@ -1,14 +1,14 @@
 import type * as Drag from './features/drag.js';
 import type * as Month from './features/month.js';
-import { openEvent, selectSpan } from './scheduler-actions.js';
-import { cellSpan, handleGridKey } from './scheduler-grid-keyboard.js';
-import { useFeature } from './scheduler-load.js';
+import { openEvent, setSelectedSpan } from './scheduler-actions.js';
+import { getCellSpan, handleGridKey } from './scheduler-grid-keyboard.js';
+import { loadSchedulerFeature } from './scheduler-load.js';
 import { getState } from './scheduler-state.js';
-import { columnsOf, type SchedulerFeatureLookup } from './scheduler-view.js';
+import { getColumns, type SchedulerFeatureLookup } from './scheduler-view.js';
 import type { WarScheduler } from './war-scheduler.js';
 
 /** The nearest element of the event's path with a data attribute. */
-export function pathTarget(
+export function getPathTarget(
   event: Event,
   selector: string,
 ): HTMLElement | undefined {
@@ -26,13 +26,13 @@ export function handleClick(
   event: MouseEvent,
   lookup: SchedulerFeatureLookup,
 ): void {
-  const key = pathTarget(event, '[data-key]')?.dataset['key'];
+  const key = getPathTarget(event, '[data-key]')?.dataset['key'];
   if (key !== undefined) return openEvent(host, key);
-  if (pathTarget(event, '[data-more], [data-day]')) {
+  if (getPathTarget(event, '[data-more], [data-day]')) {
     lookup<typeof Month>('month')?.handleMonthClick(host, event);
     return;
   }
-  const cell = pathTarget(event, '[data-col][data-row]');
+  const cell = getPathTarget(event, '[data-col][data-row]');
   if (!cell) return;
   const state = getState(host);
   const cursor = {
@@ -40,8 +40,8 @@ export function handleClick(
     row: Number(cell.dataset['row']),
   };
   state.cursor = cursor;
-  const column = columnsOf(host, state.context!, lookup)[cursor.col]!;
-  selectSpan(host, cellSpan(host, column, cursor.row));
+  const column = getColumns(host, state.context!, lookup)[cursor.col]!;
+  setSelectedSpan(host, getCellSpan(host, column, cursor.row));
 }
 
 /** Keys on an event or on a cell. */
@@ -50,7 +50,7 @@ export function handleKeydown(
   event: KeyboardEvent,
   lookup: SchedulerFeatureLookup,
 ): void {
-  const key = pathTarget(event, '[data-key]')?.dataset['key'];
+  const key = getPathTarget(event, '[data-key]')?.dataset['key'];
   if (key !== undefined) {
     const arrow = event.key.startsWith('Arrow');
     if (!arrow || !(event.altKey || event.shiftKey)) return;
@@ -58,16 +58,16 @@ export function handleKeydown(
     if (host.readonly) return;
     // Waiting for the chunk queues the key.
     const { key: pressed, altKey } = event;
-    void useFeature<typeof Drag>(host, 'drag').then((drag) =>
-      drag?.nudge(host, key, pressed, altKey, lookup),
+    void loadSchedulerFeature<typeof Drag>(host, 'drag').then((drag) =>
+      drag?.applyNudge(host, key, pressed, altKey, lookup),
     );
     return;
   }
-  if (pathTarget(event, '[data-day]')) {
+  if (getPathTarget(event, '[data-day]')) {
     lookup<typeof Month>('month')?.handleMonthKey(host, event);
     return;
   }
-  if (!pathTarget(event, '[data-col][data-row]')) return;
-  const columns = columnsOf(host, getState(host).context!, lookup);
+  if (!getPathTarget(event, '[data-col][data-row]')) return;
+  const columns = getColumns(host, getState(host).context!, lookup);
   handleGridKey(host, event, columns);
 }

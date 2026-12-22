@@ -50,6 +50,7 @@ export interface SchedulerState {
 
 const states = new WeakMap<WarScheduler, SchedulerState>();
 
+/** Keeps the state of one scheduler. */
 export const setSchedulerState = (
   host: WarScheduler,
   state: SchedulerState,

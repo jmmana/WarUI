@@ -2,10 +2,10 @@ import { wallToInstant } from '@warlockcode/warui-core/datetime/zone';
 import { parseClock, toDayKey } from '@warlockcode/warui-core/scheduler/civil';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { RovingTabindexController } from '../../controllers/roving-tabindex.js';
-import { send } from './scheduler-actions.js';
+import { emitEvent } from './scheduler-actions.js';
 import type { SchedulerContext } from './scheduler-context.js';
 import { SchedulerData } from './scheduler-data.js';
-import { useFeature } from './scheduler-load.js';
+import { loadSchedulerFeature } from './scheduler-load.js';
 import { getState, setSchedulerState } from './scheduler-state.js';
 import { syncDetails } from './scheduler-toolbar.js';
 import type { WarScheduler } from './war-scheduler.js';
@@ -39,7 +39,7 @@ function syncRange(host: WarScheduler, ctx: SchedulerContext): void {
   state.rangeKey = key;
   const iso = (wall: number) =>
     new Date(wallToInstant(wall, ctx.zone)).toISOString();
-  send(
+  emitEvent(
     host,
     'range-change',
     { view: ctx.view, start: iso(start), end: iso(end) },
@@ -80,5 +80,5 @@ export function syncScheduler(host: WarScheduler): void {
 
 /** Loads moving and resizing once the calendar can be edited. */
 export function loadEditing(host: WarScheduler): void {
-  if (!host.readonly) void useFeature(host, 'drag');
+  if (!host.readonly) void loadSchedulerFeature(host, 'drag');
 }

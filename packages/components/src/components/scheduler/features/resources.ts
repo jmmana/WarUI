@@ -5,7 +5,7 @@ import { formatLongDay } from '../scheduler-format.js';
 import type { WarScheduler } from '../war-scheduler.js';
 
 /** One column per resource, and one for the events without a known one. */
-export function resourceColumns(
+export function getResourceColumns(
   host: WarScheduler,
   ctx: SchedulerContext,
 ): SchedulerColumn[] {

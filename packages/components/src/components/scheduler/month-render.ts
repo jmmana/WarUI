@@ -12,21 +12,24 @@ import { formatLongDay, formatTime, formatWall } from './scheduler-format.js';
 import { getState } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
-const month = (wall: number) => new Date(wall).getUTCMonth();
+const getMonthIndex = (wall: number) => new Date(wall).getUTCMonth();
 
 /** The day that holds the tab stop: the last focused one, if still in this month. */
-export function activeDay(host: WarScheduler, ctx: SchedulerContext): number {
+export function getActiveDay(
+  host: WarScheduler,
+  ctx: SchedulerContext,
+): number {
   const day = getState(host).day;
-  return day !== undefined && month(day) === month(ctx.date) ? day : ctx.date;
+  return day !== undefined && getMonthIndex(day) === getMonthIndex(ctx.date)
+    ? day
+    : ctx.date;
 }
 
 /** Whether a day is inside the chosen span. */
 function isSelected(host: WarScheduler, day: number): boolean {
   const selection = getState(host).selection;
   return (
-    !!selection &&
-    selection.startWall < day + DAY_MS &&
-    selection.endWall > day
+    !!selection && selection.startWall < day + DAY_MS && selection.endWall > day
   );
 }
 
@@ -54,14 +57,14 @@ function renderDay(
   hidden: number,
 ): TemplateResult {
   const today = day === ctx.now - (ctx.now % DAY_MS);
-  const outside = month(day) !== month(ctx.date);
+  const outside = getMonthIndex(day) !== getMonthIndex(ctx.date);
   const more = ctx.text('schedulerMore', { count: hidden });
   return html`<div
     role="gridcell"
     part="day"
     class="month-day ${today ? 'today' : ''} ${outside ? 'outside' : ''}"
     data-day=${toDayKey(day)}
-    tabindex=${day === activeDay(host, ctx) ? 0 : -1}
+    tabindex=${day === getActiveDay(host, ctx) ? 0 : -1}
     aria-label=${formatLongDay(ctx.locale, day)}
     aria-selected=${isSelected(host, day)}
   >

@@ -1,13 +1,13 @@
 import { DAY_MS } from '@warlockcode/warui-core/scheduler/civil';
-import { dayColumns, type SchedulerColumn } from './scheduler-columns.js';
-import { atMinute } from './scheduler-context.js';
-import { slotMinutes } from './scheduler-grid.js';
-import { goByPeriod, selectSpan } from './scheduler-actions.js';
+import { getDayColumns, type SchedulerColumn } from './scheduler-columns.js';
+import { getWallAt } from './scheduler-context.js';
+import { getSlotMinutes } from './scheduler-grid.js';
+import { setShownPeriod, setSelectedSpan } from './scheduler-actions.js';
 import { getState, type SchedulerCursor } from './scheduler-state.js';
 import type { WarScheduler } from './war-scheduler.js';
 
 /** The span between two rows of a column; row -1 is the whole day. */
-export function cellSpan(
+export function getCellSpan(
   host: WarScheduler,
   column: SchedulerColumn,
   from: number,
@@ -19,16 +19,16 @@ export function cellSpan(
     const endWall = column.day + DAY_MS;
     return { startWall: column.day, endWall, allDay: true, resourceId };
   }
-  const minutes = slotMinutes(ctx);
+  const minutes = getSlotMinutes(ctx);
   const low = minutes[Math.min(from, to)]!;
   const high = minutes[Math.max(from, to)]! + ctx.slot;
-  const startWall = atMinute(column.day, low);
-  const endWall = atMinute(column.day, Math.min(high, ctx.rules.maxMinute));
+  const startWall = getWallAt(column.day, low);
+  const endWall = getWallAt(column.day, Math.min(high, ctx.rules.maxMinute));
   return { startWall, endWall, allDay: false, resourceId };
 }
 
 /** Where a key takes the focused cell. */
-function nextCell(
+function getNextCell(
   cursor: SchedulerCursor,
   event: KeyboardEvent,
   rtl: boolean,
@@ -56,7 +56,7 @@ function nextCell(
 }
 
 /** Enter or Space books the focused cell, or the rows chosen with Shift. */
-function chooseCell(
+function handleChooseCell(
   host: WarScheduler,
   columns: readonly SchedulerColumn[],
 ): void {
@@ -64,20 +64,23 @@ function chooseCell(
   const { cursor, anchor } = state;
   const from = cursor.row < 0 ? -1 : (anchor ?? cursor.row);
   state.anchor = undefined;
-  selectSpan(host, cellSpan(host, columns[cursor.col]!, from, cursor.row));
+  setSelectedSpan(
+    host,
+    getCellSpan(host, columns[cursor.col]!, from, cursor.row),
+  );
 }
 
 /** Keys on a cell of the time grid. */
 export function handleGridKey(
   host: WarScheduler,
   event: KeyboardEvent,
-  columns = dayColumns(getState(host).context!),
+  columns = getDayColumns(getState(host).context!),
 ): void {
   const state = getState(host);
   const ctx = state.context!;
   if (event.key === 'PageUp' || event.key === 'PageDown') {
     event.preventDefault();
-    if (goByPeriod(host, event.key === 'PageUp' ? -1 : 1))
+    if (setShownPeriod(host, event.key === 'PageUp' ? -1 : 1))
       state.focusNext = '[role="gridcell"][tabindex="0"]';
     return;
   }
@@ -88,16 +91,16 @@ export function handleGridKey(
   }
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    return chooseCell(host, columns);
+    return handleChooseCell(host, columns);
   }
-  const rows = slotMinutes(ctx).length;
-  const next = nextCell(state.cursor, event, ctx.rtl, columns.length, rows);
+  const rows = getSlotMinutes(ctx).length;
+  const next = getNextCell(state.cursor, event, ctx.rtl, columns.length, rows);
   if (!next) return;
   event.preventDefault();
   const extend = event.shiftKey && next.row >= 0 && state.cursor.row >= 0;
   state.anchor = extend ? (state.anchor ?? state.cursor.row) : undefined;
   state.selection = extend
-    ? cellSpan(host, columns[next.col]!, state.anchor!, next.row)
+    ? getCellSpan(host, columns[next.col]!, state.anchor!, next.row)
     : undefined;
   state.cursor = next;
   state.focusNext = `[data-col="${next.col}"][data-row="${next.row}"]`;

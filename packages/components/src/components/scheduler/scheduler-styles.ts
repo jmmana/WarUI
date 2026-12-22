@@ -89,7 +89,11 @@ export const schedulerStyles = css`
     color: var(--war-color-on-surface);
   }
   dialog::backdrop {
-    background: color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 40%,
+      transparent
+    );
   }
   .details-close {
     display: block;
