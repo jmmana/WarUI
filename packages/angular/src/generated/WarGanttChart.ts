@@ -8,10 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarGanttColumn,
   WarGanttDependency,
   WarGanttDependencyDetail,
+  WarGanttHistoryDetail,
+  WarGanttOutlineDetail,
   WarGanttScale,
   WarGanttTask,
   WarGanttTaskChangeDetail,
@@ -43,6 +46,8 @@ type NativeElement = HTMLElement & {
   activeCol?: number;
   draft?: unknown;
   linkFrom?: unknown;
+  renaming?: string;
+  columnWidths?: object;
   narrowPane?: string;
   hasFailed?: boolean;
 };
@@ -56,6 +61,11 @@ type NativeElement = HTMLElement & {
     <war-gantt-chart
       #control
       (war-task-change)="handleonTaskChange($event)"
+      (war-task-add)="handleonTaskAdd($event)"
+      (war-task-delete)="handleonTaskDelete($event)"
+      (war-task-move)="handleonTaskMove($event)"
+      (war-history)="handleonHistory($event)"
+      (war-column-resize)="handleonColumnResize($event)"
       (war-dependency-add)="handleonDependencyAdd($event)"
       (war-dependency-remove)="handleonDependencyRemove($event)"
       (war-task-toggle)="handleonTaskToggle($event)"
@@ -91,9 +101,17 @@ export class WarGanttChart {
   readonly activeCol = input<number>();
   readonly draft = input<unknown>();
   readonly linkFrom = input<unknown>();
+  readonly renaming = input<string>();
+  readonly columnWidths = input<object>();
   readonly narrowPane = input<string>();
   readonly hasFailed = input<boolean>();
   readonly taskChange = output<CustomEvent<WarGanttTaskChangeDetail>>();
+  readonly taskAdd = output<CustomEvent<WarGanttOutlineDetail>>();
+  readonly taskDelete = output<CustomEvent<WarGanttOutlineDetail>>();
+  readonly taskMove = output<CustomEvent<WarGanttOutlineDetail>>();
+  readonly history = output<CustomEvent<WarGanttHistoryDetail>>();
+  readonly columnResize =
+    output<CustomEvent<{ field: string; width: number }>>();
   readonly dependencyAdd = output<CustomEvent<WarGanttDependencyDetail>>();
   readonly dependencyRemove = output<CustomEvent<WarGanttDependencyDetail>>();
   readonly taskToggle =
@@ -107,58 +125,34 @@ export class WarGanttChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const tasks = this.tasks();
-      if (tasks !== undefined) control.tasks = tasks;
-      const dependencies = this.dependencies();
-      if (dependencies !== undefined) control.dependencies = dependencies;
-      const columns = this.columns();
-      if (columns !== undefined) control.columns = columns;
-      const scale = this.scale();
-      if (scale !== undefined) control.scale = scale;
-      const zoom = this.zoom();
-      if (zoom !== undefined) control.zoom = zoom;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
-      const autoSchedule = this.autoSchedule();
-      if (autoSchedule !== undefined) control.autoSchedule = autoSchedule;
-      const criticalPath = this.criticalPath();
-      if (criticalPath !== undefined) control.criticalPath = criticalPath;
-      const showBaseline = this.showBaseline();
-      if (showBaseline !== undefined) control.showBaseline = showBaseline;
-      const nonWorkingDays = this.nonWorkingDays();
-      if (nonWorkingDays !== undefined) control.nonWorkingDays = nonWorkingDays;
-      const holidays = this.holidays();
-      if (holidays !== undefined) control.holidays = holidays;
-      const firstDayOfWeek = this.firstDayOfWeek();
-      if (firstDayOfWeek !== undefined) control.firstDayOfWeek = firstDayOfWeek;
-      const tableWidth = this.tableWidth();
-      if (tableWidth !== undefined) control.tableWidth = tableWidth;
-      const rowHeight = this.rowHeight();
-      if (rowHeight !== undefined) control.rowHeight = rowHeight;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const today = this.today();
-      if (today !== undefined) control.today = today;
-      const hideToolbar = this.hideToolbar();
-      if (hideToolbar !== undefined) control.hideToolbar = hideToolbar;
-      const collapsed = this.collapsed();
-      if (collapsed !== undefined) control.collapsed = collapsed;
-      const selectedId = this.selectedId();
-      if (selectedId !== undefined) control.selectedId = selectedId;
-      const activeId = this.activeId();
-      if (activeId !== undefined) control.activeId = activeId;
-      const activeCol = this.activeCol();
-      if (activeCol !== undefined) control.activeCol = activeCol;
-      const draft = this.draft();
-      if (draft !== undefined) control.draft = draft;
-      const linkFrom = this.linkFrom();
-      if (linkFrom !== undefined) control.linkFrom = linkFrom;
-      const narrowPane = this.narrowPane();
-      if (narrowPane !== undefined) control.narrowPane = narrowPane;
-      const hasFailed = this.hasFailed();
-      if (hasFailed !== undefined) control.hasFailed = hasFailed;
+      syncProp(control, 'tasks', this.tasks());
+      syncProp(control, 'dependencies', this.dependencies());
+      syncProp(control, 'columns', this.columns());
+      syncProp(control, 'scale', this.scale());
+      syncProp(control, 'zoom', this.zoom());
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'readonly', this.readonly());
+      syncProp(control, 'autoSchedule', this.autoSchedule());
+      syncProp(control, 'criticalPath', this.criticalPath());
+      syncProp(control, 'showBaseline', this.showBaseline());
+      syncProp(control, 'nonWorkingDays', this.nonWorkingDays());
+      syncProp(control, 'holidays', this.holidays());
+      syncProp(control, 'firstDayOfWeek', this.firstDayOfWeek());
+      syncProp(control, 'tableWidth', this.tableWidth());
+      syncProp(control, 'rowHeight', this.rowHeight());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'today', this.today());
+      syncProp(control, 'hideToolbar', this.hideToolbar());
+      syncProp(control, 'collapsed', this.collapsed());
+      syncProp(control, 'selectedId', this.selectedId());
+      syncProp(control, 'activeId', this.activeId());
+      syncProp(control, 'activeCol', this.activeCol());
+      syncProp(control, 'draft', this.draft());
+      syncProp(control, 'linkFrom', this.linkFrom());
+      syncProp(control, 'renaming', this.renaming());
+      syncProp(control, 'columnWidths', this.columnWidths());
+      syncProp(control, 'narrowPane', this.narrowPane());
+      syncProp(control, 'hasFailed', this.hasFailed());
     });
   }
 
@@ -166,6 +160,36 @@ export class WarGanttChart {
     const customEvent = event as CustomEvent<WarGanttTaskChangeDetail>;
 
     this.taskChange.emit(customEvent);
+  }
+
+  protected handleonTaskAdd(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttOutlineDetail>;
+
+    this.taskAdd.emit(customEvent);
+  }
+
+  protected handleonTaskDelete(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttOutlineDetail>;
+
+    this.taskDelete.emit(customEvent);
+  }
+
+  protected handleonTaskMove(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttOutlineDetail>;
+
+    this.taskMove.emit(customEvent);
+  }
+
+  protected handleonHistory(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttHistoryDetail>;
+
+    this.history.emit(customEvent);
+  }
+
+  protected handleonColumnResize(event: Event): void {
+    const customEvent = event as CustomEvent<{ field: string; width: number }>;
+
+    this.columnResize.emit(customEvent);
   }
 
   protected handleonDependencyAdd(event: Event): void {

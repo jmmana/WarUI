@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarGanttChartColumnResizeDetail([property: JsonPropertyName("field")] string Field, [property: JsonPropertyName("width")] double Width);
 public sealed record WarGanttChartTaskToggleDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("expanded")] bool Expanded);
 public sealed record WarGanttChartTaskSelectDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarGanttChartScaleChangeDetail([property: JsonPropertyName("scale")] string Scale, [property: JsonPropertyName("zoom")] double Zoom);
@@ -44,9 +45,16 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public double? ActiveCol { get; set; }
     [Parameter] public JsonElement? Draft { get; set; }
     [Parameter] public JsonElement? LinkFrom { get; set; }
+    [Parameter] public string? Renaming { get; set; }
+    [Parameter] public JsonElement? ColumnWidths { get; set; }
     [Parameter] public string? NarrowPane { get; set; }
     [Parameter] public bool? HasFailed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTaskChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskAdd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskDelete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHistory { get; set; }
+    [Parameter] public EventCallback<WarGanttChartColumnResizeDetail> OnColumnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDependencyAdd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDependencyRemove { get; set; }
     [Parameter] public EventCallback<WarGanttChartTaskToggleDetail> OnTaskToggle { get; set; }
@@ -70,6 +78,7 @@ public partial class WarGanttChart : IAsyncDisposable
         ["selectedId"] = SelectedId,
         ["activeId"] = ActiveId,
         ["activeCol"] = ActiveCol,
+        ["renaming"] = Renaming,
         ["narrowPane"] = NarrowPane,
         ["hasFailed"] = HasFailed,
     };
@@ -83,6 +92,11 @@ public partial class WarGanttChart : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-task-change"] = nameof(ReceiveOnTaskChange),
+                ["war-task-add"] = nameof(ReceiveOnTaskAdd),
+                ["war-task-delete"] = nameof(ReceiveOnTaskDelete),
+                ["war-task-move"] = nameof(ReceiveOnTaskMove),
+                ["war-history"] = nameof(ReceiveOnHistory),
+                ["war-column-resize"] = nameof(ReceiveOnColumnResize),
                 ["war-dependency-add"] = nameof(ReceiveOnDependencyAdd),
                 ["war-dependency-remove"] = nameof(ReceiveOnDependencyRemove),
                 ["war-task-toggle"] = nameof(ReceiveOnTaskToggle),
@@ -118,6 +132,8 @@ public partial class WarGanttChart : IAsyncDisposable
             ["activeCol"] = ActiveCol,
             ["draft"] = Draft,
             ["linkFrom"] = LinkFrom,
+            ["renaming"] = Renaming,
+            ["columnWidths"] = ColumnWidths,
             ["narrowPane"] = NarrowPane,
             ["hasFailed"] = HasFailed,
         });
@@ -127,6 +143,36 @@ public partial class WarGanttChart : IAsyncDisposable
     public async Task ReceiveOnTaskChange(JsonElement detail)
     {
         await OnTaskChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskAdd(JsonElement detail)
+    {
+        await OnTaskAdd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskDelete(JsonElement detail)
+    {
+        await OnTaskDelete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskMove(JsonElement detail)
+    {
+        await OnTaskMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistory(JsonElement detail)
+    {
+        await OnHistory.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnResize(WarGanttChartColumnResizeDetail detail)
+    {
+        await OnColumnResize.InvokeAsync(detail);
     }
 
     [JSInvokable]

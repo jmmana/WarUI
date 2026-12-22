@@ -3,11 +3,14 @@ import type {
   WarGanttColumn,
   WarGanttDependency,
   WarGanttDependencyDetail,
+  WarGanttHistoryDetail,
+  WarGanttOutlineDetail,
   WarGanttScale,
   WarGanttTask,
   WarGanttTaskChangeDetail,
   WarGanttView,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -41,6 +44,8 @@ type NativeElement = HTMLElement & {
   activeCol?: number;
   draft?: unknown;
   linkFrom?: unknown;
+  renaming?: string;
+  columnWidths?: object;
   narrowPane?: string;
   hasFailed?: boolean;
 };
@@ -75,11 +80,23 @@ export const WarGanttChart = defineComponent({
     activeCol: Number,
     draft: { type: null as unknown as PropType<unknown> },
     linkFrom: { type: null as unknown as PropType<unknown> },
+    renaming: String,
+    columnWidths: { type: null as unknown as PropType<object> },
     narrowPane: String,
     hasFailed: { type: Boolean, default: undefined },
   },
   emits: {
     'task-change': (event: CustomEvent<WarGanttTaskChangeDetail>) =>
+      event instanceof CustomEvent,
+    'task-add': (event: CustomEvent<WarGanttOutlineDetail>) =>
+      event instanceof CustomEvent,
+    'task-delete': (event: CustomEvent<WarGanttOutlineDetail>) =>
+      event instanceof CustomEvent,
+    'task-move': (event: CustomEvent<WarGanttOutlineDetail>) =>
+      event instanceof CustomEvent,
+    history: (event: CustomEvent<WarGanttHistoryDetail>) =>
+      event instanceof CustomEvent,
+    'column-resize': (event: CustomEvent<{ field: string; width: number }>) =>
       event instanceof CustomEvent,
     'dependency-add': (event: CustomEvent<WarGanttDependencyDetail>) =>
       event instanceof CustomEvent,
@@ -98,39 +115,34 @@ export const WarGanttChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.tasks !== undefined) node.tasks = props.tasks;
-        if (props.dependencies !== undefined)
-          node.dependencies = props.dependencies;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.scale !== undefined) node.scale = props.scale;
-        if (props.zoom !== undefined) node.zoom = props.zoom;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
-        if (props.autoSchedule !== undefined)
-          node.autoSchedule = props.autoSchedule;
-        if (props.criticalPath !== undefined)
-          node.criticalPath = props.criticalPath;
-        if (props.showBaseline !== undefined)
-          node.showBaseline = props.showBaseline;
-        if (props.nonWorkingDays !== undefined)
-          node.nonWorkingDays = props.nonWorkingDays;
-        if (props.holidays !== undefined) node.holidays = props.holidays;
-        if (props.firstDayOfWeek !== undefined)
-          node.firstDayOfWeek = props.firstDayOfWeek;
-        if (props.tableWidth !== undefined) node.tableWidth = props.tableWidth;
-        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.today !== undefined) node.today = props.today;
-        if (props.hideToolbar !== undefined)
-          node.hideToolbar = props.hideToolbar;
-        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
-        if (props.selectedId !== undefined) node.selectedId = props.selectedId;
-        if (props.activeId !== undefined) node.activeId = props.activeId;
-        if (props.activeCol !== undefined) node.activeCol = props.activeCol;
-        if (props.draft !== undefined) node.draft = props.draft;
-        if (props.linkFrom !== undefined) node.linkFrom = props.linkFrom;
-        if (props.narrowPane !== undefined) node.narrowPane = props.narrowPane;
-        if (props.hasFailed !== undefined) node.hasFailed = props.hasFailed;
+        syncProp(node, 'tasks', props.tasks);
+        syncProp(node, 'dependencies', props.dependencies);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'scale', props.scale);
+        syncProp(node, 'zoom', props.zoom);
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'readonly', props.readonly);
+        syncProp(node, 'autoSchedule', props.autoSchedule);
+        syncProp(node, 'criticalPath', props.criticalPath);
+        syncProp(node, 'showBaseline', props.showBaseline);
+        syncProp(node, 'nonWorkingDays', props.nonWorkingDays);
+        syncProp(node, 'holidays', props.holidays);
+        syncProp(node, 'firstDayOfWeek', props.firstDayOfWeek);
+        syncProp(node, 'tableWidth', props.tableWidth);
+        syncProp(node, 'rowHeight', props.rowHeight);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'today', props.today);
+        syncProp(node, 'hideToolbar', props.hideToolbar);
+        syncProp(node, 'collapsed', props.collapsed);
+        syncProp(node, 'selectedId', props.selectedId);
+        syncProp(node, 'activeId', props.activeId);
+        syncProp(node, 'activeCol', props.activeCol);
+        syncProp(node, 'draft', props.draft);
+        syncProp(node, 'linkFrom', props.linkFrom);
+        syncProp(node, 'renaming', props.renaming);
+        syncProp(node, 'columnWidths', props.columnWidths);
+        syncProp(node, 'narrowPane', props.narrowPane);
+        syncProp(node, 'hasFailed', props.hasFailed);
       },
       { flush: 'post' },
     );
@@ -145,6 +157,23 @@ export const WarGanttChart = defineComponent({
             event: CustomEvent<WarGanttTaskChangeDetail>,
           ) => {
             emit('task-change', event);
+          },
+          'on:war-task-add': (event: CustomEvent<WarGanttOutlineDetail>) => {
+            emit('task-add', event);
+          },
+          'on:war-task-delete': (event: CustomEvent<WarGanttOutlineDetail>) => {
+            emit('task-delete', event);
+          },
+          'on:war-task-move': (event: CustomEvent<WarGanttOutlineDetail>) => {
+            emit('task-move', event);
+          },
+          'on:war-history': (event: CustomEvent<WarGanttHistoryDetail>) => {
+            emit('history', event);
+          },
+          'on:war-column-resize': (
+            event: CustomEvent<{ field: string; width: number }>,
+          ) => {
+            emit('column-resize', event);
           },
           'on:war-dependency-add': (
             event: CustomEvent<WarGanttDependencyDetail>,
