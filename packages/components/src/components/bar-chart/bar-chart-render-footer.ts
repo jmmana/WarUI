@@ -1,4 +1,5 @@
 // Controls, tables and summaries around the plot.
+import { renderPartFailure } from './bar-chart-feature-gate.js';
 import { html, nothing } from 'lit';
 import { rowTotal } from './bar-chart-data.js';
 import { type DataIssue } from './bar-chart-pipeline.js';
@@ -95,6 +96,7 @@ export function renderTables(chart: BarChartHost) {
           </div>`
         : nothing
     }
+    ${renderPartFailure(chart)}
     ${chart.notes.below()} ${chart.editor.below()}
     ${chart.tools?.overlay() ?? nothing} ${chart.access?.overlay() ?? nothing}
     ${chart.adapt?.overlay() ?? nothing}`;

@@ -130,6 +130,18 @@ export class WarBarChart extends BarChartLifecycle {
       props: { showDataTable: false, accessibleTable: undefined },
       load: () => import('./features/table.js'),
     },
+    annotations: {
+      props: {
+        referenceLines: undefined,
+        thresholdLines: undefined,
+        bands: undefined,
+        statLines: undefined,
+        statBands: undefined,
+        annotations: undefined,
+        annotationMode: undefined,
+      },
+      load: () => import('./features/annotations.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {

@@ -1,38 +1,7 @@
 /** State and interaction of reference lines, bands and annotations. */
-import { anchorPoint, axisOf } from './bar-chart-annotations.js';
+import { anchorPoint } from './bar-chart-annotations.js';
 import type { WarBarChartAnnotation } from './bar-chart-annotation-types.js';
 import type { AnnotationController } from './bar-chart-annotation-control.js';
-
-/** Moves a reference line to a value, within its limits and the axis domain. */
-export function applyLineValue(
-  c: AnnotationController,
-  id: string,
-  value: number,
-): number | undefined {
-  const line = c.host.referenceLines?.find((l) => l.id === id);
-  if (!line) return undefined;
-  const shared = c.host.thresholdLines;
-  const snap =
-    line.snap ?? (typeof shared?.snap === 'number' ? shared.snap : 0);
-  let next = snap ? Math.round(value / snap) * snap : value;
-  if (shared?.snap === true && c.geometry) {
-    const data = c.geometry.rows.flat().filter((v): v is number => v !== null);
-    next = data.reduce(
-      (best, v) => (Math.abs(v - value) < Math.abs(best - value) ? v : best),
-      data[0] ?? next,
-    );
-  }
-  if (c.geometry) {
-    const axis = axisOf(c.geometry, c.host.valueAxes ?? [], line.axisId);
-    next = Math.min(axis.high, Math.max(axis.low, next));
-  }
-  next = Math.min(line.max ?? Infinity, Math.max(line.min ?? -Infinity, next));
-  next = Number(next.toPrecision(10));
-  c.host.referenceLines = c.host.referenceLines!.map((l) =>
-    l.id === id ? { ...l, value: next } : l,
-  );
-  return next;
-}
 
 /** Creates the annotation patch that follows a drag, by anchor mode. */
 function createMovePatch(
@@ -109,19 +78,6 @@ export function applyAnnotationMove(
   c.update(id, patch);
 }
 
-/** Moves an editable threshold programmatically; fires both threshold events. */
-export function applyThresholdValue(
-  c: AnnotationController,
-  id: string,
-  value: number,
-): number | undefined {
-  const next = c.setLine(id, value);
-  if (next === undefined) return undefined;
-  c.host.emit('threshold-change', { id, value: next });
-  c.host.emit('threshold-change-end', { id, value: next });
-  return next;
-}
-
 /** Arrow keys move an editable threshold by its step; Shift multiplies it by 10. */
 export function handleThresholdKey(
   c: AnnotationController,
@@ -189,16 +145,4 @@ export function handleAnnotationDrag(
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
-}
-
-/** Computes the data value under a pixel offset. */
-export function computeAnnotationValue(
-  c: AnnotationController,
-  pixel: number,
-  axisId?: string,
-): number {
-  const axis = axisOf(c.geometry, c.host.valueAxes ?? [], axisId);
-  const a = axis.scale(axis.low);
-  const b = axis.scale(axis.high);
-  return axis.low + ((pixel - a) / (b - a || 1)) * (axis.high - axis.low);
 }
