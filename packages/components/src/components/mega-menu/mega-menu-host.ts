@@ -4,9 +4,16 @@ import type { WarMegaMenu } from './war-mega-menu.js';
 
 /** Private members of WarMegaMenu that the split behavior classes reach through the host view. */
 export interface MegaMenuInternals {
+  text: (key: string, values?: Record<string, string | number>) => string;
+  isolate: (text: string) => TemplateResult | string;
+  requestUpdate: () => void;
+  direction: string;
+  panelLinks: () => HTMLElement[];
+  typeahead: (key: string, nodes: HTMLElement[]) => void;
+  effectiveTrigger: (item: WarMegaMenuItem) => 'hover' | 'click' | 'both';
   hostW: number;
   collapsedNow: boolean;
-  mobileOpen: boolean;
+  isMobileOpen: boolean;
   drill: string;
   visibleCount: number;
   markup: WarMegaMenuItem[];
@@ -31,33 +38,33 @@ export interface MegaMenuInternals {
   typed: string;
   typedAt: number;
   isCurrent: (href: string | undefined) => boolean;
-  onLink: (link: WarMegaMenuLink, item: WarMegaMenuItem, event: Event) => void;
-  linkEl: (link: WarMegaMenuLink, item: WarMegaMenuItem, menuRole: boolean) => TemplateResult;
+  handleLinkClick: (link: WarMegaMenuLink, item: WarMegaMenuItem, event: Event) => void;
+  renderMenuLink: (link: WarMegaMenuLink, item: WarMegaMenuItem, menuRole: boolean) => TemplateResult;
   clockNow: () => number;
   panelOf: (item: WarMegaMenuItem) => WarMegaMenuPanel;
   fetchPanel: (item: WarMegaMenuItem) => Promise<void>;
   inTrail: (item: WarMegaMenuItem) => boolean;
   badge: (value: string | number | undefined) => TemplateResult | typeof nothing;
   activate: (item: WarMegaMenuItem, event: Event) => void;
-  enter: (item: WarMegaMenuItem, event: PointerEvent) => void;
-  leave: (event: PointerEvent, from: "item" | "panel") => void;
-  readonly onKey: (event: KeyboardEvent) => void;
+  handlePointerEnter: (item: WarMegaMenuItem, event: PointerEvent) => void;
+  handlePointerLeave: (event: PointerEvent, from: "item" | "panel") => void;
+  readonly handleKey: (event: KeyboardEvent) => void;
   readonly onFocusOut: (event: FocusEvent) => void;
   readonly onMove: (event: PointerEvent) => void;
-  readonly onOutside: (event: PointerEvent) => void;
+  readonly handleOutside: (event: PointerEvent) => void;
   readonly onScroll: () => void;
-  readonly onRoute: () => void;
+  readonly handleRoute: () => void;
   observer: ResizeObserver | undefined;
   measure: () => void;
   mutations: MutationObserver | undefined;
   readMarkup: () => void;
   fit: () => void;
-  plainList: (model: WarMegaMenuItem[], cls: string) => TemplateResult;
-  itemEl: (item: WarMegaMenuItem, index: number) => TemplateResult;
-  searchBox: () => TemplateResult;
-  panelBody: (item: WarMegaMenuItem) => TemplateResult;
-  bottomBar: (model: WarMegaMenuItem[]) => TemplateResult;
-  mobile: (model: WarMegaMenuItem[]) => TemplateResult;
+  renderPlainList: (model: WarMegaMenuItem[], cls: string) => TemplateResult;
+  renderMenuItem: (item: WarMegaMenuItem, index: number) => TemplateResult;
+  renderSearchBox: () => TemplateResult;
+  renderPanelBody: (item: WarMegaMenuItem) => TemplateResult;
+  renderBottomBar: (model: WarMegaMenuItem[]) => TemplateResult;
+  renderMobile: (model: WarMegaMenuItem[]) => TemplateResult;
   renderNavigation: (model: WarMegaMenuItem[]) => TemplateResult;
 }
 

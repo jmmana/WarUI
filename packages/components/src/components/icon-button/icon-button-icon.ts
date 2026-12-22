@@ -20,7 +20,7 @@ export function effectiveFilled(host: IconButtonHost): boolean {
   );
 }
 
-/** Executes refreshIcon for WarIconButton. */
+/** The first light-DOM child with `slot="icon"`, or `null`. */
 export function refreshIcon(host: IconButtonHost): void {
   const spec = host.effectiveSpec;
   const waiting = host.lazy && !host.visible;

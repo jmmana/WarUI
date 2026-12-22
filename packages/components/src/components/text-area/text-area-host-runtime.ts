@@ -59,6 +59,7 @@ export interface WarTextAreaRuntimeInternals {
   isAutoGrowExplicitlySet: boolean;
   isMaxRowsExplicitlySet: boolean;
   isWrapExplicitlySet: boolean;
+  isReflectingDefaults: boolean;
   isLineNumbersExplicitlySet: boolean;
   isCopyButtonExplicitlySet: boolean;
   isTabBehaviorExplicitlySet: boolean;

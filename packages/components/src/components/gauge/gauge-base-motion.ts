@@ -145,7 +145,7 @@ export abstract class GaugeBaseMotion extends GaugeBaseValue {
         `var(--war-color-${badge.dataset['tone']})`,
       );
     host.fit();
-    host.paintCanvas();
+    host.renderCanvas();
     const locale = `${host.resolvedLocale} ${this.direction}`;
     if (host.lastLocale && locale !== host.lastLocale)
       this.emit<WarGaugeLocaleDetail>('locale-change', {

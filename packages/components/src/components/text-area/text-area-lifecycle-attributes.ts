@@ -21,12 +21,21 @@ const EXPLICIT_ATTRIBUTE_FLAGS = new Map<string, string>([
   ['max-length', 'isMaxLengthExplicitlySet'],
 ]);
 
+/** Constructor defaults that Lit writes back as attributes on the first update. */
+const REFLECTED_DEFAULTS = new Map<string, string>([
+  ['wrap', 'soft'],
+  ['tab-behavior', 'focus'],
+  ['autocapitalize', 'sentences'],
+]);
+
 /** Records which attributes the author set explicitly, before Lit applies the change. */
 export function syncExplicitAttributeFlag(
   host: WarTextAreaHost,
   name: string,
   newValue: string | null,
 ): void {
+  // A default reflected by the first update is not an author choice.
+  if (host.isReflectingDefaults && REFLECTED_DEFAULTS.get(name) === newValue) return;
   const flag = EXPLICIT_ATTRIBUTE_FLAGS.get(name);
   if (flag) (host as unknown as Record<string, boolean>)[flag] = newValue !== null;
   if (name === 'density' && (!host.isConnected || host.hasUpdated)) {

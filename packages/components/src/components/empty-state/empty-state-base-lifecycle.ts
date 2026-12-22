@@ -110,6 +110,7 @@ function closeConnection(
 
 /** Connection lifecycle of the empty state. */
 export class EmptyStateBaseLifecycle extends EmptyStateBaseContent {
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;

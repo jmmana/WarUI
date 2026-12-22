@@ -1,18 +1,21 @@
-import { type WarMegaMenuItem, megaInTriangle, type WarMegaMenuLink } from './mega-menu-model.js';
+import { type WarMegaMenuItem, type WarMegaMenuLink } from './mega-menu-model.js';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as PanelFeature from './features/panel.js';
 import { WarMegaMenuBaseActions } from './mega-menu-base-actions.js';
 
 /** Outside, scroll, focus and pointer handlers of the mega menu. */
 export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
   // ---------------------------------------------------------- events
 
-  private readonly onOutside = (event: PointerEvent): void => {
+  /** Closes the open panel or mobile menu on a press outside. */
+  private readonly handleOutside = (event: PointerEvent): void => {
     const host = getMegaMenuHost(this);
-    if (!host.opened && !host.mobileOpen) return;
+    if (!host.opened && !host.isMobileOpen) return;
     if (event.composedPath().includes(this)) return;
     this.closePanel('outside');
-    if (host.mobileOpen && this.mobileMode === 'drawer') {
-      host.mobileOpen = false;
+    if (host.isMobileOpen && this.mobileMode === 'drawer') {
+      host.isMobileOpen = false;
       this.requestUpdate();
     }
   };
@@ -28,10 +31,10 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     }
     host.lastScroll = y;
   };
-  private readonly onRoute = (): void => {
+  private readonly handleRoute = (): void => {
     const host = getMegaMenuHost(this);
     this.closePanel('route');
-    host.mobileOpen = false;
+    host.isMobileOpen = false;
     this.requestUpdate();
   };
   private readonly onFocusOut = (event: FocusEvent): void => {
@@ -50,54 +53,15 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     const host = getMegaMenuHost(this);
     return item.trigger ?? host.trigger;
   }
-  private enter(item: WarMegaMenuItem, event: PointerEvent): void {
-    const host = getMegaMenuHost(this);
-    if (host.collapsedNow || event.pointerType === 'touch') return;
-    if (!host.hasPanel(item) || this.effectiveTrigger(item) === 'click') return;
-    clearTimeout(host.timer);
-    host.leavePoint = null;
-    host.timer = setTimeout(() => this.open(item.id, 'hover'), host.openDelay);
+  private handlePointerEnter(item: WarMegaMenuItem, event: PointerEvent): void {
+    handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+      panel.handlePointerEnter(getMegaMenuHost(this), item, event),
+    );
   }
-  private leave(event: PointerEvent, from: 'item' | 'panel'): void {
-    const host = getMegaMenuHost(this);
-    if (host.collapsedNow || event.pointerType === 'touch' || !host.opened)
-      return;
-    const item = this.model.find((i) => i.id === host.opened);
-    if (!item || this.effectiveTrigger(item) === 'click') {
-      clearTimeout(host.timer);
-      return;
-    }
-    clearTimeout(host.timer);
-    host.leavePoint = { x: event.clientX, y: event.clientY };
-    const attempt = (n: number) => {
-      const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
-      if (
-        host.safeTriangle &&
-        panel &&
-        host.leavePoint &&
-        n < 6 &&
-        from === 'item'
-      ) {
-        const r = panel.getBoundingClientRect();
-        const inside = megaInTriangle(
-          host.lastPointer,
-          host.leavePoint,
-          { x: r.left, y: r.top },
-          { x: r.right, y: r.top },
-        );
-        const overPanel =
-          host.lastPointer.x >= r.left &&
-          host.lastPointer.x <= r.right &&
-          host.lastPointer.y >= r.top &&
-          host.lastPointer.y <= r.bottom;
-        if (inside || overPanel) {
-          host.timer = setTimeout(() => attempt(n + 1), host.closeDelay);
-          return;
-        }
-      }
-      this.closePanel('hover');
-    };
-    host.timer = setTimeout(() => attempt(0), host.closeDelay);
+  private handlePointerLeave(event: PointerEvent, from: 'item' | 'panel'): void {
+    handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+      panel.handlePointerLeave(getMegaMenuHost(this), event, from),
+    );
   }
   private activate(item: WarMegaMenuItem, event: Event): void {
     const host = getMegaMenuHost(this);
@@ -109,7 +73,7 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
       return;
     this.toggle(item.id, 'click');
   }
-  private onLink(
+  private handleLinkClick(
     link: WarMegaMenuLink,
     item: WarMegaMenuItem,
     event: Event,
@@ -140,7 +104,7 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     this.count('link');
     if (!host.pins.has(item.id)) {
       this.closePanel('route');
-      if (this.mobileMode === 'drawer') host.mobileOpen = false;
+      if (this.mobileMode === 'drawer') host.isMobileOpen = false;
     }
   }
 }

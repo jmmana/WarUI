@@ -5,6 +5,7 @@ import { WarMegaMenuBaseState } from './mega-menu-base-state.js';
 
 /** Measuring, markup reading and the item model of the mega menu. */
 export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
+  /** Records the real size of an item and keeps the visible items in place. */
   private measure(): void {
     const host = getMegaMenuHost(this);
     host.hostW = this.getBoundingClientRect().width || this.clientWidth;
@@ -12,7 +13,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
     if (collapsed !== host.collapsedNow) {
       host.collapsedNow = collapsed;
       if (!collapsed) {
-        host.mobileOpen = false;
+        host.isMobileOpen = false;
         host.drill = '';
       }
       host.closePanel('resize');
@@ -55,6 +56,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
   }
   // ----------------------------------------------------------- data
 
+  /** Builds the menu items from the light DOM markup. */
   private readMarkup(): void {
     const host = getMegaMenuHost(this);
     const out: WarMegaMenuItem[] = [];
@@ -153,7 +155,10 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       this.linksOf(item).some((l) => this.isCurrent(l.href))
     );
   }
-  /** Labels from the top item to the current page. */
+  /**
+   * Labels from the top item to the current page.
+   * @exception sync-public-contract The trail render and consumers use the returned array.
+   */
   getTrail(): string[] {
     for (const item of this.model) {
       if (this.isCurrent(item.href)) return [this.textFor(item.label)];
@@ -164,6 +169,10 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
   }
   // ---------------------------------------------------------- state
 
+  /**
+   * Snapshot of the menu.
+   * @exception sync-public-contract `megaTestUtils.state` and consumers use the returned object.
+   */
   getState(): WarMegaMenuState {
     const host = getMegaMenuHost(this);
     const model = this.model;
@@ -173,14 +182,17 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       tab: host.tabs.get(host.opened) ?? '',
       pinned: [...host.pins],
       collapsed: host.collapsedNow,
-      mobileOpen: host.mobileOpen,
+      mobileOpen: host.isMobileOpen,
       drill: host.drill,
       visible: model.slice(0, count).map((i) => i.id),
       overflow: model.slice(count).map((i) => i.id),
       version: host.version,
     };
   }
-  /** Open panel id, or an empty string. */
+  /**
+   * Open panel id, or an empty string.
+   * @exception sync-public-contract `megaApplyExternal` reads it synchronously.
+   */
   get value(): string {
     const host = getMegaMenuHost(this);
     return host.opened;

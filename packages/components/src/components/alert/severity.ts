@@ -22,6 +22,7 @@ const builtin = {
 export type WarAlertBuiltinSeverity = keyof typeof builtin;
 type Entry = Readonly<WarAlertSeverity>;
 
+/** Frozen registry of severities, seeded with the built-in ones. */
 const contents = new Map<string, Entry>(
   Object.entries(builtin).map(([name, entry]) => [name, Object.freeze(entry)]),
 );
@@ -31,10 +32,12 @@ export function knownSeverities(): ReadonlyMap<string, Entry> {
   return new Map(contents);
 }
 
+/** Registry entry of a severity name, falling back to `info`. */
 export function severityFor(name: string): Entry {
   return contents.get(name) ?? builtin.info;
 }
 
+/** The name itself when it is a registered severity, `info` otherwise. */
 export function resolvedName(name: string | undefined): string {
   return name && contents.has(name) ? name : 'info';
 }

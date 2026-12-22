@@ -128,56 +128,70 @@ export function rollback(host: WarCheckbox): void {
   }
 }
 
+/** Clears every other member when an exclusive group has this box checked. */
+function updateExclusivePeers(h: H): void {
+  if (h.checked && h.getGroupMembers().some((member) => member.exclusive)) {
+    for (const member of h.getGroupMembers())
+      if (member !== h) member.setState(false, false, 'programmatic');
+  }
+}
+
+/** Copies the parent state down to every listed descendant once. */
+function updateDescendants(parent: H, seen: Set<H>): void {
+  for (const id of parent.childIds.split(/[ ,]+/).filter(Boolean)) {
+    const child = find(parent, id);
+    if (!child || seen.has(child)) continue;
+    seen.add(child);
+    child.setState(parent.checked, false, 'programmatic');
+    updateDescendants(child, seen);
+  }
+}
+
+/** Keeps the boxes that mirror this one, or that it mirrors, in step. */
+function applyMirrors(h: H): void {
+  for (const member of all(h))
+    if (
+      member !== h &&
+      ((h.id && member.mirrorId === h.id) ||
+        (h.mirrorId && member.id === h.mirrorId))
+    )
+      applyRelated(member, h.checked, h.indeterminate);
+}
+
+/** Recomputes each ancestor from its children. */
+function updateAncestors(h: H): void {
+  let parent = find(h, h.parentId);
+  const ancestors = new Set<H>();
+  while (parent && !ancestors.has(parent)) {
+    ancestors.add(parent);
+    const owner = parent;
+    const children = owner.childIds
+      .split(/[ ,]+/)
+      .filter(Boolean)
+      .map((id) => find(owner, id))
+      .filter((member): member is H => Boolean(member));
+    if (!children.length) break;
+    const selected = children.filter(
+      (member) => member.checked || member.indeterminate,
+    ).length;
+    const everyone =
+      selected === children.length &&
+      children.every((member) => member.checked && !member.indeterminate);
+    applyRelated(owner, everyone, selected > 0 && !everyone);
+    parent = find(owner, owner.parentId);
+  }
+}
+
 /** Exclusivity, parent/child cascade, mirrors and ancestor roll-up. */
 export function sync(host: WarCheckbox): void {
   const h = as(host);
   if (syncing) return;
   syncing = true;
   try {
-    if (h.checked && h.getGroupMembers().some((member) => member.exclusive)) {
-      for (const member of h.getGroupMembers())
-        if (member !== h) member.setState(false, false, 'programmatic');
-    }
-    const seen = new Set<H>([h]);
-    const updateDescendants = (parent: H): void => {
-      for (const id of parent.childIds.split(/[ ,]+/).filter(Boolean)) {
-        const child = find(parent, id);
-        if (!child || seen.has(child)) continue;
-        seen.add(child);
-        child.setState(parent.checked, false, 'programmatic');
-        updateDescendants(child);
-      }
-    };
-    if (h.childIds) updateDescendants(h);
-
-    for (const member of all(h))
-      if (
-        member !== h &&
-        ((h.id && member.mirrorId === h.id) ||
-          (h.mirrorId && member.id === h.mirrorId))
-      )
-        applyRelated(member, h.checked, h.indeterminate);
-
-    let parent = find(h, h.parentId);
-    const ancestors = new Set<H>();
-    while (parent && !ancestors.has(parent)) {
-      ancestors.add(parent);
-      const owner = parent;
-      const children = owner.childIds
-        .split(/[ ,]+/)
-        .filter(Boolean)
-        .map((id) => find(owner, id))
-        .filter((member): member is H => Boolean(member));
-      if (!children.length) break;
-      const selected = children.filter(
-        (member) => member.checked || member.indeterminate,
-      ).length;
-      const everyone =
-        selected === children.length &&
-        children.every((member) => member.checked && !member.indeterminate);
-      applyRelated(owner, everyone, selected > 0 && !everyone);
-      parent = find(owner, owner.parentId);
-    }
+    updateExclusivePeers(h);
+    if (h.childIds) updateDescendants(h, new Set<H>([h]));
+    applyMirrors(h);
+    updateAncestors(h);
   } finally {
     syncing = false;
   }

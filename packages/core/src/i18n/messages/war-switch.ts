@@ -15,6 +15,7 @@ export const en = {
   switchConfirm: 'Are you sure?',
   switchConfirmYes: 'Confirm',
   switchConfirmNo: 'Cancel',
+  switchConfirmFailed: 'The confirmation could not load. Nothing changed.',
   switchGroup: 'Group: {label}',
 };
 export const es = {
@@ -34,5 +35,6 @@ export const es = {
   switchConfirm: '¿Seguro?',
   switchConfirmYes: 'Confirmar',
   switchConfirmNo: 'Cancelar',
+  switchConfirmFailed: 'No se pudo cargar la confirmación. No se cambió nada.',
   switchGroup: 'Grupo: {label}',
 };

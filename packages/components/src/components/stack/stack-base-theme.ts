@@ -58,6 +58,7 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
     }
     return DEFAULT_DENSITY;
   }
+  /** Writes the effective theme onto host attributes. */
   private syncThemeAttributes(): void {
     const own = normalizeTheme(this.theme) ?? 'auto';
     const scoped = own === 'auto' ? this.scopedTheme() : undefined;
@@ -106,10 +107,12 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
       : '0';
     return `var(--war-stac-padding-${axis}, var(--war-stac-padding, ${base}))`;
   }
+  /** CSS value of a radius preset or custom length; `undefined` when invalid or empty. */
   private radiusValue(): string {
     const rounded = normalizeRounded(this.rounded);
     return rounded ? radiusCss(rounded) : 'var(--war-stac-radius, 0)';
   }
+  /** Whether a direct child fills the named slot. */
   private hasSlotted(name: string): boolean {
     return Array.from(this.children).some(
       (child) => child.getAttribute('slot') === name,

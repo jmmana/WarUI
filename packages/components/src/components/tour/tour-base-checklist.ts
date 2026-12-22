@@ -6,7 +6,9 @@ import { WarTourBaseNavigation } from './tour-base-navigation.js';
 export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
   // ---- onboarding ----------------------------------------------------------
 
-  /** Checklist tasks with their completion state. */
+  /**
+   * Checklist tasks with their completion state.
+   */
   get tasks(): WarTourTask[] {
     const host = getTourHost(this);
     return (this.checklist ?? []).map((task) => ({
@@ -14,7 +16,9 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       done: task.done || host.saved.tasks.includes(task.id),
     }));
   }
-  /** Marks a checklist task done. */
+  /**
+   * Marks a checklist task done.
+   */
   complete(id: string): boolean {
     const host = getTourHost(this);
     const task = this.tasks.find((entry) => entry.id === id);
@@ -29,7 +33,9 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     this.requestUpdate();
     return true;
   }
-  /** Chooses a role path, which sets the checklist and starts its tour. */
+  /**
+   * Chooses a role path, which sets the checklist and starts its tour.
+   */
   choosePath(id: string): boolean {
     const path = this.paths?.find((entry) => entry.id === id);
     if (!path) return false;
@@ -37,7 +43,9 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     this.send('interaction', { action: 'path', id });
     return this.start(path.tour, 'button');
   }
-  /** Tells the discovery prompt that a feature was used. */
+  /**
+   * Tells the discovery prompt that a feature was used.
+   */
   markUsed(feature: string): void {
     const host = getTourHost(this);
     host.used.add(feature);
@@ -46,7 +54,9 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       this.requestUpdate();
     }
   }
-  /** Unread product announcements. */
+  /**
+   * Unread product announcements.
+   */
   get unread(): number {
     const host = getTourHost(this);
     return (this.announcements ?? []).filter(
@@ -64,6 +74,7 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     host.prompt = null;
     this.requestUpdate();
   }
+  /** Schedules the discovery hint until the feature has been used or dismissed. */
   private armDiscovery(): void {
     const host = getTourHost(this);
     const rule = this.discovery;
@@ -82,7 +93,9 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
       rule.after,
     );
   }
-  /** Shows the reminder when there is unfinished progress. */
+  /**
+   * Shows the reminder when there is unfinished progress.
+   */
   checkReminder(): boolean {
     const host = getTourHost(this);
     if (

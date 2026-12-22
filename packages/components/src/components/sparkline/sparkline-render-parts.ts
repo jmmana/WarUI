@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
-import { PALETTE } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
+import type * as Extras from './features/extras.js';
 
 /** Builds the screen-reader description: text, summary, series names and any problem. */
 export function computeDescription(host: SparklineHost, problem: string): string {
@@ -20,28 +20,9 @@ export function computeDescription(host: SparklineHost, problem: string): string
     .join(' ');
 }
 
-/** Renders the band and threshold legend when it is on and the plot is wide enough. */
+/** Renders the legend: nothing until a legend or control property loads the feature. */
 export function renderLegend(host: SparklineHost) {
-  const legend = [
-    ...(host.bands ?? []).map((b, i) => ({
-      label: b.label,
-      color: b.color ?? PALETTE[(i + 2) % PALETTE.length]!,
-    })),
-    ...host.thresholdList().map((t) => ({
-      label: t.label,
-      color: t.color ?? 'var(--war-color-warning)',
-    })),
-  ].filter((item) => item.label);
-  if (!(host.showBandLegend && legend.length && host.boxWidth >= 60)) return nothing;
-  return html`<ul part="legend">
-    ${legend.map(
-      (item) =>
-        html`<li>
-          <span class="swatch" style="background:${item.color}"></span
-          >${item.label}
-        </li>`,
-    )}
-  </ul>`;
+  return host.feature<typeof Extras>('extras')?.renderLegend(host) ?? nothing;
 }
 
 /** Renders the empty or invalid message over the plot, or the placeholder while hidden. */
@@ -63,29 +44,9 @@ export function renderEmptyState(host: SparklineHost, problem: string) {
     : nothing;
 }
 
-/** Renders the table toggle and the sonification play and stop buttons. */
+/** Renders the control buttons: nothing until a legend or control property loads the feature. */
 export function renderControls(host: SparklineHost) {
-  const text = host.text;
-  return html`${
-    host.tableToggle
-      ? html`<button
-          type="button"
-          aria-pressed=${host.tableView}
-          @click=${() => host.showTable(!host.tableView)}
-        >
-          ${host.tableView ? text.chart : text.table}
-        </button>`
-      : nothing
-  }
-    ${
-      host.sonify
-        ? html`<button type="button" part="play" @click=${() => host.play()}>
-              ▶ <span class="sr">Play</span></button
-            ><button type="button" part="stop" @click=${() => host.stop()}>
-              ■ <span class="sr">Stop</span>
-            </button>`
-        : nothing
-    }`;
+  return host.feature<typeof Extras>('extras')?.renderControls(host) ?? nothing;
 }
 
 /** Renders the hover tooltip with the tooltip slot. */

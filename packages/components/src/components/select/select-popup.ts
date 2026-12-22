@@ -1,11 +1,9 @@
 import { position, type Position } from './select-position.js';
-
 import { SelectQuery } from './select-query.js';
 
 /** Internal layer of `war-select`. */
 export abstract class SelectPopup extends SelectQuery {
   private savedScroll = 0;
-
   protected apply(open: boolean): void {
     if (open === this.shown) return;
     this.shown = open;
@@ -72,6 +70,7 @@ export abstract class SelectPopup extends SelectQuery {
     });
   }
 
+  /** Removes the document and window listeners of the open panel. */
   protected unlisten(): void {
     document.removeEventListener('pointerdown', this.onOutside, true);
     window.removeEventListener('blur', this.onWindowBlur);
@@ -128,11 +127,13 @@ export abstract class SelectPopup extends SelectQuery {
 
   protected readonly onWindowBlur = (): void => this.hide('blur');
 
+  /** How the panel is shown: dropdown, or the mobile mode on narrow screens. */
   protected get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
     const width = this.ownerDocument.defaultView?.innerWidth ?? Infinity;
     return width <= this.mobileBreakpoint ? this.mobileMode : 'dropdown';
   }
 
+  /** Whether the list renders only its visible rows. */
   protected get virtualised(): boolean {
     return (
       (this.virtual ||
@@ -276,6 +277,7 @@ export abstract class SelectPopup extends SelectQuery {
       .trim();
   }
 
+  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
   protected get accessibleName(): string {
     const labels = [...(this.internals?.labels ?? [])];
     return (

@@ -58,8 +58,8 @@ import { loadRecentValues } from './text-area-recent-values.js';
 import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Will update for the text area. */
-export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.renderStartTimeMs = handlePerfNow(host);
+/** Sanitises the value and derives the state for the next render. */
+export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.isReflectingDefaults = !host.hasUpdated; host.renderStartTimeMs = handlePerfNow(host);
   if (changed.has('value')) {
     const sanitized = sanitizeTextAreaValueInput(host.value);
     if (typeof host.value !== 'string') { host.value = sanitized.value;

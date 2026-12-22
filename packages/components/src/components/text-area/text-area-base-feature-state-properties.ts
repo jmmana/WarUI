@@ -143,6 +143,7 @@ export abstract class TextAreaBaseFeatureStateProperties extends TextAreaBasePat
 
   private declare diagnosticsTab: 'timings' | 'warnings' | 'events';
 
+  /** Sets the state of the lazy features to its initial values. */
   constructor() {
     super();
     this.internalSavedAt = undefined;
