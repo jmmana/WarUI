@@ -1,4 +1,5 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import type { PropertyValues } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { TreeDndRows } from './tree-dnd-rows.js';
 import { TreeLazyPart } from './tree-lazy-part.js';
@@ -74,7 +75,7 @@ export class TreeDndGate extends TreeDndRows {
   }
 
   /** Drops a move mode still waiting to start. */
-  exitMoveMode(_commit = false): boolean {
+  exitMoveMode(): boolean {
     this.part.close();
     return false;
   }
@@ -96,39 +97,39 @@ export class TreeDndGate extends TreeDndRows {
   }
 
   /** No drop indicator without a drag. */
-  renderIndicator(_id: string): typeof nothing {
+  renderIndicator(): typeof nothing {
     return nothing;
   }
 
   /** Gestures made before the code arrives are ignored. */
-  onPointerDown(_event: PointerEvent): void {}
+  onPointerDown(): void {}
 
   /** Ignored until the code arrives. */
-  onPointerMove(_event: PointerEvent): void {}
+  onPointerMove(): void {}
 
   /** Ignored until the code arrives. */
-  onPointerUp(_event: PointerEvent): void {}
+  onPointerUp(): void {}
 
   /** Ignored until the code arrives. */
   onPointerCancel(): void {}
 
   /** Ignored until the code arrives. */
-  onDragStart(_event: DragEvent): void {}
+  onDragStart(): void {}
 
   /** Ignored until the code arrives. */
-  onDragOver(_event: DragEvent): void {}
+  onDragOver(): void {}
 
   /** Ignored until the code arrives. */
-  async onDrop(_event: DragEvent): Promise<void> {}
+  async onDrop(): Promise<void> {}
 
   /** Ignored until the code arrives. */
-  onDragEnd(_event: DragEvent): void {}
+  onDragEnd(): void {}
 
   /** Ignored until the code arrives. */
   onBlur(): void {}
 
   /** No move keys until the code arrives. */
-  onKeydown(_event: KeyboardEvent): boolean {
+  onKeydown(): boolean {
     return false;
   }
 }

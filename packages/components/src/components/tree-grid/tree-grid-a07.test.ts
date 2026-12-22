@@ -9,6 +9,7 @@ import {
 } from './tree-grid-test-kit.js';
 import { treeGridStyles } from './tree-grid-styles.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
+import type { TreeDnd } from './tree-dnd.js';
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
@@ -400,7 +401,7 @@ test('TREE-A07-F09 scrolls near the edges', async () => {
     { ...open, autoScrollEdgePx: 40, autoScrollMaxSpeed: 20 },
     phases(),
   );
-  const dnd = el.dnd;
+  const dnd = el.dnd as TreeDnd;
   expect(dnd.scrollSpeedAt(40)).toBe(0);
   expect(dnd.scrollSpeedAt(20)).toBe(10);
   expect(dnd.scrollSpeedAt(0)).toBe(20);

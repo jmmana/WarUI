@@ -1,4 +1,4 @@
-import { html, nothing, type PropertyValues } from 'lit';
+import { html, nothing } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { TreeServerCore } from './tree-server-core.js';
 import { TreeLazyPart } from './tree-lazy-part.js';
@@ -29,7 +29,7 @@ export class TreeServerGate extends TreeServerCore {
     return type === 'serverPaged' || type === 'infinite';
   }
 
-  sync(_changed: PropertyValues): void {
+  sync(): void {
     if (!this.isWanted()) return;
     this.loading = !this.part.hasFailed;
     this.loadError = this.part.hasFailed ? 'unavailable' : undefined;
@@ -56,7 +56,7 @@ export class TreeServerGate extends TreeServerCore {
   }
 
   /** No blocks to ask for before the code arrives. */
-  requestWindow(_first: number, _last: number): void {}
+  requestWindow(): void {}
 
   /** Reloads the server rows, once the code is there. */
   async refreshServerData(): Promise<void> {
