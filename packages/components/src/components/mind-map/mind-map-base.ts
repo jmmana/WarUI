@@ -187,7 +187,7 @@ export class MindMapBase extends WarElement {
     this.ui.isPanelOpen = !this.ui.isPanelOpen;
     if (!this.ui.isPanelOpen || !this.isEditable) return;
     const module = await loadFeature<DetailsModule>(this, 'details');
-    if (module) await module.showPanel(this);
+    if (module) await module.handlePanel(this);
     else this.hasFailed = true;
   }
 

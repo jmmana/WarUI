@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import { getGridSystemHost } from '../grid-system-host.js';
 import type { WarGridSystem } from '../war-grid-system.js';
 
+/** Renders the print column rule. */
 export function render(element: WarGridSystem): unknown {
   const host = getGridSystemHost(element);
   return host.printColumns > 0

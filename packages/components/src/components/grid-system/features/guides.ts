@@ -3,6 +3,7 @@ import { html, nothing } from 'lit';
 import { getGridSystemHost } from '../grid-system-host.js';
 import type { WarGridSystem } from '../war-grid-system.js';
 
+/** Renders the debug badge and the column overlay. */
 export function render(element: WarGridSystem, columns: number): unknown {
   const host = getGridSystemHost(element);
   const badge = host.debug

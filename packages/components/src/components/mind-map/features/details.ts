@@ -9,7 +9,7 @@ export { detailsStyles as styles } from '../details-styles.js';
 export { renderDetails as render } from '../details-view.js';
 
 /** Selects the topic the panel is about and moves the focus into it. */
-export async function showPanel(host: MindMapBase): Promise<void> {
+export async function handlePanel(host: MindMapBase): Promise<void> {
   host.select(host.selectedIds[0] ?? host.root.id);
   host.requestUpdate();
   await host.updateComplete;

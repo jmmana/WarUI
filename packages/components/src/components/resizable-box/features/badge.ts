@@ -4,6 +4,7 @@ import { getResizableBoxHost } from '../resizable-box-host.js';
 import type { WarResizableBoxSize } from '../resizable-box-types.js';
 import type { WarResizableBox } from '../war-resizable-box.js';
 
+/** Renders the size badge. */
 export function render(
   element: WarResizableBox,
   size: WarResizableBoxSize,
