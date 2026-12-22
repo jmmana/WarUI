@@ -115,6 +115,10 @@ jobs:
         run: |
           node scripts/check-components.mjs
           node --test scripts/component-checks/*.test.mjs
+      - name: Package checks (elements survive bundlers, release checks work)
+        run: |
+          node scripts/check-packages.mjs source
+          node --test scripts/package-checks/*.test.mjs
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check
@@ -220,14 +224,15 @@ jobs:
       - name: Build
         run: pnpm run build
       - name: Blazor static assets
-        run: pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
+        run: |
+          pnpm exec vite build --config tools/wrapper-gen/vite.blazor.config.ts
+          node scripts/check-packages.mjs assets
       - name: Bundle size (informational)
         run: pnpm run size:check
       - name: Lazy features stay out of core bundles
         run: pnpm run check:lazy
       # Every file the build created or changed (git-ignored or not, except node_modules, obj
-      # and bin): package dist folders, generated barrels, the docs build, the Blazor bundle
-      # (its files are tracked, so the build rewrites them).
+      # and bin): package dist folders, generated barrels, the docs build, the Blazor bundle.
       - name: Pack build output
         run: |
           { git ls-files --others --ignored --exclude-standard; git ls-files --modified --others --exclude-standard; } | sort -u | grep -v 'node_modules/' | grep -v '/\.cache/' | grep -vE '(^|/)(obj|bin)/' > build-files.txt || true

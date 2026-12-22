@@ -63,6 +63,61 @@ export function autoPrefix(options: SsrOptions): string {
   return `war-${hashString(JSON.stringify([options.data, options.series]))}`;
 }
 
+interface SsrGeometry {
+  horizontal: boolean;
+  pad: { l: number; r: number; t: number; b: number };
+  plotW: number;
+  plotH: number;
+  slot: number;
+  barSize: number;
+  max: number;
+  prefix: string;
+  metrics: (text: string) => number;
+  height: number;
+}
+
+/** Renders the bar and label elements of every category. */
+function renderParts(
+  rows: { category: string; values: number[] }[],
+  g: SsrGeometry,
+): string[] {
+  const {
+    horizontal,
+    pad,
+    plotW,
+    plotH,
+    slot,
+    barSize,
+    max,
+    prefix,
+    metrics,
+    height,
+  } = g;
+  const parts: string[] = [];
+  rows.forEach((row, c) => {
+    row.values.forEach((v, s) => {
+      const along = c * slot + slot * 0.1 + s * barSize;
+      const size = (v / max) * (horizontal ? plotW : plotH);
+      const x = horizontal ? pad.l : pad.l + along;
+      const y = horizontal ? pad.t + along : pad.t + plotH - size;
+      const w = horizontal ? size : barSize;
+      const h = horizontal ? barSize : size;
+      parts.push(
+        `<rect id="${prefix}-bar-${c}-${s}" class="bar s${s}" x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"/>`,
+      );
+    });
+    const label = escapeXml(row.category);
+    const lw = metrics(row.category);
+    const tx = horizontal ? pad.l - lw - 4 : pad.l + c * slot + slot / 2;
+    const ty = horizontal ? pad.t + c * slot + slot / 2 : height - 8;
+    parts.push(
+      `<text class="label" x="${num(tx)}" y="${num(ty)}" text-anchor="${horizontal ? 'start' : 'middle'}">${label}</text>`,
+    );
+  });
+  return parts;
+}
+
+/** Renders the to svg. */
 export function renderToSVG(options: SsrOptions): SsrResult {
   const warnings: string[] = [];
   for (const key of Object.keys(options))
@@ -84,26 +139,17 @@ export function renderToSVG(options: SsrOptions): SsrResult {
   const plotH = height - pad.t - pad.b;
   const slot = (horizontal ? plotH : plotW) / Math.max(1, rows.length);
   const barSize = (slot * 0.8) / Math.max(1, series.length);
-  const parts: string[] = [];
-  rows.forEach((row, c) => {
-    row.values.forEach((v, s) => {
-      const along = c * slot + slot * 0.1 + s * barSize;
-      const size = (v / max) * (horizontal ? plotW : plotH);
-      const x = horizontal ? pad.l : pad.l + along;
-      const y = horizontal ? pad.t + along : pad.t + plotH - size;
-      const w = horizontal ? size : barSize;
-      const h = horizontal ? barSize : size;
-      parts.push(
-        `<rect id="${prefix}-bar-${c}-${s}" class="bar s${s}" x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"/>`,
-      );
-    });
-    const label = escapeXml(row.category);
-    const lw = metrics(row.category);
-    const tx = horizontal ? pad.l - lw - 4 : pad.l + c * slot + slot / 2;
-    const ty = horizontal ? pad.t + c * slot + slot / 2 : height - 8;
-    parts.push(
-      `<text class="label" x="${num(tx)}" y="${num(ty)}" text-anchor="${horizontal ? 'start' : 'middle'}">${label}</text>`,
-    );
+  const parts = renderParts(rows, {
+    horizontal,
+    pad,
+    plotW,
+    plotH,
+    slot,
+    barSize,
+    max,
+    prefix,
+    metrics,
+    height,
   });
   const title = escapeXml(options.a11y?.title ?? 'Bar chart');
   const desc = escapeXml(
