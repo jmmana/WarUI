@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment */
+import type { BarChartHost } from '../bar-chart-host.js';
+import { getTongue } from '../bar-chart-series-text.js';
 import { buildPdf, rasterise, type WarBarChartPdf } from '../bar-chart-pdf.js';
 
 type Host = Record<string, any>;
@@ -32,12 +34,12 @@ export async function exportPdf(host: Host, options: WarBarChartPdf = {}): Promi
       options: {
         ...pdf,
         description,
-        language: pdf.language ?? (host.tongue || 'en'),
+        language: pdf.language ?? (getTongue(host as BarChartHost) || 'en'),
         table: pdf.table,
       },
       title: host.exportOptions?.title ?? host.label,
       date: new Date(),
-      locale: host.tongue || undefined,
+      locale: getTongue(host as BarChartHost) || undefined,
     });
     return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
