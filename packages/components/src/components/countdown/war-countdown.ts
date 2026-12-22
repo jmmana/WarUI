@@ -50,6 +50,21 @@ import { CountdownBaseTargetProperties } from './countdown-base-target-propertie
 export class WarCountdown extends CountdownBaseTargetProperties {
   /** Loaded when one of their properties is set; `countdown/full` loads all. */
   static override features = defineFeatures({
+    segments: {
+      props: {
+        format: 'clock',
+        compact: false,
+        labels: false,
+        hideEmpty: false,
+        fraction: 0,
+        template: undefined,
+        digitAnimation: 'none',
+        layout: 'inline',
+        units: undefined,
+        separator: ':',
+      },
+      load: () => import('./features/segments.js'),
+    },
     persist: {
       props: {
         persistKey: undefined,

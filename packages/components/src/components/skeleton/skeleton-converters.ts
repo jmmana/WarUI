@@ -19,7 +19,7 @@ export const RESPONSIVE_LINES_CONVERTER = {
   fromAttribute: (value: string | null) => parseResponsiveLines(value),
 };
 
-/** Converter of a boolean attribute that is true unless the text is `false`. @exception default-path */
+/** Converter of a boolean attribute that is true unless the text is `false`. */
 export const TRUE_BY_DEFAULT = {
   fromAttribute: (value: string | null): boolean =>
     value === null || value.trim().toLowerCase() !== 'false',
