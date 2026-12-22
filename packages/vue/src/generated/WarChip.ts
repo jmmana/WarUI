@@ -8,6 +8,22 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  data?: unknown;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
   size?: 'sm' | 'md' | 'lg';
@@ -32,7 +48,6 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   numberingSystem?: string | undefined;
   date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -42,16 +57,6 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
-  numberFormat?: Intl.NumberFormatOptions;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      }
-  >;
   selectable?: boolean;
   selected?: boolean;
   required?: boolean;
@@ -80,7 +85,6 @@ type NativeElement = HTMLElement & {
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
-  data?: unknown;
   disableEmpty?: boolean;
   pinnable?: boolean;
   pinned?: boolean;
@@ -139,6 +143,29 @@ export const WarChip = defineComponent({
   name: 'WarChip',
   inheritAttrs: false,
   props: {
+    data: { type: null as unknown as PropType<unknown> },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        | Readonly<
+            Record<
+              string,
+              | string
+              | {
+                  type: 'plural' | 'select';
+                  argument: string;
+                  variants: Record<string, unknown>;
+                }
+            >
+          >
+        | undefined
+      >,
+    },
     label: String,
     variant: {
       type: null as unknown as PropType<
@@ -174,9 +201,6 @@ export const WarChip = defineComponent({
     locale: { type: null as unknown as PropType<string | undefined> },
     numberingSystem: { type: null as unknown as PropType<string | undefined> },
     date: { type: null as unknown as PropType<string | undefined> },
-    dateFormat: {
-      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
-    },
     calendar: { type: null as unknown as PropType<string | undefined> },
     timeZone: { type: null as unknown as PropType<string | undefined> },
     currency: { type: null as unknown as PropType<string | undefined> },
@@ -193,22 +217,6 @@ export const WarChip = defineComponent({
     },
     bidi: {
       type: null as unknown as PropType<'isolate' | 'plaintext' | 'none'>,
-    },
-    numberFormat: {
-      type: null as unknown as PropType<Intl.NumberFormatOptions>,
-    },
-    messages: {
-      type: null as unknown as PropType<
-        Record<
-          string,
-          | string
-          | {
-              type: 'plural' | 'select';
-              argument: string;
-              variants: Record<string, unknown>;
-            }
-        >
-      >,
     },
     selectable: { type: Boolean, default: undefined },
     selected: { type: Boolean, default: undefined },
@@ -241,7 +249,6 @@ export const WarChip = defineComponent({
     readonly: { type: Boolean, default: undefined },
     reason: { type: null as unknown as PropType<string | undefined> },
     shape: { type: null as unknown as PropType<'rounded' | 'pill'> },
-    data: { type: null as unknown as PropType<unknown> },
     disableEmpty: { type: Boolean, default: undefined },
     pinnable: { type: Boolean, default: undefined },
     pinned: { type: Boolean, default: undefined },
@@ -408,6 +415,11 @@ export const WarChip = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.data !== undefined) node.data = props.data;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.messages !== undefined) node.messages = props.messages;
         if (props.label !== undefined) node.label = props.label;
         if (props.variant !== undefined) node.variant = props.variant;
         if (props.size !== undefined) node.size = props.size;
@@ -427,7 +439,6 @@ export const WarChip = defineComponent({
         if (props.numberingSystem !== undefined)
           node.numberingSystem = props.numberingSystem;
         if (props.date !== undefined) node.date = props.date;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
         if (props.calendar !== undefined) node.calendar = props.calendar;
         if (props.timeZone !== undefined) node.timeZone = props.timeZone;
         if (props.currency !== undefined) node.currency = props.currency;
@@ -439,9 +450,6 @@ export const WarChip = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.messages !== undefined) node.messages = props.messages;
         if (props.selectable !== undefined) node.selectable = props.selectable;
         if (props.selected !== undefined) node.selected = props.selected;
         if (props.required !== undefined) node.required = props.required;
@@ -463,7 +471,6 @@ export const WarChip = defineComponent({
         if (props.readonly !== undefined) node.readonly = props.readonly;
         if (props.reason !== undefined) node.reason = props.reason;
         if (props.shape !== undefined) node.shape = props.shape;
-        if (props.data !== undefined) node.data = props.data;
         if (props.disableEmpty !== undefined)
           node.disableEmpty = props.disableEmpty;
         if (props.pinnable !== undefined) node.pinnable = props.pinnable;

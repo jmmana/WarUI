@@ -131,6 +131,7 @@ type NativeElement = HTMLElement & {
   tabTemplate?:
     ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
   emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  emptyState?: boolean;
   beforeLeave?:
     | ((
         from: string,
@@ -251,6 +252,7 @@ export interface WarTabsProps extends Omit<
   | 'iconPosition'
   | 'tabTemplate'
   | 'emptyTemplate'
+  | 'emptyState'
   | 'beforeLeave'
   | 'syncUrl'
   | 'urlParam'
@@ -385,6 +387,7 @@ export interface WarTabsProps extends Omit<
   tabTemplate?:
     ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
   emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  emptyState?: boolean;
   beforeLeave?:
     | ((
         from: string,
@@ -519,6 +522,7 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     iconPosition,
     tabTemplate,
     emptyTemplate,
+    emptyState,
     beforeLeave,
     syncUrl,
     urlParam,
@@ -653,6 +657,7 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     if (iconPosition !== undefined) node.iconPosition = iconPosition;
     if (tabTemplate !== undefined) node.tabTemplate = tabTemplate;
     if (emptyTemplate !== undefined) node.emptyTemplate = emptyTemplate;
+    if (emptyState !== undefined) node.emptyState = emptyState;
     if (beforeLeave !== undefined) node.beforeLeave = beforeLeave;
     if (syncUrl !== undefined) node.syncUrl = syncUrl;
     if (urlParam !== undefined) node.urlParam = urlParam;

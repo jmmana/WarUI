@@ -10,6 +10,7 @@ import * as async from './features/async.js';
 import * as groups from './features/groups.js';
 import * as multiple from './features/multiple.js';
 import * as fastFilter from './features/fast-filter.js';
+import * as validation from './features/validation.js';
 
 provideFeatures(WarComboBox, {
   grid,
@@ -18,6 +19,7 @@ provideFeatures(WarComboBox, {
   groups,
   multiple,
   fastFilter,
+  validation,
 });
 
 export * from './war-combo-box.js';

@@ -52,6 +52,24 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  onLocaleChange?:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  onKeyAction?:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  onThemeChange?:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
+  filterCalls?: number;
   items?: readonly unknown[];
   fieldNames?: TransferFieldNames | undefined;
   getItemKey?: ((item: unknown) => TransferKey) | undefined;
@@ -241,6 +259,7 @@ type NativeElement = HTMLElement & {
   treeMode?: boolean;
   childrenField?: string;
   parentField?: string | undefined;
+  pageSize?: number;
   expandedKeys?: TransferKey[] | undefined;
   targetTreeDisplay?: 'tree' | 'flat';
   cascadeCheck?: 'none' | 'down' | 'up' | 'both';
@@ -370,7 +389,6 @@ type NativeElement = HTMLElement & {
   defaultFilterState?: TransferFilterState | undefined;
   filterMode?: 'client' | 'server';
   dataProvider?: TransferProvider | undefined;
-  pageSize?: number;
   noResultsTemplate?:
     | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
     | undefined;
@@ -455,7 +473,6 @@ type NativeElement = HTMLElement & {
       ) => Record<string, unknown> | Promise<Record<string, unknown>>)
     | undefined;
   reconcile?: 'drop' | 'keep';
-  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
   restoreValidation?: boolean;
   stateTtl?: number | undefined;
   storeKeysOnly?: boolean;
@@ -502,15 +519,6 @@ type NativeElement = HTMLElement & {
   reorderShortcuts?: boolean;
   groupLabel?: ((group: string) => string) | undefined;
   locale?: string | undefined;
-  onLocaleChange?:
-    | ((detail: {
-        previous: string | undefined;
-        next: string | undefined;
-      }) => void)
-    | undefined;
-  onKeyAction?:
-    | ((detail: { action: string; key: string; side: string }) => void)
-    | undefined;
   showMessageKeys?: boolean;
   onMissingMessage?:
     ((key: string, locale: string | undefined) => void) | undefined;
@@ -575,13 +583,6 @@ type NativeElement = HTMLElement & {
     | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
     | undefined;
   transferTimeout?: number;
-  onThemeChange?:
-    | ((detail: {
-        theme: string | undefined;
-        resolved: string | undefined;
-      }) => void)
-    | undefined;
-  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -608,7 +609,6 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
-  filterCalls?: number;
 };
 
 @Component({
@@ -637,6 +637,31 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarTransferList implements ControlValueAccessor {
+  readonly onStaleItems = input<
+    ((detail: { keys: TransferKey[] }) => void) | undefined
+  >();
+  readonly onLocaleChange = input<
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined
+  >();
+  readonly onKeyAction = input<
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined
+  >();
+  readonly onThemeChange = input<
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined
+  >();
+  readonly onTransferAnimationEnd = input<
+    ((detail: { count: number }) => void) | undefined
+  >();
+  readonly filterCalls = input<number>();
   readonly items = input<readonly unknown[]>();
   readonly fieldNames = input<TransferFieldNames | undefined>();
   readonly getItemKey = input<((item: unknown) => TransferKey) | undefined>();
@@ -875,6 +900,7 @@ export class WarTransferList implements ControlValueAccessor {
   readonly treeMode = input<boolean>();
   readonly childrenField = input<string>();
   readonly parentField = input<string | undefined>();
+  readonly pageSize = input<number>();
   readonly expandedKeys = input<TransferKey[] | undefined>();
   readonly targetTreeDisplay = input<'tree' | 'flat'>();
   readonly cascadeCheck = input<'none' | 'down' | 'up' | 'both'>();
@@ -1065,7 +1091,6 @@ export class WarTransferList implements ControlValueAccessor {
   readonly defaultFilterState = input<TransferFilterState | undefined>();
   readonly filterMode = input<'client' | 'server'>();
   readonly dataProvider = input<TransferProvider | undefined>();
-  readonly pageSize = input<number>();
   readonly noResultsTemplate = input<
     | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
     | undefined
@@ -1179,9 +1204,6 @@ export class WarTransferList implements ControlValueAccessor {
     | undefined
   >();
   readonly reconcile = input<'drop' | 'keep'>();
-  readonly onStaleItems = input<
-    ((detail: { keys: TransferKey[] }) => void) | undefined
-  >();
   readonly restoreValidation = input<boolean>();
   readonly stateTtl = input<number | undefined>();
   readonly storeKeysOnly = input<boolean>();
@@ -1234,17 +1256,6 @@ export class WarTransferList implements ControlValueAccessor {
   readonly reorderShortcuts = input<boolean>();
   readonly groupLabel = input<((group: string) => string) | undefined>();
   readonly locale = input<string | undefined>();
-  readonly onLocaleChange = input<
-    | ((detail: {
-        previous: string | undefined;
-        next: string | undefined;
-      }) => void)
-    | undefined
-  >();
-  readonly onKeyAction = input<
-    | ((detail: { action: string; key: string; side: string }) => void)
-    | undefined
-  >();
   readonly showMessageKeys = input<boolean>();
   readonly onMissingMessage = input<
     ((key: string, locale: string | undefined) => void) | undefined
@@ -1330,16 +1341,6 @@ export class WarTransferList implements ControlValueAccessor {
     | undefined
   >();
   readonly transferTimeout = input<number>();
-  readonly onThemeChange = input<
-    | ((detail: {
-        theme: string | undefined;
-        resolved: string | undefined;
-      }) => void)
-    | undefined
-  >();
-  readonly onTransferAnimationEnd = input<
-    ((detail: { count: number }) => void) | undefined
-  >();
   readonly overflowPolicy = input<'truncate' | 'reject'>();
   readonly showCapacity = input<boolean>();
   readonly transferPending = input<boolean>();
@@ -1381,7 +1382,6 @@ export class WarTransferList implements ControlValueAccessor {
   readonly onDisabledItemClick = input<
     ((key: TransferKey, reason: string | undefined) => void) | undefined
   >();
-  readonly filterCalls = input<number>();
   readonly change = output<CustomEvent>();
   readonly selectionchange = output<CustomEvent>();
   readonly beforetransfer = output<CustomEvent>();
@@ -1395,6 +1395,19 @@ export class WarTransferList implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const onStaleItems = this.onStaleItems();
+      if (onStaleItems !== undefined) control.onStaleItems = onStaleItems;
+      const onLocaleChange = this.onLocaleChange();
+      if (onLocaleChange !== undefined) control.onLocaleChange = onLocaleChange;
+      const onKeyAction = this.onKeyAction();
+      if (onKeyAction !== undefined) control.onKeyAction = onKeyAction;
+      const onThemeChange = this.onThemeChange();
+      if (onThemeChange !== undefined) control.onThemeChange = onThemeChange;
+      const onTransferAnimationEnd = this.onTransferAnimationEnd();
+      if (onTransferAnimationEnd !== undefined)
+        control.onTransferAnimationEnd = onTransferAnimationEnd;
+      const filterCalls = this.filterCalls();
+      if (filterCalls !== undefined) control.filterCalls = filterCalls;
       const items = this.items();
       if (items !== undefined) control.items = items;
       const fieldNames = this.fieldNames();
@@ -1695,6 +1708,8 @@ export class WarTransferList implements ControlValueAccessor {
       if (childrenField !== undefined) control.childrenField = childrenField;
       const parentField = this.parentField();
       if (parentField !== undefined) control.parentField = parentField;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
       const expandedKeys = this.expandedKeys();
       if (expandedKeys !== undefined) control.expandedKeys = expandedKeys;
       const targetTreeDisplay = this.targetTreeDisplay();
@@ -1895,8 +1910,6 @@ export class WarTransferList implements ControlValueAccessor {
       if (filterMode !== undefined) control.filterMode = filterMode;
       const dataProvider = this.dataProvider();
       if (dataProvider !== undefined) control.dataProvider = dataProvider;
-      const pageSize = this.pageSize();
-      if (pageSize !== undefined) control.pageSize = pageSize;
       const noResultsTemplate = this.noResultsTemplate();
       if (noResultsTemplate !== undefined)
         control.noResultsTemplate = noResultsTemplate;
@@ -2041,8 +2054,6 @@ export class WarTransferList implements ControlValueAccessor {
       if (migrate !== undefined) control.migrate = migrate;
       const reconcile = this.reconcile();
       if (reconcile !== undefined) control.reconcile = reconcile;
-      const onStaleItems = this.onStaleItems();
-      if (onStaleItems !== undefined) control.onStaleItems = onStaleItems;
       const restoreValidation = this.restoreValidation();
       if (restoreValidation !== undefined)
         control.restoreValidation = restoreValidation;
@@ -2140,10 +2151,6 @@ export class WarTransferList implements ControlValueAccessor {
       if (groupLabel !== undefined) control.groupLabel = groupLabel;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
-      const onLocaleChange = this.onLocaleChange();
-      if (onLocaleChange !== undefined) control.onLocaleChange = onLocaleChange;
-      const onKeyAction = this.onKeyAction();
-      if (onKeyAction !== undefined) control.onKeyAction = onKeyAction;
       const showMessageKeys = this.showMessageKeys();
       if (showMessageKeys !== undefined)
         control.showMessageKeys = showMessageKeys;
@@ -2267,11 +2274,6 @@ export class WarTransferList implements ControlValueAccessor {
       const transferTimeout = this.transferTimeout();
       if (transferTimeout !== undefined)
         control.transferTimeout = transferTimeout;
-      const onThemeChange = this.onThemeChange();
-      if (onThemeChange !== undefined) control.onThemeChange = onThemeChange;
-      const onTransferAnimationEnd = this.onTransferAnimationEnd();
-      if (onTransferAnimationEnd !== undefined)
-        control.onTransferAnimationEnd = onTransferAnimationEnd;
       const overflowPolicy = this.overflowPolicy();
       if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
       const showCapacity = this.showCapacity();
@@ -2329,8 +2331,6 @@ export class WarTransferList implements ControlValueAccessor {
       const onDisabledItemClick = this.onDisabledItemClick();
       if (onDisabledItemClick !== undefined)
         control.onDisabledItemClick = onDisabledItemClick;
-      const filterCalls = this.filterCalls();
-      if (filterCalls !== undefined) control.filterCalls = filterCalls;
     });
   }
 

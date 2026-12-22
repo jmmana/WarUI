@@ -142,7 +142,6 @@ export const COLLAPSE_LAYOUT_STYLES = css`
         color: var(--war-color-on-surface-subtle, inherit);
         cursor: default;
       }
-      .title,
       :host([compact]) .subtitle,
       :host([compact]) [part='meta'] {
         display: none;

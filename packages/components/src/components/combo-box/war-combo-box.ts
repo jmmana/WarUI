@@ -6,6 +6,7 @@ import { layered } from './combo-class-names.js';
 import { defineFeatures } from '../../base/features.js';
 import type { WarComboBoxColumn, WarComboBoxFilterMode, WarComboBoxPredicate, WarComboBoxRow, WarComboBoxSourceOptions } from './combo-box-types.js';
 import { ComboBoxLifecycleMethods } from './combo-box-base-lifecycle-methods.js';
+import { comboBoxFeatures } from './combo-box-features.js';
 
 /**
  * Editable field with a drop-down button: type to filter the list, or open it and pick.
@@ -128,34 +129,7 @@ export class WarComboBox extends ComboBoxLifecycleMethods {
   /** Loaded when `popupType` is set; `full` loads all. */
   static override features = defineFeatures({
     ...WarAutocomplete.features,
-    async: {
-      props: { dataSource: undefined, adapter: undefined },
-      load: () => import('./features/async.js'),
-    },
-    groups: {
-      props: { groupBy: undefined, virtualScroll: false },
-      load: () => import('./features/groups.js'),
-    },
-    multiple: {
-      props: { multiple: false },
-      load: () => import('./features/multiple.js'),
-    },
-    tree: {
-      props: { popupType: 'listbox' },
-      load: () => import('./features/tree.js'),
-    },
-    grid: {
-      props: { popupType: 'listbox', columns: undefined },
-      load: () => import('./features/grid.js'),
-    },
-    fastFilter: {
-      props: {
-        memoizeFilter: false,
-        incrementalRendering: false,
-        filterWorker: false,
-      },
-      load: () => import('./features/fast-filter.js'),
-    },
+    ...comboBoxFeatures,
   });
 
   /** All default styles sit in the `war-components` layer, so utility CSS wins. */
