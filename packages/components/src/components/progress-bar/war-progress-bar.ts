@@ -95,6 +95,7 @@ export class WarProgressBar extends ProgressBaseVisualProperties {
         limit: null,
         rangeStart: null,
         rangeEnd: null,
+        color: '',
       },
       load: () => import('./features/overlays.js'),
     },

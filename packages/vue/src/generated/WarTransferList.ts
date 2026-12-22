@@ -47,6 +47,24 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
+  onLocaleChange?:
+    | ((detail: {
+        previous: string | undefined;
+        next: string | undefined;
+      }) => void)
+    | undefined;
+  onKeyAction?:
+    | ((detail: { action: string; key: string; side: string }) => void)
+    | undefined;
+  onThemeChange?:
+    | ((detail: {
+        theme: string | undefined;
+        resolved: string | undefined;
+      }) => void)
+    | undefined;
+  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
+  filterCalls?: number;
   items?: readonly unknown[];
   fieldNames?: TransferFieldNames | undefined;
   getItemKey?: ((item: unknown) => TransferKey) | undefined;
@@ -236,6 +254,7 @@ type NativeElement = HTMLElement & {
   treeMode?: boolean;
   childrenField?: string;
   parentField?: string | undefined;
+  pageSize?: number;
   expandedKeys?: TransferKey[] | undefined;
   targetTreeDisplay?: 'tree' | 'flat';
   cascadeCheck?: 'none' | 'down' | 'up' | 'both';
@@ -365,7 +384,6 @@ type NativeElement = HTMLElement & {
   defaultFilterState?: TransferFilterState | undefined;
   filterMode?: 'client' | 'server';
   dataProvider?: TransferProvider | undefined;
-  pageSize?: number;
   noResultsTemplate?:
     | ((ctx: Record<string, unknown>) => WarTransferListTemplateResult | string)
     | undefined;
@@ -450,7 +468,6 @@ type NativeElement = HTMLElement & {
       ) => Record<string, unknown> | Promise<Record<string, unknown>>)
     | undefined;
   reconcile?: 'drop' | 'keep';
-  onStaleItems?: ((detail: { keys: TransferKey[] }) => void) | undefined;
   restoreValidation?: boolean;
   stateTtl?: number | undefined;
   storeKeysOnly?: boolean;
@@ -497,15 +514,6 @@ type NativeElement = HTMLElement & {
   reorderShortcuts?: boolean;
   groupLabel?: ((group: string) => string) | undefined;
   locale?: string | undefined;
-  onLocaleChange?:
-    | ((detail: {
-        previous: string | undefined;
-        next: string | undefined;
-      }) => void)
-    | undefined;
-  onKeyAction?:
-    | ((detail: { action: string; key: string; side: string }) => void)
-    | undefined;
   showMessageKeys?: boolean;
   onMissingMessage?:
     ((key: string, locale: string | undefined) => void) | undefined;
@@ -570,13 +578,6 @@ type NativeElement = HTMLElement & {
     | Partial<Record<'validate' | 'transform' | 'commit', TransferMiddleware[]>>
     | undefined;
   transferTimeout?: number;
-  onThemeChange?:
-    | ((detail: {
-        theme: string | undefined;
-        resolved: string | undefined;
-      }) => void)
-    | undefined;
-  onTransferAnimationEnd?: ((detail: { count: number }) => void) | undefined;
   overflowPolicy?: 'truncate' | 'reject';
   showCapacity?: boolean;
   transferPending?: boolean;
@@ -603,13 +604,47 @@ type NativeElement = HTMLElement & {
   onKeyboardTransfer?: ((detail: Record<string, unknown>) => void) | undefined;
   onDisabledItemClick?:
     ((key: TransferKey, reason: string | undefined) => void) | undefined;
-  filterCalls?: number;
 };
 
 export const WarTransferList = defineComponent({
   name: 'WarTransferList',
   inheritAttrs: false,
   props: {
+    onStaleItems: {
+      type: null as unknown as PropType<
+        ((detail: { keys: TransferKey[] }) => void) | undefined
+      >,
+    },
+    onLocaleChange: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            previous: string | undefined;
+            next: string | undefined;
+          }) => void)
+        | undefined
+      >,
+    },
+    onKeyAction: {
+      type: null as unknown as PropType<
+        | ((detail: { action: string; key: string; side: string }) => void)
+        | undefined
+      >,
+    },
+    onThemeChange: {
+      type: null as unknown as PropType<
+        | ((detail: {
+            theme: string | undefined;
+            resolved: string | undefined;
+          }) => void)
+        | undefined
+      >,
+    },
+    onTransferAnimationEnd: {
+      type: null as unknown as PropType<
+        ((detail: { count: number }) => void) | undefined
+      >,
+    },
+    filterCalls: Number,
     items: { type: null as unknown as PropType<readonly unknown[]> },
     fieldNames: {
       type: null as unknown as PropType<TransferFieldNames | undefined>,
@@ -978,6 +1013,7 @@ export const WarTransferList = defineComponent({
     treeMode: { type: Boolean, default: undefined },
     childrenField: String,
     parentField: { type: null as unknown as PropType<string | undefined> },
+    pageSize: Number,
     expandedKeys: {
       type: null as unknown as PropType<TransferKey[] | undefined>,
     },
@@ -1302,7 +1338,6 @@ export const WarTransferList = defineComponent({
     dataProvider: {
       type: null as unknown as PropType<TransferProvider | undefined>,
     },
-    pageSize: Number,
     noResultsTemplate: {
       type: null as unknown as PropType<
         | ((
@@ -1486,11 +1521,6 @@ export const WarTransferList = defineComponent({
       >,
     },
     reconcile: { type: null as unknown as PropType<'drop' | 'keep'> },
-    onStaleItems: {
-      type: null as unknown as PropType<
-        ((detail: { keys: TransferKey[] }) => void) | undefined
-      >,
-    },
     restoreValidation: { type: Boolean, default: undefined },
     stateTtl: { type: null as unknown as PropType<number | undefined> },
     storeKeysOnly: { type: Boolean, default: undefined },
@@ -1572,21 +1602,6 @@ export const WarTransferList = defineComponent({
       >,
     },
     locale: { type: null as unknown as PropType<string | undefined> },
-    onLocaleChange: {
-      type: null as unknown as PropType<
-        | ((detail: {
-            previous: string | undefined;
-            next: string | undefined;
-          }) => void)
-        | undefined
-      >,
-    },
-    onKeyAction: {
-      type: null as unknown as PropType<
-        | ((detail: { action: string; key: string; side: string }) => void)
-        | undefined
-      >,
-    },
     showMessageKeys: { type: Boolean, default: undefined },
     onMissingMessage: {
       type: null as unknown as PropType<
@@ -1740,20 +1755,6 @@ export const WarTransferList = defineComponent({
       >,
     },
     transferTimeout: Number,
-    onThemeChange: {
-      type: null as unknown as PropType<
-        | ((detail: {
-            theme: string | undefined;
-            resolved: string | undefined;
-          }) => void)
-        | undefined
-      >,
-    },
-    onTransferAnimationEnd: {
-      type: null as unknown as PropType<
-        ((detail: { count: number }) => void) | undefined
-      >,
-    },
     overflowPolicy: {
       type: null as unknown as PropType<'truncate' | 'reject'>,
     },
@@ -1834,7 +1835,6 @@ export const WarTransferList = defineComponent({
         ((key: TransferKey, reason: string | undefined) => void) | undefined
       >,
     },
-    filterCalls: Number,
   },
   emits: {
     change: (event: CustomEvent) => event instanceof CustomEvent,
@@ -1851,6 +1851,18 @@ export const WarTransferList = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.onStaleItems !== undefined)
+          node.onStaleItems = props.onStaleItems;
+        if (props.onLocaleChange !== undefined)
+          node.onLocaleChange = props.onLocaleChange;
+        if (props.onKeyAction !== undefined)
+          node.onKeyAction = props.onKeyAction;
+        if (props.onThemeChange !== undefined)
+          node.onThemeChange = props.onThemeChange;
+        if (props.onTransferAnimationEnd !== undefined)
+          node.onTransferAnimationEnd = props.onTransferAnimationEnd;
+        if (props.filterCalls !== undefined)
+          node.filterCalls = props.filterCalls;
         if (props.items !== undefined) node.items = props.items;
         if (props.fieldNames !== undefined) node.fieldNames = props.fieldNames;
         if (props.getItemKey !== undefined) node.getItemKey = props.getItemKey;
@@ -2074,6 +2086,7 @@ export const WarTransferList = defineComponent({
           node.childrenField = props.childrenField;
         if (props.parentField !== undefined)
           node.parentField = props.parentField;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
         if (props.expandedKeys !== undefined)
           node.expandedKeys = props.expandedKeys;
         if (props.targetTreeDisplay !== undefined)
@@ -2226,7 +2239,6 @@ export const WarTransferList = defineComponent({
         if (props.filterMode !== undefined) node.filterMode = props.filterMode;
         if (props.dataProvider !== undefined)
           node.dataProvider = props.dataProvider;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
         if (props.noResultsTemplate !== undefined)
           node.noResultsTemplate = props.noResultsTemplate;
         if (props.emptyTemplate !== undefined)
@@ -2336,8 +2348,6 @@ export const WarTransferList = defineComponent({
           node.stateVersion = props.stateVersion;
         if (props.migrate !== undefined) node.migrate = props.migrate;
         if (props.reconcile !== undefined) node.reconcile = props.reconcile;
-        if (props.onStaleItems !== undefined)
-          node.onStaleItems = props.onStaleItems;
         if (props.restoreValidation !== undefined)
           node.restoreValidation = props.restoreValidation;
         if (props.stateTtl !== undefined) node.stateTtl = props.stateTtl;
@@ -2412,10 +2422,6 @@ export const WarTransferList = defineComponent({
           node.reorderShortcuts = props.reorderShortcuts;
         if (props.groupLabel !== undefined) node.groupLabel = props.groupLabel;
         if (props.locale !== undefined) node.locale = props.locale;
-        if (props.onLocaleChange !== undefined)
-          node.onLocaleChange = props.onLocaleChange;
-        if (props.onKeyAction !== undefined)
-          node.onKeyAction = props.onKeyAction;
         if (props.showMessageKeys !== undefined)
           node.showMessageKeys = props.showMessageKeys;
         if (props.onMissingMessage !== undefined)
@@ -2501,10 +2507,6 @@ export const WarTransferList = defineComponent({
         if (props.middleware !== undefined) node.middleware = props.middleware;
         if (props.transferTimeout !== undefined)
           node.transferTimeout = props.transferTimeout;
-        if (props.onThemeChange !== undefined)
-          node.onThemeChange = props.onThemeChange;
-        if (props.onTransferAnimationEnd !== undefined)
-          node.onTransferAnimationEnd = props.onTransferAnimationEnd;
         if (props.overflowPolicy !== undefined)
           node.overflowPolicy = props.overflowPolicy;
         if (props.showCapacity !== undefined)
@@ -2548,8 +2550,6 @@ export const WarTransferList = defineComponent({
           node.onKeyboardTransfer = props.onKeyboardTransfer;
         if (props.onDisabledItemClick !== undefined)
           node.onDisabledItemClick = props.onDisabledItemClick;
-        if (props.filterCalls !== undefined)
-          node.filterCalls = props.filterCalls;
       },
       { flush: 'post' },
     );

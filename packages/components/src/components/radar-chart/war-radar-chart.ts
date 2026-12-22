@@ -47,21 +47,27 @@ export class WarRadarChart extends RadarChartBaseViewProperties {
       props: { zoomControls: false },
       load: () => import('./features/zoomcontrols.js'),
     },
+    overlays: {
+      props: {
+        zones: undefined,
+        annotations: undefined,
+        references: undefined,
+        range: false,
+        average: false,
+        compareData: undefined,
+      },
+      load: () => import('./features/overlays.js'),
+    },
   });
-
-
-
 
   /** Registers named defaults that the `preset` property applies. */
   static registerPreset(name: string, options: WarRadarChartPreset): void {
     presets.set(name, options);
   }
 
-
   override render() {
     return html`${super.render()}${this.renderFeature('zoomcontrols')}`;
   }
-
 
   override connectedCallback(): void {
     const host = getRadarChartHost(this);

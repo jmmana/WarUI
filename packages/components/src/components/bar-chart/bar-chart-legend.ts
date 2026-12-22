@@ -28,8 +28,118 @@ export function responsiveLegend(
   );
 }
 
+type LegendActions = {
+  select: (index: number) => void;
+  highlight: (index: number | undefined) => void;
+  page?: number;
+  setPage?: (page: number) => void;
+};
+
+/** Renders the marker, text and value of one legend entry. */
+function renderEntryContent(entry: LegendEntry, options: WarBarChartLegend) {
+  const text = options.formatter?.(entry.label, entry.index) ?? entry.label;
+  if (options.renderEntry)
+    return options.renderEntry({
+      label: text,
+      index: entry.index,
+      color: entry.color,
+      visible: !entry.hidden,
+      value: entry.value,
+    });
+  return html`${
+      options.renderMarker
+        ? html`<span class="marker"
+            >${options.renderMarker({
+              label: entry.label,
+              color: entry.color,
+              hidden: entry.hidden,
+            })}</span
+          >`
+        : html`<span
+            class="swatch ${options.marker ?? 'square'}"
+            style=${cssomStyle({ background: entry.color })}
+          ></span>`
+    }<span
+      class="legend-text"
+      title=${options.maxLabelWidth ? text : nothing}
+      style=${cssomStyle({
+        'max-width': options.maxLabelWidth ? `${options.maxLabelWidth}px` : '',
+      })}
+      >${text}</span
+    >${
+      entry.value === undefined
+        ? nothing
+        : html`<span class="legend-value">${entry.value}</span>`
+    }`;
+}
+
+/** Renders one legend entry, as a toggle button unless toggling is off. */
+function renderEntryItem(
+  entry: LegendEntry,
+  options: WarBarChartLegend,
+  actions: LegendActions,
+) {
+  const content = renderEntryContent(entry, options);
+  return html`<li
+    class="${entry.hidden ? 'off' : ''} ${entry.active ? 'active' : ''}"
+    @pointerenter=${() => actions.highlight(entry.index)}
+    @pointerleave=${() => actions.highlight(undefined)}
+  >
+    ${
+      options.toggle !== false
+        ? html`<button
+            type="button"
+            aria-pressed=${entry.hidden ? 'false' : 'true'}
+            @click=${() => actions.select(entry.index)}
+            @focus=${() => actions.highlight(entry.index)}
+            @blur=${() => actions.highlight(undefined)}
+          >
+            ${content}
+          </button>`
+        : content
+    }
+  </li>`;
+}
+
+/** Renders one previous or next page button. */
+function renderPageButton(
+  actions: LegendActions,
+  at: { page: number; pages: number; step: number },
+  symbol: string,
+  label: string,
+) {
+  const { page, pages, step } = at;
+  return html`<button
+    type="button"
+    class="pager"
+    aria-label=${label}
+    ?disabled=${page + step < 0 || page + step >= pages}
+    @click=${() => actions.setPage?.(page + step)}
+  >
+    ${symbol}
+  </button>`;
+}
+
+/** Creates the inline style of the legend container. */
+function createLegendStyle(options: WarBarChartLegend) {
+  const px = (value: number | undefined) =>
+    value === undefined ? '' : `${value}px`;
+  return cssomStyle({
+    'column-gap': px(options.itemGap),
+    'row-gap': px(options.rowGap),
+    padding: px(options.padding),
+    'max-width': px(options.maxWidth),
+    'max-height': px(options.maxHeight),
+    '--war-barchart-legend-gap': px(options.itemGap),
+    '--war-barchart-legend-row-gap': px(options.rowGap),
+    '--war-barchart-legend-columns': options.columns
+      ? String(options.columns)
+      : '',
+  });
+}
+
 /** Arrow keys, Home and End move between the entry buttons. */
-function move(event: KeyboardEvent): void {
+export function handleLegendKey(event: KeyboardEvent): void {
   const root = (event.currentTarget as Element).querySelectorAll<HTMLElement>(
     'li > button',
   );
@@ -55,94 +165,21 @@ function move(event: KeyboardEvent): void {
   buttons[next]!.focus();
 }
 
+/** Renders the legend. */
 export function renderLegend(
   entries: readonly LegendEntry[],
   options: WarBarChartLegend,
-  actions: {
-    select: (index: number) => void;
-    highlight: (index: number | undefined) => void;
-    page?: number;
-    setPage?: (page: number) => void;
-  },
+  actions: LegendActions,
 ) {
-  const toggle = options.toggle !== false;
   const size = options.overflow === 'paginate' ? (options.pageSize ?? 4) : 0;
   const pages = size ? Math.max(1, Math.ceil(entries.length / size)) : 1;
   const page = Math.min(actions.page ?? 0, pages - 1);
   const shown = size ? entries.slice(page * size, (page + 1) * size) : entries;
   const groups = [...new Set(shown.map((e) => e.group))];
-  const content = (entry: LegendEntry) => {
-    const text = options.formatter?.(entry.label, entry.index) ?? entry.label;
-    if (options.renderEntry)
-      return options.renderEntry({
-        label: text,
-        index: entry.index,
-        color: entry.color,
-        visible: !entry.hidden,
-        value: entry.value,
-      });
-    return html`${
-        options.renderMarker
-          ? html`<span class="marker"
-              >${options.renderMarker({
-                label: entry.label,
-                color: entry.color,
-                hidden: entry.hidden,
-              })}</span
-            >`
-          : html`<span
-              class="swatch ${options.marker ?? 'square'}"
-              style=${cssomStyle({ background: entry.color })}
-            ></span>`
-      }<span
-        class="legend-text"
-        title=${options.maxLabelWidth ? text : nothing}
-        style=${cssomStyle({
-          'max-width': options.maxLabelWidth
-            ? `${options.maxLabelWidth}px`
-            : '',
-        })}
-        >${text}</span
-      >${
-        entry.value === undefined
-          ? nothing
-          : html`<span class="legend-value">${entry.value}</span>`
-      }`;
-  };
-  const item = (entry: LegendEntry) =>
-    html`<li
-      class="${entry.hidden ? 'off' : ''} ${entry.active ? 'active' : ''}"
-      @pointerenter=${() => actions.highlight(entry.index)}
-      @pointerleave=${() => actions.highlight(undefined)}
-    >
-      ${
-        toggle
-          ? html`<button
-              type="button"
-              aria-pressed=${entry.hidden ? 'false' : 'true'}
-              @click=${() => actions.select(entry.index)}
-              @focus=${() => actions.highlight(entry.index)}
-              @blur=${() => actions.highlight(undefined)}
-            >
-              ${content(entry)}
-            </button>`
-          : content(entry)
-      }
-    </li>`;
   const float = options.floating;
-  const px = (value: number | undefined) =>
-    value === undefined ? '' : `${value}px`;
   const vertical = options.orientation === 'vertical' || options.columns;
   const pager = (step: number, symbol: string, label: string) =>
-    html`<button
-      type="button"
-      class="pager"
-      aria-label=${label}
-      ?disabled=${page + step < 0 || page + step >= pages}
-      @click=${() => actions.setPage?.(page + step)}
-    >
-      ${symbol}
-    </button>`;
+    renderPageButton(actions, { page, pages, step }, symbol, label);
   return html`<div
     class="legend ${options.align ?? 'center'} ${vertical ? 'vertical' : ''} ${
       float ? `floating ${float === true ? 'top-end' : float}` : ''
@@ -150,19 +187,8 @@ export function renderLegend(
     part="legend"
     role="group"
     aria-label=${options.title ?? 'Legend'}
-    style=${cssomStyle({
-      'column-gap': px(options.itemGap),
-      'row-gap': px(options.rowGap),
-      padding: px(options.padding),
-      'max-width': px(options.maxWidth),
-      'max-height': px(options.maxHeight),
-      '--war-barchart-legend-gap': px(options.itemGap),
-      '--war-barchart-legend-row-gap': px(options.rowGap),
-      '--war-barchart-legend-columns': options.columns
-        ? String(options.columns)
-        : '',
-    })}
-    @keydown=${move}
+    style=${createLegendStyle(options)}
+    @keydown=${handleLegendKey}
   >
     ${
       options.title
@@ -173,7 +199,9 @@ export function renderLegend(
       (group) =>
         html`${group ? html`<em class="legend-group">${group}</em>` : nothing}
           <ul class=${options.columns ? 'columns' : ''}>
-            ${shown.filter((e) => e.group === group).map(item)}
+            ${shown
+              .filter((e) => e.group === group)
+              .map((entry) => renderEntryItem(entry, options, actions))}
           </ul>`,
     )}
     ${

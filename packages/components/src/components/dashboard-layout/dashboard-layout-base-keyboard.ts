@@ -1,6 +1,9 @@
-import type { DashboardItem, Drag } from './dashboard-layout-types.js';
+import type { DashboardItem } from './dashboard-layout-types.js';
 import { getDashboardLayoutHost } from './dashboard-layout-host.js';
 import { DashboardLayoutBasePointer } from './dashboard-layout-base-pointer.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Pointer from './features/pointer.js';
+import type { WarDashboardLayout } from './war-dashboard-layout.js';
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -29,7 +32,8 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
   }
 
 
-  private onKeyDown(event: KeyboardEvent, item: DashboardItem): void {
+  /** @exception sync-preventDefault Ctrl+Alt+E must be cancelled before the keydown returns. */
+  private handleKeyDown(event: KeyboardEvent, item: DashboardItem): void {
     const host = getDashboardLayoutHost(this);
     if (event.target !== event.currentTarget) return;
     host.modality = 'keyboard';
@@ -44,7 +48,13 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
       return;
     }
     const drag = host.drag;
-    if (drag?.keyboard) this.handleGrabbedKey(event, item, drag);
+    if (drag?.keyboard)
+      this.feature<typeof Pointer>('pointer')?.handleGrabbedKey(
+        this as unknown as WarDashboardLayout,
+        event,
+        item,
+        this.getArrowStep(event, true),
+      );
     else this.handleFocusKey(event, item);
   }
 
@@ -64,67 +74,10 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
     return [x * step * accel, raw[1] * step * accel];
   }
 
-  /** Keys of a panel picked up with the keyboard: arrows move or resize it, Enter drops it, Escape cancels. */
-  private handleGrabbedKey(
-    event: KeyboardEvent,
-    item: DashboardItem,
-    drag: Drag,
-  ): void {
-    const host = getDashboardLayoutHost(this);
-    const d = this.getArrowStep(event, true);
-    if (d) this.applyGrabbedMove(event, item, drag, d);
-    else if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      host.finish(true);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      host.finish(false);
-    }
-  }
-
-  /** Moves a grabbed panel by the step, or resizes it while Shift is held, and announces the result. */
-  private applyGrabbedMove(
-    event: KeyboardEvent,
-    item: DashboardItem,
-    drag: Drag,
-    d: [number, number],
-  ): void {
-    const host = getDashboardLayoutHost(this);
-    const name = item.title ?? item.id;
-    event.preventDefault();
-    if (event.shiftKey) {
-      if (!host.canResize(drag.origin)) {
-        this.speak(this.text('dashLocked', { title: name }));
-        return;
-      }
-      const t = drag.target;
-      drag.mode = 'resize';
-      host.preview(drag.origin.x, drag.origin.y, t.w + d[0], t.h + d[1]);
-      if (!drag.invalid)
-        this.speak(
-          this.text('dashResized', {
-            title: name,
-            w: drag.target.w,
-            h: drag.target.h,
-          }),
-        );
-    } else {
-      drag.mode = 'move';
-      const t = drag.target;
-      host.preview(t.x + d[0], t.y + d[1], drag.origin.w, drag.origin.h);
-      if (drag.invalid) this.speak(this.text('dashRejected', { title: name }));
-      else
-        this.speak(
-          this.text('dashMoved', {
-            title: name,
-            x: drag.target.x + 1,
-            y: drag.target.y + 1,
-          }),
-        );
-    }
-  }
-
-  /** Keys of a focused panel: arrows and Home/End move focus, Enter grabs, Escape closes the hidden menu. */
+  /**
+   * Keys of a focused panel: arrows and Home/End move focus, Enter grabs, Escape closes the hidden menu.
+   * @exception sync-preventDefault Arrows, Home, End and Enter must be cancelled before the keydown returns.
+   */
   private handleFocusKey(event: KeyboardEvent, item: DashboardItem): void {
     const host = getDashboardLayoutHost(this);
     const d = this.getArrowStep(event, false);
@@ -139,15 +92,9 @@ export abstract class DashboardLayoutBaseKeyboard extends DashboardLayoutBasePoi
       if (target) this.focusTile(target.id);
     } else if ((event.key === ' ' || event.key === 'Enter') && host.editable) {
       event.preventDefault();
-      if (host.begin(item, 'move', true)) {
-        this.speak(
-          this.text('dashGrab', {
-            title: item.title ?? item.id,
-            x: item.x + 1,
-            y: item.y + 1,
-          }),
-        );
-      }
+      handleFeatureCall<typeof Pointer>(this, 'pointer', (pointer) =>
+        pointer.handlePanelGrab(this as unknown as WarDashboardLayout, item),
+      );
     } else if (event.key === 'Escape' && host.opened) {
       this.closeHiddenPanel();
     }

@@ -221,11 +221,23 @@ export interface WarGrid {
   getOpenedToolPanel(): string | null;
   /** Draws an open panel again. */
   refreshToolPanel(id: string): void;
-  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  /**
+   * Writes the rows as a file or to the clipboard; false when cancelled.
+   *
+   * The export code downloads on the first call, and Safari refuses a
+   * clipboard write that waited for it. The toolbar menu downloads it when it
+   * opens; before calling `exportData('clipboard')` from your own button,
+   * preload it once, writing nothing:
+   * `grid.exportData('clipboard', { loadRows: async () => [], onBeforeExport: () => false })`
+   */
   exportData(
     format: WarGridExportFormat,
     options?: WarGridExportOptions,
   ): Promise<boolean>;
+  /** Downloads the rows as CSV (formula safe; `bom` for Excel); false when cancelled. */
+  exportCsv(options?: WarGridExportOptions): Promise<boolean>;
+  /** Downloads the rows as an Excel workbook with typed cells; false when cancelled. */
+  exportXlsx(options?: WarGridExportOptions): Promise<boolean>;
   getChromeState(): WarGridChromeState;
   /** Applies the keys a state has; the rest stays. */
   applyChromeState(state: Partial<WarGridChromeState>): void;

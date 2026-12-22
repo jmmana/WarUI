@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
-import { renderLegend } from '../bar-chart/bar-chart-legend.js';
+import { renderChartLegend } from './chart-legend.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartBox } from './chart-element-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
@@ -175,20 +175,13 @@ function renderChartPlotBody(host: ChartElementHost, box: { width: number; heigh
     </div>
     ${host.legend === 'none' || !entries.length
       ? nothing
-      : renderLegend(
-          entries,
-          {
-            title: undefined,
-            toggle: !host.noLegendToggle,
-            orientation: host.legend === 'start' || host.legend === 'end' ? 'vertical' : 'horizontal',
-            overflow: entries.length > 12 ? 'scroll' : undefined,
-            formatter: host.legendFormat,
-          },
-          {
-            select: (i) => host.toggleItem(host.entryKey(entries[i]!)),
-            highlight: (i) => (host.active = i === undefined ? '' : host.entryKey(entries[i]!)),
-          },
-        )}
+      : renderChartLegend(entries, {
+          isToggle: !host.noLegendToggle,
+          isVertical: host.legend === 'start' || host.legend === 'end',
+          format: host.legendFormat,
+          select: (i) => host.toggleItem(host.entryKey(entries[i]!)),
+          highlight: (i) => (host.active = i === undefined ? '' : host.entryKey(entries[i]!)),
+        })}
   </div>`;
 }
 

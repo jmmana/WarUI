@@ -2,7 +2,6 @@ import type { WarCandlestickChartCandle } from './candle-data.js';
 import type { WarCandlestickChartIndicator, WarCandlestickChartIndicatorResult } from './candle-indicators.js';
 import 'lit';
 import type { ChartBox } from '../chart-kit/chart-element.js';
-import { defaultFields, readCandles } from './candle-data.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
 
 
@@ -129,17 +128,10 @@ function computePriceTransforms(host: CandlestickChartHost, w: WarCandlestickCha
 export function computeCandleScale(host: CandlestickChartHost, box: ChartBox, layout: CandlePaneLayout): CandlePriceScale {
   const { w, left, axisW, main } = layout;
   const { visibleIndicators, slice, extras, ref, f, inv } = computePriceTransforms(host, w);
-  const compared = (host.compare ?? []).map((s) => {
-    const cs = readCandles(s.data, { ...defaultFields, ...host.fields }, []);
-    const first = cs.find((c) => c.t >= (w[0]?.t ?? 0)) ?? cs[0];
-    return {
-      name: s.name,
-      values: w.map((c) => {
-        const hit = [...cs].reverse().find((x) => x.t <= c.t);
-        return hit && first ? (hit.c / first.c) * ref : null;
-      }),
-    };
-  });
+  const compared =
+    host
+      .feature<typeof import('./features/annotations.js')>('annotations')
+      ?.getComparedSeries(host, w, ref) ?? [];
   const prices = [
     ...w.flatMap((c) => [c.h, c.l]),
     ...extras,

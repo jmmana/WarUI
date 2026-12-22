@@ -94,6 +94,10 @@ export class WarSearchBox extends SearchBoxBaseOptionsProperties {
       props: { dateParsing: false },
       load: () => import('./features/dates.js'),
     },
+    media: {
+      props: { voice: false, imageSearch: false, builder: '' },
+      load: () => import('./features/media.js'),
+    },
   });
 
   static override shadowRootOptions: ShadowRootInit = {

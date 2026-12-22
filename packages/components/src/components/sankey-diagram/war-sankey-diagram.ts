@@ -1,6 +1,6 @@
-import { css, type PropertyValues } from 'lit';
+import { type PropertyValues } from 'lit';
+import { isAwaitingChunk } from '../chart-kit/chart-pending.js';
 import { defineWarElement } from '../../base/registration.js';
-import { WarChartElement } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { defineFeatures } from '../../base/features.js';
 import './sankey-types.js';
@@ -44,33 +44,33 @@ export class WarSankeyDiagram extends SankeyBaseDataProperties {
     this.height = 360;
   }
 
-  static override styles = [
-    ...WarChartElement.styles,
-    css`
-      @keyframes war-sankey-flow {
-        to {
-          stroke-dashoffset: -28;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .link.flow {
-          animation: none !important;
-        }
-      }
-    `,
-  ];
-
-
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
-    drag: {
-      props: { draggable: false },
-      load: () => import('./features/drag.js'),
+    options: {
+      props: {
+        linkValues: false,
+        percent: 'none',
+        netFlow: false,
+        rates: false,
+        wrapLabels: false,
+        nodeValues: false,
+        annotations: undefined,
+        anomalies: false,
+        flow: false,
+        linkColor: 'source',
+        nodes: undefined,
+        compareData: undefined,
+        collapsed: [],
+        mergeParallel: false,
+        orientation: 'horizontal',
+        borders: false,
+        compact: false,
+        draggable: false,
+        labels: 'outside',
+      },
+      load: () => import('./features/options.js'),
     },
   });
-
-
-
 
   protected override activate(mark: WarChartMark, extend = false): void {
     const host = getSankeyHost(this);
@@ -83,12 +83,12 @@ export class WarSankeyDiagram extends SankeyBaseDataProperties {
     if (this.traceOnSelect) this.trace(mark.key);
   }
 
-
   protected override willUpdate(changed: PropertyValues): void {
     const host = getSankeyHost(this);
     super.willUpdate(changed);
-    host.geometryFor();
-    host.layout = host.layoutOf();
+    host.setGeometry();
+    // No layout until the options that shape it have loaded: the old picture stays.
+    if (!isAwaitingChunk(this, 1)) host.layout = host.getLayoutOf();
   }
 }
 
