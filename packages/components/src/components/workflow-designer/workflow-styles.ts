@@ -46,6 +46,22 @@ export const workflowStyles = css`
     border: 1px solid var(--_line);
     border-radius: var(--war-radius-md, 0.5rem);
   }
+  .toolbar {
+    grid-area: bar;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .toolbar button {
+    padding-inline: 0.625rem;
+  }
+  .toolbar [aria-pressed='true'] {
+    border-color: var(--_accent);
+    box-shadow: inset 0 -2px 0 var(--_accent);
+  }
+  .spacer {
+    flex: 1;
+  }
   .failure {
     grid-area: note;
   }

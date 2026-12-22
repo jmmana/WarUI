@@ -1,27 +1,14 @@
 import { css } from 'lit';
 
 export const toolStyles = css`
-  .toolbar {
-    grid-area: bar;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  .toolbar button {
-    padding-inline: 0.625rem;
-  }
-  .toolbar [aria-pressed='true'] {
-    border-color: var(--_accent);
-    box-shadow: inset 0 -2px 0 var(--_accent);
-  }
-  .spacer {
-    flex: 1;
-  }
   .palette {
     grid-area: tools;
     min-block-size: 0;
     overflow: auto;
     padding: 0.125rem;
+  }
+  .palette * {
+    box-sizing: border-box;
   }
   .palette summary {
     cursor: pointer;
@@ -51,8 +38,11 @@ export const toolStyles = css`
     cursor: grab;
   }
   .connect-hint {
-    grid-area: note;
-    margin: 0;
+    grid-area: main;
+    align-self: end;
+    z-index: 1;
+    margin: 0.5rem;
+    background: var(--_surface);
     padding: 0.375rem 0.5rem;
     border: 1px dashed var(--_accent);
     border-radius: var(--war-radius-sm, 0.25rem);

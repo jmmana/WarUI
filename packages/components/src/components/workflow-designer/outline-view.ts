@@ -132,3 +132,17 @@ export function renderOutline(host: WarWorkflowDesigner, t: Translate) {
     )}
   </ol>`;
 }
+
+/** The buttons that show the canvas or the outline. */
+export function renderViews(host: WarWorkflowDesigner, t: Translate) {
+  return (['canvas', 'outline'] as const).map(
+    (view) =>
+      html`<button
+        type="button"
+        aria-pressed=${host.activeView === view}
+        @click=${() => (host.view = view)}
+      >
+        ${t(view === 'canvas' ? 'workflowViewCanvas' : 'workflowViewOutline')}
+      </button>`,
+  );
+}

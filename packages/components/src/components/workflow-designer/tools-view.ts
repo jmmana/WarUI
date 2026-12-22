@@ -2,6 +2,7 @@
 import { html, nothing } from 'lit';
 import type { WorkflowStepType } from '@warlockcode/warui-core/workflow-designer/types';
 import { STEP_DRAG_TYPE } from './designer-events.js';
+import { renderViews } from './outline-view.js';
 import type { EditingController } from './editing-controller.js';
 import {
   getStepIcon,
@@ -17,20 +18,6 @@ function renderButton(label: string, disabled: boolean, run: () => void) {
   return html`<button type="button" ?disabled=${disabled} @click=${run}>
     ${label}
   </button>`;
-}
-
-/** The buttons that show the canvas or the outline. */
-function renderViews(host: WarWorkflowDesigner, t: Translate) {
-  return (['canvas', 'outline'] as const).map(
-    (view) =>
-      html`<button
-        type="button"
-        aria-pressed=${host.activeView === view}
-        @click=${() => (host.view = view)}
-      >
-        ${t(view === 'canvas' ? 'workflowViewCanvas' : 'workflowViewOutline')}
-      </button>`,
-  );
 }
 
 function renderToolbar(

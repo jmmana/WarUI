@@ -93,7 +93,9 @@ export class EditingController implements ReactiveController {
       ? { connection: selectedConnection }
       : { after: selectedIds.at(-1) };
     const id = this.add(typeId, place);
-    if (id) this.host.select([id]);
+    if (!id) return;
+    this.host.select([id]);
+    void this.host.reveal(id);
   }
 
   remove(ids: readonly string[]): void {

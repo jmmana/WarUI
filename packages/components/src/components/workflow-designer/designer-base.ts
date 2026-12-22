@@ -195,13 +195,26 @@ export class WorkflowDesignerBase extends WarElement {
     );
   }
 
+  /** @internal Brings a step into view on the canvas. */
+  async reveal(id: string): Promise<void> {
+    await this.updateComplete;
+    const canvas = this.renderRoot.querySelector('war-diagram') as
+      | (HTMLElement & {
+          ensureVisible(id: string): void;
+          updateComplete: Promise<unknown>;
+        })
+      | null;
+    await canvas?.updateComplete;
+    canvas?.ensureVisible(id);
+  }
+
   /** Selects a step and moves the focus to it. */
   async focusStep(id: string): Promise<void> {
     this.select([id]);
     await this.updateComplete;
     const canvas = this.renderRoot.querySelector('war-diagram') as
       (HTMLElement & { ensureVisible(id: string): void }) | null;
-    if (canvas) canvas.ensureVisible(id);
+    canvas?.ensureVisible(id);
     const root = canvas?.shadowRoot ?? this.renderRoot;
     const selector = canvas ? '.diagram-node' : '.outline-step';
     const found = [...root.querySelectorAll<HTMLElement>(selector)].find(

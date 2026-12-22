@@ -143,11 +143,13 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
   return html`<war-diagram
     html-overlay
     fit-on-load
-    show-minimap
+    minimap
+    a11y
     toolbar="view"
     selection-mode="single"
     exportparts="surface"
     .readOnly=${true}
+    .showScrollbars=${false}
     .model=${model}
     .selectedIds=${selected}
     label=${host.label || t('workflowLabel')}

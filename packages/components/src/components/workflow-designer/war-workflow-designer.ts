@@ -13,7 +13,7 @@ import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WorkflowDesignerBase } from './designer-base.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
-import { renderOutline } from './outline-view.js';
+import { renderOutline, renderViews } from './outline-view.js';
 import type { Translate } from './texts.js';
 import { workflowStyles } from './workflow-styles.js';
 
@@ -139,7 +139,20 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
       aria-label=${this.label || t('workflowLabel')}
     >
       ${this.hasFailed ? this.#renderFailure(t) : nothing}
-      ${this.feature('editing') ? renderFeature(this, 'editing', [t]) : nothing}
+      ${
+        this.feature('editing')
+          ? renderFeature(this, 'editing', [t])
+          : html`<div
+              class="toolbar"
+              part="toolbar"
+              role="group"
+              aria-label=${t('workflowToolbar')}
+            >
+              <span class="spacer"></span>${renderViews(this, t)}<slot
+                name="toolbar"
+              ></slot>
+            </div>`
+      }
       <div class="main" part="main">${this.#renderMain(t)}</div>
       ${this.feature('properties') && this.selectedIds.length ? renderFeature(this, 'properties', [t]) : nothing}
       ${this.feature('validation') ? renderFeature(this, 'validation', [t]) : nothing}

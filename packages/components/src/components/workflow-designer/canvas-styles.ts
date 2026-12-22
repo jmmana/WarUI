@@ -5,7 +5,8 @@ export const canvasStyles = css`
     flex: 1;
     block-size: 100%;
     min-block-size: 0;
-    --war-diagram-node-fill: var(--_surface);
+    --war-diagram-node-fill: transparent;
+    --war-diagram-node-stroke: transparent;
   }
   war-diagram::part(read-only) {
     display: none;

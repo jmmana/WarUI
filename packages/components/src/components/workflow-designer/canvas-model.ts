@@ -24,7 +24,7 @@ interface Built {
 
 const built = new WeakMap<WarWorkflowDesigner, Built>();
 
-const NODE = { width: 208, height: 76, x: 0, y: 0, type: 'step' };
+const NODE = { width: 208, height: 68, x: 0, y: 0, type: 'step' };
 
 /** The steps and connections that can be drawn: unique ids, both ends present. */
 function readGraph(host: WarWorkflowDesigner, t: Translate) {
@@ -89,7 +89,7 @@ export function buildDiagramModel(
   if (last?.key === key) return last;
   const places = layoutDiagram(nodes, connectors, {
     orientation,
-    spacing: { x: 40, y: 56 },
+    spacing: { x: 40, y: 60 },
     alignment: 'center',
   });
   const placed = nodes.map((node) => ({ ...node, ...places.get(node.id) }));
