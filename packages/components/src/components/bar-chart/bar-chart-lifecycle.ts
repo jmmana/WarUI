@@ -11,7 +11,7 @@ import { applyMorph } from './bar-chart-motion-morph.js';
 import { emitRenderComplete, syncToolbarState, applyUpdateMotion, emitDegrade, emitLabelLayout, emitDataLimits, applySelectionPrune, emitOrientationSwitch, applyPlugins, applyTestIds } from './bar-chart-after-update.js';
 import { resolveWarnings, syncRatioWatch } from './bar-chart-config-checks.js';
 import { loadFeatures } from './bar-chart-feature-load.js';
-import { listPendingFeatures, loadPaintFeatures } from './bar-chart-feature-gate.js';
+import { getPendingFeatures, loadPaintFeatures } from './bar-chart-feature-gate.js';
 import { getLegendOptions } from './bar-chart-selection.js';
 import type { BarChartHost } from './bar-chart-host.js';
 
@@ -19,7 +19,7 @@ import type { BarChartHost } from './bar-chart-host.js';
 export class BarChartLifecycle extends BarChartApiSelection {
   protected override scheduleUpdate(): void | Promise<unknown> {
     const chart = this as unknown as BarChartHost;
-    const pending = listPendingFeatures(chart);
+    const pending = getPendingFeatures(chart);
     if (pending.length)
       return loadPaintFeatures(chart, pending).then(() => this.scheduleUpdate());
     if (

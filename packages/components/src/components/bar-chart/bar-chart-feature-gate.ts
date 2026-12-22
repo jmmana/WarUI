@@ -20,7 +20,7 @@ export function loadChartPart<T>(chart: object, name: string): Promise<T | undef
 }
 
 /** Lists the paint features that the current properties ask for and are not loaded. */
-export function listPendingFeatures(chart: BarChartHost): string[] {
+export function getPendingFeatures(chart: BarChartHost): string[] {
   const features = (chart.constructor as { features?: WarFeatures }).features;
   const values = chart as unknown as Record<string, unknown>;
   return PAINT_FEATURES.filter((name) => {

@@ -1,7 +1,7 @@
 // Public methods: stream.
 import { BarChartApiData } from './bar-chart-api-data.js';
 import type { WarBarChartBufferInfo, WarBarChartRecord, WarBarChartSnapshot } from './bar-chart-stream-types.js';
-import { listPendingFeatures } from './bar-chart-feature-gate.js';
+import { getPendingFeatures } from './bar-chart-feature-gate.js';
 import type { BarChartHost } from './bar-chart-host.js';
 
 /** Public methods: stream. */
@@ -30,7 +30,7 @@ export class BarChartApiStream extends BarChartApiData {
     const chart = this as unknown as BarChartHost;
     if (this.streaming || this.liveRender || this.race) chart.live.flush();
     // A paint held for a lazy feature is left to run when the feature arrives.
-    if (this.isUpdatePending && !listPendingFeatures(chart).length) this.performUpdate();
+    if (this.isUpdatePending && !getPendingFeatures(chart).length) this.performUpdate();
   }
 
   pause(): void {

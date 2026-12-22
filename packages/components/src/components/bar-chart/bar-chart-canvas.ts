@@ -1,5 +1,4 @@
 /** Canvas 2D and instanced WebGL painters, and pointer hit testing. */
-import type { BarShape } from './bar-chart-layout.js';
 
 export interface Rect {
   x: number;
@@ -125,4 +124,4 @@ export function renderWebgl(
 
 export { renderWebgl as paintWebgl };
 
-export { barAt } from './bar-chart-hit.js';
+export { getBarAt as barAt } from './bar-chart-hit.js';

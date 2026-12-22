@@ -131,11 +131,8 @@ export function createEditHost(chart: BarChartHost) {
     get updateComplete() {
       return current().updateComplete;
     },
-    emit: (
-      name: string,
-      detail: unknown,
-      options?: { cancelable: boolean },
-    ) => chart.emit(name, detail, options),
+    emit: (name: string, detail: unknown, options?: { cancelable: boolean }) =>
+      chart.emit(name, detail, options),
     format: (value: number) => formatValue(chart, value),
     announce: (message: string) => (chart.notice = message),
     requestUpdate: () => chart.requestUpdate(),

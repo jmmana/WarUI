@@ -2,7 +2,7 @@
 import type { BarShape } from './bar-chart-layout.js';
 
 /** Binary search by category band, then the bar under the point. */
-export function barAt(
+export function getBarAt(
   shapes: BarShape[],
   x: number,
   y: number,

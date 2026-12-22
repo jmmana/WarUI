@@ -1,6 +1,6 @@
 /** Delayed and failed loads of the features that change what the chart draws. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineFeatures, type WarFeatures } from '../../base/features.js';
+import { defineFeatures } from '../../base/features.js';
 import { WarBarChart } from './war-bar-chart.js';
 
 interface Gate {
@@ -22,10 +22,10 @@ function mountGated(name: string, props: Record<string, unknown>) {
       };
     });
   class Gated extends WarBarChart {
-    static override features = defineFeatures({
+    static override features = defineFeatures<typeof WarBarChart.features>({
       ...WarBarChart.features,
       [name]: { props: feature.props, load },
-    } as WarFeatures) as typeof WarBarChart.features;
+    });
   }
   const tag = `war-bar-chart-gated-${++serial}`;
   customElements.define(tag, Gated);

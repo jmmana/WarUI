@@ -41,7 +41,7 @@ export function handleZoomWheel(z: ZoomController, event: WheelEvent): void {
 }
 
 /** Remembers where a drag or a pinch starts. */
-export function startZoomDrag(z: ZoomController, event: PointerEvent): void {
+export function handleZoomPress(z: ZoomController, event: PointerEvent): void {
   if (!z.enabled) return;
   z.dragged = false;
   z.pointers.set(event.pointerId, {
@@ -98,7 +98,7 @@ export function applyZoomDrag(z: ZoomController, event: PointerEvent): void {
 }
 
 /** Ends a drag and applies the brushed window. */
-export function endZoomDrag(z: ZoomController, event: PointerEvent): void {
+export function handleZoomRelease(z: ZoomController, event: PointerEvent): void {
   z.pointers.delete(event.pointerId);
   if (z.brush && z.from) {
     const { view } = z.from;

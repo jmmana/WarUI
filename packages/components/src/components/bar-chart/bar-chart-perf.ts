@@ -5,7 +5,7 @@ import {
   renderControls,
   renderPager,
 } from './bar-chart-perf-view.js';
-import { barAt } from './bar-chart-hit.js';
+import { getBarAt } from './bar-chart-hit.js';
 /** The lazy painting code, see `features/canvas.ts`. */
 type CanvasParts = typeof import('./features/canvas.js');
 import type { CrunchResult } from './bar-chart-crunch.js';
@@ -182,7 +182,7 @@ export class PerfController {
 
   hit(x: number, y: number): BarShape | undefined {
     const g = this.host.geometry;
-    return barAt(g.shapes, x, y, g.horizontal);
+    return getBarAt(g.shapes, x, y, g.horizontal);
   }
 
   /** Paints, measures and continues a progressive render. */

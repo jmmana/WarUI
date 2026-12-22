@@ -1,5 +1,4 @@
 // Series and encoding legends.
-import { html, nothing } from 'lit';
 import { renderLegend } from './bar-chart-legend.js';
 import { type BarShape } from './bar-chart-layout.js';
 import { formatValue, getSeriesList, getSeriesLabel, getSeriesColor } from './bar-chart-series-style.js';

@@ -161,7 +161,7 @@ export class ZoomController {
   };
 
   down = (event: PointerEvent): void => {
-    this.host.parts()?.startZoomDrag(this, event);
+    this.host.parts()?.handleZoomPress(this, event);
   };
 
   move = (event: PointerEvent): void => {
@@ -169,7 +169,7 @@ export class ZoomController {
   };
 
   up = (event: PointerEvent): void => {
-    this.host.parts()?.endZoomDrag(this, event);
+    this.host.parts()?.handleZoomRelease(this, event);
   };
 
   /** Escape drops a brush in progress. */
