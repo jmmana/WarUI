@@ -35,6 +35,10 @@ export const commandPaletteStyles = css`
     font: inherit;
     font-size: max(1rem, var(--war-font-size-md, 1rem));
   }
+  input::placeholder {
+    color: inherit;
+    opacity: 0.7;
+  }
   input:focus-visible {
     outline-offset: -2px;
   }
