@@ -2,6 +2,7 @@ import { html, nothing } from 'lit';
 import { en as panelMessages } from '@warlockcode/warui-core/i18n/messages/month-year-picker';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { registerMessages } from '../../base/messages.js';
+import { applyServerMarkupDrop } from '../../base/apply-server-markup-drop.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 
 registerMessages('month-year-picker', 'en', panelMessages);
@@ -51,12 +52,7 @@ export async function handlePanelHold(host: MonthYearPickerHost): Promise<void> 
   await handlePanelLoad(host);
   if (getPanelModule(host)) return;
   // Without the calendar code the server markup cannot be hydrated: render anew.
-  for (const node of Array.from(host.shadowRoot?.children ?? []))
-    if (node.localName !== 'style') node.remove();
-  // Lit's hydrate support names this flag differently in each of its builds.
-  const flags = host as unknown as Record<string, boolean>;
-  for (const flag of ['_$AG', '_$needsHydration'])
-    if (flag in flags) flags[flag] = false;
+  applyServerMarkupDrop(host);
 }
 
 /** Renders the load failure of the calendar, with its Retry button. */
