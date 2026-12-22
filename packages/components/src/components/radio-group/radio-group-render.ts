@@ -226,10 +226,11 @@ ${host.describe()}</pre>`
 export function render(host: RadioGroupHost) {
   const items = host.visible;
   const disabled = host.effectivelyDisabled;
-  const errors = host.errors;
+  // A form's message replaces the group's own, so only one is read.
+  const errors = host.formError ? [host.formError] : host.errors;
   const showing =
     host.invalid ||
-    Boolean(host.error) ||
+    Boolean(host.formError || host.error) ||
     (errors.length > 0 &&
       (host.showError === 'always' ||
         host.submitted ||

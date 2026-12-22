@@ -9,6 +9,8 @@ type ErrorField = FormField & {
   errorText?: unknown;
   errorMessage?: unknown;
   error?: unknown;
+  /** Field protocol: show this message instead of the field's own; '' restores. */
+  setFormError?: (message: string) => void;
 };
 
 export interface ShownError {
@@ -38,6 +40,11 @@ function setOwnError(element: ErrorField, property: 'error', message: string): S
       element[property] = previous;
     },
   };
+}
+
+function setProtocolError(element: ErrorField, message: string): ShownError {
+  element.setFormError!(message);
+  return { message, element, restore: () => element.setFormError!('') };
 }
 
 /** Sets attributes and returns the function that puts the old ones back. */
@@ -88,6 +95,7 @@ export function createShownError(
   message: string,
 ): ShownError {
   const first = group.elements[0] as ErrorField;
+  if (typeof first.setFormError === 'function') return setProtocolError(first, message);
   const property = getErrorProperty(first);
   if (property) return setOwnError(first, property as 'error', message);
   const { line, isOwn } = getLine(host, group);
