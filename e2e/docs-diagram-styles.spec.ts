@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { watchPageErrors } from './fixtures/watch-page-errors.js';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
@@ -15,16 +16,6 @@ const examples: Record<string, number> = {
   'DIAG-A02-F28': 4,
 };
 
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning')
-      errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return errors;
-}
-
 const diagram = (page: Page) => page.locator('war-diagram').first();
 const outline = (page: Page, id: string) =>
   diagram(page).locator(`[data-node-id="${id}"] [part="node"]`);
@@ -40,7 +31,7 @@ for (const scheme of ['light', 'dark'] as const) {
   }) => {
     test.slow();
     await page.emulateMedia({ colorScheme: scheme });
-    const errors = watchErrors(page);
+    const errors = watchPageErrors(page);
     for (const [id, count] of Object.entries(examples)) {
       await page.goto(`/components/diagram/${id}/`);
       const nodes = diagram(page).locator('.diagram-node [part="node"]');
@@ -71,7 +62,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('WarDiagram fills, strokes and shadows are painted as authored', async ({
   page,
 }) => {
-  const errors = watchErrors(page);
+  const errors = watchPageErrors(page);
   await page.goto('/components/diagram/DIAG-A02-F04/');
   await expect(outline(page, 'sales')).toBeVisible();
   expect(await computed(page, 'sales', 'fill')).toBe('rgb(253, 230, 138)');
@@ -126,7 +117,7 @@ test('WarDiagram fills, strokes and shadows are painted as authored', async ({
 test('WarDiagram resolves the cascade, states, classes and tokens', async ({
   page,
 }) => {
-  const errors = watchErrors(page);
+  const errors = watchPageErrors(page);
   await page.goto('/components/diagram/DIAG-A02-F18/');
   const inspector = page.getByLabel('Style inspector');
   await expect(inspector).toContainText('Node review; states: none');

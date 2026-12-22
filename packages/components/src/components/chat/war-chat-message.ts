@@ -2,25 +2,22 @@ import { html, nothing } from 'lit';
 import type { WarChatMarkdown } from './war-chat-markdown.js';
 import { WarElement } from '../../base/war-element.js';
 import { messageStyles } from './chat-styles.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadClassFeature } from '../../base/features.js';
 import { getWarChatMessageInternals, getWarChatMessageHost } from './war-chat-message-internals.js';
 import { stopTimer } from './message-typewriter.js';
-import { resolveChatMotion } from './war-chat-typing-indicator.js';
-import { getMessageStrings, renderDelayed } from './message-text-render.js';
+import { resolveChatMotion } from './chat-motion.js';
+import { getMessageStrings, renderDelayed, canUseMarkdown } from './message-text-render.js';
+import { renderError } from './message-error-render.js';
 import { getMessageIdentity } from './message-identity.js';
 import { buildSources, detectDirection, messageText } from './chat-core.js';
-import { renderWaiting, renderCutOff, renderCaret } from './message-status-render.js';
+import { renderCaret } from './message-caret-render.js';
+import { handleTap } from './message-gestures.js';
+import { renderMessagePart } from './message-part-loading.js';
 import { renderHeader } from './message-header-render.js';
-import { renderFollowUps } from './message-follow-ups-render.js';
-import { handleTap, handleRetry, renderActionBar } from './message-actions.js';
 import { renderParts } from './message-parts-render.js';
-import { renderSourcesBlock } from './message-sources-render.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarChatMessageBaseProperties } from './war-chat-message-base-properties.js';
 import '../icon-button/war-icon-button.js';
-import './war-chat-markdown.js';
-import './war-chat-steps.js';
-import './war-chat-typing-indicator.js';
 
 export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 
@@ -108,12 +105,19 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
   static override styles = [WarElement.styles, messageStyles];
 
 
-  /** Loaded when one of their properties is set; `chat/full` loads all. */
+  /** `avatar` loads with its property, the rest when a message first needs them; `chat/full` loads all. */
   static override features = defineFeatures({
     avatar: {
       props: { showAvatar: 'none' },
       load: () => import('./features/avatar.js'),
     },
+    actions: { props: [], load: () => import('./features/actions.js') },
+    markdown: { props: [], load: () => import('./features/markdown.js') },
+    replies: { props: [], load: () => import('./features/replies.js') },
+    sources: { props: [], load: () => import('./features/sources.js') },
+    steps: { props: [], load: () => import('./features/steps.js') },
+    'tool-call': { props: [], load: () => import('./features/tool-call.js') },
+    waiting: { props: [], load: () => import('./features/waiting.js') },
   });
 
   protected get elapsed(): number {
@@ -170,6 +174,9 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
     const m = this.message;
     this.roleKind = m?.role ?? '';
     this.setAttribute('data-motion', resolveChatMotion(this.motion));
+    // An answer is coming or here: fetch its view early, so that the plain text stand-in is rarely seen.
+    if (m && canUseMarkdown(getWarChatMessageHost(this), m))
+      void loadClassFeature(this.constructor as typeof WarChatMessage, 'markdown');
     const thinking = m?.status === 'pending' && this.waiting === 'thinking';
     if (thinking && !getWarChatMessageInternals(this).timer) {
       const tick = () => {
@@ -201,10 +208,26 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
     const dir = this.messageDir === 'auto' ? getWarChatMessageInternals(this).dir : null;
     const delayed = renderDelayed(getWarChatMessageHost(this), m);
     const element = getWarChatMessageHost(this);
-    const waiting = renderWaiting(element, m, t, delayed);
+    const waiting =
+      m.status === 'pending' && m.parts.length === 0 && !delayed
+        ? renderMessagePart(element, 'waiting', m, t, delayed)
+        : nothing;
     const header = renderHeader(element, m, who, when);
-    const note = renderCutOff(element, m, t);
-    const followUps = renderFollowUps(element, m, t);
+    const isFinished = m.status !== 'streaming' && m.status !== 'pending';
+    const note =
+      isFinished && (m.status === 'stopped' || m.finishReason === 'length')
+        ? renderMessagePart(element, 'replies', 'cut-off', m, t)
+        : nothing;
+    const followUps =
+      element.showFollowUps && m.followUps?.length && m.status === 'complete'
+        ? renderMessagePart(element, 'replies', 'follow-ups', m, t)
+        : nothing;
+    const sources = getWarChatMessageInternals(this).sources.sources.length
+      ? renderMessagePart(element, 'sources')
+      : nothing;
+    const actions = isFinished
+      ? renderMessagePart(element, 'actions', m)
+      : nothing;
     const caret = renderCaret(element, m);
     return html`<article
       part="message"
@@ -216,25 +239,8 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
       aria-busy=${m.status === 'pending' || m.status === 'streaming' ? 'true' : 'false'}
     >
       ${header} ${renderParts(getWarChatMessageHost(this), m)} ${caret} ${waiting}
-      ${
-        m.status === 'error'
-          ? html`<div part="error" role="alert">
-              <span>${m.error ?? t.errorFallback}</span>
-              ${
-                m.recoverable === undefined || m.recoverable
-                  ? html`<button
-                      part="retry"
-                      type="button"
-                      @click=${() => handleRetry(getWarChatMessageHost(this))}
-                    >
-                      ${t.retry}
-                    </button>`
-                  : nothing
-              }
-            </div>`
-          : nothing
-      }
-      ${note} ${renderSourcesBlock(getWarChatMessageHost(this))} ${followUps} ${renderActionBar(getWarChatMessageHost(this), m)}
+      ${m.status === 'error' ? renderError(element, m, t) : nothing}
+      ${note} ${sources} ${followUps} ${actions}
     </article>`;
   }
 }

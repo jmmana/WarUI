@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { watchPageErrors } from './fixtures/watch-page-errors.js';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
@@ -14,16 +15,6 @@ const examples: Record<string, number> = {
   'DIAG-A02-F23': 5,
 };
 
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning')
-      errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return errors;
-}
-
 const diagram = (page: Page) => page.locator('war-diagram').first();
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -32,7 +23,7 @@ for (const scheme of ['light', 'dark'] as const) {
   }) => {
     test.slow();
     await page.emulateMedia({ colorScheme: scheme });
-    const errors = watchErrors(page);
+    const errors = watchPageErrors(page);
     for (const [id, count] of Object.entries(examples)) {
       await page.goto(`/components/diagram/${id}/`);
       const nodes = diagram(page).locator('.diagram-node [part="node"]');
@@ -68,7 +59,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('WarDiagram shape picker changes the selected node and edges follow outlines', async ({
   page,
 }) => {
-  const errors = watchErrors(page);
+  const errors = watchPageErrors(page);
   await page.goto('/components/diagram/DIAG-A02-F01/');
   const circle = diagram(page).locator('[data-node-id="circle"]');
   await circle.locator('[part="node"]').click();

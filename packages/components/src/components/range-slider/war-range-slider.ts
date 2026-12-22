@@ -51,6 +51,10 @@ export class WarRangeSlider extends WarRangeSliderBaseRenderShell {
   static formAssociated = true;
 
   static override features = defineFeatures({
+    marks: {
+      props: { markers: null, blockedZones: null, segments: null, palette: '' },
+      load: () => import('./features/marks.js'),
+    },
     histogram: {
       props: { histogram: null, data: null },
       load: () => import('./features/histogram.js'),

@@ -2,12 +2,25 @@
  * AudioPlayer playlist queue with search, keyboard reordering and favorites.
  * Roadmap IDs: AUDI-A05-F01, AUDI-A05-F02, AUDI-A05-F03, AUDI-A05-F04.
  */
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
+import type { AudioPlayerHost } from '../audio-player-host.js';
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
+
+
+export const styles = css`
+  li[data-active='true'] {
+    font-weight: 700;
+    border-inline-start: 3px solid var(--war-audio-accent);
+  }
+  .queue {
+    max-block-size: 12rem;
+    overflow: auto;
+  }
+`;
 
 /** Renders one queue entry with its select, reorder and favorite controls. */
 function renderQueueItem(
@@ -49,9 +62,19 @@ aria-label="Favorite"
 </li>`;
 }
 
-/** Renders the playlist queue. */
-export function render(host: WarAudioPlayer) {
+/** Renders the previous button, or the next and shuffle buttons. */
+function renderButtons(host: WarAudioPlayer, part: 'prev' | 'next') {
+  const self = host as unknown as AudioPlayerHost;
+  if (part === 'prev')
+    return self.btn('prev-button', self.lbl('previous'), () => host.previousTrack(), '|<');
+  return html`${self.btn('next-button', self.lbl('next'), () => host.nextTrack(), '>|')}
+${self.btn('shuffle-button', 'Shuffle', () => host.toggleShuffle(), 'S', host.shuffle)}`;
+}
+
+/** Renders the playlist queue, or its buttons in the control row. */
+export function render(host: WarAudioPlayer, part?: 'prev' | 'next') {
   if (host.playlist.length <= 1) return nothing;
+  if (part) return renderButtons(host, part);
   const self = internal(host);
   return html`<div class="queue" part="queue">
 ${

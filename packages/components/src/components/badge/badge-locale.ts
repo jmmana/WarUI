@@ -1,4 +1,4 @@
-import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { Messages, type MessageValues } from '@warlockcode/warui-core/i18n/catalog';
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { type ControllerHost } from '../../controllers/focus-utils.js';

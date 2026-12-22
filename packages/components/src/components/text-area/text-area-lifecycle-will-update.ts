@@ -12,7 +12,7 @@ import {
   getNormalizedWritingMode,
   parseLocalizedNumber,
 } from './text-area-i18n-helpers.js';
-import { validateMessage } from '@warlockcode/warui-core';
+import { validateMessage } from '@warlockcode/warui-core/i18n/catalog';
 import {
   normalizeAnnounceLevel,
   normalizeTextAlternativeMode,

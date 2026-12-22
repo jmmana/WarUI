@@ -1,7 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 
 
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 
 import { enabledAttribute } from './back-to-top-constants.js';
 

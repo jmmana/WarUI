@@ -1,7 +1,7 @@
 import { toasterRegions } from './toaster-constants.js';
 import { resolveToastLayout } from './toast-responsive.js';
 import { warnToast } from './toast-warnings.js';
-import { formatMessage } from '@warlockcode/warui-core';
+import { formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import type { WarToastAnnouncement } from './toast-announce.js';
 import { createToaster, type WarToasterStore, type WarToasterConfig } from './toast-store.js';
 import { pseudoLocalize } from './toaster-constants.js';

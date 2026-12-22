@@ -3,22 +3,11 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { chatMessages } from './chat-messages.js';
 import { indicatorStyles } from './chat-styles.js';
+import { resolveChatMotion, type WarChatMotion } from './chat-motion.js';
 
 export type WarChatIndicatorVariant =
   'dots' | 'pulse' | 'wave' | 'bars' | 'ring';
-export type WarChatMotion = 'auto' | 'full' | 'reduced' | 'none';
-
-/** Resolves `auto` against the user's reduced-motion preference. */
-export function resolveChatMotion(
-  motion: WarChatMotion,
-): 'full' | 'reduced' | 'none' {
-  if (motion === 'full' || motion === 'reduced' || motion === 'none')
-    return motion;
-  const reduce =
-    typeof matchMedia === 'function' &&
-    matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return reduce ? 'reduced' : 'full';
-}
+export { resolveChatMotion, type WarChatMotion };
 
 /**
  * Three-dot typing indicator (CHAT-A02-F01).

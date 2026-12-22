@@ -42,6 +42,10 @@ export class WarCascadingSelect extends CascadingSelectRuntimePropertiesBase {
       props: { variant: 'outlined' },
       load: () => import('./features/variant.js'),
     },
+    popup: {
+      props: { open: false, inline: undefined, showSearch: undefined },
+      load: () => import('./features/popup.js'),
+    },
   });
   static override properties = {
     ...CascadingSelectModelPropertiesBase.properties,
