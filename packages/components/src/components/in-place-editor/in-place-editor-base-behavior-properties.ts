@@ -149,6 +149,7 @@ export abstract class InPlaceEditorBaseBehaviorProperties extends InPlaceEditorB
 
   declare triggerChars: string[];
 
+  /** @exception default-path */
   constructor() {
     super();
     this.allowedChars = '';

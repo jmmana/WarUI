@@ -66,6 +66,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
 
 
+  /** @exception default-path */
   protected override get direction(): 'ltr' | 'rtl' {
     const declared = this.closest('[dir]')?.getAttribute('dir');
     return declared === 'rtl' || declared === 'ltr'
@@ -86,6 +87,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
   // Lifecycle ---------------------------------------------------------------
 
+  /** @exception default-path */
   override connectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.connectedCallback();
@@ -104,6 +106,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** @exception default-path */
   override disconnectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.disconnectedCallback();
@@ -152,6 +155,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** @exception default-path */
   protected override firstUpdated(): void {
     const host = getInPlaceEditorHost(this);
     const doc = this.ownerDocument;
@@ -162,6 +166,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.willUpdate(changed);
@@ -195,7 +200,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
   }
 
-  /** Sizes the field to its draft with `autoWidth` and `autosize`. */
+  /** Sizes the field to its draft with `autoWidth` and `autosize`. @exception default-path */
   private fitFieldSize(): void {
     const host = getInPlaceEditorHost(this);
     if (this.autoWidth) {
@@ -224,6 +229,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
   }
 
+  /** @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.updated(changed);
@@ -250,7 +256,10 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     this.fitFieldSize();
   }
 
-  /** Applies the saved value to many editors at once. */
+  /**
+   * Applies the saved value to many editors at once.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
+   */
   bulkEdit(
     targets: Iterable<WarInPlaceEditor>,
     value: unknown = this.value,

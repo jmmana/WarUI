@@ -6,7 +6,7 @@ import { InPlaceEditorBaseActions } from './in-place-editor-base-actions.js';
 export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions {
   // Display -----------------------------------------------------------------------
 
-  /** The text of the value when not editing. */
+  /** The text of the value when not editing. @exception default-path */
   get displayValue(): string {
     try {
       return this.computeDisplay();
@@ -21,7 +21,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
-  /** The display text of list-like values, or undefined for other types. */
+  /** The display text of list-like values, or undefined for other types. @exception default-path */
   private computeCollectionDisplay(value: unknown): string | undefined {
     const host = getInPlaceEditorHost(this);
     switch (host.type) {
@@ -49,6 +49,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
     }
   }
 
+  /** @exception default-path */
   private computeDisplay(): string {
     const host = getInPlaceEditorHost(this);
     const value = host.value;
@@ -94,13 +95,14 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
+  /** @exception default-path */
   private get emptyLabel(): string {
     const host = getInPlaceEditorHost(this);
     return host.emptyText || this.emptyContent || this.msg('empty');
   }
 
 
-  /** Why editing is not possible, or an empty string. */
+  /** Why editing is not possible, or an empty string. @exception default-path */
   get blockedReason(): string {
     const host = getInPlaceEditorHost(this);
     if (host.lockedBy) return this.msg('locked', { name: host.lockedBy });
@@ -180,6 +182,7 @@ export abstract class InPlaceEditorBaseDisplay extends InPlaceEditorBaseActions 
   }
 
 
+  /** @exception default-path */
   private onOutside = (event: Event): void => {
     const host = getInPlaceEditorHost(this);
     if (!host.editing || host.showButtons) return;

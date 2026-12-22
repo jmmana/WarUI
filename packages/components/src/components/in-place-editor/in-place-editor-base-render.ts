@@ -13,6 +13,7 @@ import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
 export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   // Render ------------------------------------------------------------------------
 
+  /** @exception default-path */
   protected override render(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const status = this.error || this.loading ? this.renderStatus(false) : null;
@@ -29,6 +30,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
+  /** @exception default-path */
   private renderStatus2(): TemplateResult | typeof nothing {
     const host = getInPlaceEditorHost(this);
     const blocked = !host.editing && this.blockedReason;
@@ -88,6 +90,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
+  /** @exception default-path */
   private renderDisplay(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const shown = this.displayValue;

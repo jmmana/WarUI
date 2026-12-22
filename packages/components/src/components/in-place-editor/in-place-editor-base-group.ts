@@ -15,7 +15,10 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   };
 
 
-  /** Adds the value under `name` to form data. */
+  /**
+   * Adds the value under `name` to form data.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-group.ts, in-place-editor-a06.test.ts.
+   */
   appendTo(data: FormData): void {
     const host = getInPlaceEditorHost(this);
     if (host.name && !host.disabled)
@@ -23,20 +26,29 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /** True when the saved value passes the rules. */
+  /**
+   * True when the saved value passes the rules.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
+   */
   checkValidity(): boolean {
     const host = getInPlaceEditorHost(this);
     return host.validate(host.value).length === 0;
   }
 
 
-  /** Remembers density and truncation under `persist-key`. */
+  /**
+   * Remembers density and truncation under `persist-key`.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
+   */
   savePreferences(): void {
     const host = getInPlaceEditorHost(this);
     this.store({ density: this.density, truncate: host.truncate });
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
+   */
   resetPreferences(): void {
     const host = getInPlaceEditorHost(this);
     this.store(null);
@@ -45,7 +57,10 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /** Adds an item to a list value without opening the editor. */
+  /**
+   * Adds an item to a list value without opening the editor.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a06.test.ts.
+   */
   addItem(item: string): boolean {
     const host = getInPlaceEditorHost(this);
     const list = Array.isArray(host.value) ? [...(host.value as string[])] : [];
@@ -59,6 +74,9 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
+  /**
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-base-save.ts, in-place-editor-a06.test.ts.
+   */
   removeItem(index: number): void {
     const host = getInPlaceEditorHost(this);
     const list = Array.isArray(host.value) ? [...(host.value as string[])] : [];
@@ -69,7 +87,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /** Releases timers, requests and group membership. */
+  /** Releases timers, requests and group membership. @exception default-path */
   destroy(): void {
     const host = getInPlaceEditorHost(this);
     host.abort?.abort();
@@ -87,6 +105,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
+  /** @exception default-path */
   private leaveGroup(): void {
     for (const [key, set] of EDITOR_GROUPS) {
       set.delete(this as unknown as WarInPlaceEditor);

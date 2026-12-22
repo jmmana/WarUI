@@ -21,7 +21,7 @@ import { InPlaceEditorBaseState } from './in-place-editor-base-state.js';
 export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
   // Messages ---------------------------------------------------------------
 
-  /** A message of this element, looking at `messages` first. */
+  /** A message of this element, looking at `messages` first. @exception default-path */
   msg(key: string, values: Record<string, string | number> = {}): string {
     let text = this.messages?.[key] ?? DEFAULT_MESSAGES[key] ?? key;
     text = text.replace(
@@ -38,7 +38,10 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
   }
 
 
-  /** Puts the editor in one of the reference states. */
+  /**
+   * Puts the editor in one of the reference states.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a11.test.ts.
+   */
   applyReferenceState(
     name: (typeof WarInPlaceEditor.referenceStates)[number],
   ): void {
@@ -56,21 +59,30 @@ export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
   }
 
 
-  /** Loads a value from a server model through `adapter`. */
+  /**
+   * Loads a value from a server model through `adapter`.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a10.test.ts.
+   */
   fromModel(source: unknown): void {
     const host = getInPlaceEditorHost(this);
     host.value = this.adapter ? this.adapter(source as never) : source;
   }
 
 
-  /** The value as a model object keyed by `name`. */
+  /**
+   * The value as a model object keyed by `name`.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a10.test.ts.
+   */
   toModel(): Record<string, unknown> {
     const host = getInPlaceEditorHost(this);
     return { [host.name || 'value']: host.value };
   }
 
 
-  /** Merges translated texts over the defaults. */
+  /**
+   * Merges translated texts over the defaults.
+   * @exception sync-public-contract Synchronous element member; callers: in-place-editor-a09.test.ts.
+   */
   setMessages(texts: Record<string, string>): void {
     this.messages = { ...this.messages, ...texts };
   }
