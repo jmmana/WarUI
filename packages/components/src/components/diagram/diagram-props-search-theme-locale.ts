@@ -119,7 +119,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
   /** Animation settings (A22): enabled, duration, easing, per-category overrides. */
   declare animation: DiagramAnimationConfig;
 
-  /** BCP 47 locale of the chrome strings (A24). */
+  /** BCP 47 locale of the chrome strings (A24); empty follows `lang`. */
   declare locale: string;
 
   /** Message overrides by key; see DEFAULT_DIAGRAM_MESSAGES. */
@@ -165,7 +165,7 @@ export class DiagramPropsSearchThemeLocale extends DiagramPropsGridMotionConnect
     this.theme = 'auto';
     this.themeTransition = false;
     this.animation = {};
-    this.locale = 'en';
+    this.locale = '';
     this.messages = {};
     this.fallbackLocales = [];
     this.showMessageKeys = false;

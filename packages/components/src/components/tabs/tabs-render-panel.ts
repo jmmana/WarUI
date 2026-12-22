@@ -2,6 +2,17 @@ import { html, nothing } from 'lit';
 import type { Tab } from './tabs-types.js';
 import type { TabsHost } from './tabs-host.js';
 
+/** The localised empty text and its action, for hosts that set `empty-state`. */
+function renderEmptyState(host: TabsHost, tab: Tab) {
+  return html`<p>${host.text('tabsEmpty')}</p>
+    <button
+      type="button"
+      @click=${() => host.fire('empty-action', { value: tab.value })}
+    >
+      ${host.text('tabsEmptyAction')}
+    </button>`;
+}
+
 /** Chooses the panel content: detached notice, loading, error, empty state, the slot, or nothing. */
 function renderPanelBody(
   host: TabsHost,
@@ -29,13 +40,7 @@ function renderPanelBody(
     body = host.emptyTemplate
       ? host.emptyTemplate(tab)
       : html`<slot name="empty"
-          ><p>${host.text('tabsEmpty')}</p>
-          <button
-            type="button"
-            @click=${() => host.fire('empty-action', { value: tab.value })}
-          >
-            ${host.text('tabsEmptyAction')}
-          </button></slot
+          >${host.emptyState ? renderEmptyState(host, tab) : nothing}</slot
         >`;
   else if (render)
     body = html`<slot name=${tab.value}>${tab.content ?? ''}</slot>`;

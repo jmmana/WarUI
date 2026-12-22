@@ -52,11 +52,18 @@ export function renderIcon(host: CollapseHost) {
 
 /** Renders the description and the text alternative. */
 function renderDescription(host: CollapseHost, spokenMeta: string) {
+  // The name comes from the trigger and the state from aria-expanded.
+  // The summary is "name, state, position"; only the position is kept.
+  const described = [
+    host.summaryText.slice(`${host.displayName}, ${host.stateText}, `.length),
+    spokenMeta,
+    host.keyHelp ? host.i18n.message('collapseKeyHelp') : '',
+  ]
+    .filter(Boolean)
+    .join('. ');
   return html`
     <span id="description" part="description" class="visually-hidden"
-      >${host.summaryText}${spokenMeta ? `. ${spokenMeta}` : ''}${
-        host.keyHelp ? `. ${host.i18n.message('collapseKeyHelp')}` : ''
-      }</span
+      >${described}</span
     >
     ${
       host.textAlternative !== 'none'

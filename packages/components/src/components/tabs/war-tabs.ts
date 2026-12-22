@@ -32,7 +32,8 @@ export type {
  * @tag war-tabs
  * @slot - Panels use a named slot equal to their tab value.
  * @slot extra - Content beside the tab list.
- * @slot empty - Replaces the empty panel message.
+ * @slot empty - Content of an empty panel; nothing is shown without it.
+ * @attr {boolean} empty-state - Shows the localised empty text and action in an empty panel.
  * @slot tooltip - Replaces the tooltip content.
  * @csspart tablist - Scrollable tab list.
  * @csspart tab - A tab; the current one also has the `selected` part.
