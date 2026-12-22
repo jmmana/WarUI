@@ -1,3 +1,4 @@
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import type { PieChartHost } from './pie-chart-host.js';
 import type { Slice } from './pie-chart-types.js';
@@ -61,7 +62,8 @@ export function resolveLayout(
     sign: chart.counterClockwise ? -1 : 1,
     origin: chart.start + chart.rotation,
   };
-  if (hasSpecialLayout(chart))
+  // Without the layouts chunk the marks still show, as a plain pie.
+  if (hasSpecialLayout(chart) && !hasFeatureFailed(chart, 'layouts'))
     return chart.feature<typeof Layouts>('layouts')?.resolveSpecialLayout(context) ?? [];
   return resolveArcSlices(
     context,
