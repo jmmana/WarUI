@@ -1,6 +1,6 @@
 import { type CodeViewHost } from './code-view-host.js';
 import { renderStatusView } from './code-view-chrome.js';
-import { hasBuiltinChecks } from './code-view-validation.js';
+import { hasBuiltinChecks, isCheckableLanguage } from './code-view-validation.js';
 import { formatCodeView } from './code-view-messages.js';
 import { getDiffGaps } from './code-view-diff.js';
 import { getHiddenByFold } from './code-view-fold.js';
@@ -10,8 +10,12 @@ export function resolveViewState(host: CodeViewHost) {
   const m = host.msg;
   const langLabel = host.languageLabel || host.langDef.label;
   const status = renderStatusView(host);
+  // Without the engine the header still says that nothing was checked.
   const checks =
-    hasBuiltinChecks(host) || !!host.validator || host.merged.length > 0;
+    hasBuiltinChecks(host) ||
+    (host.isEngineFailed && !host.noBuiltinChecks && isCheckableLanguage(host)) ||
+    !!host.validator ||
+    host.merged.length > 0;
   const region =
     host.label || formatCodeView(m.region, { language: langLabel });
   const lines = host.rawLines;

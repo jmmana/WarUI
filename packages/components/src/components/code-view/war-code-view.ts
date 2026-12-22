@@ -12,8 +12,7 @@ import { applyValidationSchedule } from './code-view-validation.js';
 import { applyUpdateChanges, getChildSource } from './code-view-update.js';
 import { brandThemes } from './code-view-constants.js';
 import * as codeView from '@warlockcode/warui-core/code-view';
-import { getEngine, loadEngine } from './code-view-engine.js';
-import type { CodeViewHost } from './code-view-host.js';
+import { applyEngineLoad, handleFirstPaint } from './code-view-first-paint.js';
 import { codeViewStyles } from './code-view-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { getCodeViewHost } from './code-view-host.js';
@@ -55,30 +54,6 @@ export function registerWarCodeViewTheme(
     if (/^--war-code-view-[\w-]+$/.test(k) && typeof v === 'string')
       clean[k] = v;
   brandThemes.set(name, clean);
-}
-
-/** True when lines change with the engine (format, comparison, folds), so painting before it would jump. */
-function isEngineNeededFirst(host: CodeViewHost): boolean {
-  return (
-    host.formatted ||
-    host.formatDiff ||
-    !!host.folding ||
-    typeof host.compareTo === 'string' ||
-    host.copySource === 'formatted'
-  );
-}
-
-/** Starts the engine download; a failed one leaves the plain text and lets the host validator run. */
-function applyEngineLoad(host: CodeViewHost): void {
-  if (getEngine(host)) return;
-  (host as unknown as { engineRun: Promise<unknown> }).engineRun = loadEngine(
-    host,
-  ).then((engine) => {
-    host.isEngineFailed = !engine;
-    if (engine) return;
-    applyValidationSchedule(host);
-    host.requestUpdate();
-  });
 }
 
 /**
@@ -156,13 +131,10 @@ export class WarCodeView extends CodeViewContentPropertiesBase {
 
   private childObserver: MutationObserver | undefined;
 
-  private engineRun: Promise<unknown> | undefined;
-
-  /** Holds the first paint only when the engine decides which lines are shown. */
+  /** Holds or adjusts the first paint so it neither jumps nor breaks server hydration. */
   protected override scheduleUpdate(): void | Promise<unknown> {
-    if (this.hasUpdated || !isEngineNeededFirst(getCodeViewHost(this)))
-      return super.scheduleUpdate();
-    return Promise.resolve(this.engineRun).then(() => super.scheduleUpdate());
+    if (this.hasUpdated) return super.scheduleUpdate();
+    return handleFirstPaint(getCodeViewHost(this), () => super.scheduleUpdate());
   }
 
   protected override firstUpdated(): void {

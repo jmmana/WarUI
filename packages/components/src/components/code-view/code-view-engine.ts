@@ -6,8 +6,9 @@ export type CodeViewEngine = typeof import('./features/engine.js');
 
 type FeatureHost = Parameters<typeof loadFeature>[0];
 
-/** The engine once it has loaded, else undefined. */
+/** The engine once it has loaded; undefined while plain server markup is being hydrated. */
 export function getEngine(host: object): CodeViewEngine | undefined {
+  if ((host as { isEngineIgnored?: boolean }).isEngineIgnored) return undefined;
   return featureModule<CodeViewEngine>(host as FeatureHost, 'engine');
 }
 
@@ -24,11 +25,13 @@ export function getPlainLanguage(name?: string): LanguageDefinition {
   const key = (name ?? '').toLowerCase();
   const isPython = /^(?:py|python3|py3|pycon)$/.test(key);
   const id = isPython ? 'python' : key && key !== 'auto' ? key : 'text';
+  const isSql = SQL_NAMES.test(id);
+  const shown = isSql ? id.toUpperCase() : (name ?? id);
   return {
     id,
-    label: id === 'text' ? 'Plain text' : (name ?? id),
+    label: id === 'text' ? 'Plain text' : shown,
     aliases: [],
-    family: SQL_NAMES.test(id) ? 'sql' : 'text',
+    family: isSql ? 'sql' : 'text',
     tokenizeLine: () => ({ tokens: [], state: '' }),
   };
 }

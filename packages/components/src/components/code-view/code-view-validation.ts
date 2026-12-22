@@ -110,8 +110,12 @@ export function applyValidationSchedule(host: CodeViewHost): void {
 
 /** Has builtin checks for the code view. */
 export function hasBuiltinChecks(host: CodeViewHost): boolean {
+  return !!getEngine(host) && isCheckableLanguage(host);
+}
+
+/** True for the languages that have built-in checks. */
+export function isCheckableLanguage(host: CodeViewHost): boolean {
   const id = host.langDef.id;
-  if (!getEngine(host)) return false;
   return (
     host.langDef.family === 'sql' ||
     id === 'json' ||

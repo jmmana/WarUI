@@ -159,7 +159,9 @@ function applyModelFormat(host: CodeViewHost, source: string): string {
   const original = text;
   const engine = getEngine(host);
   host.fmtDiffInfo = null;
-  if (!engine) return text;
+  // A server formatted this code before the engine failed to load here: keep its lines.
+  if (!engine)
+    return host.serverText?.code === host.code ? host.serverText.text : text;
   if (
     (host.formatted || host.formatDiff) &&
     !host.streaming &&

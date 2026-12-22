@@ -265,12 +265,13 @@ export class WarCopyButton extends CopyRenderBase {
     COPY_BUTTON_STATES_STYLES,
   ];
 
-  /** Holds the first paint of a themed button, so it never shows the default look and then changes. */
+  /** Holds the first paint of a themed button; server painted markup hydrates at once. */
   protected override scheduleUpdate(): void | Promise<unknown> {
     const isThemed = Boolean(
       this.brand || this.palette || this.customPalette || this.tokens || this.fontScale,
     );
-    if (this.hasUpdated || !isThemed) return super.scheduleUpdate();
+    if (this.hasUpdated || !isThemed || this.renderRoot.querySelector('[part]'))
+      return super.scheduleUpdate();
     return loadFeature(this, 'theme').then(() => super.scheduleUpdate());
   }
 

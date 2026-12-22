@@ -63,6 +63,9 @@ export interface CodeViewInternals {
   isAutoFormatOff: boolean;
   seenEngine: CodeViewEngine | undefined;
   isEngineFailed: boolean;
+  isEngineIgnored: boolean;
+  engineRun: Promise<unknown> | undefined;
+  serverText: { code: string; text: string } | undefined;
   parsedMarks: Map<number, string>;
   pendingStreamEnd: WarCodeViewStreamEndDetail['status'] | undefined;
   isPinned: boolean;

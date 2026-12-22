@@ -96,6 +96,12 @@ export class CodeViewStateBase extends WarElement {
 
   private isEngineFailed = false;
 
+  private isEngineIgnored = false;
+
+  private engineRun: Promise<unknown> | undefined;
+
+  private serverText: { code: string; text: string } | undefined;
+
   private isAutoFormatOff = false;
 
   private streamAbort: AbortController | undefined;

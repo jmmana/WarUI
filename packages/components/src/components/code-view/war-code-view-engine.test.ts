@@ -105,4 +105,43 @@ describe('war-code-view before and without its language engine', () => {
     el.find('select');
     expect(el.matchCount).toBe(1);
   });
+
+  it('stays usable without the engine and says in Spanish that nothing was checked', async () => {
+    const release = defineGated('war-code-view-blocked-es', true);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const written: string[] = [];
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(
+      (text) => Promise.resolve(void written.push(text)),
+    );
+    const el = mount('war-code-view-blocked-es', {
+      code: 'select 1\nfrom t',
+      locale: 'es',
+      lineNumbers: true,
+      lineSelect: true,
+      wrap: true,
+    });
+    release();
+    await el.updateComplete;
+    const root = el.shadowRoot!;
+    expect(root.querySelector('[part~="status"]')?.textContent?.trim()).toBe(
+      'Sin revisar',
+    );
+    expect(root.querySelector('.scroller')?.getAttribute('aria-label')).toBe(
+      'Código, SQL',
+    );
+    expect(el.hasAttribute('wrap')).toBe(true);
+    expect([...root.querySelectorAll('.ln')].map((n) => n.textContent)).toEqual([
+      '1',
+      '2',
+    ]);
+    root
+      .querySelectorAll<HTMLElement>('.ln')[1]!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await el.updateComplete;
+    expect(el.selectedLines).toEqual([2, 2]);
+    expect(await el.copySelectedLines()).toBe(true);
+    root.querySelector<HTMLElement>('[part~="copy-button"]')!.click();
+    await settle();
+    expect(written).toEqual(['from t', 'select 1\nfrom t']);
+  });
 });
