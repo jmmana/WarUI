@@ -5,11 +5,12 @@ export default warMenuBarExample(
   'Palettes',
   'A named palette sets the accent tokens and reports how readable it is.',
   {
-    setup: ({ bar, stage, log, button }) => {
+    setup: async ({ bar, stage, log, button }) => {
       bar.palette = 'ocean';
+      await bar.updateComplete;
       log(JSON.stringify(bar.paletteReport));
       void stage;
     },
-    code: "bar.palette = 'ocean';\nlog(JSON.stringify(bar.paletteReport));",
+    code: "bar.palette = 'ocean';\nawait bar.updateComplete;\nlog(JSON.stringify(bar.paletteReport));",
   },
 );
