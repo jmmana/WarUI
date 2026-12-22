@@ -78,16 +78,9 @@ function renderRadioLegendAndHint(host: RadioGroupHost, hasHint: string | boolea
     }
     ${
       hasHint
-        ? host.hint
-          ? html`<div
-              class="hint"
-              part="hint"
-              id="hint"
-              .textContent=${host.hint}
-            ></div>`
-          : html`<div class="hint" part="hint" id="hint">
-              <slot name="hint"></slot>
-            </div>`
+        ? html`<div class="hint" part="hint" id="hint">${
+            host.hint || html`<slot name="hint"></slot>`
+          }</div>`
         : nothing
     }
   `;

@@ -17,6 +17,9 @@ export const radioGroupLayoutStyles = css`
     font-weight: var(--war-font-weight-bold, 700);
     margin-block-end: var(--war-space-xs);
   }
+  :host([required]) .legend::after {
+    content: ' *'/'';
+  }
   .hint,
   .description,
   .note {
@@ -28,6 +31,8 @@ export const radioGroupLayoutStyles = css`
   .error {
     display: block;
     color: var(--war-color-danger);
+    font-size: var(--war-font-size-sm);
+    margin-block-start: var(--war-space-xs);
   }
   .warning {
     display: block;
@@ -73,7 +78,6 @@ export const radioGroupLayoutStyles = css`
   }
   :host([equal-height]) .options {
     grid-auto-rows: 1fr;
-    align-items: stretch;
   }
   label {
     display: flex;
@@ -113,8 +117,8 @@ export const radioGroupLayoutStyles = css`
     gap: var(--war-space-md, 1rem);
   }
   input[type='radio'] {
-    margin: 0;
-    margin-block-start: 0.2em;
+    margin: 0.25em 0 0;
+    font: inherit;
     inline-size: 1em;
     block-size: 1em;
     flex: none;

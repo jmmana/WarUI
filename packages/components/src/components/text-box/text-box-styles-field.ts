@@ -97,7 +97,6 @@ export const TEXT_BOX_FIELD_STYLES = css`
     color: inherit;
     background: transparent;
     border: 0;
-    outline: 0;
   }
   textarea {
     flex: 1;
@@ -107,9 +106,12 @@ export const TEXT_BOX_FIELD_STYLES = css`
     color: inherit;
     background: transparent;
     border: 0;
-    outline: 0;
     padding-block: var(--war-space-xs, 4px);
     resize: none;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 0;
   }
   textarea::placeholder,
   input::placeholder,

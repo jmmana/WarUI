@@ -55,17 +55,17 @@ function renderOptionVisuals(host: RadioGroupHost, item: WarRadioGroupOption, la
     }
     ${item.icon ? html`<span aria-hidden="true">${item.icon}</span>` : nothing}
     ${
-      item.avatar || item.person
-        ? item.avatar
-          ? html`<img class="avatar" src=${item.avatar} alt="" />`
-          : html`<span class="avatar" aria-hidden="true"
+      item.avatar
+        ? html`<img class="avatar" src=${item.avatar} alt="" />`
+        : item.person
+          ? html`<span class="avatar" aria-hidden="true"
               >${label
                 .split(/\s+/)
                 .map((word) => word[0])
                 .slice(0, 2)
                 .join('')}</span
             >`
-        : nothing
+          : nothing
     }
     ${
       host.variant === 'swatch'

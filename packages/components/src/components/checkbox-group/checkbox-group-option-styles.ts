@@ -93,6 +93,7 @@ export const checkboxGroupOptionStyles = css`
     inline-size: 1.25em;
     block-size: 1.25em;
     flex: none;
+    margin-inline: 0;
     border: 1px solid currentColor;
     border-radius: 0.2em;
     background: transparent;

@@ -22,6 +22,10 @@ export const checkboxGroupMessageStyles = css`
     --war-checkbox-group-gap: 0.75rem;
     font-size: 1.125em;
   }
+  [part='validation-error'],
+  [part='error'] {
+    font-size: var(--war-font-size-sm);
+  }
   [part='validation-error'] {
     color: var(--war-color-danger, currentColor);
   }

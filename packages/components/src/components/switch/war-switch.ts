@@ -13,6 +13,7 @@ import { registerMessages } from '../../base/messages.js';
 import { defineFeatures } from '../../base/features.js';
 import { SWITCH_LAYOUT_STYLES } from './switch-styles-layout.js';
 import { SWITCH_STATES_STYLES } from './switch-styles-states.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
 export type { WarSwitchCause, WarSwitchChangeDetail } from './switch-types.js';
 
@@ -169,6 +170,7 @@ export class WarSwitch extends SwitchProperties5 {
     toneStyles('switch'),
     SWITCH_LAYOUT_STYLES,
     SWITCH_STATES_STYLES,
+    requiredLabelStyles,
   ];
 
   static override get observedAttributes(): string[] {

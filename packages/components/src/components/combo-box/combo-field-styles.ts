@@ -31,7 +31,4 @@ export const comboFieldStyles = css`
     flex: 0 0 100%;
     font-weight: var(--war-font-weight-semibold);
   }
-  [part='required'] {
-    color: var(--war-color-danger);
-  }
 `;

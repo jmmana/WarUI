@@ -32,6 +32,7 @@ import { getDateTimePickerHost } from './date-time-picker-host.js';
 import { getPanelLoad, handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
 import { defineFeatures } from '../../base/features.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
 registerMessages('date-time-picker', 'en', dateTimePickerEnglish);
 export type {
@@ -228,6 +229,7 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
     WarElement.styles,
     dateTimePickerFieldAndPanelStyles,
     extraPickerStyles,
+    requiredLabelStyles,
   ];
   /**
    * Holds the first update of server painted panels until their code is here.

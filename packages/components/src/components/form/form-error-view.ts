@@ -3,7 +3,7 @@ import { findInnerControl } from '../../find-inner-control.js';
 import type { FormField, FormFieldGroup } from './form-fields.js';
 
 /** The properties WarUI fields show a message with, most specific first. */
-const ERROR_PROPERTIES = ['errorText', 'errorMessage', 'error'] as const;
+const ERROR_PROPERTIES = ['errorMessage', 'errorText', 'error'] as const;
 
 type ErrorField = FormField & {
   errorText?: unknown;

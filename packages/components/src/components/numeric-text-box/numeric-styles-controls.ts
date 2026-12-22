@@ -3,13 +3,12 @@ import { css } from 'lit';
 /** Spinner, clear button, range bar, sign/band, and status styles for WarNumericTextBox. */
 export const numericControlStyles = css`
     slot[name='end'] {
-      display: flex;
-      align-items: center;
-      opacity: 0.8;
+      display: contents;
     }
     .spin {
       display: inline-flex;
       gap: 0.25em;
+      align-self: stretch;
     }
     :host([spinner-style='stacked']) .spin {
       flex-direction: column;
