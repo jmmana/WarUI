@@ -11,7 +11,7 @@ import { logEvent } from '../../base/event-log.js';
 import { error, errorState, retry, loadProvided, showProvidedError, removeProvidedError } from './collapse-data.js';
 import { exportTokens, scopedTheme, unwatchScopes, syncScopedTheme, applyBrand } from './collapse-branding.js';
 import { collapseGroupRequests } from './group-control.js';
-import { onKeydown, usesHeaderTooltip, syncTooltip, tipEnter, tipLeave, onTriggerFocus, onTriggerBlur, onTrigger, onHeaderClick } from './collapse-interaction.js';
+import { onKeydown, usesHeaderTooltip, syncTooltip, setTipEntered, setTipLeft, onTriggerFocus, onTriggerBlur, onTrigger, onHeaderClick } from './collapse-interaction.js';
 import { CollapseBaseBehavior1 } from './collapse-base-behavior-1.js';
 
 /** Behavior group 2 of the collapse. */
@@ -179,9 +179,9 @@ export class CollapseBaseBehavior2 extends CollapseBaseBehavior1 {
 
   protected syncTooltip(): void { syncTooltip(getCollapseHost(this)); }
 
-  protected tipEnter(part: 'hover' | 'tooltip', event?: PointerEvent): void { tipEnter(getCollapseHost(this), part, event); }
+  protected tipEnter(part: 'hover' | 'tooltip', event?: PointerEvent): void { setTipEntered(getCollapseHost(this), part, event); }
 
-  protected tipLeave(part: 'hover' | 'tooltip'): void { tipLeave(getCollapseHost(this), part); }
+  protected tipLeave(part: 'hover' | 'tooltip'): void { setTipLeft(getCollapseHost(this), part); }
 
   protected readonly onTriggerFocus = (): void => onTriggerFocus(getCollapseHost(this));
 

@@ -1,3 +1,4 @@
+import { getViewerText } from './viewer-texts.js';
 import './viewer-types.js';
 import './viewer-render-worker.js';
 import type { WarDocumentViewerDocumentHandle } from './viewer-types.js';
@@ -57,7 +58,7 @@ async function createPageFrames(host: WarDocumentViewerRenderer, root: HTMLEleme
     element.setAttribute('role', 'region');
     element.setAttribute(
       'aria-label',
-      `Page ${index + 1} of ${handle.pageCount}`,
+      getViewerText(root, 'documentViewerPageOf', 'Page {page} of {pages}', { page: index + 1, pages: handle.pageCount }),
     );
     const frame: PageFrame = {
       index,
@@ -76,7 +77,7 @@ async function createPageFrames(host: WarDocumentViewerRenderer, root: HTMLEleme
       frame.page = await handle.getPage(index);
       sizePageFrame(host, frame);
     } catch (error) {
-      failPageFrame(host, frame, error);
+      handlePageFailure(host, frame, error);
     }
   }
 }
@@ -218,7 +219,7 @@ export async function renderPageFrame(host: WarDocumentViewerRenderer, frame: Pa
       frame.state = 'cancelled';
       throw error;
     }
-    failPageFrame(host, frame, error);
+    handlePageFailure(host, frame, error);
   }
 
 }
@@ -229,8 +230,8 @@ export function getRenderScale(host: WarDocumentViewerRenderer, page: number): n
 
 }
 
-/** Executes failPageFrame for WarDocumentViewerRenderer. */
-export function failPageFrame(host: WarDocumentViewerRenderer, frame: PageFrame, error: unknown): void {
+/** Replaces a page that failed with an error box and reports it. */
+export function handlePageFailure(host: WarDocumentViewerRenderer, frame: PageFrame, error: unknown): void {
   const internals = getRendererInternals(host);
   const code =
     (error as { subtype?: string; code?: string } | null)?.subtype ??
@@ -243,7 +244,7 @@ export function failPageFrame(host: WarDocumentViewerRenderer, frame: PageFrame,
   box.dataset['page'] = String(frame.index + 1);
   box.dataset['code'] = code;
   box.setAttribute('role', 'alert');
-  box.textContent = `Page ${frame.index + 1} could not be shown (${code}).`;
+  box.textContent = getViewerText(internals.host.root(), 'documentViewerPageFailed', 'Page {page} could not be shown ({code}).', { page: frame.index + 1, code });
   frame.element.replaceChildren(box);
   internals.host.emit('pageerror', {
     loadId: internals.loadId,

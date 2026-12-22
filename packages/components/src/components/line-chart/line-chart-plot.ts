@@ -1,5 +1,6 @@
 import { type LineChartHost } from './line-chart-host.js';
-import { getDomain, loadChartData } from './line-chart-points.js';
+import { getDomain } from './line-chart-point-data.js';
+import { applyRetry } from './line-chart-source.js';
 
 import { type WarLineChartGrid } from './line-chart-types.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
@@ -48,18 +49,15 @@ export function renderSourceState(
   chart: LineChartHost,
 ): TemplateResult | typeof nothing {
   const st = chart.sourceState;
-  if (!st || st.status === 'idle' || st.status === 'ready') return nothing;
-  return st.status === 'loading'
+  const status = chart.failedParts.size ? 'error' : st?.status;
+  if (status !== 'loading' && status !== 'error') return nothing;
+  return status === 'loading'
     ? html`<div part="status" class="status" role="status">
         ${chart.localize.message('lineChartLoading')}
       </div>`
     : html`<div part="status" class="status" role="alert">
         ${chart.localize.message('lineChartError')}
-        <button
-          type="button"
-          class="retry"
-          @click=${() => void loadChartData(chart)}
-        >
+        <button type="button" class="retry" @click=${() => applyRetry(chart)}>
           ${chart.localize.message('lineChartRetry')}
         </button>
       </div>`;

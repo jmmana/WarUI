@@ -1,4 +1,4 @@
-import { getAudioPlayerClamp } from './audio-player-model.js';
+import { audioPlayerLabels, getAudioPlayerClamp } from './audio-player-model.js';
 
 export interface AudioControllerOptions {
   media: HTMLMediaElement;
@@ -10,6 +10,13 @@ export interface AudioControllerState {
   duration: number;
   volume: number;
   muted: boolean;
+}
+
+/** Returns a button label in the language of the media element or its page. */
+function getControlLabel(media: HTMLMediaElement, key: string): string {
+  const lang = media.lang || media.ownerDocument?.documentElement.lang || 'en';
+  const code = lang.toLowerCase().split('-')[0]!;
+  return audioPlayerLabels[code]?.[key] ?? audioPlayerLabels.en![key]!;
 }
 
 /** A headless engine: state and ARIA props for your own markup. */
@@ -35,7 +42,7 @@ export function createAudioController(options: AudioControllerOptions) {
     },
     getPlayButtonProps: () => ({
       type: 'button' as const,
-      'aria-label': m.paused ? 'Play' : 'Pause',
+      'aria-label': getControlLabel(m, m.paused ? 'play' : 'pause'),
       'aria-pressed': !m.paused,
       onClick: () => (m.paused ? void m.play() : m.pause()),
     }),
@@ -51,7 +58,7 @@ export function createAudioController(options: AudioControllerOptions) {
     },
     getMuteButtonProps: () => ({
       type: 'button' as const,
-      'aria-label': m.muted ? 'Unmute' : 'Mute',
+      'aria-label': getControlLabel(m, m.muted ? 'unmute' : 'mute'),
       'aria-pressed': m.muted,
       onClick: () => {
         m.muted = !m.muted;

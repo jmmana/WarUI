@@ -13,14 +13,14 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
   /** Returns the form value of the current state. @exception default-path */
   get value(): string {
     const host = getTriStateHost(this);
-    return host.valueFor(this.getState());
+    return host.getValueFor(this.getState());
   }
 
   /** Stays in the core because the public API reads value synchronously. @exception sync-public-contract */
   set value(next: string) {
     const host = getTriStateHost(this);
     if (typeof next !== 'string' || next === this.value) return;
-    const mapped = defaultOrder.find((state) => host.valueFor(state) === next);
+    const mapped = defaultOrder.find((state) => host.getValueFor(state) === next);
     if (mapped) this.setState(mapped);
   }
 
@@ -65,7 +65,7 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
     const host = getTriStateHost(this);
     if (!isState(next)) return;
     if (host.controlled !== undefined) host.state = next;
-    else host.commit(next, 'programmatic');
+    else host.applyState(next, 'programmatic');
   }
 
 
@@ -89,13 +89,13 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
   /** Stays in the core because the public API reads stepNext synchronously. @exception sync-public-contract */
   stepNext(): void {
     const host = getTriStateHost(this);
-    host.step(1, 'programmatic');
+    host.applyStep(1, 'programmatic');
   }
 
   /** Stays in the core because the public API reads stepPrev synchronously. @exception sync-public-contract */
   stepPrev(): void {
     const host = getTriStateHost(this);
-    host.step(-1, 'programmatic');
+    host.applyStep(-1, 'programmatic');
   }
 
 
@@ -107,7 +107,7 @@ export abstract class TriStateBaseStateApi extends TriStateBaseValidity {
     host.contactRecorded = false;
     host.interacting = false;
     this.markAsPristine();
-    host.commit(targetState, 'reset');
+    host.applyState(targetState, 'reset');
   }
 
 

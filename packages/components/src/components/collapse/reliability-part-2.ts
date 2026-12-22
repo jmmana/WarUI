@@ -181,7 +181,7 @@ export interface WarCollapseReferenceState {
 
 /** States for screenshot and accessibility checks. */
 export const collapseReferenceStates: readonly WarCollapseReferenceState[] =
-  Object.freeze<WarCollapseReferenceState[]>([
+  /* @__PURE__ */ Object.freeze<WarCollapseReferenceState[]>([
     {
       id: 'closed',
       description: 'Closed, default',

@@ -1,8 +1,12 @@
 /** Preview, editor and capture dialogs of WarFileUploader. */
+import { en as dialogEnglish } from '@warlockcode/warui-core/i18n/messages/file-uploader-dialog';
 import { html, nothing } from 'lit';
+import { registerMessages } from '../../base/messages.js';
 import { isRecording, type WarFileUploaderCaptureKind } from './capture.js';
 import { getMediaKind, type EditOps } from './media-kind.js';
 import type { WarFileUploaderImageOps } from './processing.js';
+
+registerMessages('file-uploader-dialog', 'en', dialogEnglish);
 
 export type WarFileUploaderDialog =
   | { type: 'view'; id: string; zoom: boolean; text?: string }

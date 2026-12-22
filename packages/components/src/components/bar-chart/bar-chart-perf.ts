@@ -1,11 +1,13 @@
 /** Wires large-data options into the chart: pipeline, painting and stats. */
-import { renderCanvas, renderShapes } from './bar-chart-perf-paint.js';
+import { nothing } from 'lit';
 import {
   formatSummary,
   renderControls,
   renderPager,
 } from './bar-chart-perf-view.js';
-import { barAt } from './bar-chart-canvas.js';
+import { getBarAt } from './bar-chart-hit.js';
+/** The lazy painting code, see `features/canvas.ts`. */
+type CanvasParts = typeof import('./features/canvas.js');
 import type { CrunchResult } from './bar-chart-crunch.js';
 import { computeRows } from './bar-chart-perf-reduce.js';
 import type { Geometry } from './bar-chart-annotations.js';
@@ -35,6 +37,8 @@ export interface PerfHost {
   emit: (name: string, detail: unknown) => boolean;
   color: (shape: BarShape) => string;
   requestUpdate: () => void;
+  /** Undefined until the canvas feature has loaded. */
+  parts: () => CanvasParts | undefined;
 }
 
 type Row = Record<string, unknown>;
@@ -129,7 +133,10 @@ export class PerfController {
 
   /** Picks the render mode for the bar count and announces downgrades. */
   select(bars: number): WarBarChartRenderMode {
-    const { wanted, mode } = chooseMode(this.perf, bars, this.capabilities());
+    const chosen = chooseMode(this.perf, bars, this.capabilities());
+    const { wanted } = chosen;
+    // Without the painter (still loading, or failed) the bars stay in SVG.
+    const mode = this.host.parts() ? chosen.mode : 'svg';
     if (mode !== this.mode) {
       this.report('render-mode-change', { previous: this.mode, mode });
       this.mode = mode;
@@ -161,7 +168,7 @@ export class PerfController {
   }
 
   canvas() {
-    return renderCanvas(this);
+    return this.host.parts()?.renderCanvas(this) ?? nothing;
   }
 
   /** Loses and restores the GPU context, to try the recovery. */
@@ -178,7 +185,7 @@ export class PerfController {
 
   hit(x: number, y: number): BarShape | undefined {
     const g = this.host.geometry;
-    return barAt(g.shapes, x, y, g.horizontal);
+    return getBarAt(g.shapes, x, y, g.horizontal);
   }
 
   /** Paints, measures and continues a progressive render. */
@@ -187,7 +194,7 @@ export class PerfController {
     if (!g) return;
     const total = g.shapes.length;
     const shown = this.limit(total);
-    if (this.mode !== 'svg') renderShapes(this, g.shapes.slice(0, shown));
+    if (this.mode !== 'svg') this.host.parts()?.renderShapes(this, g.shapes.slice(0, shown));
     if (this.perf.progressive?.enabled && shown < total && !this.frame)
       this.frame = requestAnimationFrame(() => {
         this.frame = 0;

@@ -72,13 +72,13 @@ function huffman(lengths: ArrayLike<number>, incompleteAllowed: boolean): Huffma
   return { counts, symbols };
 }
 
-const fixedLiteral = huffman(
-  Array.from({ length: 288 }, (_, symbol) =>
+const fixedLiteral = /* @__PURE__ */ huffman(
+  /* @__PURE__ */ Array.from({ length: 288 }, (_, symbol) =>
     symbol < 144 ? 8 : symbol < 256 ? 9 : symbol < 280 ? 7 : 8,
   ),
   false,
 );
-const fixedDistance = huffman(new Array<number>(30).fill(5), true);
+const fixedDistance = /* @__PURE__ */ huffman(/* @__PURE__ */ new Array<number>(30).fill(5), true);
 
 export interface InflateOptions {
   /** Expected output size, used to size the buffer and verified at the end. */

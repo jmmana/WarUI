@@ -6,7 +6,7 @@ import { autoCompleteSafeLocale,autoCompleteStrings } from './autocomplete-i18n.
 import type { AutoCompleteKeyAction } from './autocomplete-keys.js';
 import { autoCompleteDefaultKeys } from './autocomplete-keys.js';
 import { getAllQuery, getAllSelection } from './autocomplete-machine-plugins.js';
-import { applyMultiChoose } from './autocomplete-multi-overflow.js';
+import { autoCompleteFeature } from './autocomplete-features.js';
 import { updateCompletion } from './autocomplete-tokens-recent.js';
 import { applyEditCompletion } from './autocomplete-values-validation.js';
 
@@ -80,7 +80,7 @@ export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>)
   }
   host.recordRecent(option.label, 'select');
   if (host.multiple) {
-    applyMultiChoose(host, option);
+    autoCompleteFeature('multi').applyMultiChoose(host, option);
     return;
   }
   host.model.select(host.optionModel.committedOf(option));
