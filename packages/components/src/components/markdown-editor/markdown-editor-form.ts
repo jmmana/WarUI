@@ -1,3 +1,4 @@
+import { getMessage } from './markdown-editor-messages.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import { applyCommit } from './markdown-editor-source.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -13,7 +14,7 @@ export function updateForm(editor: MarkdownEditorHost): void {
     const anchor = editor.sourceElement ?? editor.richElement ?? undefined;
     internals.setValidity(
       { valueMissing: true },
-      'Please fill out this field.',
+      getMessage(editor, 'required'),
       anchor,
     );
   } else internals.setValidity({});
