@@ -42,6 +42,10 @@ export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport 
     hoveredId: { state: true },
     focusedId: { state: true },
     snapToGrid: { type: Number, attribute: 'snap-to-grid' },
+    htmlOverlay: { type: Boolean, attribute: 'html-overlay' },
+    fitOnLoad: { type: Boolean, attribute: 'fit-on-load' },
+    wheelAction: { attribute: 'wheel-action' },
+    toolbar: {},
   };
 
   declare adaptiveGrid: boolean;
@@ -127,6 +131,20 @@ export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport 
   declare private focusedId: string | undefined;
 
   declare snapToGrid: number;
+  /**
+   * Draws light-DOM children over the diagram: `slot="node:<id>"` inside a
+   * node, `slot="edge:<id>"` on a connector and `slot="panel-top-left"` (or
+   * another corner) as a fixed panel. Also keys the drawn items by id, so
+   * live data updates keep their elements and focus. Exports keep the SVG
+   * labels instead of the HTML.
+   */
+  declare htmlOverlay: boolean;
+  /** Fits the content in view once, as soon as there are nodes and a measured size. */
+  declare fitOnLoad: boolean;
+  /** What the wheel does: `zoom` (default), `pan`, or `none` to scroll the page. */
+  declare wheelAction: 'zoom' | 'pan' | 'none';
+  /** `full` (default), `view` (zoom and fit only) or `none`. */
+  declare toolbar: 'full' | 'view' | 'none';
 
   private clipboard: DiagramModelSnapshot | undefined;
 
@@ -163,5 +181,9 @@ export class DiagramPropsGridMotionConnectors extends DiagramPropsModelViewport 
     this.decoratorScaleWithStroke = true;
     this.dashScaleWithStroke = true;
     this.snapToGrid = 0;
+    this.htmlOverlay = false;
+    this.fitOnLoad = false;
+    this.wheelAction = 'zoom';
+    this.toolbar = 'full';
   }
 }

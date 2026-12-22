@@ -186,6 +186,8 @@ export class DiagramPropsAccessibilityRuntimeState extends DiagramPropsSearchThe
 
   private surfaceMeasured = false;
 
+  private isFitted = false;
+
   private pendingUpgrade: readonly (readonly [string, unknown])[] = [];
 
   private appliedOptions: Record<string, unknown> | undefined;

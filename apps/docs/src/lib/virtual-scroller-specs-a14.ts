@@ -5,24 +5,24 @@ const sources = import.meta.glob<string>(
   ],
   { query: '?raw', import: 'default', eager: true },
 );
-import * as packaging2 from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-packaging.js';
+import * as packaging2 from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-packaging';
 import {
   flushMeasurements,
   mockLayout,
   scrollTo as scrollMock,
-} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+} from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import {
   virtualScrollerChecks,
   virtualScrollerStatements,
 } from './virtual-scroller-behaviour.js';
-import * as docs from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-docs.js';
-import * as typed from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-types.js';
+import * as docs from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-docs';
+import * as typed from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-types';
 import {
   createScrollerPageObject,
   createVisualFixture,
   scrollToIndexAndSettle,
   simulateScroll,
-} from '../../../../packages/components/src/components/virtual-scroller/virtual-scroller-testing.js';
+} from '@warlockcode/warui/components/virtual-scroller/virtual-scroller-testing';
 import {
   virtualScrollerSpec as spec,
   type VirtualScrollerHarness,

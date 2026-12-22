@@ -10,7 +10,7 @@ import {
   warButtonExportProject,
   warButtonProjectZip,
   type WarButtonExportConfig,
-} from '../../../../../packages/components/src/components/button/button-export.js';
+} from '@warlockcode/warui/components/button/button-export';
 export default buttonExample(
   {
     featureId: 'BUTT-A14-F17',

@@ -98,6 +98,10 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
     [Parameter] public bool? DashScaleWithStroke { get; set; }
     [Parameter] public double? SnapToGrid { get; set; }
+    [Parameter] public bool? HtmlOverlay { get; set; }
+    [Parameter] public bool? FitOnLoad { get; set; }
+    [Parameter] public string? WheelAction { get; set; }
+    [Parameter] public string? Toolbar { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
@@ -238,6 +242,10 @@ public partial class WarDiagram : IAsyncDisposable
         ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
         ["dash-scale-with-stroke"] = DashScaleWithStroke,
         ["snap-to-grid"] = SnapToGrid,
+        ["html-overlay"] = HtmlOverlay,
+        ["fit-on-load"] = FitOnLoad,
+        ["wheel-action"] = WheelAction,
+        ["toolbar"] = Toolbar,
         ["selection-mode"] = SelectionMode,
         ["clear-on-background-click"] = ClearOnBackgroundClick,
         ["selectionAnnouncement"] = SelectionAnnouncement,
@@ -394,6 +402,10 @@ public partial class WarDiagram : IAsyncDisposable
             ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
             ["dashScaleWithStroke"] = DashScaleWithStroke,
             ["snapToGrid"] = SnapToGrid,
+            ["htmlOverlay"] = HtmlOverlay,
+            ["fitOnLoad"] = FitOnLoad,
+            ["wheelAction"] = WheelAction,
+            ["toolbar"] = Toolbar,
             ["model"] = Model,
             ["viewport"] = Viewport,
             ["selectedIds"] = SelectedIds,

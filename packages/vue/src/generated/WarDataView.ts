@@ -102,6 +102,7 @@ import type {
   WarDataViewVirtualization,
   WarDataViewVirtualizeOptions,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -1114,446 +1115,276 @@ export const WarDataView = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.emptyTemplate !== undefined)
-          node.emptyTemplate = props.emptyTemplate;
-        if (props.anchorKey !== undefined) node.anchorKey = props.anchorKey;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.pointerAdaptive !== undefined)
-          node.pointerAdaptive = props.pointerAdaptive;
-        if (props.coarsePointerSafeguard !== undefined)
-          node.coarsePointerSafeguard = props.coarsePointerSafeguard;
-        if (props.hoverActions !== undefined)
-          node.hoverActions = props.hoverActions;
-        if (props.gap !== undefined) node.gap = props.gap;
-        if (props.rowGap !== undefined) node.rowGap = props.rowGap;
-        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
-        if (props.masonryOrder !== undefined)
-          node.masonryOrder = props.masonryOrder;
-        if (props.onLayoutComplete !== undefined)
-          node.onLayoutComplete = props.onLayoutComplete;
-        if (props.stripAtStart !== undefined)
-          node.stripAtStart = props.stripAtStart;
-        if (props.stripAtEnd !== undefined) node.stripAtEnd = props.stripAtEnd;
-        if (props.compactSlots !== undefined)
-          node.compactSlots = props.compactSlots;
-        if (props.denseSlots !== undefined) node.denseSlots = props.denseSlots;
-        if (props.equalHeightRows !== undefined)
-          node.equalHeightRows = props.equalHeightRows;
-        if (props.groupDescriptors !== undefined)
-          node.groupDescriptors = props.groupDescriptors;
-        if (props.expandedGroupKeys !== undefined)
-          node.expandedGroupKeys = props.expandedGroupKeys;
-        if (props.onDataChange !== undefined)
-          node.onDataChange = props.onDataChange;
-        if (props.onLoadStateChange !== undefined)
-          node.onLoadStateChange = props.onLoadStateChange;
-        if (props.onDuplicateKey !== undefined)
-          node.onDuplicateKey = props.onDuplicateKey;
-        if (props.onError !== undefined) node.onError = props.onError;
-        if (props.onRowsRendered !== undefined)
-          node.onRowsRendered = props.onRowsRendered;
-        if (props.onItemsChanged !== undefined)
-          node.onItemsChanged = props.onItemsChanged;
-        if (props.onStreamComplete !== undefined)
-          node.onStreamComplete = props.onStreamComplete;
-        if (props.onStreamError !== undefined)
-          node.onStreamError = props.onStreamError;
-        if (props.onRequestCancelled !== undefined)
-          node.onRequestCancelled = props.onRequestCancelled;
-        if (props.onRetry !== undefined) node.onRetry = props.onRetry;
-        if (props.onPoll !== undefined) node.onPoll = props.onPoll;
-        if (props.onCacheHit !== undefined) node.onCacheHit = props.onCacheHit;
-        if (props.onMutationPending !== undefined)
-          node.onMutationPending = props.onMutationPending;
-        if (props.onMutationCommit !== undefined)
-          node.onMutationCommit = props.onMutationCommit;
-        if (props.onMutationRollback !== undefined)
-          node.onMutationRollback = props.onMutationRollback;
-        if (props.onItemClick !== undefined)
-          node.onItemClick = props.onItemClick;
-        if (props.onGroupExpand !== undefined)
-          node.onGroupExpand = props.onGroupExpand;
-        if (props.onPageChange !== undefined)
-          node.onPageChange = props.onPageChange;
-        if (props.onQueryChange !== undefined)
-          node.onQueryChange = props.onQueryChange;
-        if (props.showClearAll !== undefined)
-          node.showClearAll = props.showClearAll;
-        if (props.clearAllScope !== undefined)
-          node.clearAllScope = props.clearAllScope;
-        if (props.confirmClearAll !== undefined)
-          node.confirmClearAll = props.confirmClearAll;
-        if (props.defaultFilters !== undefined)
-          node.defaultFilters = props.defaultFilters;
-        if (props.onClearAll !== undefined) node.onClearAll = props.onClearAll;
-        if (props.expressionCombineMode !== undefined)
-          node.expressionCombineMode = props.expressionCombineMode;
-        if (props.operators !== undefined) node.operators = props.operators;
-        if (props.toolbarPosition !== undefined)
-          node.toolbarPosition = props.toolbarPosition;
-        if (props.layoutTemplates !== undefined)
-          node.layoutTemplates = props.layoutTemplates;
-        if (props.fieldMap !== undefined) node.fieldMap = props.fieldMap;
-        if (props.templates !== undefined) node.templates = props.templates;
-        if (props.itemClass !== undefined) node.itemClass = props.itemClass;
-        if (props.itemStyle !== undefined) node.itemStyle = props.itemStyle;
-        if (props.itemRendered !== undefined)
-          node.itemRendered = props.itemRendered;
-        if (props.itemUpdated !== undefined)
-          node.itemUpdated = props.itemUpdated;
-        if (props.itemRemoved !== undefined)
-          node.itemRemoved = props.itemRemoved;
-        if (props.viewRendered !== undefined)
-          node.viewRendered = props.viewRendered;
-        if (props.highlight !== undefined) node.highlight = props.highlight;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.sanitizer !== undefined) node.sanitizer = props.sanitizer;
-        if (props.allowUnsafeHtml !== undefined)
-          node.allowUnsafeHtml = props.allowUnsafeHtml;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.responsiveTemplates !== undefined)
-          node.responsiveTemplates = props.responsiveTemplates;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.estimatedItemSize !== undefined)
-          node.estimatedItemSize = props.estimatedItemSize;
-        if (props.itemSizeChange !== undefined)
-          node.itemSizeChange = props.itemSizeChange;
-        if (props.templateSelector !== undefined)
-          node.templateSelector = props.templateSelector;
-        if (props.fallbackTemplateKey !== undefined)
-          node.fallbackTemplateKey = props.fallbackTemplateKey;
-        if (props.persistLayout !== undefined)
-          node.persistLayout = props.persistLayout;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.persistFields !== undefined)
-          node.persistFields = props.persistFields;
-        if (props.storageAdapter !== undefined)
-          node.storageAdapter = props.storageAdapter;
-        if (props.deviceProfiles !== undefined)
-          node.deviceProfiles = props.deviceProfiles;
-        if (props.searchDraft !== undefined)
-          node.searchDraft = props.searchDraft;
-        if (props.searchFields !== undefined)
-          node.searchFields = props.searchFields;
-        if (props.searchScopeSelector !== undefined)
-          node.searchScopeSelector = props.searchScopeSelector;
-        if (props.searchScope !== undefined)
-          node.searchScope = props.searchScope;
-        if (props.onSearchInput !== undefined)
-          node.onSearchInput = props.onSearchInput;
-        if (props.onSearchChange !== undefined)
-          node.onSearchChange = props.onSearchChange;
-        if (props.onSearchScopeChange !== undefined)
-          node.onSearchScopeChange = props.onSearchScopeChange;
-        if (props.fuzzy !== undefined) node.fuzzy = props.fuzzy;
-        if (props.highlightMatches !== undefined)
-          node.highlightMatches = props.highlightMatches;
-        if (props.facets !== undefined) node.facets = props.facets;
-        if (props.facetState !== undefined) node.facetState = props.facetState;
-        if (props.now !== undefined) node.now = props.now;
-        if (props.onFilterChange !== undefined)
-          node.onFilterChange = props.onFilterChange;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.dataSource !== undefined) node.dataSource = props.dataSource;
-        if (props.serverCapabilities !== undefined)
-          node.serverCapabilities = props.serverCapabilities;
-        if (props.onQueryError !== undefined)
-          node.onQueryError = props.onQueryError;
-        if (props.requestFacetCounts !== undefined)
-          node.requestFacetCounts = props.requestFacetCounts;
-        if (props.onFacetCountsChange !== undefined)
-          node.onFacetCountsChange = props.onFacetCountsChange;
-        if (props.facetCountsLoading !== undefined)
-          node.facetCountsLoading = props.facetCountsLoading;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.presetStorage !== undefined)
-          node.presetStorage = props.presetStorage;
-        if (props.presetScope !== undefined)
-          node.presetScope = props.presetScope;
-        if (props.defaultPresetId !== undefined)
-          node.defaultPresetId = props.defaultPresetId;
-        if (props.onPresetChange !== undefined)
-          node.onPresetChange = props.onPresetChange;
-        if (props.urlSync !== undefined) node.urlSync = props.urlSync;
-        if (props.onQueryStateChange !== undefined)
-          node.onQueryStateChange = props.onQueryStateChange;
-        if (props.showFilterChips !== undefined)
-          node.showFilterChips = props.showFilterChips;
-        if (props.chipGrouping !== undefined)
-          node.chipGrouping = props.chipGrouping;
-        if (props.chipFormatter !== undefined)
-          node.chipFormatter = props.chipFormatter;
-        if (props.onChipRemove !== undefined)
-          node.onChipRemove = props.onChipRemove;
-        if (props.serverFacets !== undefined)
-          node.serverFacets = props.serverFacets;
-        if (props.activePresetId !== undefined)
-          node.activePresetId = props.activePresetId;
-        if (props.presetError !== undefined)
-          node.presetError = props.presetError;
-        if (props.presetSaving !== undefined)
-          node.presetSaving = props.presetSaving;
-        if (props.facetTick !== undefined) node.facetTick = props.facetTick;
-        if (props.layoutSwitcherPosition !== undefined)
-          node.layoutSwitcherPosition = props.layoutSwitcherPosition;
-        if (props.onLayoutChange !== undefined)
-          node.onLayoutChange = props.onLayoutChange;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.transitionDuration !== undefined)
-          node.transitionDuration = props.transitionDuration;
-        if (props.transitionEasing !== undefined)
-          node.transitionEasing = props.transitionEasing;
-        if (props.transitionMaxItems !== undefined)
-          node.transitionMaxItems = props.transitionMaxItems;
-        if (props.onTransitionStart !== undefined)
-          node.onTransitionStart = props.onTransitionStart;
-        if (props.onTransitionEnd !== undefined)
-          node.onTransitionEnd = props.onTransitionEnd;
-        if (props.preserveFocus !== undefined)
-          node.preserveFocus = props.preserveFocus;
-        if (props.scrollAnchor !== undefined)
-          node.scrollAnchor = props.scrollAnchor;
-        if (props.responsiveMode !== undefined)
-          node.responsiveMode = props.responsiveMode;
-        if (props.minItemWidth !== undefined)
-          node.minItemWidth = props.minItemWidth;
-        if (props.maxColumns !== undefined) node.maxColumns = props.maxColumns;
-        if (props.onColumnsChange !== undefined)
-          node.onColumnsChange = props.onColumnsChange;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.breakpointBasis !== undefined)
-          node.breakpointBasis = props.breakpointBasis;
-        if (props.onBreakpointChange !== undefined)
-          node.onBreakpointChange = props.onBreakpointChange;
-        if (props.activeBreakpoint !== undefined)
-          node.activeBreakpoint = props.activeBreakpoint;
-        if (props.tableReflow !== undefined)
-          node.tableReflow = props.tableReflow;
-        if (props.reflowBelow !== undefined)
-          node.reflowBelow = props.reflowBelow;
-        if (props.tableWidth !== undefined) node.tableWidth = props.tableWidth;
-        if (props.stickyHeader !== undefined)
-          node.stickyHeader = props.stickyHeader;
-        if (props.stickyFooter !== undefined)
-          node.stickyFooter = props.stickyFooter;
-        if (props.stickyOffset !== undefined)
-          node.stickyOffset = props.stickyOffset;
-        if (props.scrollContainer !== undefined)
-          node.scrollContainer = props.scrollContainer;
-        if (props.headerTemplate !== undefined)
-          node.headerTemplate = props.headerTemplate;
-        if (props.footerTemplate !== undefined)
-          node.footerTemplate = props.footerTemplate;
-        if (props.slots !== undefined) node.slots = props.slots;
-        if (props.searchText !== undefined) node.searchText = props.searchText;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.searchPlaceholder !== undefined)
-          node.searchPlaceholder = props.searchPlaceholder;
-        if (props.searchCaseSensitive !== undefined)
-          node.searchCaseSensitive = props.searchCaseSensitive;
-        if (props.searchSensitivity !== undefined)
-          node.searchSensitivity = props.searchSensitivity;
-        if (props.searchDebounceMs !== undefined)
-          node.searchDebounceMs = props.searchDebounceMs;
-        if (props.searchMinLength !== undefined)
-          node.searchMinLength = props.searchMinLength;
-        if (props.searchOnEnter !== undefined)
-          node.searchOnEnter = props.searchOnEnter;
-        if (props.maxSortLevels !== undefined)
-          node.maxSortLevels = props.maxSortLevels;
-        if (props.showSortDirection !== undefined)
-          node.showSortDirection = props.showSortDirection;
-        if (props.sortMenuOpen !== undefined)
-          node.sortMenuOpen = props.sortMenuOpen;
-        if (props.onSortChange !== undefined)
-          node.onSortChange = props.onSortChange;
-        if (props.filterExpression !== undefined)
-          node.filterExpression = props.filterExpression;
-        if (props.serializeFilter !== undefined)
-          node.serializeFilter = props.serializeFilter;
-        if (props.filterDebounce !== undefined)
-          node.filterDebounce = props.filterDebounce;
-        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.gridColumns !== undefined)
-          node.gridColumns = props.gridColumns;
-        if (props.cardTemplate !== undefined)
-          node.cardTemplate = props.cardTemplate;
-        if (props.rowColumns !== undefined) node.rowColumns = props.rowColumns;
-        if (props.showRowHeader !== undefined)
-          node.showRowHeader = props.showRowHeader;
-        if (props.stripItemWidth !== undefined)
-          node.stripItemWidth = props.stripItemWidth;
-        if (props.snap !== undefined) node.snap = props.snap;
-        if (props.showStripControls !== undefined)
-          node.showStripControls = props.showStripControls;
-        if (props.onStripScroll !== undefined)
-          node.onStripScroll = props.onStripScroll;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.densityTokens !== undefined)
-          node.densityTokens = props.densityTokens;
-        if (props.mediaField !== undefined) node.mediaField = props.mediaField;
-        if (props.mediaAltField !== undefined)
-          node.mediaAltField = props.mediaAltField;
-        if (props.mediaAspectRatio !== undefined)
-          node.mediaAspectRatio = props.mediaAspectRatio;
-        if (props.mediaFit !== undefined) node.mediaFit = props.mediaFit;
-        if (props.mediaLazy !== undefined) node.mediaLazy = props.mediaLazy;
-        if (props.mediaFallbackSrc !== undefined)
-          node.mediaFallbackSrc = props.mediaFallbackSrc;
-        if (props.mediaPlaceholderTemplate !== undefined)
-          node.mediaPlaceholderTemplate = props.mediaPlaceholderTemplate;
-        if (props.mediaFallbackTemplate !== undefined)
-          node.mediaFallbackTemplate = props.mediaFallbackTemplate;
-        if (props.imageError !== undefined) node.imageError = props.imageError;
-        if (props.mediaRootMargin !== undefined)
-          node.mediaRootMargin = props.mediaRootMargin;
-        if (props.imageLoad !== undefined) node.imageLoad = props.imageLoad;
-        if (props.mediaFocalPoint !== undefined)
-          node.mediaFocalPoint = props.mediaFocalPoint;
-        if (props.mediaPlaceholder !== undefined)
-          node.mediaPlaceholder = props.mediaPlaceholder;
-        if (props.forceMediaRatio !== undefined)
-          node.forceMediaRatio = props.forceMediaRatio;
-        if (props.layoutSwitcher !== undefined)
-          node.layoutSwitcher = props.layoutSwitcher;
-        if (props.layoutModes !== undefined)
-          node.layoutModes = props.layoutModes;
-        if (props.indexBar !== undefined) node.indexBar = props.indexBar;
-        if (props.itemInteractive !== undefined)
-          node.itemInteractive = props.itemInteractive;
-        if (props.reorderOptions !== undefined)
-          node.reorderOptions = props.reorderOptions;
-        if (props.onSelectionChange !== undefined)
-          node.onSelectionChange = props.onSelectionChange;
-        if (props.paging !== undefined) node.paging = props.paging;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.groupDataSource !== undefined)
-          node.groupDataSource = props.groupDataSource;
-        if (props.groupPageSize !== undefined)
-          node.groupPageSize = props.groupPageSize;
-        if (props.groupLoadMode !== undefined)
-          node.groupLoadMode = props.groupLoadMode;
-        if (props.treeData !== undefined) node.treeData = props.treeData;
-        if (props.detail !== undefined) node.detail = props.detail;
-        if (props.expandedItems !== undefined)
-          node.expandedItems = props.expandedItems;
-        if (props.layoutGroupHeaderTemplates !== undefined)
-          node.layoutGroupHeaderTemplates = props.layoutGroupHeaderTemplates;
-        if (props.stickyGroupHeaders !== undefined)
-          node.stickyGroupHeaders = props.stickyGroupHeaders;
-        if (props.collapsedGroups !== undefined)
-          node.collapsedGroups = props.collapsedGroups;
-        if (props.expandedGroups !== undefined)
-          node.expandedGroups = props.expandedGroups;
-        if (props.groupToggle !== undefined)
-          node.groupToggle = props.groupToggle;
-        if (props.errorMode !== undefined) node.errorMode = props.errorMode;
-        if (props.loadError !== undefined) node.loadError = props.loadError;
-        if (props.preserveScroll !== undefined)
-          node.preserveScroll = props.preserveScroll;
-        if (props.updateMode !== undefined) node.updateMode = props.updateMode;
-        if (props.streamMode !== undefined) node.streamMode = props.streamMode;
-        if (props.concurrency !== undefined)
-          node.concurrency = props.concurrency;
-        if (props.insertPosition !== undefined)
-          node.insertPosition = props.insertPosition;
-        if (props.retryPolicy !== undefined)
-          node.retryPolicy = props.retryPolicy;
-        if (props.query !== undefined) node.query = props.query;
-        if (props.pollingInterval !== undefined)
-          node.pollingInterval = props.pollingInterval;
-        if (props.pauseWhenHidden !== undefined)
-          node.pauseWhenHidden = props.pauseWhenHidden;
-        if (props.cache !== undefined) node.cache = props.cache;
-        if (props.dataProvider !== undefined)
-          node.dataProvider = props.dataProvider;
-        if (props.remoteOperations !== undefined)
-          node.remoteOperations = props.remoteOperations;
-        if (props.total !== undefined) node.total = props.total;
-        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
-        if (props.pageIndex !== undefined) node.pageIndex = props.pageIndex;
-        if (props.sortDescriptors !== undefined)
-          node.sortDescriptors = props.sortDescriptors;
-        if (props.sortOptions !== undefined)
-          node.sortOptions = props.sortOptions;
-        if (props.defaultSort !== undefined)
-          node.defaultSort = props.defaultSort;
-        if (props.sortDropdownLabel !== undefined)
-          node.sortDropdownLabel = props.sortDropdownLabel;
-        if (props.showUnsorted !== undefined)
-          node.showUnsorted = props.showUnsorted;
-        if (props.multiSort !== undefined) node.multiSort = props.multiSort;
-        if (props.comparators !== undefined)
-          node.comparators = props.comparators;
-        if (props.collation !== undefined) node.collation = props.collation;
-        if (props.keyField !== undefined) node.keyField = props.keyField;
-        if (props.keyFn !== undefined) node.keyFn = props.keyFn;
-        if (props.columns !== undefined) node.columns = props.columns;
-        if (props.itemTemplate !== undefined)
-          node.itemTemplate = props.itemTemplate;
-        if (props.selectedKeys !== undefined)
-          node.selectedKeys = props.selectedKeys;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.compare !== undefined) node.compare = props.compare;
-        if (props.autoLoad !== undefined) node.autoLoad = props.autoLoad;
-        if (props.noResultsTemplate !== undefined)
-          node.noResultsTemplate = props.noResultsTemplate;
-        if (props.loadingTemplate !== undefined)
-          node.loadingTemplate = props.loadingTemplate;
-        if (props.skeletonTemplate !== undefined)
-          node.skeletonTemplate = props.skeletonTemplate;
-        if (props.layoutSkeletonTemplates !== undefined)
-          node.layoutSkeletonTemplates = props.layoutSkeletonTemplates;
-        if (props.skeletonCount !== undefined)
-          node.skeletonCount = props.skeletonCount;
-        if (props.skeletonAnimation !== undefined)
-          node.skeletonAnimation = props.skeletonAnimation;
-        if (props.loadingDelay !== undefined)
-          node.loadingDelay = props.loadingDelay;
-        if (props.errorTemplate !== undefined)
-          node.errorTemplate = props.errorTemplate;
-        if (props.refreshIndicator !== undefined)
-          node.refreshIndicator = props.refreshIndicator;
-        if (props.keepDataOnError !== undefined)
-          node.keepDataOnError = props.keepDataOnError;
-        if (props.separatorTemplate !== undefined)
-          node.separatorTemplate = props.separatorTemplate;
-        if (props.showSeparators !== undefined)
-          node.showSeparators = props.showSeparators;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.groupHeaderTemplate !== undefined)
-          node.groupHeaderTemplate = props.groupHeaderTemplate;
-        if (props.groupHeaderLabel !== undefined)
-          node.groupHeaderLabel = props.groupHeaderLabel;
-        if (props.groupKeyEquals !== undefined)
-          node.groupKeyEquals = props.groupKeyEquals;
-        if (props.maxGroupDepth !== undefined)
-          node.maxGroupDepth = props.maxGroupDepth;
-        if (props.groupIndent !== undefined)
-          node.groupIndent = props.groupIndent;
-        if (props.groupOptions !== undefined)
-          node.groupOptions = props.groupOptions;
-        if (props.virtualization !== undefined)
-          node.virtualization = props.virtualization;
-        if (props.keyboardNavigation !== undefined)
-          node.keyboardNavigation = props.keyboardNavigation;
-        if (props.scrollRestoration !== undefined)
-          node.scrollRestoration = props.scrollRestoration;
-        if (props.selectionOptions !== undefined)
-          node.selectionOptions = props.selectionOptions;
-        if (props.editing !== undefined) node.editing = props.editing;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.a11y !== undefined) node.a11y = props.a11y;
-        if (props.a11yRole !== undefined) node.a11yRole = props.a11yRole;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.formatting !== undefined) node.formatting = props.formatting;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.stateOptions !== undefined)
-          node.stateOptions = props.stateOptions;
+        syncProp(node, 'emptyTemplate', props.emptyTemplate);
+        syncProp(node, 'anchorKey', props.anchorKey);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'pointerAdaptive', props.pointerAdaptive);
+        syncProp(node, 'coarsePointerSafeguard', props.coarsePointerSafeguard);
+        syncProp(node, 'hoverActions', props.hoverActions);
+        syncProp(node, 'gap', props.gap);
+        syncProp(node, 'rowGap', props.rowGap);
+        syncProp(node, 'columnGap', props.columnGap);
+        syncProp(node, 'masonryOrder', props.masonryOrder);
+        syncProp(node, 'onLayoutComplete', props.onLayoutComplete);
+        syncProp(node, 'stripAtStart', props.stripAtStart);
+        syncProp(node, 'stripAtEnd', props.stripAtEnd);
+        syncProp(node, 'compactSlots', props.compactSlots);
+        syncProp(node, 'denseSlots', props.denseSlots);
+        syncProp(node, 'equalHeightRows', props.equalHeightRows);
+        syncProp(node, 'groupDescriptors', props.groupDescriptors);
+        syncProp(node, 'expandedGroupKeys', props.expandedGroupKeys);
+        syncProp(node, 'onDataChange', props.onDataChange);
+        syncProp(node, 'onLoadStateChange', props.onLoadStateChange);
+        syncProp(node, 'onDuplicateKey', props.onDuplicateKey);
+        syncProp(node, 'onError', props.onError);
+        syncProp(node, 'onRowsRendered', props.onRowsRendered);
+        syncProp(node, 'onItemsChanged', props.onItemsChanged);
+        syncProp(node, 'onStreamComplete', props.onStreamComplete);
+        syncProp(node, 'onStreamError', props.onStreamError);
+        syncProp(node, 'onRequestCancelled', props.onRequestCancelled);
+        syncProp(node, 'onRetry', props.onRetry);
+        syncProp(node, 'onPoll', props.onPoll);
+        syncProp(node, 'onCacheHit', props.onCacheHit);
+        syncProp(node, 'onMutationPending', props.onMutationPending);
+        syncProp(node, 'onMutationCommit', props.onMutationCommit);
+        syncProp(node, 'onMutationRollback', props.onMutationRollback);
+        syncProp(node, 'onItemClick', props.onItemClick);
+        syncProp(node, 'onGroupExpand', props.onGroupExpand);
+        syncProp(node, 'onPageChange', props.onPageChange);
+        syncProp(node, 'onQueryChange', props.onQueryChange);
+        syncProp(node, 'showClearAll', props.showClearAll);
+        syncProp(node, 'clearAllScope', props.clearAllScope);
+        syncProp(node, 'confirmClearAll', props.confirmClearAll);
+        syncProp(node, 'defaultFilters', props.defaultFilters);
+        syncProp(node, 'onClearAll', props.onClearAll);
+        syncProp(node, 'expressionCombineMode', props.expressionCombineMode);
+        syncProp(node, 'operators', props.operators);
+        syncProp(node, 'toolbarPosition', props.toolbarPosition);
+        syncProp(node, 'layoutTemplates', props.layoutTemplates);
+        syncProp(node, 'fieldMap', props.fieldMap);
+        syncProp(node, 'templates', props.templates);
+        syncProp(node, 'itemClass', props.itemClass);
+        syncProp(node, 'itemStyle', props.itemStyle);
+        syncProp(node, 'itemRendered', props.itemRendered);
+        syncProp(node, 'itemUpdated', props.itemUpdated);
+        syncProp(node, 'itemRemoved', props.itemRemoved);
+        syncProp(node, 'viewRendered', props.viewRendered);
+        syncProp(node, 'highlight', props.highlight);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'sanitizer', props.sanitizer);
+        syncProp(node, 'allowUnsafeHtml', props.allowUnsafeHtml);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'responsiveTemplates', props.responsiveTemplates);
+        syncProp(node, 'virtual', props.virtual);
+        syncProp(node, 'estimatedItemSize', props.estimatedItemSize);
+        syncProp(node, 'itemSizeChange', props.itemSizeChange);
+        syncProp(node, 'templateSelector', props.templateSelector);
+        syncProp(node, 'fallbackTemplateKey', props.fallbackTemplateKey);
+        syncProp(node, 'persistLayout', props.persistLayout);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'persistFields', props.persistFields);
+        syncProp(node, 'storageAdapter', props.storageAdapter);
+        syncProp(node, 'deviceProfiles', props.deviceProfiles);
+        syncProp(node, 'searchDraft', props.searchDraft);
+        syncProp(node, 'searchFields', props.searchFields);
+        syncProp(node, 'searchScopeSelector', props.searchScopeSelector);
+        syncProp(node, 'searchScope', props.searchScope);
+        syncProp(node, 'onSearchInput', props.onSearchInput);
+        syncProp(node, 'onSearchChange', props.onSearchChange);
+        syncProp(node, 'onSearchScopeChange', props.onSearchScopeChange);
+        syncProp(node, 'fuzzy', props.fuzzy);
+        syncProp(node, 'highlightMatches', props.highlightMatches);
+        syncProp(node, 'facets', props.facets);
+        syncProp(node, 'facetState', props.facetState);
+        syncProp(node, 'now', props.now);
+        syncProp(node, 'onFilterChange', props.onFilterChange);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'dataSource', props.dataSource);
+        syncProp(node, 'serverCapabilities', props.serverCapabilities);
+        syncProp(node, 'onQueryError', props.onQueryError);
+        syncProp(node, 'requestFacetCounts', props.requestFacetCounts);
+        syncProp(node, 'onFacetCountsChange', props.onFacetCountsChange);
+        syncProp(node, 'facetCountsLoading', props.facetCountsLoading);
+        syncProp(node, 'presets', props.presets);
+        syncProp(node, 'presetStorage', props.presetStorage);
+        syncProp(node, 'presetScope', props.presetScope);
+        syncProp(node, 'defaultPresetId', props.defaultPresetId);
+        syncProp(node, 'onPresetChange', props.onPresetChange);
+        syncProp(node, 'urlSync', props.urlSync);
+        syncProp(node, 'onQueryStateChange', props.onQueryStateChange);
+        syncProp(node, 'showFilterChips', props.showFilterChips);
+        syncProp(node, 'chipGrouping', props.chipGrouping);
+        syncProp(node, 'chipFormatter', props.chipFormatter);
+        syncProp(node, 'onChipRemove', props.onChipRemove);
+        syncProp(node, 'serverFacets', props.serverFacets);
+        syncProp(node, 'activePresetId', props.activePresetId);
+        syncProp(node, 'presetError', props.presetError);
+        syncProp(node, 'presetSaving', props.presetSaving);
+        syncProp(node, 'facetTick', props.facetTick);
+        syncProp(node, 'layoutSwitcherPosition', props.layoutSwitcherPosition);
+        syncProp(node, 'onLayoutChange', props.onLayoutChange);
+        syncProp(node, 'transition', props.transition);
+        syncProp(node, 'transitionDuration', props.transitionDuration);
+        syncProp(node, 'transitionEasing', props.transitionEasing);
+        syncProp(node, 'transitionMaxItems', props.transitionMaxItems);
+        syncProp(node, 'onTransitionStart', props.onTransitionStart);
+        syncProp(node, 'onTransitionEnd', props.onTransitionEnd);
+        syncProp(node, 'preserveFocus', props.preserveFocus);
+        syncProp(node, 'scrollAnchor', props.scrollAnchor);
+        syncProp(node, 'responsiveMode', props.responsiveMode);
+        syncProp(node, 'minItemWidth', props.minItemWidth);
+        syncProp(node, 'maxColumns', props.maxColumns);
+        syncProp(node, 'onColumnsChange', props.onColumnsChange);
+        syncProp(node, 'breakpoints', props.breakpoints);
+        syncProp(node, 'breakpointBasis', props.breakpointBasis);
+        syncProp(node, 'onBreakpointChange', props.onBreakpointChange);
+        syncProp(node, 'activeBreakpoint', props.activeBreakpoint);
+        syncProp(node, 'tableReflow', props.tableReflow);
+        syncProp(node, 'reflowBelow', props.reflowBelow);
+        syncProp(node, 'tableWidth', props.tableWidth);
+        syncProp(node, 'stickyHeader', props.stickyHeader);
+        syncProp(node, 'stickyFooter', props.stickyFooter);
+        syncProp(node, 'stickyOffset', props.stickyOffset);
+        syncProp(node, 'scrollContainer', props.scrollContainer);
+        syncProp(node, 'headerTemplate', props.headerTemplate);
+        syncProp(node, 'footerTemplate', props.footerTemplate);
+        syncProp(node, 'slots', props.slots);
+        syncProp(node, 'searchText', props.searchText);
+        syncProp(node, 'searchable', props.searchable);
+        syncProp(node, 'searchPlaceholder', props.searchPlaceholder);
+        syncProp(node, 'searchCaseSensitive', props.searchCaseSensitive);
+        syncProp(node, 'searchSensitivity', props.searchSensitivity);
+        syncProp(node, 'searchDebounceMs', props.searchDebounceMs);
+        syncProp(node, 'searchMinLength', props.searchMinLength);
+        syncProp(node, 'searchOnEnter', props.searchOnEnter);
+        syncProp(node, 'maxSortLevels', props.maxSortLevels);
+        syncProp(node, 'showSortDirection', props.showSortDirection);
+        syncProp(node, 'sortMenuOpen', props.sortMenuOpen);
+        syncProp(node, 'onSortChange', props.onSortChange);
+        syncProp(node, 'filterExpression', props.filterExpression);
+        syncProp(node, 'serializeFilter', props.serializeFilter);
+        syncProp(node, 'filterDebounce', props.filterDebounce);
+        syncProp(node, 'optimistic', props.optimistic);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'gridColumns', props.gridColumns);
+        syncProp(node, 'cardTemplate', props.cardTemplate);
+        syncProp(node, 'rowColumns', props.rowColumns);
+        syncProp(node, 'showRowHeader', props.showRowHeader);
+        syncProp(node, 'stripItemWidth', props.stripItemWidth);
+        syncProp(node, 'snap', props.snap);
+        syncProp(node, 'showStripControls', props.showStripControls);
+        syncProp(node, 'onStripScroll', props.onStripScroll);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'densityTokens', props.densityTokens);
+        syncProp(node, 'mediaField', props.mediaField);
+        syncProp(node, 'mediaAltField', props.mediaAltField);
+        syncProp(node, 'mediaAspectRatio', props.mediaAspectRatio);
+        syncProp(node, 'mediaFit', props.mediaFit);
+        syncProp(node, 'mediaLazy', props.mediaLazy);
+        syncProp(node, 'mediaFallbackSrc', props.mediaFallbackSrc);
+        syncProp(
+          node,
+          'mediaPlaceholderTemplate',
+          props.mediaPlaceholderTemplate,
+        );
+        syncProp(node, 'mediaFallbackTemplate', props.mediaFallbackTemplate);
+        syncProp(node, 'imageError', props.imageError);
+        syncProp(node, 'mediaRootMargin', props.mediaRootMargin);
+        syncProp(node, 'imageLoad', props.imageLoad);
+        syncProp(node, 'mediaFocalPoint', props.mediaFocalPoint);
+        syncProp(node, 'mediaPlaceholder', props.mediaPlaceholder);
+        syncProp(node, 'forceMediaRatio', props.forceMediaRatio);
+        syncProp(node, 'layoutSwitcher', props.layoutSwitcher);
+        syncProp(node, 'layoutModes', props.layoutModes);
+        syncProp(node, 'indexBar', props.indexBar);
+        syncProp(node, 'itemInteractive', props.itemInteractive);
+        syncProp(node, 'reorderOptions', props.reorderOptions);
+        syncProp(node, 'onSelectionChange', props.onSelectionChange);
+        syncProp(node, 'paging', props.paging);
+        syncProp(node, 'virtualize', props.virtualize);
+        syncProp(node, 'groupDataSource', props.groupDataSource);
+        syncProp(node, 'groupPageSize', props.groupPageSize);
+        syncProp(node, 'groupLoadMode', props.groupLoadMode);
+        syncProp(node, 'treeData', props.treeData);
+        syncProp(node, 'detail', props.detail);
+        syncProp(node, 'expandedItems', props.expandedItems);
+        syncProp(
+          node,
+          'layoutGroupHeaderTemplates',
+          props.layoutGroupHeaderTemplates,
+        );
+        syncProp(node, 'stickyGroupHeaders', props.stickyGroupHeaders);
+        syncProp(node, 'collapsedGroups', props.collapsedGroups);
+        syncProp(node, 'expandedGroups', props.expandedGroups);
+        syncProp(node, 'groupToggle', props.groupToggle);
+        syncProp(node, 'errorMode', props.errorMode);
+        syncProp(node, 'loadError', props.loadError);
+        syncProp(node, 'preserveScroll', props.preserveScroll);
+        syncProp(node, 'updateMode', props.updateMode);
+        syncProp(node, 'streamMode', props.streamMode);
+        syncProp(node, 'concurrency', props.concurrency);
+        syncProp(node, 'insertPosition', props.insertPosition);
+        syncProp(node, 'retryPolicy', props.retryPolicy);
+        syncProp(node, 'query', props.query);
+        syncProp(node, 'pollingInterval', props.pollingInterval);
+        syncProp(node, 'pauseWhenHidden', props.pauseWhenHidden);
+        syncProp(node, 'cache', props.cache);
+        syncProp(node, 'dataProvider', props.dataProvider);
+        syncProp(node, 'remoteOperations', props.remoteOperations);
+        syncProp(node, 'total', props.total);
+        syncProp(node, 'pageSize', props.pageSize);
+        syncProp(node, 'pageIndex', props.pageIndex);
+        syncProp(node, 'sortDescriptors', props.sortDescriptors);
+        syncProp(node, 'sortOptions', props.sortOptions);
+        syncProp(node, 'defaultSort', props.defaultSort);
+        syncProp(node, 'sortDropdownLabel', props.sortDropdownLabel);
+        syncProp(node, 'showUnsorted', props.showUnsorted);
+        syncProp(node, 'multiSort', props.multiSort);
+        syncProp(node, 'comparators', props.comparators);
+        syncProp(node, 'collation', props.collation);
+        syncProp(node, 'keyField', props.keyField);
+        syncProp(node, 'keyFn', props.keyFn);
+        syncProp(node, 'columns', props.columns);
+        syncProp(node, 'itemTemplate', props.itemTemplate);
+        syncProp(node, 'selectedKeys', props.selectedKeys);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'compare', props.compare);
+        syncProp(node, 'autoLoad', props.autoLoad);
+        syncProp(node, 'noResultsTemplate', props.noResultsTemplate);
+        syncProp(node, 'loadingTemplate', props.loadingTemplate);
+        syncProp(node, 'skeletonTemplate', props.skeletonTemplate);
+        syncProp(
+          node,
+          'layoutSkeletonTemplates',
+          props.layoutSkeletonTemplates,
+        );
+        syncProp(node, 'skeletonCount', props.skeletonCount);
+        syncProp(node, 'skeletonAnimation', props.skeletonAnimation);
+        syncProp(node, 'loadingDelay', props.loadingDelay);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'refreshIndicator', props.refreshIndicator);
+        syncProp(node, 'keepDataOnError', props.keepDataOnError);
+        syncProp(node, 'separatorTemplate', props.separatorTemplate);
+        syncProp(node, 'showSeparators', props.showSeparators);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'groupHeaderTemplate', props.groupHeaderTemplate);
+        syncProp(node, 'groupHeaderLabel', props.groupHeaderLabel);
+        syncProp(node, 'groupKeyEquals', props.groupKeyEquals);
+        syncProp(node, 'maxGroupDepth', props.maxGroupDepth);
+        syncProp(node, 'groupIndent', props.groupIndent);
+        syncProp(node, 'groupOptions', props.groupOptions);
+        syncProp(node, 'virtualization', props.virtualization);
+        syncProp(node, 'keyboardNavigation', props.keyboardNavigation);
+        syncProp(node, 'scrollRestoration', props.scrollRestoration);
+        syncProp(node, 'selectionOptions', props.selectionOptions);
+        syncProp(node, 'editing', props.editing);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'a11y', props.a11y);
+        syncProp(node, 'a11yRole', props.a11yRole);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'formatting', props.formatting);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'stateOptions', props.stateOptions);
       },
       { flush: 'post' },
     );

@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   switcher?: boolean;
@@ -36,16 +37,11 @@ export class WarWindowTaskbar {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const switcher = this.switcher();
-      if (switcher !== undefined) control.switcher = switcher;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const sort = this.sort();
-      if (sort !== undefined) control.sort = sort;
-      const short = this.short();
-      if (short !== undefined) control.short = short;
-      const maxEntries = this.maxEntries();
-      if (maxEntries !== undefined) control.maxEntries = maxEntries;
+      syncProp(control, 'switcher', this.switcher());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'sort', this.sort());
+      syncProp(control, 'short', this.short());
+      syncProp(control, 'maxEntries', this.maxEntries());
     });
   }
 }

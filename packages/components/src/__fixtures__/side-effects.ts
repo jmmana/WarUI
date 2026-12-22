@@ -6,6 +6,7 @@ export const EXPECTED_SIDE_EFFECTS = [
   './dist/index.js',
   './dist/components/**/war-*.js',
   './dist/components/**/full.js',
+  './dist/components/icon/icons/*.js',
   './dist/components/avatar/avatar-group-leaf.js',
   './dist/components/chat/extras/*.js',
   './dist/components/gauge/gauge-*.js',
@@ -19,4 +20,4 @@ export const EXPECTED_SIDE_EFFECTS = [
 
 /** Matches the entries of the list above, and no barrel. */
 export const REGISTERING_FILES =
-  /\/(?:war-[^/]*|index|ssr|full|avatar-group-leaf|gauge-\*|autocomplete(?:-feature-[^/]*)?|(?:features|locales|chat\/extras)\/[^/]*)\.js$/;
+  /\/(?:war-[^/]*|index|ssr|full|avatar-group-leaf|gauge-\*|autocomplete(?:-feature-[^/]*)?|(?:features|locales|chat\/extras|icon\/icons)\/[^/]*)\.js$/;

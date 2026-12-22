@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarAccordionAriaMessages,
   WarAccordionAutoExpand,
@@ -523,472 +524,225 @@ export class WarAccordionList {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const persistence = this.persistence();
-      if (persistence !== undefined) control.persistence = persistence;
-      const guard = this.guard();
-      if (guard !== undefined) control.guard = guard;
-      const showItemCount = this.showItemCount();
-      if (showItemCount !== undefined) control.showItemCount = showItemCount;
-      const sortBy = this.sortBy();
-      if (sortBy !== undefined) control.sortBy = sortBy;
-      const sortDirection = this.sortDirection();
-      if (sortDirection !== undefined) control.sortDirection = sortDirection;
-      const sortLocale = this.sortLocale();
-      if (sortLocale !== undefined) control.sortLocale = sortLocale;
-      const sortCollatorOptions = this.sortCollatorOptions();
-      if (sortCollatorOptions !== undefined)
-        control.sortCollatorOptions = sortCollatorOptions;
-      const sortCompare = this.sortCompare();
-      if (sortCompare !== undefined) control.sortCompare = sortCompare;
-      const itemContentDirMode = this.itemContentDirMode();
-      if (itemContentDirMode !== undefined)
-        control.itemContentDirMode = itemContentDirMode;
-      const headerMeta = this.headerMeta();
-      if (headerMeta !== undefined) control.headerMeta = headerMeta;
-      const metaFormat = this.metaFormat();
-      if (metaFormat !== undefined) control.metaFormat = metaFormat;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const writingModeAware = this.writingModeAware();
-      if (writingModeAware !== undefined)
-        control.writingModeAware = writingModeAware;
-      const fallbackLocales = this.fallbackLocales();
-      if (fallbackLocales !== undefined)
-        control.fallbackLocales = fallbackLocales;
-      const onMissingMessage = this.onMissingMessage();
-      if (onMissingMessage !== undefined)
-        control.onMissingMessage = onMissingMessage;
-      const headerTextOverflow = this.headerTextOverflow();
-      if (headerTextOverflow !== undefined)
-        control.headerTextOverflow = headerTextOverflow;
-      const headerMaxLines = this.headerMaxLines();
-      if (headerMaxLines !== undefined) control.headerMaxLines = headerMaxLines;
-      const ssrDirHint = this.ssrDirHint();
-      if (ssrDirHint !== undefined) control.ssrDirHint = ssrDirHint;
-      const dir = this.dir();
-      if (dir !== undefined) control.dir = dir;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const contrastMapping = this.contrastMapping();
-      if (contrastMapping !== undefined)
-        control.contrastMapping = contrastMapping;
-      const resolvedTheme = this.resolvedTheme();
-      if (resolvedTheme !== undefined) control.resolvedTheme = resolvedTheme;
-      const virtualize = this.virtualize();
-      if (virtualize !== undefined) control.virtualize = virtualize;
-      const itemHeight = this.itemHeight();
-      if (itemHeight !== undefined) control.itemHeight = itemHeight;
-      const estimatedItemHeight = this.estimatedItemHeight();
-      if (estimatedItemHeight !== undefined)
-        control.estimatedItemHeight = estimatedItemHeight;
-      const overscan = this.overscan();
-      if (overscan !== undefined) control.overscan = overscan;
-      const viewportHeight = this.viewportHeight();
-      if (viewportHeight !== undefined) control.viewportHeight = viewportHeight;
-      const focusedIndex = this.focusedIndex();
-      if (focusedIndex !== undefined) control.focusedIndex = focusedIndex;
-      const focusOnRemove = this.focusOnRemove();
-      if (focusOnRemove !== undefined) control.focusOnRemove = focusOnRemove;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const keyboardNavigation = this.keyboardNavigation();
-      if (keyboardNavigation !== undefined)
-        control.keyboardNavigation = keyboardNavigation;
-      const headingLevel = this.headingLevel();
-      if (headingLevel !== undefined) control.headingLevel = headingLevel;
-      const headerWrap = this.headerWrap();
-      if (headerWrap !== undefined) control.headerWrap = headerWrap;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const ariaMessages = this.ariaMessages();
-      if (ariaMessages !== undefined) control.ariaMessages = ariaMessages;
-      const regionLabelTemplate = this.regionLabelTemplate();
-      if (regionLabelTemplate !== undefined)
-        control.regionLabelTemplate = regionLabelTemplate;
-      const toggleLabelTemplate = this.toggleLabelTemplate();
-      if (toggleLabelTemplate !== undefined)
-        control.toggleLabelTemplate = toggleLabelTemplate;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const idPrefix = this.idPrefix();
-      if (idPrefix !== undefined) control.idPrefix = idPrefix;
-      const ssrMountStrategy = this.ssrMountStrategy();
-      if (ssrMountStrategy !== undefined)
-        control.ssrMountStrategy = ssrMountStrategy;
-      const mountStrategy = this.mountStrategy();
-      if (mountStrategy !== undefined) control.mountStrategy = mountStrategy;
-      const expandedIds = this.expandedIds();
-      if (expandedIds !== undefined) control.expandedIds = expandedIds;
-      const regionRole = this.regionRole();
-      if (regionRole !== undefined) control.regionRole = regionRole;
-      const focusMode = this.focusMode();
-      if (focusMode !== undefined) control.focusMode = focusMode;
-      const activeItemId = this.activeItemId();
-      if (activeItemId !== undefined) control.activeItemId = activeItemId;
-      const arrowNavigation = this.arrowNavigation();
-      if (arrowNavigation !== undefined)
-        control.arrowNavigation = arrowNavigation;
-      const announce = this.announce();
-      if (announce !== undefined) control.announce = announce;
-      const announceMessages = this.announceMessages();
-      if (announceMessages !== undefined)
-        control.announceMessages = announceMessages;
-      const announceDebounce = this.announceDebounce();
-      if (announceDebounce !== undefined)
-        control.announceDebounce = announceDebounce;
-      const showBulkControls = this.showBulkControls();
-      if (showBulkControls !== undefined)
-        control.showBulkControls = showBulkControls;
-      const bulkLabels = this.bulkLabels();
-      if (bulkLabels !== undefined) control.bulkLabels = bulkLabels;
-      const groups = this.groups();
-      if (groups !== undefined) control.groups = groups;
-      const groupBy = this.groupBy();
-      if (groupBy !== undefined) control.groupBy = groupBy;
-      const groupField = this.groupField();
-      if (groupField !== undefined) control.groupField = groupField;
-      const groupOrder = this.groupOrder();
-      if (groupOrder !== undefined) control.groupOrder = groupOrder;
-      const sectionCollapsible = this.sectionCollapsible();
-      if (sectionCollapsible !== undefined)
-        control.sectionCollapsible = sectionCollapsible;
-      const collapsedSections = this.collapsedSections();
-      if (collapsedSections !== undefined)
-        control.collapsedSections = collapsedSections;
-      const sectionHeadingLevel = this.sectionHeadingLevel();
-      if (sectionHeadingLevel !== undefined)
-        control.sectionHeadingLevel = sectionHeadingLevel;
-      const otherSectionLabel = this.otherSectionLabel();
-      if (otherSectionLabel !== undefined)
-        control.otherSectionLabel = otherSectionLabel;
-      const showSectionCounts = this.showSectionCounts();
-      if (showSectionCounts !== undefined)
-        control.showSectionCounts = showSectionCounts;
-      const hideEmptySections = this.hideEmptySections();
-      if (hideEmptySections !== undefined)
-        control.hideEmptySections = hideEmptySections;
-      const autoExpandSections = this.autoExpandSections();
-      if (autoExpandSections !== undefined)
-        control.autoExpandSections = autoExpandSections;
-      const sectionMatchCount = this.sectionMatchCount();
-      if (sectionMatchCount !== undefined)
-        control.sectionMatchCount = sectionMatchCount;
-      const restoreSectionsOnClear = this.restoreSectionsOnClear();
-      if (restoreSectionsOnClear !== undefined)
-        control.restoreSectionsOnClear = restoreSectionsOnClear;
-      const stickyHeaders = this.stickyHeaders();
-      if (stickyHeaders !== undefined) control.stickyHeaders = stickyHeaders;
-      const scrollIntoViewOnOpen = this.scrollIntoViewOnOpen();
-      if (scrollIntoViewOnOpen !== undefined)
-        control.scrollIntoViewOnOpen = scrollIntoViewOnOpen;
-      const scrollBehavior = this.scrollBehavior();
-      if (scrollBehavior !== undefined) control.scrollBehavior = scrollBehavior;
-      const scrollBlock = this.scrollBlock();
-      if (scrollBlock !== undefined) control.scrollBlock = scrollBlock;
-      const scrollOffset = this.scrollOffset();
-      if (scrollOffset !== undefined) control.scrollOffset = scrollOffset;
-      const stickySections = this.stickySections();
-      if (stickySections !== undefined) control.stickySections = stickySections;
-      const stickyStacking = this.stickyStacking();
-      if (stickyStacking !== undefined) control.stickyStacking = stickyStacking;
-      const stickyOffset = this.stickyOffset();
-      if (stickyOffset !== undefined) control.stickyOffset = stickyOffset;
-      const stickyContainer = this.stickyContainer();
-      if (stickyContainer !== undefined)
-        control.stickyContainer = stickyContainer;
-      const hiddenUntilFound = this.hiddenUntilFound();
-      if (hiddenUntilFound !== undefined)
-        control.hiddenUntilFound = hiddenUntilFound;
-      const reentrancyLimit = this.reentrancyLimit();
-      if (reentrancyLimit !== undefined)
-        control.reentrancyLimit = reentrancyLimit;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedIds = this.selectedIds();
-      if (selectedIds !== undefined) control.selectedIds = selectedIds;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const printScope = this.printScope();
-      if (printScope !== undefined) control.printScope = printScope;
-      const printPageBreak = this.printPageBreak();
-      if (printPageBreak !== undefined) control.printPageBreak = printPageBreak;
-      const printToc = this.printToc();
-      if (printToc !== undefined) control.printToc = printToc;
-      const printNested = this.printNested();
-      if (printNested !== undefined) control.printNested = printNested;
-      const printIncludeFiltered = this.printIncludeFiltered();
-      if (printIncludeFiltered !== undefined)
-        control.printIncludeFiltered = printIncludeFiltered;
-      const selectAllScope = this.selectAllScope();
-      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
-      const keepHiddenSelection = this.keepHiddenSelection();
-      if (keepHiddenSelection !== undefined)
-        control.keepHiddenSelection = keepHiddenSelection;
-      const bulkActions = this.bulkActions();
-      if (bulkActions !== undefined) control.bulkActions = bulkActions;
-      const bulkSummary = this.bulkSummary();
-      if (bulkSummary !== undefined) control.bulkSummary = bulkSummary;
-      const sectionSelection = this.sectionSelection();
-      if (sectionSelection !== undefined)
-        control.sectionSelection = sectionSelection;
-      const selectionPosition = this.selectionPosition();
-      if (selectionPosition !== undefined)
-        control.selectionPosition = selectionPosition;
-      const revealInvalid = this.revealInvalid();
-      if (revealInvalid !== undefined) control.revealInvalid = revealInvalid;
-      const focusFirstInvalid = this.focusFirstInvalid();
-      if (focusFirstInvalid !== undefined)
-        control.focusFirstInvalid = focusFirstInvalid;
-      const historyMode = this.historyMode();
-      if (historyMode !== undefined) control.historyMode = historyMode;
-      const hashFormat = this.hashFormat();
-      if (hashFormat !== undefined) control.hashFormat = hashFormat;
-      const scrollOnHashOpen = this.scrollOnHashOpen();
-      if (scrollOnHashOpen !== undefined)
-        control.scrollOnHashOpen = scrollOnHashOpen;
-      const scrollMarginTop = this.scrollMarginTop();
-      if (scrollMarginTop !== undefined)
-        control.scrollMarginTop = scrollMarginTop;
-      const renderMode = this.renderMode();
-      if (renderMode !== undefined) control.renderMode = renderMode;
-      const disableInitialAnimation = this.disableInitialAnimation();
-      if (disableInitialAnimation !== undefined)
-        control.disableInitialAnimation = disableInitialAnimation;
-      const testIds = this.testIds();
-      if (testIds !== undefined) control.testIds = testIds;
-      const testIdPrefix = this.testIdPrefix();
-      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
-      const testIdsEnvironment = this.testIdsEnvironment();
-      if (testIdsEnvironment !== undefined)
-        control.testIdsEnvironment = testIdsEnvironment;
-      const idSeed = this.idSeed();
-      if (idSeed !== undefined) control.idSeed = idSeed;
-      const testMode = this.testMode();
-      if (testMode !== undefined) control.testMode = testMode;
-      const loopFocus = this.loopFocus();
-      if (loopFocus !== undefined) control.loopFocus = loopFocus;
-      const reorderable = this.reorderable();
-      if (reorderable !== undefined) control.reorderable = reorderable;
-      const crossSectionReorder = this.crossSectionReorder();
-      if (crossSectionReorder !== undefined)
-        control.crossSectionReorder = crossSectionReorder;
-      const canDrop = this.canDrop();
-      if (canDrop !== undefined) control.canDrop = canDrop;
-      const lockedItems = this.lockedItems();
-      if (lockedItems !== undefined) control.lockedItems = lockedItems;
-      const expandOnDragHover = this.expandOnDragHover();
-      if (expandOnDragHover !== undefined)
-        control.expandOnDragHover = expandOnDragHover;
-      const dragHandle = this.dragHandle();
-      if (dragHandle !== undefined) control.dragHandle = dragHandle;
-      const reorderDisabledWhileFiltering =
-        this.reorderDisabledWhileFiltering();
-      if (reorderDisabledWhileFiltering !== undefined)
-        control.reorderDisabledWhileFiltering = reorderDisabledWhileFiltering;
-      const keyboardReorder = this.keyboardReorder();
-      if (keyboardReorder !== undefined)
-        control.keyboardReorder = keyboardReorder;
-      const reorderAnnouncements = this.reorderAnnouncements();
-      if (reorderAnnouncements !== undefined)
-        control.reorderAnnouncements = reorderAnnouncements;
-      const keepMounted = this.keepMounted();
-      if (keepMounted !== undefined) control.keepMounted = keepMounted;
-      const expandMode = this.expandMode();
-      if (expandMode !== undefined) control.expandMode = expandMode;
-      const collapsible = this.collapsible();
-      if (collapsible !== undefined) control.collapsible = collapsible;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const disabledItems = this.disabledItems();
-      if (disabledItems !== undefined) control.disabledItems = disabledItems;
-      const renderHeader = this.renderHeader();
-      if (renderHeader !== undefined) control.renderHeader = renderHeader;
-      const renderIndicator = this.renderIndicator();
-      if (renderIndicator !== undefined)
-        control.renderIndicator = renderIndicator;
-      const defaultExpanded = this.defaultExpanded();
-      if (defaultExpanded !== undefined)
-        control.defaultExpanded = defaultExpanded;
-      const maxExpanded = this.maxExpanded();
-      if (maxExpanded !== undefined) control.maxExpanded = maxExpanded;
-      const overflowPolicy = this.overflowPolicy();
-      if (overflowPolicy !== undefined) control.overflowPolicy = overflowPolicy;
-      const modeChangeStrategy = this.modeChangeStrategy();
-      if (modeChangeStrategy !== undefined)
-        control.modeChangeStrategy = modeChangeStrategy;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const headerField = this.headerField();
-      if (headerField !== undefined) control.headerField = headerField;
-      const subtitleField = this.subtitleField();
-      if (subtitleField !== undefined) control.subtitleField = subtitleField;
-      const contentField = this.contentField();
-      if (contentField !== undefined) control.contentField = contentField;
-      const footerField = this.footerField();
-      if (footerField !== undefined) control.footerField = footerField;
-      const expandedField = this.expandedField();
-      if (expandedField !== undefined) control.expandedField = expandedField;
-      const emptyText = this.emptyText();
-      if (emptyText !== undefined) control.emptyText = emptyText;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const elevation = this.elevation();
-      if (elevation !== undefined) control.elevation = elevation;
-      const unstyled = this.unstyled();
-      if (unstyled !== undefined) control.unstyled = unstyled;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const collapseDuration = this.collapseDuration();
-      if (collapseDuration !== undefined)
-        control.collapseDuration = collapseDuration;
-      const easing = this.easing();
-      if (easing !== undefined) control.easing = easing;
-      const fade = this.fade();
-      if (fade !== undefined) control.fade = fade;
-      const childrenField = this.childrenField();
-      if (childrenField !== undefined) control.childrenField = childrenField;
-      const contentRendering = this.contentRendering();
-      if (contentRendering !== undefined)
-        control.contentRendering = contentRendering;
-      const keepAlive = this.keepAlive();
-      if (keepAlive !== undefined) control.keepAlive = keepAlive;
-      const keepAliveInclude = this.keepAliveInclude();
-      if (keepAliveInclude !== undefined)
-        control.keepAliveInclude = keepAliveInclude;
-      const keepAliveExclude = this.keepAliveExclude();
-      if (keepAliveExclude !== undefined)
-        control.keepAliveExclude = keepAliveExclude;
-      const deferMount = this.deferMount();
-      if (deferMount !== undefined) control.deferMount = deferMount;
-      const deferMountTimeout = this.deferMountTimeout();
-      if (deferMountTimeout !== undefined)
-        control.deferMountTimeout = deferMountTimeout;
-      const prefetchOn = this.prefetchOn();
-      if (prefetchOn !== undefined) control.prefetchOn = prefetchOn;
-      const prefetchDelay = this.prefetchDelay();
-      if (prefetchDelay !== undefined) control.prefetchDelay = prefetchDelay;
-      const animationStrategy = this.animationStrategy();
-      if (animationStrategy !== undefined)
-        control.animationStrategy = animationStrategy;
-      const scrollAnchoring = this.scrollAnchoring();
-      if (scrollAnchoring !== undefined)
-        control.scrollAnchoring = scrollAnchoring;
-      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
-      if (scrollIntoViewOnExpand !== undefined)
-        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
-      const measureStrategy = this.measureStrategy();
-      if (measureStrategy !== undefined)
-        control.measureStrategy = measureStrategy;
-      const heightTransition = this.heightTransition();
-      if (heightTransition !== undefined)
-        control.heightTransition = heightTransition;
-      const collapseDescendants = this.collapseDescendants();
-      if (collapseDescendants !== undefined)
-        control.collapseDescendants = collapseDescendants;
-      const hashSync = this.hashSync();
-      if (hashSync !== undefined) control.hashSync = hashSync;
-      const hashLinking = this.hashLinking();
-      if (hashLinking !== undefined) control.hashLinking = hashLinking;
-      const closeChildrenOnCollapse = this.closeChildrenOnCollapse();
-      if (closeChildrenOnCollapse !== undefined)
-        control.closeChildrenOnCollapse = closeChildrenOnCollapse;
-      const staggerDelay = this.staggerDelay();
-      if (staggerDelay !== undefined) control.staggerDelay = staggerDelay;
-      const maxStaggerTotal = this.maxStaggerTotal();
-      if (maxStaggerTotal !== undefined)
-        control.maxStaggerTotal = maxStaggerTotal;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const persistStorage = this.persistStorage();
-      if (persistStorage !== undefined) control.persistStorage = persistStorage;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const skeletonCount = this.skeletonCount();
-      if (skeletonCount !== undefined) control.skeletonCount = skeletonCount;
-      const searchable = this.searchable();
-      if (searchable !== undefined) control.searchable = searchable;
-      const searchQuery = this.searchQuery();
-      if (searchQuery !== undefined) control.searchQuery = searchQuery;
-      const searchPlaceholder = this.searchPlaceholder();
-      if (searchPlaceholder !== undefined)
-        control.searchPlaceholder = searchPlaceholder;
-      const searchScope = this.searchScope();
-      if (searchScope !== undefined) control.searchScope = searchScope;
-      const searchContentSelector = this.searchContentSelector();
-      if (searchContentSelector !== undefined)
-        control.searchContentSelector = searchContentSelector;
-      const searchTextExtractor = this.searchTextExtractor();
-      if (searchTextExtractor !== undefined)
-        control.searchTextExtractor = searchTextExtractor;
-      const highlightMatches = this.highlightMatches();
-      if (highlightMatches !== undefined)
-        control.highlightMatches = highlightMatches;
-      const highlightClass = this.highlightClass();
-      if (highlightClass !== undefined) control.highlightClass = highlightClass;
-      const highlightTag = this.highlightTag();
-      if (highlightTag !== undefined) control.highlightTag = highlightTag;
-      const activeHighlightClass = this.activeHighlightClass();
-      if (activeHighlightClass !== undefined)
-        control.activeHighlightClass = activeHighlightClass;
-      const autoExpandMatches = this.autoExpandMatches();
-      if (autoExpandMatches !== undefined)
-        control.autoExpandMatches = autoExpandMatches;
-      const restoreExpandedOnClear = this.restoreExpandedOnClear();
-      if (restoreExpandedOnClear !== undefined)
-        control.restoreExpandedOnClear = restoreExpandedOnClear;
-      const maxAutoExpanded = this.maxAutoExpanded();
-      if (maxAutoExpanded !== undefined)
-        control.maxAutoExpanded = maxAutoExpanded;
-      const caseSensitive = this.caseSensitive();
-      if (caseSensitive !== undefined) control.caseSensitive = caseSensitive;
-      const ignoreDiacritics = this.ignoreDiacritics();
-      if (ignoreDiacritics !== undefined)
-        control.ignoreDiacritics = ignoreDiacritics;
-      const wholeWord = this.wholeWord();
-      if (wholeWord !== undefined) control.wholeWord = wholeWord;
-      const matchMode = this.matchMode();
-      if (matchMode !== undefined) control.matchMode = matchMode;
-      const searchDebounce = this.searchDebounce();
-      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
-      const minSearchLength = this.minSearchLength();
-      if (minSearchLength !== undefined)
-        control.minSearchLength = minSearchLength;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const announceResults = this.announceResults();
-      if (announceResults !== undefined)
-        control.announceResults = announceResults;
-      const noResultsText = this.noResultsText();
-      if (noResultsText !== undefined) control.noResultsText = noResultsText;
-      const resultSummaryTemplate = this.resultSummaryTemplate();
-      if (resultSummaryTemplate !== undefined)
-        control.resultSummaryTemplate = resultSummaryTemplate;
-      const matchNavigation = this.matchNavigation();
-      if (matchNavigation !== undefined)
-        control.matchNavigation = matchNavigation;
-      const wrapMatches = this.wrapMatches();
-      if (wrapMatches !== undefined) control.wrapMatches = wrapMatches;
-      const activeMatchIndex = this.activeMatchIndex();
-      if (activeMatchIndex !== undefined)
-        control.activeMatchIndex = activeMatchIndex;
-      const filterPredicate = this.filterPredicate();
-      if (filterPredicate !== undefined)
-        control.filterPredicate = filterPredicate;
-      const filterCombine = this.filterCombine();
-      if (filterCombine !== undefined) control.filterCombine = filterCombine;
-      const matchCount = this.matchCount();
-      if (matchCount !== undefined) control.matchCount = matchCount;
-      const visibleCount = this.visibleCount();
-      if (visibleCount !== undefined) control.visibleCount = visibleCount;
+      syncProp(control, 'persistence', this.persistence());
+      syncProp(control, 'guard', this.guard());
+      syncProp(control, 'showItemCount', this.showItemCount());
+      syncProp(control, 'sortBy', this.sortBy());
+      syncProp(control, 'sortDirection', this.sortDirection());
+      syncProp(control, 'sortLocale', this.sortLocale());
+      syncProp(control, 'sortCollatorOptions', this.sortCollatorOptions());
+      syncProp(control, 'sortCompare', this.sortCompare());
+      syncProp(control, 'itemContentDirMode', this.itemContentDirMode());
+      syncProp(control, 'headerMeta', this.headerMeta());
+      syncProp(control, 'metaFormat', this.metaFormat());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'writingModeAware', this.writingModeAware());
+      syncProp(control, 'fallbackLocales', this.fallbackLocales());
+      syncProp(control, 'onMissingMessage', this.onMissingMessage());
+      syncProp(control, 'headerTextOverflow', this.headerTextOverflow());
+      syncProp(control, 'headerMaxLines', this.headerMaxLines());
+      syncProp(control, 'ssrDirHint', this.ssrDirHint());
+      syncProp(control, 'dir', this.dir());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'contrastMapping', this.contrastMapping());
+      syncProp(control, 'resolvedTheme', this.resolvedTheme());
+      syncProp(control, 'virtualize', this.virtualize());
+      syncProp(control, 'itemHeight', this.itemHeight());
+      syncProp(control, 'estimatedItemHeight', this.estimatedItemHeight());
+      syncProp(control, 'overscan', this.overscan());
+      syncProp(control, 'viewportHeight', this.viewportHeight());
+      syncProp(control, 'focusedIndex', this.focusedIndex());
+      syncProp(control, 'focusOnRemove', this.focusOnRemove());
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'keyboardNavigation', this.keyboardNavigation());
+      syncProp(control, 'headingLevel', this.headingLevel());
+      syncProp(control, 'headerWrap', this.headerWrap());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'ariaMessages', this.ariaMessages());
+      syncProp(control, 'regionLabelTemplate', this.regionLabelTemplate());
+      syncProp(control, 'toggleLabelTemplate', this.toggleLabelTemplate());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'idPrefix', this.idPrefix());
+      syncProp(control, 'ssrMountStrategy', this.ssrMountStrategy());
+      syncProp(control, 'mountStrategy', this.mountStrategy());
+      syncProp(control, 'expandedIds', this.expandedIds());
+      syncProp(control, 'regionRole', this.regionRole());
+      syncProp(control, 'focusMode', this.focusMode());
+      syncProp(control, 'activeItemId', this.activeItemId());
+      syncProp(control, 'arrowNavigation', this.arrowNavigation());
+      syncProp(control, 'announce', this.announce());
+      syncProp(control, 'announceMessages', this.announceMessages());
+      syncProp(control, 'announceDebounce', this.announceDebounce());
+      syncProp(control, 'showBulkControls', this.showBulkControls());
+      syncProp(control, 'bulkLabels', this.bulkLabels());
+      syncProp(control, 'groups', this.groups());
+      syncProp(control, 'groupBy', this.groupBy());
+      syncProp(control, 'groupField', this.groupField());
+      syncProp(control, 'groupOrder', this.groupOrder());
+      syncProp(control, 'sectionCollapsible', this.sectionCollapsible());
+      syncProp(control, 'collapsedSections', this.collapsedSections());
+      syncProp(control, 'sectionHeadingLevel', this.sectionHeadingLevel());
+      syncProp(control, 'otherSectionLabel', this.otherSectionLabel());
+      syncProp(control, 'showSectionCounts', this.showSectionCounts());
+      syncProp(control, 'hideEmptySections', this.hideEmptySections());
+      syncProp(control, 'autoExpandSections', this.autoExpandSections());
+      syncProp(control, 'sectionMatchCount', this.sectionMatchCount());
+      syncProp(
+        control,
+        'restoreSectionsOnClear',
+        this.restoreSectionsOnClear(),
+      );
+      syncProp(control, 'stickyHeaders', this.stickyHeaders());
+      syncProp(control, 'scrollIntoViewOnOpen', this.scrollIntoViewOnOpen());
+      syncProp(control, 'scrollBehavior', this.scrollBehavior());
+      syncProp(control, 'scrollBlock', this.scrollBlock());
+      syncProp(control, 'scrollOffset', this.scrollOffset());
+      syncProp(control, 'stickySections', this.stickySections());
+      syncProp(control, 'stickyStacking', this.stickyStacking());
+      syncProp(control, 'stickyOffset', this.stickyOffset());
+      syncProp(control, 'stickyContainer', this.stickyContainer());
+      syncProp(control, 'hiddenUntilFound', this.hiddenUntilFound());
+      syncProp(control, 'reentrancyLimit', this.reentrancyLimit());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'printMode', this.printMode());
+      syncProp(control, 'printScope', this.printScope());
+      syncProp(control, 'printPageBreak', this.printPageBreak());
+      syncProp(control, 'printToc', this.printToc());
+      syncProp(control, 'printNested', this.printNested());
+      syncProp(control, 'printIncludeFiltered', this.printIncludeFiltered());
+      syncProp(control, 'selectAllScope', this.selectAllScope());
+      syncProp(control, 'keepHiddenSelection', this.keepHiddenSelection());
+      syncProp(control, 'bulkActions', this.bulkActions());
+      syncProp(control, 'bulkSummary', this.bulkSummary());
+      syncProp(control, 'sectionSelection', this.sectionSelection());
+      syncProp(control, 'selectionPosition', this.selectionPosition());
+      syncProp(control, 'revealInvalid', this.revealInvalid());
+      syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
+      syncProp(control, 'historyMode', this.historyMode());
+      syncProp(control, 'hashFormat', this.hashFormat());
+      syncProp(control, 'scrollOnHashOpen', this.scrollOnHashOpen());
+      syncProp(control, 'scrollMarginTop', this.scrollMarginTop());
+      syncProp(control, 'renderMode', this.renderMode());
+      syncProp(
+        control,
+        'disableInitialAnimation',
+        this.disableInitialAnimation(),
+      );
+      syncProp(control, 'testIds', this.testIds());
+      syncProp(control, 'testIdPrefix', this.testIdPrefix());
+      syncProp(control, 'testIdsEnvironment', this.testIdsEnvironment());
+      syncProp(control, 'idSeed', this.idSeed());
+      syncProp(control, 'testMode', this.testMode());
+      syncProp(control, 'loopFocus', this.loopFocus());
+      syncProp(control, 'reorderable', this.reorderable());
+      syncProp(control, 'crossSectionReorder', this.crossSectionReorder());
+      syncProp(control, 'canDrop', this.canDrop());
+      syncProp(control, 'lockedItems', this.lockedItems());
+      syncProp(control, 'expandOnDragHover', this.expandOnDragHover());
+      syncProp(control, 'dragHandle', this.dragHandle());
+      syncProp(
+        control,
+        'reorderDisabledWhileFiltering',
+        this.reorderDisabledWhileFiltering(),
+      );
+      syncProp(control, 'keyboardReorder', this.keyboardReorder());
+      syncProp(control, 'reorderAnnouncements', this.reorderAnnouncements());
+      syncProp(control, 'keepMounted', this.keepMounted());
+      syncProp(control, 'expandMode', this.expandMode());
+      syncProp(control, 'collapsible', this.collapsible());
+      syncProp(control, 'expanded', this.expanded());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'disabledItems', this.disabledItems());
+      syncProp(control, 'renderHeader', this.renderHeader());
+      syncProp(control, 'renderIndicator', this.renderIndicator());
+      syncProp(control, 'defaultExpanded', this.defaultExpanded());
+      syncProp(control, 'maxExpanded', this.maxExpanded());
+      syncProp(control, 'overflowPolicy', this.overflowPolicy());
+      syncProp(control, 'modeChangeStrategy', this.modeChangeStrategy());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'headerField', this.headerField());
+      syncProp(control, 'subtitleField', this.subtitleField());
+      syncProp(control, 'contentField', this.contentField());
+      syncProp(control, 'footerField', this.footerField());
+      syncProp(control, 'expandedField', this.expandedField());
+      syncProp(control, 'emptyText', this.emptyText());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'elevation', this.elevation());
+      syncProp(control, 'unstyled', this.unstyled());
+      syncProp(control, 'duration', this.duration());
+      syncProp(control, 'collapseDuration', this.collapseDuration());
+      syncProp(control, 'easing', this.easing());
+      syncProp(control, 'fade', this.fade());
+      syncProp(control, 'childrenField', this.childrenField());
+      syncProp(control, 'contentRendering', this.contentRendering());
+      syncProp(control, 'keepAlive', this.keepAlive());
+      syncProp(control, 'keepAliveInclude', this.keepAliveInclude());
+      syncProp(control, 'keepAliveExclude', this.keepAliveExclude());
+      syncProp(control, 'deferMount', this.deferMount());
+      syncProp(control, 'deferMountTimeout', this.deferMountTimeout());
+      syncProp(control, 'prefetchOn', this.prefetchOn());
+      syncProp(control, 'prefetchDelay', this.prefetchDelay());
+      syncProp(control, 'animationStrategy', this.animationStrategy());
+      syncProp(control, 'scrollAnchoring', this.scrollAnchoring());
+      syncProp(
+        control,
+        'scrollIntoViewOnExpand',
+        this.scrollIntoViewOnExpand(),
+      );
+      syncProp(control, 'measureStrategy', this.measureStrategy());
+      syncProp(control, 'heightTransition', this.heightTransition());
+      syncProp(control, 'collapseDescendants', this.collapseDescendants());
+      syncProp(control, 'hashSync', this.hashSync());
+      syncProp(control, 'hashLinking', this.hashLinking());
+      syncProp(
+        control,
+        'closeChildrenOnCollapse',
+        this.closeChildrenOnCollapse(),
+      );
+      syncProp(control, 'staggerDelay', this.staggerDelay());
+      syncProp(control, 'maxStaggerTotal', this.maxStaggerTotal());
+      syncProp(control, 'persistKey', this.persistKey());
+      syncProp(control, 'persistStorage', this.persistStorage());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'skeletonCount', this.skeletonCount());
+      syncProp(control, 'searchable', this.searchable());
+      syncProp(control, 'searchQuery', this.searchQuery());
+      syncProp(control, 'searchPlaceholder', this.searchPlaceholder());
+      syncProp(control, 'searchScope', this.searchScope());
+      syncProp(control, 'searchContentSelector', this.searchContentSelector());
+      syncProp(control, 'searchTextExtractor', this.searchTextExtractor());
+      syncProp(control, 'highlightMatches', this.highlightMatches());
+      syncProp(control, 'highlightClass', this.highlightClass());
+      syncProp(control, 'highlightTag', this.highlightTag());
+      syncProp(control, 'activeHighlightClass', this.activeHighlightClass());
+      syncProp(control, 'autoExpandMatches', this.autoExpandMatches());
+      syncProp(
+        control,
+        'restoreExpandedOnClear',
+        this.restoreExpandedOnClear(),
+      );
+      syncProp(control, 'maxAutoExpanded', this.maxAutoExpanded());
+      syncProp(control, 'caseSensitive', this.caseSensitive());
+      syncProp(control, 'ignoreDiacritics', this.ignoreDiacritics());
+      syncProp(control, 'wholeWord', this.wholeWord());
+      syncProp(control, 'matchMode', this.matchMode());
+      syncProp(control, 'searchDebounce', this.searchDebounce());
+      syncProp(control, 'minSearchLength', this.minSearchLength());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'announceResults', this.announceResults());
+      syncProp(control, 'noResultsText', this.noResultsText());
+      syncProp(control, 'resultSummaryTemplate', this.resultSummaryTemplate());
+      syncProp(control, 'matchNavigation', this.matchNavigation());
+      syncProp(control, 'wrapMatches', this.wrapMatches());
+      syncProp(control, 'activeMatchIndex', this.activeMatchIndex());
+      syncProp(control, 'filterPredicate', this.filterPredicate());
+      syncProp(control, 'filterCombine', this.filterCombine());
+      syncProp(control, 'matchCount', this.matchCount());
+      syncProp(control, 'visibleCount', this.visibleCount());
     });
   }
 

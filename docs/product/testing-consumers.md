@@ -145,6 +145,47 @@ Without `shadow-dom-testing-library`, `findInnerControl(host)` from
 `@warlockcode/warui/testing` returns the native control of one element. That
 subpath is also absent from `1.2.0`.
 
+## React
+
+The wrappers of `@warlockcode/warui-react` render the same elements, so the
+queries above apply. Each wrapper registers its element, and React props reach
+it in a layout effect, but the element draws itself asynchronously: wait for the
+first query. Components load optional parts on demand, and under jsdom a first
+`WarButton` click can arrive before the part that calls `onClick` and be lost:
+import `@warlockcode/warui/components/button/full` in the test.
+
+```tsx
+// @vitest-environment jsdom
+import '@warlockcode/warui/components/button/full';
+import { WarButton, WarTextBox } from '@warlockcode/warui-react';
+import { fireEvent, render } from '@testing-library/react';
+import { screen } from 'shadow-dom-testing-library';
+import { expect, it, vi } from 'vitest';
+
+it('saves the email', async () => {
+  const onClick = vi.fn();
+  const onInput = vi.fn();
+  render(
+    <>
+      <WarTextBox label="Email" onInput={onInput} />
+      <WarButton onClick={onClick}>Save</WarButton>
+    </>,
+  );
+  const save = await vi.waitFor(() =>
+    screen.getByShadowRole('button', { name: 'Save' }),
+  );
+  fireEvent.input(screen.getByShadowLabelText('Email'), {
+    target: { value: 'reader@example.test' },
+  });
+  fireEvent.click(save);
+  expect(onInput).toHaveBeenCalled();
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+```
+
+In Playwright nothing is React specific: use the role and label locators shown
+above against the running app.
+
 ## Triggers and `asChild`
 
 Radix-style `asChild` needs the trigger to be a native element. WarUI hosts are

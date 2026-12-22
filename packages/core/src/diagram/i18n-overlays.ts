@@ -11,6 +11,7 @@ export const DIAGRAM_OVERLAY_TEXTS = {
     'table.showLessColumns': 'Show less columns',
     'flow.legend': 'Flows from the referenced table to the referencing one',
     'minimap.navigator': 'Minimap navigator',
+    'overlay.connections': 'Connections',
   },
   es: {
     'waypoint.label': 'Punto de ruta {index} de {connector}. Las flechas lo mueven y Supr lo elimina.',
@@ -23,5 +24,6 @@ export const DIAGRAM_OVERLAY_TEXTS = {
     'table.showLessColumns': 'Mostrar menos columnas',
     'flow.legend': 'El flujo va de la tabla referenciada a la tabla que la referencia',
     'minimap.navigator': 'Navegador del minimapa',
+    'overlay.connections': 'Conexiones',
   },
 };

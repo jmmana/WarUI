@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarStatDirection, WarStatFormatter } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -46,21 +47,13 @@ export class WarStat {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const delta = this.delta();
-      if (delta !== undefined) control.delta = delta;
-      const previous = this.previous();
-      if (previous !== undefined) control.previous = previous;
-      const positiveDirection = this.positiveDirection();
-      if (positiveDirection !== undefined)
-        control.positiveDirection = positiveDirection;
-      const formatter = this.formatter();
-      if (formatter !== undefined) control.formatter = formatter;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'delta', this.delta());
+      syncProp(control, 'previous', this.previous());
+      syncProp(control, 'positiveDirection', this.positiveDirection());
+      syncProp(control, 'formatter', this.formatter());
+      syncProp(control, 'loading', this.loading());
     });
   }
 }

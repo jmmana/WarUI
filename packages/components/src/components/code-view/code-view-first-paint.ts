@@ -1,3 +1,4 @@
+import { applyServerMarkupDrop } from '../../base/apply-server-markup-drop.js';
 import type { CodeViewHost } from './code-view-host.js';
 import { getEngine, loadEngine } from './code-view-engine.js';
 import { applyValidationSchedule } from './code-view-validation.js';
@@ -34,14 +35,8 @@ function setServerText(host: CodeViewHost, root: ParentNode): void {
 
 /** Drops coloured server markup that cannot be hydrated without the engine, keeping its styles. */
 function applyHydrationDrop(host: CodeViewHost): void {
-  const root = host.renderRoot;
-  setServerText(host, root);
-  for (const node of Array.from(root.childNodes))
-    if (node.nodeName !== 'STYLE') node.remove();
-  // Lit's hydrate support names this flag differently in each of its builds.
-  const flags = host as unknown as Record<string, boolean>;
-  for (const flag of ['_$AG', '_$needsHydration'])
-    if (flag in flags) flags[flag] = false;
+  setServerText(host, host.renderRoot);
+  applyServerMarkupDrop(host);
 }
 
 /** Hydrates markup a server painted without the engine exactly as it is, then colours it. */

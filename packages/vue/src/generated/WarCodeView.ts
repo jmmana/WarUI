@@ -19,6 +19,7 @@ import type {
   WarCodeViewValidator,
   WarCodeViewWorkerLike,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -287,139 +288,98 @@ export const WarCodeView = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.code !== undefined) node.code = props.code;
-        if (props.language !== undefined) node.language = props.language;
-        if (props.dialect !== undefined) node.dialect = props.dialect;
-        if (props.lineNumbers !== undefined)
-          node.lineNumbers = props.lineNumbers;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.highlightLines !== undefined)
-          node.highlightLines = props.highlightLines;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.languageLabel !== undefined)
-          node.languageLabel = props.languageLabel;
-        if (props.noHeader !== undefined) node.noHeader = props.noHeader;
-        if (props.noCopy !== undefined) node.noCopy = props.noCopy;
-        if (props.formatToggle !== undefined)
-          node.formatToggle = props.formatToggle;
-        if (props.formatted !== undefined) node.formatted = props.formatted;
-        if (props.formatOptions !== undefined)
-          node.formatOptions = props.formatOptions;
-        if (props.copySource !== undefined) node.copySource = props.copySource;
-        if (props.streaming !== undefined) node.streaming = props.streaming;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.highlighter !== undefined)
-          node.highlighter = props.highlighter;
-        if (props.validator !== undefined) node.validator = props.validator;
-        if (props.diagnostics !== undefined)
-          node.diagnostics = props.diagnostics;
-        if (props.noBuiltinChecks !== undefined)
-          node.noBuiltinChecks = props.noBuiltinChecks;
-        if (props.validateOnChange !== undefined)
-          node.validateOnChange = props.validateOnChange;
-        if (props.validateDelay !== undefined)
-          node.validateDelay = props.validateDelay;
-        if (props.dedent !== undefined) node.dedent = props.dedent;
-        if (props.trimBlankLines !== undefined)
-          node.trimBlankLines = props.trimBlankLines;
-        if (props.tabSize !== undefined) node.tabSize = props.tabSize;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.inline !== undefined) node.inline = props.inline;
-        if (props.fileName !== undefined) node.fileName = props.fileName;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.copyTransform !== undefined)
-          node.copyTransform = props.copyTransform;
-        if (props.downloadable !== undefined)
-          node.downloadable = props.downloadable;
-        if (props.downloadName !== undefined)
-          node.downloadName = props.downloadName;
-        if (props.explainable !== undefined)
-          node.explainable = props.explainable;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.startLine !== undefined) node.startLine = props.startLine;
-        if (props.lineMarks !== undefined) node.lineMarks = props.lineMarks;
-        if (props.collapseAfter !== undefined)
-          node.collapseAfter = props.collapseAfter;
-        if (props.follow !== undefined) node.follow = props.follow;
-        if (props.searchable !== undefined) node.searchable = props.searchable;
-        if (props.searchTerms !== undefined)
-          node.searchTerms = props.searchTerms;
-        if (props.highlightTerm !== undefined)
-          node.highlightTerm = props.highlightTerm;
-        if (props.annotations !== undefined)
-          node.annotations = props.annotations;
-        if (props.lineWidgets !== undefined)
-          node.lineWidgets = props.lineWidgets;
-        if (props.inlayHints !== undefined) node.inlayHints = props.inlayHints;
-        if (props.showInlayHints !== undefined)
-          node.showInlayHints = props.showInlayHints;
-        if (props.announceInlayHints !== undefined)
-          node.announceInlayHints = props.announceInlayHints;
-        if (props.occurrenceHighlight !== undefined)
-          node.occurrenceHighlight = props.occurrenceHighlight;
-        if (props.callouts !== undefined) node.callouts = props.callouts;
-        if (props.embeddedLanguages !== undefined)
-          node.embeddedLanguages = props.embeddedLanguages;
-        if (props.embeddedSql !== undefined)
-          node.embeddedSql = props.embeddedSql;
-        if (props.stripPrompts !== undefined)
-          node.stripPrompts = props.stripPrompts;
-        if (props.worker !== undefined) node.worker = props.worker;
-        if (props.workerUrl !== undefined) node.workerUrl = props.workerUrl;
-        if (props.workerThreshold !== undefined)
-          node.workerThreshold = props.workerThreshold;
-        if (props.workerFactory !== undefined)
-          node.workerFactory = props.workerFactory;
-        if (props.elideAt !== undefined) node.elideAt = props.elideAt;
-        if (props.folding !== undefined) node.folding = props.folding;
-        if (props.jsonPath !== undefined) node.jsonPath = props.jsonPath;
-        if (props.jsonPathSyntax !== undefined)
-          node.jsonPathSyntax = props.jsonPathSyntax;
-        if (props.lineAnchorPrefix !== undefined)
-          node.lineAnchorPrefix = props.lineAnchorPrefix;
-        if (props.gutterMarkers !== undefined)
-          node.gutterMarkers = props.gutterMarkers;
-        if (props.expandable !== undefined) node.expandable = props.expandable;
-        if (props.minSeverity !== undefined)
-          node.minSeverity = props.minSeverity;
-        if (props.diagnosticActions !== undefined)
-          node.diagnosticActions = props.diagnosticActions;
-        if (props.reading !== undefined) node.reading = props.reading;
-        if (props.bracketColors !== undefined)
-          node.bracketColors = props.bracketColors;
-        if (props.showWhitespace !== undefined)
-          node.showWhitespace = props.showWhitespace;
-        if (props.streamingCaret !== undefined)
-          node.streamingCaret = props.streamingCaret;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.lineSelect !== undefined) node.lineSelect = props.lineSelect;
-        if (props.inspect !== undefined) node.inspect = props.inspect;
-        if (props.hoverProvider !== undefined)
-          node.hoverProvider = props.hoverProvider;
-        if (props.compareTo !== undefined) node.compareTo = props.compareTo;
-        if (props.diffLayout !== undefined) node.diffLayout = props.diffLayout;
-        if (props.diffIgnore !== undefined) node.diffIgnore = props.diffIgnore;
-        if (props.diffContext !== undefined)
-          node.diffContext = props.diffContext;
-        if (props.formatDiff !== undefined) node.formatDiff = props.formatDiff;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.fontSize !== undefined) node.fontSize = props.fontSize;
-        if (props.schema !== undefined) node.schema = props.schema;
-        if (props.overlays !== undefined) node.overlays = props.overlays;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.maxLineLength !== undefined)
-          node.maxLineLength = props.maxLineLength;
-        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
-        if (props.noShortcuts !== undefined)
-          node.noShortcuts = props.noShortcuts;
-        if (props.showCount !== undefined) node.showCount = props.showCount;
-        if (props.hydrated !== undefined) node.hydrated = props.hydrated;
+        syncProp(node, 'code', props.code);
+        syncProp(node, 'language', props.language);
+        syncProp(node, 'dialect', props.dialect);
+        syncProp(node, 'lineNumbers', props.lineNumbers);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'highlightLines', props.highlightLines);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'languageLabel', props.languageLabel);
+        syncProp(node, 'noHeader', props.noHeader);
+        syncProp(node, 'noCopy', props.noCopy);
+        syncProp(node, 'formatToggle', props.formatToggle);
+        syncProp(node, 'formatted', props.formatted);
+        syncProp(node, 'formatOptions', props.formatOptions);
+        syncProp(node, 'copySource', props.copySource);
+        syncProp(node, 'streaming', props.streaming);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'maxLength', props.maxLength);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'highlighter', props.highlighter);
+        syncProp(node, 'validator', props.validator);
+        syncProp(node, 'diagnostics', props.diagnostics);
+        syncProp(node, 'noBuiltinChecks', props.noBuiltinChecks);
+        syncProp(node, 'validateOnChange', props.validateOnChange);
+        syncProp(node, 'validateDelay', props.validateDelay);
+        syncProp(node, 'dedent', props.dedent);
+        syncProp(node, 'trimBlankLines', props.trimBlankLines);
+        syncProp(node, 'tabSize', props.tabSize);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'inline', props.inline);
+        syncProp(node, 'fileName', props.fileName);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'copyTransform', props.copyTransform);
+        syncProp(node, 'downloadable', props.downloadable);
+        syncProp(node, 'downloadName', props.downloadName);
+        syncProp(node, 'explainable', props.explainable);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'startLine', props.startLine);
+        syncProp(node, 'lineMarks', props.lineMarks);
+        syncProp(node, 'collapseAfter', props.collapseAfter);
+        syncProp(node, 'follow', props.follow);
+        syncProp(node, 'searchable', props.searchable);
+        syncProp(node, 'searchTerms', props.searchTerms);
+        syncProp(node, 'highlightTerm', props.highlightTerm);
+        syncProp(node, 'annotations', props.annotations);
+        syncProp(node, 'lineWidgets', props.lineWidgets);
+        syncProp(node, 'inlayHints', props.inlayHints);
+        syncProp(node, 'showInlayHints', props.showInlayHints);
+        syncProp(node, 'announceInlayHints', props.announceInlayHints);
+        syncProp(node, 'occurrenceHighlight', props.occurrenceHighlight);
+        syncProp(node, 'callouts', props.callouts);
+        syncProp(node, 'embeddedLanguages', props.embeddedLanguages);
+        syncProp(node, 'embeddedSql', props.embeddedSql);
+        syncProp(node, 'stripPrompts', props.stripPrompts);
+        syncProp(node, 'worker', props.worker);
+        syncProp(node, 'workerUrl', props.workerUrl);
+        syncProp(node, 'workerThreshold', props.workerThreshold);
+        syncProp(node, 'workerFactory', props.workerFactory);
+        syncProp(node, 'elideAt', props.elideAt);
+        syncProp(node, 'folding', props.folding);
+        syncProp(node, 'jsonPath', props.jsonPath);
+        syncProp(node, 'jsonPathSyntax', props.jsonPathSyntax);
+        syncProp(node, 'lineAnchorPrefix', props.lineAnchorPrefix);
+        syncProp(node, 'gutterMarkers', props.gutterMarkers);
+        syncProp(node, 'expandable', props.expandable);
+        syncProp(node, 'minSeverity', props.minSeverity);
+        syncProp(node, 'diagnosticActions', props.diagnosticActions);
+        syncProp(node, 'reading', props.reading);
+        syncProp(node, 'bracketColors', props.bracketColors);
+        syncProp(node, 'showWhitespace', props.showWhitespace);
+        syncProp(node, 'streamingCaret', props.streamingCaret);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'lineSelect', props.lineSelect);
+        syncProp(node, 'inspect', props.inspect);
+        syncProp(node, 'hoverProvider', props.hoverProvider);
+        syncProp(node, 'compareTo', props.compareTo);
+        syncProp(node, 'diffLayout', props.diffLayout);
+        syncProp(node, 'diffIgnore', props.diffIgnore);
+        syncProp(node, 'diffContext', props.diffContext);
+        syncProp(node, 'formatDiff', props.formatDiff);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'fontSize', props.fontSize);
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'overlays', props.overlays);
+        syncProp(node, 'virtualize', props.virtualize);
+        syncProp(node, 'maxLineLength', props.maxLineLength);
+        syncProp(node, 'maxLines', props.maxLines);
+        syncProp(node, 'noShortcuts', props.noShortcuts);
+        syncProp(node, 'showCount', props.showCount);
+        syncProp(node, 'hydrated', props.hydrated);
       },
       { flush: 'post' },
     );

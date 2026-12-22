@@ -3,6 +3,7 @@ import type {
   WarChatCitationSource,
   WarChatExtraMessages,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -43,11 +44,11 @@ export const WarChatCitations = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.sources !== undefined) node.sources = props.sources;
-        if (props.scope !== undefined) node.scope = props.scope;
-        if (props.active !== undefined) node.active = props.active;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'sources', props.sources);
+        syncProp(node, 'scope', props.scope);
+        syncProp(node, 'active', props.active);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

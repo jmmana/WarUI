@@ -19,6 +19,8 @@ export interface OverlayOptions {
   crossOffset?: number;
   /** CSS positioning used for the panel; fixed by default. */
   strategy?: 'fixed' | 'absolute';
+  /** False leaves the panel where its own CSS puts it, such as a centred dialog. */
+  position?: boolean;
   /** Skips the resize and scroll watcher when false. */
   autoReposition?: boolean;
   /** False keeps the panel in normal flow layering instead of the top layer. */

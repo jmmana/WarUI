@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   toasterId?: string;
@@ -32,12 +33,9 @@ export class WarToastBadge {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const toasterId = this.toasterId();
-      if (toasterId !== undefined) control.toasterId = toasterId;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const count = this.count();
-      if (count !== undefined) control.count = count;
+      syncProp(control, 'toasterId', this.toasterId());
+      syncProp(control, 'max', this.max());
+      syncProp(control, 'count', this.count());
     });
   }
 }

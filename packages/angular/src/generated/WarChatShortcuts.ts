@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages, WarChatShortcut } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -45,16 +46,11 @@ export class WarChatShortcuts {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const scope = this.scope();
-      if (scope !== undefined) control.scope = scope;
-      const shortcuts = this.shortcuts();
-      if (shortcuts !== undefined) control.shortcuts = shortcuts;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'scope', this.scope());
+      syncProp(control, 'shortcuts', this.shortcuts());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

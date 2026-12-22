@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -51,20 +52,13 @@ export class WarChatImage {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const alt = this.alt();
-      if (alt !== undefined) control.alt = alt;
-      const generating = this.generating();
-      if (generating !== undefined) control.generating = generating;
-      const progress = this.progress();
-      if (progress !== undefined) control.progress = progress;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'src', this.src());
+      syncProp(control, 'alt', this.alt());
+      syncProp(control, 'generating', this.generating());
+      syncProp(control, 'progress', this.progress());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 
