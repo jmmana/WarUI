@@ -45,6 +45,10 @@ export class WarMaskedInput extends MaskedInputBaseBehaviorProperties {
       props: { remainingMessages: undefined },
       load: () => import('./features/remaining.js'),
     },
+    assist: {
+      props: { describe: false, preview: '', suggestFix: undefined, preset: '' },
+      load: () => import('./features/assist.js'),
+    },
   });
 
   static override styles = [
