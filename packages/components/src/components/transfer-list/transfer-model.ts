@@ -75,20 +75,73 @@ const isObject = (item: unknown): item is Record<string, unknown> =>
   item !== null && typeof item === 'object';
 
 /** Turns raw items into entries, keeping the first of any duplicate key. */
-export function transferNormalize(
+/** Resolves the item field names, applying the legacy per-field options. */
+function resolveTransferFields(options: TransferNormalizeOptions) {
+  const f = options.fieldNames ?? {};
+  return {
+    key: f.key ?? 'key',
+    label: f.label ?? 'label',
+    description: f.description ?? 'description',
+    disabled: f.disabled ?? options.disabledField ?? 'disabled',
+    locked: f.locked ?? options.lockedField ?? 'locked',
+    disabledReason:
+      f.disabledReason ?? options.disabledReasonField ?? 'disabledReason',
+    lockedReason: f.lockedReason ?? options.lockedReasonField ?? 'lockedReason',
+  };
+}
+
+/** Builds one normalized entry for an item whose key was already resolved. */
+function createTransferEntry(
+  item: unknown,
+  key: TransferKey,
+  canon: unknown,
+  options: TransferNormalizeOptions,
+  fields: ReturnType<typeof resolveTransferFields>,
+): TransferEntry {
+  let label: unknown;
+  if (options.getItemLabel) label = options.getItemLabel(item);
+  else if (isObject(item)) label = transferPath(item, fields.label);
+  else label = item;
+  const object = isObject(item);
+  const disabled = options.isItemDisabled
+    ? options.isItemDisabled(item)
+    : object && transferPath(item, fields.disabled) === true;
+  const locked = options.isItemLocked
+    ? options.isItemLocked(item)
+    : object && transferPath(item, fields.locked) === true;
+  const description = object
+    ? transferPath(item, fields.description)
+    : undefined;
+  const why = object
+    ? (transferPath(
+        item,
+        disabled ? fields.disabledReason : fields.lockedReason,
+      ) as string | undefined)
+    : undefined;
+  return {
+    key,
+    canon,
+    item,
+    label:
+      label === undefined || label === null
+        ? transferText(key)
+        : transferText(label),
+    description:
+      description === undefined || description === null
+        ? undefined
+        : transferText(description),
+    disabled: Boolean(disabled),
+    locked: Boolean(locked),
+    reason: why,
+  };
+}
+
+/** Gets transfer normalize. */
+export function getTransferNormalize(
   items: readonly unknown[] | undefined,
   options: TransferNormalizeOptions = {},
 ): { entries: TransferEntry[]; issues: TransferIssue[] } {
-  const f = options.fieldNames ?? {};
-  const keyField = f.key ?? 'key';
-  const labelField = f.label ?? 'label';
-  const descField = f.description ?? 'description';
-  const disabledField = f.disabled ?? options.disabledField ?? 'disabled';
-  const lockedField = f.locked ?? options.lockedField ?? 'locked';
-  const disabledReason =
-    f.disabledReason ?? options.disabledReasonField ?? 'disabledReason';
-  const lockedReason =
-    f.lockedReason ?? options.lockedReasonField ?? 'lockedReason';
+  const fields = resolveTransferFields(options);
   const entries: TransferEntry[] = [];
   const seen = new Set<unknown>();
   const duplicates: TransferKey[] = [];
@@ -96,7 +149,7 @@ export function transferNormalize(
   for (const item of items ?? []) {
     let key: TransferKey;
     if (options.getItemKey) key = options.getItemKey(item);
-    else if (isObject(item)) key = transferPath(item, keyField);
+    else if (isObject(item)) key = transferPath(item, fields.key);
     else key = item;
     if (key === undefined || key === null) {
       invalid.push(item);
@@ -108,38 +161,7 @@ export function transferNormalize(
       continue;
     }
     seen.add(canon);
-    let label: unknown;
-    if (options.getItemLabel) label = options.getItemLabel(item);
-    else if (isObject(item)) label = transferPath(item, labelField);
-    else label = item;
-    const object = isObject(item);
-    const disabled = options.isItemDisabled
-      ? options.isItemDisabled(item)
-      : object && transferPath(item, disabledField) === true;
-    const locked = options.isItemLocked
-      ? options.isItemLocked(item)
-      : object && transferPath(item, lockedField) === true;
-    const description = object ? transferPath(item, descField) : undefined;
-    const why = object
-      ? (transferPath(item, disabled ? disabledReason : lockedReason) as
-          string | undefined)
-      : undefined;
-    entries.push({
-      key,
-      canon,
-      item,
-      label:
-        label === undefined || label === null
-          ? transferText(key)
-          : transferText(label),
-      description:
-        description === undefined || description === null
-          ? undefined
-          : transferText(description),
-      disabled: Boolean(disabled),
-      locked: Boolean(locked),
-      reason: why,
-    });
+    entries.push(createTransferEntry(item, key, canon, options, fields));
   }
   const issues: TransferIssue[] = [];
   if (duplicates.length)
@@ -229,3 +251,5 @@ export function transferRange(
     .filter(selectable)
     .map((e) => e.key);
 }
+
+export { getTransferNormalize as transferNormalize };

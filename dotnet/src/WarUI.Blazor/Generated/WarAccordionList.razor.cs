@@ -17,6 +17,8 @@ public partial class WarAccordionList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Persistence { get; set; }
+    [Parameter] public JsonElement? Guard { get; set; }
     [Parameter] public bool? ShowItemCount { get; set; }
     [Parameter] public string? SortBy { get; set; }
     [Parameter] public JsonElement? SortDirection { get; set; }
@@ -67,7 +69,6 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public double? AnnounceDebounce { get; set; }
     [Parameter] public bool? ShowBulkControls { get; set; }
     [Parameter] public JsonElement? BulkLabels { get; set; }
-    [Parameter] public bool? HiddenUntilFound { get; set; }
     [Parameter] public JsonElement? Groups { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
     [Parameter] public string? GroupField { get; set; }
@@ -81,8 +82,6 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public bool? AutoExpandSections { get; set; }
     [Parameter] public bool? SectionMatchCount { get; set; }
     [Parameter] public bool? RestoreSectionsOnClear { get; set; }
-    [Parameter] public bool? CollapseDescendants { get; set; }
-    [Parameter] public double? ReentrancyLimit { get; set; }
     [Parameter] public bool? StickyHeaders { get; set; }
     [Parameter] public string? ScrollIntoViewOnOpen { get; set; }
     [Parameter] public string? ScrollBehavior { get; set; }
@@ -92,6 +91,8 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public string? StickyStacking { get; set; }
     [Parameter] public double? StickyOffset { get; set; }
     [Parameter] public string? StickyContainer { get; set; }
+    [Parameter] public bool? HiddenUntilFound { get; set; }
+    [Parameter] public double? ReentrancyLimit { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
     [Parameter] public string? PrintMode { get; set; }
@@ -166,20 +167,19 @@ public partial class WarAccordionList : IAsyncDisposable
     [Parameter] public double? DeferMountTimeout { get; set; }
     [Parameter] public JsonElement? PrefetchOn { get; set; }
     [Parameter] public double? PrefetchDelay { get; set; }
-    [Parameter] public bool? HashSync { get; set; }
     [Parameter] public string? AnimationStrategy { get; set; }
     [Parameter] public bool? ScrollAnchoring { get; set; }
     [Parameter] public bool? ScrollIntoViewOnExpand { get; set; }
     [Parameter] public string? MeasureStrategy { get; set; }
     [Parameter] public string? HeightTransition { get; set; }
+    [Parameter] public bool? CollapseDescendants { get; set; }
+    [Parameter] public bool? HashSync { get; set; }
     [Parameter] public bool? HashLinking { get; set; }
     [Parameter] public bool? CloseChildrenOnCollapse { get; set; }
     [Parameter] public double? StaggerDelay { get; set; }
     [Parameter] public double? MaxStaggerTotal { get; set; }
     [Parameter] public string? PersistKey { get; set; }
     [Parameter] public string? PersistStorage { get; set; }
-    [Parameter] public JsonElement? Persistence { get; set; }
-    [Parameter] public JsonElement? Guard { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public double? SkeletonCount { get; set; }
     [Parameter] public bool? Searchable { get; set; }
@@ -248,7 +248,6 @@ public partial class WarAccordionList : IAsyncDisposable
         ["announce"] = Announce,
         ["announce-debounce"] = AnnounceDebounce,
         ["show-bulk-controls"] = ShowBulkControls,
-        ["hidden-until-found"] = HiddenUntilFound,
         ["group-field"] = GroupField,
         ["section-collapsible"] = SectionCollapsible,
         ["section-heading-level"] = SectionHeadingLevel,
@@ -258,8 +257,6 @@ public partial class WarAccordionList : IAsyncDisposable
         ["auto-expand-sections"] = AutoExpandSections,
         ["section-match-count"] = SectionMatchCount,
         ["restore-sections-on-clear"] = RestoreSectionsOnClear,
-        ["collapse-descendants"] = CollapseDescendants,
-        ["reentrancy-limit"] = ReentrancyLimit,
         ["sticky-headers"] = StickyHeaders,
         ["scroll-into-view-on-open"] = ScrollIntoViewOnOpen,
         ["scroll-behavior"] = ScrollBehavior,
@@ -269,6 +266,8 @@ public partial class WarAccordionList : IAsyncDisposable
         ["sticky-stacking"] = StickyStacking,
         ["sticky-offset"] = StickyOffset,
         ["sticky-container"] = StickyContainer,
+        ["hidden-until-found"] = HiddenUntilFound,
+        ["reentrancy-limit"] = ReentrancyLimit,
         ["selection-mode"] = SelectionMode,
         ["print-mode"] = PrintMode,
         ["print-scope"] = PrintScope,
@@ -321,12 +320,13 @@ public partial class WarAccordionList : IAsyncDisposable
         ["defer-mount"] = DeferMount,
         ["defer-mount-timeout"] = DeferMountTimeout,
         ["prefetch-delay"] = PrefetchDelay,
-        ["hash-sync"] = HashSync,
         ["animation-strategy"] = AnimationStrategy,
         ["scroll-anchoring"] = ScrollAnchoring,
         ["scroll-into-view-on-expand"] = ScrollIntoViewOnExpand,
         ["measure-strategy"] = MeasureStrategy,
         ["height-transition"] = HeightTransition,
+        ["collapse-descendants"] = CollapseDescendants,
+        ["hash-sync"] = HashSync,
         ["hash-linking"] = HashLinking,
         ["close-children-on-collapse"] = CloseChildrenOnCollapse,
         ["stagger-delay"] = StaggerDelay,
@@ -380,6 +380,8 @@ public partial class WarAccordionList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["persistence"] = Persistence,
+            ["guard"] = Guard,
             ["showItemCount"] = ShowItemCount,
             ["sortBy"] = SortBy,
             ["sortDirection"] = SortDirection,
@@ -430,7 +432,6 @@ public partial class WarAccordionList : IAsyncDisposable
             ["announceDebounce"] = AnnounceDebounce,
             ["showBulkControls"] = ShowBulkControls,
             ["bulkLabels"] = BulkLabels,
-            ["hiddenUntilFound"] = HiddenUntilFound,
             ["groups"] = Groups,
             ["groupBy"] = GroupBy,
             ["groupField"] = GroupField,
@@ -444,8 +445,6 @@ public partial class WarAccordionList : IAsyncDisposable
             ["autoExpandSections"] = AutoExpandSections,
             ["sectionMatchCount"] = SectionMatchCount,
             ["restoreSectionsOnClear"] = RestoreSectionsOnClear,
-            ["collapseDescendants"] = CollapseDescendants,
-            ["reentrancyLimit"] = ReentrancyLimit,
             ["stickyHeaders"] = StickyHeaders,
             ["scrollIntoViewOnOpen"] = ScrollIntoViewOnOpen,
             ["scrollBehavior"] = ScrollBehavior,
@@ -455,6 +454,8 @@ public partial class WarAccordionList : IAsyncDisposable
             ["stickyStacking"] = StickyStacking,
             ["stickyOffset"] = StickyOffset,
             ["stickyContainer"] = StickyContainer,
+            ["hiddenUntilFound"] = HiddenUntilFound,
+            ["reentrancyLimit"] = ReentrancyLimit,
             ["selectionMode"] = SelectionMode,
             ["selectedIds"] = SelectedIds,
             ["printMode"] = PrintMode,
@@ -529,20 +530,19 @@ public partial class WarAccordionList : IAsyncDisposable
             ["deferMountTimeout"] = DeferMountTimeout,
             ["prefetchOn"] = PrefetchOn,
             ["prefetchDelay"] = PrefetchDelay,
-            ["hashSync"] = HashSync,
             ["animationStrategy"] = AnimationStrategy,
             ["scrollAnchoring"] = ScrollAnchoring,
             ["scrollIntoViewOnExpand"] = ScrollIntoViewOnExpand,
             ["measureStrategy"] = MeasureStrategy,
             ["heightTransition"] = HeightTransition,
+            ["collapseDescendants"] = CollapseDescendants,
+            ["hashSync"] = HashSync,
             ["hashLinking"] = HashLinking,
             ["closeChildrenOnCollapse"] = CloseChildrenOnCollapse,
             ["staggerDelay"] = StaggerDelay,
             ["maxStaggerTotal"] = MaxStaggerTotal,
             ["persistKey"] = PersistKey,
             ["persistStorage"] = PersistStorage,
-            ["persistence"] = Persistence,
-            ["guard"] = Guard,
             ["loading"] = Loading,
             ["skeletonCount"] = SkeletonCount,
             ["searchable"] = Searchable,
