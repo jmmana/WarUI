@@ -8,26 +8,26 @@ import {
   treeOrgColumns,
   treePathData,
 } from './tree-grid-kit.js';
-import { createTreeGrid } from '../../../../packages/components/src/components/tree-grid/tree-core-factory.js';
+import { createTreeGrid } from '@warlockcode/warui/components/tree-grid/tree-core-factory';
 import {
   TreeAdapterScope,
   treeBindKeys,
   treeZoneBridge,
   warTreeGrid,
-} from '../../../../packages/components/src/components/tree-grid/tree-adapters.js';
-import { defineTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-types.js';
-import { treeEventInspector } from '../../../../packages/components/src/components/tree-grid/tree-events.js';
+} from '@warlockcode/warui/components/tree-grid/tree-adapters';
+import { defineTreeGridOptions } from '@warlockcode/warui/components/tree-grid/tree-types';
+import { treeEventInspector } from '@warlockcode/warui/components/tree-grid/tree-events';
 import {
   createTreeGridLocator,
   TreeGridHarness,
-} from '../../../../packages/components/src/components/tree-grid/tree-testing.js';
+} from '@warlockcode/warui/components/tree-grid/tree-testing';
 import {
   registerFeatures,
   resetFeatures,
   SelectionFeature,
   SortFeature,
   treeRegisteredFeatures,
-} from '../../../../packages/components/src/components/tree-grid/tree-features.js';
+} from '@warlockcode/warui/components/tree-grid/tree-features';
 import selectionSource from '../../../../packages/components/src/components/tree-grid/tree-selection.ts?raw';
 import querySource from '../../../../packages/components/src/components/tree-grid/tree-query.ts?raw';
 import editingSource from '../../../../packages/components/src/components/tree-grid/tree-editing.ts?raw';
@@ -36,11 +36,11 @@ import sizeBudget from '../../../../packages/components/src/components/tree-grid
 import {
   treeBudgetReport,
   treeReleaseReport,
-} from '../../../../packages/components/src/components/tree-grid/tree-size-budget.js';
+} from '@warlockcode/warui/components/tree-grid/tree-size-budget';
 import {
   treeHydrate,
   treeRenderToStaticMarkup,
-} from '../../../../packages/components/src/components/tree-grid/tree-ssr.js';
+} from '@warlockcode/warui/components/tree-grid/tree-ssr';
 import {
   treeFormFromSchema,
   treePlaygroundDefaults,
@@ -48,14 +48,14 @@ import {
   treePlaygroundRestore,
   treePlaygroundSchema,
   treePlaygroundShare,
-} from '../../../../packages/components/src/components/tree-grid/tree-playground.js';
-import { migrateTreeGridOptions } from '../../../../packages/components/src/components/tree-grid/tree-migrate.js';
+} from '@warlockcode/warui/components/tree-grid/tree-playground';
+import { migrateTreeGridOptions } from '@warlockcode/warui/components/tree-grid/tree-migrate';
 import licenseFile from '../../../../packages/components/src/components/tree-grid/third-party-licenses.json';
 import {
   treeLicenseViolations,
   treeNetworkAudit,
   treeSbom,
-} from '../../../../packages/components/src/components/tree-grid/tree-compliance.js';
+} from '@warlockcode/warui/components/tree-grid/tree-compliance';
 import type { TreeSpec } from './tree-grid-specs.js';
 
 void [

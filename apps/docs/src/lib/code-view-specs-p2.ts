@@ -9,8 +9,8 @@ import {
   embeddedOverlays,
   tokenize,
   tryFormatSql,
-} from '../../../../packages/core/src/code-view/index.js';
-import { registerWarCodeView } from '../../../../packages/components/src/components/code-view/war-code-view.js';
+} from '@warlockcode/warui-core/code-view';
+import { registerWarCodeView } from '@warlockcode/warui/components/code-view/war-code-view';
 import {
   textOf,
   tick,

@@ -5,7 +5,7 @@ import {
   check,
   choice,
 } from '../../lib/button-example.js';
-import * as ssr from '../../../../../packages/components/src/components/button/button-ssr.js';
+import * as ssr from '@warlockcode/warui/components/button/button-ssr';
 export default buttonExample(
   {
     featureId: 'BUTT-A12-F12',

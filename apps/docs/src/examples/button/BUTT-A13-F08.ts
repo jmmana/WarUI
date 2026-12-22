@@ -1,5 +1,5 @@
 import type { WarButton } from '@warlockcode/warui';
-import { warButtonOpenMenuAndSelect } from '../../../../../packages/components/src/components/button/button-verification.js';
+import { warButtonOpenMenuAndSelect } from '@warlockcode/warui/components/button/button-verification';
 import { button, buttonExample, buttonSource, choice } from '../../lib/button-example.js';
 
 export default buttonExample({
