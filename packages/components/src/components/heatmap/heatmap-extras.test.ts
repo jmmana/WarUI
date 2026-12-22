@@ -97,8 +97,9 @@ describe('tiles', () => {
           .values.flat()
           .some((v) => v === 7),
       ).toBe(true);
-    }, 5000);
-  });
+      // A loaded machine takes 5 to 9 s to import the tile code, on develop too.
+    }, 15000);
+  }, 20000);
 });
 
 describe('overlapping tile starts', () => {
