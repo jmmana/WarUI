@@ -111,9 +111,9 @@ describe('form field looks', () => {
     expect(part(slider, 'validation-error')!.querySelectorAll('span')).toHaveLength(1);
   });
 
-  test('the date picker shows the message it is given', async () => {
+  test('the date picker shows the message a form gives it', async () => {
     const picker = await mount('war-date-time-picker', {});
-    picker['errorMessage'] = 'Pick a date';
+    (picker as unknown as { setFormError(message: string): void }).setFormError('Pick a date');
     await picker.updateComplete;
     expect(part(picker, 'error')!.textContent).toBe('Pick a date');
   });
