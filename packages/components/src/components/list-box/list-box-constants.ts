@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 
 export const catalog = new Messages();
 

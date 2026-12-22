@@ -1,4 +1,4 @@
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 

@@ -1,3 +1,4 @@
+import { isAwaitingChunk } from '../chart-kit/chart-pending.js';
 import { placeWords, anglesFor } from './word-layout.js';
 import type { WordInput, WordLayoutOptions } from './word-layout-types.js';
 import type { WarWordCloudWord } from './word-cloud-types.js';
@@ -11,7 +12,10 @@ import { WarWordCloudBaseApi } from './word-cloud-base-api.js';
 
 /** Layout planning and drawing of the word cloud. */
 export abstract class WarWordCloudBaseLayout extends WarWordCloudBaseApi {
-  private plan(): void {
+  private setPlacements(): void {
+    // Nothing is placed, so nothing shows, until the colours asked for can be right.
+    if (isAwaitingChunk(this, this.enforceContrast || this.palette !== 'default'))
+      return;
     const host = getWordCloudHost(this);
     const box = this.box();
     const marks = this.visible();
@@ -26,7 +30,6 @@ export abstract class WarWordCloudBaseLayout extends WarWordCloudBaseApi {
       this.getLayoutOptions(box, clusters, family),
     );
     host.placements = new Map(placed.map((p) => [p.key, p]));
-    host.wordIndex = undefined;
     host.stats.placed = placed.filter((p) => p.placed).length;
     host.stats.unplaced = placed.length - host.stats.placed;
     host.layoutDone = true;

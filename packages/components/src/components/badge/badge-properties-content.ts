@@ -1,7 +1,7 @@
 import type { PropertyDeclarations } from 'lit';
 
 
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 
 
 import { type WarBadgeBidi, type WarBadgePseudo, type WarBadgeWritingMode } from './badge-locale.js';

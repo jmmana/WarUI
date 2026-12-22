@@ -1,4 +1,3 @@
-import { css } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarNumericTextBox } from '../numeric-text-box/war-numeric-text-box.js';
 
@@ -7,7 +6,6 @@ import { type WarCurrencyInputDefinitions } from './money.js';
 import { defineFeatures } from '../../base/features.js';
 import { type WarCurrencyInputConversion, type WarCurrencyInputNegative, type WarCurrencyInputOutOfRange } from './currency-input-types.js';
 
-import { getCurrencyInputHost } from './currency-input-host.js';
 import { CurrencyInputBaseRender } from './currency-input-base-render.js';
 
 /**
@@ -58,6 +56,18 @@ export class WarCurrencyInput extends CurrencyInputBaseRender {
       props: { calculator: false, calculatorHistory: false },
       load: () => import('./features/calculator.js'),
     },
+    money: {
+      props: {
+        currencySelector: false,
+        amountPresets: '',
+        signToggle: false,
+        calculator: false,
+        asOf: undefined,
+        scrub: false,
+        liveFormat: false,
+      },
+      load: () => import('./features/money.js'),
+    },
   });
 
   static override properties = {
@@ -89,23 +99,6 @@ export class WarCurrencyInput extends CurrencyInputBaseRender {
     calculator: { type: Boolean },
     calculatorHistory: { type: Boolean, attribute: 'calculator-history' },
   };
-
-  static override styles = [
-    WarNumericTextBox.styles,
-    css`
-      .money {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-block-start: 4px;
-      }
-      .money button,
-      .money select {
-        font: inherit;
-        min-height: 2em;
-      }
-    `,
-  ].flat();
 
   /** Currencies missing from the platform list, such as points or tokens. */
   declare customCurrencies: WarCurrencyInputDefinitions | undefined;
@@ -168,44 +161,6 @@ export class WarCurrencyInput extends CurrencyInputBaseRender {
 
   /** Keeps the last calculations in the calculator. */
   declare calculatorHistory: boolean;
-
-  override connectedCallback(): void {
-    const host = getCurrencyInputHost(this);
-    super.connectedCallback();
-    const root = this.shadowRoot!;
-    const typed = (event: Event) => host.groupWhileTyping(event);
-    const down = (event: Event) => {
-      const { clientX, pointerId, target } = event as PointerEvent;
-      const label = (target as Element).closest?.('[part~="label"]');
-      if (!this.scrub || !label) return;
-      event.preventDefault();
-      label.setPointerCapture?.(pointerId);
-      host.scrubFrom = clientX;
-    };
-    const move = (event: Event) => {
-      if (host.scrubFrom === null) return;
-      // One step for every eight pixels, the same as one arrow key press.
-      const x = (event as PointerEvent).clientX;
-      const steps = Math.trunc((x - host.scrubFrom) / 8);
-      if (!steps) return;
-      host.scrubFrom += steps * 8;
-      this.stepBy(steps);
-    };
-    const up = () => (host.scrubFrom = null);
-    const listeners = [
-      ['input', typed],
-      ['pointerdown', down],
-      ['pointermove', move],
-      ['pointerup', up],
-      ['pointercancel', up],
-    ] as const;
-    for (const [type, listener] of listeners)
-      root.addEventListener(type, listener);
-    this.disposables.add(() => {
-      for (const [type, listener] of listeners)
-        root.removeEventListener(type, listener);
-    });
-  }
 }
 
 defineWarElement('currency-input', WarCurrencyInput);

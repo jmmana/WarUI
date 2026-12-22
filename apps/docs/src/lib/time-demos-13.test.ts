@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { timeDemos13 } from './time-demos-13.js';
 import { openExample } from './datetime-test-kit.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 const open = (id: string) => openExample(id, 'time-picker');
+warmUpExample(() => open(Object.keys(timeDemos13)[0]!));
 const key = (el: Element, k: string, shiftKey = false) =>
   el.dispatchEvent(
     new KeyboardEvent('keydown', {

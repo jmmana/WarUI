@@ -23,6 +23,7 @@ export class TabsProperties1 extends TabsBaseBehavior3 {
     iconPosition: { type: String, attribute: 'icon-position' },
     tabTemplate: { attribute: false },
     emptyTemplate: { attribute: false },
+    emptyState: { type: Boolean, attribute: 'empty-state' },
     beforeLeave: { attribute: false },
     syncUrl: { type: String, attribute: 'sync-url' },
     urlParam: { type: String, attribute: 'url-param' },
@@ -91,6 +92,9 @@ export class TabsProperties1 extends TabsBaseBehavior3 {
   /** Renders the content of an empty panel. */
   declare emptyTemplate: ((item: WarTabsItem) => unknown) | undefined;
 
+  /** Shows the localised empty text and action in an empty panel. */
+  declare emptyState: boolean;
+
   /** Return false, or a message, to stay on the current tab. May be async. */
   declare beforeLeave:
     | ((
@@ -148,5 +152,6 @@ export class TabsProperties1 extends TabsBaseBehavior3 {
     this.persistState = false;
     this.hashTarget = false;
     this.controls = false;
+    this.emptyState = false;
   }
 }

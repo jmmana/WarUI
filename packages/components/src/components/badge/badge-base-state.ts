@@ -1,5 +1,5 @@
 import { WarElement } from '../../base/war-element.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { BadgeText } from './badge-locale.js';
 import type { ChangeSnapshot, WarBadgeLogEntry } from './badge-types.js';
 import { type WarBadgeHealth, RingLog, type WarBadgeFeatureState } from './reliability.js';

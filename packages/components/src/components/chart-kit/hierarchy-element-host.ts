@@ -15,7 +15,6 @@ export interface HierarchyElementInternals extends ChartElementInternals {
   warnings: string[];
   reported: string;
   earlier: Map<string, number>;
-  pointers: Map<number, { x: number; y: number; }>;
   fields(): { id: string; parent: string; label: string; value: string; children: string; groupBy: string[] | undefined; branchValue: "sum" | "own"; };
   keeps(node: WarHierarchyNode): boolean;
   categoryOf(node: WarHierarchyNode): string | undefined;

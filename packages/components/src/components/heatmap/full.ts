@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarHeatmap } from './war-heatmap.js';
 import * as cluster from './features/cluster.js';
+import * as variant from './features/variant.js';
 
-provideFeatures(WarHeatmap, { cluster });
+provideFeatures(WarHeatmap, { cluster, variant });
 
 export * from './war-heatmap.js';
