@@ -47,7 +47,9 @@ function handleSideways(press: Press, open: boolean): void {
 function focusEditor(element: HTMLElement): boolean {
   const editor =
     element.querySelector<HTMLElement>('[part="editor"]') ??
-    element.querySelector<HTMLElement>('[part="value"] :is(input,select,button)');
+    element.querySelector<HTMLElement>(
+      '[part="value"] :is(input,select,button)',
+    );
   editor?.focus();
   return Boolean(editor);
 }
@@ -70,7 +72,8 @@ function handleDelete({ context, row }: Press): void {
 
 function handleAdd({ context, row }: Press): void {
   if (row.kind !== 'property' || context.host.readOnly) return;
-  if (!context.isDisabled) void loadCollections(context)?.createListItem(context, row);
+  if (!context.isDisabled)
+    void loadCollections(context)?.createListItem(context, row);
 }
 
 /** Jumps to the next row whose name starts with what was just typed. */

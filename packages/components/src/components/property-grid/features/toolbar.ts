@@ -2,7 +2,12 @@
 import { html, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { getState } from '../grid-state.js';
-import { applyReset, setAllExpanded, applyStep, type GridContext } from './grid.js';
+import {
+  applyReset,
+  setAllExpanded,
+  applyStep,
+  type GridContext,
+} from './grid.js';
 
 export { toolbarStyles as styles } from '../toolbar-styles.js';
 
@@ -102,9 +107,7 @@ export function renderToolbar(
     ${renderButtons(context)}
     <span class="hidden" role="status"
       >${
-        host.search.trim()
-          ? text('propertyGridFound', { count: found })
-          : ''
+        host.search.trim() ? text('propertyGridFound', { count: found }) : ''
       }</span
     >
   </div>`;

@@ -86,11 +86,7 @@ export type WarPropertyDescriptors = Readonly<
 
 /** Why a value changes. */
 export type WarPropertyChangeSource =
-  | 'user'
-  | 'api'
-  | 'reset'
-  | 'undo'
-  | 'redo';
+  'user' | 'api' | 'reset' | 'undo' | 'redo';
 
 /** Detail of `war-change`, sent before the value is written. */
 export interface WarPropertyChangeDetail {

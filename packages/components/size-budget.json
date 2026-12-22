@@ -317,6 +317,10 @@
       "budget": 67.9,
       "enforce": false
     },
+    "property-grid/war-property-grid": {
+      "budget": 12.4,
+      "enforce": false
+    },
     "radar-chart/war-radar-chart": {
       "budget": 33,
       "enforce": false

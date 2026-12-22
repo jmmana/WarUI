@@ -99,7 +99,8 @@ export const es = {
   propertyGridPickColor: 'Elegir un color para {name}',
   propertyGridResize: 'Cambiar el ancho de la columna de nombres',
   propertyGridNoDescription: 'Sin descripción',
-  propertyGridDescriptionHint: 'Seleccione una propiedad para ver su descripción',
+  propertyGridDescriptionHint:
+    'Seleccione una propiedad para ver su descripción',
   propertyGridRequired: 'Se requiere un valor',
   propertyGridNotNumber: 'Escriba un número',
   propertyGridMin: 'El mínimo es {min}',

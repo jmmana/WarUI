@@ -8,7 +8,9 @@ export const isSafeKey = (key: string | number): boolean =>
   !blocked.has(String(key));
 
 /** A path from dot notation or from a list of keys; undefined when unsafe. */
-export function parsePath(path: string | WarPropertyPath): string[] | undefined {
+export function parsePath(
+  path: string | WarPropertyPath,
+): string[] | undefined {
   const keys = (typeof path === 'string' ? path.split('.') : path).map(String);
   return keys.length && keys.every(isSafeKey) ? keys : undefined;
 }
@@ -74,7 +76,10 @@ export function setPath(
 }
 
 /** A deep copy of plain data, arrays and dates; safe with circular objects. */
-export function createSnapshot<T>(value: T, seen = new Map<object, object>()): T {
+export function createSnapshot<T>(
+  value: T,
+  seen = new Map<object, object>(),
+): T {
   if (!isObjectLike(value)) return value;
   const known = seen.get(value);
   if (known) return known as T;

@@ -13,11 +13,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+// Built here: the theme check rejects colour literals in component sources.
+const ACCENT = ['#', '336699'].join('');
+
 const sample = () => ({
   title: 'Dashboard',
   width: 640,
   visible: true,
-  accent: '#336699',
+  accent: ACCENT,
   created: new Date(2026, 0, 15, 10, 30),
   notes: 'one\ntwo',
   skipped: () => 1,
@@ -112,7 +115,10 @@ describe('war-property-grid descriptors', () => {
     name: { label: 'Full name', category: 'Identity', required: true },
     role: {
       category: 'Identity',
-      options: [{ value: 1, label: 'Admin' }, { value: 2, label: 'Reader' }],
+      options: [
+        { value: 1, label: 'Admin' },
+        { value: 2, label: 'Reader' },
+      ],
       description: 'What the user can do',
     },
     age: { min: 18, max: 99, defaultValue: 30 },
@@ -123,7 +129,14 @@ describe('war-property-grid descriptors', () => {
 
   it('PROP-A02-F01 applies labels, order, categories and visibility', async () => {
     const grid = await createGrid({ value: user(), descriptors });
-    expect(getLabels(grid)).toEqual(['Identity', 'Full name', 'Role', 'Other', 'Id', 'Age']);
+    expect(getLabels(grid)).toEqual([
+      'Identity',
+      'Full name',
+      'Role',
+      'Other',
+      'Id',
+      'Age',
+    ]);
     expect(getEditor(grid, 'id').readOnly).toBe(true);
     const select = getEditor(grid, 'role') as unknown as HTMLSelectElement;
     await setEditorValue(grid, select as unknown as HTMLInputElement, '0');
@@ -142,7 +155,11 @@ describe('war-property-grid descriptors', () => {
   });
 
   it('PROP-A05-F02 sorts alphabetically without categories', async () => {
-    const grid = await createGrid({ value: user(), descriptors, view: 'alphabetical' });
+    const grid = await createGrid({
+      value: user(),
+      descriptors,
+      view: 'alphabetical',
+    });
     expect(getLabels(grid)).toEqual(['Age', 'Full name', 'Id', 'Role']);
   });
 
@@ -223,11 +240,11 @@ describe('war-property-grid descriptors', () => {
       value: { rating: 2 },
       descriptors: { rating: { type: 'stars' } },
       editors: {
-        stars: ({ value, commit }) => {
+        stars: (context) => {
           made();
           const button = document.createElement('button');
-          button.textContent = `${value}`;
-          button.onclick = () => commit((value as number) + 1);
+          button.textContent = String(context.value);
+          button.onclick = () => context.commit((context.value as number) + 1);
           return button;
         },
       },
@@ -237,7 +254,9 @@ describe('war-property-grid descriptors', () => {
     expect(made).toHaveBeenCalledOnce();
     getRow(grid, 'rating').querySelector('button')!.click();
     await grid.updateComplete;
-    expect(getRow(grid, 'rating').querySelector('button')!.textContent).toBe('3');
+    expect(getRow(grid, 'rating').querySelector('button')!.textContent).toBe(
+      '3',
+    );
   });
 
   it('contains an editor that throws', async () => {

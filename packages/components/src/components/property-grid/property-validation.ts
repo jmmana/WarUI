@@ -16,10 +16,8 @@ function getNumberMessage(
   text: Translate,
 ): string {
   if (Number.isNaN(value)) return text('propertyGridNotNumber');
-  if (min !== undefined && value < min)
-    return text('propertyGridMin', { min });
-  if (max !== undefined && value > max)
-    return text('propertyGridMax', { max });
+  if (min !== undefined && value < min) return text('propertyGridMin', { min });
+  if (max !== undefined && value > max) return text('propertyGridMax', { max });
   return '';
 }
 
@@ -51,7 +49,8 @@ function getRuleMessage(
 ): string {
   if (isEmpty(value))
     return descriptor.required ? text('propertyGridRequired') : '';
-  if (typeof value === 'number') return getNumberMessage(value, descriptor, text);
+  if (typeof value === 'number')
+    return getNumberMessage(value, descriptor, text);
   if (typeof value === 'string') {
     if (descriptor.pattern && !isPatternMatch(value, descriptor.pattern))
       return text('propertyGridPattern');

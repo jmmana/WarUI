@@ -32,7 +32,9 @@ export function getGroupedRows(
       expanded,
       count: members.length,
     };
-    const rows = members.flat().map((row) => ({ ...row, level: row.level + 1 }));
+    const rows = members
+      .flat()
+      .map((row) => ({ ...row, level: row.level + 1 }));
     return expanded ? [heading, ...rows] : [heading];
   });
 }

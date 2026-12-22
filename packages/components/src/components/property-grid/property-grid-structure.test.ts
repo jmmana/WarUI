@@ -97,12 +97,17 @@ describe('war-property-grid element', () => {
       '<div lang="es"><war-property-grid></war-property-grid></div>',
     );
     expect(
-      getRoot(grid).querySelector('[part="search"]')!.getAttribute('placeholder'),
+      getRoot(grid)
+        .querySelector('[part="search"]')!
+        .getAttribute('placeholder'),
     ).toBe('Buscar propiedades');
   });
 
   it('is disabled by its attribute and read-only on demand', async () => {
-    const grid = await createGrid({ value: { a: true, b: 'x' }, disabled: true });
+    const grid = await createGrid({
+      value: { a: true, b: 'x' },
+      disabled: true,
+    });
     expect(getEditor(grid, 'a').disabled).toBe(true);
     grid.disabled = false;
     grid.readOnly = true;
@@ -112,13 +117,14 @@ describe('war-property-grid element', () => {
 
   it('toolbar searches, sorts and undoes', async () => {
     const grid = await createGrid({ value: { b: 1, a: 2 }, toolbar: true });
-    const search = getRoot(grid).querySelector<HTMLInputElement>('[part="search"]')!;
+    const search =
+      getRoot(grid).querySelector<HTMLInputElement>('[part="search"]')!;
     search.value = 'a';
     search.dispatchEvent(new Event('input'));
     await grid.updateComplete;
     expect(getRows(grid)).toHaveLength(1);
-    expect(getRoot(grid).querySelector('[role="status"]')!.textContent).toContain(
-      '1 property found',
-    );
+    expect(
+      getRoot(grid).querySelector('[role="status"]')!.textContent,
+    ).toContain('1 property found');
   });
 });

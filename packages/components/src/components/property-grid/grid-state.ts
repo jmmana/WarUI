@@ -38,7 +38,8 @@ export interface GridState {
 const states = new WeakMap<WarPropertyGrid, GridState>();
 
 /** The id of the row of a path. */
-export const getRowId = (path: readonly string[]): string => JSON.stringify(path);
+export const getRowId = (path: readonly string[]): string =>
+  JSON.stringify(path);
 
 /** The objects being edited. */
 export const getTargets = (host: WarPropertyGrid): readonly object[] =>

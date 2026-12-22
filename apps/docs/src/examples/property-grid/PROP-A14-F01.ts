@@ -15,7 +15,7 @@ const example: Example = {
   status: 'stable',
   controls: [],
   sources: propertyGridSources(
-    "grid.objects = [\n  { width: 120, height: 40, visible: true },\n  { width: 200, height: 40, visible: false },\n];",
+    'grid.objects = [\n  { width: 120, height: 40, visible: true },\n  { width: 200, height: 40, visible: false },\n];',
   ),
   async render(target) {
     await renderPropertyGrid(target, {

@@ -40,7 +40,6 @@ const layoutStyles = css`
   }
   [part='description'] p {
     margin: 0;
-    white-space: pre-line;
   }
   .hidden {
     position: absolute;

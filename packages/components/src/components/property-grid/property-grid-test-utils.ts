@@ -24,9 +24,7 @@ export const getRows = (grid: WarPropertyGrid) => [
 /** The names of the visible rows. */
 export const getLabels = (grid: WarPropertyGrid) =>
   getRows(grid).map((row) =>
-    (
-      row.querySelector('.label') ?? row.querySelector('span[dir]')
-    )!.textContent!.trim(),
+    row.querySelector('.label, span[dir]')!.textContent.trim(),
   );
 
 /** The row of a path. */

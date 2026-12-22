@@ -4,6 +4,7 @@ import {
   formatKey,
   isGetterOnly,
   isOpaque,
+  formatScalar,
   getKeys,
   resolveType,
 } from './property-infer.js';
@@ -126,6 +127,22 @@ const getDescriptor = (parent: Parent, key: string): WarPropertyDescriptor =>
     ? parent.descriptors[key]!
     : {});
 
+/** The message of the first object whose value breaks a constraint. */
+function getBrokenMessage(
+  options: RowOptions,
+  parent: Parent,
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+): string {
+  let broken = '';
+  values.some((other, i) => {
+    const object = parent.values[i]!;
+    broken = getValueMessage(other, descriptor, object, options.text);
+    return broken;
+  });
+  return broken;
+}
+
 /** The row of one property of the parent objects. */
 function createPropertyRow(
   options: RowOptions,
@@ -149,11 +166,7 @@ function createPropertyRow(
   const readOnly =
     isReadOnly(descriptor, parent, key) || type === 'opaque' || circular;
   const draft = options.state.drafts.get(id);
-  let broken = '';
-  values.some((other, i) => {
-    broken = getValueMessage(other, descriptor, parent.values[i]!, options.text);
-    return broken;
-  });
+  const broken = getBrokenMessage(options, parent, descriptor, values);
   return {
     kind: 'property',
     id,
@@ -216,7 +229,7 @@ const formatFolded = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function isMatch(row: PropertyRow, term: string): boolean {
-  const scalar = typeof row.value === 'object' ? '' : String(row.value ?? '');
+  const scalar = formatScalar(row.value);
   return [
     row.label,
     row.path[row.path.length - 1]!,

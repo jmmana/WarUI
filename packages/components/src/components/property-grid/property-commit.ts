@@ -1,5 +1,6 @@
 /** Writing values: veto, validation, the objects, history and events. */
 import { getPath, createSnapshot, setPath, isEqual } from './object-path.js';
+import { formatScalar } from './property-infer.js';
 import type {
   WarPropertyChangeSource,
   WarPropertyDescriptor,
@@ -116,7 +117,7 @@ export function applyValue(
     const message = getValueMessage(value, descriptor, target, context.text);
     if (!message) continue;
     state.drafts.set(getRowId(path), {
-      text: typed ?? String(value ?? ''),
+      text: typed ?? formatScalar(value),
       message,
     });
     context.host.requestUpdate();

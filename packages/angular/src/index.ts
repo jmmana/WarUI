@@ -64,6 +64,7 @@ export { WarFileUploader } from './generated/WarFileUploader.js';
 export { WarFunnelChart } from './generated/WarFunnelChart.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
+export { WarPropertyGrid } from './generated/WarPropertyGrid.js';
 export { WarStat } from './generated/WarStat.js';
 export { WarGauge } from './generated/WarGauge.js';
 export { WarHeatmap } from './generated/WarHeatmap.js';

@@ -80,7 +80,9 @@ describe('war-property-grid keyboard', () => {
     await emitKey(grid, getRow(grid, 'tags'), 'ArrowRight');
     await emitKey(grid, getRow(grid, 'tags'), '+');
     expect(value().tags).toEqual(['x', 'y', '']);
-    await emitKey(grid, getRow(grid, 'tags', '0'), 'ArrowDown', { altKey: true });
+    await emitKey(grid, getRow(grid, 'tags', '0'), 'ArrowDown', {
+      altKey: true,
+    });
     expect(value().tags).toEqual(['y', 'x', '']);
     await vi.waitFor(() => expect(focused(grid)).toBe(id('tags', '1')));
     await emitKey(grid, getRow(grid, 'tags', '1'), 'Delete');
@@ -104,8 +106,8 @@ describe('war-property-grid keyboard', () => {
       value: { a: 1 },
       descriptors: { a: { description: 'The first one' } },
     });
-    expect(getRoot(grid).querySelector('[part="description"]')!.textContent).toContain(
-      'The first one',
-    );
+    expect(
+      getRoot(grid).querySelector('[part="description"]')!.textContent,
+    ).toContain('The first one');
   });
 });

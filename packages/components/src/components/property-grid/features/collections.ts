@@ -57,7 +57,10 @@ const getList = (context: GridContext, path: readonly string[]): unknown[] => {
 };
 
 /** Appends a new item to an array. */
-export function createListItem(context: GridContext, row: PropertyRow): boolean {
+export function createListItem(
+  context: GridContext,
+  row: PropertyRow,
+): boolean {
   if (row.type !== 'array' || !row.expandable || row.readOnly) return false;
   const list = getList(context, row.path);
   const descriptor = resolveDescriptor(context.host.descriptors, row.path);
@@ -71,7 +74,12 @@ export function applyRemoval(context: GridContext, row: PropertyRow): boolean {
   const path = row.path.slice(0, -1);
   const list = getList(context, path);
   list.splice(row.item.index, 1);
-  return applyList(context, path, list, Math.min(row.item.index, list.length - 1));
+  return applyList(
+    context,
+    path,
+    list,
+    Math.min(row.item.index, list.length - 1),
+  );
 }
 
 /** Moves an item one place up or down. */

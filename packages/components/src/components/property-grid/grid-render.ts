@@ -17,9 +17,7 @@ export const getClampedWidth = (width: number): number =>
 /** Tells the form whether something is invalid. */
 function reportValidity(context: GridContext): void {
   const [first] = getErrors(context);
-  context.setInvalid(
-    first ? `${first.path.join('.')}: ${first.message}` : '',
-  );
+  context.setInvalid(first ? `${first.path.join('.')}: ${first.message}` : '');
 }
 
 /** Explains the row that has the tab stop. */
@@ -31,14 +29,19 @@ function renderDescription(context: GridContext, row: GridRow | undefined) {
     ${
       property
         ? html`<strong dir="auto">${property.label}</strong>
-            <p dir="auto">${description || context.text('propertyGridNoDescription')}</p>`
+            <p dir="auto">
+              ${description || context.text('propertyGridNoDescription')}
+            </p>`
         : html`<p>${context.text('propertyGridDescriptionHint')}</p>`
     }
   </div>`;
 }
 
 /** The row that takes the tab stop: the active one, or the first. */
-function getActiveRow(rows: readonly GridRow[], id: string): GridRow | undefined {
+function getActiveRow(
+  rows: readonly GridRow[],
+  id: string,
+): GridRow | undefined {
   return rows.find((row) => row.id === id) ?? rows[0];
 }
 
@@ -85,10 +88,7 @@ function renderGrid(
 }
 
 /** Renders the toolbar, the rows and the description panel. */
-export function render(
-  host: unknown,
-  context: GridContext,
-): TemplateResult {
+export function render(host: unknown, context: GridContext): TemplateResult {
   const state = getState(context.host);
   const rows = createRows({ ...context, state });
   const active = getActiveRow(rows, state.active);

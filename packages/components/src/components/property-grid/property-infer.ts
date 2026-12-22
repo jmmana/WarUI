@@ -67,7 +67,7 @@ export function isGetterOnly(target: object, key: string): boolean {
     node = Object.getPrototypeOf(node) as object | null
   ) {
     const field = Object.getOwnPropertyDescriptor(node, key);
-    if (field) return Boolean(field.get) && !field.set;
+    if (field) return 'get' in field && field.get !== undefined && !field.set;
   }
   return false;
 }
@@ -89,4 +89,21 @@ export function getKeys(
       isSafeKey(key) &&
       typeof Object.getOwnPropertyDescriptor(target, key)?.value !== 'function',
   );
+}
+
+/** A primitive or a date as text; objects and empty values give nothing. */
+export function formatScalar(value: unknown): string {
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  switch (typeof value) {
+    case 'string':
+      return value;
+    case 'number':
+    case 'boolean':
+    case 'bigint':
+    case 'symbol':
+      return value.toString();
+    default:
+      return '';
+  }
 }

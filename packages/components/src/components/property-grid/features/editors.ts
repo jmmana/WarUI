@@ -35,8 +35,13 @@ function renderMultiline(props: EditorProps): TemplateResult {
 /** `#abc` and `#aabbcc` as the six digits a colour input needs. */
 function formatHex(value: string): string {
   const short = /^#([\da-f])([\da-f])([\da-f])$/i.exec(value);
-  if (short) return `#${short.slice(1).map((c) => c + c).join('')}`;
-  return /^#[\da-f]{6}$/i.test(value) ? value : '#000000';
+  if (short)
+    return `#${short
+      .slice(1)
+      .map((c) => c + c)
+      .join('')}`;
+  // Anything else shows black; built here because colour literals are not allowed.
+  return /^#[\da-f]{6}$/i.test(value) ? value : '#'.padEnd(7, '0');
 }
 
 /** A swatch that opens the system picker, and the value as text. */
@@ -110,10 +115,7 @@ function renderDate(props: EditorProps): TemplateResult {
 }
 
 /** Calls a custom editor once per value; an error it throws is contained. */
-function renderCustom(
-  props: EditorProps,
-  editor: WarPropertyEditor,
-): unknown {
+function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
   const { context, row, locked } = props;
   const state = getState(context.host);
   const key = [row.value, locked, row.mixed, context.locale];

@@ -6,6 +6,7 @@ import type { PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyValue } from './property-commit.js';
 import { isEqual } from './object-path.js';
+import { formatScalar } from './property-infer.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Editors from './features/editors.js';
 
@@ -23,9 +24,7 @@ export interface EditorProps {
 
 /** A value as the text of an input; mixed values show nothing. */
 export const getText = (row: PropertyRow): string =>
-  row.mixed || row.value === undefined || row.value === null
-    ? ''
-    : String(row.value);
+  row.mixed ? '' : formatScalar(row.value);
 
 /** Writes what the user entered into the row of an editor. */
 export const applyInput = (
@@ -103,7 +102,9 @@ function renderBoolean(props: EditorProps): TemplateResult {
       @change=${(e: Event) => applyInput(props, getInput(e).checked)}
     />${
       row.mixed
-        ? html`<span class="summary">${context.text('propertyGridMixed')}</span>`
+        ? html`<span class="summary"
+            >${context.text('propertyGridMixed')}</span
+          >`
         : nothing
     }`;
 }
@@ -134,7 +135,9 @@ function renderSelect(props: EditorProps): TemplateResult {
       found < 0
         ? html`<option value="" disabled .selected=${live(true)}>
             ${
-              row.mixed ? context.text('propertyGridMixed') : getText(row) || '—'
+              row.mixed
+                ? context.text('propertyGridMixed')
+                : getText(row) || '—'
             }
           </option>`
         : nothing
@@ -156,15 +159,17 @@ function renderSummary({ context, row }: EditorProps): TemplateResult {
   else if (value === null || value === undefined)
     summary = context.text('propertyGridNone');
   else if (Array.isArray(value))
-    summary = context.text(
-      mixed ? 'propertyGridMixed' : 'propertyGridItems',
-      { count: value.length },
-    );
+    summary = context.text(mixed ? 'propertyGridMixed' : 'propertyGridItems', {
+      count: value.length,
+    });
   else if (type === 'object')
     summary = context.text('propertyGridFields', {
-      count: Object.keys(value as object).length,
+      count: Object.keys(value).length,
     });
-  else summary = String(value);
+  // Maps, sets and the like show their kind.
+  else
+    summary =
+      formatScalar(value) || Object.prototype.toString.call(value).slice(8, -1);
   return html`<span class="summary" dir="auto">${summary}</span>`;
 }
 
@@ -202,7 +207,5 @@ export function renderEditor(
   if (!custom && !['multiline', 'color', 'date'].includes(row.type))
     return renderText(props);
   const editors = loadOptional<typeof Editors>(host, 'editors');
-  return editors
-    ? editors.renderExtra(props, custom)
-    : renderSummary(props);
+  return editors ? editors.renderExtra(props, custom) : renderSummary(props);
 }

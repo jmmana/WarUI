@@ -18,15 +18,13 @@ export function toggleRow(
   context.host.requestUpdate();
 }
 
-const renderChevron = (
-  context: GridContext,
-  row: CategoryRow | PropertyRow,
-) => html`<span
-  class="chevron"
-  data-open=${row.expanded}
-  aria-hidden="true"
-  @click=${() => toggleRow(context, row)}
-></span>`;
+const renderChevron = (context: GridContext, row: CategoryRow | PropertyRow) =>
+  html`<span
+    class="chevron"
+    data-open=${row.expanded}
+    aria-hidden="true"
+    @click=${() => toggleRow(context, row)}
+  ></span>`;
 
 /** Renders a category heading row. */
 export function renderCategory(
@@ -50,10 +48,7 @@ export function renderCategory(
   </div>`;
 }
 
-function renderName(
-  context: GridContext,
-  row: PropertyRow,
-): TemplateResult {
+function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
   return html`<div part="name" role="rowheader">
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
@@ -61,7 +56,9 @@ function renderName(
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
-            ><span class="hidden">${context.text('propertyGridIsRequired')}</span>`
+            ><span class="hidden"
+              >${context.text('propertyGridIsRequired')}</span
+            >`
         : nothing
     }
     ${

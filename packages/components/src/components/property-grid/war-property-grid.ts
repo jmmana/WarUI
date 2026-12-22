@@ -147,22 +147,33 @@ export class WarPropertyGrid extends WarElement {
     path: string | WarPropertyPath,
     value: unknown,
   ): Promise<boolean> {
-    return (await this.#loadGrid())?.setValue(this.#createContext(), path, value) ?? false;
+    return (
+      (await this.#loadGrid())?.setValue(this.#createContext(), path, value) ??
+      false
+    );
   }
 
   /** Restores the default (or given) value of one property, or of all. */
   async reset(path?: string | WarPropertyPath): Promise<boolean> {
-    return (await this.#loadGrid())?.applyReset(this.#createContext(), path) ?? false;
+    return (
+      (await this.#loadGrid())?.applyReset(this.#createContext(), path) ?? false
+    );
   }
 
   /** Takes back the last change. */
   async undo(): Promise<boolean> {
-    return (await this.#loadGrid())?.applyStep(this.#createContext(), 'undo') ?? false;
+    return (
+      (await this.#loadGrid())?.applyStep(this.#createContext(), 'undo') ??
+      false
+    );
   }
 
   /** Applies again the last change that was taken back. */
   async redo(): Promise<boolean> {
-    return (await this.#loadGrid())?.applyStep(this.#createContext(), 'redo') ?? false;
+    return (
+      (await this.#loadGrid())?.applyStep(this.#createContext(), 'redo') ??
+      false
+    );
   }
 
   /** Every invalid property, also the collapsed ones. */
@@ -172,7 +183,10 @@ export class WarPropertyGrid extends WarElement {
 
   /** Opens the way to a property and focuses its row. */
   async focusProperty(path: string | WarPropertyPath): Promise<boolean> {
-    return (await this.#loadGrid())?.focusProperty(this.#createContext(), path) ?? false;
+    return (
+      (await this.#loadGrid())?.focusProperty(this.#createContext(), path) ??
+      false
+    );
   }
 
   /** Opens every category, object and array. */
@@ -254,7 +268,9 @@ export class WarPropertyGrid extends WarElement {
   override render() {
     if (!this.value && !this.objects?.length)
       return html`<slot name="empty"
-        ><p part="status">${this.#createContext().text('propertyGridEmpty')}</p></slot
+        ><p part="status">
+          ${this.#createContext().text('propertyGridEmpty')}
+        </p></slot
       >`;
     if (this.feature('grid'))
       return this.renderFeature('grid', this.#createContext());
@@ -266,9 +282,7 @@ export class WarPropertyGrid extends WarElement {
             ${text('propertyGridRetry')}
           </button>
         </div>`
-      : html`<p part="status" role="status">
-          ${text('propertyGridLoading')}
-        </p>`;
+      : html`<p part="status" role="status">${text('propertyGridLoading')}</p>`;
   }
 }
 
