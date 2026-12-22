@@ -1,84 +1,28 @@
-import { type WarResizableBoxHandle, boxConstrain } from './resizable-box-model.js';
+import type { WarResizableBoxHandle } from './resizable-box-model.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { NAMES } from './resizable-box-values.js';
 import { getResizableBoxHost } from './resizable-box-host.js';
 import { ResizableBoxBaseDrag } from './resizable-box-base-drag.js';
 
+type DragFeature = typeof import('./features/drag.js');
+
 /** Keyboard resizing and handle templates of the resizable box. */
 export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
-  private key(event: KeyboardEvent, handle: WarResizableBoxHandle): void {
-    const host = getResizableBoxHost(this);
-    if (host.disabled) return;
-    const amount = (event.shiftKey ? host.largeStep : host.step) || 1;
-    const map: Record<string, [number, number]> = {
-      ArrowRight: [1, 0],
-      ArrowLeft: [-1, 0],
-      ArrowDown: [0, 1],
-      ArrowUp: [0, -1],
-    };
-    if (event.key === 'Home' || event.key === 'End') {
-      const b = host.bounds();
-      const now = this.getSize();
-      event.preventDefault();
-      const horizontal = handle.includes('e') || handle.includes('w');
-      const goal =
-        event.key === 'Home'
-          ? horizontal
-            ? b.minWidth
-            : b.minHeight
-          : horizontal
-            ? b.maxWidth
-            : b.maxHeight;
-      if (Number.isFinite(goal))
-        this.keyed(
-          horizontal ? goal : now.width,
-          horizontal ? now.height : goal,
-          horizontal ? 'width' : 'height',
-        );
-      return;
-    }
-    const vector = map[event.key];
-    if (!vector) return;
-    event.preventDefault();
-    const now = this.getSize();
-    const [vx, vy] = vector;
-    const horizontal = handle.includes('e') || handle.includes('w');
-    const vertical = handle.includes('n') || handle.includes('s');
-    // The arrow always grows or shrinks the dimension the handle controls.
-    let w = now.width;
-    let h = now.height;
-    if (horizontal && vx) w += (handle.includes('w') ? -vx : vx) * amount;
-    if (vertical && vy) h += (handle.includes('n') ? -vy : vy) * amount;
-    if (w === now.width && h === now.height) return;
-    this.keyed(w, h, w !== now.width ? 'width' : 'height');
+  /** Passes a key press on a handle to the drag feature, loading it when needed. */
+  private handleKey(event: KeyboardEvent, handle: WarResizableBoxHandle): void {
+    if (/^(Arrow|Home|End)/.test(event.key)) event.preventDefault();
+    handleFeatureCall<DragFeature>(this, 'drag', (loaded) => loaded.handleKey(this as never, event, handle));
   }
 
-
-  private keyed(width: number, height: number, lead: 'width' | 'height'): void {
-    const host = getResizableBoxHost(this);
-    const now = this.getSize();
-    const next = boxConstrain(width, height, host.bounds(), lead);
-    host.commit(
-      next,
-      'keyboard',
-      { x: next.width - now.width, y: next.height - now.height },
-      true,
-    );
-    clearTimeout(host.announceTimer);
-    host.announceTimer = setTimeout(() => {
-      const size = this.getSize();
-      this.speak(
-        this.text('resiAnnounce', {
-          width: this.format(Math.round(size.width)),
-          height: this.format(Math.round(size.height)),
-        }),
-      );
-    }, 150);
+  /** Starts loading the drag feature when a handle is pointed at or focused. */
+  private loadDragFeature(): void {
+    handleFeatureCall<DragFeature>(this, 'drag', () => undefined);
   }
-
 
   // ----------------------------------------------------------- render
 
+  /** Stays in the core because the public API reads asText synchronously. @exception sync-public-contract */
   override asText(): string[] {
     const size = this.getSize();
     return [
@@ -90,6 +34,7 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
   }
 
 
+  /** Stays in the core because the public API reads defaultKeys synchronously. @exception sync-public-contract */
   protected override get defaultKeys(): Record<string, string> {
     return {
       'Arrow keys': this.text('resiKeyResize'),
@@ -112,15 +57,17 @@ export abstract class ResizableBoxBaseKeyboard extends ResizableBoxBaseDrag {
       role="separator"
       aria-orientation=${horizontal && name.length === 1 ? 'vertical' : 'horizontal'}
       aria-label=${this.text('resiHandle', { edge: this.text(NAMES[name]!) })}
-      aria-valuetext=${this.text('resiSize', { width: this.format(Math.round(size.width)), height: this.format(Math.round(size.height)) })}
+      aria-valuetext=${this.asText()[0]}
       aria-valuenow=${Math.round(horizontal ? size.width : size.height)}
       ?data-active=${host.drag?.handle === name}
       ?disabled=${host.disabled}
-      @pointerdown=${(e: PointerEvent) => host.begin(e, name)}
-      @pointermove=${(e: PointerEvent) => host.move(e)}
-      @pointerup=${(e: PointerEvent) => host.finish(e)}
-      @pointercancel=${(e: PointerEvent) => host.finish(e)}
-      @keydown=${(e: KeyboardEvent) => this.key(e, name)}
+      @pointerdown=${(e: PointerEvent) => host.handleDragStart(e, name, e.currentTarget as HTMLElement)}
+      @pointermove=${(e: PointerEvent) => host.handleDragMove(e)}
+      @pointerup=${(e: PointerEvent) => host.handleDragEnd(e)}
+      @pointercancel=${(e: PointerEvent) => host.handleDragEnd(e)}
+      @pointerenter=${() => this.loadDragFeature()}
+      @focus=${() => this.loadDragFeature()}
+      @keydown=${(e: KeyboardEvent) => this.handleKey(e, name)}
       @dblclick=${() => {
         if (!host.disabled) this.resetSize();
       }}

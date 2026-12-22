@@ -53,6 +53,7 @@ export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
   }
 
 
+  /** Stays in the core because the public API reads go synchronously. @exception sync-public-contract */
   go(index: number): boolean {
     const host = getImageViewerHost(this);
     const count = this.shown.length;
@@ -80,30 +81,35 @@ export abstract class ImageViewerBaseNavigation extends ImageViewerBaseState {
   }
 
 
+  /** Stays in the core because the public API reads next synchronously. @exception sync-public-contract */
   next(): boolean {
     const host = getImageViewerHost(this);
     return this.go(host.index + 1);
   }
 
 
+  /** Stays in the core because the public API reads previous synchronously. @exception sync-public-contract */
   previous(): boolean {
     const host = getImageViewerHost(this);
     return this.go(host.index - 1);
   }
 
 
+  /** Stores the view state for the public zoom, pan and navigation methods. @exception sync-public-contract */
   private save(): void {
     const host = getImageViewerHost(this);
     this.store({ index: host.index, marks: host.marks });
   }
 
 
+  /** Stays in the core because the public API reads getView synchronously. @exception sync-public-contract */
   getView(): WarImageViewerView {
     const host = getImageViewerHost(this);
     return { ...host.view, zoom: host.zoom };
   }
 
 
+  /** Stays in the core because the public API reads setView synchronously. @exception sync-public-contract */
   setView(next: Partial<WarImageViewerView>): void {
     const host = getImageViewerHost(this);
     const zoom = Math.min(

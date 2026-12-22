@@ -66,12 +66,13 @@ export function cropRect(
   };
 }
 
+/** Escapes text for the markup that the public `print()` method writes. @exception sync-public-contract */
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export type WarSlideLayout = 'one-per-page' | 'two-up' | 'contact-sheet';
 
-/** A self-contained HTML page with the pictures and captions, built locally. */
+/** A self-contained HTML page with the pictures and captions, built locally. @exception sync-public-contract */
 export function slidesHtml(
   items: readonly { src: string; alt?: string; caption?: string }[],
   layout: WarSlideLayout = 'one-per-page',
