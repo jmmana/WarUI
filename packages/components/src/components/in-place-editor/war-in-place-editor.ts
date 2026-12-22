@@ -3,7 +3,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { inPlaceEditorStyles } from './in-place-editor-styles.js';
 import { inPlaceEditorText } from './in-place-editor-model.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, featureModule } from '../../base/features.js';
 import type { WarInPlaceEditorField, WarInPlaceEditorSaveContext, WarInPlaceEditorSnapshot } from './in-place-editor-types.js';
 
 export type {
@@ -53,6 +53,10 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     mask: {
       props: { mask: '', allowedChars: '' },
       load: () => import('./features/mask.js'),
+    },
+    editor: {
+      props: { editing: false },
+      load: () => import('./features/editor.js'),
     },
   });
 
@@ -237,7 +241,8 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
         '--war-in-place-editor-min-width',
         `${this.minWidth}px`,
       );
-    if (changed.has('editing') && this.editing && host.focusPending) {
+    // Waits for the `editor` feature: there is no field to focus before it.
+    if (this.editing && host.focusPending && featureModule(this, 'editor')) {
       host.focusPending = false;
       this.focusField();
       this.selectFieldText();
