@@ -3,7 +3,7 @@ import type { RequestRun } from './data-list-types.js';
 import type { WarDataListProvider,WarDataListSource,WarDataListState } from './types.js';
 import { applyAcceptMore, validateResponse, failure } from './data-list-loading-pages.js';
 import { applyAutoMode, finish, loadCachedResponse } from './data-list-requests-mutations.js';
-import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import type * as Streaming from './features/streaming.js';
 
 /** Tells whether the source is a stream (observable or async iterable). */
@@ -73,9 +73,13 @@ export async function loadAttempt(host: DataListHost, run: RequestRun, attempt: 
   try {
     if (isStreamSource(run)) {
       const source = run.source as WarDataListSource;
-      handleFeatureCall<typeof Streaming>(host, 'streaming', (feature) =>
-        feature.loadStream(host, run, source, attempt, { failure, finish }),
-      );
+      // No await once loaded: the subscription starts in the same task.
+      const feature =
+        featureModule<typeof Streaming>(host, 'streaming') ??
+        (await loadFeature<typeof Streaming>(host, 'streaming'));
+      // Not an `Error`: the error view then shows its own text.
+      if (!feature) failure(host, run, { code: 'load-failed' }, attempt);
+      else feature.loadStream(host, run, source, attempt, { failure, finish });
       return;
     }
     host.event('dataRequest', { request: run.request!, attempt });
