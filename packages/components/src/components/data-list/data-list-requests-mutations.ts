@@ -1,8 +1,7 @@
 import type { DataListHost } from './data-list-host.js';
 import type { RequestRun } from './data-list-types.js';
-import type { WarDataListKey,WarDataListMutation,WarDataListMutationResult,WarDataListProvider,WarDataListRequest,WarDataListResponse } from './types.js';
+import type { WarDataListKey,WarDataListMutation,WarDataListMutationResult,WarDataListRequest, } from './types.js';
 import { handleSetItems } from './data-list-items-source.js';
-import { setMode } from './data-list-reconcile-mode.js';
 
 /** Executes request for WarDataList. */
 export function handleRequest(host: DataListHost, run: RequestRun): WarDataListRequest {
@@ -25,22 +24,6 @@ export function clientCount(host: DataListHost): number {
     : Number.MAX_SAFE_INTEGER;
 }
 
-/** Executes decideMode for WarDataList. */
-export function applyAutoMode(host: DataListHost, response: WarDataListResponse, run: RequestRun): boolean {
-  if (host.mode !== 'auto' || host.modeSettled) return false;
-  host.modeSettled = true;
-  const client =
-    response.total !== undefined && response.total <= host.autoThreshold;
-  setMode(host, client ? 'client' : 'server', 'auto');
-  if (client && response.items.length < response.total!) {
-    host.total = response.total;
-    finish(host, run);
-    host.load();
-    return true;
-  }
-  return false;
-}
-
 /** Executes finish for WarDataList. */
 export function finish(host: DataListHost, run: RequestRun): void {
   for (const cleanup of run.cleanups) cleanup();
@@ -58,45 +41,6 @@ export function applyAccept(host: DataListHost, value: unknown): void {
     const patches = host.pendingPatches.splice(0);
     host.applyPatch(patches);
   }
-}
-
-/** Executes cached for WarDataList. */
-export async function loadCachedResponse(host: DataListHost, run: RequestRun, provider: WarDataListProvider, request: WarDataListRequest,): Promise<WarDataListResponse> {
-  const store = host.cacheStore!;
-  const result = await store.get(provider, request);
-  if (result.status !== 'miss')
-    host.event('cacheHit', {
-      request,
-      stale: result.status === 'stale',
-      hits: store.hits,
-      misses: store.misses,
-    });
-  if (result.revalidation) {
-    host.revalidating = true;
-    void result.revalidation.then((fresh) => {
-      host.revalidating = false;
-      if (
-        fresh &&
-        host.latestRun === run &&
-        !host.runs.has(run) &&
-        !run.append &&
-        host.cacheStore === store
-      ) {
-        host.total = fresh.total;
-        host.nextCursor = fresh.nextCursor;
-        host.hasMore = fresh.hasMore;
-        host.applySource(fresh.items);
-        host.event('dataLoad', {
-          request,
-          response: fresh,
-          attempt: 1,
-          revalidated: true,
-        });
-      }
-      host.requestUpdate();
-    });
-  }
-  return result.response;
 }
 
 /** Executes mutate for WarDataList. */
