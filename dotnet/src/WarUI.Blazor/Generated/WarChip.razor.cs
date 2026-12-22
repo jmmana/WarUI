@@ -27,6 +27,10 @@ public partial class WarChip : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Variant { get; set; }
     [Parameter] public string? Size { get; set; }
@@ -44,7 +48,6 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? NumberingSystem { get; set; }
     [Parameter] public string? Date { get; set; }
-    [Parameter] public JsonElement? DateFormat { get; set; }
     [Parameter] public string? Calendar { get; set; }
     [Parameter] public string? TimeZone { get; set; }
     [Parameter] public string? Currency { get; set; }
@@ -54,8 +57,6 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? Bidi { get; set; }
-    [Parameter] public JsonElement? NumberFormat { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public bool? Selectable { get; set; }
     [Parameter] public bool? Selected { get; set; }
     [Parameter] public bool? Required { get; set; }
@@ -75,7 +76,6 @@ public partial class WarChip : IAsyncDisposable
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public string? Reason { get; set; }
     [Parameter] public string? Shape { get; set; }
-    [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public bool? DisableEmpty { get; set; }
     [Parameter] public bool? Pinnable { get; set; }
     [Parameter] public bool? Pinned { get; set; }
@@ -261,6 +261,10 @@ public partial class WarChip : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["data"] = Data,
+            ["dateFormat"] = DateFormat,
+            ["numberFormat"] = NumberFormat,
+            ["messages"] = Messages,
             ["label"] = Label,
             ["variant"] = Variant,
             ["size"] = Size,
@@ -278,7 +282,6 @@ public partial class WarChip : IAsyncDisposable
             ["locale"] = Locale,
             ["numberingSystem"] = NumberingSystem,
             ["date"] = Date,
-            ["dateFormat"] = DateFormat,
             ["calendar"] = Calendar,
             ["timeZone"] = TimeZone,
             ["currency"] = Currency,
@@ -288,8 +291,6 @@ public partial class WarChip : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["bidi"] = Bidi,
-            ["numberFormat"] = NumberFormat,
-            ["messages"] = Messages,
             ["selectable"] = Selectable,
             ["selected"] = Selected,
             ["required"] = Required,
@@ -309,7 +310,6 @@ public partial class WarChip : IAsyncDisposable
             ["readonly"] = Readonly,
             ["reason"] = Reason,
             ["shape"] = Shape,
-            ["data"] = Data,
             ["disableEmpty"] = DisableEmpty,
             ["pinnable"] = Pinnable,
             ["pinned"] = Pinned,

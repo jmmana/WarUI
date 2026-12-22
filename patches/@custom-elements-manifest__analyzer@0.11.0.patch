@@ -1,0 +1,148 @@
+diff --git a/src/features/post-processing/apply-inheritance.js b/src/features/post-processing/apply-inheritance.js
+index bd4e9b1bba2021bf03543e65290202f9bca3a881..caaf8468f9dd86aab2703dfd142a9e3dce7af297 100644
+--- a/src/features/post-processing/apply-inheritance.js
++++ b/src/features/post-processing/apply-inheritance.js
+@@ -1,4 +1,4 @@
+-import { getAllDeclarationsOfKind, getModuleForClassLike, getModuleFromManifests, getInheritanceTree } from '../../utils/manifest-helpers.js';
++import { getAllDeclarationsOfKind, getInheritanceTree, indexClassLikes } from '../../utils/manifest-helpers.js';
+ import { resolveModuleOrPackageSpecifier } from '../../utils/index.js';
+ 
+ /**
+@@ -12,6 +12,17 @@ export function applyInheritancePlugin() {
+     packageLinkPhase({customElementsManifest, context}){
+       const allManifests = [customElementsManifest, ...(context.thirdPartyCEMs || [])];
+       const classLikes = [];
++      // Classes and modules do not change in this phase, so they are indexed once.
++      const modulesByPath = new Map();
++      const pathsByClassLike = new Map();
++      allManifests.forEach((manifest) => manifest?.modules?.forEach((_module) => {
++        modulesByPath.set(_module.path, _module);
++        _module?.declarations?.forEach(({ kind, name }) => {
++          if (kind === 'class' || kind === 'mixin') pathsByClassLike.set(name, _module.path);
++        });
++      }));
++      const getContainingModule = (name) => modulesByPath.get(pathsByClassLike.get(name));
++      const classLikeIndex = indexClassLikes(allManifests);
+ 
+       allManifests.forEach((manifest) => {
+         const classes =  getAllDeclarationsOfKind(manifest, 'class');
+@@ -20,7 +31,21 @@ export function applyInheritancePlugin() {
+       });
+ 
+       classLikes.forEach((customElement) => {
+-        const inheritanceChain = getInheritanceTree(allManifests, customElement.name);
++        const inheritanceChain = getInheritanceTree(allManifests, customElement.name, classLikeIndex);
++        // Per type: the item positions of each name, so a lookup does not scan the whole list.
++        const positionsByType = {};
++        const getPositions = (type) => {
++          if (!positionsByType[type]) {
++            const positions = new Map();
++            customElement[type] = [...(customElement[type] || [])];
++            customElement[type].forEach((item, index) => {
++              if (positions.has(item.name)) positions.get(item.name).push(index);
++              else positions.set(item.name, [index]);
++            });
++            positionsByType[type] = positions;
++          }
++          return positionsByType[type];
++        };
+ 
+         inheritanceChain?.forEach(klass => {
+           // ignore the current class itself
+@@ -30,8 +55,8 @@ export function applyInheritancePlugin() {
+ 
+           ['slots', 'cssParts', 'cssProperties', 'attributes', 'members', 'events', 'cssStates'].forEach(type => {
+             klass?.[type]?.forEach(currItem => {
+-              const containingModulePath = getModuleForClassLike(allManifests, klass.name);
+-              const containingModule = getModuleFromManifests(allManifests, containingModulePath);
++              const containingModule = getContainingModule(klass.name);
++              const positions = getPositions(type);
+ 
+               const newItem = { ...currItem };
+ 
+@@ -40,7 +65,7 @@ export function applyInheritancePlugin() {
+                 * it means that the base has overridden that method from the super class
+                 * So we either add the data to the overridden method, or we add it to the array as a new item
+                 */
+-              const existing = customElement?.[type]?.find(item => newItem.name === item.name);
++              const existing = customElement[type][positions.get(newItem.name)?.[0]];
+ 
+               if (existing) {
+ 
+@@ -49,23 +74,24 @@ export function applyInheritancePlugin() {
+                   ...resolveModuleOrPackageSpecifier(containingModule, context, klass.name)
+                 }
+ 
+-                customElement[type] = customElement?.[type]?.map(item => item.name === existing.name
+-                  ? {
+-                      ...newItem,
+-                      ...existing,
+-                      ...{
+-                        ...(newItem.type ? { type: newItem.type } : {}),
+-                        ...(newItem.privacy ? { privacy: newItem.privacy } : {})
+-                      }
++                positions.get(existing.name).forEach(index => {
++                  customElement[type][index] = {
++                    ...newItem,
++                    ...existing,
++                    ...{
++                      ...(newItem.type ? { type: newItem.type } : {}),
++                      ...(newItem.privacy ? { privacy: newItem.privacy } : {})
+                     }
+-                  : item);
++                  };
++                });
+               } else {
+                 newItem.inheritedFrom = {
+                   name: klass.name,
+                   ...resolveModuleOrPackageSpecifier(containingModule, context, klass.name)
+                 }
+ 
+-                customElement[type] = [...(customElement[type] || []), newItem];
++                positions.set(newItem.name, [customElement[type].length]);
++                customElement[type].push(newItem);
+               };
+             });
+           });
+diff --git a/src/utils/manifest-helpers.js b/src/utils/manifest-helpers.js
+index fcb5f941425af05618c341ec1f456fd0b09ba728..282c930e5154b8563bf469bb1e166aff020c002b 100644
+--- a/src/utils/manifest-helpers.js
++++ b/src/utils/manifest-helpers.js
+@@ -54,14 +54,11 @@ export function getAllDeclarationsOfKind(manifest, kind) {
+ }
+ 
+ /**
+- * Gets the inheritance tree from a manifest given a className
+- * Returns an array of a classes mixins/superclasses all the way up the chain
++ * Indexes every class and mixin, so several inheritance trees can share the work
+  *
+  * @param {Package[]} manifests
+- * @param {string} className
+  */
+-export function getInheritanceTree(manifests, className) {
+-  const tree = [];
++export function indexClassLikes(manifests) {
+   const allClassLikes = new Map();
+   const _classes = [];
+   const _mixins = [];
+@@ -75,6 +72,20 @@ export function getInheritanceTree(manifests, className) {
+     allClassLikes.set(klass.name, klass);
+   });
+ 
++  return { allClassLikes, _mixins };
++}
++
++/**
++ * Gets the inheritance tree from a manifest given a className
++ * Returns an array of a classes mixins/superclasses all the way up the chain
++ *
++ * @param {Package[]} manifests
++ * @param {string} className
++ */
++export function getInheritanceTree(manifests, className, index = indexClassLikes(manifests)) {
++  const tree = [];
++  const { allClassLikes, _mixins } = index;
++
+   let klass = allClassLikes.get(className)
+ 
+   if(klass) {

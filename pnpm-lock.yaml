@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@custom-elements-manifest/analyzer@0.11.0': 4604cdf90cf0145eb83e2067ce533bbaa1dc7761b8ff46995dd8cf997ccf5e6c
+
 importers:
 
   .:
@@ -16,7 +19,7 @@ importers:
         version: 3.1.0
       '@custom-elements-manifest/analyzer':
         specifier: 0.11.0
-        version: 0.11.0
+        version: 0.11.0(patch_hash=4604cdf90cf0145eb83e2067ce533bbaa1dc7761b8ff46995dd8cf997ccf5e6c)
       '@playwright/test':
         specifier: 1.65.1
         version: 1.65.1
@@ -4381,7 +4384,7 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
-  '@custom-elements-manifest/analyzer@0.11.0':
+  '@custom-elements-manifest/analyzer@0.11.0(patch_hash=4604cdf90cf0145eb83e2067ce533bbaa1dc7761b8ff46995dd8cf997ccf5e6c)':
     dependencies:
       '@custom-elements-manifest/find-dependencies': 0.0.7
       '@github/catalyst': 1.8.1

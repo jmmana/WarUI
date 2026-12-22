@@ -54,6 +54,10 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/components/**/war-*.js",
+    "./dist/components/**/full.js",
+    "./dist/components/avatar/avatar-group-leaf.js",
+    "./dist/components/chat/extras/*.js",
+    "./dist/components/gauge/gauge-*.js",
     "./dist/ssr.js",
     "./dist/autocomplete.js",
     "./dist/components/autocomplete/autocomplete-feature-*.js",
@@ -80,7 +84,7 @@
     "test": "vitest run --config ../../vitest.config.ts --project components",
     "prebuild": "node ../../tools/gen-barrels.mjs",
     "build": "tsc -b && pnpm run manifest",
-    "manifest": "cem analyze"
+    "manifest": "node ../../scripts/cached-manifest.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
