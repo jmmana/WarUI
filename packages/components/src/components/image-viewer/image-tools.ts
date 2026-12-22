@@ -1,5 +1,5 @@
 /** Framework-free helpers of `war-image-viewer`: metadata, similarity, editing, slides and tiles. */
-import { similarity } from '../image-comparer/image-tools.js';
+import { computeSimilarity as similarity } from '../image-comparer/image-similarity.js';
 
 // Shared with `war-image-comparer`: one copy of the metadata, hash and tile code.
 export type {
