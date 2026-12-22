@@ -105,13 +105,6 @@ export function phoneValid(raw: string, country: string): boolean {
   return raw.replace(/\D/g, '').length === total;
 }
 
-export const defaultRules: readonly WarInputGroupRule[] = [
-  { id: 'length', label: 'At least 8 characters', test: (v) => v.length >= 8 },
-  { id: 'upper', label: 'An upper case letter', test: (v) => /[A-Z]/.test(v) },
-  { id: 'number', label: 'A number', test: (v) => /\d/.test(v) },
-  { id: 'symbol', label: 'A symbol', test: (v) => /[^A-Za-z0-9]/.test(v) },
-];
-
 function hexToRgb(hex: string): [number, number, number] | undefined {
   const match = /^#?([\da-f]{6})$/i.exec(hex.trim());
   if (!match) return undefined;
@@ -261,32 +254,5 @@ export function pseudo(text: string): string {
   return `⟦${text.replace(/[aeioucn]/g, (c) => map[c]!)}~~⟧`;
 }
 
-interface TestableGroup extends HTMLElement {
-  values: WarInputGroupValues;
-  updateComplete: Promise<unknown>;
-  getState(): unknown;
-}
-
-/** DOM helpers for tests in any framework. */
-export const warInputGroupTestUtils = {
-  async setData(group: HTMLElement, values: WarInputGroupValues) {
-    const target = group as TestableGroup;
-    target.values = values;
-    await target.updateComplete;
-    return target.getState();
-  },
-  /** Types into a part the way a user would. */
-  async interact(group: HTMLElement, part: string, text: string) {
-    const target = group as TestableGroup;
-    await target.updateComplete;
-    const input = target.shadowRoot?.querySelector<HTMLInputElement>(
-      `[data-part="${part}"]`,
-    );
-    if (!input) throw new Error(`No part named ${part}`);
-    input.value = text;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    await target.updateComplete;
-    return target.getState();
-  },
-};
+export { defaultRules } from './input-group-rules.js';
+export { warInputGroupTestUtils } from './input-group-testing.js';
