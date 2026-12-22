@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import type { PropertyValues } from 'lit';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';

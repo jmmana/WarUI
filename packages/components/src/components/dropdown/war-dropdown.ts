@@ -5,7 +5,8 @@ import { WarPopover } from '../popover/war-popover.js';
 import { matchesShortcut } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
 import { shareKeydown } from './dropdown-shared.js';
-import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
+import type { BarMember } from './dropdown-bar.js';
+import type * as Bar from './features/bar.js';
 import type * as Remote from './features/remote.js';
 import type * as Theming from './features/theming.js';
 import type * as Storage from './features/storage.js';
@@ -55,6 +56,10 @@ export class WarDropdown extends DropdownBaseSelectionProperties {
   /** Loaded when their properties are set; `full` loads all. */
   static override features = defineFeatures({
     ...WarPopover.features,
+    bar: {
+      props: { menuBar: '' },
+      load: () => import('./features/bar.js'),
+    },
     search: {
       props: { searchable: false, allowCreate: false },
       load: () => import('./features/search.js'),
@@ -118,15 +123,18 @@ export class WarDropdown extends DropdownBaseSelectionProperties {
       walk(host.source);
     };
     const asMember = this as unknown as BarMember;
-    const onEnter = () => void switchOnHover(asMember);
+    const onEnter = () =>
+      void this.feature<typeof Bar>('bar')?.switchOnHover(asMember);
     const onBarKey = (event: KeyboardEvent) => {
       const trigger = this.triggerElement();
       if (!trigger || !event.composedPath().includes(trigger)) return;
-      void moveAcross(
-        asMember,
-        event.key,
-        getComputedStyle(this).direction === 'rtl',
-      ).then((moved) => moved && event.preventDefault());
+      void this.feature<typeof Bar>('bar')
+        ?.moveAcross(
+          asMember,
+          event.key,
+          getComputedStyle(this).direction === 'rtl',
+        )
+        .then((moved) => moved && event.preventDefault());
       if (
         this.menuBar &&
         (event.key === 'ArrowLeft' || event.key === 'ArrowRight')

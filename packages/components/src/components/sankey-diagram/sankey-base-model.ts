@@ -2,6 +2,8 @@ import type { WarSankeyDiagramIssue, WarSankeyDiagramLink, WarSankeyDiagramNode 
 import { str } from './sankey-text.js';
 import { toNumber, field } from '../chart-kit/chart-element.js';
 import { getSankeyHost } from './sankey-host.js';
+import { getFlowOptions } from './sankey-options.js';
+import type { WarSankeyDiagram } from './war-sankey-diagram.js';
 import { SankeyBaseState } from './sankey-base-state.js';
 
 /** Issues, links and parsing of the sankey diagram data. */
@@ -35,8 +37,12 @@ export abstract class SankeyBaseModel extends SankeyBaseState {
       nodes.set(String(n.id), { ...n, id: String(n.id) });
     const push = this.createLinkReader(nodes, issues, out);
     this.readLinkRecords(records, push);
-    let links = this.collapseGroups(out, nodes);
-    if (host.mergeParallel) links = this.mergeParallelLinks(links);
+    const links =
+      getFlowOptions(this)?.getGroupedLinks(
+        this as unknown as WarSankeyDiagram,
+        out,
+        nodes,
+      ) ?? out;
     const seen = new Map<string, number>();
     for (const l of links) {
       const base = `${l.source}>${l.target}`;
@@ -117,47 +123,6 @@ export abstract class SankeyBaseModel extends SankeyBaseState {
   }
 
   /** Replaces the nodes of each collapsed group with one `group:` node. */
-  private collapseGroups(
-    out: WarSankeyDiagramLink[],
-    nodes: Map<string, WarSankeyDiagramNode>,
-  ): WarSankeyDiagramLink[] {
-    const host = getSankeyHost(this);
-    if (!host.collapsed.length) return out;
-    const rep = (id: string): string => {
-      const group = str(field(nodes.get(id) ?? {}, host.groupField));
-      return group && host.collapsed.includes(group) ? `group:${group}` : id;
-    };
-    const links: WarSankeyDiagramLink[] = [];
-    for (const l of out) {
-      const source = rep(l.source);
-      const target = rep(l.target);
-      if (source !== target) links.push({ ...l, source, target });
-    }
-    for (const group of host.collapsed) {
-      const key = `group:${group}`;
-      if (links.some((l) => l.source === key || l.target === key))
-        nodes.set(key, { id: key, name: group, group });
-    }
-    for (const id of [...nodes.keys()])
-      if (id.indexOf('group:') !== 0 && rep(id) !== id) nodes.delete(id);
-    return links;
-  }
-
-  /** Adds up the links that share a source and a target. */
-  private mergeParallelLinks(
-    links: WarSankeyDiagramLink[],
-  ): WarSankeyDiagramLink[] {
-    const merged = new Map<string, WarSankeyDiagramLink>();
-    for (const l of links) {
-      const key = `${l.source}\n${l.target}`;
-      const have = merged.get(key);
-      if (have) have.value += l.value;
-      else merged.set(key, { ...l });
-    }
-    return [...merged.values()];
-  }
-
-
   private nameOf(key: string): string {
     const host = getSankeyHost(this);
     return str(host.names.get(key)?.name) || key;

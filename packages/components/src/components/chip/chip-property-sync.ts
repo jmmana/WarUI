@@ -1,5 +1,5 @@
 import { type PropertyValues } from 'lit';
-import { validateMessage, type Message } from '@warlockcode/warui-core';
+import { validateMessage, type Message } from '@warlockcode/warui-core/i18n/catalog';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { parseChipColor } from './chip-color.js';

@@ -132,6 +132,7 @@ type NativeElement = HTMLElement & {
   tabTemplate?:
     ((item: WarTabsItem, state: { selected: boolean }) => unknown) | undefined;
   emptyTemplate?: ((item: WarTabsItem) => unknown) | undefined;
+  emptyState?: boolean;
   beforeLeave?:
     | ((
         from: string,
@@ -305,6 +306,7 @@ export class WarTabs implements ControlValueAccessor {
   readonly emptyTemplate = input<
     ((item: WarTabsItem) => unknown) | undefined
   >();
+  readonly emptyState = input<boolean>();
   readonly beforeLeave = input<
     | ((
         from: string,
@@ -544,6 +546,8 @@ export class WarTabs implements ControlValueAccessor {
       if (tabTemplate !== undefined) control.tabTemplate = tabTemplate;
       const emptyTemplate = this.emptyTemplate();
       if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const emptyState = this.emptyState();
+      if (emptyState !== undefined) control.emptyState = emptyState;
       const beforeLeave = this.beforeLeave();
       if (beforeLeave !== undefined) control.beforeLeave = beforeLeave;
       const syncUrl = this.syncUrl();

@@ -60,6 +60,25 @@ export class WarCandlestickChart extends CandlestickBaseOverlayProperties {
       props: { drawings: [], tool: 'none' },
       load: () => import('./features/drawings.js'),
     },
+    annotations: {
+      props: {
+        orders: undefined,
+        markers: undefined,
+        alerts: undefined,
+        compare: undefined,
+      },
+      load: () => import('./features/annotations.js'),
+    },
+    transforms: {
+      props: {
+        trades: undefined,
+        adjustments: undefined,
+        session: undefined,
+        timeframe: 'raw',
+        maxCandles: 0,
+      },
+      load: () => import('./features/transforms.js'),
+    },
   });
 
   /** The names of the events this chart raises. */

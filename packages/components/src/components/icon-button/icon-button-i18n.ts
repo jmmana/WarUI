@@ -5,7 +5,7 @@ import {
   validateMessage,
   type Message,
   type MessageValues,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/catalog';
 import { normalizeDigits } from '@warlockcode/warui-core/i18n/digits';
 
 /** Message catalog used by every WarIconButton; `setIconButtonMessages` adds or replaces texts per language. */

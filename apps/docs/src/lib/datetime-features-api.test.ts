@@ -4,8 +4,10 @@ import {
   resetDom,
   type Example_ as C,
 } from './datetime-test-kit.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(resetDom);
+warmUpExample(() => openExample(Object.keys(checks)[0]!));
 
 type Check = (c: C) => Promise<void> | void;
 

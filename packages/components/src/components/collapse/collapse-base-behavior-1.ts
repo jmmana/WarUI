@@ -1,5 +1,5 @@
 import { type WarCollapseSource, type ChangeSnapshot, type WarCollapseItemState, type WarCollapseAlternative } from './collapse-types.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { CollapseText } from './collapse-locale.js';
 import { FrameMeter, LazyFeature, observeVisible } from './reliability.js';
 import { triggerButton } from './collapse-toggle.js';

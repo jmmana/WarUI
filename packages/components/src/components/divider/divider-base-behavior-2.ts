@@ -7,7 +7,7 @@ import { type WarDividerSelfAlign, type WarDividerVariant, type Resize, type War
 import { type PropertyValues } from 'lit';
 import { contextDecorative, applyRole, syncScope, resolvedAnnounceLevel, resolvedTextAlternative, resolvedMotion, accessibleName, keymap, keymapHelp, keyboardAlternatives, describe, labelledByText, resolveName, syncSemantics } from './divider-semantics.js';
 import { effectiveLocale, resolvedDirection, setMessages, formatMessage, pluralCategory, sortLabels, pseudoText } from './divider-locale.js';
-import { type MessageValues } from '@warlockcode/warui-core';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { convertUnit, abbreviateLabel, formatValue, needsTallLineHeight, labelText, labelled } from './divider-formatting.js';
 import { snapshot, diff, summarise, announce } from './divider-announce.js';
 import { DividerBaseBehavior1 } from './divider-base-behavior-1.js';

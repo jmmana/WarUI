@@ -7,7 +7,7 @@ import type { RenderState } from './collapse-render-state.js';
 
 /** Renders the trigger button with its icon, label and details. */
 function renderTrigger(host: CollapseHost, state: RenderState) {
-  const { shownTitle, iconOnly, icon, labelCopy, details, slottedLabel, describedBy } = state;
+  const { shownTitle, subtitle, iconOnly, icon, labelCopy, details, slottedLabel, describedBy } = state;
   return html`
         <button
           id="trigger"
@@ -17,7 +17,10 @@ function renderTrigger(host: CollapseHost, state: RenderState) {
           data-state=${host.open === true ? 'open' : 'closed'}
           aria-label=${
             copy(slottedLabel?.textContent) ||
-            (iconOnly || shownTitle !== host.displayName || !host.triggerName
+            (iconOnly ||
+            subtitle ||
+            shownTitle !== host.displayName ||
+            !host.triggerName
               ? host.displayName
               : nothing)
           }

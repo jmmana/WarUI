@@ -1,7 +1,7 @@
 import { registerMessages } from '../../base/messages.js';
 import { en as tooltipReliabilityEnglish } from '@warlockcode/warui-core/i18n/messages/tooltip-reliability';
 import type { TooltipFeatures } from './tooltip-features.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { TooltipReliability } from './tooltip-reliability.js';
 
 registerMessages('tooltip-reliability', 'en', tooltipReliabilityEnglish);

@@ -4,7 +4,7 @@ import type { WarNumericChangeDetail } from './numeric-types.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 
 /** Executes change for WarNumericTextBox. */
-export function change(host: NumericTextBoxHost, value: number | null, history = true): void {
+export function applyChange(host: NumericTextBoxHost, value: number | null, history = true): void {
   host.draft = null;
   host.badInput = false;
   host.requestUpdate();
@@ -38,7 +38,7 @@ export function change(host: NumericTextBoxHost, value: number | null, history =
   host.syncForm();
   host.count('changes');
   host.save();
-  host.pushPair();
+  host.applyPairValue();
   host.emit<WarNumericChangeDetail>(
     'change',
     host.exact === null ? { value } : { value, exact: host.exact },
@@ -253,3 +253,5 @@ export function handleKey(host: NumericTextBoxHost, event: KeyboardEvent): void 
   }
   handleNumericActionKey(host, event);
 }
+
+export { applyChange as change };

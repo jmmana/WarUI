@@ -3,7 +3,7 @@ import { BackToTopRingLog, type WarBackToTopLogEntry, type WarBackToTopErrorStat
 import type { Motion, MotionScroller } from './scroll-motion.js';
 import type { WarBackToTopScrollResult } from './back-to-top-types.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { AvoidWatcher } from './placement.js';
 import { DirectionTracker } from './appearance.js';
 import type { WarBackToTop } from './war-back-to-top.js';

@@ -405,6 +405,10 @@
       "budget": 21.3,
       "enforce": false
     },
+    "stat/war-stat": {
+      "budget": 11.3,
+      "enforce": false
+    },
     "stepper/war-stepper": {
       "budget": 92.1,
       "enforce": false

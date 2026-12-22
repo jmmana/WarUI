@@ -1,5 +1,5 @@
 import { loadFeature } from '../../base/features.js';
-import { type MessageValues, validateMessage, formatMessage } from '@warlockcode/warui-core';
+import { type MessageValues, validateMessage, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { pseudoCheckboxGroupText } from './checkbox-group-locale.js';
 import type { WarCheckboxGroupOption } from './checkbox-group-types.js';
 import { formatNumber, formatRelativeTime, formatDate } from '@warlockcode/warui-core/i18n/formatters';

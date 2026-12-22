@@ -7,7 +7,7 @@ import { slides, current, typeOf } from './lightbox-navigation.js';
 import { getLightboxHost } from './lightbox-host.js';
 import { zoomLevel } from './lightbox-viewport.js';
 import { language, text, format, digits, name, counterText, describe, describeChanges, speak, say } from './lightbox-locale.js';
-import { type MessageValues } from '@warlockcode/warui-core';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { count, now, send, getStats, fail, later } from './lightbox-state.js';
 import './lightbox-gestures.js';
 import { dialog, open, close } from './lightbox-dialog.js';

@@ -1,7 +1,7 @@
 import type { WarElement } from '../../base/war-element.js';
 import type { WarTooltip } from './war-tooltip.js';
 import type { PropertyValues } from 'lit';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { CollapseText } from '../collapse/collapse-locale.js';
 
 /** Protected members of WarTooltip used by the split files. */

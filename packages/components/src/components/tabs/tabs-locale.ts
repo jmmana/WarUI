@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatNumber, formatRelativeTime } from '@warlockcode/warui-core/i18n/formatters';
-import { formatMessage, type Message } from '@warlockcode/warui-core';
+import { formatMessage, type Message } from '@warlockcode/warui-core/i18n/catalog';
 import type { Tab } from './tabs-types.js';
 import { catalog } from './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';

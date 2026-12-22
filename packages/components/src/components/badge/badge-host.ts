@@ -2,7 +2,7 @@ import type { WarElement } from '../../base/war-element.js';
 import type { PropertyValues } from 'lit';
 import { RingLog, type WarBadgeClock, type WarBadgeFeatureState } from './reliability.js';
 import type { WarBadgeLogEntry, ContentInfo, ChangeSnapshot, WarBadgeErrorState, WarBadgeTrend } from './badge-types.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { BadgeText } from './badge-locale.js';
 import type { WarBadge } from './war-badge.js';
 
