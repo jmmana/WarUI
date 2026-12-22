@@ -1,82 +1,20 @@
-import {
-  accordionMessages,
-  accordionMessage,
-  type WarAccordionPluralForms,
-  type WarAccordionMissingMessageHandler,
-  type WarAccordionFallbackLocales,
-  type WarAccordionMessageResolution,
-  accordionTemplate,
-  subscribeAccordionLocale,
-  registerLocale,
-  type WarAccordionMessages,
-  type WarAccordionAriaMessages,
-} from './accordion-messages.js';
+import { accordionMessages, accordionMessage, type WarAccordionPluralForms, type WarAccordionMessageResolution, accordionTemplate, subscribeAccordionLocale, registerLocale, type WarAccordionMessages } from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
-import type {
-  WarAccordionEvent,
-  WarAccordionEventDetail,
-  WarAccordionEventName,
-} from './accordion-events.js';
-import type {
-  WarAccordionPrintOptions,
-  DragState,
-  WarAccordionDragHandle,
-  WarAccordionReorderAnnouncements,
-} from './accordion-reorder.js';
-import {
-  OTHER_SECTION,
-  groupEntries,
-  type WarAccordionGroupBy,
-  type WarAccordionGroupConfig,
-  type WarAccordionGroupOrder,
-  type WarAccordionSection,
-} from './accordion-sections.js';
+import type { WarAccordionEvent, WarAccordionEventDetail, WarAccordionEventName } from './accordion-events.js';
+import type { WarAccordionPrintOptions, DragState, WarAccordionReorderAnnouncements } from './accordion-reorder.js';
+import { OTHER_SECTION, groupEntries, type WarAccordionSection } from './accordion-sections.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import {
-  WarTheme,
-  subscribeAccordionTheme,
-  type WarAccordionThemeName,
-} from './accordion-theme.js';
-import {
-  accordionCollator,
-  accordionSort,
-  accordionNumber,
-  accordionDate,
-  type WarAccordionSortDirection,
-  type WarAccordionCollatorOptions,
-  type WarAccordionSortCompare,
-  type WarAccordionContentDirMode,
-  type WarAccordionHeaderMetadata,
-  type WarAccordionMetaFormat,
-  type WarAccordionWritingMode,
-  type WarAccordionDirection,
-  type WarAccordionHeaderTextOverflow,
-} from './accordion-intl.js';
+import { WarTheme, subscribeAccordionTheme } from './accordion-theme.js';
+import { accordionCollator, accordionSort, accordionNumber, accordionDate, type WarAccordionWritingMode } from './accordion-intl.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
-import {
-  resolveTestIds,
-  type WarAccordionEnvironment,
-  type WarAccordionTestIds,
-} from './accordion-testids.js';
+import { resolveTestIds } from './accordion-testids.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
-import {
-  findRanges,
-  queryTerms,
-  textMatches,
-  textNodes,
-  unwrap,
-  wrapRanges,
-  type WarAccordionMatchMode,
-  type WarAccordionMatchOptions,
-} from './accordion-search.js';
-import {
-  WarAccordionItem,
-  type WarAccordionSlotRenderer,
-} from './war-accordion-item.js';
+import { findRanges, queryTerms, textMatches, textNodes, unwrap, wrapRanges, type WarAccordionMatchOptions } from './accordion-search.js';
+import { WarAccordionItem } from './war-accordion-item.js';
 import { defineFeatures } from '../../base/features.js';
 
 export type {
@@ -110,32 +48,8 @@ export {
   resetWarAccordionDefaults,
 } from './accordion-list-defaults.js';
 import { accordionDefaults } from './accordion-list-defaults.js';
-import type {
-  WarAccordionExpandMode,
-  WarAccordionOverflowPolicy,
-  WarAccordionModeChangeStrategy,
-  WarAccordionSearchScope,
-  WarAccordionAutoExpand,
-  WarAccordionFilterCombine,
-  WarAccordionFilterPredicate,
-  WarAccordionSource,
-  WarAccordionErrorCode,
-  WarAccordionGuard,
-  WarAccordionPersistence,
-  WarAccordionBulkResult,
-  WarAccordionData,
-  WarAccordionChangeDetail,
-  WarAccordionExpandedDetail,
-  WarAccordionResult,
-  WarAccordionMethodOptions,
-  WarAccordionFocusOnRemove,
-  WarAccordionOrientation,
-  WarAccordionHeaderWrap,
-  WarAccordionAlignment,
-  WarAccordionSSRMountStrategy,
-  WarAccordionMountStrategy,
-  WarAccordionDefaults,
-} from './accordion-list-types.js';
+import type { WarAccordionExpandMode, WarAccordionOverflowPolicy, WarAccordionModeChangeStrategy, WarAccordionSearchScope, WarAccordionAutoExpand, WarAccordionFilterCombine, WarAccordionFilterPredicate, WarAccordionSource, WarAccordionErrorCode, WarAccordionGuard, WarAccordionPersistence, WarAccordionBulkResult, WarAccordionData, WarAccordionChangeDetail, WarAccordionExpandedDetail, WarAccordionResult, WarAccordionMethodOptions, WarAccordionFocusOnRemove, WarAccordionOrientation, WarAccordionHeaderWrap, WarAccordionAlignment, WarAccordionSSRMountStrategy, WarAccordionMountStrategy, WarAccordionDefaults } from './accordion-list-types.js';
+import { WarAccordionDisplayProps } from './accordion-list-props-display.js';
 type Persist = typeof import('./features/persist.js');
 
 const testIdRegistry = new Map<string, Set<WarAccordion>>();
@@ -169,7 +83,7 @@ type UnitOf =
  * @fires war-item-collapse - An item closed.
  * @fires war-items-change - A new `items` array was set.
  */
-export class WarAccordion extends WarElement {
+export class WarAccordion extends WarAccordionDisplayProps {
   /** Loaded when one of their properties is set; `accordion/full` loads all. */
   static override features = defineFeatures({
     persist: {
@@ -177,306 +91,6 @@ export class WarAccordion extends WarElement {
       load: () => import('./features/persist.js'),
     },
   });
-
-  static override properties = {
-    showItemCount: { type: Boolean, attribute: 'show-item-count' },
-    sortBy: { attribute: 'sort-by' },
-    sortDirection: { attribute: 'sort-direction' },
-    sortLocale: { attribute: 'sort-locale' },
-    sortCollatorOptions: { attribute: false },
-    sortCompare: { attribute: false },
-    itemContentDirMode: { attribute: 'item-content-dir-mode' },
-    headerMeta: { attribute: false },
-    metaFormat: { attribute: false },
-    numberingSystem: { attribute: 'numbering-system' },
-    calendar: {},
-    writingModeAware: { type: Boolean, attribute: 'writing-mode-aware' },
-    fallbackLocales: { attribute: false },
-    onMissingMessage: { attribute: false },
-    headerTextOverflow: { attribute: 'header-text-overflow' },
-    headerMaxLines: { type: Number, attribute: 'header-max-lines' },
-    ssrDirHint: { attribute: 'ssr-dir-hint' },
-    dir: { reflect: true },
-    theme: { reflect: true },
-    contrastMapping: { type: Boolean, attribute: 'contrast-mapping' },
-    resolvedTheme: { state: true },
-
-    virtualize: { type: Boolean },
-    itemHeight: { type: Number, attribute: 'item-height' },
-    estimatedItemHeight: { type: Number, attribute: 'estimated-item-height' },
-    overscan: { type: Number },
-    viewportHeight: { type: Number, attribute: 'viewport-height' },
-    focusedIndex: { type: Number },
-    focusOnRemove: { attribute: 'focus-on-remove' },
-    orientation: { reflect: true },
-    keyboardNavigation: { type: Boolean },
-    headingLevel: { attribute: 'heading-level' },
-    headerWrap: { attribute: 'header-wrap', reflect: true },
-    messages: { attribute: false },
-    ariaMessages: { attribute: false },
-    regionLabelTemplate: { attribute: false },
-    toggleLabelTemplate: { attribute: false },
-    toolbar: { type: Boolean },
-    idPrefix: { attribute: 'id-prefix' },
-    ssrMountStrategy: { attribute: 'ssr-mount-strategy' },
-    mountStrategy: { attribute: 'mount-strategy' },
-    expandedIds: { attribute: false },
-    regionRole: { type: Boolean },
-
-    focusMode: { attribute: 'focus-mode' },
-    activeItemId: { attribute: 'active-item-id' },
-    arrowNavigation: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'arrow-navigation',
-    },
-    announce: { type: String },
-    announceMessages: { attribute: false },
-    announceDebounce: { type: Number, attribute: 'announce-debounce' },
-    showBulkControls: { type: Boolean, attribute: 'show-bulk-controls' },
-    bulkLabels: { attribute: false },
-    groups: { attribute: false },
-    groupBy: { attribute: false },
-    groupField: { type: String, attribute: 'group-field' },
-    groupOrder: { type: String, attribute: 'group-order' },
-    sectionCollapsible: { type: Boolean, attribute: 'section-collapsible' },
-    collapsedSections: { attribute: false },
-    sectionHeadingLevel: { type: Number, attribute: 'section-heading-level' },
-    otherSectionLabel: { type: String, attribute: 'other-section-label' },
-    showSectionCounts: { type: Boolean, attribute: 'show-section-counts' },
-    hideEmptySections: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'hide-empty-sections',
-    },
-    autoExpandSections: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'auto-expand-sections',
-    },
-    sectionMatchCount: { type: Boolean, attribute: 'section-match-count' },
-    restoreSectionsOnClear: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'restore-sections-on-clear',
-    },
-    sectionCounts: { state: true },
-    stickyHeaders: { type: Boolean, attribute: 'sticky-headers' },
-    scrollIntoViewOnOpen: {
-      type: String,
-      attribute: 'scroll-into-view-on-open',
-    },
-    scrollBehavior: { type: String, attribute: 'scroll-behavior' },
-    scrollBlock: { type: String, attribute: 'scroll-block' },
-    scrollOffset: { type: Number, attribute: 'scroll-offset' },
-    stickySections: {
-      type: Boolean,
-      attribute: 'sticky-sections',
-      reflect: true,
-    },
-    stickyStacking: {
-      type: String,
-      attribute: 'sticky-stacking',
-      reflect: true,
-    },
-    stickyOffset: { type: Number, attribute: 'sticky-offset' },
-    stickyContainer: { type: String, attribute: 'sticky-container' },
-    selectionMode: { type: String, attribute: 'selection-mode' },
-    selectedIds: { attribute: false },
-    printMode: { type: String, attribute: 'print-mode' },
-    printScope: { type: String, attribute: 'print-scope' },
-    printPageBreak: { type: String, attribute: 'print-page-break' },
-    printToc: { type: Boolean, attribute: 'print-toc' },
-    printNested: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'print-nested',
-    },
-    printTocEntries: { state: true },
-    printIncludeFiltered: {
-      type: Boolean,
-      attribute: 'print-include-filtered',
-    },
-    selectAllScope: { type: String, attribute: 'select-all-scope' },
-    keepHiddenSelection: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'keep-hidden-selection',
-    },
-    bulkActions: { attribute: false },
-    bulkSummary: { attribute: false },
-    sectionSelection: { type: Boolean, attribute: 'section-selection' },
-    selectionPosition: { type: String, attribute: 'selection-position' },
-    reentrancyLimit: { type: Number, attribute: 'reentrancy-limit' },
-    revealInvalid: { type: String, attribute: 'reveal-invalid' },
-    focusFirstInvalid: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'focus-first-invalid',
-    },
-    historyMode: { type: String, attribute: 'history-mode' },
-    hashFormat: { type: String, attribute: 'hash-format' },
-    scrollOnHashOpen: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'scroll-on-hash-open',
-    },
-    scrollMarginTop: { type: Number, attribute: 'scroll-margin-top' },
-    renderMode: { type: String, attribute: 'render-mode' },
-    disableInitialAnimation: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'disable-initial-animation',
-    },
-    testIds: { type: String, attribute: 'test-ids' },
-    testIdPrefix: { type: String, attribute: 'test-id-prefix' },
-    testIdsEnvironment: { attribute: false },
-    idSeed: { type: String, attribute: 'id-seed' },
-    testMode: { type: Boolean, attribute: 'test-mode' },
-    loopFocus: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'loop-focus',
-    },
-    reorderable: { type: Boolean },
-    crossSectionReorder: { type: Boolean, attribute: 'cross-section-reorder' },
-    canDrop: { attribute: false },
-    lockedItems: { attribute: false },
-    expandOnDragHover: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'expand-on-drag-hover',
-    },
-    dragHandle: { type: String, attribute: 'drag-handle' },
-    reorderDisabledWhileFiltering: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'reorder-disabled-while-filtering',
-    },
-    keyboardReorder: { type: Boolean, attribute: 'keyboard-reorder' },
-    reorderAnnouncements: { attribute: false },
-    hiddenUntilFound: { type: Boolean, attribute: 'hidden-until-found' },
-    keepMounted: {
-      converter: (v: string | null) => v !== 'false',
-      attribute: 'keep-mounted',
-    },
-    stateAnnouncement: { state: true },
-    expandMode: { type: String, attribute: 'expand-mode' },
-    collapsible: {
-      converter: (value: string | null) => value !== 'false',
-    },
-    expanded: { type: Array },
-    value: {
-      attribute: 'value',
-      converter: (v: string | null) =>
-        v === null ? undefined : v.split(',').filter(Boolean),
-    },
-    disabledItems: { attribute: false },
-    renderHeader: { attribute: false },
-    renderIndicator: { attribute: false },
-    defaultValue: {
-      attribute: 'default-value',
-      converter: (v: string | null) =>
-        v === null ? undefined : v.split(',').filter(Boolean),
-    },
-    defaultExpanded: { type: Array, attribute: 'default-expanded' },
-    maxExpanded: { type: Number, attribute: 'max-expanded' },
-    overflowPolicy: { type: String, attribute: 'overflow-policy' },
-    modeChangeStrategy: { type: String, attribute: 'mode-change-strategy' },
-    items: { type: Array },
-    headerField: { type: String, attribute: 'header-field' },
-    subtitleField: { type: String, attribute: 'subtitle-field' },
-    contentField: { type: String, attribute: 'content-field' },
-    footerField: { type: String, attribute: 'footer-field' },
-    expandedField: { type: String, attribute: 'expanded-field' },
-    emptyText: { type: String, attribute: 'empty-text' },
-    variant: { type: String, reflect: true },
-    density: { type: String, reflect: true },
-    elevation: { type: String, reflect: true },
-    unstyled: { type: Boolean, reflect: true },
-    duration: { type: Number },
-    collapseDuration: { type: Number, attribute: 'collapse-duration' },
-    easing: { type: String },
-    fade: { type: Boolean },
-    childrenField: { type: String, attribute: 'children-field' },
-    contentRendering: { type: String, attribute: 'content-rendering' },
-    keepAlive: { type: Boolean, attribute: 'keep-alive' },
-    keepAliveInclude: { attribute: false },
-    keepAliveExclude: { attribute: false },
-    deferMount: { type: String, attribute: 'defer-mount' },
-    deferMountTimeout: { type: Number, attribute: 'defer-mount-timeout' },
-    prefetchOn: { attribute: false },
-    prefetchDelay: { type: Number, attribute: 'prefetch-delay' },
-    animationStrategy: { type: String, attribute: 'animation-strategy' },
-    scrollAnchoring: { type: Boolean, attribute: 'scroll-anchoring' },
-    scrollIntoViewOnExpand: {
-      type: Boolean,
-      attribute: 'scroll-into-view-on-expand',
-    },
-    measureStrategy: { type: String, attribute: 'measure-strategy' },
-    heightTransition: { type: String, attribute: 'height-transition' },
-    hashLinking: { type: Boolean, attribute: 'hash-linking' },
-    collapseDescendants: { type: Boolean, attribute: 'collapse-descendants' },
-    closeChildrenOnCollapse: {
-      type: Boolean,
-      attribute: 'close-children-on-collapse',
-    },
-    staggerDelay: { type: Number, attribute: 'stagger-delay' },
-    maxStaggerTotal: { type: Number, attribute: 'max-stagger-total' },
-    hashSync: { type: Boolean, attribute: 'hash-sync' },
-    persistKey: { type: String, attribute: 'persist-key' },
-    persistStorage: { type: String, attribute: 'persist-storage' },
-    loading: { type: Boolean, reflect: true },
-    skeletonCount: { type: Number, attribute: 'skeleton-count' },
-    count: { state: true },
-    searchable: { type: Boolean },
-    searchQuery: { type: String, attribute: 'search-query' },
-    searchPlaceholder: { type: String, attribute: 'search-placeholder' },
-    searchScope: { type: String, attribute: 'search-scope' },
-    searchContentSelector: {
-      type: String,
-      attribute: 'search-content-selector',
-    },
-    searchTextExtractor: { attribute: false },
-    highlightMatches: { type: Boolean, attribute: 'highlight-matches' },
-    highlightClass: { type: String, attribute: 'highlight-class' },
-    highlightTag: { type: String, attribute: 'highlight-tag' },
-    activeHighlightClass: { type: String, attribute: 'active-highlight-class' },
-    autoExpandMatches: { type: String, attribute: 'auto-expand-matches' },
-    restoreExpandedOnClear: {
-      type: Boolean,
-      attribute: 'restore-expanded-on-clear',
-    },
-    maxAutoExpanded: { type: Number, attribute: 'max-auto-expanded' },
-    caseSensitive: { type: Boolean, attribute: 'case-sensitive' },
-    ignoreDiacritics: { type: Boolean, attribute: 'ignore-diacritics' },
-    wholeWord: { type: Boolean, attribute: 'whole-word' },
-    matchMode: { type: String, attribute: 'match-mode' },
-    searchDebounce: { type: Number, attribute: 'search-debounce' },
-    minSearchLength: { type: Number, attribute: 'min-search-length' },
-    locale: { type: String },
-    announceResults: { type: Boolean, attribute: 'announce-results' },
-    noResultsText: { type: String, attribute: 'no-results-text' },
-    resultSummaryTemplate: { attribute: false },
-    matchNavigation: { type: Boolean, attribute: 'match-navigation' },
-    wrapMatches: { type: Boolean, attribute: 'wrap-matches' },
-    activeMatchIndex: { type: Number, attribute: 'active-match-index' },
-    filterPredicate: { attribute: false },
-    filterCombine: { type: String, attribute: 'filter-combine' },
-    matchCount: { state: true },
-    visibleCount: { state: true },
-    announcement: { state: true },
-  };
-
-  declare showItemCount: boolean;
-  declare sortBy: string;
-  declare sortDirection: WarAccordionSortDirection;
-  declare sortLocale: string;
-  declare sortCollatorOptions: WarAccordionCollatorOptions;
-  declare sortCompare?: WarAccordionSortCompare;
-  declare itemContentDirMode: WarAccordionContentDirMode;
-  declare headerMeta: WarAccordionHeaderMetadata;
-  declare metaFormat: WarAccordionMetaFormat;
-  declare numberingSystem: string;
-  declare calendar: string;
-  declare writingModeAware: boolean;
-  declare fallbackLocales: WarAccordionFallbackLocales;
-  declare onMissingMessage?: WarAccordionMissingMessageHandler;
-  declare headerTextOverflow: WarAccordionHeaderTextOverflow;
-  declare headerMaxLines: number;
-  declare ssrDirHint?: WarAccordionDirection;
-  declare dir: string;
-  declare theme: WarAccordionThemeName;
-  declare contrastMapping: boolean;
-  declare resolvedTheme: WarAccordionThemeName;
   #missingMessages = new Map<string, Set<string>>();
   #themeCleanup?: () => void;
   #mediaCleanup?: () => void;
@@ -1398,27 +1012,6 @@ export class WarAccordion extends WarElement {
       ${date ? html`<time datetime=${ifDefined(date.datetime)}>${date.text || this.resolveMessage('invalidDate').text}</time>` : nothing}</span
     >`;
   }
-  declare virtualize: boolean;
-  declare itemHeight: number;
-  declare estimatedItemHeight: number;
-  declare overscan: number;
-  declare viewportHeight: number;
-  declare focusedIndex: number;
-  declare focusOnRemove: WarAccordionFocusOnRemove;
-  declare orientation: WarAccordionOrientation;
-  declare keyboardNavigation: boolean;
-  declare headingLevel: number | 'auto';
-  declare headerWrap: WarAccordionHeaderWrap;
-  declare messages: Partial<WarAccordionMessages>;
-  declare ariaMessages: WarAccordionAriaMessages;
-  declare regionLabelTemplate?: string;
-  declare toggleLabelTemplate?: string;
-  declare toolbar: boolean;
-  declare idPrefix: string;
-  declare ssrMountStrategy: WarAccordionSSRMountStrategy;
-  declare mountStrategy?: WarAccordionMountStrategy;
-  declare expandedIds?: string[];
-  declare regionRole: boolean;
   readonly measuredHeights = new Map<string, number>();
   static registerLocale = registerLocale;
   #unsubscribeLocale?: () => void;
@@ -1553,38 +1146,8 @@ export class WarAccordion extends WarElement {
   }
 
   static override styles = [WarElement.styles, accordionStyles];
-
-  declare focusMode: 'all' | 'roving';
-  declare activeItemId: string;
-  declare arrowNavigation: boolean;
-  declare announce: 'off' | 'programmatic' | 'all';
-  declare announceMessages: {
-    expanded?: string;
-    collapsed?: string;
-    expandedMany?: string;
-    collapsedMany?: string;
-  };
-  declare announceDebounce: number;
-  declare showBulkControls: boolean;
-  declare bulkLabels: { expand?: string; collapse?: string };
-  declare hiddenUntilFound: boolean;
-  declare groups: readonly WarAccordionGroupConfig[];
-  declare groupBy?: WarAccordionGroupBy;
-  declare groupField: string;
-  declare groupOrder: WarAccordionGroupOrder;
-  declare sectionCollapsible: boolean;
-  declare collapsedSections: string[];
-  declare sectionHeadingLevel: number;
-  declare otherSectionLabel: string;
-  declare showSectionCounts: boolean;
-  declare hideEmptySections: boolean;
-  declare autoExpandSections: boolean;
-  declare sectionMatchCount: boolean;
-  declare restoreSectionsOnClear: boolean;
-  declare protected sectionCounts?: Record<string, number>;
   #sectionOf = new Map<string, string>();
   readonly instanceId = `war-accordion-instance-${++instanceCounter}`;
-  declare collapseDescendants: boolean;
   /** Nearest ancestor accordion, across shadow boundaries. */
   get parentInstance(): WarAccordion | undefined {
     let node: Node | null = this.parentNode;
@@ -1614,29 +1177,10 @@ export class WarAccordion extends WarElement {
   #busy = 0;
   #flushing = false;
   readonly #queued: Array<() => void> = [];
-  declare reentrancyLimit: number;
-  declare stickyHeaders: boolean;
-  declare scrollIntoViewOnOpen: 'never' | 'ifNeeded' | 'always';
-  declare scrollBehavior: 'auto' | 'smooth';
-  declare scrollBlock: 'start' | 'nearest' | 'panel';
-  declare scrollOffset: number;
-  declare stickySections: boolean;
-  declare stickyStacking: 'stack' | 'replace';
   #sectionObserver?: ResizeObserver;
-  declare stickyOffset: number;
-  declare stickyContainer: string;
   #stickyTarget?: EventTarget;
   #stickyFrame = 0;
   readonly #stuck = new Set<string>();
-  declare selectionMode: 'none' | 'single' | 'multiple';
-  declare selectedIds: string[];
-  declare printMode: 'expandAll' | 'asIs' | 'none';
-  declare printScope: 'all' | 'selected' | 'matches' | 'expanded';
-  declare printPageBreak: 'none' | 'item' | 'section';
-  declare printToc: boolean;
-  declare printNested: boolean;
-  declare protected printTocEntries: Array<{ section?: string; title: string }>;
-  declare printIncludeFiltered: boolean;
   #printOverride?: Partial<WarAccordionPrintOptions>;
   #sectionLabels = new Map<string, string>();
   #printState?: {
@@ -1646,44 +1190,9 @@ export class WarAccordion extends WarElement {
     restore?: Partial<WarAccordionPrintOptions>;
     nested: Array<[WarAccordion, WarAccordion['printMode']]>;
   };
-  declare selectAllScope: 'visible' | 'all';
-  declare keepHiddenSelection: boolean;
-  declare bulkActions: ReadonlyArray<{ id: string; label: string }>;
-  declare bulkSummary?: string;
-  declare sectionSelection: boolean;
-  declare selectionPosition: 'start' | 'end';
-  declare revealInvalid: 'off' | 'first' | 'all';
-  declare focusFirstInvalid: boolean;
   #invalidQueue = new Set<WarAccordionItem>();
-  declare historyMode: 'auto' | 'push' | 'replace';
-  declare hashFormat: 'list' | 'first';
-  declare scrollOnHashOpen: boolean;
-  declare scrollMarginTop: number;
-  declare renderMode: 'enhanced' | 'progressive';
   #upgraded = false;
-  declare disableInitialAnimation: boolean;
-  declare testIds: WarAccordionTestIds;
-  declare testIdPrefix: string;
-  declare testIdsEnvironment?: WarAccordionEnvironment;
-  declare idSeed: string;
-  /** Collapses every transition to 0ms; end events still fire. */
-  declare testMode: boolean;
-  /** Arrow keys wrap from the last trigger to the first; `false` stops at the ends. */
-  declare loopFocus: boolean;
-  declare reorderable: boolean;
-  declare crossSectionReorder: boolean;
-  declare canDrop?: (
-    entry: WarAccordionData,
-    targetSection: string,
-    index: number,
-  ) => boolean;
-  declare lockedItems: string[];
-  declare expandOnDragHover: boolean;
   #hoverTimer?: ReturnType<typeof setTimeout>;
-  declare dragHandle: WarAccordionDragHandle;
-  declare reorderDisabledWhileFiltering: boolean;
-  declare keyboardReorder: boolean;
-  declare reorderAnnouncements: Partial<WarAccordionReorderAnnouncements>;
   #drag?: DragState;
   #grab?: {
     value: string;
@@ -1694,8 +1203,6 @@ export class WarAccordion extends WarElement {
     crossed?: boolean;
   };
   #sectionIds: string[] = [];
-  declare keepMounted: boolean;
-  declare protected stateAnnouncement: string;
   #announceTimer?: ReturnType<typeof setTimeout>;
   #announcedChanges = new Map<string, { open: boolean; label: string }>();
 
@@ -1780,59 +1287,6 @@ export class WarAccordion extends WarElement {
       </button>
     </div>`;
   }
-
-  /** `single` closes the open item when another one opens. */
-  declare expandMode: WarAccordionExpandMode;
-  /** `collapsible="false"` keeps at least one item open. */
-  declare collapsible: boolean;
-  /** Controlled state: when set, only this array changes what is open. */
-  declare expanded?: string[];
-  /** Open values; a string in single mode, an array in multiple mode. Setting it makes the accordion controlled. */
-  declare value?: string | string[] | null;
-  declare defaultValue?: string | string[];
-  /** Values of items that cannot be toggled; mirrors a v-model:disabledItems style named model. */
-  declare disabledItems: string[];
-  declare renderHeader?: WarAccordionSlotRenderer;
-  declare renderIndicator?: WarAccordionSlotRenderer;
-  /** Values opened on first render. */
-  declare defaultExpanded: string[];
-  /** Maximum open items in multiple mode; 0 means no limit. */
-  declare maxExpanded: number;
-  declare overflowPolicy: WarAccordionOverflowPolicy;
-  declare modeChangeStrategy: WarAccordionModeChangeStrategy;
-  /** Data-driven items, rendered after the markup items. */
-  declare items?: ReadonlyArray<WarAccordionData | null>;
-  declare headerField: string;
-  declare subtitleField: string;
-  declare contentField: string;
-  declare footerField: string;
-  declare expandedField: string;
-  /** Message shown while there are no items. */
-  declare emptyText: string;
-  /** `bordered`, `separated`, `flush` or `ghost`; unset keeps the default rules. */
-  declare variant: string;
-  declare density: 'compact' | 'comfortable' | 'spacious' | '';
-  /** Shadow level `1` to `3`. */
-  declare elevation: string;
-  /** Removes borders and padding so you can style the parts yourself. */
-  declare unstyled: boolean;
-  /** Open transition in ms; 0 turns animation off. */
-  declare duration: number;
-  /** Close transition in ms when it differs from `duration`. */
-  declare collapseDuration?: number;
-  declare easing: string;
-  /** Fades the panel in and out while it changes height. */
-  declare fade: boolean;
-  /** Data field holding nested items. */
-  declare childrenField: string;
-  declare contentRendering?: 'eager' | 'lazy' | 'lazy-unmount';
-  declare keepAlive: boolean;
-  declare keepAliveInclude: string[];
-  declare keepAliveExclude: string[];
-  declare deferMount: 'none' | 'idle' | 'visible' | 'delay';
-  declare deferMountTimeout: number;
-  declare prefetchOn: ('hover' | 'focus' | 'touchstart')[];
-  declare prefetchDelay: number;
   #evicted = new Set<string>();
   #intentTimers = new Map<WarAccordionItem, ReturnType<typeof setTimeout>>();
   #deferCancel?: () => void;
@@ -1959,13 +1413,6 @@ export class WarAccordion extends WarElement {
       this.#deferCancel = () => clearTimeout(id);
     } else step();
   }
-  /** Keeps the open values in `location.hash` and follows hash changes. */
-  declare hashSync: boolean;
-  declare animationStrategy: 'height' | 'compositor';
-  declare scrollAnchoring: boolean;
-  declare scrollIntoViewOnExpand: boolean;
-  declare measureStrategy: 'resize-observer' | 'once';
-  declare heightTransition: 'auto-animate' | 'instant';
   #resizeObserver?: ResizeObserver;
   #observed = new Map<Element, WarAccordionItem>();
   #heights = new Map<WarAccordionItem, number | undefined>();
@@ -2032,10 +1479,6 @@ export class WarAccordion extends WarElement {
       }
     }
   }
-  declare hashLinking: boolean;
-  declare closeChildrenOnCollapse: boolean;
-  declare staggerDelay: number;
-  declare maxStaggerTotal: number;
   #bulkGeneration = 0;
   #cancelStagger?: () => void;
   #pendingGuards = new Map<WarAccordionItem, Promise<void>>();
@@ -2055,64 +1498,10 @@ export class WarAccordion extends WarElement {
       ? `${this.persistKey}/${path.map(encodeURIComponent).join('/')}`
       : this.persistKey;
   }
-  /** Storage key; open values are saved there and restored on load. */
-  declare persistKey: string;
-  declare persistStorage: 'local' | 'session';
   /** Replaces web storage with your own store. */
   persistence?: WarAccordionPersistence;
   /** Decides each user or API toggle; may answer later. */
   guard?: WarAccordionGuard;
-  /** Shows placeholder rows while data is on its way. */
-  declare loading: boolean;
-  declare skeletonCount: number;
-  declare protected count: number;
-  /** Shows a search field above the items. */
-  declare searchable: boolean;
-  declare searchQuery: string;
-  declare searchPlaceholder: string;
-  declare searchScope: WarAccordionSearchScope;
-  /** Limits the content search to descendants matching this selector. */
-  declare searchContentSelector: string;
-  /** Returns the text searched for an item and a scope, instead of the DOM text. */
-  declare searchTextExtractor?: (
-    item: WarAccordionItem,
-    scope: 'header' | 'content',
-  ) => string;
-  declare highlightMatches: boolean;
-  declare highlightClass: string;
-  declare highlightTag: string;
-  declare activeHighlightClass: string;
-  declare autoExpandMatches: WarAccordionAutoExpand;
-  declare restoreExpandedOnClear: boolean;
-  /** Maximum number of items opened by a search; 0 means no limit. */
-  declare maxAutoExpanded: number;
-  declare caseSensitive: boolean;
-  declare ignoreDiacritics: boolean;
-  declare wholeWord: boolean;
-  declare matchMode: WarAccordionMatchMode;
-  /** Milliseconds between the last keystroke and the filter pass. */
-  declare searchDebounce: number;
-  declare minSearchLength: number;
-  declare locale: string;
-  declare announceResults: boolean;
-  declare noResultsText: string;
-  /** Builds the result summary from the counts. */
-  declare resultSummaryTemplate?: (counts: {
-    visible: number;
-    total: number;
-    matches: number;
-  }) => string;
-  declare matchNavigation: boolean;
-  /** Wraps next and previous around the ends of the match list. */
-  declare wrapMatches: boolean;
-  declare activeMatchIndex: number;
-  declare filterPredicate?: WarAccordionFilterPredicate;
-  declare filterCombine: WarAccordionFilterCombine;
-  /** Highlighted occurrences, read only. */
-  declare matchCount: number;
-  /** Items shown after filtering, read only. */
-  declare visibleCount: number;
-  declare protected announcement: string;
 
   /** Opened values, oldest first. */
   #order: string[] = [];
@@ -2120,23 +1509,6 @@ export class WarAccordion extends WarElement {
 
   constructor() {
     super();
-    this.virtualize = false;
-    this.groups = [];
-    this.reorderable = false;
-    this.testMode = false;
-    this.loopFocus = true;
-    this.testIds = 'auto';
-    this.testIdPrefix = 'war-accordion';
-    this.idSeed = '';
-    this.disableInitialAnimation = true;
-    this.disabledItems = [];
-    this.renderMode = 'enhanced';
-    this.historyMode = 'auto';
-    this.hashFormat = 'list';
-    this.scrollOnHashOpen = true;
-    this.scrollMarginTop = 0;
-    this.revealInvalid = 'first';
-    this.focusFirstInvalid = true;
     this.addEventListener('invalid', (event) => this.#onInvalid(event), true);
     const recount = (event: Event) => {
       const item = (event.target as Element | null)?.closest?.(
@@ -2147,21 +1519,6 @@ export class WarAccordion extends WarElement {
     };
     this.addEventListener('input', recount);
     this.addEventListener('change', recount);
-    this.reentrancyLimit = 100;
-    this.selectionMode = 'none';
-    this.selectedIds = [];
-    this.printMode = 'expandAll';
-    this.printScope = 'all';
-    this.printPageBreak = 'none';
-    this.printToc = false;
-    this.printNested = true;
-    this.printTocEntries = [];
-    this.printIncludeFiltered = false;
-    this.selectAllScope = 'visible';
-    this.keepHiddenSelection = true;
-    this.bulkActions = [];
-    this.sectionSelection = false;
-    this.selectionPosition = 'start';
     this.addEventListener('war-accordion-select', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
@@ -2172,115 +1529,16 @@ export class WarAccordion extends WarElement {
       else this.deselectItem(item.value);
       item.selected = this.selectedIds.includes(item.value);
     });
-    this.stickyHeaders = false;
-    this.scrollIntoViewOnOpen = 'never';
-    this.scrollBehavior = 'smooth';
-    this.scrollBlock = 'nearest';
-    this.scrollOffset = 0;
-    this.stickySections = false;
-    this.stickyStacking = 'stack';
-    this.stickyOffset = 0;
-    this.stickyContainer = 'window';
-    this.crossSectionReorder = false;
-    this.lockedItems = [];
-    this.expandOnDragHover = true;
-    this.dragHandle = 'header';
-    this.reorderDisabledWhileFiltering = true;
-    this.keyboardReorder = false;
-    this.reorderAnnouncements = {};
     this.addEventListener('pointerdown', (event) => this.#pointerDown(event));
     this.addEventListener('war-accordion-handle-key', (event) =>
       this.#handleKey(event as CustomEvent<{ key: string }>),
     );
-    this.groupField = 'group';
-    this.groupOrder = 'config';
-    this.sectionCollapsible = false;
-    this.collapsedSections = [];
-    this.sectionHeadingLevel = 3;
-    this.otherSectionLabel = 'Other';
-    this.showSectionCounts = false;
-    this.hideEmptySections = true;
-    this.autoExpandSections = true;
-    this.sectionMatchCount = false;
-    this.restoreSectionsOnClear = true;
-    this.itemHeight = 40;
-    this.estimatedItemHeight = 0;
-    this.overscan = 5;
-    this.viewportHeight = 500;
-    this.focusedIndex = -1;
-    this.focusOnRemove = 'next';
-    this.showItemCount = false;
-    this.sortBy = '';
-    this.sortDirection = 'none';
-    this.sortLocale = '';
-    this.sortCollatorOptions = {};
-    this.itemContentDirMode = 'content-only';
-    this.headerMeta = {};
-    this.metaFormat = {};
-    this.numberingSystem = '';
-    this.calendar = '';
-    this.writingModeAware = false;
-    this.fallbackLocales = [];
-    this.headerTextOverflow = 'wrap';
-    this.headerMaxLines = 2;
-    this.theme = '';
-    this.resolvedTheme = '';
-    this.contrastMapping = true;
-    this.orientation = 'vertical';
-    this.keyboardNavigation = true;
-    this.headingLevel = 'auto';
-    this.headerWrap = 'wrap';
-    this.messages = {};
-    this.ariaMessages = {};
-    this.toolbar = false;
-    this.idPrefix = 'war-accordion';
-    this.ssrMountStrategy = 'same';
-    this.regionRole = true;
-    this.expandMode = 'single';
-    this.collapsible = true;
-    this.defaultExpanded = [];
-    this.maxExpanded = 0;
-    this.overflowPolicy = 'close-oldest';
-    this.modeChangeStrategy = 'keep-first';
-    this.headerField = 'header';
-    this.subtitleField = 'subtitle';
-    this.contentField = 'content';
-    this.footerField = 'footer';
-    this.expandedField = 'expanded';
-    this.focusMode = 'all';
-    this.activeItemId = '';
-    this.arrowNavigation = true;
-    this.announce = 'off';
-    this.announceMessages = {};
-    this.announceDebounce = 100;
-    this.showBulkControls = false;
-    this.bulkLabels = {};
-    this.hiddenUntilFound = false;
-    this.keepMounted = true;
-    this.stateAnnouncement = '';
     this.addEventListener('war-accordion-item-find', (event) => {
       const item = event.composedPath()[0] as WarAccordionItem;
       if (!this.getItems().includes(item)) return;
       event.stopPropagation();
       if (!item.disabled) this.#request(item, true, 'find');
     });
-    this.emptyText = 'No items';
-    this.variant = '';
-    this.density = '';
-    this.elevation = '';
-    this.unstyled = false;
-    this.duration = 200;
-    this.easing = 'ease';
-    this.fade = false;
-    this.childrenField = 'children';
-    this.contentRendering = undefined;
-    this.keepAlive = false;
-    this.keepAliveInclude = [];
-    this.keepAliveExclude = [];
-    this.deferMount = 'none';
-    this.deferMountTimeout = 100;
-    this.prefetchOn = [];
-    this.prefetchDelay = 100;
     for (const name of [
       'pointerover',
       'pointerout',
@@ -2304,11 +1562,6 @@ export class WarAccordion extends WarElement {
         this.#evicted.delete(item.value);
       }
     });
-    this.animationStrategy = 'height';
-    this.scrollAnchoring = true;
-    this.scrollIntoViewOnExpand = false;
-    this.measureStrategy = 'resize-observer';
-    this.heightTransition = 'auto-animate';
     this.addEventListener('war-expand-start', (event) => {
       if (
         !this.getItems().includes(event.composedPath()[0] as WarAccordionItem)
@@ -2323,45 +1576,6 @@ export class WarAccordion extends WarElement {
         this.remeasure();
     });
     this.addEventListener('war-collapse-end', () => this.#observePanels());
-    this.hashLinking = false;
-    this.closeChildrenOnCollapse = false;
-    this.collapseDescendants = false;
-    this.staggerDelay = 0;
-    this.maxStaggerTotal = 1000;
-    this.hashSync = false;
-    this.persistKey = '';
-    this.persistStorage = 'local';
-    this.loading = false;
-    this.skeletonCount = 3;
-    this.count = 0;
-    this.searchable = false;
-    this.searchQuery = '';
-    this.searchPlaceholder = 'Search';
-    this.searchScope = 'header';
-    this.searchContentSelector = '';
-    this.highlightMatches = false;
-    this.highlightClass = 'war-accordion-match';
-    this.highlightTag = 'mark';
-    this.activeHighlightClass = 'war-accordion-match-active';
-    this.autoExpandMatches = 'none';
-    this.restoreExpandedOnClear = false;
-    this.maxAutoExpanded = 0;
-    this.caseSensitive = false;
-    this.ignoreDiacritics = false;
-    this.wholeWord = false;
-    this.matchMode = 'contains';
-    this.searchDebounce = 0;
-    this.minSearchLength = 1;
-    this.locale = '';
-    this.announceResults = false;
-    this.noResultsText = 'No results';
-    this.matchNavigation = false;
-    this.wrapMatches = true;
-    this.activeMatchIndex = 0;
-    this.filterCombine = 'and';
-    this.matchCount = 0;
-    this.visibleCount = 0;
-    this.announcement = '';
     this.addEventListener('keydown', this.#navigate);
     this.addEventListener('focusin', (event) => {
       this.#focusOwner = this.getItems().find((item) =>
