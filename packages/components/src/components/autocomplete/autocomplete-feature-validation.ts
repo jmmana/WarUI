@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { isOptionMatches } from './autocomplete-values-validation.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
 
@@ -23,7 +25,7 @@ export function getErrors(
         ...(h.pattern ? { pattern: h.pattern } : {}),
         ...(h.patternMessage ? { patternMessage: h.patternMessage } : {}),
         mustMatch: h.mustMatch,
-        optionMatch: h['isOptionMatches'](),
+        optionMatch: isOptionMatches(getAutocompleteHost(h)),
         ...((h.minItems ?? h.minSelected) !== undefined
           ? { minItems: h.minItems ?? h.minSelected }
           : {}),

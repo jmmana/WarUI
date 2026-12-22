@@ -1,3 +1,4 @@
+import { emitAnnounce } from './autocomplete-tags-values.js';
 import { autoCompleteFindCompletion } from './autocomplete-completion.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { getEffectiveAutofill } from './autocomplete-multi-overflow.js';
@@ -22,7 +23,7 @@ export function updateCompletion(host: AutocompleteHost, text: string, event: In
     host.autofillCase,
   );
   if (host.pendingCompletion)
-    host.emitAnnounce(
+    emitAnnounce(host, 
       `${host.pendingCompletion.label}, press ${getEffectiveAutofill(host) === 'ghost' ? 'Right Arrow' : 'Enter'} to accept`,
     );
 }

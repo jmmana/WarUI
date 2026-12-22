@@ -1,3 +1,4 @@
+import { emitAnnounce } from './autocomplete-tags-values.js';
 import type { AutoCompleteListener,AutoCompletePlugin,AutoCompleteQueryMiddleware,AutoCompleteSelectionMiddleware } from './autocomplete-extend.js';
 import { autoCompleteResolvePlugins } from './autocomplete-extend.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -22,7 +23,7 @@ export function getEmptyPanelSummary(host: AutocompleteHost): string {
 /** Executes emitEmptyPanelAnnouncement for WarAutocomplete. */
 export function emitEmptyPanelAnnouncement(host: AutocompleteHost): string {
   const text = host.getEmptyPanelSummary();
-  if (text) host.emitAnnounce(text);
+  if (text) emitAnnounce(host, text);
   return text;
 }
 

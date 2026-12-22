@@ -22,7 +22,7 @@ export function getEffectiveLoadMode(host: AutocompleteHost): 'scroll' | 'button
 
 /** Executes loadNearEnd for WarAutocomplete. */
 export function loadNearEnd(host: AutocompleteHost, list: HTMLElement): void {
-  if (host.effectiveLoadMode !== 'scroll' || !host.source?.hasMore) return;
+  if (getEffectiveLoadMode(host) !== 'scroll' || !host.source?.hasMore) return;
   const left = list.scrollHeight - list.scrollTop - list.clientHeight;
   if (left <= host.loadThreshold && !host.source.loadingMoreItems) {
     host.autoPages++;

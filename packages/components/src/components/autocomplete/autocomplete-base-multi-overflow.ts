@@ -1,10 +1,8 @@
 import { AutocompleteBaseModelAsync } from './autocomplete-base-model-async.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { isCoarsePointer, getA11yState, getResolvedLocale, isGroupingReady, isRtl, applyResetQuery, setOverflowPopup } from './autocomplete-multi-overflow.js';
+import { isCoarsePointer, getA11yState, getResolvedLocale, isGroupingReady, isRtl, setOverflowPopup } from './autocomplete-multi-overflow.js';
 
 export class AutocompleteBaseMultiOverflow extends AutocompleteBaseModelAsync {
-  private applyResetQuery(): void { applyResetQuery(getAutocompleteHost(this)); }
-
   /** Whether grouping may run; a subclass loading it lazily returns false until then. */
   protected groupingReady(): boolean { return isGroupingReady(); }
 

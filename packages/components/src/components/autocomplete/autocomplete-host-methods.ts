@@ -1,5 +1,4 @@
 import type { PropertyValues } from 'lit';
-import type { SectionItem } from '@warlockcode/warui-core/listbox/suggestion-sections';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import type { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
@@ -36,11 +35,7 @@ export interface AutocompleteHostMethods {
   renderClearIcon(): unknown;
   updated(changed: PropertyValues<WarAutocomplete>): void;
   computeResults(): readonly OptionItem<unknown>[];
-  isOptionMatches(): boolean;
   tagText(value: unknown): string;
-  getEntryText(raw: string): string;
-  emitAnnounce(text: string): void;
-  applyReject(text: string, reason: string, message?: string): false;
   applyAddTag(raw: string): boolean;
   applyFinishEntry(text: string, verdict: boolean | string): boolean;
   computeCommitTokens(text: string, parts: readonly string[]): number;
@@ -49,7 +44,6 @@ export interface AutocompleteHostMethods {
   applyFinishTagEdit(save: boolean, text: string): void;
   renderPastePreview(): unknown;
   handleMultiKeydown(event: KeyboardEvent): boolean;
-  applyResetQuery(): void;
   groupingReady(): boolean;
   renderTags(): unknown;
   resolvePending(resolver: (values: readonly unknown[]) => Promise<readonly unknown[]>): void;
@@ -59,20 +53,17 @@ export interface AutocompleteHostMethods {
   renderSuffix(): unknown;
   syncForm(): void;
   setOpen(open: boolean): void;
-  emitBuzz(kind: 'selection' | 'threshold'): void;
   applySheetOpened(): void;
   applySheetClosed(): void;
   renderSheetHeader(): unknown;
   applyEnsureSections(): void;
   applyRefreshSections(): void;
   renderSections(): unknown;
-  applyPickSectionItem(item: SectionItem): void;
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
   computeCleanPaste(raw: string): string | null;
   applyPreset(): void;
   choose(option: OptionItem<unknown>): void;
   move(direction: 1 | -1): void;
-  getFlatGroupRows(): (OptionItem<unknown> | GroupHeaderRow)[];
   renderVirtualGroups(results: readonly OptionItem<unknown>[], active: OptionItem<unknown> | undefined): import("lit").TemplateResult<1>;
   getAxis(): VirtualAxis;
   optionHeightFor(option: OptionItem<unknown>, index: number): number;
