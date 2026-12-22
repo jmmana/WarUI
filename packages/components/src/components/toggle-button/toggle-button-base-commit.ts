@@ -18,6 +18,10 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
     const host = getToggleButtonHost(this);
     return this.disabled || host.disabledByForm;
   }
+  /**
+   * Writes a pressed state unless the button is disabled or read-only.
+   * @exception sync-public-contract: called only by the public toggle(), press() and unpress(), which are synchronous.
+   */
   private guarded(next: boolean): boolean {
     const host = getToggleButtonHost(this);
     if (!this.hardDisabled && !this.readOnly) this.commit(next, 'programmatic');
@@ -38,7 +42,10 @@ export abstract class WarToggleButtonBaseCommit extends WarToggleButtonBaseApi {
     if (this.trackHistory)
       this.feature<typeof History>('history')?.record(this as unknown as WarToggleButton, previous, source);
   }
-  /** Programmatic commit: apply, record, then notify. */
+  /**
+   * Programmatic commit: apply, record, then notify.
+   * @exception sync-public-contract: called by the public setPressed(), reset() and the guarded writers, whose callers read the result right after.
+   */
   private commit(next: boolean, source: WarToggleSource): void {
     const host = getToggleButtonHost(this);
     const previous = host.pressedState;

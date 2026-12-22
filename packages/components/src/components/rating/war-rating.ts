@@ -6,7 +6,7 @@ import { subscribeRatingConfig } from './rating-config.js';
 import { WarElement } from '../../base/war-element.js';
 import { registerLocale, subscribeLocales } from './rating-locale.js';
 import { watchTheme } from '../spinner/spinner-theme.js';
-import { normalizeValue } from './rating-value.js';
+import { resolveValue } from './rating-normalize.js';
 import { en as ratingEnglish } from '@warlockcode/warui-core/i18n/messages/rating';
 import { registerMessages } from '../../base/messages.js';
 import { ratingStyles } from './rating-styles.js';
@@ -52,7 +52,10 @@ import { setInternalsValidity } from '../../functions/form/set-internals-validit
  * @cssprop --war-rati-label-color - Readout colour.
  */
 export class WarRating extends RatingBaseValueProperties {
-  /** A getter so wrapper-gen does not treat the numeric value as a string form value. */
+  /**
+   * A getter so wrapper-gen does not treat the numeric value as a string form value.
+   * @exception sync-public-contract: static getter WarRating.formAssociated is read by the browser when the element is defined.
+   */
   static get formAssociated(): boolean {
     return true;
   }
@@ -155,7 +158,7 @@ export class WarRating extends RatingBaseValueProperties {
     const unset = this.value == null;
     if (unset || (changed.has('defaultValue') && host.fromDefault)) {
       host.fromDefault = true;
-      host.derived = normalizeValue(
+      host.derived = resolveValue(
         this.defaultValue,
         host.scale,
         this.allowHalf,
@@ -198,6 +201,7 @@ defineWarElement('rating', WarRating);
 /**
  * Registers the rating under a custom tag name (for micro-frontends). It is
  * idempotent: an already defined tag is left untouched and never throws.
+ * @exception sync-public-contract: exported function registerWarRating is public API; apps call it before the page uses the tag.
  */
 export function registerWarRating(tagName = 'war-rating'): string {
   const registry = globalThis.customElements;

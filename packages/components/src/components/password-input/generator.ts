@@ -1,6 +1,9 @@
 export type WarPasswordInputRandom = (limit: number) => number;
 
-/** Unbiased random integer below `limit`, from the platform CSPRNG. */
+/**
+ * Unbiased random integer below `limit`, from the platform CSPRNG.
+ * @exception sync-public-contract: called only by the public generate(), which is synchronous.
+ */
 export function secureRandom(limit: number): number {
   const buffer = new Uint32Array(1);
   const ceiling = 2 ** 32 - (2 ** 32 % limit);
@@ -21,7 +24,10 @@ const words =
     ' ',
   );
 
-/** Random password with at least one character of every set. */
+/**
+ * Random password with at least one character of every set.
+ * @exception sync-public-contract: called only by the public generate(), which is synchronous.
+ */
 export function generatePassword(
   length = 16,
   random: WarPasswordInputRandom = secureRandom,
@@ -37,6 +43,10 @@ export function generatePassword(
   return out.join('');
 }
 
+/**
+ * Builds a random passphrase.
+ * @exception sync-public-contract: called only by the public generate(), which is synchronous.
+ */
 export function generatePassphrase(
   count = 5,
   separator = '-',
