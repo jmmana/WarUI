@@ -756,7 +756,7 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
 
     return createElement(
       'war-badge',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       iconContent !== undefined
         ? createElement(

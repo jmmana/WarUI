@@ -1,8 +1,18 @@
 import { DiagramBaseLayoutEngine } from './diagram-base-layout-engine.js';
+import { fitDiagramViewportToRect } from '@warlockcode/warui-core/diagram/viewport';
 import { CHANGE_EVENTS } from './diagram-constants.js';
-import { getDiagramHost } from './diagram-host.js';
-import { observeSurface } from './diagram-options-layout.js';
+import { getDiagramHost, type DiagramHost } from './diagram-host.js';
+import { syncSurfaceObserver } from './diagram-options-layout.js';
 import { applyBoundData } from './diagram-viewport-data.js';
+
+/** Fits the content the first time there is some, without motion. */
+function applyInitialFit(host: DiagramHost): void {
+  const bounds = host.getContentBounds();
+  if (!bounds) return;
+  host.isFitted = true;
+  const { viewport, minZoom, maxZoom } = host;
+  host.setViewport(fitDiagramViewportToRect(viewport, bounds, { padding: 32, minZoom, maxZoom }));
+}
 
 export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
   override connectedCallback(): void {
@@ -18,7 +28,7 @@ export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
       if (!host.a11yEnabled) this.tabIndex = 0;
       host.hostTabindexDefaulted = true;
     }
-    void this.updateComplete.then(() => observeSurface(host));
+    void this.updateComplete.then(() => syncSurfaceObserver(host));
   }
 
   override disconnectedCallback(): void {
@@ -57,5 +67,6 @@ export class DiagramBaseLifecycle extends DiagramBaseLayoutEngine {
         host.edgeFields !== host.boundWith[1])
     )
       applyBoundData(host);
+    if (host.fitOnLoad && !host.isFitted && host.surfaceMeasured) applyInitialFit(host);
   }
 }

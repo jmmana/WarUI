@@ -7,7 +7,7 @@ import { resolveRelative } from './date-time-picker-relative-dates.js';
 import { loadPack } from './date-time-picker-locale.js';
 import { handleReadUrl } from './date-time-picker-url-state.js';
 import { syncMobile, syncTheme } from './date-time-picker-theme.js';
-import { handleCenterWheel } from './date-time-picker-wheel.js';
+import { getPanelModule, syncPanelLoad, syncPanelPending } from './date-time-picker-panel-loader.js';
 import { loadMonth } from './date-time-picker-month-navigation.js';
 import { syncForm } from './date-time-picker-form-state.js';
 import { handleReportContext } from './date-time-picker-availability.js';
@@ -20,7 +20,7 @@ import { syncPanels } from './date-time-picker-month-panels.js';
 import { createModel } from './date-time-picker-model.js';
 import { handleCheckConfiguration } from './date-time-picker-constraints.js';
 
-import { applyValueDefaults, resolveChangedMode, applyModel, applyViewOnConfigChange, applyRangeToGranularity, emitRangeControlSwitch, syncPresetBreakpoint } from './date-time-picker-update-prepare.js';
+import { applyValueDefaults, resolveChangedMode, applyModel, applyViewOnConfigChange, applyRangeToGranularity, isJustOpened, emitRangeControlSwitch, syncPresetBreakpoint } from './date-time-picker-update-prepare.js';
 import { focusPendingTargets, syncAsyncChecks, syncFocusRing, syncPopupPlacement } from './date-time-picker-update-sync.js';
 
 /** Executes scheduleRollover for WarDateTimePicker. */
@@ -70,7 +70,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   resolveRelative(host);
   syncMobile(host);
   syncTheme(host);
-  handleCenterWheel(host);
+  getPanelModule(host)?.handleCenterWheel(host);
   loadMonth(host);
   syncForm(host);
   handleReportContext(host);
@@ -84,11 +84,13 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   host.toggleAttribute('data-bidi-isolation', !!host.bidiIsolation);
   syncFocusRing(host);
   handleReportOpen(host);
+  syncPanelLoad(host);
   focusPendingTargets(host);
 }
 
 /** Executes willUpdate for WarDateTimePicker. */
 export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
+  syncPanelPending(host);
   if (changed.has('presetStorage')) loadPresetState(host);
   if (changed.has('minRelative') || changed.has('maxRelative'))
     host.reevaluateBounds();
@@ -103,6 +105,7 @@ export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValu
   if (!host.model) {
     host.model = createModel(host);
     host.lastMode = host.mode;
+    isJustOpened(host);
     handleResetView(host);
     handleCheckConfiguration(host);
     return;

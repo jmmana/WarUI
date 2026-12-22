@@ -413,7 +413,7 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
 
     return createElement(
       'war-card-group',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       emptyContent !== undefined
         ? createElement(

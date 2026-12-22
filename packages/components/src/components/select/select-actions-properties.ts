@@ -89,6 +89,7 @@ export abstract class SelectActionsProperties extends SelectRender {
 
   declare actionItems: readonly WarSelectActionItem[];
 
+  /** Sets the panel area and bulk action properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

@@ -109,6 +109,10 @@ type NativeElement = HTMLElement & {
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -301,6 +305,10 @@ export class WarDiagram {
   readonly decoratorScaleWithStroke = input<boolean>();
   readonly dashScaleWithStroke = input<boolean>();
   readonly snapToGrid = input<number>();
+  readonly htmlOverlay = input<boolean>();
+  readonly fitOnLoad = input<boolean>();
+  readonly wheelAction = input<'zoom' | 'pan' | 'none'>();
+  readonly toolbar = input<'full' | 'view' | 'none'>();
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
@@ -647,6 +655,14 @@ export class WarDiagram {
         control.dashScaleWithStroke = dashScaleWithStroke;
       const snapToGrid = this.snapToGrid();
       if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
+      const htmlOverlay = this.htmlOverlay();
+      if (htmlOverlay !== undefined) control.htmlOverlay = htmlOverlay;
+      const fitOnLoad = this.fitOnLoad();
+      if (fitOnLoad !== undefined) control.fitOnLoad = fitOnLoad;
+      const wheelAction = this.wheelAction();
+      if (wheelAction !== undefined) control.wheelAction = wheelAction;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
       const model = this.model();
       if (model !== undefined) control.model = model;
       const viewport = this.viewport();

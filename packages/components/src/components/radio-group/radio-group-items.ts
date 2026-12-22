@@ -4,7 +4,7 @@ import type { WarRadioGroupOption } from './types.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 import type { WarRadioGroup } from './war-radio-group.js';
 
-/** Computes effectiveLocale for WarRadioGroup. */
+/** Locale in effect: `locale`, then `<war-ui-config>` / `WarUIConfig`, then `lang`, then `en`. */
 export function effectiveLocale(host: RadioGroupHost): string | undefined {
   const base = safeLocale(
     host.locale || closestAttribute(host, 'lang') || undefined,
@@ -14,7 +14,7 @@ export function effectiveLocale(host: RadioGroupHost): string | undefined {
     : base;
 }
 
-/** Executes text for WarRadioGroup. */
+/** Message with its values filled in, honouring `messages` and the pseudo locale. */
 export function text(host: RadioGroupHost, key: Parameters<typeof formatMessage>[0], values: Record<string, string | number> = {},): string {
   const message = formatMessage(
     key,
@@ -44,7 +44,7 @@ export function childOptions(host: RadioGroupHost): WarRadioGroupOption[] {
   });
 }
 
-/** Computes items for WarRadioGroup. */
+/** A shallow holder: assigning replaces, nothing is made deeply reactive. */
 export function items(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   let list: readonly WarRadioGroupOption[] =
     host.options ?? host.childOptions();
@@ -78,7 +78,7 @@ export function items(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   return extra.length ? [...list, ...extra] : list;
 }
 
-/** Computes visible for WarRadioGroup. */
+/** Visible node ids, or undefined when no filter is active. */
 export function visible(host: RadioGroupHost): readonly WarRadioGroupOption[] {
   const needle = fold(normalizeDigits(host.query || host.filter));
   let list = host.items;
@@ -133,12 +133,12 @@ export function followLinks(host: RadioGroupHost): void {
     host.commit('', 'rule');
 }
 
-/** Computes dirty for WarRadioGroup. */
+/** Unsaved data: closing asks for confirmation. */
 export function dirty(host: RadioGroupHost): boolean {
   return host.value !== host.defaultValue;
 }
 
-/** Computes touched for WarRadioGroup. */
+/** Ids the user changed while a restore was running. */
 export function touched(host: RadioGroupHost): boolean {
   return host.isTouched;
 }
@@ -155,7 +155,7 @@ export function valueAsNumber(host: RadioGroupHost): number | undefined {
   return host.value && Number.isFinite(number) ? number : undefined;
 }
 
-/** Computes errors for WarRadioGroup. */
+/** Validation errors of the current value, none while disabled. */
 export function errors(host: RadioGroupHost): readonly string[] {
   if (host.effectivelyDisabled) return [];
   const list: string[] = [];
@@ -177,7 +177,7 @@ export function errors(host: RadioGroupHost): readonly string[] {
   return list;
 }
 
-/** Computes warnings for WarRadioGroup. */
+/** Messages for unsupported and unknown items. */
 export function warnings(host: RadioGroupHost): readonly string[] {
   return [host.warn?.(host.value), host.selected?.warning].filter(
     (message): message is string => Boolean(message),

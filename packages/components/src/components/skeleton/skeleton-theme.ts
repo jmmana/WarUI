@@ -30,6 +30,7 @@ export const THEME_ATTRIBUTES = [
 
 const THEME_VALUES = ['light', 'dark', 'high-contrast'];
 
+/** Returns the parent of a node, crossing shadow roots to the host. */
 function parentOf(node: Node): Node | null {
   const root = node as Partial<ShadowRoot>;
   return node.parentNode ?? root.host ?? null;
@@ -43,6 +44,7 @@ export function ancestorsOf(host: Element): Element[] {
   return found;
 }
 
+/** Theme declared by the element's theme attributes, if any. */
 function themeOfElement(element: Element): ResolvedSkeletonTheme | undefined {
   for (const name of ['data-war-theme', 'data-theme']) {
     const value = element.getAttribute(name)?.trim().toLowerCase();
@@ -54,6 +56,7 @@ function themeOfElement(element: Element): ResolvedSkeletonTheme | undefined {
   return undefined;
 }
 
+/** Colour scheme computed for an element, if it names one. */
 function colorSchemeOf(
   element: Element | undefined,
 ): 'light' | 'dark' | undefined {

@@ -966,7 +966,7 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
 
     return createElement(
       'war-currency-input',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

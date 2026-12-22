@@ -1,9 +1,47 @@
 import { type TemplateResult, nothing, html } from 'lit';
 import { nodeState } from './tree-model.js';
 import { TreeQueryUiInputs } from './tree-query-ui-inputs.js';
+import { TreeLazyPart } from './tree-lazy-part.js';
+import type { TreeLeaf } from './tree-columns.js';
+
+type FilterModule = typeof import('./features/column-filter.js');
 
 /** Headers, filter row, column menu, search box and status of the query. */
 export class TreeQueryUi extends TreeQueryUiInputs {
+  private readonly part = new TreeLazyPart<FilterModule>(
+    this.grid,
+    'columnFilter',
+  );
+
+  /** Renders the open column filter menu, loading its code the first time. */
+  renderMenu(
+    leaves: readonly TreeLeaf[],
+    widths: Map<string, number>,
+  ): TemplateResult | typeof nothing {
+    if (!this.q.menuOpen) return nothing;
+    const module = this.part.module;
+    if (module)
+      return module.get(this.grid, this.q).renderMenu(leaves, widths);
+    if (!this.part.hasFailed) this.part.load();
+    return this.part.renderFailure();
+  }
+
+  /** Starts loading the menu with the click, so the next update waits for it. */
+  override toggleMenu(id: string): void {
+    super.toggleMenu(id);
+    if (this.q.menuOpen) this.part.load();
+  }
+
+  override closeMenu(): void {
+    this.part.close();
+    super.closeMenu();
+  }
+
+  override dispose(): void {
+    this.part.module?.get(this.grid, this.q).dispose();
+    super.dispose();
+  }
+
   // -------------------------------------------------------- search box
 
   renderSearch(): TemplateResult | typeof nothing {

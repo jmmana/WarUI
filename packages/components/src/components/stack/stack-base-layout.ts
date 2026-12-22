@@ -78,6 +78,7 @@ export abstract class WarStackBaseLayout extends WarStackBaseLocale {
   getAlignContent(): WarStackAlignContent {
     return normalizeAlignContent(this.alignContent) ?? 'stretch';
   }
+  /** Width used for responsive choices: the forced width or the measured one. */
   private effectiveWidth(): number {
     const host = getStackHost(this);
     const forced = Number(this.viewportWidth);

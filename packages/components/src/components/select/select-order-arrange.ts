@@ -32,6 +32,7 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
   abstract reload(): void;
 
 
+  /** Sort choice that is active, if any. */
   protected get choice(): WarSelectSortChoice | undefined {
     return this.sortMenu.find((entry) => entry.id === this.activeSort);
   }

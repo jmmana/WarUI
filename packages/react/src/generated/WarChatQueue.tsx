@@ -53,6 +53,10 @@ export const WarChatQueue = forwardRef<HTMLElement, WarChatQueueProps>(
       };
     });
 
-    return createElement('war-chat-queue', { ...attributes, ref: element });
+    return createElement('war-chat-queue', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

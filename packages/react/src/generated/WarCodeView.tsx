@@ -619,7 +619,7 @@ export const WarCodeView = forwardRef<HTMLElement, WarCodeViewProps>(
 
     return createElement(
       'war-code-view',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerStartContent !== undefined
         ? createElement(

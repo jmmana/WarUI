@@ -310,7 +310,7 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
 
     return createElement(
       'war-menu-bar',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

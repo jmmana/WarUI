@@ -5,6 +5,7 @@ import type { Message } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { defineFeatures } from '../../base/features.js';
+import { textAreaPatternChromeStyles } from './text-area-styles-pattern-chrome.js';
 
 import { createTextAreaTheme, createTextAreaThemeProvider, getExportedTextAreaTokens, textAreaParts, textAreaStates, textAreaTokens, type WarTextAreaBrandInput, type WarTextAreaBrandTheme, type WarTextAreaExportTokensOptions } from './text-area-theming-helpers.js';
 import { type WarTextAreaLocaleChangeDetail } from './text-area-i18n-helpers.js';
@@ -89,6 +90,14 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       props: { recentValuesOpen: false },
       load: () => import('./features/recent-values.js'),
     },
+    toolbar: {
+      props: {
+        toolbar: undefined, historyControls: false, emojiPicker: false, snippets: [], findEnabled: false,
+        acceptFiles: '', dictation: false, readAloud: false, annotatable: false, versionHistory: false,
+        transform: undefined, importExport: false, recentValues: false, hasHeaderSlot: false, hasFooterSlot: false,
+      },
+      load: () => import('./features/toolbar.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},
@@ -103,6 +112,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
   static override styles = [
     WarElement.styles,
     ...TEXT_AREA_STYLES,
+    textAreaPatternChromeStyles,
   ];
 
   private static readonly instances = textAreaInstances;
@@ -177,6 +187,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return handleExportTokens(getTextAreaHost(this), options);
   }
 
+  /** The host `role` is also an input; ignore the writes this element makes itself. */
   override attributeChangedCallback(
     name: string,
     oldValue: string | null,
@@ -187,6 +198,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     super.attributeChangedCallback(name, oldValue, newValue);
   }
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     prepareConnect(getTextAreaHost(this));
     super.connectedCallback();
@@ -194,20 +206,24 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     handleConnected(getTextAreaHost(this));
   }
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const restoreTarget = prepareDisconnect(getTextAreaHost(this));
     super.disconnectedCallback();
     restoreFocusAfterDisconnect(getTextAreaHost(this), restoreTarget);
   }
 
+  /** Copies value and selection into the textarea and finishes the first render. */
   override firstUpdated(): void {
     handleFirstUpdated(getTextAreaHost(this));
   }
 
+  /** Sanitises the value and derives the state for the next render. */
   override willUpdate(changed: PropertyValues<this>): void {
     return willUpdate(getTextAreaHost(this), changed);
   }
 
+  /** Syncs the textarea, form value and observers after a render. */
   override updated(changed: PropertyValues<this>): void {
     return updated(getTextAreaHost(this), changed);
   }
@@ -216,6 +232,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return render(getTextAreaHost(this));
   }
 
+  /** Restores the properties that were set before the element upgraded. */
   constructor() {
     super();
 

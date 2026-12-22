@@ -4,7 +4,11 @@ import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { POPOVER_COUNTS, POPOVER_FACTORIES, POPOVER_REGISTRY } from './popover-shared.js';
+import {
+  POPOVER_COUNTS,
+  POPOVER_FACTORIES,
+  POPOVER_REGISTRY,
+} from './popover-shared.js';
 import { resolveDataAdapter } from './popover-adapter-resolve.js';
 import { popoverStyles } from './popover-styles.js';
 import type * as Theme from './features/theme.js';
@@ -59,6 +63,14 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
       props: { picker: 'none' },
       load: () => import('./features/picker.js'),
     },
+    drag: {
+      props: { movable: false, swipeToClose: false },
+      load: () => import('./features/drag.js'),
+    },
+    footer: {
+      props: { variant: 'default', actions: undefined, steps: undefined },
+      load: () => import('./features/footer.js'),
+    },
     theme: {
       props: { brand: '', accentPalette: '' },
       load: () => import('./features/theme.js'),
@@ -67,10 +79,10 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
 
   static override styles: CSSResultGroup = [WarElement.styles, popoverStyles];
 
+  /** Creates the popover element. */
   constructor() {
     super();
-    Object.assign(this, {
-    } satisfies Partial<Record<string, unknown>>);
+    Object.assign(this, {} satisfies Partial<Record<string, unknown>>);
   }
 
   /** Registers options for a popover that is created the first time it is opened by name. */
@@ -94,6 +106,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     return found;
   }
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getPopoverHost(this);
     super.connectedCallback();
@@ -114,12 +127,14 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     });
   }
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getPopoverHost(this);
     host.unsubscribeConfig?.();
     host.unsubscribeConfig = undefined;
     POPOVER_COUNTS.instances--;
-    if (POPOVER_REGISTRY.get(this.name) === this) POPOVER_REGISTRY.delete(this.name);
+    if (POPOVER_REGISTRY.get(this.name) === this)
+      POPOVER_REGISTRY.delete(this.name);
     host.clearTimers();
     host.bound = false;
     host.unbindAnchor();
@@ -128,6 +143,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     super.disconnectedCallback();
   }
 
+  /** Applies theme and data changes before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getPopoverHost(this);
     host.renders++;
@@ -144,6 +160,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     if (changed.has('loadContent')) host.loaded = false;
   }
 
+  /** Registers the name and rebinds the anchor when its settings change. */
   protected override updated(changed: PropertyValues): void {
     const host = getPopoverHost(this);
     if (changed.has('name') && this.name) POPOVER_REGISTRY.set(this.name, this);
@@ -184,6 +201,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     }
   }
 
+  /** Renders the slot for the anchor and the panel. */
   override render(): unknown {
     const host = getPopoverHost(this);
     const step = this.steps?.[this.stepIndex];
@@ -206,4 +224,26 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
 
 defineWarElement('popover', WarPopover);
 
-export { type WarPopoverPlacement, type WarPopoverReason, type WarPopoverVariant, type WarPopoverPattern, type WarPopoverPicker, type WarPopoverSize, type WarPopoverElevation, type WarPopoverSeverity, type WarPopoverShape, type WarPopoverTheme, type WarPopoverMotion, type WarPopoverAnnounce, type WarPopoverDock, type WarPopoverPoint, type WarPopoverRect, type WarPopoverItem, type WarPopoverAction, type WarPopoverStep, type WarPopoverOpenChangeDetail, type WarPopoverState, type WarPopoverStats } from './popover-types.js';
+export {
+  type WarPopoverPlacement,
+  type WarPopoverReason,
+  type WarPopoverVariant,
+  type WarPopoverPattern,
+  type WarPopoverPicker,
+  type WarPopoverSize,
+  type WarPopoverElevation,
+  type WarPopoverSeverity,
+  type WarPopoverShape,
+  type WarPopoverTheme,
+  type WarPopoverMotion,
+  type WarPopoverAnnounce,
+  type WarPopoverDock,
+  type WarPopoverPoint,
+  type WarPopoverRect,
+  type WarPopoverItem,
+  type WarPopoverAction,
+  type WarPopoverStep,
+  type WarPopoverOpenChangeDetail,
+  type WarPopoverState,
+  type WarPopoverStats,
+} from './popover-types.js';

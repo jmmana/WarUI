@@ -117,6 +117,7 @@ export abstract class SelectAvailabilityProperties extends SelectValue {
 
   declare protected checkingAvailability: boolean;
 
+  /** Sets the availability properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

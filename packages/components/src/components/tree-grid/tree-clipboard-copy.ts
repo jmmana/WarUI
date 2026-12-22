@@ -1,7 +1,12 @@
-import { type TreePasteReport, type TreeCopyPayload, FORMAT, type TreeClipNode } from './tree-clipboard-types.js';
+import {
+  type TreePasteReport,
+  type TreeCopyPayload,
+  FORMAT,
+  type TreeClipNode,
+} from './tree-clipboard-types.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
 import type { TreeEditing } from './tree-editing.js';
-import type { TreeEditingUi } from './tree-editing-ui.js';
+import type { TreeEditingUiParse } from './tree-editing-ui-parse.js';
 import { type TreeNode, nodeState } from './tree-model.js';
 
 /** Copy side of the clipboard: builds the payload of a range or of rows. */
@@ -10,13 +15,11 @@ export abstract class TreeClipboardCopy {
 
   lastPayload: TreeCopyPayload | undefined;
 
-
   constructor(
     protected readonly grid: WarTreeGrid,
     protected readonly ed: TreeEditing,
-    protected readonly ui: TreeEditingUi,
+    protected readonly ui: TreeEditingUiParse,
   ) {}
-
 
   protected get opt() {
     return this.ed.g.clipboard ?? {};
@@ -40,7 +43,6 @@ export abstract class TreeClipboardCopy {
     delete out[this.grid.childrenField ?? 'children'];
     return out;
   }
-
 
   copySelection(
     options: { range?: boolean } = {},

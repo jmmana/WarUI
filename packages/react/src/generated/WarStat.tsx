@@ -79,7 +79,7 @@ export const WarStat = forwardRef<HTMLElement, WarStatProps>(function WarStat(
 
   return createElement(
     'war-stat',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     iconContent !== undefined
       ? createElement(

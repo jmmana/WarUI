@@ -837,6 +837,12 @@
   "component": "WarStat",
   "family": "Charts & Data Viz",
   "epic": 3796,
+  "planned": 2
+ },
+ {
+  "component": "WarIcon",
+  "family": "Feedback & Indicators",
+  "epic": 3557,
   "planned": 1
  }
 ]

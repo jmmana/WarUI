@@ -758,6 +758,10 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       };
     });
 
-    return createElement('war-masonry', { ...attributes, ref: element });
+    return createElement('war-masonry', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

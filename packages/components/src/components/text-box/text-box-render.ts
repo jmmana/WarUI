@@ -4,7 +4,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { resolvePlacement } from './text-box-layout.js';
 import type { TextBoxHost } from './text-box-host.js';
 
-/** Executes renderInput for WarTextBox. */
+/** Renders the native input with its ARIA wiring. */
 export function renderInput(host: TextBoxHost, id: string, name: string | null, invalid: boolean, message: string, describedBy: string,) {
   return html`<input
     id=${id}
@@ -149,7 +149,7 @@ function formatDescribedBy(
     .join(' ');
 }
 
-/** Executes render for WarTextBox. */
+/** Renders the label, input, affixes and messages. */
 export function render(host: TextBoxHost) {
   const id = host.inputId || host.uid;
   // aria-labelledby and aria-describedby cannot cross the shadow root.

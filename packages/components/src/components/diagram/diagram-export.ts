@@ -6,8 +6,19 @@ import type { DiagramPngOptions,DiagramSvgOptions } from './diagram-types.js';
 
 let exportCounter = 0;
 
+/** Takes out whatever would make the exported file load something: only `#` and `data:image` stay. */
+function applyOfflineRules(clone: Element): void {
+  clone.querySelectorAll('style, foreignObject').forEach((e) => e.remove());
+  for (const el of [...clone.querySelectorAll('*')])
+    for (const { name, value } of [...el.attributes]) {
+      const link = name === 'href' || name.endsWith(':href') || name === 'src';
+      if (link && !/^\s*(#|data:image\/)/i.test(value)) el.remove();
+      else if (/url\(\s*(?!["']?\s*(#|data:image\/))/i.test(value)) el.removeAttribute(name);
+    }
+}
+
 /** Clones the viewport group without adornments and serializes it. */
-function serializeViewportClone(host: DiagramHost, group: Element, inlineStyles: boolean): string {
+function formatViewportClone(host: DiagramHost, group: Element, inlineStyles: boolean): string {
   const view = host.ownerDocument.defaultView;
       // Adornments that must not leave the app: the live elements lose their
       // state classes while the styles are read, and come back afterwards.
@@ -43,6 +54,7 @@ function serializeViewportClone(host: DiagramHost, group: Element, inlineStyles:
           for (const name of ['tabindex', 'aria-selected', 'aria-description'])
             e.removeAttribute(name);
         });
+  applyOfflineRules(clone);
   return new XMLSerializer().serializeToString(clone);
 }
 
@@ -74,7 +86,7 @@ function backgroundRect(
    * are unique per export, and the document carries `title` and `desc`.
    * A number is taken as the padding.
    */
-export function exportSvg(host: DiagramHost, options: number | DiagramSvgOptions = {}): string {
+export function getExportSvg(host: DiagramHost, options: number | DiagramSvgOptions = {}): string {
     const opts = typeof options === 'number' ? { padding: options } : options;
     const padding = Number.isFinite(opts.padding) ? Math.max(0, opts.padding!) : 24;
     const surface = host.shadowRoot?.querySelector('svg');
@@ -91,7 +103,7 @@ export function exportSvg(host: DiagramHost, options: number | DiagramSvgOptions
     );
     let body = '';
     if (surface && group && bounds) {
-      body = serializeViewportClone(host, group, opts.inlineStyles !== false);
+      body = formatViewportClone(host, group, opts.inlineStyles !== false);
     }
     const fill = backgroundRect(host, surface, opts.background, { x, y, w, h });
     exportCounter += 1;
@@ -100,6 +112,8 @@ export function exportSvg(host: DiagramHost, options: number | DiagramSvgOptions
       `war-export-${exportCounter}-`,
     );
   }
+
+export { getExportSvg as exportSvg };
 
 /** The on-demand module that rasterizes PNGs and runs the toolbar file actions. */
 type ExportFiles = typeof import('./features/export-files.js');

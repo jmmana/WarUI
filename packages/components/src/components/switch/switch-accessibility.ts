@@ -2,7 +2,7 @@ import { stateOf } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Executes referencedText for WarSwitch. */
+/** Joined text of the elements named by an id attribute. */
 export function referencedText(host: SwitchHost, attribute: string): string {
   const root = host.getRootNode() as Partial<Document>;
   return (host.getAttribute(attribute) ?? '')
@@ -12,7 +12,7 @@ export function referencedText(host: SwitchHost, attribute: string): string {
     .join(' ');
 }
 
-/** Computes accessibleName for WarSwitch. */
+/** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
 export function accessibleName(host: SwitchHost): string {
   return (
     host.referencedText('aria-labelledby') ||

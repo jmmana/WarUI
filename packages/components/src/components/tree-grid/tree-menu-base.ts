@@ -1,5 +1,9 @@
 import type { OpenMenu, TreeMenuProps, ContextMenuConfig, ContextMenuContext, ColumnMenuConfig, ContextMenuItem } from './tree-menu-types.js';
 import type { WarTreeGrid } from './war-tree-grid.js';
+import {
+  isColumnMenuEnabled,
+  isColumnMenuSuppressed,
+} from './tree-menu-state.js';
 
 /** State, configuration, anchors and closing of the context and column menus. */
 export abstract class TreeMenuBase {
@@ -103,11 +107,7 @@ export abstract class TreeMenuBase {
 
 
   get columnMenuEnabled(): boolean {
-    const g = this.grid as unknown as { columnMenu?: unknown };
-    return (
-      !!this.g.getColumnMenuItems ||
-      (typeof g.columnMenu === 'object' && g.columnMenu !== null)
-    );
+    return isColumnMenuEnabled(this.grid);
   }
 
   protected columnConfig(): ColumnMenuConfig {
@@ -116,10 +116,7 @@ export abstract class TreeMenuBase {
   }
 
   columnSuppressed(id: string): boolean {
-    const def = this.grid.colsUi.cols
-      .leaves(true)
-      .find((l) => l.id === id)?.def;
-    return !!def?.suppressColumnMenu;
+    return isColumnMenuSuppressed(this.grid, id);
   }
 
   protected cellRect(key: string, col: string): { x: number; y: number } {

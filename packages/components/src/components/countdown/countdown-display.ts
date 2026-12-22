@@ -32,6 +32,7 @@ export function parseUnits(value: unknown): CountdownUnit[] {
   return units.length ? units : [...ORDER];
 }
 
+/** Number of fraction digits, limited to 0 to 3. */
 export function parseFraction(value: unknown): 0 | 1 | 2 | 3 {
   const n = Math.floor(Number(value));
   return n === 1 || n === 2 || n === 3 ? n : 0;

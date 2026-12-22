@@ -972,7 +972,7 @@ export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
 
     return createElement(
       'war-speed-dial',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       triggerContent !== undefined
         ? createElement(

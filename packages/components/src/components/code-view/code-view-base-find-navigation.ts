@@ -30,7 +30,7 @@ import {
   parseLineAnchor,
 } from './code-view-navigation.js';
 import { applyRevalidation } from './code-view-validation.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 import { CodeViewTextApiBase } from './code-view-base-text-api.js';
 
 /** Exposes the find, scroll, problem navigation, folding and anchor methods of the code view. */

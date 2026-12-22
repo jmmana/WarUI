@@ -53,6 +53,7 @@ export class TooltipPositionSurfaceBase extends TooltipPositionStateBase {
   }
 
 
+  /** Observes content and attribute changes to keep the accessibility snapshot current. */
   syncContent(natural?: HTMLElement): void {
     const portal = this.portal;
     if (!natural) return;

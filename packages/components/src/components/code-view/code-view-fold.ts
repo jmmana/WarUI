@@ -1,16 +1,18 @@
 import type { CodeViewHost } from './code-view-host.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine, loadEngine } from './code-view-engine.js';
 
 /** Foldable ranges for the current text and `folding` mode. */
 export function toggleRanges(
   host: CodeViewHost,
 ): readonly codeView.FoldRange[] {
-  if (!host.folding) return [];
+  const engine = getEngine(host);
+  if (!host.folding || !engine) return [];
   const key = `${host._rev}|${host.langDef.id}|${host.folding}|${host.visible.length}`;
   if (key !== host.foldKey) {
     host.foldKey = key;
     try {
-      host.foldCache = codeView.computeFolds(
+      host.foldCache = engine.computeFolds(
         host.visible,
         host.langDef.id,
         host.folding,
@@ -155,8 +157,9 @@ export function toggleFormat(host: CodeViewHost): void {
   if (host.streaming) return;
   host.isAutoFormatOff = false;
   host.formatted = !host.formatted;
-  void host.updateComplete.then(() => {
-    if (host.formatted && !host.formatResult.ok)
+  void loadEngine(host).then(async (loaded) => {
+    await host.updateComplete;
+    if (host.formatted && (!loaded || !host.formatResult.ok))
       host.live.announce(host.msg.formatFailed);
     else
       host.live.announce(

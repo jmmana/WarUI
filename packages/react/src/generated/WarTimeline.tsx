@@ -734,7 +734,7 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
 
     return createElement(
       'war-timeline',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       emptyContent !== undefined
         ? createElement(

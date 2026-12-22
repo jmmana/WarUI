@@ -359,7 +359,7 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
 
     return createElement(
       'war-stack',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

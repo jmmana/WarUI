@@ -122,6 +122,7 @@ export const WarIconButtonGroup = forwardRef<
   });
 
   return createElement('war-icon-button-group', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

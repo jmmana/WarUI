@@ -80,6 +80,10 @@ export const WarChatLauncher = forwardRef<HTMLElement, WarChatLauncherProps>(
       };
     });
 
-    return createElement('war-chat-launcher', { ...attributes, ref: element });
+    return createElement('war-chat-launcher', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

@@ -78,6 +78,10 @@ export const WarMenuItem = forwardRef<HTMLElement, WarMenuItemProps>(
       if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
     });
 
-    return createElement('war-menu-item', { ...attributes, ref: element });
+    return createElement('war-menu-item', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

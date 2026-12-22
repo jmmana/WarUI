@@ -329,7 +329,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
 
     return createElement(
       'war-toggle-button',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

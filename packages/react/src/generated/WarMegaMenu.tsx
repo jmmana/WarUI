@@ -482,7 +482,7 @@ export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
 
     return createElement(
       'war-mega-menu',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

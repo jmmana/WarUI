@@ -572,7 +572,7 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
 
     return createElement(
       'war-sidebar',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

@@ -21,7 +21,7 @@ export function applyReportContentError(host: AlertHost, error: unknown): void {
   host.emit('content-error', { error });
 }
 
-/** Executes willUpdate for WarAlert. */
+/** Attaches controllers, resolves severity and state, and records render timing before an update. */
 export function willUpdate(host: AlertHost, changed: PropertyValues<WarAlert>): void {
   // Attach the loaded controllers before host update runs their hooks.
   void host.rules;

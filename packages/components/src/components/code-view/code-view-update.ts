@@ -2,7 +2,8 @@ import type { CodeViewHost } from './code-view-host.js';
 import type { PropertyValues } from 'lit';
 import { applySizes, applyTheme } from './code-view-appearance.js';
 import { loadLazyLanguage } from './code-view-tokens.js';
-import { parseLineRanges, resolveLanguage } from './code-view-constants.js';
+import { parseLineRanges } from './code-view-constants.js';
+import { getEngine, resolveDefinition } from './code-view-engine.js';
 import { parseMarks, updateMarks, updateModel } from './code-view-model.js';
 import { updateAnnotations } from './code-view-annotations.js';
 import { updateDiagnostics } from './code-view-validation.js';
@@ -31,20 +32,36 @@ const MODEL_KEYS = [
   '_child',
 ];
 
+/** Drops what was computed without the engine, once it has arrived. */
+function applyEngineArrival(host: CodeViewHost): boolean {
+  const engine = getEngine(host);
+  if (!engine || host.seenEngine === engine) return false;
+  host.seenEngine = engine;
+  host.lineKey = '';
+  host.detectedFor = undefined;
+  host.foldKey = host.brKey = host.schemaKey = host.embKey = '';
+  host.lastValidated = '\u0000';
+  host.autoDef = resolveDefinition(host, 'text');
+  return true;
+}
+
 /** Will update for the code view. */
 export function applyUpdateChanges(
   host: CodeViewHost,
   changed: PropertyValues,
 ): void {
+  const hasArrived = applyEngineArrival(host);
   const modelChanged =
+    hasArrived ||
     MODEL_KEYS.some((k) => changed.has(k)) || host.rawLines.length === 0;
   if (changed.has('language') || changed.has('dialect') || modelChanged) {
     host.langDef =
       host.language === 'auto'
         ? host.autoDef
-        : resolveLanguage(host.language, host.dialect);
+        : resolveDefinition(host, host.language, host.dialect);
   }
-  if (changed.has('language') || changed.has('dialect')) loadLazyLanguage(host);
+  if (hasArrived || changed.has('language') || changed.has('dialect'))
+    loadLazyLanguage(host);
   if (modelChanged)
     updateModel(host, changed.has('streaming') && !host.streaming);
   if (changed.has('highlightLines') || modelChanged)

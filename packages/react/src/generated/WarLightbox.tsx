@@ -835,7 +835,7 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
 
     return createElement(
       'war-lightbox',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       slideContent !== undefined
         ? createElement(

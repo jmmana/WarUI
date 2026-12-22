@@ -274,6 +274,10 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       };
     });
 
-    return createElement('war-chat-message', { ...attributes, ref: element });
+    return createElement('war-chat-message', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

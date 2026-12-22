@@ -1404,7 +1404,7 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
 
     return createElement(
       'war-split-button',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prefixContent !== undefined
         ? createElement(

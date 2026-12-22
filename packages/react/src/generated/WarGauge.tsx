@@ -901,7 +901,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
 
     return createElement(
       'war-gauge',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       centerContent !== undefined
         ? createElement(

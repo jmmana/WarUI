@@ -1584,6 +1584,10 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (stateOptions !== undefined) node.stateOptions = stateOptions;
     });
 
-    return createElement('war-data-view', { ...attributes, ref: element });
+    return createElement('war-data-view', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

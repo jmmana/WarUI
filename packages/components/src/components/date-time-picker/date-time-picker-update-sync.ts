@@ -28,7 +28,7 @@ export function syncAsyncChecks(host: DateTimePickerHost, changed: PropertyValue
 /** Repositions the open popup when a placement property changed. */
 export function syncPopupPlacement(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
   if (
-    host.popup.isOpen &&
+    host.popup?.isOpen &&
     [
       'placement',
       'flip',
@@ -40,7 +40,7 @@ export function syncPopupPlacement(host: DateTimePickerHost, changed: PropertyVa
       'collisionPadding',
     ].some((name) => changed.has(name as never))
   )
-    host.popup.update();
+    host.popup?.update();
 }
 
 /** Applies the focus ring size properties as custom properties. */

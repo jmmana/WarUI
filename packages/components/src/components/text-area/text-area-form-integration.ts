@@ -165,7 +165,7 @@ export function handleBuildFormSubmissionValue(
   }
 }
 
-/** Sync form value for the text area. */
+/** Syncs form value. */
 export function syncFormValue(host: WarTextAreaHost): void {
   if (!host.internals) return;
   setInternalsFormValue(host.internals, handleBuildFormSubmissionValue(host));

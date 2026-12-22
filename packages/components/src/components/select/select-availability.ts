@@ -66,6 +66,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Error text, adding the stale notice under the `flag` policy. */
   protected override get problem(): string {
     const base = super.problem;
     if (base || this.staleSelectionPolicy !== 'flag') return base;
@@ -83,6 +84,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Removes or replaces selected values that are no longer available. */
   protected settleSelection(): void {
     const values = this.multiple ? this.list : [this.getValue()];
     const gone = values.filter((value) => {
@@ -102,6 +104,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Reads the watched form fields again when the watch settings change. */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('formValues') || changed.has('watchFields')) {
       const fields = this.watchFields;

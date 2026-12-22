@@ -11,6 +11,7 @@ export abstract class TooltipReliabilityBatchingBase {
 
   // ---- clock, batching, performance ---------------------------------
 
+  /** Time source; replace it for repeatable output. */
   get clock(): Required<WarTooltipClock> {
     const internals = getReliabilityInternals(this);
     const own = getReliabilityHost(this).host.clock;
@@ -67,12 +68,14 @@ export abstract class TooltipReliabilityBatchingBase {
   }
 
 
+  /** Records when a render starts. */
   beginRender(): void {
     const internals = getReliabilityInternals(this);
     internals.renderStart = getTimer(getReliabilityHost(this));
   }
 
 
+  /** Counts the render and records its duration. */
   endRender(): void {
     const internals = getReliabilityInternals(this);
     internals.renders++;
@@ -174,6 +177,7 @@ export abstract class TooltipReliabilityBatchingBase {
 
   // ---- lifecycle ---------------------------------------------------------
 
+  /** Records the connection time and registers the instance. */
   connected(): void {
     const internals = getReliabilityInternals(this);
     internals.connected = true;

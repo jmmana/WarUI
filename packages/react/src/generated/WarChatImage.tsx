@@ -90,6 +90,10 @@ export const WarChatImage = forwardRef<HTMLElement, WarChatImageProps>(
       };
     });
 
-    return createElement('war-chat-image', { ...attributes, ref: element });
+    return createElement('war-chat-image', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

@@ -766,7 +766,7 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
 
     return createElement(
       'war-scroll-area',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       stickyStartContent !== undefined
         ? createElement(

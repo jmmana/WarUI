@@ -807,7 +807,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
 
     return createElement(
       'war-switch',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       descriptionContent !== undefined
         ? createElement(

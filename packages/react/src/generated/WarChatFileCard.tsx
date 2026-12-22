@@ -51,6 +51,10 @@ export const WarChatFileCard = forwardRef<HTMLElement, WarChatFileCardProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-file-card', { ...attributes, ref: element });
+    return createElement('war-chat-file-card', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

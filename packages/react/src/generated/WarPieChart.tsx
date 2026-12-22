@@ -585,7 +585,7 @@ export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
 
     return createElement(
       'war-pie-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       centerContent !== undefined
         ? createElement(

@@ -18,6 +18,7 @@ export {
   classifyWithSchema,
   stripInvisible,
   applyOverlays,
+  stripReplPrompts,
 } from '@warlockcode/warui-core/code-view';
 
 export const brandThemes = new Map<string, Record<string, string>>();

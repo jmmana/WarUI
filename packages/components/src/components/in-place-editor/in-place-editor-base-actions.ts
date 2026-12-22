@@ -4,6 +4,7 @@ import { InPlaceEditorBaseValidation } from './in-place-editor-base-validation.j
 
 /** Tags, conversion, copy, bulk edit and focus of the in-place editor. */
 export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidation {
+  /** Adds a tag or list item to the draft; false when empty, repeated or over the limit. */
   addTag(tag: string): boolean {
     const host = getInPlaceEditorHost(this);
     const list = Array.isArray(host.draft) ? [...(host.draft as string[])] : [];
@@ -17,6 +18,7 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
   }
 
 
+  /** Removes the draft tag or list item at that position. */
   removeTag(index: number): void {
     const host = getInPlaceEditorHost(this);
     const list = [...(host.draft as string[])];
@@ -25,7 +27,9 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
   }
 
 
-  /** Converts a number with a unit to another unit. */
+  /**
+   * Converts a number with a unit to another unit.
+   */
   convertTo(unit: string, from = this.unit): number {
     const host = getInPlaceEditorHost(this);
     return inPlaceEditorConvertUnit(
@@ -52,6 +56,7 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
   }
 
 
+  /** Shows or hides the text of a secret field. */
   setRevealed(show: boolean): void {
     const host = getInPlaceEditorHost(this);
     host.revealed = show;
@@ -59,6 +64,7 @@ export abstract class InPlaceEditorBaseActions extends InPlaceEditorBaseValidati
   }
 
 
+  /** Focuses the edit field. */
   focusField(): void {
     (this.shadowRoot?.querySelector('.field') as HTMLElement | null)?.focus();
   }

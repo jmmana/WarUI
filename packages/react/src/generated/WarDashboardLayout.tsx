@@ -617,5 +617,9 @@ export const WarDashboardLayout = forwardRef<
     };
   });
 
-  return createElement('war-dashboard-layout', { ...attributes, ref: element });
+  return createElement('war-dashboard-layout', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });
