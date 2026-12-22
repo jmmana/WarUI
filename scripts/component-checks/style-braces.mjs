@@ -4,11 +4,7 @@
 import { defaultSrc, isSource, read, rel, walk } from './lib.mjs';
 
 /** Broken before this check existed; fix the file and delete its entry. */
-export const KNOWN_UNBALANCED = [
-  'components/toast/toaster-styles-layout.ts',
-  'components/toast/toaster-styles-states.ts',
-  'components/toast/toaster-styles-theme.ts',
-];
+export const KNOWN_UNBALANCED = [];
 
 /** Returns the text of one template literal from `start`, without its `${}` parts. */
 function readLiteral(source, start) {
