@@ -1,4 +1,5 @@
-import { type WarImageMetadata, sniffFormat, readExif, averageHash, pickMetadata, groupSimilar, cropRect } from '../image-tools.js';
+import { type WarImageMetadata, sniffFormat, readExif, averageHash, pickMetadata } from '../image-tools.js';
+import { computeCropRect, computeSimilarGroups } from '../image-crop-and-groups.js';
 import type { ImageViewerHost } from '../image-viewer-host.js';
 
 /** The protected helpers of the element that the metadata tools use. */
@@ -126,7 +127,7 @@ export async function computeDuplicates(
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
   }
-  const groups = groupSimilar(hashes, threshold).map((g) =>
+  const groups = computeSimilarGroups(hashes, threshold).map((g) =>
     g.map((at) => list[known[at]!]!.src),
   );
   host.duplicateGroups = groups;
@@ -161,7 +162,7 @@ export async function createEditedImage(
   image.src = src;
   if (!(await loaded)) return null;
   const angle = ((options.angle ?? host.straighten) * Math.PI) / 180;
-  const crop = cropRect(
+  const crop = computeCropRect(
     image.naturalWidth,
     image.naturalHeight,
     options.ratio ?? host.cropRatio,
