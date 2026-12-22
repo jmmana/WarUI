@@ -1,3 +1,4 @@
+import { loadFeature } from '../../base/features.js';
 import { field } from '../chart-kit/chart-element.js';
 import { chainOf } from './org-tree.js';
 import type { WarOrgChartTourStep } from './org-types.js';
@@ -111,9 +112,14 @@ export function endTour(host: OrgChartHost): void {
   host.highlightKeys = [];
 }
 
-/** Executes startEdit for WarOrgChart. */
-export function startEdit(host: OrgChartHost, key: string): void {
-  if (host.inlineEdit && host.node(key)) host.editing = key;
+/** Opens the inline editor of a node. */
+export function handleEditStart(host: OrgChartHost, key: string): void {
+  if (!host.inlineEdit || !host.node(key)) return;
+  host.editing = key;
+  // Without its code there is no editor on screen: do not stay in editing.
+  void loadFeature(host, 'editing').then((feature) => {
+    if (!feature) host.editing = '';
+  });
 }
 
 /** Executes highlightPath for WarOrgChart. */

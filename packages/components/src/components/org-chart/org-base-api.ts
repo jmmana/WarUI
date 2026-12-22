@@ -7,7 +7,7 @@ import type { WarOrgChartRelations, WarOrgChartStats, WarOrgChartSummaryItem, Wa
 import { getOrgChartHost } from './org-host.js';
 import './org-nodes.js';
 import { getStats, getLayers, getSpanIssues, relations, tracePath, getDiff, getUsage, getSuccessionGaps, getSummary, exportChartTokens } from './org-analytics.js';
-import { isCollapsed, toggle, expandAll, collapseAll, setDepth, setRoot, focusNode, startTour, tourPosition, stepTour, endTour, startEdit, highlightPath, search } from './org-navigation.js';
+import { isCollapsed, toggle, expandAll, collapseAll, setDepth, setRoot, focusNode, startTour, tourPosition, stepTour, endTour, handleEditStart, highlightPath, search } from './org-navigation.js';
 import { effectiveZoom, origin, zoomIn, zoomOut, fit, getRecords, apply, add, edit, removeNode, move, canUndo, canRedo, undo, redo, startScenario, inScenario, commit, discard, exportData, importData } from './org-mutations.js';
 import { treeKey, onPan, getPrintPages, getActionLinks, runAction, getTableRows, columnsOf, editCell, sortTable } from './org-interaction.js';
 
@@ -69,7 +69,7 @@ export class OrgBaseApi extends OrgBaseLifecycle {
   endTour(): void { endTour(getOrgChartHost(this)); }
 
   /** Starts editing the name of a node in place. */
-  startEdit(key: string): void { startEdit(getOrgChartHost(this), key); }
+  startEdit(key: string): void { handleEditStart(getOrgChartHost(this), key); }
 
   /** Marks the chain of command of a node. */
   highlightPath(key: string): void { highlightPath(getOrgChartHost(this), key); }

@@ -147,7 +147,9 @@ export class OrgBaseLifecycle extends WarChartElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
-    if (getOrgChartHost(this).editing && changed.has('editing')) {
+    // `inlineEdit` changes again when the editor code arrives late.
+    const opened = changed.has('editing') || changed.has('inlineEdit');
+    if (getOrgChartHost(this).editing && opened) {
       const input =
         this.renderRoot.querySelector<HTMLInputElement>('.inline-edit');
       input?.focus?.();
