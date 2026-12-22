@@ -226,6 +226,10 @@ export interface WarGrid {
     format: WarGridExportFormat,
     options?: WarGridExportOptions,
   ): Promise<boolean>;
+  /** Downloads the rows as CSV (formula safe; `bom` for Excel); false when cancelled. */
+  exportCsv(options?: WarGridExportOptions): Promise<boolean>;
+  /** Downloads the rows as an Excel workbook with typed cells; false when cancelled. */
+  exportXlsx(options?: WarGridExportOptions): Promise<boolean>;
   getChromeState(): WarGridChromeState;
   /** Applies the keys a state has; the rest stays. */
   applyChromeState(state: Partial<WarGridChromeState>): void;
