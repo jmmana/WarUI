@@ -152,7 +152,7 @@ export class SpreadsheetUi {
       this.scrollLeft,
       view.width,
     );
-    this.host.updateComplete.then(() => {
+    void this.host.updateComplete.then(() => {
       grid.scrollTop = this.scrollTop;
       grid.scrollLeft = this.scrollLeft * rtl;
     });

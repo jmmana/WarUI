@@ -79,7 +79,7 @@ function handleRenameBlur(
 ): void {
   const name = (event.target as HTMLInputElement).value.trim();
   ui.renaming = undefined;
-  if (name) handleSheetCommand(ui, 'rename', sheet, name);
+  if (name) void handleSheetCommand(ui, 'rename', sheet, name);
   ui.refresh();
 }
 
@@ -94,13 +94,13 @@ function handleTabKey(
   const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   const step = event.key === forward ? 1 : event.key === back ? -1 : 0;
   if (step && (event.ctrlKey || event.altKey))
-    handleSheetCommand(ui, 'move', sheet, at + step);
+    void handleSheetCommand(ui, 'move', sheet, at + step);
   else if (step)
     ui.session.showSheet((at + step + book.sheets.length) % book.sheets.length);
   else if (event.key === 'Home') ui.session.showSheet(0);
   else if (event.key === 'End') ui.session.showSheet(book.sheets.length - 1);
   else if (event.key === 'F2') ui.renaming = sheet.id;
-  else if (event.key === 'Delete') handleSheetCommand(ui, 'remove', sheet);
+  else if (event.key === 'Delete') void handleSheetCommand(ui, 'remove', sheet);
   else return;
   event.preventDefault();
   ui.refresh();
@@ -145,10 +145,10 @@ function renderTab(ui: SpreadsheetUi, sheet: SheetState, index: number) {
       e.preventDefault();
       const from = e.dataTransfer?.getData('text/x-war-sheet');
       if (from)
-        handleSheetCommand(
+        void handleSheetCommand(
           ui,
           'move',
-          ui.session.book.sheets[Number(from)]!,
+          ui.session.book.sheets[Number(from)],
           index,
         );
     }}

@@ -125,12 +125,7 @@ function fillLine(
   const series =
     values.every((v) => typeof v === 'number' || typeof v === 'string') &&
     (seed.length > 1 || typeof values[0] === 'string')
-      ? fillSeries(
-          values as (string | number)[],
-          targets.length,
-          'series',
-          reverse,
-        )
+      ? fillSeries(values, targets.length, 'series', reverse)
       : undefined;
   return targets.flatMap((to, i) => {
     if (isLocked(sheet, to.row, to.column)) return [];

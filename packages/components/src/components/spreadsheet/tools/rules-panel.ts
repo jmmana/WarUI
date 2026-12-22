@@ -28,7 +28,10 @@ function applyRules(ui: SpreadsheetUi, meta: Partial<SheetMeta>): void {
 
 const getFieldReader = (form: HTMLFormElement) => {
   const data = new FormData(form);
-  return (name: string) => String(data.get(name) ?? '').trim();
+  return (name: string) => {
+    const value = data.get(name);
+    return typeof value === 'string' ? value.trim() : '';
+  };
 };
 
 const parseRuleValue = (text: string) =>

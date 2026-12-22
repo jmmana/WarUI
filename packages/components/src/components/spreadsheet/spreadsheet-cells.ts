@@ -11,10 +11,7 @@ import {
   rectsTouch,
   type CellRect,
 } from '@warlockcode/warui-core/spreadsheet/address';
-import {
-  COLUMN_HEADER_HEIGHT,
-  ROW_HEADER_WIDTH,
-} from './spreadsheet-layout.js';
+import { COLUMN_HEADER_HEIGHT } from './spreadsheet-layout.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
 import { getCellStyle } from './spreadsheet-cell-style.js';
 import {

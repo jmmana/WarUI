@@ -77,7 +77,7 @@ describe('war-spreadsheet tools and files', () => {
       new Event('submit', { cancelable: true }),
     );
     await element.updateComplete;
-    expect($(element, '.name-box') as HTMLInputElement).toHaveProperty(
+    expect($<HTMLInputElement>(element, '.name-box')).toHaveProperty(
       'value',
       'A3',
     );

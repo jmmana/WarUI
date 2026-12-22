@@ -3,8 +3,7 @@
  * incremental recalculation. Cycles give #CIRC!; nothing recurses on the chain,
  * so long chains cannot overflow the stack.
  */
-import { SheetError } from '../grid/sheet-errors.js';
-import type { Scalar, SheetArg } from '../grid/sheet-functions.js';
+import type { Scalar } from '../grid/sheet-functions.js';
 import { keyColumn, keyRow } from './address.js';
 import { DependencyIndex, formulaId, type Precedent } from './dependencies.js';
 import {
@@ -33,7 +32,7 @@ export interface CalculationEngine {
   /** Recalculates what depends on the changed cells; returns the evaluations done. */
   update(changes: readonly { sheet: SheetState; key: number }[]): number;
   /** The computed value of a cell, or its typed value. */
-  value(sheet: SheetState, key: number): Scalar;
+  readonly value: (sheet: SheetState, key: number) => Scalar;
 }
 
 /** The formulas of a workbook as nodes of a dependency graph. */

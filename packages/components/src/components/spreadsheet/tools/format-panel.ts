@@ -20,13 +20,16 @@ const sides = [
   ['l', 'borderLeft'],
 ] as const;
 
+function getText(data: FormData, name: string): string {
+  const value = data.get(name);
+  return typeof value === 'string' ? value : '';
+}
+
 function apply(ui: SpreadsheetUi, form: HTMLFormElement): void {
   const data = new FormData(form);
   const format = data.get('format') as WarCellStyle['format'];
-  const decimals = String(data.get('decimals') ?? '');
-  const currency = String(data.get('currency') ?? '')
-    .trim()
-    .toUpperCase();
+  const decimals = getText(data, 'decimals');
+  const currency = getText(data, 'currency').trim().toUpperCase();
   const border = sides.map(([side]) => (data.has(side) ? side : '')).join('');
   applyStyle(ui, {
     format: format === 'general' ? undefined : format,
