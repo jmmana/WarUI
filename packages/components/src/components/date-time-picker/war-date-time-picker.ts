@@ -147,6 +147,10 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
 
   /** Loaded when one of their properties is set; `date-time-picker/full` loads all. */
   static override features = defineFeatures({
+    panel: {
+      props: { open: false, display: 'popup', mountStrategy: undefined },
+      load: () => import('./features/panel.js'),
+    },
     zones: {
       props: {
         displayTimeZone: undefined,

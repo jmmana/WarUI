@@ -7,8 +7,7 @@ import { canShowClear, isFieldInvalid, renderClearButton, renderField, renderTri
 import { getNative, handleAccessibleName, handleHintText, handlePreviewText } from './date-time-picker-native-input.js';
 import { handleRelativeText } from './date-time-picker-relative-dates.js';
 import { renderComparison } from './date-time-picker-comparison.js';
-import { renderAsyncStatus } from './date-time-picker-render-slots.js';
-import { renderPanel } from './date-time-picker-render-panel.js';
+import { getPanelModule, renderPanelError } from './date-time-picker-panel-loader.js';
 import { handlePopupMounted } from './date-time-picker-popup.js';
 
 export let nextId = 0;
@@ -70,7 +69,7 @@ function renderInputBlock(host: DateTimePickerHost, ids: PickerIds) {
     ${renderInputStatus(host)}
     ${host.renderFeature('zones')} ${renderComparison(host)}
     ${showError ? html`<div part="error" id=${ids.error} role="alert">${message}</div>` : nothing}
-    ${renderAsyncStatus(host)} ${renderLiveRegion(host)}`;
+    ${renderAsyncStatus(host)} ${renderPanelError(host)} ${renderLiveRegion(host)}`;
 }
 
 /** Renders the relative text, range count and parse preview. */
@@ -113,6 +112,29 @@ function renderLiveRegion(host: DateTimePickerHost) {
     : nothing;
 }
 
+/** Renders the pending or failed state of the async time check. */
+function renderAsyncStatus(host: DateTimePickerHost) {
+  const check = host.timeCheck;
+  if (check.pending)
+    return html`<span part="pending" role="status" aria-live="polite"
+      >${host.getUi('checking', 'Checking host time…')}</span
+    >`;
+  if (check.failed && check.message && host.asyncFailure === 'allow')
+    return html`<div part="async-note" role="status">
+      ${check.message}
+      <button
+        type="button"
+        part="retry"
+        @click=${() => {
+          host.retryValidation();
+        }}
+      >
+        ${host.getUi('retry', 'Retry')}
+      </button>
+    </div>`;
+  return nothing;
+}
+
 /** Renders the discard confirmation of the popup. */
 function renderDiscardAsk(host: DateTimePickerHost) {
   return html`<div part="discard" role="alertdialog">
@@ -153,7 +175,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       ${host.dialogLabel ? html`<h2 id="${panelId}-title" part="dialog-title" class="sr-only">${host.dialogLabel}</h2>` : nothing}
       ${
         handlePopupMounted(host) && desktop && !getNative(host)
-          ? renderPanel(host)
+          ? getPanelModule(host)?.renderPanel(host)
           : nothing
       }
       ${host.showArrow ? html`<span part="arrow" aria-hidden="true"></span>` : nothing}
@@ -165,7 +187,7 @@ function renderPopupBlock(host: DateTimePickerHost, panelId: string) {
       aria-label=${host.label || host.getUi('choose', 'Choose date')}
       hidden
     >
-      ${host.open && !desktop && !getNative(host) ? renderPanel(host) : nothing}
+      ${host.open && !desktop && !getNative(host) ? getPanelModule(host)?.renderPanel(host) : nothing}
     </dialog>`;
 }
 
@@ -195,7 +217,7 @@ export function render(host: DateTimePickerHost) {
       aria-label=${ifDefined(handleAccessibleName(host))}
     >
       ${host.showInput ? input : nothing} ${host.renderChips()}
-      ${renderPanel(host)}
+      ${getPanelModule(host)?.renderPanel(host) ?? nothing}
     </div>`;
   return html`${input}${renderPopupBlock(host, ids.panel)}`;
 }

@@ -1,15 +1,11 @@
 import type { OverlayCloseReason } from '../../controllers/overlay/overlay-controller.js';
-import { dayPeriods } from '@warlockcode/warui-core/datetime/format';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import type { TimeParts } from './time-panel.js';
-import { getStepMinutes, handleTimeBlocked } from './date-time-picker-time-limits.js';
-import { getFormatLocale, handleMeridiemLabelsValid } from './date-time-picker-locale.js';
 import { focusOnOpenTarget } from './date-time-picker-popup-position.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
 import { getNative } from './date-time-picker-native-input.js';
+import { getPanelModule } from './date-time-picker-panel-loader.js';
 import { handleSettleIncompleteRange } from './date-time-picker-range-validation.js';
 
-import { getPanelOptions, getWallTimeParts } from './date-time-picker-panel-options.js';
 
 /** Handles onMedia callback for WarDateTimePicker. */
 export function handleMedia(host: DateTimePickerHost): void {
@@ -92,52 +88,14 @@ export function syncMedia(host: DateTimePickerHost): void {
   host.mobile = host.mediaQuery?.matches === true;
 }
 
-/** Executes panelHost for WarDateTimePicker. */
-export function handlePanelHost(host: DateTimePickerHost) {
-  return {
-    get root() {
-      return null;
-    },
-    hostElement: host as HTMLElement,
-    parts: () => getWallTimeParts(host),
-    hourCycle: () => (host.hourCycle === 'h12' ? 'h12' : 'h23'),
-    withSeconds: () => host.withSeconds,
-    steps: () => ({
-      hour: Math.max(1, host.hourStep),
-      minute: Math.max(1, getStepMinutes(host) ?? 1),
-      second: Math.max(1, host.secondStep),
-    }),
-    locked: () => host.locked,
-    periods: () =>
-      dayPeriods(
-        getFormatLocale(host),
-        handleMeridiemLabelsValid(host)
-          ? (host.dayPeriodLabels ?? host.meridiemLabels)
-          : undefined,
-      ),
-    blocked: (unit: 'hour' | 'minute' | 'second', value: number) =>
-      handleTimeBlocked(host, unit, value),
-    pick: (part: 'hour' | 'minute' | 'second', value: number) => {
-      host.pickTime(part, value);
-    },
-    pickParts: (parts: TimeParts) => {
-      host.pickTime('hour', parts.hour, parts);
-    },
-    digits: (text: string) => host.getDigits(text),
-    t: (key: string, fallback: string, values?: Record<string, string>) =>
-      host.getUi(key, fallback, values),
-    emit: (name: string, detail: unknown) => {
-      if (name === 'input-mode-change')
-        host.clockInputMode = (
-          detail as { inputMode: 'clock' | 'text' }
-        ).inputMode;
-      host.emit(name, detail);
-    },
-    update: () => {
-      host.requestUpdate();
-    },
-    options: () => getPanelOptions(host),
-  };
+/** Moves focus into a modal popup, once its cells exist. */
+function focusModalCell(host: DateTimePickerHost): void {
+  const focus = (): void =>
+    host.renderRoot
+      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
+      ?.focus();
+  if (getPanelModule(host)) return focus();
+  void host.updateComplete.then(focus);
 }
 
 /** Executes reportOpen for WarDateTimePicker. */
@@ -148,10 +106,7 @@ export function handleReportOpen(host: DateTimePickerHost): void {
   if (host.open) host.mountedOnce = true;
   if (host.open) focusOnOpenTarget(host);
   else host.discardAsk = false;
-  if (host.open && host.modalPopup)
-    host.renderRoot
-      .querySelector<HTMLElement>('[data-cell][tabindex="0"]')
-      ?.focus();
+  if (host.open && host.modalPopup) focusModalCell(host);
 }
 
 /** Handles onConfirm callback for WarDateTimePicker. */
@@ -179,16 +134,19 @@ export function handleCancel(host: DateTimePickerHost): void {
 
 /** Executes closeOverlays for WarDateTimePicker. */
 export function closeOverlays(host: DateTimePickerHost): void {
-  host.popup.close('api');
-  host.sheet.close('api');
+  host.popup?.close('api');
+  host.sheet?.close('api');
 }
 
 /** Executes syncOverlays for WarDateTimePicker. */
 export function syncOverlays(host: DateTimePickerHost): void {
+  const { popup, sheet } = host;
+  // The overlays arrive with the panel; `open` stays set until then.
+  if (!popup || !sheet) return;
   // A selection that closes the panel must not drop focus on the document.
   if (
     !host.open &&
-    (host.popup.isOpen || host.sheet.isOpen) &&
+    (popup.isOpen || sheet.isOpen) &&
     host.shadowRoot?.activeElement?.closest('[part=popup], [part=sheet]')
   )
     if (!host.noReturnFocus) focusTrigger(host);
@@ -202,15 +160,15 @@ export function syncOverlays(host: DateTimePickerHost): void {
     host.display === 'popup' &&
     !getNative(host) &&
     host.resolvedVariant === 'mobile';
-  if (wantPopup && !host.popup.isOpen) host.popup.open();
-  if (!wantPopup && host.popup.isOpen) {
-    host.popup.close(
+  if (wantPopup && !popup.isOpen) popup.open();
+  if (!wantPopup && popup.isOpen) {
+    popup.close(
       (host.closeReason as OverlayCloseReason | undefined) ?? 'api',
     );
     host.closeReason = undefined;
   }
-  if (wantSheet && !host.sheet.isOpen) host.sheet.open();
-  if (!wantSheet && host.sheet.isOpen) host.sheet.close('api');
+  if (wantSheet && !sheet.isOpen) sheet.open();
+  if (!wantSheet && sheet.isOpen) sheet.close('api');
 }
 
 /** Executes show for WarDateTimePicker. */

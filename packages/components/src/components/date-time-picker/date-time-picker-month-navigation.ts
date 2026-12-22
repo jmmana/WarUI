@@ -4,7 +4,6 @@ import { partsToWall, wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 import { typeToJumpTarget } from './keymap.js';
-import { handleMonthBlocked } from './date-time-picker-calendar-cell.js';
 import { formatTodayWall } from './date-time-picker-formatting.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { getMultiplePeriods, getPeriodOptions, handleChangeView, handlePeriodKey } from './date-time-picker-periods.js';
@@ -12,7 +11,7 @@ import { handlePickDates } from './date-time-picker-day-selection.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { getFormatLocale } from './date-time-picker-locale.js';
 import { handleClampWall, handleShiftCursor } from './date-time-picker-time-limits.js';
-import { getPanelCount, handleMonthStep, handleMovePanels } from './date-time-picker-month-panels.js';
+import { getPanelCount, handleMonthStep, handleMovePanels, handleMonthBlocked } from './date-time-picker-month-panels.js';
 
 /** Executes yearPage for WarDateTimePicker. */
 export function handleYearPage(host: DateTimePickerHost, year: number): { start: number; count: number; padded: boolean; first: number; last: number; } {

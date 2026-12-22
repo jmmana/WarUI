@@ -7,7 +7,7 @@ import { resolveRelative } from './date-time-picker-relative-dates.js';
 import { loadPack } from './date-time-picker-locale.js';
 import { handleReadUrl } from './date-time-picker-url-state.js';
 import { syncMobile, syncTheme } from './date-time-picker-theme.js';
-import { handleCenterWheel } from './date-time-picker-wheel.js';
+import { getPanelModule, syncPanelLoad } from './date-time-picker-panel-loader.js';
 import { loadMonth } from './date-time-picker-month-navigation.js';
 import { syncForm } from './date-time-picker-form-state.js';
 import { handleReportContext } from './date-time-picker-availability.js';
@@ -70,7 +70,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   resolveRelative(host);
   syncMobile(host);
   syncTheme(host);
-  handleCenterWheel(host);
+  getPanelModule(host)?.handleCenterWheel(host);
   loadMonth(host);
   syncForm(host);
   handleReportContext(host);
@@ -84,6 +84,7 @@ export function handleUpdated(host: DateTimePickerHost, changed: PropertyValues<
   host.toggleAttribute('data-bidi-isolation', !!host.bidiIsolation);
   syncFocusRing(host);
   handleReportOpen(host);
+  syncPanelLoad(host);
   focusPendingTargets(host);
 }
 
