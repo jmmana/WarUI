@@ -2,7 +2,7 @@ import type { SwitchModel } from './switch-state.js';
 import type { WarSwitchCause } from './switch-types.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
-import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { featureModule, loadFeature } from '../../base/features.js';
 import type * as Confirmation from './features/confirmation.js';
 
 /** Executes needsConfirm for WarSwitch. */
@@ -104,10 +104,16 @@ export async function handleChangeRequest(host: SwitchHost, cause: WarSwitchCaus
     if (host.commit(next, cause) && optimistic) host.verify(optimistic, before);
     return;
   }
-  handleFeatureCall<typeof Confirmation>(host, 'confirmation', (feature) => {
+  const ask = (feature: typeof Confirmation) => {
     // A second click may have queued while the feature was loading.
     if (!isRequestBlocked(host, internals.busy)) void feature.handleConfirmationRequest(host, next, cause);
-  });
+  };
+  const loaded = featureModule<typeof Confirmation>(host, 'confirmation');
+  if (loaded) return ask(loaded);
+  const feature = await loadFeature<typeof Confirmation>(host, 'confirmation');
+  if (feature) return ask(feature);
+  // Without the prompt nothing may change, and the user has to know why.
+  host.fail('confirmation', new Error(host.msg('switchConfirmFailed')));
 }
 
 /** Executes settle for WarSwitch. */
