@@ -27,7 +27,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
   abstract setValue(value: unknown): void;
 
 
-  /** Context. @exception default-path */
+  /** Context values read by exact-match rules. */
   protected get context(): WarSelectContext {
     const value = this.multiple ? this.working : [this.getValue()];
     return {
@@ -37,7 +37,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
   }
 
 
-  /** Waiting for parent. @exception default-path */
+  /** Whether the options depend on a parent value that is still empty. */
   protected get waitingForParent(): boolean {
     const parent = this.parentValue;
     return (
@@ -172,7 +172,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
     }
   }
 
-  /** Writes the merged state of every option into the items. @exception default-path */
+  /** Writes the merged state of every option into the items. */
   protected applyAvailability(items: Item[]): Item[] {
     const context = this.context;
     const rules = this.optionRules.map((rule) => rule.when(context));
@@ -192,7 +192,7 @@ export abstract class SelectAvailabilityRules extends SelectAvailabilityProperti
   }
 
 
-  /** Drops hidden options from the listed ones. @exception default-path */
+  /** Drops hidden options from the listed ones. */
   protected visible(items: Item[]): Item[] {
     return items.flatMap((item) => {
       if (!this.states.get(item.value)?.hidden) return [item];

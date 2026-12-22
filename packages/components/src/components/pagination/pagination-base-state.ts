@@ -50,7 +50,7 @@ export class PaginationStateBase extends WarElement {
 
   protected readonly onViewport = (): void => onViewport(getPaginationHost(this));
 
-  /** The narrowest breakpoint rule that currently applies. @exception default-path */
+  /** The narrowest breakpoint rule that currently applies. */
   get activeBreakpoint(): WarPaginationBreakpoint | undefined { return activeBreakpoint(getPaginationHost(this)); }
 
   getDirection(): 'ltr' | 'rtl' { return getDirection(getPaginationHost(this)); }
@@ -61,9 +61,9 @@ export class PaginationStateBase extends WarElement {
    */
   getMessage(key: string, values: Record<string, string | number> = {},): string { return getMessage(getPaginationHost(this), key, values); }
 
-  /** @exception default-path */
+  /** Translated message with its values filled in. */
   protected text(key: string, values: Record<string, string | number> = {},): string { return text(getPaginationHost(this), key, values); }
 
-  /** @exception default-path */
+  /** Loads a locale pack on demand; resolves false when it cannot load. */
   protected loadLocale(): void { loadLocale(getPaginationHost(this)); }
 }

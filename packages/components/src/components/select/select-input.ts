@@ -37,7 +37,7 @@ export abstract class SelectInput extends SelectPopup {
       this.commit(this.clearValue, 'deselect', source);
   }
 
-  /** Runs the step. @exception default-path */
+  /** Called before the expansion handler moves focus. */
   protected readonly onKeydown = (event: KeyboardEvent): void => {
     if (this.locked || event.isComposing || this.composing) return;
     const { key } = event;

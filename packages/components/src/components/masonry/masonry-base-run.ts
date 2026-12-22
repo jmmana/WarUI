@@ -11,7 +11,7 @@ import { MasonryBaseApply } from './masonry-base-apply.js';
 
 /** Layout run: reads, packs and applies the item positions of the masonry. */
 export abstract class MasonryBaseRun extends MasonryBaseApply {
-  /** Runs one layout pass. @exception default-path */
+  /** Runs one layout pass. */
   private run(): void {
     const host = getMasonryHost(this);
     if (!this.isConnected) return;
@@ -38,7 +38,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     this.syncAfterLayout(view, grid, packed, moves, started);
   }
 
-  /** Measure viewport, run by the default mount. @exception default-path */
+  /** Observes the list size and reports viewport resizes. */
   private measureViewport(container: HTMLElement): MasonryRunView {
     const host = getMasonryHost(this);
     const horizontal =
@@ -62,7 +62,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     return { container, horizontal, rtl, width, gaps, sequence, total, full };
   }
 
-  /** Apply item labels, run by the default mount. @exception default-path */
+  /** Sets role, position and label on every item. */
   private applyItemLabels(sequence: MasonryRunView['sequence']) {
     const host = getMasonryHost(this);
     const total = sequence.length;
@@ -81,7 +81,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     host.updateRoving(sequence);
   }
 
-  /** Resolve grid, run by the default mount. @exception default-path */
+  /** Works out tracks, spans and track size for the current width. */
   private resolveGrid(view: MasonryRunView): MasonryRunGrid {
     const host = getMasonryHost(this);
     const { horizontal, width, gaps, sequence } = view;
@@ -118,7 +118,7 @@ export abstract class MasonryBaseRun extends MasonryBaseApply {
     return { spans, tracks, trackSize };
   }
 
-  /** Sync after layout, run by the default mount. @exception default-path */
+  /** Updates focus, window and events once a layout has run. */
   private syncAfterLayout(
     view: MasonryRunView,
     grid: MasonryRunGrid,

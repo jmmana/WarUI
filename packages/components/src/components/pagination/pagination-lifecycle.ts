@@ -1,6 +1,6 @@
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes firstUpdated for WarPagination. @exception default-path */
+/** Restores the saved page and reads the URL after the first render. */
 export function firstUpdated(host: PaginationHost): void {
   host.restore();
   host.readUrl();

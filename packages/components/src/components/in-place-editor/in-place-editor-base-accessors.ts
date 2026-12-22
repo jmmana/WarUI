@@ -4,7 +4,7 @@ import { InPlaceEditorBaseGroup } from './in-place-editor-base-group.js';
 
 /** Value, draft, snapshot and history accessors of the in-place editor. */
 export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup {
-  /** Whether the user may start editing now. @exception default-path */
+  /** Whether the user may start editing now. */
   get editable(): boolean {
     const host = getInPlaceEditorHost(this);
     if (host.disabled || host.readOnly || host.lockedBy) return false;
@@ -94,7 +94,7 @@ export abstract class InPlaceEditorBaseAccessors extends InPlaceEditorBaseGroup 
   }
 
 
-  /** @exception default-path */
+  /** Current mode: `display`, `editing` or `saving`. */
   getState(): string {
     const host = getInPlaceEditorHost(this);
     return host.editing ? (host.saving ? 'saving' : 'editing') : 'display';

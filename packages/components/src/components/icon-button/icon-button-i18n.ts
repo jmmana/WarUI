@@ -13,7 +13,7 @@ export const iconButtonMessages = new Messages();
 
 const listeners = new Set<() => void>();
 
-/** Subscribes to catalog changes; returns the unsubscribe function. @exception default-path */
+/** Subscribes to catalog changes; returns the unsubscribe function. */
 export function onIconButtonMessages(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

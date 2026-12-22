@@ -3,7 +3,7 @@ import { getTooltipInternals } from './tooltip-internals.js';
 import { inheritedDirection, tooltipValueText, validLocale } from './tooltip-locale.js';
 import { getExplicitDirection } from './tooltip-text-formatting.js';
 
-/** Computes language for WarTooltip. @exception default-path */
+/** Computes language for WarTooltip. */
 export function getLanguage(host: TooltipHost): string {
   return (
     validLocale(host.fixedLocale) ??
@@ -12,7 +12,7 @@ export function getLanguage(host: TooltipHost): string {
   );
 }
 
-/** Executes formatValue for WarTooltip. @exception default-path */
+/** Executes formatValue for WarTooltip. */
 export function formatValue(host: TooltipHost, long = false): string {
   const internals = getTooltipInternals(host);
   if (!Number.isFinite(host.value)) return '';
@@ -45,7 +45,7 @@ export function getValueText(host: TooltipHost, long: boolean): string {
   );
 }
 
-/** Executes currentDirection for WarTooltip. @exception default-path */
+/** Executes currentDirection for WarTooltip. */
 export function getCurrentDirection(host: TooltipHost): 'ltr' | 'rtl' {
   return (
     getExplicitDirection(host) ??

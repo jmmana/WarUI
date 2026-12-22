@@ -8,7 +8,7 @@ export const booleanDefaultTrue = {
     const norm = value.trim().toLowerCase();
     return norm !== 'false' && norm !== '0' && norm !== 'no';
   },
-  /** To attribute. @exception default-path */
+  /** Writes the attribute only when the value is false. */
   toAttribute(value: boolean): string | null {
     return value ? null : 'false';
   },

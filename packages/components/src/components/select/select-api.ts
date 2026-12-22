@@ -13,7 +13,7 @@ export abstract class SelectApi extends SelectApiState {
   };
 
 
-  /** Runs the step. @exception default-path */
+  /** Sets the paging properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, { hasMore: false, scrollEndThreshold: 40 });
@@ -159,14 +159,14 @@ export abstract class SelectApi extends SelectApiState {
   }
 
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.emit('destroy', {});
   }
 
 
-  /** Lit post-update callback. @exception default-path */
+  /** Applies `classNames` and `partStyles` to the parts after a render. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (

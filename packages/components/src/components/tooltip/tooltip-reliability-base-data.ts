@@ -9,7 +9,7 @@ import { TooltipReliabilityBatchingBase } from './tooltip-reliability-base-batch
 export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatchingBase {
   // ---- lazy parts and resize -------------------------------------------
 
-  /** Materialised. @exception default-path */
+  /** Whether the lazy parts have been created. */
   get materialised(): boolean {
     const internals = getReliabilityInternals(this);
     return internals.materialised;
@@ -24,7 +24,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
-  /** Compact. @exception default-path */
+  /** Smaller nodes and tighter padding for many nodes. */
   get compact(): boolean {
     const internals = getReliabilityInternals(this);
     return internals.compact;
@@ -39,7 +39,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
-  /** Summary. @exception default-path */
+  /** Shows a strip of totals above the chart. */
   get summary(): WarTooltipSummary | null {
     return Array.isArray(getReliabilityHost(this).host.chartPoints) && getReliabilityHost(this).host.chartPoints.length
       ? (getChart(getReliabilityHost(this))?.createChartPointSet(this).summary ?? null)
@@ -52,7 +52,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
-  /** Summary text. @exception default-path */
+  /** Summary line of hidden content, or an empty string. */
   summaryText(): string {
     const summary = this.summary;
     return summary && summary.hidden > 0
@@ -72,7 +72,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
-  /** Feature status. @exception default-path */
+  /** Message of a needed feature that failed to load. */
   get featureStatus(): string {
     const internals = getReliabilityInternals(this);
     for (const name of internals.needed)
@@ -124,7 +124,7 @@ export abstract class TooltipReliabilityDataBase extends TooltipReliabilityBatch
   }
 
 
-  /** Failure. @exception default-path */
+  /** First recorded failure, if any. */
   get failure(): WarTooltipFailure | null {
     const internals = getReliabilityInternals(this);
     const first = internals.failures.values().next().value;

@@ -7,20 +7,20 @@ import { FONT_SHEETS } from './icon-button-constants.js';
 import type { IconButtonHost } from './icon-button-host.js';
 import type { WarIconButton } from './war-icon-button.js';
 
-/** Computes effectiveSpec for WarIconButton. @exception default-path */
+/** Computes effectiveSpec for WarIconButton. */
 export function effectiveSpec(host: IconButtonHost): string {
   const active = String(host.activeIcon ?? '').trim();
   return host.active && active ? active : String(host.icon ?? '').trim();
 }
 
-/** Computes effectiveFilled for WarIconButton. @exception default-path */
+/** Computes effectiveFilled for WarIconButton. */
 export function effectiveFilled(host: IconButtonHost): boolean {
   return (
     host.filled || (host.active && !String(host.activeIcon ?? '').trim())
   );
 }
 
-/** Executes refreshIcon for WarIconButton. @exception default-path */
+/** The first light-DOM child with `slot="icon"`, or `null`. */
 export function refreshIcon(host: IconButtonHost): void {
   const spec = host.effectiveSpec;
   const waiting = host.lazy && !host.visible;
@@ -122,7 +122,7 @@ export function fail(host: IconButtonHost, reason: WarIconErrorReason, icon: str
   return { state: 'fallback' };
 }
 
-/** Executes syncSlotted for WarIconButton. @exception default-path */
+/** Executes syncSlotted for WarIconButton. */
 export function syncSlotted(host: IconButtonHost): void {
   const slot =
     host.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])');

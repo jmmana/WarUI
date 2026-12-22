@@ -128,7 +128,7 @@ export function createKeyboardAlternatives(options: {
   return list;
 }
 
-/** Returns the 0-based line index containing `selectionStart`. @exception default-path */
+/** Returns the 0-based line index containing `selectionStart`. */
 export function computeActiveLineIndex(
   value: string,
   selectionStart: number,
@@ -157,7 +157,7 @@ export function computeLineStartOffset(
   return value.length;
 }
 
-/** Resolve line level and group. @exception default-path */
+/** Outline level and group of one line, from headings and list markers. */
 function resolveLineLevelAndGroup(line: string): {
   level: number;
   group?: string;
@@ -178,7 +178,7 @@ function resolveLineLevelAndGroup(line: string): {
   return { level: 1 };
 }
 
-/** Lists the lines that are not hidden, each with its original index. @exception default-path */
+/** Lists the lines that are not hidden, each with its original index. */
 function getVisibleRawLines(
   rawLines: readonly string[],
   hiddenLineIndices: ReadonlySet<number> | undefined,
@@ -191,7 +191,7 @@ function getVisibleRawLines(
   return visibleRaw;
 }
 
-/** Exposes semantic metadata (name, value, position, size, group, level, state) for each line. @exception default-path */
+/** Exposes semantic metadata (name, value, position, size, group, level, state) for each line. */
 export function createLineItems(options: {
   value: string;
   activeLineIndex: number;
@@ -242,7 +242,7 @@ export function createLineItems(options: {
   });
 }
 
-/** Maps line numbers to their valid gutter markers. @exception default-path */
+/** Maps line numbers to their valid gutter markers. */
 function createMarkerMap(
   options: { value: string; activeLineIndex: number; maxLineLength?: number; maxLines?: number; gutterMarkers?: Readonly<Record<number, WarTextAreaGutterMarker>>; hiddenLineIndices?: ReadonlySet<number>; },
 ) {
@@ -258,7 +258,7 @@ function createMarkerMap(
   return markerMap;
 }
 
-/** Windows large line item lists around the active line while keeping exact `position`/`setSize`. @exception default-path */
+/** Windows large line item lists around the active line while keeping exact `position`/`setSize`. */
 export function getWindowLineItems(
   items: readonly WarTextAreaLineItem[],
   activeLineIndex: number,

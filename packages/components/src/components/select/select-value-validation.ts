@@ -5,14 +5,14 @@ import { SelectValueSelection } from './select-value-selection.js';
 
 /** Form value, validity and async validation of the select. */
 export abstract class SelectValueValidation extends SelectValueSelection {
-  /** Runs the step. @exception default-path */
+  /** Async validator that syncs the form and renders when a check settles. */
   protected asyncCheck = new AsyncValidation(() => {
     this.syncForm();
     this.requestUpdate();
   });
 
 
-  /** Selected. @exception default-path */
+  /** Item of the current value, remembered for remote results. */
   protected get selected(): Item | undefined {
     const value = this.getValue();
     const found = this.items.find((item) => this.isSame(item.value, value));
@@ -24,7 +24,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Empty. @exception default-path */
+  /** Status text when the stack has no items. */
   protected get empty(): boolean {
     if (this.multiple) return !this.list.length;
     const value = this.getValue();
@@ -35,7 +35,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Validation message of the current state, empty when valid. @exception default-path */
+  /** Validation message of the current state, empty when valid. */
   protected get problem(): string {
     if (this.error) return this.error;
     const value = this.getValue();
@@ -57,7 +57,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Values of the other fields of the form, for cross-field rules. @exception default-path */
+  /** Values of the other fields of the form, for cross-field rules. */
   protected fieldContext(): { values: Record<string, unknown> } {
     const values: Record<string, unknown> = {};
     const form = this.internals?.form ?? this.closest('form');
@@ -115,7 +115,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Form text. @exception default-path */
+  /** Text submitted to a form for one value. */
   protected formText(value: unknown): string {
     if (this.serialize) return this.serialize(value);
     if (value === null || value === undefined) return '';
@@ -123,7 +123,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Submission. @exception default-path */
+  /** Value submitted with the form, one entry per value when multiple. */
   protected submission(disabled: boolean): string | FormData | null {
     if (disabled) return null;
     if (!this.multiple) return this.formText(this.getValue());
@@ -157,7 +157,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Run async validators. @exception default-path */
+  /** Runs the async validators in order and returns the first issue found. */
   protected runAsyncValidators(): void {
     if (!this.asyncValidators.length) return;
     let key: string;
@@ -177,7 +177,7 @@ export abstract class SelectValueValidation extends SelectValueSelection {
   }
 
 
-  /** Sync form. @exception default-path */
+  /** Sends the current pressed value to the form. */
   protected syncForm(): void {
     this.runAsyncValidators();
     const disabled = this.disabled || this.formDisabled;

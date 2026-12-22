@@ -16,7 +16,7 @@ import { computeValidationState } from './text-area-validation-state.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 import { watchLocale } from '../../base/locale-watch.js';
 
-/** Records an explicit density attribute and adopts the value of a server-rendered fallback textarea. @exception default-path */
+/** Records an explicit density attribute and adopts the value of a server-rendered fallback textarea. */
 export function prepareConnect(host: WarTextAreaHost): void {
   if (host.hasAttribute('density')) {
     host.isDensityExplicitlySet = true;
@@ -30,7 +30,7 @@ export function prepareConnect(host: WarTextAreaHost): void {
   }
 }
 
-/** Seeds the default value and the first history entry once per element. @exception default-path */
+/** Seeds the default value and the first history entry once per element. */
 export function initializeDefaultValue(host: WarTextAreaHost): void {
   if (host.isInitializedDefault) return;
   host.isInitializedDefault = true;
@@ -51,7 +51,7 @@ export function initializeDefaultValue(host: WarTextAreaHost): void {
   host.historyIndex = 0;
 }
 
-/** Loads stored preferences and syncs form state, then starts the locale watcher. @exception default-path */
+/** Loads stored preferences and syncs form state, then starts the locale watcher. */
 export function loadStoredState(host: WarTextAreaHost): void {
   loadEmojiPreferences(host);
   host.selectedEncoding = host.defaultEncoding;
@@ -72,7 +72,7 @@ export function loadStoredState(host: WarTextAreaHost): void {
   );
 }
 
-/** Adds the host-level tooltip, keyboard and pointer listeners. @exception default-path */
+/** Adds the host-level tooltip, keyboard and pointer listeners. */
 export function addHostListeners(host: WarTextAreaHost): void {
   host.ownerDocument.addEventListener(
     'war-text-area-tooltip-open',
@@ -86,7 +86,7 @@ export function addHostListeners(host: WarTextAreaHost): void {
   );
 }
 
-/** Reads and watches the reduced-motion and dark-scheme system preferences. @exception default-path */
+/** Reads and watches the reduced-motion and dark-scheme system preferences. */
 export function watchSystemPreferences(host: WarTextAreaHost): void {
   const win = host.ownerDocument.defaultView;
   if (typeof win?.matchMedia !== 'function') return;
@@ -104,7 +104,7 @@ export function watchSystemPreferences(host: WarTextAreaHost): void {
   );
 }
 
-/** Starts theme, resize and lazy-part observers and re-syncs layout once fonts are ready. @exception default-path */
+/** Starts theme, resize and lazy-part observers and re-syncs layout once fonts are ready. */
 export function startObservers(host: WarTextAreaHost): void {
   syncScopedInheritance(host);
   applyThemeMutationObserver(host);
@@ -122,7 +122,7 @@ export function startObservers(host: WarTextAreaHost): void {
   }
 }
 
-/** Finishes connecting: defaults, stored state, listeners, preferences and observers. @exception default-path */
+/** Finishes connecting: defaults, stored state, listeners, preferences and observers. */
 export function handleConnected(host: WarTextAreaHost): void {
   host.isDestroyedState = false;
   host.lastNotifiedLocale = getLocale(host);
@@ -134,7 +134,7 @@ export function handleConnected(host: WarTextAreaHost): void {
   startObservers(host);
 }
 
-/** Captures the focus state, releases resources and returns the element to refocus. @exception default-path */
+/** Captures the focus state, releases resources and returns the element to refocus. */
 export function prepareDisconnect(host: WarTextAreaHost): HTMLElement | null {
   const activeShadowEl = getShadowActiveElement(host);
   host.hasHadFocusOnDisconnect =
@@ -146,7 +146,7 @@ export function prepareDisconnect(host: WarTextAreaHost): HTMLElement | null {
   return restoreTarget;
 }
 
-/** Returns focus to the element focused before the host was removed, when it is still attached. @exception default-path */
+/** Returns focus to the element focused before the host was removed, when it is still attached. */
 export function restoreFocusAfterDisconnect(
   host: WarTextAreaHost,
   restoreTarget: HTMLElement | null,
@@ -159,7 +159,7 @@ export function restoreFocusAfterDisconnect(
   });
 }
 
-/** Applies the pending selection, layout, validity and focus request after the first render. @exception default-path */
+/** Applies the pending selection, layout, validity and focus request after the first render. */
 export function handleFirstUpdated(host: WarTextAreaHost): void {
   const textarea = host.textareaElement;
   if (textarea) {

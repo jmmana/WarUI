@@ -6,7 +6,7 @@ import type { RadioGroupHost } from './radio-group-host.js';
 
 import { computeOptionMeta, renderOptionBody, renderRadioInput } from './radio-group-render-options.js';
 
-/** Renders optional option tooltip, reveal panel, and audio/video media player. @exception default-path */
+/** Renders optional option tooltip, reveal panel, and audio/video media player. */
 function renderOptionOverlays(host: RadioGroupHost, item: WarRadioGroupOption, index: number, checked: boolean) {
   return html`
     ${
@@ -46,7 +46,7 @@ function renderOptionOverlays(host: RadioGroupHost, item: WarRadioGroupOption, i
   `;
 }
 
-/** Executes renderOption for WarRadioGroup. @exception default-path */
+/** Custom content of an option. */
 export function renderOption(host: RadioGroupHost, item: WarRadioGroupOption, index: number, tabStop: WarRadioGroupOption | undefined, count: number,): TemplateResult {
   const meta = computeOptionMeta(host, item, index);
   const { checked, off, id, show, hide } = meta;
@@ -96,7 +96,7 @@ function renderVirtualRadioList(host: RadioGroupHost, items: readonly WarRadioGr
       ></div>`;
 }
 
-/** Executes renderList for WarRadioGroup. @exception default-path */
+/** Executes renderList for WarRadioGroup. */
 export function renderList(host: RadioGroupHost): unknown {
   const items = host.visible;
   const enabled = items.filter((item) => !host.isOff(item));

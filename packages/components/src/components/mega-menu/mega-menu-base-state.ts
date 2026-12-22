@@ -43,7 +43,7 @@ export abstract class WarMegaMenuBaseState extends WarMegaMenuBaseLayoutProperti
   private active = 0;
   private lastTrigger: HTMLElement | null = null;
 
-  /** Sets the reactive state. @exception default-path */
+  /** Sets the reactive state. */
   constructor() {
     super();
     this.opened = '';

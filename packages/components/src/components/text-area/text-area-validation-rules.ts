@@ -41,7 +41,7 @@ export interface ValidationDraft {
   isCustomError: boolean;
 }
 
-/** Creates an empty draft for one validation pass. @exception default-path */
+/** Creates an empty draft for one validation pass. */
 export function createValidationDraft(): ValidationDraft {
   return {
     ruleErrors: [],
@@ -55,7 +55,7 @@ export function createValidationDraft(): ValidationDraft {
   };
 }
 
-/** Reads the configured limits, falling back to the effective box max length for the hard limit. @exception default-path */
+/** Reads the configured limits, falling back to the effective box max length for the hard limit. */
 export function readValidationLimits(
   host: WarTextAreaHost,
   mode: ValidationLimits['mode'],
@@ -78,7 +78,7 @@ export function readValidationLimits(
   };
 }
 
-/** Collects the external error and the email guard error. @exception default-path */
+/** Collects the external error and the email guard error. */
 export function collectExternalErrors(host: WarTextAreaHost, draft: ValidationDraft): void {
   const externalError = host.error.trim();
   if (externalError) {
@@ -91,7 +91,7 @@ export function collectExternalErrors(host: WarTextAreaHost, draft: ValidationDr
   }
 }
 
-/** Collects the required, minimum length and hard limit errors. @exception default-path */
+/** Collects the required, minimum length and hard limit errors. */
 export function collectLengthErrors(
   host: WarTextAreaHost,
   draft: ValidationDraft,
@@ -118,7 +118,7 @@ export function collectLengthErrors(
   }
 }
 
-/** Collects the maximum lines and maximum line length errors when the limit mode is `flag`. @exception default-path */
+/** Collects the maximum lines and maximum line length errors when the limit mode is `flag`. */
 export function collectLineLimitErrors(
   host: WarTextAreaHost,
   draft: ValidationDraft,
@@ -155,7 +155,7 @@ export function collectLineLimitErrors(
   }
 }
 
-/** Collects the pattern mismatch error and the custom validator errors. @exception default-path */
+/** Collects the pattern mismatch error and the custom validator errors. */
 export function collectPatternErrors(host: WarTextAreaHost, draft: ValidationDraft): void {
   if (
     host.pattern &&
@@ -186,7 +186,7 @@ export function collectPatternErrors(host: WarTextAreaHost, draft: ValidationDra
   }
 }
 
-/** Collects the blocklist errors and the async validation error. @exception default-path */
+/** Collects the blocklist errors and the async validation error. */
 export function collectBlocklistAndAsyncErrors(
   host: WarTextAreaHost,
   draft: ValidationDraft,

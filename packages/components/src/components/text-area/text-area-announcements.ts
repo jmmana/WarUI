@@ -36,7 +36,7 @@ export async function getItemState(host: WarTextAreaHost): Promise<{
   return (await handleApiFeature(host)).getItemState(host);
 }
 
-/** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). @exception default-path */
+/** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). */
 export function getLineItems(
   host: WarTextAreaHost,
 ): readonly WarTextAreaLineItem[] {
@@ -86,7 +86,7 @@ export function handleAnnounce(host: WarTextAreaHost, message: string): void {
   }, ANNOUNCE_GROUP_MS);
 }
 
-/** Capture change snapshot for the text area. @exception default-path */
+/** Capture change snapshot for the text area. */
 export function getChangeSnapshot(
   host: WarTextAreaHost,
 ): WarTextAreaChangeSnapshot {
@@ -118,7 +118,7 @@ export function handleFlushAnnouncements(host: WarTextAreaHost): void {
   });
 }
 
-/** Announce save state if changed for the text area. @exception default-path */
+/** Announce save state if changed for the text area. */
 export function handleAnnounceSaveStateIfChanged(host: WarTextAreaHost): void {
   if (!host.isConnected) return;
   const state = getSaveState(host);

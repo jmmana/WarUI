@@ -4,7 +4,7 @@ import { MasonryBaseRun } from './masonry-base-run.js';
 
 /** Move animations of the masonry. */
 export abstract class MasonryBasePlay extends MasonryBaseRun {
-  /** Play, run by the default mount. @exception default-path */
+  /** Animates the moved items, unless motion is off or degraded. */
   private play(
     moves: MasonryRunMove[],
   ): void {
@@ -79,7 +79,7 @@ export abstract class MasonryBasePlay extends MasonryBaseRun {
     );
   }
 
-  /** Stops moving items; they jump to their final place. @exception default-path */
+  /** Stops moving items; they jump to their final place. */
   cancelAnimations(notify = true): void {
     const host = getMasonryHost(this);
     const running = host.running;

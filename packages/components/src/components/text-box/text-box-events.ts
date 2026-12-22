@@ -76,7 +76,7 @@ export function handleKey(host: TextBoxHost, event: KeyboardEvent): void {
   });
 }
 
-/** Computes rewrites for WarTextBox. @exception default-path */
+/** Computes rewrites for WarTextBox. */
 export function rewrites(host: TextBoxHost): boolean {
   return Boolean(host.mask || host.masks || host.maskType);
 }

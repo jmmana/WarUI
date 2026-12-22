@@ -8,7 +8,7 @@ export abstract class WarStackBaseState extends WarStackBaseAxisProperties {
   private explicit = new Set<string>();
   private ready = false;
   private layoutObserver: ResizeObserver | null = null;
-  /** Request update, run by the default mount. @exception default-path */
+  /** Keeps the `data-war-*` hooks and `aria-busy` in step with every property change, synchronously. */
   override requestUpdate(
     name?: PropertyKey,
     oldValue?: unknown,

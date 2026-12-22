@@ -16,30 +16,30 @@ import { getTooltipElement } from './tooltip-host.js';
 
 /** Holds the opening, theme reports, state, diagnostics and integration API of the tooltip. */
 export class TooltipApiBase extends TooltipContentBase {
-  /** Pointer opening delay in milliseconds, with a provider default. @exception default-path */
+  /** Pointer opening delay in milliseconds, with a provider default. */
   get openDelay(): number { return openDelay((this as unknown as TooltipHost)); }
 
   set openDelay(value: number | undefined) { setOpenDelay((this as unknown as TooltipHost), value); }
 
-  /** Pointer closing delay in milliseconds, with a provider default. @exception default-path */
+  /** Pointer closing delay in milliseconds, with a provider default. */
   get closeDelay(): number { return closeDelay((this as unknown as TooltipHost)); }
 
   set closeDelay(value: number | undefined) { setCloseDelay((this as unknown as TooltipHost), value); }
 
-  /** Preferred placement, with a provider default. @exception default-path */
+  /** Preferred placement, with a provider default. */
   get placement(): string { return getTooltipInternals(getTooltipElement(this)).ownPlacement ?? getTooltipInternals(getTooltipElement(this)).provider?.defaults?.placement ?? 'top'; }
 
   set placement(value: string | undefined) { setPlacement((this as unknown as TooltipHost), value); }
 
-  /** Optional maximum width for this bubble. @exception default-path */
+  /** Optional maximum width for this bubble. */
   get maxWidth(): string | number | null { return getTooltipInternals(getTooltipElement(this)).ownMaxWidth ?? getTooltipInternals(getTooltipElement(this)).provider?.defaults?.maxWidth ?? null; }
 
   set maxWidth(value: string | number | null) { setMaxWidth((this as unknown as TooltipHost), value); }
 
-  /** Resolved defaults for the positioning surface. @exception default-path */
+  /** Resolved defaults for the positioning surface. */
   get providerDefaults(): WarTooltipDefaults { return getTooltipInternals(getTooltipElement(this)).provider?.defaults ?? {}; }
 
-  /** Requested visibility. Assign while detached to show on connection. @exception default-path */
+  /** Requested visibility. Assign while detached to show on connection. */
   get open(): boolean { return open((this as unknown as TooltipHost)); }
 
   set open(value: boolean) { setOpen((this as unknown as TooltipHost), value); }
@@ -62,10 +62,10 @@ export class TooltipApiBase extends TooltipContentBase {
   /** Repositions an open tooltip, including when observation is disabled. */
   refreshPosition(): void { syncPosition((this as unknown as TooltipHost)); }
 
-  /** Queries a fresh snapshot without moving focus. @exception default-path */
+  /** Queries a fresh snapshot without moving focus. */
   getState(): WarTooltipState { return getState((this as unknown as TooltipHost)); }
 
-  /** Last contained failure (renderer, template, formatter, loader or handler), if any. @exception default-path */
+  /** Last contained failure (renderer, template, formatter, loader or handler), if any. */
   get error(): WarTooltipState['error'] { return getError((this as unknown as TooltipHost)); }
 
   /** Where the data stands: ready, loading, empty, invalid or partial. */
@@ -77,7 +77,7 @@ export class TooltipApiBase extends TooltipContentBase {
   /** Local counters and timings; nothing leaves the page. */
   diagnostics(): WarTooltipDiagnostics { return getTooltipInternals(getTooltipElement(this)).rel.diagnostics(); }
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const internals = getTooltipInternals(getTooltipElement(this));
     super.connectedCallback();

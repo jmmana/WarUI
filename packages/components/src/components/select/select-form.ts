@@ -168,7 +168,7 @@ export abstract class SelectForm extends SelectPersist {
   };
 
 
-  /** Lit pre-update callback. @exception default-path */
+  /** Remembers the list scroll before new options render. */
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (this.preserveScrollOnUpdate && this.shown && changed.has('options'))
@@ -202,7 +202,7 @@ export abstract class SelectForm extends SelectPersist {
   }
 
 
-  /** Resolve missing. @exception default-path */
+  /** Looks up the option of a value that is not in the list. */
   protected resolveMissing(): void {
     const value = this.getValue();
     if (!this.resolveValue || this.empty || this.selected) return;

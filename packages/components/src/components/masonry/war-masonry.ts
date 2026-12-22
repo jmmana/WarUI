@@ -61,7 +61,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
 
   // ----------------------------------------------------------- lifecycle
 
-  /** Connected callback, run by the default mount. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getMasonryHost(this);
     super.connectedCallback();
@@ -86,7 +86,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
   }
 
 
-  /** Disconnected callback, run by the default mount. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getMasonryHost(this);
     super.disconnectedCallback();
@@ -116,7 +116,7 @@ export class WarMasonry extends MasonryBaseLayoutProperties {
   }
 
 
-  /** Updated, run by the default mount. @exception default-path */
+  /** Rebinds observers and schedules a layout after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getMasonryHost(this);
     super.updated(changed);

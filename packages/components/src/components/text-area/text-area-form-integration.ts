@@ -15,7 +15,7 @@ import {
 import { getSaveState } from './text-area-drafts.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). @exception default-path */
+/** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). */
 export function getForm(host: WarTextAreaHost): HTMLFormElement | null {
   if (host.internals?.form) return host.internals.form;
   const formAttr = host.getAttribute('form');
@@ -84,7 +84,7 @@ export function handleReportValidity(host: WarTextAreaHost): boolean {
   return snapshot.valid;
 }
 
-/** Sync form fallback binding for the text area. @exception default-path */
+/** Sync form fallback binding for the text area. */
 export function syncFormFallbackBinding(host: WarTextAreaHost): void {
   handleUnbindExternalForm(host);
   if (host.internals?.form) return;
@@ -95,7 +95,7 @@ export function syncFormFallbackBinding(host: WarTextAreaHost): void {
   target.addEventListener('reset', host.handleExternalFormReset);
 }
 
-/** Unbind external form for the text area. @exception default-path */
+/** Unbind external form for the text area. */
 export function handleUnbindExternalForm(host: WarTextAreaHost): void {
   if (!host.boundExternalForm) return;
   host.boundExternalForm.removeEventListener(
@@ -131,7 +131,7 @@ export function handleExternalFormReset(host: WarTextAreaHost): void {
   host.reset();
 }
 
-/** Build form submission value for the text area. @exception default-path */
+/** Build form submission value for the text area. */
 export function handleBuildFormSubmissionValue(
   host: WarTextAreaHost,
 ): string | File | FormData | null {
@@ -162,13 +162,13 @@ export function handleBuildFormSubmissionValue(
   }
 }
 
-/** Sync form value for the text area. @exception default-path */
+/** Syncs form value. */
 export function syncFormValue(host: WarTextAreaHost): void {
   if (!host.internals) return;
   host.internals.setFormValue(handleBuildFormSubmissionValue(host));
 }
 
-/** Compute active states for the text area. @exception default-path */
+/** Compute active states for the text area. */
 export function computeActiveStates(
   host: WarTextAreaHost,
   snapshot?: ValidationSnapshot,
@@ -211,7 +211,7 @@ export function computeActiveStates(
   return active;
 }
 
-/** Sync host flags for the text area. @exception default-path */
+/** Sync host flags for the text area. */
 export function syncHostFlags(
   host: WarTextAreaHost,
   snapshot?: ValidationSnapshot,
@@ -241,7 +241,7 @@ export function syncHostFlags(
   }
 }
 
-/** Sync form validity for the text area. @exception default-path */
+/** Sync form validity for the text area. */
 export function syncFormValidity(
   host: WarTextAreaHost,
   snapshot: ValidationSnapshot,

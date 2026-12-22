@@ -6,7 +6,7 @@ import { GaugeBaseMotion } from './gauge-base-motion.js';
 
 /** Pointer and keyboard interaction of the gauge. */
 export abstract class GaugeBaseInteraction extends GaugeBaseMotion {
-  /** Shrinks or grows the readout so it fits the hole of the dial. @exception default-path */
+  /** Shrinks or grows the readout so it fits the hole of the dial. */
   private fit(width?: number): void {
     const host = getGaugeHost(this);
     if (!host.autoFitText) return;

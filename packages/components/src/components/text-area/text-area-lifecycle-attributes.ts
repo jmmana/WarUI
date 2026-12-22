@@ -28,7 +28,7 @@ const REFLECTED_DEFAULTS = new Map<string, string>([
   ['autocapitalize', 'sentences'],
 ]);
 
-/** Records which attributes the author set explicitly, before Lit applies the change. @exception default-path */
+/** Records which attributes the author set explicitly, before Lit applies the change. */
 export function syncExplicitAttributeFlag(
   host: WarTextAreaHost,
   name: string,
@@ -43,7 +43,7 @@ export function syncExplicitAttributeFlag(
   }
 }
 
-/** Re-syncs theme, style and form bindings when a connected host changes one of their attributes. @exception default-path */
+/** Re-syncs theme, style and form bindings when a connected host changes one of their attributes. */
 export function syncConnectedAttributeEffects(host: WarTextAreaHost, name: string): void {
   if (!host.isConnected) return;
   if (name === 'data-theme-owner') {

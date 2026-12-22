@@ -78,7 +78,7 @@ export abstract class SelectBehaviourProperties extends SelectDisplay {
 
   declare protected armed: unknown;
 
-  /** Runs the step. @exception default-path */
+  /** Sets the keyboard and pointer behaviour properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

@@ -24,7 +24,7 @@ import {
 } from './text-area-validation-warnings.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Computes how close the value is to its limit. @exception default-path */
+/** Computes how close the value is to its limit. */
 export function computeLimitState(
   host: WarTextAreaHost,
   limits: ValidationLimits,
@@ -48,7 +48,7 @@ export function computeLimitState(
   return { nearLimit, atHardLimit, overSoftLimit, remainingToLimit, activeLimit };
 }
 
-/** Compute validation state for the text area. @exception default-path */
+/** Compute validation state for the text area. */
 export function computeValidationState( host: WarTextAreaHost, ): ValidationSnapshot {
   const locale = getLocale(host);
   const mode = normalizeCountMode(host.countMode);

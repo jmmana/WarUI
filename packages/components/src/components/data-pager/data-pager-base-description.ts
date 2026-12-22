@@ -6,7 +6,7 @@ import { DataPagerBaseState } from './data-pager-base-state.js';
 
 /** Accessible names, descriptions, key map and messages of the data pager. */
 export abstract class DataPagerBaseDescription extends DataPagerBaseState {
-  /** Name of the navigation landmark. @exception default-path */
+  /** Name of the navigation landmark. */
   get accessibleName(): string {
     const host = getDataPagerHost(this);
     return (
@@ -18,7 +18,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Pages and page size, plus any `aria-describedby` text. @exception default-path */
+  /** Pages and page size, plus any `aria-describedby` text. */
   get accessibleDescription(): string {
     const host = getDataPagerHost(this);
     const state = host.state;
@@ -138,7 +138,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   // --- text and formats ----------------------------------------------------
 
-  /** @exception default-path */
+  /** Translated message, preferring the `messages` override, with its values filled in. */
   private text(key: string, values?: MessageValues): string {
     const host = getDataPagerHost(this);
     const locale = host.i18n.locale;

@@ -58,7 +58,7 @@ export class EmptyStateBaseContent extends EmptyStateBaseAccessibility {
   /** Pause feed updates. The newest value per field is applied on resume. */
   pause(paused = true): void { pause(getEmptyStateHost(this), paused); }
 
-  /** Clear feed animations. @exception default-path */
+  /** Cancels the running feed animations. */
   protected clearFeedAnimations(): void { clearFeedAnimations(getEmptyStateHost(this)); }
 
   /** Apply an optional host producer atomically and retain existing copy if it fails. */
@@ -70,14 +70,14 @@ export class EmptyStateBaseContent extends EmptyStateBaseAccessibility {
   /** Detach this instance and release pending work. It can be reattached. */
   destroy(): void { destroy(getEmptyStateHost(this)); }
 
-  /** Record event. @exception default-path */
+  /** Keeps the last 32 events while test hooks are on. */
   protected recordEvent(event: WarEmptyStateEventName): void { recordEvent(getEmptyStateHost(this), event); }
 
   protected readonly onFocusIn = (): void => onFocusIn(getEmptyStateHost(this));
 
   protected readonly onFocusOut = (event: FocusEvent): void => onFocusOut(getEmptyStateHost(this), event);
 
-  /** Connect visibility. @exception default-path */
+  /** Starts watching visibility so lazy parts render once the host is on screen. */
   protected connectVisibility(): void { connectVisibility(getEmptyStateHost(this)); }
 
   protected connectResize(): void { connectResize(getEmptyStateHost(this)); }

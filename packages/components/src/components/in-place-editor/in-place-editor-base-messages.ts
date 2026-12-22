@@ -21,7 +21,7 @@ import { InPlaceEditorBaseState } from './in-place-editor-base-state.js';
 export abstract class InPlaceEditorBaseMessages extends InPlaceEditorBaseState {
   // Messages ---------------------------------------------------------------
 
-  /** A message of this element, looking at `messages` first. @exception default-path */
+  /** A message of this element, looking at `messages` first. */
   msg(key: string, values: Record<string, string | number> = {}): string {
     let text = this.messages?.[key] ?? DEFAULT_MESSAGES[key] ?? key;
     text = text.replace(

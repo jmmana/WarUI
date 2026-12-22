@@ -17,7 +17,7 @@ export function emitWarChange(
   host.emit<WarTextAreaChangeDetail>('change', detail);
 }
 
-/** Emit validation if changed for the text area. @exception default-path */
+/** Emit validation if changed for the text area. */
 export function emitValidationIfChanged(
   host: WarTextAreaHost,
   snapshot: ValidationSnapshot,
@@ -43,7 +43,7 @@ export function emitValidationIfChanged(
   });
 }
 
-/** Announce validation changes for the text area. @exception default-path */
+/** Announce validation changes for the text area. */
 export function handleAnnounceValidationChanges(
   host: WarTextAreaHost,
   snapshot: ValidationSnapshot,
@@ -200,7 +200,7 @@ function applyAsyncValidationFailure(host: WarTextAreaHost) {
   host.isValidating = false;
 }
 
-/** Cancel async validation for the text area. @exception default-path */
+/** Cancel async validation for the text area. */
 export function handleCancelAsyncValidation(host: WarTextAreaHost): void {
   host.asyncRequestId += 1;
   if (host.asyncTimer !== undefined) {

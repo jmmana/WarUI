@@ -153,7 +153,7 @@ export abstract class SelectBehaviourInput extends SelectBehaviourProperties {
 
   /* Forms */
 
-  /** Submission. @exception default-path */
+  /** Value submitted with the form, serialised as configured for multiple selections. */
   protected override submission(disabled: boolean) {
     if (disabled || !this.multiple || this.serialization === 'repeated')
       return super.submission(disabled);

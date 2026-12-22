@@ -217,7 +217,6 @@ export function provideTheme(region: Element, theme: string | undefined): void {
  * `[data-theme]` ancestor across shadow roots. Portalled parts that carry
  * `data-theme-owner="<id>"` inherit from that owner instead of their own
  * location in the page.
- * @exception default-path
  */
 export function resolveScopedTheme(element: Element): WarEmptyStateThemeName | undefined {
   const own = element.getAttribute('theme');

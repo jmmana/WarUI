@@ -9,7 +9,7 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
   destroy(): void {
     this.remove();
   }
-  /** @exception default-path */
+  /** Cancels the open, close, phase and auto-close timers. */
   private clearTimers(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.openTimer);
@@ -77,7 +77,7 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
         setTimeout(done, this.effectiveDuration() + 20),
       );
   }
-  /** @exception default-path */
+  /** Transition duration in milliseconds, zero when motion is reduced. */
   private effectiveDuration(): number {
     if (this.transition === 'none' || this.motion === 'reduce') return 0;
     const reduced = this.ownerDocument.defaultView?.matchMedia?.(

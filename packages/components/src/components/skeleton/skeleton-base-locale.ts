@@ -20,7 +20,7 @@ export abstract class SkeletonBaseLocale extends SkeletonBaseState {
   }
 
 
-  /** Direction the placeholder layout follows: `ltr` or `rtl`. @exception default-path */
+  /** Direction the placeholder layout follows: `ltr` or `rtl`. */
   get resolvedDirection(): 'ltr' | 'rtl' {
     const own = this.getAttribute('dir')?.trim().toLowerCase();
     if (own === 'ltr' || own === 'rtl') return own;
@@ -58,7 +58,7 @@ export abstract class SkeletonBaseLocale extends SkeletonBaseState {
   }
 
 
-  /** Localized label, run by the default mount. @exception default-path */
+  /** Label from the attribute, the messages or the English default. */
   private localizedLabel(
     own: string | undefined,
     key: keyof WarSkeletonStrings,
@@ -79,7 +79,7 @@ export abstract class SkeletonBaseLocale extends SkeletonBaseState {
   }
 
 
-  /** Text of the loading region label, empty when not set. @exception default-path */
+  /** Text of the loading region label, empty when not set. */
   get loadingText(): string {
     const host = getSkeletonHost(this);
     return this.localizedLabel(

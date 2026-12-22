@@ -79,7 +79,7 @@ export abstract class WarTourBaseChecklist extends WarTourBaseNavigation {
     host.prompt = null;
     this.requestUpdate();
   }
-  /** @exception default-path */
+  /** Schedules the discovery hint until the feature has been used or dismissed. */
   private armDiscovery(): void {
     const host = getTourHost(this);
     const rule = this.discovery;

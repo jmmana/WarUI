@@ -11,7 +11,7 @@ import type { WarTextAreaStrings } from './text-area-strings-type.js';
 import { type Message, validateMessage } from '@warlockcode/warui-core';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Active locale for the text area. @exception default-path */
+/** Active locale for the text area. */
 export function getLocale(host: WarTextAreaHost): string {
   const fixed = getValidBcp47Locale(host.fixedLocale);
   if (fixed) return fixed;
@@ -22,7 +22,7 @@ export function getLocale(host: WarTextAreaHost): string {
   );
 }
 
-/** Preload catalog for for the text area. @exception default-path */
+/** Preload catalog for for the text area. */
 export function handlePreloadCatalogFor(
   host: WarTextAreaHost,
   locale: string,
@@ -41,7 +41,7 @@ export function handlePreloadCatalogFor(
   });
 }
 
-/** Sync locale change for the text area. @exception default-path */
+/** Sync locale change for the text area. */
 export function syncLocaleChange(host: WarTextAreaHost): void {
   const nextLocale = getLocale(host);
   handlePreloadCatalogFor(host, nextLocale);
@@ -64,7 +64,7 @@ export function syncLocaleChange(host: WarTextAreaHost): void {
   }
 }
 
-/** Resolve message template for the text area. @exception default-path */
+/** Resolve message template for the text area. */
 export function resolveMessageTemplate(
   host: WarTextAreaHost,
   key: keyof WarTextAreaStrings,
@@ -91,7 +91,7 @@ export function resolveMessageTemplate(
   return { untranslated: isNonEnglish && !hasLocaleEntry };
 }
 
-/** T for the text area. @exception default-path */
+/** A formatted message in the active locale. */
 export function getMessage(
   host: WarTextAreaHost,
   key: keyof WarTextAreaStrings,
@@ -136,7 +136,7 @@ export function handleTVisual(
   return getPseudoLocaleText(base, untranslated);
 }
 
-/** Pseudo display for the text area. @exception default-path */
+/** Pseudo display for the text area. */
 export function handlePseudoDisplay(
   host: WarTextAreaHost,
   text: string,

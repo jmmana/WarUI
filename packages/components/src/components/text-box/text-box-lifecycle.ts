@@ -9,7 +9,7 @@ import { types, warnedLocales } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
 
-/** Executes willUpdate for WarTextBox. @exception default-path */
+/** Fixes the controlled mode and applies defaults before an update. */
 export function willUpdate(host: TextBoxHost, changed: PropertyValues): void {
   if (host.controlled === undefined) {
     host.controlled = host.assigned;
@@ -34,7 +34,7 @@ export function willUpdate(host: TextBoxHost, changed: PropertyValues): void {
   }
 }
 
-/** Executes adoptServerText for WarTextBox. @exception default-path */
+/** Executes adoptServerText for WarTextBox. */
 export function adoptServerText(host: TextBoxHost): void {
   const input = host.inputElement;
   if (!input || host.hydrationPolicy === 'prefer-state') return;
@@ -44,7 +44,7 @@ export function adoptServerText(host: TextBoxHost): void {
   host.dirty = true;
 }
 
-/** Executes referencedText for WarTextBox. @exception default-path */
+/** Executes referencedText for WarTextBox. */
 export function referencedText(host: TextBoxHost, ids: string | null): string {
   const root = host.getRootNode() as Document | ShadowRoot;
   return (ids ?? '')
@@ -59,7 +59,7 @@ export function referencedText(host: TextBoxHost, ids: string | null): string {
     .join(' ');
 }
 
-/** Executes updated for WarTextBox. @exception default-path */
+/** Syncs the control and emits count changes after an update. */
 export function updated(host: TextBoxHost, changed: PropertyValues): void {
   host.sync();
   if (host.counter && host.lastCount !== host.length) {
@@ -103,7 +103,7 @@ export function updated(host: TextBoxHost, changed: PropertyValues): void {
   }
 }
 
-/** Executes announceLength for WarTextBox. @exception default-path */
+/** Executes announceLength for WarTextBox. */
 export function announceLength(host: TextBoxHost): void {
   const length = host.length;
   if (length === host.lengthSeen) return;
@@ -145,7 +145,7 @@ export function announceLength(host: TextBoxHost): void {
   );
 }
 
-/** Executes firstUpdated for WarTextBox. @exception default-path */
+/** Replays input adopted before upgrade and applies autofocus. */
 export function firstUpdated(host: TextBoxHost): void {
   if (host.adopted !== undefined) {
     host.emit<WarTextBoxValueDetail>('input', { value: host.adopted });

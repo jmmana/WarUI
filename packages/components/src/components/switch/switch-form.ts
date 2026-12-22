@@ -2,7 +2,7 @@ import { serializeValue } from './switch-state.js';
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Computes dirty for WarSwitch. @exception default-path */
+/** Unsaved data: closing asks for confirmation. */
 export function dirty(host: SwitchHost): boolean {
   const internals = getSwitchInternals(host);
   const base = internals.baseline ?? host.model;
@@ -92,24 +92,24 @@ export function onInvalid(host: SwitchHost): void {
   if (host.validateOn !== 'manual') host.shown = true;
 }
 
-/** Computes missing for WarSwitch. @exception default-path */
+/** Computes missing for WarSwitch. */
 export function missing(host: SwitchHost): boolean {
   return host.required && host.state !== 'on';
 }
 
-/** Computes message for WarSwitch. @exception default-path */
+/** Text only: node content is reduced to its text. */
 export function message(host: SwitchHost): string {
   if (host.error) return host.error;
   if (host.shown && host.missing) return host.msg('switchRequired');
   return '';
 }
 
-/** Computes showInvalid for WarSwitch. @exception default-path */
+/** Computes showInvalid for WarSwitch. */
 export function showInvalid(host: SwitchHost): boolean {
   return host.invalid || !!host.message;
 }
 
-/** Executes syncForm for WarSwitch. @exception default-path */
+/** Sends the current pressed value to the form. */
 export function syncForm(host: SwitchHost): void {
   const text = host.effectivelyDisabled
     ? null

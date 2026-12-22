@@ -142,7 +142,7 @@ function applyDictationEnd(host: WarTextAreaHost) {
   }
 }
 
-/** Stops active speech recognition dictation. @exception default-path */
+/** Stops active speech recognition dictation. */
 export function handleStopDictation(host: WarTextAreaHost): void {
   if (host.activeRecognition) {
     try {

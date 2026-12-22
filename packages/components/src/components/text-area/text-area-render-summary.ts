@@ -16,7 +16,7 @@ import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 import { computeLayoutModes, computeInputHints, computeFooterState, computeTypographyMetrics } from './text-area-render-state.js';
 
-/** Compute the label state state of render. @exception default-path */
+/** Compute the label state state of render. */
 export function computeLabelState(host: WarTextAreaHost, state: ReturnType<typeof computeTypographyMetrics>) {
   const { effectiveBidi } = state;
 
@@ -51,7 +51,7 @@ export function computeLabelState(host: WarTextAreaHost, state: ReturnType<typeo
   return { hasLabelContent, labelTemplate };
 }
 
-/** Compute the aria labels state of render. @exception default-path */
+/** Compute the aria labels state of render. */
 export function computeAriaLabels(host: WarTextAreaHost, state: ReturnType<typeof computeLabelState>) {
   const { hasLabelContent } = state;
 
@@ -85,7 +85,7 @@ export function computeAriaLabels(host: WarTextAreaHost, state: ReturnType<typeo
   return { extLabelledbyText, computedAriaLabel, computedAriaLabelledby, extDescribedbyText, textAltMode, hasTooltip, hasEmptyContent, dataSummary, auxiliaryPartsReady, includeSummaryDesc, motionMode, reducedMotionActive };
 }
 
-/** Compute the summary text state of render. @exception default-path */
+/** Compute the summary text state of render. */
 export function computeSummaryText(host: WarTextAreaHost, state: ReturnType<typeof computeFooterState> & ReturnType<typeof computeAriaLabels>) {
   const { includeSummaryDesc, validation } = state;
 
@@ -110,7 +110,7 @@ export function computeSummaryText(host: WarTextAreaHost, state: ReturnType<type
   return { a11ySummaryText };
 }
 
-/** Compute the line and language items state of render. @exception default-path */
+/** Compute the line and language items state of render. */
 export function computeLineAndLanguageItems(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes>) {
   const { box } = state;
 
@@ -135,7 +135,7 @@ export function computeLineAndLanguageItems(host: WarTextAreaHost, state: Return
   return { windowedLineItems, activeLangItem, hasTicketPrompts, showCommentPreviewPanel, isInlineDisplay, isInlineEdit };
 }
 
-/** Compute the described by ids state of render. @exception default-path */
+/** Compute the described by ids state of render. */
 export function computeDescribedByIds(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes> & ReturnType<typeof computeInputHints> & ReturnType<typeof computeFooterState> & ReturnType<typeof computeAriaLabels> & ReturnType<typeof computeLineAndLanguageItems>) {
   const { box, tabHintText, chatHintText, includeSummaryDesc, activeReason, hasVisibleError, hasWarning, successText, hintText, hasTicketPrompts, hasCounter, extDescribedbyText, textAltMode, hasTooltip } = state;
 
@@ -162,7 +162,7 @@ export function computeDescribedByIds(host: WarTextAreaHost, state: ReturnType<t
   return { describedByIds };
 }
 
-/** Compute the overlay state state of render. @exception default-path */
+/** Compute the overlay state state of render. */
 export function computeOverlayState(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes> & ReturnType<typeof computeFooterState> & ReturnType<typeof computeAriaLabels>) {
   const { box, validation, auxiliaryPartsReady } = state;
 

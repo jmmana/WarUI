@@ -19,12 +19,12 @@ export class TooltipLoading {
     }),
   ) {}
 
-  /** Active. @exception default-path */
+  /** Whether the loading indicator is currently shown. */
   get active(): boolean {
     return this.#shownAt !== undefined;
   }
 
-  /** Sync. @exception default-path */
+  /** Updates ARIA state on every trigger. Runs automatically after each host update. */
   sync(enabled: boolean, loading: boolean, minimum: number): void {
     this.clock().clearTimeout(this.#timer);
     if (!enabled) {
@@ -43,7 +43,7 @@ export class TooltipLoading {
     }
   }
 
-  /** Clear. @exception default-path */
+  /** Drops queued messages and empties the region. */
   clear(): void {
     this.clock().clearTimeout(this.#timer);
     this.#timer = undefined;

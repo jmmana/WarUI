@@ -2,7 +2,7 @@ import { env } from './tooltip-reliability-registry.js';
 import { type ReliabilityHost, getReliabilityInternals } from './tooltip-reliability-internals.js';
 import { resolveFeature } from './tooltip-reliability-loading.js';
 
-/** Runs the syncHooks step of the reliability state. @exception default-path */
+/** Runs the syncHooks step of the reliability state. */
 export function syncHooks(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     const base = host.host.getAttribute('data-testid') || 'war-tooltip';
@@ -25,7 +25,7 @@ export function syncHooks(host: ReliabilityHost): void {
     }
   }
 
-/** Runs the syncPanel step of the reliability state. @exception default-path */
+/** Runs the syncPanel step of the reliability state. */
 export function syncPanel(host: ReliabilityHost): void {
   const internals = getReliabilityInternals(host);
     const wanted =

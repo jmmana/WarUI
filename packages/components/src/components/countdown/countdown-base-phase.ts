@@ -9,7 +9,7 @@ import { CountdownBaseClock } from './countdown-base-clock.js';
 export abstract class CountdownBasePhase extends CountdownBaseClock {
   private pendingTargetEvent = false;
 
-  /** Recomputes value and state from the clock; never accumulates drift. @exception default-path */
+  /** Recomputes value and state from the clock; never accumulates drift. */
   private evaluate(): void {
     const host = getCountdownHost(this);
     const direction = host.way();
@@ -47,7 +47,7 @@ export abstract class CountdownBasePhase extends CountdownBaseClock {
 
   private nextState: WarCountdownState = 'idle';
 
-  /** `waiting`, `early` (within `early-access` of the target) or `live` (finished). @exception default-path */
+  /** `waiting`, `early` (within `early-access` of the target) or `live` (finished). */
   private updatePhase(direction: WarCountdownDirection): void {
     const host = getCountdownHost(this);
     if (direction !== 'down') return;
@@ -68,7 +68,7 @@ export abstract class CountdownBasePhase extends CountdownBaseClock {
       this.emit('phase-change', { phase: next, previous });
   }
 
-  /** Applies the evaluated state, emits events, announces thresholds and arms the timer. @exception default-path */
+  /** Applies the evaluated state, emits events, announces thresholds and arms the timer. */
   private settle(): void {
     const host = getCountdownHost(this);
     const previous = host.current;

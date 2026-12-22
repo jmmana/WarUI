@@ -93,7 +93,7 @@ export class TextBoxApiBase extends TextBoxValueBase {
   /** Text without the mask literals. */
   get rawValue(): string { return rawValue(getTextBoxHost(this)); }
 
-  /** Length as the counter and the limit see it. @exception default-path */
+  /** Length as the counter and the limit see it. */
   get length(): number { return length(getTextBoxHost(this)); }
 
   /** Characters (or words) left, or undefined without a limit. */
@@ -113,7 +113,7 @@ export class TextBoxApiBase extends TextBoxValueBase {
 
   protected readonly handleKey = (event: KeyboardEvent): void => handleKey(getTextBoxHost(this), event);
 
-  /** The value is rewritten while typing, which drops the native undo stack. @exception default-path */
+  /** The value is rewritten while typing, which drops the native undo stack. */
   protected get rewrites(): boolean { return rewrites(getTextBoxHost(this)); }
 
   protected step(redo: boolean): void { step(getTextBoxHost(this), redo); }

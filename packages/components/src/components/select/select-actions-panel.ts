@@ -68,7 +68,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Render action bar. @exception default-path */
+  /** Replaces the action buttons; the context carries the actions to call. */
   protected renderActionBar() {
     if (!this.multiple) return nothing;
     if (!this.showClearAll && !this.showSelectedCount && !this.showSelectedOnly)
@@ -77,7 +77,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Area. @exception default-path */
+  /** Renders the header or footer slot, custom renderer or hidden placeholder. */
   protected area(name: 'header' | 'footer') {
     const hidden =
       name === 'header' ? this.hidePanelHeader : this.hidePanelFooter;
@@ -90,13 +90,13 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Render header area. @exception default-path */
+  /** Renders the panel header area. */
   protected override renderHeaderArea() {
     return this.area('header');
   }
 
 
-  /** Render tools. @exception default-path */
+  /** Adds the action bar to the header tools when it belongs there. */
   protected override renderTools() {
     return [
       this.actionsPosition === 'header' ? this.renderActionBar() : nothing,
@@ -105,7 +105,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Render footer area. @exception default-path */
+  /** Renders the footer action bar and the footer area. */
   protected override renderFooterArea() {
     return [
       this.actionsPosition === 'footer' ? this.renderActionBar() : nothing,
@@ -114,7 +114,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Header text read with the list. @exception default-path */
+  /** Header text read with the list. */
   protected override get listDescription(): string {
     if (this.hidePanelHeader) return '';
     const slot =
@@ -168,7 +168,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Render pending mark. @exception default-path */
+  /** Marks the trigger while unapplied picks are kept. */
   protected override renderPendingMark() {
     return this.keptDraft
       ? html`<span part="pending-mark" title=${this.text('pending')}>•</span>`
@@ -176,7 +176,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Render commit bar. @exception default-path */
+  /** Renders the Apply and Cancel bar of a confirmed multiple selection. */
   protected override renderCommitBar() {
     if (!this.multiple || !this.confirmSelection) return nothing;
     return this.feature<typeof Multiple>('multiple')?.renderCommitBar(this as unknown as ActionsViewHost) ?? nothing;

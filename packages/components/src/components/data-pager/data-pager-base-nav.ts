@@ -40,7 +40,7 @@ import { DataPagerBaseChange } from './data-pager-base-change.js';
  * @csspart invalid - The invalid data message.
  */
 export abstract class DataPagerBaseNav extends DataPagerBaseChange {
-  /** @exception default-path */
+  /** Status text of the current page, from the `announce` template when given. */
   private pageText(state: WarPagerState): string {
     const host = getDataPagerHost(this);
     if (host.announce && state.pageCount !== 0)
@@ -72,7 +72,7 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
     (event.target as HTMLSelectElement).value = String(host.perPage);
   }
 
-  /** @exception default-path */
+  /** Renders one navigation button, disabled while loading. */
   private button(
     part: string,
     label: string,
@@ -93,7 +93,7 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
   }
 
 
-  /** @exception default-path */
+  /** Renders a previous or next navigation button. */
   private renderNav(state: WarPagerState, empty: boolean) {
     const host = getDataPagerHost(this);
     const count = state.pageCount;
@@ -142,7 +142,7 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
     >`;
   }
 
-  /** Creates the handler of a page button that moves to an index from the UI. @exception default-path */
+  /** Creates the handler of a page button that moves to an index from the UI. */
   private createPageHandler(reason: WarPageReason, to: number): () => void {
     const host = getDataPagerHost(this);
     return () => host.change(reason, to, host.perPage, 'ui');
@@ -151,7 +151,7 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
 
 
 
-  /** The middle of the default nav: compact status, numbered page buttons or the page status. @exception default-path */
+  /** The middle of the default nav: compact status, numbered page buttons or the page status. */
   private renderPageList(state: WarPagerState, empty: boolean) {
     const host = getDataPagerHost(this);
     const count = state.pageCount;

@@ -6,7 +6,7 @@ import { WarStackBaseDividers } from './stack-base-dividers.js';
 
 /** Theme, density, gap, padding and radius resolution of the stack. */
 export abstract class WarStackBaseTheme extends WarStackBaseDividers {
-  /** Ancestors in the flattened tree, nearest first; crosses shadow roots. @exception default-path */
+  /** Ancestors in the flattened tree, nearest first; crosses shadow roots. */
   private ancestorElements(): Element[] {
     const found: Element[] = [];
     let current: Node | null = this.parentNode;
@@ -18,7 +18,7 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
     }
     return found;
   }
-  /** Theme of the nearest `[data-theme]` or `.dark` ancestor; `undefined` when there is none or it says `auto`. @exception default-path */
+  /** Theme of the nearest `[data-theme]` or `.dark` ancestor; `undefined` when there is none or it says `auto`. */
   private scopedTheme(): ResolvedTheme | undefined {
     for (const element of this.ancestorElements()) {
       const attr = element.getAttribute('data-theme')?.trim().toLowerCase();
@@ -42,7 +42,7 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
       ? 'dark'
       : 'light';
   }
-  /** Density in effect: own `density`, else the nearest provider or `data-war-density` ancestor, else `comfortable`. @exception default-path */
+  /** Density in effect: own `density`, else the nearest provider or `data-war-density` ancestor, else `comfortable`. */
   getDensity(): WarStackDensity {
     const own = normalizeDensity(this.density);
     if (own) return own;
@@ -58,7 +58,7 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
     }
     return DEFAULT_DENSITY;
   }
-  /** Sync theme attributes, run by the default mount. @exception default-path */
+  /** Writes the effective theme onto host attributes. */
   private syncThemeAttributes(): void {
     const own = normalizeTheme(this.theme) ?? 'auto';
     const scoped = own === 'auto' ? this.scopedTheme() : undefined;
@@ -70,7 +70,7 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
         this.setAttribute('data-war-scope', scoped);
     } else this.removeAttribute('data-war-scope');
   }
-  /** True when `gap` (or a responsive gap) is valid, so it beats the density default and `--war-stac-gap`. @exception default-path */
+  /** True when `gap` (or a responsive gap) is valid, so it beats the density default and `--war-stac-gap`. */
   private hasOwnGap(): boolean {
     const host = getStackHost(this);
     return (
@@ -84,17 +84,17 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
       ) !== undefined
     );
   }
-  /** CSS value of a gap: an explicit one as is, otherwise `--war-stac-gap` over the density default. @exception default-path */
+  /** CSS value of a gap: an explicit one as is, otherwise `--war-stac-gap` over the density default. */
   private gapValue(gap: string, explicit: boolean): string {
     return explicit
       ? gapCss(gap)
       : `var(--war-stac-gap, ${gapCss(DENSITY_GAP[this.getDensity()])})`;
   }
-  /** True while the stack paints a box (surface or border) and is not unstyled. @exception default-path */
+  /** True while the stack paints a box (surface or border) and is not unstyled. */
   private get boxed(): boolean {
     return (this.surface === true || this.bordered === true) && !this.unstyled;
   }
-  /** CSS for one padding axis: the explicit prop, else the token chain over the density default. @exception default-path */
+  /** CSS for one padding axis: the explicit prop, else the token chain over the density default. */
   private paddingValue(axis: 'inline' | 'block'): string {
     const own = normalizePadding(
       axis === 'inline' ? this.paddingInline : this.paddingBlock,
@@ -107,12 +107,12 @@ export abstract class WarStackBaseTheme extends WarStackBaseDividers {
       : '0';
     return `var(--war-stac-padding-${axis}, var(--war-stac-padding, ${base}))`;
   }
-  /** Radius value, run by the default mount. @exception default-path */
+  /** CSS value of a radius preset or custom length; `undefined` when invalid or empty. */
   private radiusValue(): string {
     const rounded = normalizeRounded(this.rounded);
     return rounded ? radiusCss(rounded) : 'var(--war-stac-radius, 0)';
   }
-  /** Has slotted, run by the default mount. @exception default-path */
+  /** Whether a direct child fills the named slot. */
   private hasSlotted(name: string): boolean {
     return Array.from(this.children).some(
       (child) => child.getAttribute('slot') === name,

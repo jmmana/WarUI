@@ -2,7 +2,7 @@ import { fold, normalizeDigits } from './logic.js';
 import type { WarRadioGroupOption } from './types.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 
-/** Executes inputs for WarRadioGroup. @exception default-path */
+/** Executes inputs for WarRadioGroup. */
 export function inputs(host: RadioGroupHost): HTMLInputElement[] {
   return [
     ...host.renderRoot.querySelectorAll<HTMLInputElement>(

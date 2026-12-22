@@ -163,7 +163,7 @@ export class WarSelect extends SelectForm {
   });
 
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     const saved = this.storage?.get();
@@ -179,7 +179,7 @@ export class WarSelect extends SelectForm {
   }
 
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     this.watchedForm?.removeEventListener('change', this.revalidate);
     this.watchedForm = null;
@@ -189,7 +189,7 @@ export class WarSelect extends SelectForm {
   }
 
 
-  /** Lit post-update callback. @exception default-path */
+  /** Syncs the form and restores scroll after a render. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.syncForm();
@@ -228,7 +228,7 @@ export class WarSelect extends SelectForm {
     }
   }
 
-  /** Moves the change listener to the form the select now belongs to. @exception default-path */
+  /** Moves the change listener to the form the select now belongs to. */
   private syncWatchedForm() {
     const form = this.internals?.form ?? this.closest('form');
     if (form !== this.watchedForm) {

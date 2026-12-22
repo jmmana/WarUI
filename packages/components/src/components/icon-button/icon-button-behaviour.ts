@@ -64,7 +64,7 @@ function handleKeyDown(host: IconButtonHost, event: KeyboardEvent): void {
   if (host.menuOpen) host.menuOpen = false;
 }
 
-/** Builds the tooltip and focus listeners (enter, leave, focusin, focusout). @exception default-path */
+/** Builds the tooltip and focus listeners (enter, leave, focusin, focusout). */
 function createHoverListeners(host: IconButtonHost): Listener[] {
   const enter = (): void => {
     host.tipOpen = true;
@@ -96,7 +96,7 @@ function createHoverListeners(host: IconButtonHost): Listener[] {
   ];
 }
 
-/** Builds the press, secondary-action, outside-click and shortcut listeners. @exception default-path */
+/** Builds the press, secondary-action, outside-click and shortcut listeners. */
 function createActionListeners(host: IconButtonHost): Listener[] {
   const stop = (): void => handlePressStop(host);
   const listeners: Listener[] = [
@@ -138,7 +138,7 @@ function focusFallbackTarget(host: IconButtonHost): void {
   }
 }
 
-/** Executes wireBehaviour for WarIconButton. @exception default-path */
+/** Executes wireBehaviour for WarIconButton. */
 export function applyBehaviour(host: IconButtonHost): void {
   const listeners = [...createHoverListeners(host), ...createActionListeners(host)];
   for (const [target, type, handler, capture] of listeners)

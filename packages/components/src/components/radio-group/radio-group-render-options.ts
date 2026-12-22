@@ -6,7 +6,7 @@ import type { WarRadioGroupOption } from './types.js';
 import './radio-group-constants.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 
-/** Executes priceText for WarRadioGroup. @exception default-path */
+/** Executes priceText for WarRadioGroup. */
 export function priceText(host: RadioGroupHost, item: WarRadioGroupOption): string {
   const price =
     host.billing === 'yearly' && item.priceYearly !== undefined
@@ -19,7 +19,7 @@ export function priceText(host: RadioGroupHost, item: WarRadioGroupOption): stri
   });
 }
 
-/** Executes facts for WarRadioGroup. @exception default-path */
+/** Executes facts for WarRadioGroup. */
 export function facts(host: RadioGroupHost, item: WarRadioGroupOption): string[] {
   const facts = [host.priceText(item)];
   if (item.quantity !== undefined)
@@ -39,7 +39,7 @@ export function facts(host: RadioGroupHost, item: WarRadioGroupOption): string[]
   return facts.filter(Boolean);
 }
 
-/** Renders optional image, icon, avatar, or color swatch visuals for an option label. @exception default-path */
+/** Renders optional image, icon, avatar, or color swatch visuals for an option label. */
 function renderOptionVisuals(host: RadioGroupHost, item: WarRadioGroupOption, label: string) {
   return html`${
       item.image
@@ -79,7 +79,7 @@ function renderOptionVisuals(host: RadioGroupHost, item: WarRadioGroupOption, la
 `;
 }
 
-/** Executes content for WarRadioGroup. @exception default-path */
+/** Plain-text guidance. */
 export function content(host: RadioGroupHost, item: WarRadioGroupOption, index: number, checked: boolean,): unknown {
   if (host.itemTemplate) {
     try {
@@ -115,7 +115,7 @@ export function content(host: RadioGroupHost, item: WarRadioGroupOption, index: 
     >`;
 }
 
-/** Computes option selection/disabled state, facts, badge, describedby list, and tooltip handlers. @exception default-path */
+/** Computes option selection/disabled state, facts, badge, describedby list, and tooltip handlers. */
 export function computeOptionMeta(host: RadioGroupHost, item: WarRadioGroupOption, index: number) {
   const checked = item.value === host.value;
   const off = host.isOff(item);
@@ -142,7 +142,7 @@ export function computeOptionMeta(host: RadioGroupHost, item: WarRadioGroupOptio
   return { checked, off, facts, badge, reason, described, id, show, hide };
 }
 
-/** Renders the native `<input type="radio">` control inside an option label. @exception default-path */
+/** Renders the native `<input type="radio">` control inside an option label. */
 export function renderRadioInput(host: RadioGroupHost, item: WarRadioGroupOption, index: number, tabStop: WarRadioGroupOption | undefined, count: number, meta: ReturnType<typeof computeOptionMeta>) {
   const { checked, off, reason, described, show, hide } = meta;
   return html`
@@ -232,7 +232,7 @@ function renderOptionDetails(item: WarRadioGroupOption, index: number, facts: st
   `;
 }
 
-/** Renders the primary label content and supporting details inside an option label. @exception default-path */
+/** Renders the primary label content and supporting details inside an option label. */
 export function renderOptionBody(host: RadioGroupHost, item: WarRadioGroupOption, index: number, meta: ReturnType<typeof computeOptionMeta>) {
   const { checked, facts, badge, reason } = meta;
   return html`

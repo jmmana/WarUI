@@ -134,7 +134,7 @@ export function openVersions(host: WarTextAreaHost): void {
   }
 }
 
-/** Render collaborators strip for the text area. @exception default-path */
+/** Render collaborators strip for the text area. */
 export function renderCollaboratorsStrip(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {
@@ -158,7 +158,7 @@ export function renderCollaboratorsStrip(
   </div>`;
 }
 
-/** Render remote cursors layer for the text area. @exception default-path */
+/** Render remote cursors layer for the text area. */
 export function renderRemoteCursorsLayer(
   host: WarTextAreaHost,
   backdropStyles: string,

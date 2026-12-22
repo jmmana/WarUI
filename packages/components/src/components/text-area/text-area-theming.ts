@@ -42,7 +42,7 @@ export function getResolvedTheme(
   return host.isSystemDarkScheme ? 'dark' : 'light';
 }
 
-/** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. @exception default-path */
+/** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
 export function getResolvedDensity(
   host: WarTextAreaHost,
 ): 'compact' | 'comfortable' | 'spacious' {
@@ -51,7 +51,7 @@ export function getResolvedDensity(
   return normalizeDensity(host.density);
 }
 
-/** Returns the generated brand theme for the current `brand` setting, or `null` if unset. @exception default-path */
+/** Returns the generated brand theme for the current `brand` setting, or `null` if unset. */
 export function getBrandTheme(
   host: WarTextAreaHost,
 ): WarTextAreaBrandTheme | null {
@@ -80,7 +80,7 @@ export function getPaletteColors(host: WarTextAreaHost, count = 5): string[] {
   );
 }
 
-/** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. @exception default-path */
+/** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. */
 export function getPaletteTokens(
   host: WarTextAreaHost,
   count = 5,
@@ -92,7 +92,7 @@ export function getPaletteTokens(
   );
 }
 
-/** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. @exception default-path */
+/** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. */
 export function getTokens(host: WarTextAreaHost): Record<string, string> {
   const brandTheme = host.getBrandTheme();
   const paletteMap = host.getPaletteTokens(5);
@@ -106,7 +106,7 @@ export function getTokens(host: WarTextAreaHost): Record<string, string> {
   };
 }
 
-/** Sync scoped inheritance for the text area. @exception default-path */
+/** Sync scoped inheritance for the text area. */
 export function syncScopedInheritance(host: WarTextAreaHost): void {
   const nextTheme = resolveScopedTheme(host);
   const nextDensity = resolveScopedDensity(host);
@@ -123,17 +123,17 @@ export function syncScopedInheritance(host: WarTextAreaHost): void {
   }
 }
 
-/** Get effective nonce for the text area. @exception default-path */
+/** Get effective nonce for the text area. */
 export function getEffectiveNonce(host: WarTextAreaHost): string {
   return (host.nonce || host.getAttribute('nonce') || '').trim();
 }
 
-/** Is strict csp active for the text area. @exception default-path */
+/** Is strict csp active for the text area. */
 export function isStrictCspActive(host: WarTextAreaHost): boolean {
   return host.strictCsp || Boolean(getEffectiveNonce(host));
 }
 
-/** Applies the dynamic css through an adopted stylesheet; returns false when the browser rejects it. @exception default-path */
+/** Applies the dynamic css through an adopted stylesheet; returns false when the browser rejects it. */
 function adoptDynamicSheet(
   host: WarTextAreaHost,
   root: ShadowRoot,
@@ -188,7 +188,7 @@ function applyDynamicStyleElement(
   }
 }
 
-/** Sync dynamic styles for the text area. @exception default-path */
+/** Sync dynamic styles for the text area. */
 export function syncDynamicStyles(host: WarTextAreaHost): void {
   const root = host.shadowRoot;
   if (!root) return;
@@ -232,7 +232,7 @@ export function syncDynamicStyles(host: WarTextAreaHost): void {
   applyDynamicStyleElement(host, root, doc, cssText, nonce);
 }
 
-/** Attach theme mutation observer for the text area. @exception default-path */
+/** Attach theme mutation observer for the text area. */
 export function applyThemeMutationObserver(
   textAreaHost: WarTextAreaHost,
 ): void {

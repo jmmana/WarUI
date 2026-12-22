@@ -12,7 +12,7 @@ import { computeActiveLineIndex } from './text-area-a11y-helpers.js';
 import { handleCaptureBoundaryError } from './text-area-reliability.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Get syntax highlight data for the text area. @exception default-path */
+/** Get syntax highlight data for the text area. */
 export function getSyntaxHighlightData(host: WarTextAreaHost): {
   active: boolean;
   spans: ReturnType<typeof collectSyntaxHighlightSpans>['spans'];
@@ -47,7 +47,7 @@ export function getSyntaxHighlightData(host: WarTextAreaHost): {
   }
 }
 
-/** Render gutter for the text area. @exception default-path */
+/** Render gutter for the text area. */
 export function renderGutter(
   host: WarTextAreaHost,
   showLineNumbers: boolean,

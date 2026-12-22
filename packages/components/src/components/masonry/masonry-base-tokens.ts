@@ -4,7 +4,7 @@ import { MasonryBaseHandlers } from './masonry-base-handlers.js';
 
 /** Design tokens, number and date formatting and accessibility snapshot of the masonry. */
 export abstract class MasonryBaseTokens extends MasonryBaseHandlers {
-  /** Apply token map, run by the default mount. @exception default-path */
+  /** Maps the given tokens onto the grid custom properties. */
   private applyTokenMap(): void {
     const host = getMasonryHost(this);
     for (const [component, semantic] of Object.entries(host.tokenMap ?? {})) {

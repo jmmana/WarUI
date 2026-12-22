@@ -35,7 +35,7 @@ export function setRadioGroupMessages(messages: WarRadioGroupMessages): void {
   globalMessages = { ...messages };
 }
 
-/** Looks up a message and fills `{name}` and ICU `plural` placeholders. @exception default-path */
+/** Looks up a message and fills `{name}` and ICU `plural` placeholders. */
 export function formatMessage(
   key: keyof typeof defaultMessages,
   values: Record<string, string | number> = {},
@@ -62,7 +62,7 @@ export function formatMessage(
   );
 }
 
-/** The locale when `Intl` accepts it, otherwise undefined (the default). @exception default-path */
+/** The locale when `Intl` accepts it, otherwise undefined (the default). */
 export function safeLocale(locale?: string): string | undefined {
   if (!locale) return undefined;
   try {
@@ -94,12 +94,12 @@ export function formatDate(
   return new Intl.DateTimeFormat(safeLocale(locale), options).format(date);
 }
 
-/** Lower case without accents, for matching. @exception default-path */
+/** Lower case without accents, for matching. */
 export function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 }
 
-/** Converts native digits of any numbering system to ASCII digits. @exception default-path */
+/** Converts native digits of any numbering system to ASCII digits. */
 export function normalizeDigits(text: string): string {
   return text.replace(/\p{Nd}/gu, (digit) => {
     let code = digit.codePointAt(0) as number;

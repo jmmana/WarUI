@@ -20,7 +20,7 @@ export interface TooltipToken {
   description: string;
 }
 
-/** T. @exception default-path */
+/** 'n' number, 's' string, 'b' boolean, 'd' date, 'f' formula. */
 const t = (
   name: string,
   category: TooltipToken['category'],
@@ -290,7 +290,7 @@ export const TOOLTIP_TOKENS: readonly TooltipToken[] = [
   ),
 ];
 
-/** Names of every documented token. @exception default-path */
+/** Names of every documented token. */
 export const TOOLTIP_TOKEN_NAMES: readonly string[] = TOOLTIP_TOKENS.map(
   (token) => token.name,
 );

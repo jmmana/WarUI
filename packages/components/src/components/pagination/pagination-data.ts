@@ -19,7 +19,7 @@ export type WarPaginationDataSource = (
   request: WarPaginationRequest,
 ) => Promise<WarPaginationResponse>;
 
-/** The 1-based first and last item of a page; both 0 when there are none. @exception default-path */
+/** The 1-based first and last item of a page; both 0 when there are none. */
 export function getPageRange(
   page: number,
   pageSize: number,

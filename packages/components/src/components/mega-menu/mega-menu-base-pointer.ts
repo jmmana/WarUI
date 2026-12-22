@@ -8,7 +8,7 @@ import { WarMegaMenuBaseActions } from './mega-menu-base-actions.js';
 export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
   // ---------------------------------------------------------- events
 
-  /** @exception default-path */
+  /** Closes the open panel or mobile menu on a press outside. */
   private readonly handleOutside = (event: PointerEvent): void => {
     const host = getMegaMenuHost(this);
     if (!host.opened && !host.isMobileOpen) return;

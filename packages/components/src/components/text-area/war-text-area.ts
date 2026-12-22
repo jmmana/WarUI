@@ -189,7 +189,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return handleExportTokens(getTextAreaHost(this), options);
   }
 
-  /** Lit attribute callback. @exception default-path */
+  /** The host `role` is also an input; ignore the writes this element makes itself. */
   override attributeChangedCallback(
     name: string,
     oldValue: string | null,
@@ -200,7 +200,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     super.attributeChangedCallback(name, oldValue, newValue);
   }
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     prepareConnect(getTextAreaHost(this));
     super.connectedCallback();
@@ -208,24 +208,24 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     handleConnected(getTextAreaHost(this));
   }
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const restoreTarget = prepareDisconnect(getTextAreaHost(this));
     super.disconnectedCallback();
     restoreFocusAfterDisconnect(getTextAreaHost(this), restoreTarget);
   }
 
-  /** Lit first-update callback. @exception default-path */
+  /** Copies value and selection into the textarea and finishes the first render. */
   override firstUpdated(): void {
     handleFirstUpdated(getTextAreaHost(this));
   }
 
-  /** Lit pre-update callback. @exception default-path */
+  /** Sanitises the value and derives the state for the next render. */
   override willUpdate(changed: PropertyValues<this>): void {
     return willUpdate(getTextAreaHost(this), changed);
   }
 
-  /** Lit post-update callback. @exception default-path */
+  /** Syncs the textarea, form value and observers after a render. */
   override updated(changed: PropertyValues<this>): void {
     return updated(getTextAreaHost(this), changed);
   }
@@ -234,7 +234,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return render(getTextAreaHost(this));
   }
 
-  /** Runs the step. @exception default-path */
+  /** Restores the properties that were set before the element upgraded. */
   constructor() {
     super();
 
@@ -244,7 +244,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
 
 export type WarTextAreaElement = WarTextArea;
 
-/** Registers `<war-text-area>` (or `<prefix>-text-area`). @exception default-path */
+/** Registers `<war-text-area>` (or `<prefix>-text-area`). */
 export function registerWarTextArea(options?: {
   prefix?: string;
   tagName?: string;

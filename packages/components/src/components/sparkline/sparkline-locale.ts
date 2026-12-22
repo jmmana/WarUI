@@ -4,7 +4,7 @@ import { stats } from './sparkline-core.js';
 import { sparklineMessages, type WarSparklineMessages } from './sparkline-messages.js';
 import type { SparklineHost } from './sparkline-host.js';
 
-/** Computes resolvedLocale for WarSparkline. @exception default-path */
+/** Canonical locale from the element, the config or the nearest `lang`. */
 export function resolvedLocale(host: SparklineHost): string {
   const wanted =
     host.locale ||
@@ -18,7 +18,7 @@ export function resolvedLocale(host: SparklineHost): string {
   }
 }
 
-/** Computes text for WarSparkline. @exception default-path */
+/** Component messages of the locale with global and element overrides. */
 export function text(host: SparklineHost): WarSparklineMessages {
   return sparklineMessages(host.resolvedLocale, {
     ...WarUIConfig.get().i18n,

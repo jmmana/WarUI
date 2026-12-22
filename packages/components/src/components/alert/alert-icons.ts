@@ -23,7 +23,7 @@ export function handleIconLoad(host: AlertHost, event: Event): void {
     host.requestUpdate();
 }
 
-/** Executes clearIconListeners for WarAlert. @exception default-path */
+/** Executes clearIconListeners for WarAlert. */
 export function applyIconListeners(host: AlertHost): void {
   for (const image of host.iconImages) {
     image.removeEventListener('error', host.onIconError);
@@ -32,7 +32,7 @@ export function applyIconListeners(host: AlertHost): void {
   host.iconImages.clear();
 }
 
-/** Executes syncIconListeners for WarAlert. @exception default-path */
+/** Executes syncIconListeners for WarAlert. */
 export function syncIconListeners(host: AlertHost): void {
   const assigned =
     host.renderRoot
@@ -68,7 +68,7 @@ export function handleIconSlot(host: AlertHost): void {
   host.requestUpdate();
 }
 
-/** Executes renderIcon for WarAlert. @exception default-path */
+/** Renders the icon slot with the item image, icon or rail initial. */
 export function renderIcon(host: AlertHost, defaultIcon: string) {
   const custom = typeof host.icon === 'string' ? host.icon.trim() : '';
   const name = custom || defaultIcon;

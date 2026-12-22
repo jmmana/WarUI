@@ -140,7 +140,7 @@ type MessageDefinition = Exclude<
   string
 >;
 
-/** Picks the plural or select variant of a message definition, or undefined when none applies. @exception default-path */
+/** Picks the plural or select variant of a message definition, or undefined when none applies. */
 function resolveVariant(
   input: MessageDefinition | string | undefined,
   values: Values,
@@ -180,7 +180,7 @@ function formatPseudoLocale(template: string): string {
     .join('')}］`;
 }
 
-/** Returns the localized text of a message key. @exception default-path */
+/** Returns the localized text of a message key. */
 export function getEmptyStateMessage(
   key: WarEmptyStateMessageKey,
   locale: string,

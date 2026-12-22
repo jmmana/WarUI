@@ -89,7 +89,7 @@ export class SparklineBaseBehavior1 extends WarElement {
   /** Releases observers, timers, workers and subscriptions; safe to call twice. */
   dispose(): void { dispose(getSparklineHost(this)); }
 
-  /** Stops the `dataSource` subscription. @exception default-path */
+  /** Stops the `dataSource` subscription. */
   unsubscribe(): void { unsubscribe(getSparklineHost(this)); }
 
   protected release(): void {

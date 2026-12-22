@@ -1,6 +1,6 @@
 import { type ReliabilityHost, getReliabilityInternals } from './tooltip-reliability-internals.js';
 
-/** Runs the timer step of the reliability state. @exception default-path */
+/** Runs the timer step of the reliability state. */
 export function getTimer(host: ReliabilityHost): number {
     return host.host.clock ? host.clock.now() : performance.now();
   }

@@ -10,7 +10,7 @@ interface StyleSource {
 
 const sheets = new WeakMap<Document, CSSStyleSheet>();
 
-/** Text of, run by the default mount. @exception default-path */
+/** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
 function textOf(styles: readonly unknown[]): string {
   return styles
     .map((style) => {
@@ -21,7 +21,7 @@ function textOf(styles: readonly unknown[]): string {
     .join('\n');
 }
 
-/** Cached sheet of a document, or `undefined` when constructable sheets are unavailable. @exception default-path */
+/** Cached sheet of a document, or `undefined` when constructable sheets are unavailable. */
 export function sharedSheetFor(
   doc: Document,
   styles: readonly unknown[],
@@ -43,7 +43,6 @@ export function sharedSheetFor(
 /**
  * Adopts the shared sheet of `doc` into `root`; returns false when the engine cannot
  * adopt constructable sheets, so the caller keeps the framework's own fallback.
- * @exception default-path
  */
 export function adoptSharedSheet(
   root: ShadowRoot,

@@ -24,7 +24,7 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Writes a delayed change now. @exception default-path */
+  /** Writes a delayed change now. */
   flushPersist(): void {
     if (this.writeTimer === undefined) return;
     clearTimeout(this.writeTimer);
@@ -48,7 +48,7 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Runs the step. @exception default-path */
+  /** Saves pending state when the page is hidden. */
   protected readonly onPageHide = () => this.flushPersist();
 
 
@@ -69,7 +69,7 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Disconnect store. @exception default-path */
+  /** Saves pending state and releases the storage subscription. */
   protected disconnectStore(): void {
     this.flushPersist();
     this.unsubscribe?.();
@@ -94,7 +94,7 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Lit pre-update callback. @exception default-path */
+  /** Applies initial state and reconnects the store before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const first = !this.hasUpdated;
@@ -111,7 +111,7 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Lit post-update callback. @exception default-path */
+  /** Persists the state after an update, or clears it without consent. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.store || this.restoring) return;
@@ -133,14 +133,14 @@ export abstract class SelectPersistSync extends SelectPersistStore {
   }
 
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.hasUpdated) this.connectStore();
   }
 
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     this.disconnectStore();
     clearTimeout(this.promptTimer);

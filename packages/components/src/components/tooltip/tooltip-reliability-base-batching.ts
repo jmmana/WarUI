@@ -11,7 +11,7 @@ export abstract class TooltipReliabilityBatchingBase {
 
   // ---- clock, batching, performance ---------------------------------
 
-  /** Clock. @exception default-path */
+  /** Time source; replace it for repeatable output. */
   get clock(): Required<WarTooltipClock> {
     const internals = getReliabilityInternals(this);
     const own = getReliabilityHost(this).host.clock;
@@ -68,14 +68,14 @@ export abstract class TooltipReliabilityBatchingBase {
   }
 
 
-  /** Begin render. @exception default-path */
+  /** Records when a render starts. */
   beginRender(): void {
     const internals = getReliabilityInternals(this);
     internals.renderStart = getTimer(getReliabilityHost(this));
   }
 
 
-  /** End render. @exception default-path */
+  /** Counts the render and records its duration. */
   endRender(): void {
     const internals = getReliabilityInternals(this);
     internals.renders++;
@@ -136,7 +136,7 @@ export abstract class TooltipReliabilityBatchingBase {
   }
 
 
-  /** Flashes the content part when its text really changed. @exception default-path */
+  /** Flashes the content part when its text really changed. */
   noteContent(text: string): void {
     const internals = getReliabilityInternals(this);
     const previous = internals.lastText;
@@ -161,7 +161,7 @@ export abstract class TooltipReliabilityBatchingBase {
   }
 
 
-  /** Writes an attribute only when its value would change. @exception default-path */
+  /** Writes an attribute only when its value would change. */
   setAttr(
     element: Element | null | undefined,
     name: string,
@@ -177,7 +177,7 @@ export abstract class TooltipReliabilityBatchingBase {
 
   // ---- lifecycle ---------------------------------------------------------
 
-  /** Connected. @exception default-path */
+  /** Records the connection time and registers the instance. */
   connected(): void {
     const internals = getReliabilityInternals(this);
     internals.connected = true;

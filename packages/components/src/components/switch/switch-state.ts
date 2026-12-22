@@ -68,7 +68,7 @@ export function nextModel(
   return { checked: !model.checked, indeterminate: false };
 }
 
-/** Text of a mapped value for form submission; `null` means "submit nothing". @exception default-path */
+/** Text of a mapped value for form submission; `null` means "submit nothing". */
 export function serializeValue(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string') return value;

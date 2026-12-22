@@ -4,7 +4,7 @@ import type { WarAlert } from './war-alert.js';
 import type { AlertHost } from './alert-host.js';
 import './alert-theming.js';
 
-/** Executes renderBody for WarAlert. @exception default-path */
+/** Renders the body: busy overlay, load status, iframe and the content slots. */
 export function renderBody(host: AlertHost) {
   const list = Array.isArray(host.messages) ? host.messages : [];
   if (!host.virtualizeMessages || list.length <= 20)
@@ -15,7 +15,7 @@ export function renderBody(host: AlertHost) {
   );
 }
 
-/** Executes renderMessages for WarAlert. @exception default-path */
+/** Renders the help, reason, group, error and confirmation prompt. */
 export function renderMessages(host: AlertHost) {
   const list = Array.isArray(host.messages) ? host.messages : [];
   return list.length
@@ -25,7 +25,7 @@ export function renderMessages(host: AlertHost) {
     : nothing;
 }
 
-/** Executes renderSecondary for WarAlert. @exception default-path */
+/** Executes renderSecondary for WarAlert. */
 export function renderSecondary(host: AlertHost) {
   const hidden = host.priority !== 'all' && !host.detailsOpen;
   return html`<span

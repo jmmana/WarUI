@@ -5,7 +5,7 @@ import type { WarEmptyStateType } from './empty-state-types.js';
 import { presets, images, icons, text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Resolves the preset, state and message sources that drive the view. @exception default-path */
+/** Resolves the preset, state and message sources that drive the view. */
 export function resolvePreset(host: EmptyStateHost) {
   const state = host.dataState;
   const dataMessage =
@@ -50,7 +50,7 @@ export function resolvePreset(host: EmptyStateHost) {
   };
 }
 
-/** Resolves the title, description and action label from the host, the audience, the context and the preset. @exception default-path */
+/** Resolves the title, description and action label from the host, the audience, the context and the preset. */
 export function resolveCopy(
   host: EmptyStateHost,
   preset: ReturnType<typeof resolvePreset>,
@@ -99,7 +99,7 @@ export function resolveCopy(
   return { restricted, actionLabel, title, description };
 }
 
-/** Resolves the icon or illustration path to draw. @exception default-path */
+/** Resolves the icon or illustration path to draw. */
 export function resolveArt(host: EmptyStateHost): string | undefined {
   const icon = enumOr(
     host.icon,
@@ -114,7 +114,7 @@ export function resolveArt(host: EmptyStateHost): string | undefined {
   return icon ? icons[icon] : image ? images[image] : undefined;
 }
 
-/** Builds the style map with the line height and maximum width overrides. @exception default-path */
+/** Builds the style map with the line height and maximum width overrides. */
 export function resolveStyles(host: EmptyStateHost) {
   return styleMap({
     '--war-empty-state-line-height':
@@ -128,7 +128,7 @@ export function resolveStyles(host: EmptyStateHost) {
   });
 }
 
-/** Returns the test id of a part while test hooks are on. @exception default-path */
+/** Returns the test id of a part while test hooks are on. */
 export function getTestId(host: EmptyStateHost, part: string) {
   return host.testHooks ? `war-empty-state-${part}` : nothing;
 }

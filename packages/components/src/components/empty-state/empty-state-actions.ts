@@ -22,7 +22,7 @@ export async function openTutorial(host: EmptyStateHost): Promise<void> {
   }
 }
 
-/** Executes startActionTimers for WarEmptyState. @exception default-path */
+/** Executes startActionTimers for WarEmptyState. */
 export function startActionTimers(host: EmptyStateHost): void {
   host.retryTimer?.();
   host.undoTimer?.();
@@ -100,7 +100,7 @@ export function bindTarget(host: EmptyStateHost): void {
   );
 }
 
-/** Computes dataState for WarEmptyState. @exception default-path */
+/** Where the data stands: ready, loading, empty, invalid or partial. */
 export function dataState(host: EmptyStateHost): WarEmptyStateDataState | undefined {
   const states = [
     'loading',

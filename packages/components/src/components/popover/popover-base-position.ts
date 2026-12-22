@@ -7,7 +7,7 @@ import { WarPopoverBaseBinding } from './popover-base-binding.js';
 /** Density, boundary, safe insets and repositioning of the popover. */
 export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
   /** Recomputes the position of the open panel. */
-  /** The instance value, else the `WarUIConfig` default, else comfortable. @exception default-path */
+  /** The instance value, else the `WarUIConfig` default, else comfortable. */
   protected effectiveDensity(): 'compact' | 'comfortable' | 'spacious' {
     const value = this.density ?? WarUIConfig.get().density;
     return value === 'compact' || value === 'spacious' ? value : 'comfortable';

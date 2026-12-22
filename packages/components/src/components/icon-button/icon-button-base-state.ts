@@ -71,7 +71,7 @@ export class IconButtonStateBase extends WarElement {
 
   protected setFact(name: 'hovered' | 'focused', on: boolean): void { setFact(getIconButtonHost(this), name, on); }
 
-  /** Mirrors hovered/selected/focused/disabled/loading/empty to `:state()` and `data-state`. @exception default-path */
+  /** Mirrors hovered/selected/focused/disabled/loading/empty to `:state()` and `data-state`. */
   protected syncStates(): void { syncStates(getIconButtonHost(this)); }
 
   /** Read-only icon state. */

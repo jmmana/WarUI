@@ -47,7 +47,6 @@ export function safeZone(zone: string | undefined): string {
 /**
  * Converts a date, timestamp (ms) or ISO string to an instant. An ISO value without an
  * offset is read as wall-clock time in `zone`. Returns `undefined` when it is invalid.
- * @exception default-path
  */
 export function parseTarget(value: unknown, zone?: string): number | undefined {
   if (value instanceof Date) return finite(value.getTime());
@@ -87,7 +86,7 @@ function finite(value: number): number | undefined {
  * Parses a span: a number is milliseconds; a string accepts a unit suffix
  * (`ms`, `s`, `m`, `h`, `d`) and defaults to milliseconds. Negative or invalid
  * values return `undefined`; huge values are capped at {@link MAX_SPAN_MS}.
- * @exception default-path
+ * @link MAX_SPAN_MS}.
  */
 export function parseSpan(value: unknown, signed = false): number | undefined {
   let ms: number | undefined;
@@ -212,7 +211,7 @@ export interface WarCountdownParts {
   total: number;
 }
 
-/** Split time, run by the default mount. @exception default-path */
+/** Splits milliseconds into days, hours, minutes and seconds, rounding up while counting down. */
 export function splitTime(
   ms: number,
   direction: 'down' | 'up',
@@ -230,14 +229,14 @@ export function splitTime(
   };
 }
 
-/** Format parts, run by the default mount. @exception default-path */
+/** Formats the parts as a clock, prefixed with the days when there are any. */
 export function formatParts(parts: WarCountdownParts): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   const clock = `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
   return parts.days > 0 ? `${parts.days}d ${clock}` : clock;
 }
 
-/** Parses `announce-at` thresholds (seconds, comma separated) into a sorted list. @exception default-path */
+/** Parses `announce-at` thresholds (seconds, comma separated) into a sorted list. */
 export function parseThresholds(value: unknown): number[] {
   const items = Array.isArray(value)
     ? value

@@ -181,7 +181,7 @@ export class PaginationControlsPropertiesBase extends PaginationNavigationProper
 
   declare breakpoints: WarPaginationBreakpoint[] | undefined;
 
-  /** @exception default-path */
+  /** Sets the control properties to their defaults. */
   constructor() {
     super();
     this.showPageSizeSelector = false;

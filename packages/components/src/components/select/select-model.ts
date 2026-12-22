@@ -51,7 +51,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const same = (a: unknown, b: unknown): boolean =>
   a === b || Object.is(a, b);
 
-/** Flattens strings, objects and `{ label, options }` groups into items. @exception default-path */
+/** Flattens strings, objects and `{ label, options }` groups into items. */
 export function collectItems(
   options: readonly unknown[],
   map: Mapping,
@@ -90,7 +90,7 @@ export function collectItems(
   return order.flatMap((group) => items.filter((i) => i.group === group));
 }
 
-/** Flattens groups and plain options into rows with their group name. @exception default-path */
+/** Flattens groups and plain options into rows with their group name. */
 function getFlatOptions(options: readonly unknown[], map: Mapping) {
   const flat: { option: unknown; group: string; disabled: boolean; }[] = [];
   for (const [index, entry] of options.entries()) {

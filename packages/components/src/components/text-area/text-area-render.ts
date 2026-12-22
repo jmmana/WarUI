@@ -30,7 +30,7 @@ export function render(host: WarTextAreaHost): TemplateResult<1> {
   return renderTextAreaBody(host, state10);
 }
 
-/** Render the text area body markup of render. @exception default-path */
+/** Render the text area body markup of render. */
 function renderTextAreaBody(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes> & ReturnType<typeof computeInputHints> & ReturnType<typeof computeFooterState> & ReturnType<typeof computeTypographyMetrics> & ReturnType<typeof computeStyleStrings> & ReturnType<typeof computeLabelState> & ReturnType<typeof computeAriaLabels> & ReturnType<typeof computeSummaryText> & ReturnType<typeof computeLineAndLanguageItems> & ReturnType<typeof computeDescribedByIds> & ReturnType<typeof computeOverlayState>) {
   const { hasLabelContent, resolvedDir, activeLocaleStr, activeWritingMode, placement, labelTemplate, strictCsp, containerStyles } = state;
 

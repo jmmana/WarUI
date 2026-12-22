@@ -90,7 +90,7 @@ export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
   }
 
 
-  /** @exception default-path */
+  /** Listens to the list named by `for` so the pager follows its items. */
   private bindTarget(): void {
     const host = getDataPagerHost(this);
     const id = host.forId?.trim();
@@ -116,7 +116,7 @@ export abstract class DataPagerBaseConfig extends DataPagerBaseCache {
   }
 
 
-  /** @exception default-path */
+  /** Schedules loading the next page ahead of time when `prefetch` is on. */
   private schedulePrefetch(): void {
     const host = getDataPagerHost(this);
     clearTimeout(host.prefetchTimer);

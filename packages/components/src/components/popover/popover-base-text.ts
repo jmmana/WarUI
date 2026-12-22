@@ -6,7 +6,7 @@ import { WarPopoverBaseState } from './popover-base-state.js';
 
 /** Text, formatting, clock, record and event helpers of the popover. */
 export abstract class WarPopoverBaseText extends WarPopoverBaseState {
-  /** @exception default-path */
+  /** Message from `messages` or the global config, with its values filled in. */
   protected text(
     key: string,
     values?: Record<string, string | number>,

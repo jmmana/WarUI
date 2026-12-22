@@ -20,7 +20,7 @@ export abstract class WarMegaMenuBaseKeyboard extends WarMegaMenuBasePointer {
       ),
     );
   }
-  /** @exception default-path */
+  /** Runs the onKey step of the guide. */
   private readonly handleKey = (event: KeyboardEvent): void => {
     const target = event.composedPath()[0] as HTMLElement;
     if (event.key === 'Escape') {

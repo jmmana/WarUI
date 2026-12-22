@@ -113,7 +113,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
 
   // ------------------------------------------------------- lifecycle
 
-  /** @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.connectedCallback();
@@ -143,7 +143,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     host.measure();
   }
 
-  /** @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.disconnectedCallback();
@@ -160,7 +160,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     clearTimeout(host.timer);
   }
 
-  /** @exception default-path */
+  /** Resets the overflow measurement when items or overflow change. */
   protected override willUpdate(changed?: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.willUpdate(changed);
@@ -168,7 +168,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       host.visibleCount = -1;
   }
 
-  /** @exception default-path */
+  /** Syncs sticky, collapse and overflow state after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.updated(changed);
@@ -179,7 +179,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       this.removeAttribute('data-hidden');
   }
 
-  /** @exception default-path */
+  /** Renders the menu, or a plain list in fallback mode. */
   protected override render(): TemplateResult {
     const host = getMegaMenuHost(this);
     const model = this.model;

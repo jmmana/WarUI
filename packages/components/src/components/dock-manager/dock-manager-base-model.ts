@@ -198,7 +198,7 @@ export abstract class WarDockManagerBaseModel extends WarDockManagerBaseProperti
     for (const root of this.roots()) walk(root);
     return found;
   }
-  /** @exception default-path */
+  /** Roots (document or shadow roots) visited, so callers can watch them. */
   private roots(layout: DockLayout | null = this.current): DockNode[] {
     if (!layout) return [];
     return [layout.root, ...getFloating(layout).map((w) => w.root)];

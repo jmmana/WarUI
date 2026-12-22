@@ -4,7 +4,7 @@ import { CountdownBaseRender } from './countdown-base-render.js';
 
 /** Document and element listeners the countdown binds while connected. */
 export abstract class CountdownBaseListeners extends CountdownBaseRender {
-  /** Pauses and resumes the countdown when the page is hidden or shown. @exception default-path */
+  /** Pauses and resumes the countdown when the page is hidden or shown. */
   protected bindVisibility(): void {
     const host = getCountdownHost(this);
     const doc = this.ownerDocument;
@@ -28,7 +28,7 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
     });
   }
 
-  /** Restarts the countdown on user activity when `reset-on-activity` is set. @exception default-path */
+  /** Restarts the countdown on user activity when `reset-on-activity` is set. */
   protected bindActivityReset(): void {
     const host = getCountdownHost(this);
     const doc = this.ownerDocument;
@@ -48,7 +48,7 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
     });
   }
 
-  /** Keyboard shortcuts of the countdown. @exception default-path */
+  /** Keyboard shortcuts of the countdown. */
   protected bindKeyboard(): void {
     const host = getCountdownHost(this);
     const onKey = (event: KeyboardEvent): void => {
@@ -80,7 +80,7 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
     this.disposables.add(() => this.removeEventListener('keydown', onKey));
   }
 
-  /** Opens the shortcut hint on hover and focus, and restores focus on disconnect. @exception default-path */
+  /** Opens the shortcut hint on hover and focus, and restores focus on disconnect. */
   protected bindFocusHint(): void {
     const host = getCountdownHost(this);
     const doc = this.ownerDocument;
@@ -118,7 +118,7 @@ export abstract class CountdownBaseListeners extends CountdownBaseRender {
     });
   }
 
-  /** Loads persisted state, schedules the start and releases channels on disconnect. @exception default-path */
+  /** Loads persisted state, schedules the start and releases channels on disconnect. */
   protected bindSync(): void {
     const host = getCountdownHost(this);
     host.persistLoaded = undefined;

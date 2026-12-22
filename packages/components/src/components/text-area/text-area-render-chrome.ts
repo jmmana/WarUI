@@ -21,7 +21,7 @@ import type { WarTextAreaHost } from './text-area-host.js';
 
 import { renderResizeHandle } from './text-area-render-field.js';
 
-/** Render the trailing sections section. @exception default-path */
+/** Render the trailing sections section. */
 export function renderTrailingSections(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { activeReason, textAltMode, hasTooltip, windowedLineItems } = state;
   return html`        ${renderTooltip(host, hasTooltip)}
@@ -34,7 +34,7 @@ export function renderTrailingSections(host: WarTextAreaHost, state: TextAreaRen
           : nothing}`;
 }
 
-/** Compute the container classes value. @exception default-path */
+/** Compute the container classes value. */
 export function computeContainerClasses(host: WarTextAreaHost, state: TextAreaRenderState): string {
   const { activeWritingMode, placement, variantMode, isFloated, containerStateClass } = state;
   return [
@@ -49,7 +49,7 @@ export function computeContainerClasses(host: WarTextAreaHost, state: TextAreaRe
             .join(' ');
 }
 
-/** Compute the base classes value. @exception default-path */
+/** Compute the base classes value. */
 export function computeBaseClasses(host: WarTextAreaHost, state: TextAreaRenderState): string {
   const { sizeMode, activeWritingMode, densityMode, cols, reducedMotionActive, motionMode } = state;
   return [
@@ -65,7 +65,7 @@ export function computeBaseClasses(host: WarTextAreaHost, state: TextAreaRenderS
           .join(' ');
 }
 
-/** Render the label and screen reader texts section. @exception default-path */
+/** Render the label and screen reader texts section. */
 export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { extDescribedbyText, extLabelledbyText, a11ySummaryText, placement, labelTemplate } = state;
   return html`        ${extLabelledbyText
@@ -86,7 +86,7 @@ export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: Te
         ${placement === 'above' ? labelTemplate : nothing}`;
 }
 
-/** Render the container header section. @exception default-path */
+/** Render the container header section. */
 export function renderContainerHeader(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, isInlineDisplay } = state;
   const view = host.feature<typeof Pattern>('pattern');
@@ -104,7 +104,7 @@ export function renderContainerHeader(host: WarTextAreaHost, state: TextAreaRend
           ${view?.renderCommentPreview(host, box.isCommentPreview) ?? nothing}`;
 }
 
-/** Render the auxiliary panels section. @exception default-path */
+/** Render the auxiliary panels section. */
 export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { isInlineEdit, dataSummary } = state;
   const view = host.feature<typeof Pattern>('pattern');
@@ -129,7 +129,7 @@ export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRend
           ${renderResizeHandle(host, state)}`;
 }
 
-/** Render the tooltip section. @exception default-path */
+/** Render the tooltip section. */
 export function renderTooltip(host: WarTextAreaHost, hasTooltip: boolean): TemplateResult<1> {
   return hasTooltip && !host.container
           ? html`<div
@@ -155,7 +155,7 @@ export function renderTooltip(host: WarTextAreaHost, hasTooltip: boolean): Templ
           </div>`;
 }
 
-/** Render the text alternative section. @exception default-path */
+/** Renders the visually hidden text alternative of the trigger. */
 export function renderTextAlternative(host: WarTextAreaHost, textAltMode: WarTextAreaTextAlternativeMode): TemplateResult<1> | typeof nothing {
   return textAltMode !== 'hidden'
           ? html`<div
@@ -172,7 +172,7 @@ export function renderTextAlternative(host: WarTextAreaHost, textAltMode: WarTex
           : nothing;
 }
 
-/** Render the line items section. @exception default-path */
+/** Render the line items section. */
 export function renderLineItems(host: WarTextAreaHost, windowedLineItems: readonly WarTextAreaLineItem[]): TemplateResult<1> | typeof nothing {
   return host.lineSemantics
           ? html`<div

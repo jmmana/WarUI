@@ -51,7 +51,7 @@ export abstract class SelectQueryFilter extends SelectSource {
   }
 
 
-  /** Searching. @exception default-path */
+  /** Whether the panel has a text query to type into. */
   protected get searching(): boolean {
     return this.searchable || this.creatable || this.freeText;
   }
@@ -60,7 +60,7 @@ export abstract class SelectQueryFilter extends SelectSource {
   protected searchAbort: AbortController | undefined;
 
 
-  /** Settings. @exception default-path */
+  /** Search settings built from the matching properties. */
   protected get settings(): SearchSettings {
     return {
       mode: this.matchMode,

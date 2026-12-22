@@ -70,7 +70,7 @@ export abstract class SelectPopup extends SelectQuery {
     });
   }
 
-  /** Unlisten. @exception default-path */
+  /** Removes the document and window listeners of the open panel. */
   protected unlisten(): void {
     document.removeEventListener('pointerdown', this.onOutside, true);
     window.removeEventListener('blur', this.onWindowBlur);
@@ -127,13 +127,13 @@ export abstract class SelectPopup extends SelectQuery {
 
   protected readonly onWindowBlur = (): void => this.hide('blur');
 
-  /** Presentation. @exception default-path */
+  /** How the panel is shown: dropdown, or the mobile mode on narrow screens. */
   protected get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
     const width = this.ownerDocument.defaultView?.innerWidth ?? Infinity;
     return width <= this.mobileBreakpoint ? this.mobileMode : 'dropdown';
   }
 
-  /** Virtualised. @exception default-path */
+  /** Whether the list renders only its visible rows. */
   protected get virtualised(): boolean {
     return (
       (this.virtual ||
@@ -267,7 +267,7 @@ export abstract class SelectPopup extends SelectQuery {
     panel.style.inset = `${top}px auto auto ${left + result.shift}px`;
   }
 
-  /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. @exception default-path */
+  /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
   protected textOf(ids: string | null): string {
     const root = this.getRootNode() as Document | ShadowRoot;
     return (ids ?? '')
@@ -277,7 +277,7 @@ export abstract class SelectPopup extends SelectQuery {
       .trim();
   }
 
-  /** Accessible name. @exception default-path */
+  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
   protected get accessibleName(): string {
     const labels = [...(this.internals?.labels ?? [])];
     return (

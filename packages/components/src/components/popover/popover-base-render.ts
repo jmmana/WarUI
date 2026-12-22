@@ -61,7 +61,7 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
   private renderPicker(): unknown {
     return this.renderFeature('picker');
   }
-  /** @exception default-path */
+  /** Renders footer. */
   private renderFooter(): unknown {
     const buttons = this.renderFeature('footer');
     const hasButtons =
@@ -73,7 +73,7 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
       <slot name="footer"></slot>${buttons}
     </div>`;
   }
-  /** The anchor area; subclasses can supply a built-in trigger. @exception default-path */
+  /** The anchor area; subclasses can supply a built-in trigger. */
   protected renderTrigger(): unknown {
     return html`<slot
       name="trigger"

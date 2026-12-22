@@ -175,7 +175,7 @@ import { DataPagerBasePageProperties } from './data-pager-base-page-properties.j
  * @cssprop --war-data-pager-font-scale - Text size multiplier.
  */
 export class WarDataPager extends DataPagerBasePageProperties {
-  /** @exception default-path */
+  /** Attaches element internals where the browser supports them. */
   constructor() {
     super();
     try {
@@ -200,7 +200,7 @@ export class WarDataPager extends DataPagerBasePageProperties {
 
 
 
-  /** @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getDataPagerHost(this);
     super.connectedCallback();

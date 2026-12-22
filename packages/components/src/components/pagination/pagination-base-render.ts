@@ -10,29 +10,29 @@ import { PaginationUpdateBase } from './pagination-base-update.js';
 
 /** Holds the item, info, jumper and render members of the pagination. */
 export class PaginationRenderBase extends PaginationUpdateBase {
-  /** @exception default-path */
+  /** The canonical name: ready, nodeToggle, selectionChange, ... */
   protected name(): string { return name(getPaginationHost(this)); }
 
   protected pageText(page: number): string { return pageText(getPaginationHost(this), page); }
 
-  /** @exception default-path */
+  /** Whether a control is unavailable on the current page. */
   protected isOff(item: WarPaginationItem): boolean { return isOff(getPaginationHost(this), item); }
 
   protected renderEllipsis(item: WarPaginationItem) { return renderEllipsis(getPaginationHost(this), item); }
 
-  /** @exception default-path */
+  /** Slot names that apply to a control. */
   protected slots(item: WarPaginationItem, current: boolean): string[] { return slots(getPaginationHost(this), item, current); }
 
-  /** @exception default-path */
+  /** Extra class names for a control, from `classNames`. */
   protected slotClass(item: WarPaginationItem, current: boolean) { return slotClass(getPaginationHost(this), item, current); }
 
-  /** @exception default-path */
+  /** Extra inline styles for a control, from `partStyles`. */
   protected slotStyle(item: WarPaginationItem, current: boolean) { return slotStyle(getPaginationHost(this), item, current); }
 
-  /** @exception default-path */
+  /** Content of one control: custom render, number, dot or glyph. */
   protected renderContent(item: WarPaginationItem, current: boolean) { return renderContent(getPaginationHost(this), item, current); }
 
-  /** @exception default-path */
+  /** Renders one item row of a list. */
   protected renderItem(item: WarPaginationItem) { return renderItem(getPaginationHost(this), item); }
 
   protected onKeydown(event: KeyboardEvent): void { onKeydown(getPaginationHost(this), event); }
@@ -43,7 +43,7 @@ export class PaginationRenderBase extends PaginationUpdateBase {
    */
   loadMore(): boolean { return loadMore(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Watches the sentinel element that triggers loading more. */
   protected watchSentinel(): void { watchSentinel(getPaginationHost(this)); }
 
   protected renderMore(variant: WarPaginationVariant) { return renderMore(getPaginationHost(this), variant); }
@@ -58,7 +58,7 @@ export class PaginationRenderBase extends PaginationUpdateBase {
    */
   get infoText(): string { return formatInfoText(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Queues a message. Ignored while the host is disconnected. */
   protected announce(): void { announce(getPaginationHost(this)); }
 
   protected renderInfo() { return renderInfo(getPaginationHost(this)); }

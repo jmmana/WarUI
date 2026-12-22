@@ -173,7 +173,7 @@ export function last(host: PaginationHost): boolean {
   return host.goTo(host.pageCount);
 }
 
-/** Executes clampPage for WarPagination. @exception default-path */
+/** Executes clampPage for WarPagination. */
 export function clampPage(host: PaginationHost, page: number): number {
   if (Number.isNaN(page)) return 1;
   const count = host.unknownTotal

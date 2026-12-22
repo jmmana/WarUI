@@ -12,7 +12,7 @@ import { getSaveState } from './text-area-drafts.js';
 
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Compute the layout modes state of render. @exception default-path */
+/** Compute the layout modes state of render. */
 export function computeLayoutModes(host: WarTextAreaHost) {
   const box = resolveEffectiveBoxConfig(host);
   const visibleRows = resolveVisibleRows(box.rows, host.minRows);
@@ -36,7 +36,7 @@ export function computeLayoutModes(host: WarTextAreaHost) {
   return { box, visibleRows, cols, resizeMode, wrapMode, sizeMode, densityMode, variantMode, scrollbarMode, placement, isFloated, activeReason };
 }
 
-/** Compute the input hints state of render. @exception default-path */
+/** Compute the input hints state of render. */
 export function computeInputHints(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes>) {
   const { box } = state;
 
@@ -85,7 +85,7 @@ export function computeInputHints(host: WarTextAreaHost, state: ReturnType<typeo
   return { effectiveSpellcheck, effectiveAutocorrect, effectiveAutocapitalize, effectiveAutocomplete, tabHintText, chatHintText };
 }
 
-/** Compute the footer state state of render. @exception default-path */
+/** Compute the footer state state of render. */
 export function computeFooterState(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes> & ReturnType<typeof computeInputHints>) {
   const { box, tabHintText, chatHintText } = state;
 
@@ -117,7 +117,7 @@ export function computeFooterState(host: WarTextAreaHost, state: ReturnType<type
   return { validation, hasVisibleError, hasWarning, successText, hintText, hasCounter, formattedDateStr, hasSaveIndicator, hasFooterMessages, containerStateClass };
 }
 
-/** Compute the typography metrics state of render. @exception default-path */
+/** Compute the typography metrics state of render. */
 export function computeTypographyMetrics(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes>) {
   const { box, sizeMode } = state;
 
@@ -150,7 +150,7 @@ export function computeTypographyMetrics(host: WarTextAreaHost, state: ReturnTyp
   return { activeWritingMode, effectiveBidi, resolvedDir, activeLocaleStr, explicitHostDir, fontFamilyCss, fontSizeCss, lineHeightCss, lineHeightFactor };
 }
 
-/** Compute the style strings state of render. @exception default-path */
+/** Compute the style strings state of render. */
 export function computeStyleStrings(host: WarTextAreaHost, state: ReturnType<typeof computeLayoutModes> & ReturnType<typeof computeTypographyMetrics>) {
   const { visibleRows, fontFamilyCss, fontSizeCss, lineHeightCss, lineHeightFactor, resizeMode } = state;
 

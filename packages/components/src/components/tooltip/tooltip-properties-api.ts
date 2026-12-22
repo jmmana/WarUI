@@ -7,7 +7,7 @@ import { apply } from './tooltip-opening.js';
 import type { TooltipPaletteReport } from './tooltip-theme.js';
 import type { WarTooltipState } from './tooltip-types.js';
 
-/** Computes openDelay for WarTooltip. @exception default-path */
+/** Computes openDelay for WarTooltip. */
 export function openDelay(host: TooltipHost): number {
   const internals = getTooltipInternals(host);
   return (
@@ -25,7 +25,7 @@ export function setOpenDelay(host: TooltipHost, value: number | undefined): void
   host.requestUpdate('openDelay', previous);
 }
 
-/** Computes closeDelay for WarTooltip. @exception default-path */
+/** Computes closeDelay for WarTooltip. */
 export function closeDelay(host: TooltipHost): number {
   const internals = getTooltipInternals(host);
   return internals.ownCloseDelay ?? internals.provider?.defaults?.closeDelay ?? 120;
@@ -55,7 +55,7 @@ export function setMaxWidth(host: TooltipHost, value: string | number | null): v
   host.requestUpdate('maxWidth', previous);
 }
 
-/** Computes open for WarTooltip. @exception default-path */
+/** Opens: aligns the selected option to the centre. */
 export function open(host: TooltipHost): boolean {
   const internals = getTooltipInternals(host);
   return internals.open;
@@ -104,7 +104,7 @@ export function syncPosition(host: TooltipHost): void {
   internals.position.refresh();
 }
 
-/** Executes getState for WarTooltip. @exception default-path */
+/** Current open state, content and target of the tooltip. */
 export function getState(host: TooltipHost): WarTooltipState {
   const internals = getTooltipInternals(host);
   return {
@@ -127,7 +127,7 @@ export function getState(host: TooltipHost): WarTooltipState {
   };
 }
 
-/** Computes error for WarTooltip. @exception default-path */
+/** Computes error for WarTooltip. */
 export function getError(host: TooltipHost): WarTooltipState['error'] {
   const internals = getTooltipInternals(host);
   return internals.asyncError

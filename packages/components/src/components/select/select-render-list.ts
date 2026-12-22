@@ -30,7 +30,7 @@ export abstract class SelectRenderList extends SelectRenderRows {
   }
 
 
-  /** Render tools. @exception default-path */
+  /** Renders the sort menu and the clear-recent button. */
   protected renderTools() {
     const recent =
       this.recentClearable && this.view.some((i) => i.section === 'recent');
@@ -70,7 +70,7 @@ export abstract class SelectRenderList extends SelectRenderRows {
   }
 
 
-  /** Render unavailable. @exception default-path */
+  /** Renders the checkbox that shows unavailable options. */
   protected renderUnavailable() {
     if (!this.showUnavailableToggle) return nothing;
     return html`<label part="unavailable">
@@ -86,7 +86,7 @@ export abstract class SelectRenderList extends SelectRenderRows {
   }
 
 
-  /** Render inspector. @exception default-path */
+  /** Renders the token inspector. */
   protected renderInspector() {
     if (!this.devInspector) return nothing;
     const item = this.view[this.active];
@@ -96,7 +96,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
   }
 
 
-  /** Groups that lost every option still say so, if asked to. @exception default-path */
+  /** Groups that lost every option still say so, if asked to. */
   protected renderEmptyGroups() {
     if (this.emptyGroupBehavior === 'remove' || this.appliedQuery) return [];
     const listed = new Set(this.view.map((item) => item.group));
@@ -119,7 +119,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
   }
 
 
-  /** Render empty value. @exception default-path */
+  /** Renders the placeholder of an empty selection. */
   protected renderEmptyValue(): unknown {
     return html`<span part="placeholder">${this.placeholder}</span>`;
   }
@@ -158,7 +158,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
   }
 
 
-  /** Render list. @exception default-path */
+  /** Renders the option rows, virtualised when the list is long. */
   protected renderList() {
     if (this.lazyTemplates && !this.everOpened && !this.shown) return [];
     if (this.virtualised && this.measureItems) {

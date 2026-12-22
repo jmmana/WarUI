@@ -10,7 +10,7 @@ import {
 } from './tooltip-locale.js';
 import { formatValue, getLanguage } from './tooltip-value-text.js';
 
-/** Executes explicitDirection for WarTooltip. @exception default-path */
+/** Executes explicitDirection for WarTooltip. */
 export function getExplicitDirection(host: TooltipHost): 'ltr' | 'rtl' | undefined {
   const internals = getTooltipInternals(host);
   const bidi = TOOLTIP_BIDI.includes(host.bidi) ? host.bidi : 'auto';
@@ -22,7 +22,7 @@ export function getExplicitDirection(host: TooltipHost): 'ltr' | 'rtl' | undefin
   });
 }
 
-/** Executes shown for WarTooltip. @exception default-path */
+/** Executes shown for WarTooltip. */
 export function getShownText(host: TooltipHost, text: string): string {
   return tooltipShownText(text, {
     maxChars: host.maxChars,
@@ -66,7 +66,7 @@ export function getSpokenText(host: TooltipHost, text: string): string {
     : text;
 }
 
-/** Executes customText for WarTooltip. @exception default-path */
+/** Executes customText for WarTooltip. */
 export function getCustomText(host: TooltipHost): string {
   const internals = getTooltipInternals(host);
   const renderer = host.renderer;
@@ -82,7 +82,7 @@ export function getCustomText(host: TooltipHost): string {
     .trim();
 }
 
-/** Executes ruleContent for WarTooltip. @exception default-path */
+/** Executes ruleContent for WarTooltip. */
 export function getRuleContent(host: TooltipHost): string {
   if (!host.rules) return '';
   try {

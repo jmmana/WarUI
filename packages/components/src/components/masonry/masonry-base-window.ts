@@ -11,7 +11,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
-  /** Active columns, run by the default mount. @exception default-path */
+  /** Number of columns for the width, orientation and printing. */
   private activeColumns(): number {
     const host = getMasonryHost(this);
     if (host.printing && host.printColumns > 0) return host.printColumns;
@@ -21,7 +21,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
-  /** Pack rtl, run by the default mount. @exception default-path */
+  /** Whether items are placed from the right. */
   private packRtl(): boolean {
     const host = getMasonryHost(this);
     if (host.packPreference === 'rtl') return true;
@@ -31,7 +31,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
-  /** Apply window, run by the default mount. @exception default-path */
+  /** Hides the items outside the visible window while virtualised. */
   private applyWindow(sequence: HTMLElement[]): void {
     const host = getMasonryHost(this);
     const container = this.renderRoot.querySelector<HTMLElement>('.container');

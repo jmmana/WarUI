@@ -10,7 +10,7 @@ import { CountdownBaseAnnounce } from './countdown-base-announce.js';
 /** Value templates of the countdown: text and plain clock; unit cells and custom templates are in the
  * segments feature. */
 export abstract class CountdownBaseValue extends CountdownBaseAnnounce {
-  /** Render value, run by the default mount. @exception default-path */
+  /** Custom content of the trigger for the selected option. */
   protected renderValue(ms: number, direction: WarCountdownDirection) {
     const host = getCountdownHost(this);
     const template = (host.template ?? '').trim();

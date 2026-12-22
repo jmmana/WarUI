@@ -39,7 +39,7 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
     const steps = this.definition.steps;
     return Array.isArray(steps) ? (steps as readonly WarTourStep[]) : [];
   }
-  /** @exception default-path */
+  /** Whether a selector matches an element, false for an invalid selector. */
   private exists = (selector: string): boolean => {
     try {
       return Boolean(this.ownerDocument.querySelector(selector));

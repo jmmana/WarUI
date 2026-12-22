@@ -64,7 +64,7 @@ function applyUtteranceHandlers(utterance: { lang: string; onstart: (() => void)
   };
 }
 
-/** Stops active speech synthesis playback. @exception default-path */
+/** Stops active speech synthesis playback. */
 export function handleStopSpeaking(host: WarTextAreaHost): void {
   const synth = getSpeechSynthesis(host);
   if (synth) {
@@ -81,7 +81,7 @@ export function handleStopSpeaking(host: WarTextAreaHost): void {
   }
 }
 
-/** Get speech synthesis for the text area. @exception default-path */
+/** Get speech synthesis for the text area. */
 export function getSpeechSynthesis(
   host: WarTextAreaHost,
 ): { speak: (u: unknown) => void; cancel: () => void } | undefined {

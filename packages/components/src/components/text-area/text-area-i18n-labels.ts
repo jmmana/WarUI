@@ -84,7 +84,7 @@ export function getPseudoLocaleText(text: string, untranslated = false): string 
   return `${prefix}${mapped} ${'!'.repeat(padCount)}]`;
 }
 
-/** Returns true when `text` contains scripts with tall ascenders/descenders or joined glyphs. @exception default-path */
+/** Returns true when `text` contains scripts with tall ascenders/descenders or joined glyphs. */
 export function hasTallScript(text: string): boolean {
   return Boolean(text && TALL_SCRIPT_PATTERN.test(text));
 }

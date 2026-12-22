@@ -47,7 +47,7 @@ export function importTheme(host: SparklineHost, file: string | WarSparklineThem
     host.style.setProperty(name, value);
 }
 
-/** Computes resolvedTheme for WarSparkline. @exception default-path */
+/** The theme in effect: `auto` resolves through prefers-color-scheme. */
 export function resolvedTheme(host: SparklineHost): 'light' | 'dark' | 'high-contrast' | '' {
   if (host.theme !== 'auto') return host.theme;
   return host.ownerDocument.defaultView?.matchMedia?.(
@@ -68,7 +68,7 @@ export function themeChanged(host: SparklineHost): void {
     });
 }
 
-/** Executes applyTokens for WarSparkline. @exception default-path */
+/** Sets the token overrides straight on the host: no re-render is needed. */
 export function applyTokens(host: SparklineHost): void {
   const tokens: Record<string, string> = {};
   const theme = host.resolvedTheme;

@@ -5,7 +5,7 @@ import { WarMegaMenuBaseRenderMobile } from './mega-menu-base-render-mobile.js';
 
 /** Navigation shell rendering of the mega menu: bar, search results, open panel and mobile layer. */
 export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMobile {
-  /** @exception default-path */
+  /** Renders the bar with the items that fit and the overflow entry. */
   private renderNavigation(model: WarMegaMenuItem[]): TemplateResult {
     const host = getMegaMenuHost(this);
     const isUnlimited = host.visibleCount < 0 || this.overflow !== 'more';
@@ -53,7 +53,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       columns: 1,
     };
   }
-  /** @exception default-path */
+  /** Renders the bar: scroll buttons, tab list, overflow, actions, add button and extra slot. */
   private renderBar(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -72,7 +72,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       <slot></slot>
     </div>`;
   }
-  /** @exception default-path */
+  /** Renders the top-level items, or the trigger when collapsed on mobile. */
   private renderBarItems(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -120,7 +120,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </button>
     </li>`;
   }
-  /** @exception default-path */
+  /** Renders the search suggestions listbox when options are available. */
   private renderSearchResults(
     model: WarMegaMenuItem[],
     openItem: WarMegaMenuItem | undefined,
@@ -150,13 +150,13 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </div>`;
     return nothing;
   }
-  /** @exception default-path */
+  /** Renders the open panel of an item through the panel feature. */
   private renderOpenPanel(panelItem: WarMegaMenuItem | null | undefined): unknown {
     const host = getMegaMenuHost(this);
     if (!panelItem || host.collapsedNow) return nothing;
     return this.renderFeature('panel', 'open', panelItem);
   }
-  /** @exception default-path */
+  /** Renders the mobile layer for the current mobile mode. */
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {
     const host = getMegaMenuHost(this);
     if (host.collapsedNow && this.mobileMode === 'bottom')

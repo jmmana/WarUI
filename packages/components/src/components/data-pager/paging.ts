@@ -9,7 +9,7 @@
 export const DEFAULT_PAGE_SIZE = 10;
 export const DEFAULT_PAGE_SIZES: readonly number[] = [10, 25, 50, 0];
 
-/** Whole number >= 0, or the fallback for NaN, infinity, negatives and non-numbers. @exception default-path */
+/** Whole number >= 0, or the fallback for NaN, infinity, negatives and non-numbers. */
 export function wholeOr(value: unknown, fallback: number): number {
   const number = typeof value === 'string' ? Number(value) : value;
   return typeof number === 'number' && Number.isFinite(number) && number >= 0
@@ -17,14 +17,14 @@ export function wholeOr(value: unknown, fallback: number): number {
     : fallback;
 }
 
-/** Number of items, or undefined when the total is unknown. @exception default-path */
+/** Number of items, or undefined when the total is unknown. */
 export function totalOf(total: unknown): number | undefined {
   if (total === undefined || total === null || total === '') return undefined;
   const value = wholeOr(total, -1);
   return value < 0 ? undefined : value;
 }
 
-/** Pages needed for `total` items; undefined for an unknown total, 0 for an empty set. @exception default-path */
+/** Pages needed for `total` items; undefined for an unknown total, 0 for an empty set. */
 export function pageCountOf(
   total: number | undefined,
   size: number,
@@ -55,7 +55,7 @@ export function parseSizes(value: unknown): number[] {
   return sizes;
 }
 
-/** Size options with the current size included and "All" last. @exception default-path */
+/** Size options with the current size included and "All" last. */
 export function sizeOptions(
   sizes: readonly number[],
   current: number,

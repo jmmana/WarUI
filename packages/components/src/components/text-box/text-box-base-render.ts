@@ -12,7 +12,6 @@ export class TextBoxRenderBase extends TextBoxApiBase {
   /**
    * Before the first client render the shadow root only holds an input when the
    * server rendered it; text differing from its markup was typed by the user.
-   * @exception default-path
    */
   protected adoptServerText(): void { adoptServerText(getTextBoxHost(this)); }
 
@@ -22,7 +21,7 @@ export class TextBoxRenderBase extends TextBoxApiBase {
 
   protected override updated(changed: PropertyValues): void { updated(getTextBoxHost(this), changed); }
 
-  /** Announces the room left near the limit, once typing pauses. @exception default-path */
+  /** Announces the room left near the limit, once typing pauses. */
   protected announceLength(): void { announceLength(getTextBoxHost(this)); }
 
   protected override firstUpdated(): void { firstUpdated(getTextBoxHost(this)); }

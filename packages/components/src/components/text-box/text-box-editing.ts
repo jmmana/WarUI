@@ -33,7 +33,7 @@ export function write(host: TextBoxHost, next: string): void {
   host.requestUpdate();
 }
 
-/** Executes sync for WarTextBox. @exception default-path */
+/** Updates ARIA state on every trigger. Runs automatically after each host update. */
 export function sync(host: TextBoxHost): void {
   if (!host.internals) return;
   host.internals.setFormValue(host.blocked ? null : host.formValue);

@@ -5,7 +5,7 @@ import { GaugeBaseCanvas } from './gauge-base-canvas.js';
 
 /** Track, ticks, ranges and markers layer of the gauge. */
 export abstract class GaugeBaseStaticLayer extends GaugeBaseCanvas {
-  /** Track, range bands, guides and ticks: redrawn only when they change. @exception default-path */
+  /** Track, range bands, guides and ticks: redrawn only when they change. */
   private staticLayer(g: WarGaugeGeometry) {
     const out: unknown[] = [];
     this.renderGridRings(g, out);

@@ -33,7 +33,7 @@ export function getLocale(host: AlertHost): string {
   );
 }
 
-/** Executes syncTokens for WarAlert. @exception default-path */
+/** Syncs tokens. */
 export function syncTokens(host: AlertHost): void {
   const severity = host.effectiveSeverity;
   const mapped: WarAlertTheme = {};
@@ -53,19 +53,19 @@ export function syncTokens(host: AlertHost): void {
   host.appliedTokens = setTokens(host, next, host.appliedTokens);
 }
 
-/** Executes partTestId for WarAlert. @exception default-path */
+/** Executes partTestId for WarAlert. */
 export function getPartTestId(host: AlertHost, suffix: string): string | undefined {
   return host.testId && !host.stripTestIds
     ? `${host.testId}-${suffix}`
     : undefined;
 }
 
-/** Computes effectiveSeverity for WarAlert. @exception default-path */
+/** Computes effectiveSeverity for WarAlert. */
 export function getEffectiveSeverity(host: AlertHost): string {
   return resolvedName(host.requestedSeverity);
 }
 
-/** Computes requestedSeverity for WarAlert. @exception default-path */
+/** Computes requestedSeverity for WarAlert. */
 export function getRequestedSeverity(host: AlertHost): string | undefined {
   const local = typeof host.severity === 'string' ? host.severity.trim() : '';
   return (
@@ -73,7 +73,7 @@ export function getRequestedSeverity(host: AlertHost): string | undefined {
   );
 }
 
-/** Executes severityLabel for WarAlert. @exception default-path */
+/** Executes severityLabel for WarAlert. */
 export function getSeverityLabel(host: AlertHost, name: string, definition: Readonly<WarAlertSeverity>,): string {
   return Object.hasOwn(severityMessages, name)
     ? host.localize.message(severityMessages[name as WarAlertBuiltinSeverity])
@@ -90,7 +90,7 @@ export function getLessLabel(host: AlertHost): string {
   return host.showLessLabel || host.localize.message('alertShowLess');
 }
 
-/** Executes clamped for WarAlert. @exception default-path */
+/** Executes clamped for WarAlert. */
 export function isClamped(host: AlertHost): boolean {
   return host.maxLines > 0 && !(host.expandable && host.expanded);
 }

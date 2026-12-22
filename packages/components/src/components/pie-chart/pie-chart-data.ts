@@ -9,7 +9,7 @@ export function getWarnings(chart: PieChartHost): string[] {
   return [...chart.warnings];
 }
 
-/** Clean for the pie chart. @exception default-path */
+/** Clean for the pie chart. */
 export function resolveCleanData(
   chart: PieChartHost,
   records: unknown[],
@@ -52,7 +52,7 @@ export function resolveGroups(
   return chart.feature<typeof Grouping>('grouping')?.resolveGroups(chart, marks) ?? marks;
 }
 
-/** Prepare for the pie chart. @exception default-path */
+/** Prepare for the pie chart. */
 export function applyPreparation(
   chart: PieChartHost,
   records: unknown[],

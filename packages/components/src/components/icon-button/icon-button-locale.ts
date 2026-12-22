@@ -88,7 +88,7 @@ export function describeChanges(host: IconButtonHost): string {
   return summary;
 }
 
-/** Executes warnWithoutLabel for WarIconButton. @exception default-path */
+/** Executes warnWithoutLabel for WarIconButton. */
 export function warnWithoutLabel(host: IconButtonHost): void {
   if (!String(host.label ?? '').trim()) {
     devWarn(
@@ -99,7 +99,7 @@ export function warnWithoutLabel(host: IconButtonHost): void {
   }
 }
 
-/** Computes rtl for WarIconButton. @exception default-path */
+/** Whether the button is laid out right to left. */
 export function rtl(host: IconButtonHost): boolean {
   const own = host.closest('[dir]')?.getAttribute('dir');
   if (host.pseudoLocale) return true;
@@ -109,7 +109,7 @@ export function rtl(host: IconButtonHost): boolean {
     : host.localize.direction === 'rtl';
 }
 
-/** Computes mirrored for WarIconButton. @exception default-path */
+/** Whether the icon must be flipped for the current direction. */
 export function mirrored(host: IconButtonHost): boolean {
   if (host.mirror === 'never' || !host.rtl) return false;
   if (host.mirror === 'always') return true;

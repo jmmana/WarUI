@@ -58,7 +58,7 @@ import { loadRecentValues } from './text-area-recent-values.js';
 import { resolveActiveLanguageCode } from './text-area-patterns-language.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Will update for the text area. @exception default-path */
+/** Sanitises the value and derives the state for the next render. */
 export function willUpdate( host: WarTextAreaHost, changed: PropertyValues, ): void { host.isReflectingDefaults = !host.hasUpdated; host.renderStartTimeMs = handlePerfNow(host);
   if (changed.has('value')) {
     const sanitized = sanitizeTextAreaValueInput(host.value);
@@ -100,7 +100,7 @@ syncPersistenceProps(host, changed);
 
 }
 
-/** Normalize display props for willUpdate. @exception default-path */
+/** Normalize display props for willUpdate. */
 function normalizeDisplayProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('messageFormat') && host.messageFormat != null) {
     if (validateMessage(host.messageFormat).length > 0) { host.messageFormat = undefined;
@@ -140,7 +140,7 @@ function normalizeDisplayProps(host: WarTextAreaHost, changed: PropertyValues): 
   }
 }
 
-/** Save focus state for willUpdate. @exception default-path */
+/** Save focus state for willUpdate. */
 function saveFocusState(host: WarTextAreaHost): void {
   const activeShadowEl = getShadowActiveElement(host); host.lastFocusedPopupId = activeShadowEl
     ? activeShadowEl.closest('[part="emoji-picker"]')
@@ -166,7 +166,7 @@ function saveFocusState(host: WarTextAreaHost): void {
   }
 }
 
-/** Sync attribute props for willUpdate. @exception default-path */
+/** Sync attribute props for willUpdate. */
 function syncAttributeProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (host.hasUpdated) {
     if (changed.has('spellcheck')) host.isSpellcheckSet = true;
@@ -210,7 +210,7 @@ function syncAttributeProps(host: WarTextAreaHost, changed: PropertyValues): voi
   }
 }
 
-/** Sync code and value changes for willUpdate. @exception default-path */
+/** Sync code and value changes for willUpdate. */
 function syncCodeAndValueChanges(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('codeMode') || changed.has('fontFamily')) {
     const isCode = host.codeMode || host.fontFamily === 'mono' || host.fontFamily === 'monospace';
@@ -250,7 +250,7 @@ function syncCodeAndValueChanges(host: WarTextAreaHost, changed: PropertyValues)
   }
 }
 
-/** Sync persistence props for willUpdate. @exception default-path */
+/** Sync persistence props for willUpdate. */
 function syncPersistenceProps(host: WarTextAreaHost, changed: PropertyValues): void {
   if (changed.has('defaultEncoding')) { host.selectedEncoding = host.defaultEncoding;
   }

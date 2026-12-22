@@ -89,7 +89,7 @@ export abstract class SelectActionsProperties extends SelectRender {
 
   declare actionItems: readonly WarSelectActionItem[];
 
-  /** Runs the step. @exception default-path */
+  /** Sets the panel area and bulk action properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

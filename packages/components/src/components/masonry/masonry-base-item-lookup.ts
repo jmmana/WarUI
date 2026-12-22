@@ -5,7 +5,7 @@ import { MasonryBaseMotion } from './masonry-base-motion.js';
 export abstract class MasonryBaseLookup extends MasonryBaseMotion {
   // ----------------------------------------------------------- elements
 
-  /** Slotted, run by the default mount. @exception default-path */
+  /** Child elements to lay out, without the empty-state slot. */
   private slotted(): HTMLElement[] {
     return Array.from(this.children).filter(
       (child): child is HTMLElement =>
@@ -14,7 +14,7 @@ export abstract class MasonryBaseLookup extends MasonryBaseMotion {
   }
 
 
-  /** Every item in source order: children first, then data items. @exception default-path */
+  /** Every item in source order: children first, then data items. */
   private everyItem(): HTMLElement[] {
     const own = Array.from(
       this.renderRoot.querySelectorAll<HTMLElement>('.item'),
@@ -35,7 +35,7 @@ export abstract class MasonryBaseLookup extends MasonryBaseMotion {
   }
 
 
-  /** Watch, run by the default mount. @exception default-path */
+  /** Applies the rules to the host; returns the function that stops watching. */
   private watch(): void {
     const host = getMasonryHost(this);
     for (const element of this.slotted()) {

@@ -84,7 +84,7 @@ export function formatTextAreaQuantity(
   });
 }
 
-/** Formats a Date, timestamp, or ISO string using locale, dateFormat, calendar, timeZone, and numberingSystem. @exception default-path */
+/** Formats a Date, timestamp, or ISO string using locale, dateFormat, calendar, timeZone, and numberingSystem. */
 export function formatTextAreaDate(
   value: Date | number | string | undefined,
   options: WarTextAreaDateOptions,

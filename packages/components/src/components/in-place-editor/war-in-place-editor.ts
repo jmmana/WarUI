@@ -66,7 +66,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
 
 
-  /** @exception default-path */
+  /** The resolved writing direction of this control. */
   protected override get direction(): 'ltr' | 'rtl' {
     const declared = this.closest('[dir]')?.getAttribute('dir');
     return declared === 'rtl' || declared === 'ltr'
@@ -87,7 +87,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
   // Lifecycle ---------------------------------------------------------------
 
-  /** @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.connectedCallback();
@@ -106,7 +106,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
-  /** @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.disconnectedCallback();
@@ -155,7 +155,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
-  /** @exception default-path */
+  /** Adds the outside-press listener and finishes the first render setup. */
   protected override firstUpdated(): void {
     const host = getInPlaceEditorHost(this);
     const doc = this.ownerDocument;
@@ -166,7 +166,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
-  /** @exception default-path */
+  /** Prepares the draft when editing starts from a property change. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.willUpdate(changed);
@@ -200,7 +200,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
   }
 
-  /** Sizes the field to its draft with `autoWidth` and `autosize`. @exception default-path */
+  /** Sizes the field to its draft with `autoWidth` and `autosize`. */
   private fitFieldSize(): void {
     const host = getInPlaceEditorHost(this);
     if (this.autoWidth) {
@@ -229,7 +229,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
   }
 
-  /** @exception default-path */
+  /** Announces locale changes and syncs focus and state after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.updated(changed);

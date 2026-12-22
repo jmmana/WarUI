@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import type { SparklineHost } from './sparkline-host.js';
 import type * as Extras from './features/extras.js';
 
-/** Builds the screen-reader description: text, summary, series names and any problem. @exception default-path */
+/** Builds the screen-reader description: text, summary, series names and any problem. */
 export function computeDescription(host: SparklineHost, problem: string): string {
   const text = host.text;
   const series = host.model.map((s) => s.name).filter(Boolean);
@@ -25,7 +25,7 @@ export function renderLegend(host: SparklineHost) {
   return host.feature<typeof Extras>('extras')?.renderLegend(host) ?? nothing;
 }
 
-/** Renders the empty or invalid message over the plot, or the placeholder while hidden. @exception default-path */
+/** Renders the empty or invalid message over the plot, or the placeholder while hidden. */
 export function renderEmptyState(host: SparklineHost, problem: string) {
   const text = host.text;
   if (problem)
@@ -49,7 +49,7 @@ export function renderControls(host: SparklineHost) {
   return host.feature<typeof Extras>('extras')?.renderControls(host) ?? nothing;
 }
 
-/** Renders the hover tooltip with the tooltip slot. @exception default-path */
+/** Renders the hover tooltip with the tooltip slot. */
 export function renderTooltip(host: SparklineHost) {
   return host.tip
     ? html`<div part="tooltip" role="tooltip">

@@ -7,7 +7,6 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
   /**
    * Observes the parent element when `responsive-basis="container"`, with
    * the code of the container feature.
-   * @exception default-path
    */
   private syncContainer(): void {
     const host = getStackHost(this);
@@ -21,7 +20,7 @@ export abstract class WarStackBaseObservers extends WarStackBaseState {
     if (this.responsiveBasis !== 'container' || !this.isConnected) return;
     this.feature<typeof Container>('container')?.syncContainerObserver(host);
   }
-  /** Re-measures when the stack or an item changes size. @exception default-path */
+  /** Re-measures when the stack or an item changes size. */
   private syncLayoutObserver(): void {
     const host = getStackHost(this);
     if (typeof ResizeObserver === 'undefined') return;

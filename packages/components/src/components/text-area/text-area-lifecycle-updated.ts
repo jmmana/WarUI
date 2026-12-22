@@ -19,7 +19,7 @@ import type * as Pattern from './features/pattern.js';
 import type { WarTextArea } from './war-text-area.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Updated for the text area. @exception default-path */
+/** Syncs the textarea, form value and observers after a render. */
 export function updated( host: WarTextAreaHost, changed: PropertyValues, ): void { host.isReflectingDefaults = false;
   const textarea = host.textareaElement;
   if (textarea) {
@@ -45,7 +45,7 @@ syncValidationAfterUpdate(host);
 
 }
 
-/** Sync layout after update for updated. @exception default-path */
+/** Sync layout after update for updated. */
 function syncLayoutAfterUpdate(host: WarTextAreaHost, changed: PropertyValues, box: ReturnType<typeof resolveEffectiveBoxConfig>, textarea: HTMLTextAreaElement | null): void {
   if (
     changed.has('value') ||
@@ -97,7 +97,7 @@ function syncLayoutAfterUpdate(host: WarTextAreaHost, changed: PropertyValues, b
   view?.syncPatternChangeNotifications(host, changed);
 }
 
-/** Announce changes after update for updated. @exception default-path */
+/** Announce changes after update for updated. */
 function announceChangesAfterUpdate(host: WarTextAreaHost, changed: PropertyValues): void {
 
   const hasMissingLabel =
@@ -139,7 +139,7 @@ function announceChangesAfterUpdate(host: WarTextAreaHost, changed: PropertyValu
   } host.lastFocusedPopupId = null;
 }
 
-/** Sync validation after update for updated. @exception default-path */
+/** Sync validation after update for updated. */
 function syncValidationAfterUpdate(host: WarTextAreaHost): void {
 
   const validation = computeValidationState(host); syncHostFlags(host, validation); syncFormValidity(host, validation); emitValidationIfChanged(host, validation); handleAnnounceValidationChanges(host, validation); syncDynamicStyles(host); syncPortal(host); syncLocaleChange(host);

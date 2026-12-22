@@ -226,7 +226,7 @@ export class SelectRequests {
       });
       return call;
   }
-  /** Cancel. @exception default-path */
+  /** Selector of parts that never drag. */
   cancel(): void {
     clearTimeout(this.timer);
     if (this.live) {

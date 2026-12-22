@@ -8,7 +8,7 @@ export function mirrored(host: SparklineHost): boolean {
   return host.mirrorSeries && host.direction === 'rtl';
 }
 
-/** Executes draw for WarSparkline. @exception default-path */
+/** Executes draw for WarSparkline. */
 export function draw(host: SparklineHost): void {
   const start = performance.now();
   const shapes: Shape[] = [];

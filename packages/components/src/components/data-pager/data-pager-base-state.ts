@@ -58,7 +58,7 @@ export abstract class DataPagerBaseState extends WarElement {
 
   // --- accessibility ---------------------------------------------------------
 
-  /** @exception default-path */
+  /** Joined text of the elements named by an id list. */
   private referenced(ids: string | undefined): string {
     const root = this.getRootNode() as Document | ShadowRoot;
     return (ids ?? '')

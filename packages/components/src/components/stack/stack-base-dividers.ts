@@ -8,7 +8,7 @@ import { WarStackBaseItems } from './stack-base-items.js';
 
 /** Divider measuring and item refreshing of the stack. */
 export abstract class WarStackBaseDividers extends WarStackBaseItems {
-  /** One entry per divider with its `hidden` state; derived from the visible items. @exception default-path */
+  /** One entry per divider with its `hidden` state; derived from the visible items. */
   private renderedDividers(): {
     box: DividerBox | undefined;
     hidden: boolean;
@@ -24,7 +24,7 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
       return { box, hidden: wrapped || box?.off === true };
     });
   }
-  /** Measures the gap between neighbouring items; rendering stays purely decorative. @exception default-path */
+  /** Measures the gap between neighbouring items; rendering stays purely decorative. */
   private measureDividers(): void {
     const host = getStackHost(this);
     const base = this.renderRoot.querySelector<HTMLElement>('.base');
@@ -73,7 +73,7 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
       host.dividerBoxes = boxes;
   }
   /** Marks placeholder children that render nothing and emits `war-items-change` when the count changed. */
-  /** Marks the children that draw a divider: visible ones after the first, not at a wrapped line start. @exception default-path */
+  /** Marks the children that draw a divider: visible ones after the first, not at a wrapped line start. */
   private markDividers(): void {
     const host = getStackHost(this);
     const children = Array.from(this.children).filter(
@@ -99,7 +99,7 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
       child.toggleAttribute('data-war-divided', this.divider && flags[i]!),
     );
   }
-  /** Refresh items, run by the default mount. @exception default-path */
+  /** Re-reads the children and updates their direction and dividers. */
   private refreshItems(notify = true): void {
     const host = getStackHost(this);
     const auto =

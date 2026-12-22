@@ -45,7 +45,7 @@ export abstract class MasonryBaseRender extends MasonryBaseInteraction {
   }
 
 
-  /** Render, run by the default mount. @exception default-path */
+  /** Renders the grid with its items, status and empty state. */
   protected override render(): TemplateResult {
     const host = getMasonryHost(this);
     const empty = !host.slotted().length && !host.items.length;
@@ -98,7 +98,7 @@ export abstract class MasonryBaseRender extends MasonryBaseInteraction {
   }
 
 
-  /** First updated, run by the default mount. @exception default-path */
+  /** Starts observing and schedules the first layout. */
   protected override firstUpdated(): void {
     const host = getMasonryHost(this);
     host.watch();
@@ -106,7 +106,7 @@ export abstract class MasonryBaseRender extends MasonryBaseInteraction {
   }
 
 
-  /** Bind, run by the default mount. @exception default-path */
+  /** Binds a data set. Throws (keeping the old data) when a policy says so. */
   private bind(): void {
     const host = getMasonryHost(this);
     const nodes = Array.from(

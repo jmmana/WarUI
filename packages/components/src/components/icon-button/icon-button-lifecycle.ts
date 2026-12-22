@@ -5,7 +5,7 @@ import { WAR_ICON_ANIMATIONS, LABEL_POSITIONS, MIRRORS, TYPES } from './icon-but
 import type { IconButtonHost } from './icon-button-host.js';
 import type { WarIconButton } from './war-icon-button.js';
 
-/** Executes willUpdate for WarIconButton. @exception default-path */
+/** Normalises size, shape and related options before an update. */
 export function willUpdate(host: IconButtonHost, changed: PropertyValues<WarIconButton>): void {
   if (changed.has('size')) host.size = enumOr(host.size, WAR_SIZES, 'md');
   if (changed.has('shape'))
@@ -40,7 +40,7 @@ export function willUpdate(host: IconButtonHost, changed: PropertyValues<WarIcon
   host.refreshIcon();
 }
 
-/** Executes firstUpdated for WarIconButton. @exception default-path */
+/** Reads the slotted content and replays focus or click requested before the first render. */
 export function firstUpdated(host: IconButtonHost): void {
   host.syncSlotted();
   if (host.pendingFocus) host.focus(host.pendingFocus);
@@ -49,7 +49,7 @@ export function firstUpdated(host: IconButtonHost): void {
   host.pendingClick = false;
 }
 
-/** Executes updated for WarIconButton. @exception default-path */
+/** Reports pending errors and syncs what depends on the changed properties. */
 export function updated(host: IconButtonHost, changed: PropertyValues<WarIconButton>): void {
   const error = host.pendingError;
   host.pendingError = undefined;
@@ -83,7 +83,7 @@ export function updated(host: IconButtonHost, changed: PropertyValues<WarIconBut
   if (changed.has('responsive')) host.watchResponsive();
 }
 
-/** Executes trackChanges for WarIconButton. @exception default-path */
+/** Executes trackChanges for WarIconButton. */
 export function trackChanges(host: IconButtonHost, changed: PropertyValues<WarIconButton>): void {
   if (!host.hasUpdated) return;
   const t = (key: string): string => host.t(key);

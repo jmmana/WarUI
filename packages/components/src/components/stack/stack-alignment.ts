@@ -40,12 +40,12 @@ const CSS_KEYWORDS: Record<string, string> = {
   evenly: 'space-evenly',
 };
 
-/** CSS value of a normalised alignment word. @exception default-path */
+/** CSS value of a normalised alignment word. */
 export function alignCss(word: string): string {
   return CSS_KEYWORDS[word] ?? 'stretch';
 }
 
-/** One of, run by the default mount. @exception default-path */
+/** The value as one of the listed words, ignoring case and spaces. */
 export function oneOf<T extends string>(
   list: readonly T[],
   value: unknown,
@@ -54,17 +54,17 @@ export function oneOf<T extends string>(
   return (list as readonly unknown[]).includes(text) ? (text as T) : undefined;
 }
 
-/** Returns the cross-axis alignment, or `undefined` when the value is not one of the five. @exception default-path */
+/** Returns the cross-axis alignment, or `undefined` when the value is not one of the five. */
 export function normalizeAlign(value: unknown): WarStackAlign | undefined {
   return oneOf(ALIGNS, value);
 }
 
-/** Returns the main-axis justification, or `undefined` when the value is not one of the six. @exception default-path */
+/** Returns the main-axis justification, or `undefined` when the value is not one of the six. */
 export function normalizeJustify(value: unknown): WarStackJustify | undefined {
   return oneOf(JUSTIFIES, value);
 }
 
-/** Returns the multi-line distribution, or `undefined` when the value is not one of the six. @exception default-path */
+/** Returns the multi-line distribution, or `undefined` when the value is not one of the six. */
 export function normalizeAlignContent(
   value: unknown,
 ): WarStackAlignContent | undefined {

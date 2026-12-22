@@ -6,7 +6,7 @@ import { getLocale, getMessage } from './text-area-i18n-messages.js';
 import { formatSaveStateLabel, getSaveState } from './text-area-drafts.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Render draft banner for the text area. @exception default-path */
+/** Render draft banner for the text area. */
 export function renderDraftBanner(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {

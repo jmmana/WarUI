@@ -19,7 +19,7 @@ export const clamp = (value: number, min: number, max: number) =>
 export const finite = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-/** Position of `value` in the domain; may fall outside 0-1. @exception default-path */
+/** Position of `value` in the domain; may fall outside 0-1. */
 export function toRatio(value: number, d: WarGaugeDomain): number {
   if (d.scaleFn) return finite(d.scaleFn(value, d.min, d.max), 0);
   if (d.scale === 'log' && d.min > 0 && d.max > d.min)

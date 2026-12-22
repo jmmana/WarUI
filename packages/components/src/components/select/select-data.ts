@@ -52,7 +52,7 @@ export interface WarSelectOptionsDiff {
   moved: unknown[];
 }
 
-/** Source kind. @exception default-path */
+/** Kind of options source: array, observable or another supported one. */
 export function sourceKind(source: unknown): WarSelectSourceKind {
   if (Array.isArray(source) || !source) return 'array';
   if (typeof (source as WarSelectObservable).subscribe === 'function')

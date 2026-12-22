@@ -8,7 +8,7 @@ import { SkeletonBaseModel } from './skeleton-base-model.js';
 
 /** Hooks, theme, density and visual sync of the skeleton. */
 export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
-  /** Sync hooks, run by the default mount. @exception default-path */
+  /** Runs the syncHooks step of the reliability state. */
   private syncHooks(): void {
     const host = getSkeletonHost(this);
     if (!host.ready) return;
@@ -33,7 +33,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
-  /** The theme the skeleton currently renders in. @exception default-path */
+  /** The theme the skeleton currently renders in. */
   get resolvedTheme(): ResolvedSkeletonTheme {
     const host = getSkeletonHost(this);
     return resolveSkeletonTheme(
@@ -44,7 +44,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
-  /** The density in use: explicit, inherited from a `data-war-density` region, or `comfortable`. @exception default-path */
+  /** The density in use: explicit, inherited from a `data-war-density` region, or `comfortable`. */
   get resolvedDensity(): WarSkeletonDensity {
     const host = getSkeletonHost(this);
     return (
@@ -56,7 +56,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
-  /** Mirrors theme, density, radius and tint onto the host so the tokens switch in pure CSS. @exception default-path */
+  /** Mirrors theme, density, radius and tint onto the host so the tokens switch in pure CSS. */
   private syncVisuals(): void {
     const host = getSkeletonHost(this);
     const theme = enumOr(host.theme, SKELETON_THEMES, 'auto');
@@ -89,7 +89,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
-  /** Watches the ancestors and the system scheme so an `auto` theme follows them. @exception default-path */
+  /** Watches the ancestors and the system scheme so an `auto` theme follows them. */
   private watchTheme(): void {
     const host = getSkeletonHost(this);
     this.unwatchTheme();
@@ -109,7 +109,7 @@ export abstract class SkeletonBaseTheme extends SkeletonBaseModel {
   }
 
 
-  /** Unwatch theme, run by the default mount. @exception default-path */
+  /** Stops watching theme attributes and the colour scheme. */
   private unwatchTheme(): void {
     const host = getSkeletonHost(this);
     host.themeObserver?.disconnect();

@@ -40,14 +40,14 @@ export function getState(host: EmptyStateHost) {
   };
 }
 
-/** Executes recordEvent for WarEmptyState. @exception default-path */
+/** Executes recordEvent for WarEmptyState. */
 export function recordEvent(host: EmptyStateHost, event: WarEmptyStateEventName): void {
   if (!host.testHooks) return;
   if (host.recordedEvents.length === 32) host.recordedEvents.shift();
   host.recordedEvents.push(event);
 }
 
-/** Executes connectVisibility for WarEmptyState. @exception default-path */
+/** Executes connectVisibility for WarEmptyState. */
 export function connectVisibility(host: EmptyStateHost): void {
   host.stopVisibility?.();
   host.stopVisibility = undefined;

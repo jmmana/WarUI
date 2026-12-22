@@ -58,7 +58,7 @@ export const MAX_WINDOWED_LINE_ITEMS = 100;
 
 export const MAX_LISTED_LINE_CHANGES = 3;
 
-/** Normalize announce level for the text area. @exception default-path */
+/** Normalize announce level for the text area. */
 export function resolveAnnounceLevel(value: unknown): WarTextAreaAnnounceLevel {
   if (value === 'off' || value === 'verbose' || value === 'brief') {
     return value;
@@ -66,7 +66,7 @@ export function resolveAnnounceLevel(value: unknown): WarTextAreaAnnounceLevel {
   return 'brief';
 }
 
-/** Normalize text alternative mode for the text area. @exception default-path */
+/** Normalize text alternative mode for the text area. */
 export function resolveTextAlternativeMode(
   value: unknown,
 ): WarTextAreaTextAlternativeMode {
@@ -77,7 +77,7 @@ export function resolveTextAlternativeMode(
   return 'hidden';
 }
 
-/** Normalize motion mode for the text area. @exception default-path */
+/** Normalize motion mode for the text area. */
 export function resolveMotionMode(value: unknown): WarTextAreaMotionMode {
   if (value === 'reduce' || value === 'full' || value === 'auto') {
     return value;

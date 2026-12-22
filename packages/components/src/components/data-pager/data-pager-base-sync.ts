@@ -56,7 +56,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
-  /** @exception default-path */
+  /** Whether the compact layout applies, by option or narrow width. */
   private get isCompact(): boolean {
     const host = getDataPagerHost(this);
     return host.compact || host.narrow;
@@ -89,7 +89,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
-  /** @exception default-path */
+  /** Mirrors loading, error, empty and layout facts onto host attributes and states. */
   private syncDom(): void {
     const host = getDataPagerHost(this);
     const facts: [string, boolean][] = [
@@ -125,7 +125,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
-  /** @exception default-path */
+  /** Records render time, syncs host state and warns about broken label references. */
   protected override updated(): void {
     const host = getDataPagerHost(this);
     host.renders++;

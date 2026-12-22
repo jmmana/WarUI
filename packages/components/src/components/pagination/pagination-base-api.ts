@@ -12,7 +12,7 @@ import { PaginationStateBase } from './pagination-base-state.js';
 
 /** Holds the lifecycle, navigation API and data loading members of the pagination. */
 export class PaginationApiBase extends PaginationStateBase {
-  /** @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     if (!this.hasUpdated)
@@ -52,13 +52,13 @@ export class PaginationApiBase extends PaginationStateBase {
     getPaginationHost(this).abort?.abort();
   }
 
-  /** @exception default-path */
+  /** Restores the saved page and reads the URL after the first render. */
   protected override firstUpdated(): void { firstUpdated(getPaginationHost(this)); }
 
-  /** Whether no total is known and paging follows `hasMore`. @exception default-path */
+  /** Whether no total is known and paging follows `hasMore`. */
   protected get unknownTotal(): boolean { return unknownTotal(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Page size in effect; all rows while everything is selected. */
   protected get rowsPerPage(): number { return rowsPerPage(getPaginationHost(this)); }
 
   /**
@@ -120,23 +120,23 @@ export class PaginationApiBase extends PaginationStateBase {
   /** Explains what number mode would lose for the current `bigTotal`. */
   get precisionWarning(): string | undefined { return getPrecisionWarning(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Current page, page size, page count and total. */
   getState(): WarPaginationState { return getState(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** First and last row of the current page with the total. */
   getRangeInfo(): WarPaginationRangeInfo { return getRangeInfo(getPaginationHost(this)); }
 
   get canPrevious(): boolean { return canPrevious(getPaginationHost(this)); }
 
   get canNext(): boolean { return canNext(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Whether the tooltip has no content of its own (the `empty` slot then shows). */
   get isEmpty(): boolean { return isEmpty(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Number of pages for the current total. */
   get pageCount(): number { return pageCount(getPaginationHost(this)); }
 
-  /** The page controls and page numbers, in display order. @exception default-path */
+  /** The page controls and page numbers, in display order. */
   get items(): WarPaginationItem[] { return items(getPaginationHost(this)); }
 
   /**
@@ -183,12 +183,12 @@ export class PaginationApiBase extends PaginationStateBase {
 
   protected async load(from: number | undefined): Promise<void> { return load(getPaginationHost(this), from); }
 
-  /** @exception default-path */
+  /** Applies the page and size found in the URL. */
   protected readonly readUrl = (): void => readUrl(getPaginationHost(this));
 
   protected write(): void { write(getPaginationHost(this)); }
 
-  /** @exception default-path */
+  /** Restores the persisted page and size. */
   protected restore(): void { restore(getPaginationHost(this)); }
 
   clearPersistedState(): void { clearPersistedState(getPaginationHost(this)); }

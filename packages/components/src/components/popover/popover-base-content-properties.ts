@@ -61,7 +61,7 @@ export abstract class WarPopoverBaseContentProperties extends WarPopoverBaseInte
   declare loading: boolean;
   declare error: string;
 
-  /** @exception default-path */
+  /** Sets the content and positioning properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

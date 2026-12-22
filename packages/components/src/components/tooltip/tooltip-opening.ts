@@ -211,7 +211,7 @@ export function hasDismissal(host: TooltipHost, mode: string): boolean {
   return getWords(host.dismissOn, DEFAULT_DISMISSAL).has(mode);
 }
 
-/** Executes clearDelay for WarTooltip. @exception default-path */
+/** Executes clearDelay for WarTooltip. */
 export function applyDelayClear(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   internals.rel.clock.clearTimeout(internals.timer);

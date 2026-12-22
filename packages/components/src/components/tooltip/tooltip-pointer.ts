@@ -185,7 +185,7 @@ export function handleContextMenu(host: TooltipHost, event: MouseEvent): void {
   if (internals.press) event.preventDefault();
 }
 
-/** Executes endPress for WarTooltip. @exception default-path */
+/** Executes endPress for WarTooltip. */
 export function applyPressEnd(host: TooltipHost, close: boolean): void {
   const internals = getTooltipInternals(host);
   clearTimeout(internals.pressTimer);

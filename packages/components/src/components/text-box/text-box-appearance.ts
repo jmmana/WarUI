@@ -19,7 +19,7 @@ export function dependency(host: TextBoxHost, event: Event): void {
   }
 }
 
-/** Executes reflectStates for WarTextBox. @exception default-path */
+/** Reflects state as `data-*` attributes and custom states for styling. */
 export function reflectStates(host: TextBoxHost, invalid: boolean): void {
   const states = {
     invalid,
@@ -44,7 +44,7 @@ export function reflectStates(host: TextBoxHost, invalid: boolean): void {
   }
 }
 
-/** Executes applyTheme for WarTextBox. @exception default-path */
+/** Applies the theme tokens to the host and removes the previous ones. */
 export function applyTheme(host: TextBoxHost): void {
   for (const token of host.themed) host.style.removeProperty(token);
   const tokens = themeTokens(host.theme);
@@ -53,7 +53,7 @@ export function applyTheme(host: TextBoxHost): void {
     host.style.setProperty(token, value);
 }
 
-/** Executes applyAssist for WarTextBox. @exception default-path */
+/** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
 export function applyAssist(host: TextBoxHost): void {
   const input = host.inputElement;
   if (!input) return;
@@ -79,7 +79,7 @@ export function applyAssist(host: TextBoxHost): void {
   host.feature<typeof Testing>('testing')?.apply(host);
 }
 
-/** Executes applyPartClasses for WarTextBox. @exception default-path */
+/** Merges consumer classes onto the internal parts without touching library ones. */
 export function applyPartClasses(host: TextBoxHost): void {
   for (const [part, classes] of Object.entries(host.partClasses ?? {}))
     host.renderRoot
@@ -87,7 +87,7 @@ export function applyPartClasses(host: TextBoxHost): void {
       ?.classList.add(...classes.split(' ').filter(Boolean));
 }
 
-/** Computes shownText for WarTextBox. @exception default-path */
+/** Text the single line input displays; subclasses may redact it. */
 export function shownText(host: TextBoxHost): string {
   return host.text;
 }
@@ -99,7 +99,7 @@ export function maskHint(host: TextBoxHost): string | undefined {
     : undefined;
 }
 
-/** Computes inputElement for WarTextBox. @exception default-path */
+/** Native input element inside the shadow root. */
 export function inputElement(host: TextBoxHost): HTMLInputElement | null {
   // A textarea shares the text selection API host class relies on.
   return (
@@ -108,13 +108,13 @@ export function inputElement(host: TextBoxHost): HTMLInputElement | null {
   );
 }
 
-/** Computes inputType for WarTextBox. @exception default-path */
+/** Computes inputType for WarTextBox. */
 export function inputType(host: TextBoxHost): string {
   if (host.revealed && host.type === 'password') return 'text';
   return types.includes(host.type) ? host.type : 'text';
 }
 
-/** Computes showsInvalid for WarTextBox. @exception default-path */
+/** Computes showsInvalid for WarTextBox. */
 export function showsInvalid(host: TextBoxHost): boolean {
   // Nothing new is reported while an input method is composing.
   if (host.composing) return host.reportedInvalid;

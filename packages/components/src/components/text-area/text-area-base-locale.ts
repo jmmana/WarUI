@@ -178,12 +178,12 @@ export abstract class TextAreaBaseLocale extends TextAreaBaseTimers {
     return getLocale(getTextAreaHost(this));
   }
 
-  /** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. @exception default-path */
+  /** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. */
   get resolvedDirection(): 'ltr' | 'rtl' {
     return getResolvedDirection(getTextAreaHost(this));
   }
 
-  /** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. @exception default-path */
+  /** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. */
   get formattedDate(): string | undefined {
     return getFormattedDate(getTextAreaHost(this));
   }

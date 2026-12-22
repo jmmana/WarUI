@@ -12,7 +12,7 @@ export function setMessages(host: EmptyStateHost, messages: WarEmptyStateMessage
   host.messages = messages;
 }
 
-/** Computes activeLocale for WarEmptyState. @exception default-path */
+/** Locale in effect, from the element, the nearest `lang` or the document. */
 export function activeLocale(host: EmptyStateHost): string {
   return resolveLocale(
     text(host.fixedLocale) || text(host.locale),
@@ -22,7 +22,7 @@ export function activeLocale(host: EmptyStateHost): string {
   );
 }
 
-/** Computes messageDirection for WarEmptyState. @exception default-path */
+/** Computes messageDirection for WarEmptyState. */
 export function messageDirection(host: EmptyStateHost): 'ltr' | 'rtl' {
   const inherited =
     host.parentElement?.closest('[dir]')?.getAttribute('dir') ||
@@ -34,7 +34,7 @@ export function messageDirection(host: EmptyStateHost): 'ltr' | 'rtl' {
   );
 }
 
-/** Computes numberOptions for WarEmptyState. @exception default-path */
+/** Number format options including the chosen numbering system. */
 export function numberOptions(host: EmptyStateHost): Intl.NumberFormatOptions {
   return {
     ...host.numberFormat,
@@ -44,7 +44,7 @@ export function numberOptions(host: EmptyStateHost): Intl.NumberFormatOptions {
   };
 }
 
-/** Executes message for WarEmptyState. @exception default-path */
+/** Executes message for WarEmptyState. */
 export function getMessageText(host: EmptyStateHost, key: WarEmptyStateMessageKey, values: Readonly<Record<string, string | number>> = {},): string {
   return getEmptyStateMessage(
     key,
@@ -56,7 +56,7 @@ export function getMessageText(host: EmptyStateHost, key: WarEmptyStateMessageKe
   );
 }
 
-/** Computes formattedMetric for WarEmptyState. @exception default-path */
+/** Computes formattedMetric for WarEmptyState. */
 export function formattedMetric(host: EmptyStateHost): string {
   if (typeof host.metric !== 'number' || !Number.isFinite(host.metric))
     return '';

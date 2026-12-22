@@ -9,7 +9,7 @@ import {
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Fades the title and description when they change and motion is allowed. @exception default-path */
+/** Fades the title and description when they change and motion is allowed. */
 function applyFeedAnimation(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -50,7 +50,7 @@ function applyFeedAnimation(
   }
 }
 
-/** Resets enumerated layout and appearance properties that hold unsupported values. @exception default-path */
+/** Resets enumerated layout and appearance properties that hold unsupported values. */
 function applyLayoutEnums(host: EmptyStateHost): void {
   host.writingMode = enumOr(
     host.writingMode,
@@ -95,7 +95,7 @@ function applyLayoutEnums(host: EmptyStateHost): void {
   );
 }
 
-/** Retries the offline action once the connection comes back. @exception default-path */
+/** Retries the offline action once the connection comes back. */
 function handleBackOnline(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -121,7 +121,7 @@ function handleBackOnline(
   }
 }
 
-/** Preloads the tutorial module and resets the media state when the media changes. @exception default-path */
+/** Preloads the tutorial module and resets the media state when the media changes. */
 function syncMedia(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -140,7 +140,7 @@ function syncMedia(
   }
 }
 
-/** Applies the sticky offset custom property. @exception default-path */
+/** Applies the sticky offset custom property. */
 function syncStickyOffset(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -156,7 +156,7 @@ function syncStickyOffset(
   }
 }
 
-/** Executes updated for WarEmptyState. @exception default-path */
+/** Reflects theme and timing on the host and runs the follow-up work after a render. */
 export function updated(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -186,7 +186,7 @@ export function updated(
   host.emit(visible ? 'show' : 'hide', { state: host.dataState ?? 'empty' });
 }
 
-/** Executes willUpdate for WarEmptyState. @exception default-path */
+/** Saves focus and applies changed tooltip, announcement and state properties before a render. */
 export function willUpdate(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,

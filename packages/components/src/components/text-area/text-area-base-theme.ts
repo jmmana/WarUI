@@ -37,7 +37,7 @@ export abstract class TextAreaBaseTheme extends TextAreaBaseRuntime {
     return getResolvedTheme(getTextAreaHost(this));
   }
 
-  /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. @exception default-path */
+  /** Active resolved density (`compact`, `comfortable`, or `spacious`), including page inheritance. */
   get resolvedDensity(): 'compact' | 'comfortable' | 'spacious' {
     return getResolvedDensity(getTextAreaHost(this));
   }
@@ -47,7 +47,7 @@ export abstract class TextAreaBaseTheme extends TextAreaBaseRuntime {
     return computeActiveStates(getTextAreaHost(this));
   }
 
-  /** Returns the generated brand theme for the current `brand` setting, or `null` if unset. @exception default-path */
+  /** Returns the generated brand theme for the current `brand` setting, or `null` if unset. */
   getBrandTheme(): WarTextAreaBrandTheme | null {
     return getBrandTheme(getTextAreaHost(this));
   }
@@ -57,12 +57,12 @@ export abstract class TextAreaBaseTheme extends TextAreaBaseRuntime {
     return getPaletteColors(getTextAreaHost(this), count);
   }
 
-  /** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. @exception default-path */
+  /** Returns `--war-palette-*` and limit tokens for the active `palette` and `colorScale`. */
   getPaletteTokens(count = 5): Record<string, string> {
     return getPaletteTokens(getTextAreaHost(this), count);
   }
 
-  /** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. @exception default-path */
+  /** Returns the combined active custom-property overrides from `brand`, `palette`, `fontScale`, and `tokens`. */
   getTokens(): Record<string, string> {
     return getTokens(getTextAreaHost(this));
   }

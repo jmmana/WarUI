@@ -15,7 +15,7 @@ export interface AlertInternals {
 
 const INTERNALS = new WeakMap<object, AlertInternals>();
 
-/** Returns the private state of one element, creating it on first use. @exception default-path */
+/** Returns the private state of one element, creating it on first use. */
 export function getAlertInternals(element: object): AlertInternals {
   let state = INTERNALS.get(element);
   if (!state) {
@@ -25,7 +25,7 @@ export function getAlertInternals(element: object): AlertInternals {
   return state;
 }
 
-/** Creates a subset of private fields for WarAlert. @exception default-path */
+/** Creates a subset of private fields for WarAlert. */
 function createAlertStatePart() {
   return {
     timer: undefined,
@@ -40,7 +40,7 @@ function createAlertStatePart() {
   };
 }
 
-/** Creates the complete private state with the same initial values the fields had. @exception default-path */
+/** Creates the complete private state with the same initial values the fields had. */
 function createAlertInternals(): AlertInternals {
   return {
     ...createAlertStatePart(),

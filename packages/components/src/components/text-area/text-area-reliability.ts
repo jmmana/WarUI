@@ -126,7 +126,7 @@ export function handleCaptureBoundaryError(
   });
 }
 
-/** Render reliability states for the text area. @exception default-path */
+/** Render reliability states for the text area. */
 export function renderReliabilityStates( host: WarTextAreaHost, dataSummary: WarTextAreaLargeDataSummary, ): TemplateResult<1> {
   const isInvalid = host.invalid || Boolean(host.invalidDataReasonState);
   const invalidMsg = host.invalidMessage.trim() || host.invalidDataReasonState || getMessage(host, 'textAreaInvalidDataGuidance');

@@ -34,13 +34,13 @@ export class SwitchBaseBehavior1 extends WarElement {
     if (name.startsWith('aria-')) this.requestUpdate();
   }
 
-  /** `on`, `off` or `mixed`. @exception default-path */
+  /** `on`, `off` or `mixed`. */
   get state(): WarSwitchState { return state(getSwitchHost(this)); }
 
   /** Mapped value of the current state, with its original type. */
   get currentValue(): unknown { return currentValue(getSwitchHost(this)); }
 
-  /** True when the state differs from the default state. @exception default-path */
+  /** True when the state differs from the default state. */
   get dirty(): boolean { return dirty(getSwitchHost(this)); }
 
   get pristine(): boolean { return pristine(getSwitchHost(this)); }

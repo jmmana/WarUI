@@ -87,7 +87,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /** Releases timers, requests and group membership. @exception default-path */
+  /** Releases timers, requests and group membership. */
   destroy(): void {
     const host = getInPlaceEditorHost(this);
     host.abort?.abort();
@@ -105,7 +105,7 @@ export abstract class InPlaceEditorBaseGroup extends InPlaceEditorBaseMessages {
   }
 
 
-  /** @exception default-path */
+  /** Removes the editor from every editor group. */
   private leaveGroup(): void {
     for (const [key, set] of EDITOR_GROUPS) {
       set.delete(this as unknown as WarInPlaceEditor);

@@ -104,7 +104,7 @@ export abstract class DataPagerBasePageProperties extends DataPagerBaseLayoutPro
 
   declare showEdges: boolean;
 
-  /** @exception default-path */
+  /** Sets the paging properties to their defaults. */
   constructor() {
     super();
     this.page = 1;

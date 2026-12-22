@@ -30,7 +30,7 @@ export abstract class SkeletonBaseDiagnostics extends SkeletonBaseTheme {
   }
 
 
-  /** Prefers reduced motion, run by the default mount. @exception default-path */
+  /** Whether motion should be reduced and the element respects it. */
   private prefersReducedMotion(): boolean {
     const host = getSkeletonHost(this);
     if (!host.respectReducedMotion) return false;

@@ -1,6 +1,6 @@
 import { MAX_DESCRIBE_PREVIEW_CHARS } from './text-area-a11y-types.js';
 
-/** Reads and joins text content of ID-referenced elements across shadow or document roots. @exception default-path */
+/** Reads and joins text content of ID-referenced elements across shadow or document roots. */
 export function resolveElementTextByIds(
   root: Node | null | undefined,
   ids: string | null | undefined,

@@ -5,7 +5,7 @@ import { watchWidth } from './radio-group-constants.js';
 import type * as Persistence from './features/persistence.js';
 import type { RadioGroupHost } from './radio-group-host.js';
 
-/** Executes shouldUpdate for WarRadioGroup. @exception default-path */
+/** Skips rendering while the group is paused. */
 export function shouldUpdate(host: RadioGroupHost): boolean {
   return !host.paused;
 }
@@ -14,7 +14,7 @@ export function shouldUpdate(host: RadioGroupHost): boolean {
 export function firstUpdated(host: RadioGroupHost): void {
   host.feature<typeof Persistence>('persistence')?.restore(asRadioGroup(host));
 }
-/** Syncs persistence, responsive breakpoint watcher, remote load, linked peers, and debug output. @exception default-path */
+/** Syncs persistence, responsive breakpoint watcher, remote load, linked peers, and debug output. */
 function syncRadioUpdatedObservers(host: RadioGroupHost, changed: PropertyValues): void {
   if (changed.has('persistKey'))
     host.feature<typeof Persistence>('persistence')?.restore(asRadioGroup(host));
@@ -35,7 +35,7 @@ function syncRadioUpdatedObservers(host: RadioGroupHost, changed: PropertyValues
     host.panel = JSON.stringify(host.diagnostics());
 }
 
-/** Updates CSS custom properties for font scale, grid columns, swatches, tones, and spacing. @exception default-path */
+/** Updates CSS custom properties for font scale, grid columns, swatches, tones, and spacing. */
 function syncRadioCustomProps(host: RadioGroupHost): void {
   host.style.setProperty('--_font-scale', String(host.fontScale));
   if (host.columns > 0)
@@ -58,7 +58,7 @@ function syncRadioCustomProps(host: RadioGroupHost): void {
     node.style.setProperty('--_space', `${node.dataset.space}px`);
 }
 
-/** Updates ElementInternals validity, form value, custom states, and data-state attribute. @exception default-path */
+/** Updates ElementInternals validity, form value, custom states, and data-state attribute. */
 function syncRadioFormState(host: RadioGroupHost): void {
   const errors = host.errors;
   host.setValidity(
@@ -94,7 +94,7 @@ function syncRadioFormState(host: RadioGroupHost): void {
         ? 'selected'
         : 'empty';}
 
-/** Runs post-update observer syncing, custom property updates, and form-internals state updates. @exception default-path */
+/** Runs post-update observer syncing, custom property updates, and form-internals state updates. */
 export function syncRadioUpdated(host: RadioGroupHost, changed: PropertyValues): void {
   syncRadioUpdatedObservers(host, changed);
   syncRadioCustomProps(host);

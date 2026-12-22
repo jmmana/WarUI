@@ -4,7 +4,7 @@ import {
   type WarTextAreaChangeSnapshot,
 } from './text-area-a11y-types.js';
 
-/** Creates a change-tracking snapshot for `describeChanges()`. @exception default-path */
+/** Creates a change-tracking snapshot for `describeChanges()`. */
 export function createChangeSnapshot(options: {
   value: string;
   countMode: 'grapheme' | 'codepoint' | 'utf16' | 'byte';

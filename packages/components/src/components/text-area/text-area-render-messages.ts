@@ -11,7 +11,7 @@ import { renderSaveIndicator } from './text-area-drafts-render.js';
 
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Render the footer section section. @exception default-path */
+/** Render the footer section section. */
 export function renderFooterSection(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, tabHintText, chatHintText, effectiveBidi, validation, successText, hintText, hasCounter, hasFooterMessages, hasSaveIndicator, formattedDateStr } = state;
   return html`        ${hasFooterMessages || hasCounter || hasSaveIndicator || Boolean(formattedDateStr)

@@ -47,7 +47,7 @@ export function nearestTooltipPoint(
   return closest;
 }
 
-/** Tooltip ancestor. @exception default-path */
+/** Nearest ancestor matching the predicate, crossing shadow roots. */
 export function tooltipAncestor<T extends Element>(
   node: Node | null | undefined,
   predicate: (element: Element) => element is T,

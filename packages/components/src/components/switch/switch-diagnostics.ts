@@ -26,7 +26,7 @@ export function resume(host: SwitchHost): void {
   host.requestUpdate();
 }
 
-/** Executes shouldUpdate for WarSwitch. @exception default-path */
+/** Skips rendering while the switch is paused. */
 export function shouldUpdate(host: SwitchHost): boolean {
   const internals = getSwitchInternals(host);
   return !internals.paused;

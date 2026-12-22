@@ -15,7 +15,7 @@ export abstract class SkeletonBaseModel extends SkeletonBaseLocale {
   }
 
 
-  /** The variant in use: `variant` normalized to a known value (`text` when invalid). @exception default-path */
+  /** The variant in use: `variant` normalized to a known value (`text` when invalid). */
   getVariant(): 'text' | 'rect' | 'circle' | 'card' | 'list-item' {
     const host = getSkeletonHost(this);
     return enumOr(host.variant, VARIANTS, 'text');
@@ -29,7 +29,7 @@ export abstract class SkeletonBaseModel extends SkeletonBaseLocale {
   }
 
 
-  /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). @exception default-path */
+  /** The number of text lines in use: `lines` normalized to 1..20 (1 when `inline`). */
   getLineCount(): number {
     const host = getSkeletonHost(this);
     if (host.inline) return 1;
@@ -47,7 +47,7 @@ export abstract class SkeletonBaseModel extends SkeletonBaseLocale {
   }
 
 
-  /** True when the default slot holds an element or non-blank text. @exception default-path */
+  /** True when the default slot holds an element or non-blank text. */
   get hasContent(): boolean {
     return [...this.childNodes].some(
       (node) =>
@@ -72,7 +72,7 @@ export abstract class SkeletonBaseModel extends SkeletonBaseLocale {
   }
 
 
-  /** Fade length in milliseconds after `animated` and reduced motion are applied. @exception default-path */
+  /** Fade length in milliseconds after `animated` and reduced motion are applied. */
   get effectiveFadeDuration(): number {
     const host = getSkeletonHost(this);
     return !host.animated ||

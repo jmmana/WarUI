@@ -85,7 +85,7 @@ export abstract class SelectSource extends SelectOrder {
     return text(a) !== undefined && text(a) === text(b);
   }
 
-  /** The options as a list, whatever kind of source `options` is. @exception default-path */
+  /** The options as a list, whatever kind of source `options` is. */
   protected get sourceList(): readonly unknown[] {
     return this.rows;
   }
@@ -96,14 +96,14 @@ export abstract class SelectSource extends SelectOrder {
     this.requestUpdate();
   }
 
-  /** Detach source. @exception default-path */
+  /** Releases the current source and ignores its late results. */
   private detachSource(): void {
     this.generation++;
     this.release?.();
     this.release = undefined;
   }
 
-  /** Attach source. @exception default-path */
+  /** Attaches the handlers to an observable-like or async iterable source. */
   private attachSource(): void {
     this.detachSource();
     const options: unknown = this.source ?? this.options;
@@ -146,7 +146,7 @@ export abstract class SelectSource extends SelectOrder {
     }
   }
 
-  /** Creates the handlers that take rows or report errors for the current source. @exception default-path */
+  /** Creates the handlers that take rows or report errors for the current source. */
   private createSourceHandlers() {
     const turn = this.generation;
     const take = (next: unknown) => {
@@ -179,7 +179,7 @@ export abstract class SelectSource extends SelectOrder {
     };
   }
 
-  /** Applies the duplicate policy; `throw` reports and shows nothing. @exception default-path */
+  /** Applies the duplicate policy; `throw` reports and shows nothing. */
   protected unique(items: Item[]): Item[] {
     const policy = this.duplicatePolicy;
     if (!policy || policy === 'warn') return items;
@@ -193,7 +193,7 @@ export abstract class SelectSource extends SelectOrder {
     }
   }
 
-  /** Applies the orphan policy and reports the difference of new options. @exception default-path */
+  /** Applies the orphan policy and reports the difference of new options. */
   protected settleSource(): void {
     const items = this.items;
     const had = this.earlier;
@@ -225,7 +225,7 @@ export abstract class SelectSource extends SelectOrder {
     this.commit(next, 'orphaned', 'programmatic');
   }
 
-  /** Lit pre-update callback. @exception default-path */
+  /** Reattaches the source when options or adapters change. */
   protected override willUpdate(changed: PropertyValues): void {
     if (
       [
@@ -242,7 +242,7 @@ export abstract class SelectSource extends SelectOrder {
     super.willUpdate(changed);
   }
 
-  /** Lit post-update callback. @exception default-path */
+  /** Reports row differences after new options when `diffMode` is on. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const mode = this.diffMode;
@@ -264,14 +264,14 @@ export abstract class SelectSource extends SelectOrder {
 
   private lastItems: readonly Item[] = [];
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     // Subscriptions end with the element and start again when it returns.
     if (this.hasUpdated) this.refreshOptions();
   }
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     if (this.kind !== 'array') this.detachSource();
     super.disconnectedCallback();

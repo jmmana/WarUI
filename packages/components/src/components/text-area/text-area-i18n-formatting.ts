@@ -22,7 +22,7 @@ import { handleCaptureBoundaryError } from './text-area-reliability.js';
 import { getLocale } from './text-area-i18n-messages.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. @exception default-path */
+/** Active writing direction (`ltr` or `rtl`) resolved from `dir`, `auto`, ancestor `dir`, or `locale`. */
 export function getResolvedDirection(host: WarTextAreaHost): 'ltr' | 'rtl' {
   const explicit = host.getAttribute('dir')?.trim().toLowerCase();
   if (explicit === 'ltr' || explicit === 'rtl') return explicit;
@@ -49,7 +49,7 @@ export function getResolvedDirection(host: WarTextAreaHost): 'ltr' | 'rtl' {
   return host.direction;
 }
 
-/** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. @exception default-path */
+/** Formatted date string derived from `date`, `dateFormat`, `calendar`, `timeZone`, and `locale`. */
 export function getFormattedDate(host: WarTextAreaHost): string | undefined {
   return formatTextAreaDate(host.date, {
     locale: getLocale(host),

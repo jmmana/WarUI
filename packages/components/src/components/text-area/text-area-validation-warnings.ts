@@ -8,7 +8,7 @@ import { getMessage } from './text-area-i18n-messages.js';
 import type { ValidationDraft, ValidationLimits } from './text-area-validation-rules.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Collects the soft limit warning and returns whether the value is over the soft limit. @exception default-path */
+/** Collects the soft limit warning and returns whether the value is over the soft limit. */
 export function collectSoftLimitWarning(
   host: WarTextAreaHost,
   draft: ValidationDraft,
@@ -31,7 +31,7 @@ export function collectSoftLimitWarning(
   return overSoftLimit;
 }
 
-/** Collects the warn text, the soft limit warning, the warn rules and the transient notice. @exception default-path */
+/** Collects the warn text, the soft limit warning, the warn rules and the transient notice. */
 export function collectWarnings(
   host: WarTextAreaHost,
   draft: ValidationDraft,
@@ -59,7 +59,7 @@ export function collectWarnings(
   return overSoftLimit;
 }
 
-/** Adds the highlights of the open find panel matches, capped at 200. @exception default-path */
+/** Adds the highlights of the open find panel matches, capped at 200. */
 export function collectFindHighlights(host: WarTextAreaHost, draft: ValidationDraft): void {
   if (!(host.findOpen && host.findQuery && host.findMatches.length > 0)) return;
   const capped = host.findMatches.slice(0, 200);
@@ -73,7 +73,7 @@ export function collectFindHighlights(host: WarTextAreaHost, draft: ValidationDr
   }
 }
 
-/** Picks the errors to show: the external and async errors, plus the rule errors once the validate timing allows. @exception default-path */
+/** Picks the errors to show: the external and async errors, plus the rule errors once the validate timing allows. */
 export function selectVisibleErrors(host: WarTextAreaHost, draft: ValidationDraft): string[] {
   const timing = normalizeValidateOn(host.validateOn);
   const shouldShowRuleErrors =

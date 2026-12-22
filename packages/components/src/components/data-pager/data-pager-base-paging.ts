@@ -7,21 +7,21 @@ import { DataPagerBaseSync } from './data-pager-base-sync.js';
 export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   // --- model ---------------------------------------------------------------
 
-  /** @exception default-path */
+  /** Base URL; defaults to the current location. */
   private get base(): 0 | 1 {
     const host = getDataPagerHost(this);
     return Number(host.pageBase) === 0 ? 0 : 1;
   }
 
 
-  /** @exception default-path */
+  /** Page size in effect, falling back to the default when invalid. */
   private get perPage(): number {
     const host = getDataPagerHost(this);
     return wholeOr(host.pageSize, DEFAULT_PAGE_SIZE);
   }
 
 
-  /** @exception default-path */
+  /** Total number of items when known, from `items`, the filtered total or `total`. */
   private get knownTotal(): number | undefined {
     const host = getDataPagerHost(this);
     if (host.items) return host.items.length;
@@ -30,14 +30,14 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Zero-based page as the host set it, before clamping. @exception default-path */
+  /** Zero-based page as the host set it, before clamping. */
   private get rawIndex(): number {
     const host = getDataPagerHost(this);
     return Math.max(0, wholeOr(Number(host.page) - this.base, 0));
   }
 
 
-  /** @exception default-path */
+  /** Index in the filtered list. */
   private get index(): number {
     const host = getDataPagerHost(this);
     const count = pageCountOf(this.knownTotal, this.perPage);
@@ -47,7 +47,7 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** The current, clamped state. Safe to read before the element is connected. @exception default-path */
+  /** The current, clamped state. Safe to read before the element is connected. */
   get state(): WarPagerState {
     const host = getDataPagerHost(this);
     const total = this.knownTotal;

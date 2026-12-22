@@ -109,7 +109,7 @@ export function computeLineLimits(
   return { lineCount, exceededLines, firstOverlongLine };
 }
 
-/** Normalizes a host-provided blocklist array or comma-separated string. @exception default-path */
+/** Normalizes a host-provided blocklist array or comma-separated string. */
 export function resolveBlocklist(
   input: readonly string[] | string | undefined,
 ): string[] {

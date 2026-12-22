@@ -51,29 +51,29 @@ const RADIUS_VALUES: Record<WarStackRounded, string> = {
   full: 'var(--war-radius-full, 9999px)',
 };
 
-/** Normalize theme, run by the default mount. @exception default-path */
+/** The theme name when it is a known one. */
 export function normalizeTheme(value: unknown): WarStackTheme | undefined {
   return oneOf(THEMES, value);
 }
 
-/** Normalize density, run by the default mount. @exception default-path */
+/** The density name when it is a known one. */
 export function normalizeDensity(value: unknown): WarStackDensity | undefined {
   return oneOf(DENSITIES, value);
 }
 
-/** Normalize rounded, run by the default mount. @exception default-path */
+/** The corner preset when it is a known one. */
 export function normalizeRounded(value: unknown): WarStackRounded | undefined {
   return oneOf(ROUNDED_PRESETS, value);
 }
 
-/** Normalize divider style, run by the default mount. @exception default-path */
+/** The divider style when it is a known one. */
 export function normalizeDividerStyle(
   value: unknown,
 ): WarStackDividerStyle | undefined {
   return oneOf(DIVIDER_STYLES, value);
 }
 
-/** A padding preset (`none` to `xl`) or a safe CSS length; anything else is `undefined`. @exception default-path */
+/** A padding preset (`none` to `xl`) or a safe CSS length; anything else is `undefined`. */
 export function normalizePadding(value: unknown): string | undefined {
   const text = normalizeGap(value);
   if (text === undefined) return undefined;

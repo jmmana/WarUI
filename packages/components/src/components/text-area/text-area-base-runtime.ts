@@ -40,7 +40,7 @@ export abstract class TextAreaBaseRuntime extends TextAreaBaseLocale {
     host.eventLogEntries = [];
   }
 
-  /** Returns active large-data summarisation, sampling, or windowing status. @exception default-path */
+  /** Returns active large-data summarisation, sampling, or windowing status. */
   getLargeDataSummary(): WarTextAreaLargeDataSummary {
     return getLargeDataSummary(getTextAreaHost(this));
   }

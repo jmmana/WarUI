@@ -44,7 +44,7 @@ function fillGutterProbes(
   return probes;
 }
 
-/** Sync gutter heights for the text area. @exception default-path */
+/** Sync gutter heights for the text area. */
 export function syncGutterHeights(host: WarTextAreaHost): void {
   if (!host.lineNumbers) return;
   const textarea = host.textareaElement;

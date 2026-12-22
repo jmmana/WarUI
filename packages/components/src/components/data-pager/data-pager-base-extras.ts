@@ -31,7 +31,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
   }
 
 
-    /** @exception default-path */
+    /** Collects the optional blocks: totals, labels, spinner, progress, selection and update time. */
     private renderExtras(state: WarPagerState) {
     return [
       this.renderTotalInfo(state),
@@ -47,7 +47,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     ].filter((bit) => bit !== undefined);
   }
 
-  /** The total item count, or a note that it is unknown. @exception default-path */
+  /** The total item count, or a note that it is unknown. */
   private renderTotalInfo(state: WarPagerState) {
     const host = getDataPagerHost(this);
     if (host.totalLabel !== undefined) return html`<span part="total"
@@ -60,7 +60,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The "page x of y" label. @exception default-path */
+  /** The "page x of y" label. */
   private renderPageLabel(state: WarPagerState) {
     const host = getDataPagerHost(this);
     if (host.pageLabel && state.pageCount) return html`<span part="page-label"
@@ -79,7 +79,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The filtered count next to the full total. @exception default-path */
+  /** The filtered count next to the full total. */
   private renderFilteredInfo() {
     const host = getDataPagerHost(this);
     const full = totalOf(host.total);
@@ -92,7 +92,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The loading spinner. @exception default-path */
+  /** The loading spinner. */
   private renderSpinner() {
     const host = getDataPagerHost(this);
     if (host.busyIndicator || host.loading) return html`<span
@@ -104,7 +104,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The range slider that jumps to a page. @exception default-path */
+  /** The range slider that jumps to a page. */
   private renderProgress(state: WarPagerState) {
     const host = getDataPagerHost(this);
     if (host.progress && state.pageCount) return html`<input
@@ -125,7 +125,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The selected-item count with its clear button. @exception default-path */
+  /** The selected-item count with its clear button. */
   private renderSelection() {
     const host = getDataPagerHost(this);
     if (host.selectedCount > 0) return html`<span part="selected"
@@ -143,7 +143,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The last update time with its refresh button. @exception default-path */
+  /** The last update time with its refresh button. */
   private renderUpdated() {
     const host = getDataPagerHost(this);
     if (host.updatedAt !== undefined && this.updatedText()) return html`<span part="updated"
@@ -159,7 +159,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The hint shown when the page size is larger than recommended. @exception default-path */
+  /** The hint shown when the page size is larger than recommended. */
   private renderSizeHint(state: WarPagerState) {
     const host = getDataPagerHost(this);
     if (wholeOr(host.maxRecommended, 0) > 0 &&
@@ -173,7 +173,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The buttons that export the page or every row. @exception default-path */
+  /** The buttons that export the page or every row. */
   private renderExportButtons() {
     const host = getDataPagerHost(this);
     if (host.exportOptions !== undefined) {
@@ -207,7 +207,7 @@ export abstract class DataPagerBaseExtras extends DataPagerBaseNav {
     return undefined;
   }
 
-  /** The error message with its retry button. @exception default-path */
+  /** The error message with its retry button. */
   private renderErrorRetry() {
     const host = getDataPagerHost(this);
     if (host.error) return html`<span part="error" role="alert"

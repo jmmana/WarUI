@@ -13,7 +13,7 @@ export function setDataPagerMessages(
   for (const listener of listeners) listener();
 }
 
-/** @exception default-path */
+/** Registered message for a locale, or for its base language. */
 export function dataPagerMessage(
   locale: string,
   key: string,
@@ -24,7 +24,7 @@ export function dataPagerMessage(
   );
 }
 
-/** @exception default-path */
+/** Subscribes to message registry changes and returns the unsubscribe function. */
 export function onDataPagerMessages(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

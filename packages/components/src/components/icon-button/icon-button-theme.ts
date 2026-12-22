@@ -55,7 +55,7 @@ export const WAR_ICON_BUTTON_TOKENS = [
 
 export type WarIconButtonStateName = (typeof WAR_ICON_BUTTON_STATES)[number];
 
-/** Which styling states are on, from plain facts about the button. @exception default-path */
+/** Which styling states are on, from plain facts about the button. */
 export function iconButtonStateNames(facts: {
   hovered: boolean;
   active: boolean;
@@ -180,7 +180,7 @@ export const WAR_ICON_BUTTON_PALETTES = [
   'categorical',
 ] as const;
 
-/** Colour-vision-safe palettes expressed as token mixes (no literal colours). @exception default-path */
+/** Colour-vision-safe palettes expressed as token mixes (no literal colours). */
 const PALETTE_STEPS: Record<string, string[]> = {
   default: ['var(--war-color-primary)'],
   sequential: [20, 40, 60, 80, 100].map(

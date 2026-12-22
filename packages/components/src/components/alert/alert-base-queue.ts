@@ -10,13 +10,13 @@ import type { WarAlert } from './war-alert.js';
 
 /** Holds the lifecycle state, queue and connection members of the alert. */
 export class AlertQueueBase extends AlertTokensBase {
-  /** Resolved name after severity registration, optional inheritance and fallback. @exception default-path */
+  /** Resolved name after severity registration, optional inheritance and fallback. */
   get effectiveSeverity(): string { return getEffectiveSeverity(getAlertHost(this)); }
 
-  /** Requested severity. @exception default-path */
+  /** Severity asked for by the element itself, or inherited from its context when `inheritSeverity` is set. */
   protected get requestedSeverity(): string | undefined { return getRequestedSeverity(getAlertHost(this)); }
 
-  /** Custom element connect callback. @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     severityChanges.addEventListener('change', getAlertHost(this).onSeverityRegistered);
@@ -39,7 +39,7 @@ export class AlertQueueBase extends AlertTokensBase {
   /** Reports a failure of slotted content and shows the fallback. */
   reportContentError(error: unknown): void { applyReportContentError(getAlertHost(this), error); }
 
-  /** Custom element disconnect callback. @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const internals = getAlertInternals(this);
     if (getAlertHost(this).placer?.isMoving) {

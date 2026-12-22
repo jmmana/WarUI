@@ -198,7 +198,7 @@ export abstract class WarTourBaseStepping extends WarTourBaseStarting {
     }
     return true;
   }
-  /** @exception default-path */
+  /** Cancels the listeners, timers and messages of the current step. */
   private clearStep(): void {
     const host = getTourHost(this);
     for (const dispose of host.detach.splice(0)) dispose();

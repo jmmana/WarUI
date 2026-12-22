@@ -29,7 +29,7 @@ export function getSegmentGraphemes(
   return result;
 }
 
-/** Counts text length in the specified `countMode`. @exception default-path */
+/** Counts text length in the specified `countMode`. */
 export function computeText(
   text: string,
   mode: WarTextAreaCountMode,
@@ -173,7 +173,7 @@ export function parseLines(text: string): string[] {
   return text.split(/\r\n|\r|\n/);
 }
 
-/** Counts logical lines; empty string returns `0`. @exception default-path */
+/** Counts logical lines; empty string returns `0`. */
 export function computeLines(text: string): number {
   return text.length === 0 ? 0 : parseLines(text).length;
 }

@@ -29,7 +29,7 @@ export interface WarTextAreaPerfTracker {
   yieldedFrames: number;
 }
 
-/** Creates an isolated per-instance performance tracker. @exception default-path */
+/** Creates an isolated per-instance performance tracker. */
 export function createPerfTracker(): WarTextAreaPerfTracker {
   return {
     lastRenderMs: 0,
@@ -43,13 +43,13 @@ export function createPerfTracker(): WarTextAreaPerfTracker {
   };
 }
 
-/** Normalizes a configured frame budget in milliseconds. @exception default-path */
+/** Normalizes a configured frame budget in milliseconds. */
 export function resolveRenderBudget(value: unknown): number {
   const num = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(num) && num > 0 ? num : DEFAULT_RENDER_BUDGET_MS;
 }
 
-/** Records one render sample against the active frame budget. @exception default-path */
+/** Records one render sample against the active frame budget. */
 export function updateRenderSample(
   tracker: WarTextAreaPerfTracker,
   durationMs: number,

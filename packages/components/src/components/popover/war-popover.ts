@@ -79,7 +79,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
 
   static override styles: CSSResultGroup = [WarElement.styles, popoverStyles];
 
-  /** @exception default-path */
+  /** Creates the popover element. */
   constructor() {
     super();
     Object.assign(this, {} satisfies Partial<Record<string, unknown>>);
@@ -106,7 +106,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     return found;
   }
 
-  /** @exception default-path */
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getPopoverHost(this);
     super.connectedCallback();
@@ -127,7 +127,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     });
   }
 
-  /** @exception default-path */
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getPopoverHost(this);
     host.unsubscribeConfig?.();
@@ -143,7 +143,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     super.disconnectedCallback();
   }
 
-  /** @exception default-path */
+  /** Applies theme and data changes before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getPopoverHost(this);
     host.renders++;
@@ -160,7 +160,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     if (changed.has('loadContent')) host.loaded = false;
   }
 
-  /** @exception default-path */
+  /** Registers the name and rebinds the anchor when its settings change. */
   protected override updated(changed: PropertyValues): void {
     const host = getPopoverHost(this);
     if (changed.has('name') && this.name) POPOVER_REGISTRY.set(this.name, this);
@@ -201,7 +201,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     }
   }
 
-  /** @exception default-path */
+  /** Renders the slot for the anchor and the panel. */
   override render(): unknown {
     const host = getPopoverHost(this);
     const step = this.steps?.[this.stepIndex];

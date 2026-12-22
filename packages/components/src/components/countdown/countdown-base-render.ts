@@ -9,7 +9,7 @@ import { CountdownBaseValue } from './countdown-base-value.js';
 
 /** Templates of the countdown. */
 export abstract class CountdownBaseRender extends CountdownBaseValue {
-  /** Render, run by the default mount. @exception default-path */
+  /** Renders the time, optional progress, announcements and the finished slot. */
   protected override render() {
     const host = getCountdownHost(this);
     const direction = host.way();
@@ -25,7 +25,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     return html`${this.renderBase(ms, direction, finished, hasFinished, urgency, share)}${this.renderExtras()}`;
   }
 
-  /** Timer element with the value, finished slot, actions and progress. @exception default-path */
+  /** Timer element with the value, finished slot, actions and progress. */
   private renderBase(
     ms: number,
     direction: WarCountdownDirection,
@@ -68,7 +68,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
       </div>`;
   }
 
-  /** Background slots, progress bar and urgency mark of the timer. @exception default-path */
+  /** Background slots, progress bar and urgency mark of the timer. */
   private renderOverlay(
     finished: boolean,
     urgency: string | undefined,
@@ -94,7 +94,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     `;
   }
 
-  /** Description, hint, text alternative and announcement elements. @exception default-path */
+  /** Description, hint, text alternative and announcement elements. */
   private renderExtras() {
     const host = getCountdownHost(this);
     return html`${
@@ -131,12 +131,12 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
       >`;
   }
 
-  /** Has finished slot, run by the default mount. @exception default-path */
+  /** Whether the element has its own content for the finished state. */
   private hasFinishedSlot(): boolean {
     return !!this.querySelector(':scope > [slot="finished"]');
   }
 
-  /** Urgency, run by the default mount. @exception default-path */
+  /** Urgency level reached by the remaining time of a running countdown. */
   private urgency(): 'danger' | 'warning' | undefined {
     const host = getCountdownHost(this);
     if (host.current !== 'running' || host.way() !== 'down') return undefined;
@@ -147,7 +147,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     return undefined;
   }
 
-  /** Total ms, run by the default mount. @exception default-path */
+  /** Request to end of work. */
   private totalMs(): number {
     const host = getCountdownHost(this);
     const from = parseTarget(host.progressFrom, host.timeZone);
@@ -157,7 +157,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     return host.usesStart() && span !== undefined ? span : host.peakMs;
   }
 
-  /** Render progress, run by the default mount. @exception default-path */
+  /** Renders the remaining share as a ring or a bar when `progress` asks for one. */
   private renderProgress(share: number) {
     const host = getCountdownHost(this);
     const mode = enumOr(host.progress, ['ring', 'bar'] as const, undefined);

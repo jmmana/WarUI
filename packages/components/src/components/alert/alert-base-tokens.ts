@@ -29,28 +29,28 @@ export class AlertTokensBase extends AlertStateBase {
   /** Locale. */
   protected get locale(): string { return getLocale(getAlertHost(this)); }
 
-  /** Sync tokens. @exception default-path */
+  /** Syncs tokens. */
   protected syncTokens(): void { syncTokens(getAlertHost(this)); }
 
-  /** Part test id. @exception default-path */
+  /** Test id for a part, or undefined when test ids are off or stripped. */
   protected partTestId(suffix: string): string | undefined { return getPartTestId(getAlertHost(this), suffix); }
 
-  /** Runs the step. @exception default-path */
+  /** Returns `true` when the key was used. */
   protected readonly onKeyDown = (event: KeyboardEvent): void => handleKeyDown(getAlertHost(this), event);
 
   protected readonly onCompositionStart = (): void => handleCompositionStart(getAlertHost(this));
 
   protected readonly onCompositionEnd = (): void => handleCompositionEnd(getAlertHost(this));
 
-  /** Focus on open. @exception default-path */
+  /** Remembers the focused element and moves focus into the alert when `autoFocus` is set. */
   protected focusOnOpen(): void { focusOnOpen(getAlertHost(this)); }
 
   protected focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
-  /** Release resources. @exception default-path */
+  /** Releases timers, listeners and feature resources on disconnect. */
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
 
-  /** Render body. @exception default-path */
+  /** Renders the body: busy overlay, load status, iframe and the content slots. */
   protected renderBody() { return renderBody(getAlertHost(this)); }
 
   /** `closed`, `entering`, `open` or `exiting`. */

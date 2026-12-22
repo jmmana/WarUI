@@ -26,7 +26,7 @@ export function resolvePlacement(placement: string, narrow: boolean): string {
     : placement;
 }
 
-/** Gives every field under `data-war-align-labels` the widest label column. @exception default-path */
+/** Gives every field under `data-war-align-labels` the widest label column. */
 export function alignLabels(field: HTMLElement): void {
   const group = field.closest('[data-war-align-labels]');
   if (!group) return;

@@ -28,7 +28,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
   }
 
 
-  /** @exception default-path */
+  /** Renders the placeholder, or the pager parts in the order of the layout. */
   protected override render() {
     const host = getDataPagerHost(this);
     const state = this.state;
@@ -61,7 +61,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     </nav>`;
   }
 
-  /** The layout parts to show, in order: `nav`, `size` and `summary`. @exception default-path */
+  /** The layout parts to show, in order: `nav`, `size` and `summary`. */
   private getLayoutTokens(): string[] {
     const host = getDataPagerHost(this);
     const known = ['nav', 'size', 'summary'];
@@ -72,7 +72,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     return tokens;
   }
 
-  /** The invalid-configuration or empty-content nav that replaces the pager, if one applies. @exception default-path */
+  /** The invalid-configuration or empty-content nav that replaces the pager, if one applies. */
   private renderPlaceholder(empty: boolean) {
     const host = getDataPagerHost(this);
     if (this.invalid)
@@ -91,7 +91,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     return undefined;
   }
 
-  /** One part of the layout: the page buttons, the summary text or the page size select. @exception default-path */
+  /** One part of the layout: the page buttons, the summary text or the page size select. */
   private renderSection(token: string, state: WarPagerState, empty: boolean) {
     const host = getDataPagerHost(this);
     if (token === 'nav')
@@ -124,7 +124,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
     </label>`;
   }
 
-  /** The text alternative and the tooltip that describe the pager. @exception default-path */
+  /** The text alternative and the tooltip that describe the pager. */
   private renderDescriptions() {
     const host = getDataPagerHost(this);
     return html`${

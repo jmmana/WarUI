@@ -143,7 +143,7 @@ export abstract class SelectElementState extends WarElement {
 
   declare protected formDisabled: boolean;
 
-  /** Runs the step. @exception default-path */
+  /** Sets the option field and interaction properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

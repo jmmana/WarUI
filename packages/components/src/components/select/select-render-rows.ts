@@ -14,7 +14,7 @@ export abstract class SelectRenderRows extends SelectInput {
   abstract done(): void;
 
 
-  /** Escape also closes from the header and footer controls. @exception default-path */
+  /** Escape also closes from the header and footer controls. */
   protected readonly onPanelKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !this.shown) return;
     if (event.isComposing || this.composing) return;

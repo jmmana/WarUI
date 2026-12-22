@@ -58,7 +58,7 @@ export const finite = (value: unknown): number | null => {
 };
 
 
-/** Accepts numbers, `[x, y]` pairs, objects or a space or comma separated string. @exception default-path */
+/** Accepts numbers, `[x, y]` pairs, objects or a space or comma separated string. */
 export function readPoints(
   data: unknown,
   fields: WarSparklineFields = {},
@@ -92,7 +92,7 @@ export function readPoints(
 }
 
 
-/** Applies the missing value policy; `gap` keeps the `null`s. @exception default-path */
+/** Applies the missing value policy; `gap` keeps the `null`s. */
 export function fillMissing(
   points: readonly WarSparklinePoint[],
   mode: WarSparklineNullHandling,

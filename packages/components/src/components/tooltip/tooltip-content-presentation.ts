@@ -8,7 +8,7 @@ import { getEffectiveType } from './tooltip-positioning-state.js';
 import { getShownText } from './tooltip-text-formatting.js';
 import { getLanguage } from './tooltip-value-text.js';
 
-/** Sets the type, size, density and custom property styles on the panel. @exception default-path */
+/** Sets the type, size, density and custom property styles on the panel. */
 function applyPanelStyles(host: TooltipHost, panel: HTMLElement) {
   const internals = getTooltipInternals(host);
   const type = getEffectiveType(host);
@@ -36,7 +36,7 @@ function applyPanelStyles(host: TooltipHost, panel: HTMLElement) {
   }
 }
 
-/** Fills the header, icon, title and shortcut. @exception default-path */
+/** Fills the header, icon, title and shortcut. */
 function applyHeaderParts(host: TooltipHost, panel: HTMLElement, type: string) {
   const header = panel.querySelector<HTMLElement>('[data-header]');
   const icon = panel.querySelector<HTMLElement>('[data-icon]');
@@ -77,7 +77,7 @@ function applyHeaderParts(host: TooltipHost, panel: HTMLElement, type: string) {
   }
 }
 
-/** Shows the image only when its address is safe. @exception default-path */
+/** Shows the image only when its address is safe. */
 function applyImage(host: TooltipHost, panel: HTMLElement) {
   const image = panel.querySelector<HTMLImageElement>('[data-image]');
   const safeImage = /^(https?:|blob:|data:image\/)/i.test(host.image || '');
@@ -91,7 +91,7 @@ function applyImage(host: TooltipHost, panel: HTMLElement) {
   }
 }
 
-/** Fills the loading status and the error message. @exception default-path */
+/** Fills the loading status and the error message. */
 function applyStatusParts(host: TooltipHost, panel: HTMLElement) {
   const internals = getTooltipInternals(host);
   const state = panel.querySelector<HTMLElement>('[data-state]');
@@ -112,7 +112,7 @@ function applyStatusParts(host: TooltipHost, panel: HTMLElement) {
   }
 }
 
-/** Applies the line clamp, the height limit and the show more button. @exception default-path */
+/** Applies the line clamp, the height limit and the show more button. */
 function applyContentLimits(host: TooltipHost, panel: HTMLElement) {
   const internals = getTooltipInternals(host);
   const content = panel.querySelector<HTMLElement>('[data-content]');
@@ -142,7 +142,7 @@ function applyContentLimits(host: TooltipHost, panel: HTMLElement) {
   }
 }
 
-/** Executes syncContentPresentation for WarTooltip. @exception default-path */
+/** Executes syncContentPresentation for WarTooltip. */
 export function syncContentPresentation(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const panel = handlePanel(host);
@@ -163,7 +163,7 @@ export function syncContentPresentation(host: TooltipHost): void {
   internals.position.syncContent(panel);
 }
 
-/** Executes syncLocale for WarTooltip. @exception default-path */
+/** Writes direction, bidi and writing mode onto the panel. */
 export function syncLocale(host: TooltipHost, panel: HTMLElement): void {
   const direction = host.currentDirection();
   const bidi = TOOLTIP_BIDI.includes(host.bidi) ? host.bidi : 'auto';

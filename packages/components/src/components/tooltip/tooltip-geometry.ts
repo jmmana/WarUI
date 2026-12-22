@@ -33,7 +33,7 @@ export function resolveTooltipElement(
     : undefined;
 }
 
-/** Composed parent. @exception default-path */
+/** Parent of a node through slots and shadow roots. */
 export function composedParent(node: Node): Node | null {
   return node instanceof Element && node.assignedSlot
     ? node.assignedSlot

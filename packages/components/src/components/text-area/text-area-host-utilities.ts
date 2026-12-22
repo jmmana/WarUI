@@ -49,7 +49,7 @@ export function handleFlushExternalUpdate(host: WarTextAreaHost): boolean {
   return true;
 }
 
-/** Emit for the text area. @exception default-path */
+/** Dispatches a `war-` event and returns false when it was cancelled. */
 export function emit<T>(
   host: WarTextAreaHost,
   name: string,
@@ -82,7 +82,7 @@ export function emit<T>(
   return !event.defaultPrevented;
 }
 
-/** Now for the text area. @exception default-path */
+/** Now for the text area. */
 export function getNow(host: WarTextAreaHost): number {
   if (typeof host.clock === 'function') {
     try {
@@ -95,7 +95,7 @@ export function getNow(host: WarTextAreaHost): number {
   return Date.now();
 }
 
-/** Perf now for the text area. @exception default-path */
+/** Perf now for the text area. */
 export function handlePerfNow(host: WarTextAreaHost): number {
   if (typeof host.clock === 'function') return getNow(host);
   if (

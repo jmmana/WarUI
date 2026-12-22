@@ -14,7 +14,7 @@ import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
 export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   // Render ------------------------------------------------------------------------
 
-  /** @exception default-path */
+  /** Renders the display button or the loaded editor, with the status. */
   protected override render(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const status = this.error || this.loading ? this.renderStatus(false) : null;
@@ -31,7 +31,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
-  /** @exception default-path */
+  /** Renders the confirmation, blocked reason and status messages below the field. */
   private renderStatus2(): TemplateResult | typeof nothing {
     const host = getInPlaceEditorHost(this);
     const blocked = !host.editing && this.blockedReason;
@@ -91,7 +91,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
-  /** @exception default-path */
+  /** Renders the value as the button that starts editing. */
   private renderDisplay(): TemplateResult {
     const host = getInPlaceEditorHost(this);
     const shown = this.displayValue;

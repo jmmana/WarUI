@@ -5,7 +5,7 @@ import { PALETTE, DASHES, SHAPES } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type { WarSparkline } from './war-sparkline.js';
 
-/** Reads, windows, fills and sorts the points of one series, then downsamples them when needed. @exception default-path */
+/** Reads, windows, fills and sorts the points of one series, then downsamples them when needed. */
 function getSeriesPoints(
   host: SparklineHost,
   def: WarSparklineSeries,
@@ -45,7 +45,7 @@ function getSeriesPoints(
   return { all, points, total };
 }
 
-/** Resolves the name, type, colour, dash and marker shape of one series. @exception default-path */
+/** Resolves the name, type, colour, dash and marker shape of one series. */
 function resolveSeriesStyle(
   host: SparklineHost,
   def: WarSparklineSeries,
@@ -75,7 +75,7 @@ function resolveSeriesStyle(
   };
 }
 
-/** Executes build for WarSparkline. @exception default-path */
+/** Executes build for WarSparkline. */
 export function createModel(host: SparklineHost): void {
   const start = performance.now();
   const defs: WarSparklineSeries[] = host.series?.length
@@ -171,7 +171,7 @@ export function getMetrics(host: SparklineHost): WarSparklineMetrics {
   return { ...host.metrics };
 }
 
-/** Executes willUpdate for WarSparkline. @exception default-path */
+/** Rebuilds the points and scales when data or sizing properties change. */
 export function willUpdate(host: SparklineHost, changed: PropertyValues): void {
   const dataKeys = [
     'data',

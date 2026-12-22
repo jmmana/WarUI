@@ -200,7 +200,7 @@ export function handleScheduleAutosave(host: WarTextAreaHost): void {
   }, interval);
 }
 
-/** Effective save state for the text area. @exception default-path */
+/** Effective save state for the text area. */
 export function getSaveState(host: WarTextAreaHost): WarTextAreaSaveState {
   if (host.saveState !== 'idle') return host.saveState;
   return host.internalSaveState;
@@ -218,7 +218,7 @@ export function getSavedAt(host: WarTextAreaHost): number | undefined {
   return host.internalSavedAt;
 }
 
-/** Sync save time ticker for the text area. @exception default-path */
+/** Sync save time ticker for the text area. */
 export function syncSaveTimeTicker(host: WarTextAreaHost): void {
   const state = getSaveState(host);
   if (state === 'saved' && host.isConnected) {

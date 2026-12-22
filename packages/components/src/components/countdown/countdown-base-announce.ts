@@ -69,7 +69,7 @@ export abstract class CountdownBaseAnnounce extends CountdownBaseActions {
     if (host.changeLog.length > 20) host.changeLog.shift();
   }
 
-  /** Announce, run by the default mount. @exception default-path */
+  /** Queues a message. Ignored while the host is disconnected. */
   private announce(
     direction: WarCountdownDirection,
     previous: WarCountdownState,
@@ -103,14 +103,14 @@ export abstract class CountdownBaseAnnounce extends CountdownBaseActions {
     );
   }
 
-  /** Stop timer, run by the default mount. @exception default-path */
+  /** Executes stopTimer for ToasterStore. */
   private stopTimer(): void {
     const host = getCountdownHost(this);
     if (host.timer !== undefined) clearTimeout(host.timer);
     host.timer = undefined;
   }
 
-  /** Arm, run by the default mount. @exception default-path */
+  /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
   private arm(): void {
     const host = getCountdownHost(this);
     this.stopTimer();

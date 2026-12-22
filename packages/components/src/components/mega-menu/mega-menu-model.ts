@@ -106,7 +106,7 @@ function filterSections(
     .filter((section) => section.links.length);
 }
 
-/** Removes everything the roles may not see. @exception default-path */
+/** Removes everything the roles may not see. */
 export function megaVisibleItems(
   items: readonly WarMegaMenuItem[],
   userRoles: readonly string[],

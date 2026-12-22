@@ -11,7 +11,7 @@ interface ObserverBucket {
 
 const bucketsByDoc = new WeakMap<Document, ObserverBucket>();
 
-/** Get bucket. @exception default-path */
+/** Observer set shared by all text areas of one document. */
 function getBucket(doc: Document): ObserverBucket {
   let bucket = bucketsByDoc.get(doc);
   if (!bucket) {
@@ -26,7 +26,7 @@ function getBucket(doc: Document): ObserverBucket {
   return bucket;
 }
 
-/** Subscribes an element to the document-shared `ResizeObserver`. @exception default-path */
+/** Subscribes an element to the document-shared `ResizeObserver`. */
 export function getObserveSharedResize(
   el: Element,
   callback: (entry?: ResizeObserverEntry) => void,

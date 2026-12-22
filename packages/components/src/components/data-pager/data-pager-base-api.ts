@@ -27,7 +27,7 @@ import type { WarDataPager } from './war-data-pager.js';
 export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   // --- reliability ---------------------------------------------------------
 
-  /** True when `total` is set but is not a whole number of items. @exception default-path */
+  /** True when `total` is set but is not a whole number of items. */
   get invalid(): boolean {
     const host = getDataPagerHost(this);
     const total: unknown = host.total;
@@ -132,7 +132,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   }
 
 
-  /** @exception default-path */
+  /** Skips rendering while the pager is paused. */
   protected override shouldUpdate(): boolean {
     const host = getDataPagerHost(this);
     return !host.paused;

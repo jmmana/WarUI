@@ -3,7 +3,7 @@ import { text } from './empty-state-constants.js';
 import { resolveArt, getTestId, type Copy, type Preset } from './empty-state-render-view.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Renders the SVG icon or illustration. @exception default-path */
+/** Renders the SVG icon or illustration. */
 function renderArt(host: EmptyStateHost, art: string | undefined) {
   return art && host.readyArt
     ? html` <svg
@@ -19,7 +19,7 @@ focusable="false"
     : nothing;
 }
 
-/** Renders the tooltip button and its popup when a tooltip is set. @exception default-path */
+/** Renders the tooltip button and its popup when a tooltip is set. */
 function renderTooltipControl(host: EmptyStateHost) {
   return text(host.tooltip).trim()
     ? html` <div
@@ -64,7 +64,7 @@ ${host.tooltip}
     : nothing;
 }
 
-/** Renders the title, description, metric, query and date of the view. @exception default-path */
+/** Renders the title, description, metric, query and date of the view. */
 function renderMessage(host: EmptyStateHost, preset: Preset, copy: Copy) {
   const { title, description } = copy;
   const metric = host.formattedMetric;
@@ -90,7 +90,7 @@ ${date ? html`<p><time datetime=${host.date}>${date}</time></p>` : nothing}
 </div>`;
 }
 
-/** Renders the primary action, help link and their slot. @exception default-path */
+/** Renders the primary action, help link and their slot. */
 function renderActions(host: EmptyStateHost, preset: Preset, copy: Copy) {
   const { action } = preset;
   const { restricted, actionLabel } = copy;
@@ -120,7 +120,7 @@ ${help ? html`<a href=${help}>${host.message('getHelp')}</a>` : nothing}
 ${restricted && text(host.createReason) ? html`<p class="restriction">${host.createReason}</p>` : nothing}`;
 }
 
-/** Renders the illustration, message, details, actions, tooltip and guidance of a populated view. @exception default-path */
+/** Renders the illustration, message, details, actions, tooltip and guidance of a populated view. */
 export function renderBody(host: EmptyStateHost, preset: Preset, copy: Copy) {
   const art = resolveArt(host);
   const details = preset.type === 'error' ? text(host.details) : '';

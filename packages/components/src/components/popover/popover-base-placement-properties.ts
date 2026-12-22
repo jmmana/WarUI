@@ -68,7 +68,7 @@ export abstract class WarPopoverBasePlacementProperties extends WarPopoverBaseCo
   declare arrowSize: number;
   declare arrowStyle: 'point' | 'round' | 'bar' | 'dot';
 
-  /** @exception default-path */
+  /** Sets the placement and trigger properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

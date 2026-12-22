@@ -5,7 +5,7 @@ import type { WarEmptyStatePreset } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Computes resolvedTheme for WarEmptyState. @exception default-path */
+/** The theme in effect: `auto` resolves through prefers-color-scheme. */
 export function resolvedTheme(host: EmptyStateHost): string | undefined {
   return resolveScopedTheme(host);
 }
@@ -33,7 +33,7 @@ export function pause(host: EmptyStateHost, paused = true): void {
   }
 }
 
-/** Executes clearFeedAnimations for WarEmptyState. @exception default-path */
+/** Executes clearFeedAnimations for WarEmptyState. */
 export function clearFeedAnimations(host: EmptyStateHost): void {
   for (const animation of host.feedAnimations.values()) animation.cancel();
   host.feedAnimations.clear();
@@ -88,7 +88,7 @@ export function destroy(host: EmptyStateHost): void {
   host.pendingContent = {};
 }
 
-/** Handles readConnection callback for WarEmptyState. @exception default-path */
+/** Handles readConnection callback for WarEmptyState. */
 export function readConnection(host: EmptyStateHost): void {
   host.connectionOnline =
     host.ownerDocument.defaultView?.navigator.onLine ?? true;
@@ -101,7 +101,7 @@ export function resolvedOnline(host: EmptyStateHost): boolean {
     : host.connectionOnline;
 }
 
-/** Executes updateSkeleton for WarEmptyState. @exception default-path */
+/** Executes updateSkeleton for WarEmptyState. */
 export function updateSkeleton(host: EmptyStateHost): void {
   host.loadingTimer?.();
   const delay = clamp(host.delay, 0, 5000);
@@ -145,7 +145,7 @@ export function hide(host: EmptyStateHost): void {
   host.shown = false;
 }
 
-/** Computes canRender for WarEmptyState. @exception default-path */
+/** Computes canRender for WarEmptyState. */
 export function canRender(host: EmptyStateHost): boolean {
   return (
     !host.hidden &&

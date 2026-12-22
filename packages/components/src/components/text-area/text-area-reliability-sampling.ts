@@ -105,7 +105,7 @@ export function getWindowSummary(safeText: string, limit: number, totalChars: nu
   };
 }
 
-/** Counts the lines of a text quickly without splitting it. @exception default-path */
+/** Counts the lines of a text quickly without splitting it. */
 export function computeLinesFast(text: string): number {
   if (!text) return 0;
   let count = 1;

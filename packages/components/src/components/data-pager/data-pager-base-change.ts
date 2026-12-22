@@ -59,7 +59,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
 
   // --- lifecycle -----------------------------------------------------------
 
-  /** @exception default-path */
+  /** Records render timing, applies the locale and normalises the paging state before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDataPagerHost(this);
     host.renderStart = host.clock?.() ?? performance.now();
@@ -77,7 +77,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     this.syncAnnouncement();
   }
 
-  /** Clears the cache and resets to the first page when a reset, filter or sort key changed. @exception default-path */
+  /** Clears the cache and resets to the first page when a reset, filter or sort key changed. */
   private syncResetKeys(changed: PropertyValues): void {
     const host = getDataPagerHost(this);
     const reset = (name: 'resetKey' | 'filterKey' | 'sortKey') =>
@@ -93,7 +93,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     if (wants && host.index > 0) this.change('reset', 0, host.perPage, 'data');
   }
 
-  /** Moves an out-of-range or invalid page into range and reports the correction once. @exception default-path */
+  /** Moves an out-of-range or invalid page into range and reports the correction once. */
   private syncPageCorrection(): void {
     const host = getDataPagerHost(this);
     const index = host.index;
@@ -117,7 +117,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
     if (!host.controlled) host.page = index + host.base;
   }
 
-  /** Announces the page text when it changed since the last update. @exception default-path */
+  /** Announces the page text when it changed since the last update. */
   private syncAnnouncement(): void {
     const host = getDataPagerHost(this);
     const state = this.state;

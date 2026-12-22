@@ -3,7 +3,7 @@ import type { WarElement } from '../../base/war-element.js';
 /** Property values set on an element before it was upgraded, kept until the defaults are in place. */
 const PRE_UPGRADE_VALUES = new WeakMap<WarElement, Array<[string, unknown]>>();
 
-/** Removes own property values set before the upgrade so the class defaults can be assigned. @exception default-path */
+/** Removes own property values set before the upgrade so the class defaults can be assigned. */
 export function capturePreUpgradeProperties(element: WarElement): void {
   const values: Array<[string, unknown]> = [];
   const record = element as unknown as Record<string, unknown>;
@@ -18,7 +18,7 @@ export function capturePreUpgradeProperties(element: WarElement): void {
   PRE_UPGRADE_VALUES.set(element, values);
 }
 
-/** Re-applies the values captured by `capturePreUpgradeProperties` over the defaults. @exception default-path */
+/** Re-applies the values captured by `capturePreUpgradeProperties` over the defaults. */
 export function restorePreUpgradeProperties(element: WarElement): void {
   const record = element as unknown as Record<string, unknown>;
   for (const [key, value] of PRE_UPGRADE_VALUES.get(element) ?? []) {

@@ -24,7 +24,6 @@ export abstract class MasonryBasePack extends MasonryBaseLookup {
    * earlier identical request is used; otherwise the request is sent and
    * `null` is returned until the worker has answered. Without workers, or
    * after one fails, packing falls back to the main thread.
-   * @exception default-path
    */
   private packNow(
     items: WarMasonryPackItem[],
@@ -89,7 +88,7 @@ export abstract class MasonryBasePack extends MasonryBaseLookup {
   }
 
 
-  /** Runs the layout, inside a view transition when asked for. @exception default-path */
+  /** Runs the layout, inside a view transition when asked for. */
   private go(): void {
     const host = getMasonryHost(this);
     const doc = this.ownerDocument as Document & {

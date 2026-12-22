@@ -102,7 +102,7 @@ export function handleDiscardTransformPreview(host: WarTextAreaHost): void {
   host.transformError = '';
 }
 
-/** Render transform preview for the text area. @exception default-path */
+/** Render transform preview for the text area. */
 export function renderTransformPreview( host: WarTextAreaHost, ): typeof nothing | TemplateResult<1> {
   if (
     !host.isTransformLoading &&
