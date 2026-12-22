@@ -59,33 +59,8 @@ export async function toCSV(host: ChartElementHost): Promise<string> {
 
 /** Executes download for WarChartElement. */
 export async function download(host: ChartElementHost, kind: WarChartExportKind = 'png'): Promise<void> {
-  const type = {
-    svg: 'image/svg+xml',
-    csv: 'text/csv',
-    json: 'application/json',
-  };
   const feature = await host.loadFeature('export');
-  const blob =
-    kind === 'png'
-      ? await host.toPNG()
-      : new Blob(
-          [
-            kind === 'svg'
-              ? await host.toSVG()
-              : kind === 'csv'
-                ? await host.toCSV()
-                : JSON.stringify(host.getItems(), null, 2),
-          ],
-          { type: type[kind] },
-        );
-  feature.download(
-    blob,
-    feature.fileName(
-      { fileName: host.exportName },
-      host.heading || 'chart',
-      kind,
-    ),
-  );
+  return (await import('./features/export.js')).downloadChart(host, kind, feature);
 }
 
 /** Executes print for WarChartElement. */

@@ -80,7 +80,6 @@ import {
   type InteractionContext,
   type InteractionModeFn,
 } from './bar-chart-modes.js';
-import { exportCsvLarge } from './bar-chart-bigexport.js';
 import type { WarBarChartPdf } from './bar-chart-pdf.js';
 import {
   printDocument,
@@ -288,6 +287,7 @@ import type {
 } from './bar-chart-types.js';
 import { defineFeatures } from '../../base/features.js';
 import { formatLocaleCsv } from './bar-chart-locale-csv.js';
+import type { BigExportInput } from './bar-chart-bigexport.js';
 import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 let nextId = 0;
@@ -2213,19 +2213,13 @@ export class WarBarChart extends WarElement {
   }
   /** Downloads the data table as CSV, safe against spreadsheet formulas. */
   async exportCsv(options?: WarTableExportOptions): Promise<boolean> {
-    return this.createTableExport('csv', options);
+    const code = await import('../chart-kit/features/table-export.js');
+    return code.createBarDownload(this, 'csv', options);
   }
   /** Downloads the data table as an Excel workbook. */
   async exportXlsx(options?: WarTableExportOptions): Promise<boolean> {
-    return this.createTableExport('xlsx', options);
-  }
-  private async createTableExport(
-    format: 'csv' | 'xlsx',
-    options?: WarTableExportOptions,
-  ): Promise<boolean> {
     const code = await import('../chart-kit/features/table-export.js');
-    const table = { header: this.header(), rows: this.exportRows() };
-    return code.createTableDownload(table, format, this.label, options);
+    return code.createBarDownload(this, 'xlsx', options);
   }
   /** JSON of the processed data. */
   toJSONText(): string {
@@ -2337,7 +2331,7 @@ export class WarBarChart extends WarElement {
     const exportId = `export-${++this.exportSerial}`;
     const controller = new AbortController();
     this.exports.set(exportId, controller);
-    const result = exportCsvLarge({
+    const input: BigExportInput = {
       exportId,
       header: this.header(),
       rows: this.exportRows(),
@@ -2345,7 +2339,10 @@ export class WarBarChart extends WarElement {
       signal: controller.signal,
       workerUrl: this.exportOptions?.workerUrl,
       onProgress: (progress) => this.emit('export-progress', progress),
-    })
+    };
+    // The chunked writer loads on the first large export.
+    const result = import('./bar-chart-bigexport.js')
+      .then((code) => code.exportCsvLarge(input))
       .then(({ blob }) => blob)
       .catch((error: unknown) => {
         if (controller.signal.aborted) this.emit('export-cancel', { exportId });

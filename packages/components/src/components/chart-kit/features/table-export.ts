@@ -107,3 +107,19 @@ export function createLineDownload(
   };
   return createTableDownload(table, format, chart.label, options);
 }
+
+/** `exportCsv()` and `exportXlsx()` of the bar chart. */
+export function createBarDownload(
+  element: object,
+  format: Format,
+  options?: WarTableExportOptions,
+): Promise<boolean> {
+  // Private members of the bar chart, read from its on-demand code.
+  const chart = element as {
+    header(): string[];
+    exportRows(): WarBarChartRow[];
+    readonly label: string;
+  };
+  const table = { header: chart.header(), rows: chart.exportRows() };
+  return createTableDownload(table, format, chart.label, options);
+}
