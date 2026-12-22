@@ -1,5 +1,5 @@
-import { nothing, type TemplateResult } from 'lit';
-import { featureModule, loadFeature } from '../../base/features.js';
+import { html, nothing, type TemplateResult } from 'lit';
+import { TreeLazyPart } from './tree-lazy-part.js';
 import { TreeEditingUiDisplay } from './tree-editing-ui-display.js';
 import { INPUT } from './tree-editing-ui-types.js';
 import type { TreeEditingUi } from './tree-editing-ui.js';
@@ -13,26 +13,24 @@ type EditingModule = typeof import('./features/editing.js');
  * an edit asked for meanwhile is queued, not lost.
  */
 export class TreeEditingUiGate extends TreeEditingUiDisplay {
-  /** Bumped by a cancel, so an edit still queued does not start later. */
-  private generation = 0;
+  private readonly part = new TreeLazyPart<EditingModule>(
+    this.grid,
+    'editing',
+  );
 
   /** The loaded editing UI, if its code has arrived. */
   private get loaded(): TreeEditingUi | undefined {
-    return featureModule<EditingModule>(this.grid, 'editing')?.get(this.grid);
+    return this.part.module?.get(this.grid);
   }
 
-  /** Runs an action once the editors are there, unless it was cancelled. */
+  /** Runs an action once the editors are there, unless it is cancelled. */
   private applyWhenLoaded(action: (ui: TreeEditingUi) => unknown): void {
-    const loaded = this.loaded;
-    if (loaded) {
-      action(loaded);
-      return;
-    }
-    const generation = this.generation;
-    void loadFeature<EditingModule>(this.grid, 'editing').then((module) => {
-      if (module && generation === this.generation && this.grid.isConnected)
-        action(module.get(this.grid));
-    });
+    this.part.load((module) => action(module.get(this.grid)));
+  }
+
+  /** Renders the batch bar and issues, plus a failed load of the editors. */
+  override renderBar(): TemplateResult | typeof nothing {
+    return html`${super.renderBar()}${this.part.renderFailure()}`;
   }
 
   /** Starts a cell edit; true when the cell is editable and it will open. */
@@ -69,13 +67,13 @@ export class TreeEditingUiGate extends TreeEditingUiDisplay {
 
   /** Cancels the cell edit, including one still waiting to open. */
   cancelCell(): boolean {
-    this.generation++;
+    this.part.close();
     return this.loaded?.cancelCell() ?? false;
   }
 
   /** Cancels a row edit, including one still waiting to open. */
   cancelRow(id: string): boolean {
-    this.generation++;
+    this.part.close();
     return this.loaded?.cancelRow(id) ?? false;
   }
 

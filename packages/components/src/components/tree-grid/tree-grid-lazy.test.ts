@@ -81,16 +81,39 @@ test('cancelling before the editors arrive drops the queued edit', async () => {
   expect(editor(el)).toBeNull();
 });
 
-test('a failed editor load opens nothing and keeps the value', async () => {
+test('a failed editor load shows Retry, which opens the queued edit', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const held = createHeldTreeFeature('editing');
   const el = await make({ editMode: 'cell', columns: editable });
-  el.shadowRoot!.querySelector('.cell[data-field="name"]')!.dispatchEvent(
-    new MouseEvent('dblclick', { bubbles: true, composed: true }),
-  );
+  el.shadowRoot!
+    .querySelector('.cell[data-field="name"]')!
+    .dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true, composed: true }),
+    );
   await held.fail();
-  await el.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 20));
   expect(editor(el)).toBeNull();
-  expect(el.shadowRoot!.textContent).toContain('Alpha');
   expect(el.isDirty()).toBe(false);
+  const alert = el.shadowRoot!.querySelector('[data-part-error] [role=alert]');
+  expect(alert?.textContent).toContain('Could not load');
+  el.shadowRoot!.querySelector<HTMLElement>('[data-retry-part]')!.click();
+  await held.release();
+  await el.updateComplete;
+  expect((editor(el) as HTMLInputElement).value).toBe('Alpha');
+  expect(el.shadowRoot!.querySelector('[data-part-error]')).toBeNull();
+});
+
+test('menu code is asked for as soon as the menu is enabled', async () => {
+  const held = createHeldTreeFeature('menu');
+  const el = await make({ contextMenu: true });
+  expect(held.isRequested()).toBe(true);
+  await held.release();
+  el.shadowRoot!.querySelector('.cell')!.dispatchEvent(
+    new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    }),
+  );
+  expect(el.api.isContextMenuOpen()).toBe(true);
 });

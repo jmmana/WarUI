@@ -6,6 +6,7 @@ const original = WarTreeGrid.features;
 export function createHeldTreeFeature(name: keyof typeof original): {
   release: () => Promise<void>;
   fail: () => Promise<void>;
+  isRequested: () => boolean;
 } {
   const feature = original[name];
   let release!: (module: object) => void;
@@ -27,6 +28,7 @@ export function createHeldTreeFeature(name: keyof typeof original): {
     await new Promise((resolve) => setTimeout(resolve));
   };
   return {
+    isRequested: () => !!arrival,
     async release() {
       release(await feature.load());
       await settle();
