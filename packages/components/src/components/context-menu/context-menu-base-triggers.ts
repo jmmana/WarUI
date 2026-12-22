@@ -1,9 +1,7 @@
-import { handleFeatureCall } from '../../base/handle-feature-call.js';
-import type * as Activation from './features/activation.js';
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseState } from './context-menu-base-state.js';
 
-/** Right click, long press, delegated and contrast triggers of the context menu.
+/** Right click, long press and delegated triggers of the context menu.
  *
  * @fires {CustomEvent<{id: string}>} war-before-select - Cancel it to ignore the choice.
  * @fires {CustomEvent<{id: string, error: string}>} war-action-error - An item action threw.
@@ -72,24 +70,6 @@ export abstract class ContextMenuBaseTriggers extends ContextMenuBaseState {
     };
     doc.addEventListener('contextmenu', delegated);
     this.disposables.add(() => doc.removeEventListener('contextmenu', delegated));
-  }
-
-  /** Warns once in development when the panel contrast is below WCAG AA. */
-  private setContrastWarning(): void {
-    const host = getContextMenuHost(this);
-    const warn = () => {
-      const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } })
-        .process?.env;
-      const dev = env?.NODE_ENV !== 'production';
-      if (dev && !host.contrastWarned)
-        handleFeatureCall<typeof Activation>(this, 'activation', (feature) =>
-          feature.handleContrastWarning(host),
-        );
-    };
-    this.addEventListener('war-after-open', warn);
-    this.disposables.add(() =>
-      this.removeEventListener('war-after-open', warn),
-    );
   }
 
   private has_(trigger: string): boolean {

@@ -1,7 +1,6 @@
-import type * as Activation from './features/activation.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import type { ContextMenuContrastRow } from './context-menu-contrast.js';
-import { featureModule, loadFeature } from '../../base/features.js';
+import { loadFeature } from '../../base/features.js';
 import { getContextMenuHost } from './context-menu-host.js';
 import { ContextMenuBaseTriggers } from './context-menu-base-triggers.js';
 
@@ -20,11 +19,19 @@ export abstract class ContextMenuBaseItems extends ContextMenuBaseTriggers {
 
   /** Opens at viewport coordinates with optional data for the actions. */
   async openAt(x: number, y: number, data?: unknown): Promise<boolean> {
-    const feature =
-      featureModule<typeof Activation>(this, 'activation') ??
-      (await loadFeature<typeof Activation>(this, 'activation'));
+    if (![x, y].every(Number.isFinite)) {
+      console.warn(`war-context-menu: invalid coordinates ${x}, ${y}`);
+      return false;
+    }
     const host = getContextMenuHost(this);
-    return feature?.handleOpenAt(host, x, y, data) ?? false;
+    if (data !== undefined) {
+      host.contextData = data;
+      if (host.contextItems) host.items = host.contextItems(data);
+    }
+    this.anchorPoint = { x, y };
+    const open = await this.show('api');
+    await this.reposition();
+    return open;
   }
 
   /** Opens next to an element. */

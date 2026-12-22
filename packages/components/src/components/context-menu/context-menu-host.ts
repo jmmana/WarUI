@@ -8,7 +8,6 @@ export interface ContextMenuHostInternals {
   capture: (target: Element, data?: unknown) => void;
   bindOwnTriggers: () => void;
   bindDelegatedTrigger: () => void;
-  setContrastWarning: () => void;
   undoStack: { item: WarContextMenuItem; context: unknown; } | undefined;
   pending: string;
   readonly loadingChildren: Set<string>;
