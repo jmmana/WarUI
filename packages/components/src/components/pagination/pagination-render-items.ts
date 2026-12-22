@@ -36,67 +36,13 @@ export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   return count < 2 || (back ? page <= 1 : page >= count);
 }
 
-/** Renders the ellipsis as a select of the omitted pages. */
-function renderEllipsisMenu(host: PaginationHost, from: number, to: number, label: string) {
-  const pages = Array.from(
-    { length: Math.min(to - from + 1, 200) },
-    (_, index) => from + index,
-  );
-  return html`<li>
-    <span part="ellipsis"
-      ><select
-        aria-label=${label}
-        ?disabled=${host.disabled || host.loading}
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          host.navigate(Number(select.value), 'click');
-          select.value = '';
-        }}
-      >
-        <option value="" selected>…</option>
-        ${pages.map(
-          (page) =>
-            html`<option value=${page}>${host.pageText(page)}</option>`,
-        )}
-      </select></span
-    >
-  </li>`;
-}
-
-/** Renders the ellipsis as a button that jumps towards the omitted range. */
-function renderEllipsisJump(
-  host: PaginationHost,
-  item: WarPaginationItem,
-  from: number,
-  to: number,
-  label: string,
-) {
-  const page = host.clampPage(host.page);
-  const target = host.jumpStep
-    ? page + (to < page ? -host.jumpStep : host.jumpStep)
-    : Math.floor((from + to) / 2);
-  return html`<li>
-    <button
-      type="button"
-      part="ellipsis"
-      data-type=${item.type}
-      aria-label=${label}
-      title=${label}
-      ?disabled=${host.disabled || host.loading}
-      @click=${() => host.navigate(target, 'click')}
-    >
-      <span aria-hidden="true"><slot name=${item.type}>…</slot></span>
-    </button>
-  </li>`;
-}
-
 /** Executes renderEllipsis for WarPagination. */
 export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   const from = item.fromPage ?? 1;
   const to = item.toPage ?? from;
   const label = host.text('paginationOmitted', { from, to });
-  if (host.ellipsisAction === 'menu') return renderEllipsisMenu(host, from, to, label);
-  if (host.ellipsisAction === 'jump') return renderEllipsisJump(host, item, from, to, label);
+  if (host.ellipsisAction !== 'none')
+    return host.renderFeature('ellipsis', item, from, to, label);
   return html`<li>
     <span part="ellipsis" aria-hidden="true"><slot name=${item.type}>…</slot></span
     ><span class="sr">${label}</span>
