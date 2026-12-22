@@ -88,3 +88,4 @@ export function getStructuredValue(host: WarTextAreaHost): unknown {
   }
   return { value: host.value };
 }
+export { renderBioPreview, renderInlineDisplay, renderInlineActions } from './text-area-patterns-inline-view.js';

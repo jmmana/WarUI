@@ -74,3 +74,4 @@ export function getNoteParts(host: WarTextAreaHost): WarTextAreaNoteParts {
     };
   }
 }
+export { renderEmailControls, renderReviewControls, renderNotePreview } from './text-area-patterns-email-view.js';

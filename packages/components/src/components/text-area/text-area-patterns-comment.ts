@@ -44,3 +44,4 @@ export function togglePreview(host: WarTextAreaHost): WarTextAreaPreviewMode {
   host.setPreviewMode(next);
   return next;
 }
+export { syncCommentPreviewDom, syncPatternChangeNotifications, renderCommentTabs, renderCommentPreview } from './text-area-patterns-comment-view.js';

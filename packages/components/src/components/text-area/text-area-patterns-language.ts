@@ -122,3 +122,4 @@ export function emitTranslationsChanged(
   );
 }
 
+export { renderLanguageTabs } from './text-area-patterns-language-view.js';
