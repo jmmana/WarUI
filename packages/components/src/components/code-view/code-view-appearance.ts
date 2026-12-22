@@ -3,6 +3,8 @@ import { brandThemes, cssLength } from './code-view-constants.js';
 
 /** Applies a registered brand theme, the font size and the tab size with CSSOM (no style attribute). */
 export function applyTheme(host: CodeViewHost): void {
+  // A server render has no CSSOM; the client applies the styles when it hydrates.
+  if (!host.style) return;
   for (const k of host.appliedTheme) host.style.removeProperty(k);
   host.appliedTheme = [];
   const tokens = brandThemes.get(host.theme) ?? {};
@@ -24,6 +26,8 @@ export function applyTheme(host: CodeViewHost): void {
 
 /** Apply sizes for the code view. */
 export function applySizes(host: CodeViewHost): void {
+  // A server render has no CSSOM; the client applies the styles when it hydrates.
+  if (!host.style) return;
   const set = (name: string, value: string): void => {
     if (value && cssLength.test(value.trim()))
       host.style.setProperty(name, value.trim());

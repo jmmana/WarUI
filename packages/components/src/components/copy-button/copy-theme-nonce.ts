@@ -1,6 +1,7 @@
 import { type BrandInput, type PaletteName, type ColorPalette, themes } from '@warlockcode/warui-themes';
 import type { ResolvedCopyTheme, WarCopyDensity } from './copy-theme-tokens.js';
-import { getNearestAncestor, parseResolvedTheme, createCopyButtonTheme, getPaletteThemeTokens, TOKEN_NAME_RE } from './copy-theme-css.js';
+import { createCopyButtonTheme, getPaletteThemeTokens } from './copy-theme-brand.js';
+import { getNearestAncestor, parseResolvedTheme, TOKEN_NAME_RE } from './copy-theme-css.js';
 import { createPortalThemeInheritance } from './copy-theme-portal.js';
 
 function getNonceFallback(explicit?: string): string | undefined {

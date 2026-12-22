@@ -4,7 +4,7 @@ import type {
   WarCodeViewAction,
   WarCodeViewTokenInfo,
 } from './code-view-types.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine } from './code-view-engine.js';
 import { formatCodeView } from './code-view-messages.js';
 import { getSchemaOverlays } from './code-view-tokens.js';
 import { summarizeDiagnostics } from './code-view-constants.js';
@@ -73,9 +73,10 @@ export function renderSchemaCard(
 
 /** Statement-level explain hook (CODEV-A22-F06): asks the host to explain one statement. */
 export function getExplainStatement(host: CodeViewHost, index = 0): boolean {
-  const parts = codeView.splitStatements(host.visible, {
-    language: host.langDef.id,
-  });
+  const parts =
+    getEngine(host)?.splitStatements(host.visible, {
+      language: host.langDef.id,
+    }) ?? [];
   const part = parts[index];
   if (!part) return false;
   return host.emit(
