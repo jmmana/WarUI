@@ -148,6 +148,12 @@ export class WarChatConversations extends WarElement {
     this.emit('chat-new', {});
   }
 
+  /** Marks the chosen conversation and tells the host. */
+  #handleSelect(id: string) {
+    this.selected = id;
+    this.emit('chat-conversation-select', { id });
+  }
+
   protected override render() {
     const lang = this.lang || this.ownerDocument.documentElement.lang || 'en';
     const t = { ...extraMessages('en'), ...extraMessages(lang) };
@@ -181,10 +187,7 @@ export class WarChatConversations extends WarElement {
                           type="button"
                           part="item"
                           aria-current=${c.id === this.selected ? 'true' : nothing}
-                          @click=${() => {
-                            this.selected = c.id;
-                            this.emit('chat-conversation-select', { id: c.id });
-                          }}
+                          @click=${() => this.#handleSelect(c.id)}
                         >
                           <span
                             >${c.title}${
