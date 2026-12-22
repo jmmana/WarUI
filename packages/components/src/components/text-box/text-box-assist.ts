@@ -28,44 +28,6 @@ export const textBoxPurposes: Readonly<Record<string, WarTextBoxPurpose>> = {
   search: { autocomplete: 'off', enterkeyhint: 'search', inputmode: 'search' },
 };
 
-/** Builds an `autocomplete` value in the order the HTML standard requires. */
-export function autocompleteToken(parts: {
-  field: string;
-  section?: string;
-  address?: 'shipping' | 'billing';
-  contact?: 'home' | 'work' | 'mobile';
-  webauthn?: boolean;
-}): string {
-  return [
-    parts.section && `section-${parts.section}`,
-    parts.address,
-    parts.contact,
-    parts.field,
-    parts.webauthn && 'webauthn',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-export function diagnoseAutocomplete(options: {
-  type: string;
-  autocomplete: string;
-  name: string;
-  suggestions: boolean;
-}): string[] {
-  const found: string[] = [];
-  const token = options.autocomplete;
-  if (options.type === 'password' && !token.includes('password'))
-    found.push(
-      'Password fields need autocomplete="current-password" or "new-password".',
-    );
-  if (token && token !== 'off' && !options.name)
-    found.push('Autofill needs a name attribute.');
-  if (options.suggestions && token && token !== 'off')
-    found.push('Suggestions and browser autofill will compete; use "off".');
-  return found;
-}
-
 /** What a suggestion popup needs from the field. */
 export interface WarTextBoxInputAdapter {
   anchor: HTMLElement;
@@ -74,3 +36,5 @@ export interface WarTextBoxInputAdapter {
   focus(): void;
   getSelection(): { start: number; end: number };
 }
+
+export { autocompleteToken, diagnoseAutocomplete } from './text-box-autocomplete.js';

@@ -1,8 +1,9 @@
+import type * as Appearance from './features/appearance.js';
 import { inherited } from './text-box-layout.js';
 import type * as Timing from './features/timing.js';
 import type * as Validation from './features/validation.js';
 import type * as Suggestions from './features/suggestions.js';
-import { syncStates, applyTheme, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
+import { syncStates, applyAssist, applyPartClasses, shownText, maskHint, inputElement } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
 import { warn } from './text-box-warnings.js';
 import { normaliseLineEndings } from './text-box-logic.js';
@@ -49,7 +50,7 @@ export class TextBoxValueBase extends TextBoxStateBase {
   /** Reflects state as `data-*` attributes and custom states for styling. */
   protected reflectStates(invalid: boolean): void { syncStates(getTextBoxHost(this), invalid); }
 
-  protected applyTheme(): void { applyTheme(getTextBoxHost(this)); }
+  protected applyTheme(): void { this.feature<typeof Appearance>('appearance')?.applyTheme(getTextBoxHost(this)); }
 
   /** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
   protected applyAssist(): void { applyAssist(getTextBoxHost(this)); }

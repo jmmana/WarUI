@@ -1,6 +1,5 @@
 import type * as Mask from './features/mask.js';
 import type * as Testing from './features/testing.js';
-import { themeTokens } from './text-box-theme.js';
 import { textBoxPurposes } from './text-box-assist.js';
 import { types } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
@@ -44,15 +43,6 @@ export function syncStates(host: TextBoxHost, invalid: boolean): void {
       // Older engines require dashed idents; the attributes still work.
     }
   }
-}
-
-/** Applies the theme tokens to the host and removes the previous ones. */
-export function applyTheme(host: TextBoxHost): void {
-  for (const token of host.themed) host.style.removeProperty(token);
-  const tokens = themeTokens(host.theme);
-  host.themed = Object.keys(tokens);
-  for (const [token, value] of Object.entries(tokens))
-    host.style.setProperty(token, value);
 }
 
 /** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
