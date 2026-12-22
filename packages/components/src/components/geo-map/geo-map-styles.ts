@@ -94,13 +94,6 @@ export const geoMapStyles = css`
     background: color-mix(in srgb, var(--war-color-surface) 85%, transparent);
     border-radius: 2px;
   }
-  .tooltip {
-    white-space: nowrap;
-    direction: inherit;
-  }
-  .tooltip.below {
-    translate: -50% 12px;
-  }
   .scale {
     display: flex;
     flex-wrap: wrap;
@@ -127,6 +120,9 @@ export const geoMapStyles = css`
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+  }
+  .pending {
+    visibility: hidden;
   }
   .state {
     min-block-size: 12rem;

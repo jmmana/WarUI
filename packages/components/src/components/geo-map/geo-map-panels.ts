@@ -5,6 +5,7 @@ import {
   isFeatureRequested,
   loadFailedFeatures,
 } from '../../base/feature-failure.js';
+import { getWantedFeatures, loadWantedFeatures } from './geo-map-features.js';
 import type { GeoMapHost } from './geo-map-host.js';
 
 /** The box of a state, with Retry when the provider can be asked again. */
@@ -36,16 +37,30 @@ export function renderState(
 
 /** A notice with Retry when the code of a requested part did not arrive. */
 export function renderFeatureError(host: GeoMapHost) {
-  const failed = ['layers', 'tiles', 'table'].some(
+  const wanted = getWantedFeatures(host);
+  const failed = [
+    'layers',
+    'tiles',
+    'table',
+    'projection',
+    'selection',
+    'drill',
+    ...wanted,
+  ].some(
     (name) =>
       (name === 'table'
         ? host.isTableOpen || host.table === 'visible'
-        : isFeatureRequested(host, name)) && hasFeatureFailed(host, name),
+        : wanted.includes(name) || isFeatureRequested(host, name)) &&
+      hasFeatureFailed(host, name),
   );
+  const retry = () => {
+    loadFailedFeatures(host);
+    loadWantedFeatures(host);
+  };
   return failed
     ? html`<div class="feature" part="feature" role="alert">
         ${host.formatText('geoMapFeatureError')}
-        <button type="button" @click=${() => loadFailedFeatures(host)}>
+        <button type="button" @click=${retry}>
           ${host.formatText('geoMapRetry')}
         </button>
       </div>`

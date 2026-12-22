@@ -7,9 +7,8 @@ import {
   getRegionName,
   getRegionValue,
 } from './geo-map-data.js';
-import { applyDrill, applyZoom } from './geo-map-actions.js';
-import * as input from './geo-map-interaction.js';
-import { renderLegend } from './geo-map-legend.js';
+import { applyBack, applyZoom } from './geo-map-actions.js';
+import * as input from './geo-map-input.js';
 import {
   renderFeatureError,
   renderState,
@@ -17,6 +16,11 @@ import {
 } from './geo-map-panels.js';
 import { formatPaths, type GeoModel } from './geo-map-model.js';
 import type { GeoMapHost } from './geo-map-host.js';
+import {
+  getProjectionName,
+  hasLegend,
+  renderLegendSpace,
+} from './geo-map-space.js';
 
 const pathCache = new WeakMap<GeoModel, Map<number, string[]>>();
 
@@ -77,17 +81,8 @@ function renderDrawing(host: GeoMapHost): TemplateResult {
     tabindex="0"
     aria-label=${host.label || host.heading || host.formatText('geoMapLabel')}
     aria-describedby="help"
-    @pointerdown=${listen(input.handlePointerDown)}
-    @pointermove=${listen(input.handlePointerMove)}
-    @pointerup=${listen(input.handlePointerUp)}
-    @pointercancel=${listen(input.handlePointerUp)}
-    @pointerover=${listen(input.handleHover)}
-    @pointerleave=${() => (host.tip = null)}
-    @wheel=${listen(input.handleWheel)}
     @focusin=${listen(input.handleFocusIn)}
-    @focusout=${() => (host.tip = null)}
     @click=${listen(input.handleClick)}
-    @dblclick=${listen(input.handleDoubleClick)}
     @keydown=${listen(input.handleKeyDown)}
   >
     <clipPath id=${host.clipId}>
@@ -103,26 +98,6 @@ function renderDrawing(host: GeoMapHost): TemplateResult {
       </g>
     </g>
   </svg>`;
-}
-
-/** The tooltip, placed by shares of the drawing so it follows any size. */
-function renderTip(host: GeoMapHost) {
-  const { tip } = host;
-  if (!tip) return nothing;
-  const { width, height } = host.getSize();
-  const share = Math.max(12, Math.min(88, (tip.x / width) * 100));
-  return html`<div
-    class="tooltip ${tip.y < 60 ? 'below' : ''}"
-    part="tooltip"
-    role="tooltip"
-    style=${cssomStyle({
-      left: `${share}%`,
-      top: `${(tip.y / height) * 100}%`,
-    })}
-  >
-    <strong><bdi>${tip.title}</bdi></strong>
-    ${tip.lines.map((line) => html`<div><bdi>${line}</bdi></div>`)}
-  </div>`;
 }
 
 /** Back, title and zoom buttons. */
@@ -151,7 +126,7 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
         ? html`<button
             type="button"
             part="back"
-            @click=${() => applyDrill(host, host.path.slice(0, -1))}
+            @click=${() => applyBack(host)}
           >
             ${host.formatText('geoMapBack')}
           </button>`
@@ -172,8 +147,19 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
 function getState(host: GeoMapHost): 'loading' | 'error' | 'empty' | '' {
   if (host.loading || host.sourceState === 'loading') return 'loading';
   if (host.error || host.sourceState === 'error') return 'error';
+  // Another projection is not painted first and moved afterwards.
+  if (getProjectionName(host) !== 'equal-area' && !host.feature('projection'))
+    return 'loading';
   const hasPlaces = host.points?.length || host.flows?.length;
   return host.model.regions.length || hasPlaces ? '' : 'empty';
+}
+
+/** The legend, or the room it will take. */
+function renderLegend(host: GeoMapHost) {
+  if (!hasLegend(host)) return nothing;
+  return host.feature('legend')
+    ? host.renderPart('legend')
+    : renderLegendSpace(host);
 }
 
 /** The whole component. */
@@ -193,7 +179,7 @@ export function renderGeoMap(host: GeoMapHost): TemplateResult {
                     </div>`
                   : nothing
               }
-              ${renderTip(host)}
+              ${host.renderPart('tooltip')}
             </div>
             ${renderLegend(host)} ${renderFeatureError(host)}
             ${renderTableArea(host)}`

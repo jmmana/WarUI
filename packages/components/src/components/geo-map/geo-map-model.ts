@@ -3,12 +3,11 @@ import { placePolygon } from '@warlockcode/warui-core/geo/clip';
 import type {
   GeoBounds,
   GeoShape,
-  WarGeoProjection,
 } from '@warlockcode/warui-core/geo/geo-types';
 import { findCentralMeridian } from '@warlockcode/warui-core/geo/geometry';
 import {
-  createProjection,
   wrapLongitude,
+  type GeoProject,
 } from '@warlockcode/warui-core/geo/projection';
 import {
   rankVertices,
@@ -120,10 +119,10 @@ function updateRegion(
 export function createModel(
   shapes: readonly GeoShape[],
   places: readonly (readonly [number, number])[],
-  projection: WarGeoProjection,
+  createRaw: (central: number) => GeoProject,
 ): GeoModel {
   const central = findCentralMeridian(shapes, places);
-  const raw = createProjection(projection, central);
+  const raw = createRaw(central);
   const projected = shapes.map((shape) =>
     getProjectedShape(shape, central, raw),
   );

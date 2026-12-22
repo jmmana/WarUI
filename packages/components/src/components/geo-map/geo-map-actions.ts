@@ -1,4 +1,4 @@
-/* What the user does to the map: zoom, move, choose, drill and tooltips. */
+/* What the user does to the map: zoom, move, choose and drill. */
 import {
   clampView,
   viewBounds,
@@ -6,8 +6,8 @@ import {
   type GeoView,
 } from '@warlockcode/warui-core/geo/view';
 import type { GeoBounds } from '@warlockcode/warui-core/geo/geo-types';
-import { getRegionDetail, getRegionName } from './geo-map-data.js';
-import type { ModelRegion } from './geo-map-model.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import { getRegionDetail } from './geo-map-data.js';
 import type { GeoMapHost } from './geo-map-host.js';
 
 /** Applies a view inside the limits and reports a change. */
@@ -84,56 +84,31 @@ export function syncViewToPoint(
   });
 }
 
-/** Changes the selection and reports it. */
-export function setSelected(host: GeoMapHost, keys: string[]): void {
-  host.selected = keys;
-  host.emit('selection-change', {
-    selected: keys,
-    items: host.model.regions
-      .filter((r) => keys.includes(r.id))
-      .map((r) => getRegionDetail(host, r)),
-  });
-}
-
-/** Adds or removes a region according to the selection mode. */
-function toggleSelected(host: GeoMapHost, key: string): void {
-  if (host.selectionMode === 'none') return;
-  const chosen = host.selected.includes(key);
-  setSelected(
+/** Goes back one drill level. */
+export function applyBack(host: GeoMapHost): void {
+  handleFeatureCall<typeof import('./features/drill.js')>(
     host,
-    chosen
-      ? host.selected.filter((k) => k !== key)
-      : host.selectionMode === 'multiple'
-        ? [...host.selected, key]
-        : [key],
+    'drill',
+    (drill) => drill.applyDrill(host, host.path.slice(0, -1)),
   );
 }
 
-/** Moves to another drill level unless the application cancels it. */
-export function applyDrill(
-  host: GeoMapHost,
-  path: string[],
-  region?: ModelRegion,
-): boolean {
-  const detail = {
-    path,
-    key: region?.id,
-    region: region && getRegionDetail(host, region),
-    direction: path.length > host.path.length ? 'down' : 'up',
-  };
-  if (!host.emit('drill', detail, { cancelable: true })) return false;
-  host.announcement = region ? getRegionName(host, region) : '';
-  host.path = path;
-  host.tip = null;
-  return true;
-}
-
-/** A click or Enter on a region: drills or selects. */
+/** A click or Enter on a region: drills or selects, once that code is here. */
 export function handleRegion(host: GeoMapHost, key: string): void {
   const region = host.model.regions.find((r) => r.id === key);
   if (!region) return;
   const detail = getRegionDetail(host, region);
   if (!host.emit('region-click', detail, { cancelable: true })) return;
-  if (host.drill) applyDrill(host, [...host.path, key], region);
-  else toggleSelected(host, key);
+  if (host.drill)
+    handleFeatureCall<typeof import('./features/drill.js')>(
+      host,
+      'drill',
+      (drill) => drill.applyDrill(host, [...host.path, key], region),
+    );
+  else if (host.selectionMode !== 'none')
+    handleFeatureCall<typeof import('./features/selection.js')>(
+      host,
+      'selection',
+      (selection) => selection.toggleSelected(host, key),
+    );
 }

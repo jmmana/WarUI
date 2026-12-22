@@ -23,7 +23,7 @@ import { loadRegions } from './geo-map-source.js';
 import { renderGeoMap } from './geo-map-render.js';
 import { geoMapStyles } from './geo-map-styles.js';
 import { GeoMapProps } from './geo-map-props.js';
-import { getGeoMapHost, type GeoTip } from './geo-map-host.js';
+import { getGeoMapHost, type GeoMapPart, type GeoTip } from './geo-map-host.js';
 import type { GeoShape } from '@warlockcode/warui-core/geo/geo-types';
 import type {
   WarGeoMapExportKind,
@@ -100,6 +100,23 @@ export class WarGeoMap extends GeoMapProps {
 
   /** Loaded when the application uses them. */
   static override features = defineFeatures({
+    // On unless turned off: the core asks for these after reading the props.
+    keyboard: { props: {}, load: () => import('./features/keyboard.js') },
+    zoom: { props: {}, load: () => import('./features/zoom.js') },
+    tooltip: { props: {}, load: () => import('./features/tooltip.js') },
+    legend: { props: {}, load: () => import('./features/legend.js') },
+    projection: {
+      props: { projection: '', tileUrl: '' },
+      load: () => import('./features/projection.js'),
+    },
+    selection: {
+      props: { selectionMode: 'none', selected: [] },
+      load: () => import('./features/selection.js'),
+    },
+    drill: {
+      props: { drill: false, path: [] },
+      load: () => import('./features/drill.js'),
+    },
     layers: {
       props: ['points', 'flows'],
       load: () => import('./features/layers.js'),
@@ -189,7 +206,7 @@ export class WarGeoMap extends GeoMapProps {
     return lookupMessage(key, this.resolvedLocale, values);
   }
 
-  private renderPart(name: 'layers' | 'tiles' | 'table'): unknown {
+  private renderPart(name: GeoMapPart): unknown {
     return this.renderFeature(name);
   }
 

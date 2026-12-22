@@ -1,8 +1,4 @@
-import type { WarGeoProjection } from './geo-types.js';
-
-const RAD = Math.PI / 180;
-/** Latitude at which the Mercator world becomes a square. */
-export const MERCATOR_LIMIT = 85.0511287798066;
+export const RAD = Math.PI / 180;
 const A1 = 1.340264;
 const A2 = -0.081106;
 const A3 = 0.000893;
@@ -24,26 +20,14 @@ function projectEqualEarth(lambda: number, phi: number): [number, number] {
   ];
 }
 
-/** The projection function of a name, centred on the meridian `central`. */
-export function createProjection(
-  name: WarGeoProjection,
-  central = 0,
-): GeoProject {
-  if (name === 'equal-area')
-    return (lon, lat) =>
-      projectEqualEarth((lon - central) * RAD, clampLatitude(lat, 90) * RAD);
-  if (name === 'equirectangular')
-    return (lon, lat) => [(lon - central) * RAD, -clampLatitude(lat, 90) * RAD];
-  return (lon, lat) => [
-    (lon - central) * RAD,
-    -Math.log(
-      Math.tan(Math.PI / 4 + (clampLatitude(lat, MERCATOR_LIMIT) * RAD) / 2),
-    ),
-  ];
+/** The equal-area projection, centred on the meridian `central`. */
+export function createEqualAreaProjection(central = 0): GeoProject {
+  return (lon, lat) =>
+    projectEqualEarth((lon - central) * RAD, clampLatitude(lat, 90) * RAD);
 }
 
 /** Keeps a latitude within `±limit`. */
-function clampLatitude(lat: number, limit: number): number {
+export function clampLatitude(lat: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, lat));
 }
 

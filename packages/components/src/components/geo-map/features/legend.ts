@@ -1,9 +1,10 @@
 /* The legend: a gradient, or one toggle per class or category. */
 import { html, nothing } from 'lit';
-import { cssomStyle } from '../../base/cssom-style.js';
-import { renderChartLegend } from '../chart-kit/chart-legend.js';
-import { formatGeoValue, getRegionValue } from './geo-map-data.js';
-import type { GeoMapHost } from './geo-map-host.js';
+import { cssomStyle } from '../../../base/cssom-style.js';
+import { renderChartLegend } from '../../chart-kit/chart-legend.js';
+import { formatGeoValue, getRegionValue } from '../geo-map-data.js';
+import type { GeoMapHost } from '../geo-map-host.js';
+import { hasLegend } from '../geo-map-space.js';
 
 /** The swatch that explains regions without a value. */
 function renderNoData(host: GeoMapHost) {
@@ -24,9 +25,8 @@ function renderNoData(host: GeoMapHost) {
 }
 
 /** A gradient with its ends, or one toggle per class or category. */
-export function renderLegend(host: GeoMapHost) {
-  if (host.legend === 'none' || !host.model.regions.length) return nothing;
-  if (!host.records.size) return nothing;
+export function render(host: GeoMapHost) {
+  if (!hasLegend(host)) return nothing;
   const { kind, entries, domain } = host.colorScale;
   if (kind === 'continuous')
     return html`<div class="scale" part="legend">

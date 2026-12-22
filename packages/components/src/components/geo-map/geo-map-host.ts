@@ -12,6 +12,8 @@ export interface GeoTip {
   lines: string[];
 }
 
+export type GeoMapPart = 'layers' | 'tiles' | 'table' | 'tooltip' | 'legend';
+
 export interface GeoMapInternals {
   shapes: GeoShape[];
   sourceState: '' | 'loading' | 'error';
@@ -30,7 +32,7 @@ export interface GeoMapInternals {
   isDragged: boolean;
   version: number;
   readonly clipId: string;
-  renderPart(name: 'layers' | 'tiles' | 'table'): unknown;
+  renderPart(name: GeoMapPart): unknown;
   toggleTable(): void;
   readonly locale: string;
   readonly resolvedLocale: string;

@@ -1,5 +1,6 @@
 /* What each change of a property has to rebuild. */
 import type { PropertyValues } from 'lit';
+import { createEqualAreaProjection } from '@warlockcode/warui-core/geo/projection';
 import { clampView } from '@warlockcode/warui-core/geo/view';
 import { createColors } from './geo-map-colors.js';
 import {
@@ -7,10 +8,12 @@ import {
   getRegionValue,
   getRecordIndex,
 } from './geo-map-data.js';
+import { loadWantedFeatures } from './geo-map-features.js';
 import type { GeoMapHost } from './geo-map-host.js';
 import { createModel } from './geo-map-model.js';
 import { getPlaces } from './geo-map-places.js';
 import { loadRegions } from './geo-map-source.js';
+import { getProjectionName } from './geo-map-space.js';
 
 /** Properties that only move what is drawn: the region paths stay as they are. */
 const LIGHT = new Set<PropertyKey>([
@@ -54,20 +57,31 @@ function updateColors(host: GeoMapHost): void {
   );
 }
 
+/** The projection to build with: equal-area until another one has arrived. */
+function getProjector(host: GeoMapHost) {
+  const name = getProjectionName(host);
+  const feature =
+    host.feature<typeof import('./features/projection.js')>('projection');
+  if (name === 'equal-area' || !feature) return createEqualAreaProjection;
+  return (central: number) => feature.createProjection(name, central);
+}
+
 /** Reads the source and rebuilds the model and colours when they are stale. */
 export function updateMap(host: GeoMapHost, changed: PropertyValues): void {
   const has = (names: string[]) => names.some((name) => changed.has(name));
-  if (
-    has(['regions', 'featureKey', 'objectName']) ||
-    (typeof host.regions === 'function' && changed.has('path'))
-  )
+  // A feature that arrives marks its properties changed with no old value.
+  const isDrilled =
+    typeof host.regions === 'function' && changed.get('path') !== undefined;
+  if (has(['regions', 'featureKey', 'objectName']) || isDrilled)
     loadRegions(host);
+  if (!host.hasUpdated || has(['noZoom', 'noTooltip', 'legend']))
+    loadWantedFeatures(host);
   // Reading a source sets `shapes`, which `changed` then includes.
   if (!host.model || has(MODEL))
     host.model = createModel(
       host.shapes,
       getPlaces(host.points, host.flows),
-      host.projection || (host.tileUrl ? 'mercator' : 'equal-area'),
+      getProjector(host),
     );
   if (!host.colorScale || has(COLORS)) updateColors(host);
   if ([...changed.keys()].some((name) => !LIGHT.has(name))) host.version++;
