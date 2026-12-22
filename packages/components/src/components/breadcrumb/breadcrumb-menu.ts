@@ -1,3 +1,4 @@
+import { en } from '@warlockcode/warui-core/i18n/messages/breadcrumb';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarBreadcrumbItem } from './war-breadcrumb.js';
 
@@ -62,7 +63,7 @@ const SHORTCUT_KEYS: Readonly<Record<string, string>> = {
 /** Renders the keyboard help list, each action in the host's language. */
 export function renderShortcutHelp(
   open: boolean,
-  readText: (key: string) => string,
+  readText: (key: string) => string = (key) => en[key as keyof typeof en],
 ): TemplateResult | typeof nothing {
   return open
     ? html`<dl part="shortcut-help">
@@ -74,3 +75,5 @@ export function renderShortcutHelp(
       </dl>`
     : nothing;
 }
+
+export { renderShortcutHelp as shortcutHelp };

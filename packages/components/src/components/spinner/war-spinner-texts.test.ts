@@ -10,7 +10,8 @@ async function readStageAndRetry(language: string) {
   spinner.currentStage = 'save';
   document.body.append(spinner);
   await spinner.updateComplete;
-  return [spinner.stageInfo?.text, spinner.strings.retryLabel];
+  const message = spinner.shadowRoot!.querySelector('[part="message"]');
+  return [message?.textContent?.trim(), spinner.strings.retryLabel];
 }
 
 it('keeps the English texts', async () => {
@@ -22,4 +23,24 @@ it('writes the texts in Spanish', async () => {
     'save (2 de 2)',
     'Reintentar',
   ]);
+});
+
+it.each([
+  ['bdi', 'Cargando', {}],
+  [
+    '[part="message"]',
+    'save (2 de 2)',
+    { stages: ['load', 'save'], currentStage: 'save' },
+  ],
+  ['[part="retry"]', 'Reintentar', { outcome: 'error', retryable: true }],
+  ['[part="alert"]', 'Error', { outcome: 'error', retryable: true }],
+])('shows %s in Spanish as %s', async (selector, expected, props) => {
+  const spinner = document.createElement('war-spinner');
+  spinner.lang = 'es';
+  Object.assign(spinner, { outcomeDuration: 0, ...props });
+  document.body.append(spinner);
+  await spinner.updateComplete;
+  await new Promise((done) => setTimeout(done, 30));
+  const node = spinner.shadowRoot!.querySelector(selector);
+  expect(node?.textContent?.trim()).toBe(expected);
 });

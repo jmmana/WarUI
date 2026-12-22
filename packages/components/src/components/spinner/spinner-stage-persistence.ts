@@ -49,7 +49,7 @@ export function getStageInfo(host: SpinnerHost): | { stage: { name: string; labe
     stage,
     index,
     total: stages.length,
-    text: interpolate(host.strings.stageOfTotal ?? '', {
+    text: interpolate(host.strings?.stageOfTotal ?? '{label} ({current} of {total})', {
       label: stage.label,
       current: String(index + 1),
       total: String(stages.length),
@@ -217,3 +217,5 @@ function setSpinnerDataAttributes(host: SpinnerHost): void {
     WarUITestMode.instantTransitions,
   );
 }
+
+export { getStageInfo as stageInfo };

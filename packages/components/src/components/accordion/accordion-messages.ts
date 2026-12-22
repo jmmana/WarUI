@@ -170,3 +170,8 @@ export function accordionTemplate(
     return match;
   });
 }
+
+export {
+  getAccordionMessage as accordionMessage,
+  getAccordionMessages as accordionMessages,
+};

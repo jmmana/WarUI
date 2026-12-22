@@ -1,6 +1,9 @@
-import { lookupMessage } from '../../base/messages.js';
+import { en } from '@warlockcode/warui-core/i18n/messages/funnel-chart';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
 import type { WarChartTableData } from '../chart-kit/chart-types.js';
 import type { FunnelChartHost } from './funnel-chart-host.js';
+
+registerMessages('funnel-chart', 'en', en);
 
 /** Builds the accessible data table: value, share of first and previous, and loss. */
 export function createFunnelTableData(host: FunnelChartHost): WarChartTableData {
@@ -33,3 +36,28 @@ export function createFunnelTableData(host: FunnelChartHost): WarChartTableData 
     }),
   };
 }
+
+/** Texts of one stage, already formatted, that its spoken summary joins. */
+export interface FunnelStageSummary {
+  label: string;
+  value: string;
+  first: string;
+  previous: string;
+  target: string | null;
+  slow: boolean;
+}
+
+/** Builds the spoken summary of one stage in a locale. */
+export function createStageSummary(
+  locale: string,
+  { target, slow, ...stage }: FunnelStageSummary,
+): string {
+  const goal =
+    target === null
+      ? ''
+      : lookupMessage('funnelChartTarget', locale, { value: target });
+  const summary = lookupMessage('funnelChartSummary', locale, stage);
+  return `${summary}${goal}${slow ? lookupMessage('funnelChartBottleneck', locale) : ''}`;
+}
+
+export { createFunnelTableData as buildFunnelTableData };
