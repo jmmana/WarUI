@@ -41,6 +41,10 @@ export class WarScatterChart extends ScatterBaseOverlayProperties {
 
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
+    zoomable: {
+      props: { zoomable: false, brush: '', editablePoints: false, crosshair: false },
+      load: () => import('./features/zoomable.js'),
+    },
     density: {
       props: { heatCells: 0, marginals: false },
       load: () => import('./features/density.js'),

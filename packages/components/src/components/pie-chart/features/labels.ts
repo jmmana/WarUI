@@ -1,6 +1,7 @@
 /** Slice label text, inside labels and outside labels with leader lines. */
 import { svg, type SVGTemplateResult } from 'lit';
-import { polar, spread } from '../pie-chart-geometry.js';
+import { getSpread } from '../label-spacing.js';
+import { polar } from '../pie-chart-geometry.js';
 import type { DrawContext } from '../pie-chart-marks.js';
 import type { PieChartHost } from '../pie-chart-host.js';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
@@ -13,7 +14,7 @@ export function renderOutsideLabels(context: DrawContext): SVGTemplateResult[] {
     const own = outside.filter(
       (o) => (polar(0, 0, 1, o.mid)[0] >= 0 ? 1 : -1) === side,
     );
-    const ys = spread(
+    const ys = getSpread(
       own.map((o) => o.y),
       15,
       8,

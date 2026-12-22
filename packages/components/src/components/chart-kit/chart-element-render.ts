@@ -5,38 +5,6 @@ import type { WarChartMark } from './chart-types.js';
 import type { ChartBox } from './chart-element-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
 
-/** Executes tooltipContent for WarChartElement. */
-export function tooltipContent(host: ChartElementHost, mark: WarChartMark): unknown {
-  if (host.tooltipFormat) return host.tooltipFormat(mark);
-  return html`<span
-      class="swatch"
-      style=${cssomStyle({ background: mark.color })}
-    ></span>
-    <strong>${mark.series ? `${mark.series} · ` : ''}${mark.label}</strong>
-    <div>
-      <bdi>${host.formatValue(mark.value)}</bdi>${
-        mark.percent === undefined
-          ? nothing
-          : html` · <bdi>${host.formatPercent(mark.percent)}</bdi>`
-      }${host.delta(mark)}
-    </div>`;
-}
-
-/** Executes renderTooltip for WarChartElement. */
-export function renderTooltip(host: ChartElementHost) {
-  const tip = host.tip;
-  const mark = tip && host.marks.find((m) => m.key === tip.key);
-  if (!tip || !mark || host.noTooltip) return nothing;
-  return html`<div
-    class="tooltip ${tip.pinned ? 'pinned' : ''}"
-    part="tooltip"
-    role="tooltip"
-    style=${cssomStyle({ left: `${tip.x}px`, top: `${tip.y}px` })}
-  >
-    ${host.tooltipContent(mark)}
-  </div>`;
-}
-
 /** Executes renderTable for WarChartElement. */
 export function renderTable(host: ChartElementHost) {
   const open = host.table === 'visible' || host.tableOpen;

@@ -1,7 +1,8 @@
 /** The legend of the charts: toggle buttons with a swatch, in a row or a column. */
 import { html, nothing } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
-import { handleLegendKey, type LegendEntry } from '../bar-chart/bar-chart-legend.js';
+import type { LegendEntry } from '../bar-chart/bar-chart-legend.js';
+import { handleLegendKey } from '../bar-chart/legend-keys.js';
 
 export interface ChartLegendOptions {
   isToggle: boolean;

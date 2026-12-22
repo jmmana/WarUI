@@ -11,7 +11,8 @@ import { skippedCount, coordinate, buildMarks, legendKey, legendEntries, formatX
 import { stats, getFit, getOutliers, zoom, resetView, setView, domain, ticks, at, selectWithin, selectRange } from './scatter-analytics.js';
 import { axes, overlays } from './scatter-axes.js';
 import { renderScatterPlot } from './scatter-draw.js';
-import { importFeature, down, move, release, swallow, wheel, keys, handleExportTokens, styleReport, updated } from './scatter-interaction.js';
+import type * as Gestures from './features/zoomable.js';
+import { importFeature, keys, styleReport, updated } from './scatter-interaction.js';
 
 /** Campos privados, ciclo de vida de Lit, eventos de puntero/teclado y delegadores de `WarScatterChart`. */
 export class ScatterBaseLifecycle extends WarChartElement {
@@ -118,15 +119,25 @@ export class ScatterBaseLifecycle extends WarChartElement {
   /** Selects the points whose data coordinates fall in a box. */
   selectRange(x: XY, y: XY): void { selectRange(getScatterChartHost(this), x, y); }
 
-  private readonly down = (event: PointerEvent) => down(getScatterChartHost(this), event);
+  /** Passes the press to the gestures. */
+  private readonly handleDown = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleDown(getScatterChartHost(this), event);
 
-  private readonly move = (event: PointerEvent) => move(getScatterChartHost(this), event);
+  /** Passes the pointer move to the gestures. */
+  private readonly handleMove = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleMove(getScatterChartHost(this), event);
 
-  private readonly release = (event: PointerEvent) => release(getScatterChartHost(this), event);
+  /** Passes the release to the gestures. */
+  private readonly handleRelease = (event: PointerEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleRelease(getScatterChartHost(this), event);
 
-  private readonly swallow = (event: Event) => swallow(getScatterChartHost(this), event);
+  /** Passes the click after a drag to the gestures. */
+  private readonly handleSwallow = (event: Event) =>
+    this.feature<typeof Gestures>('zoomable')?.handleSwallow(getScatterChartHost(this), event);
 
-  private readonly wheel = (event: WheelEvent) => wheel(getScatterChartHost(this), event);
+  /** Passes the wheel to the gestures. */
+  private readonly handleWheel = (event: WheelEvent) =>
+    this.feature<typeof Gestures>('zoomable')?.handleWheel(getScatterChartHost(this), event);
 
   private readonly keys = (event: KeyboardEvent) => keys(getScatterChartHost(this), event);
 
@@ -134,11 +145,11 @@ export class ScatterBaseLifecycle extends WarChartElement {
     super.connectedCallback();
     const root = this.renderRoot as ShadowRoot;
     const listeners = [
-      ['pointerdown', this.down],
-      ['pointermove', this.move],
-      ['pointerup', this.release],
-      ['click', this.swallow],
-      ['wheel', this.wheel],
+      ['pointerdown', this.handleDown],
+      ['pointermove', this.handleMove],
+      ['pointerup', this.handleRelease],
+      ['click', this.handleSwallow],
+      ['wheel', this.handleWheel],
       ['keydown', this.keys],
     ] as const;
     for (const [name, run] of listeners)
@@ -150,7 +161,13 @@ export class ScatterBaseLifecycle extends WarChartElement {
   }
 
   /** The tokens of the theme in use as CSS custom properties, with contrast data. */
-  override exportTokens(scope = ':root'): Promise<string> { return handleExportTokens(getScatterChartHost(this), scope); }
+  override async exportTokens(scope = ':root'): Promise<string> {
+    // The theme in use is the one at the call, not the one after the import.
+    const { theme, ownerDocument } = getScatterChartHost(this);
+    const isDark = ownerDocument.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const name = theme === 'auto' || !theme ? (isDark ? 'dark' : 'light') : theme;
+    return (await import('./token-export.js')).handleExportTokens(name, scope);
+  }
 
   /** What a strict content policy cares about: style elements and attributes. */
   styleReport(): { styleElements: number; adoptedSheets: number; styleAttributes: number; nonce: string; } { return styleReport(getScatterChartHost(this)); }

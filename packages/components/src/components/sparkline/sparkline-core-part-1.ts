@@ -1,5 +1,11 @@
-
 /** Framework-free data, scale and geometry helpers of war-sparkline; safe to run on a server or in a worker. */
+
+import { parseFiniteNumber as finite } from './number-parsing.js';
+
+export {
+  parseFiniteNumber as finite,
+  formatLatinDigits as latinDigits,
+} from './number-parsing.js';
 
 export type WarSparklineType =
   'line' | 'area' | 'bar' | 'column' | 'points' | 'winLoss' | 'pie' | 'bullet';
@@ -29,33 +35,6 @@ export interface WarSparklineFields {
   yField?: string;
   labelField?: string;
 }
-
-
-/** Turns digits of any numbering system (Arabic, Devanagari, Thai...) into ASCII. */
-export const latinDigits = (text: string): string =>
-  text
-    .replace(/\p{Nd}/gu, (digit) => {
-      const code = digit.codePointAt(0)!;
-      let zero = code;
-      while (code - zero < 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1)))
-        zero--;
-      return String((code - zero) % 10);
-    })
-    .replaceAll('\u066b', '.')
-    .replaceAll('\u066c', '');
-
-
-export const finite = (value: unknown): number | null => {
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === 'string' && value.trim() === '') return null;
-  const number =
-    typeof value === 'number'
-      ? value
-      : typeof value === 'string'
-        ? Number(latinDigits(value))
-        : NaN;
-  return Number.isFinite(number) ? number : null;
-};
 
 
 /** Accepts numbers, `[x, y]` pairs, objects or a space or comma separated string. */
