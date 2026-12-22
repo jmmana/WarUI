@@ -55,10 +55,6 @@ export const schedulerStyles = css`
     border-color: var(--war-color-primary);
     color: var(--war-color-on-primary);
   }
-  .rtl .arrow {
-    display: inline-block;
-    transform: scaleX(-1);
-  }
   .frame {
     position: relative;
     border: 1px solid var(--war-color-border);

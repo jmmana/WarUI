@@ -271,7 +271,6 @@ export class WarScheduler extends WarElement {
   override render() {
     const ctx = getState(this).context!;
     return html`<div
-      class="root ${ctx.rtl ? 'rtl' : ''}"
       role="group"
       aria-label=${this.label || ctx.text('schedulerLabel')}
     >

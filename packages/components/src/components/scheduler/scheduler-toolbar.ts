@@ -20,7 +20,7 @@ export function renderToolbar(
       aria-label=${ctx.text(key)}
       @click=${() => goByPeriod(host, direction)}
     >
-      <span class="arrow" aria-hidden="true">${arrow}</span>
+      <span aria-hidden="true">${arrow}</span>
     </button>`;
   return html`<div class="toolbar" part="toolbar">
     <div class="nav">

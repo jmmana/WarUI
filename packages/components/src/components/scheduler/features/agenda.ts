@@ -39,6 +39,11 @@ export const styles = css`
   .agenda .time {
     flex: 0 0 11rem;
   }
+  @container (max-width: 30rem) {
+    .agenda .time {
+      flex-basis: 100%;
+    }
+  }
   .empty {
     margin: 0;
     padding: 2rem 1rem;

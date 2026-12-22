@@ -36,6 +36,10 @@ export const schedulerGridStyles = css`
     color: var(--war-color-on-surface-subtle);
     font-size: 0.75rem;
   }
+  .time-label span,
+  .event .time {
+    unicode-bidi: plaintext;
+  }
   .column-head {
     padding-block: 0.375rem;
     text-align: center;
@@ -113,7 +117,9 @@ export const schedulerGridStyles = css`
     overflow: hidden;
   }
   .event .title {
+    max-inline-size: 100%;
     font-weight: 600;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
