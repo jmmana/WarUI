@@ -101,6 +101,10 @@
       "budget": 16.2,
       "enforce": false
     },
+    "code-editor/war-code-editor": {
+      "budget": 14.7,
+      "enforce": false
+    },
     "code-view/war-code-view": {
       "budget": 89.5,
       "enforce": false
@@ -339,6 +343,10 @@
     },
     "password-input/war-password-input": {
       "budget": 68.5,
+      "enforce": false
+    },
+    "pdf-viewer/war-pdf-viewer": {
+      "budget": 16.3,
       "enforce": false
     },
     "pie-chart/war-pie-chart": {

@@ -1,6 +1,6 @@
 import type { DividerBox, WarStackItemsChangeDetail } from './stack-types.js';
-import { round, ROLES } from './stack-shared.js';
-import { stackDividerFlags } from '../divider/divider-contexts.js';
+import { ROLES } from './stack-shared.js';
+import type * as Dividers from './features/dividers.js';
 import { enumOr } from '../../base/variants.js';
 import { isEmptyItem } from './stack-geometry.js';
 import { getStackHost } from './stack-host.js';
@@ -24,83 +24,8 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
       return { box, hidden: wrapped || box?.off === true };
     });
   }
-  /** Measures the gap between neighbouring items; rendering stays purely decorative. */
-  private measureDividers(): void {
-    const host = getStackHost(this);
-    const base = this.renderRoot.querySelector<HTMLElement>('.base');
-    const boxes: DividerBox[] = [];
-    if (base && this.hasDivider()) {
-      const items = host.visibleItems();
-      const horizontal = host.getAxis().startsWith('row');
-      const outer = base.getBoundingClientRect();
-      const rtl = this.ownerDocument.defaultView
-        ? this.ownerDocument.defaultView.getComputedStyle(base).direction ===
-          'rtl'
-        : false;
-      for (let i = 0; i + 1 < items.length; i++) {
-        const a = items[i]!.getBoundingClientRect();
-        const b = items[i + 1]!.getBoundingClientRect();
-        const top = Math.min(a.top, b.top);
-        const bottom = Math.max(a.bottom, b.bottom);
-        const sized =
-          a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0;
-        if (horizontal) {
-          const first = a.left <= b.left ? a : b;
-          const second = first === a ? b : a;
-          const x = (first.right + second.left) / 2;
-          const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-          boxes.push({
-            pos: round(rtl ? outer.right - x : x - outer.left),
-            start: round(top - outer.top),
-            len: round(bottom - top),
-            off: this.wrap === true && sized && overlap <= 0,
-          });
-        } else {
-          const first = a.top <= b.top ? a : b;
-          const second = first === a ? b : a;
-          const y = (first.bottom + second.top) / 2;
-          const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-          boxes.push({
-            pos: round(y - outer.top),
-            start: 0,
-            len: round(outer.width),
-            off: this.wrap === true && sized && overlap <= 0,
-          });
-        }
-      }
-    }
-    if (JSON.stringify(boxes) !== JSON.stringify(host.dividerBoxes))
-      host.dividerBoxes = boxes;
-  }
-  /** Marks placeholder children that render nothing and emits `war-items-change` when the count changed. */
-  /** Marks the children that draw a divider: visible ones after the first, not at a wrapped line start. */
-  private markDividers(): void {
-    const host = getStackHost(this);
-    const children = Array.from(this.children).filter(
-      (child) => !child.hasAttribute('slot'),
-    );
-    const horizontal = host.getAxis().startsWith('row');
-    const flags = stackDividerFlags(
-      children.map((child) => {
-        const el = child as HTMLElement;
-        const visible =
-          !child.hasAttribute('hidden') &&
-          el.style?.display !== 'none' &&
-          !child.hasAttribute('data-war-empty');
-        const line = this.wrap
-          ? horizontal
-            ? el.offsetTop
-            : el.offsetLeft
-          : 0;
-        return { visible, line };
-      }),
-    );
-    children.forEach((child, i) =>
-      child.toggleAttribute('data-war-divided', this.divider && flags[i]!),
-    );
-  }
   /** Re-reads the children and updates their direction and dividers. */
-  private refreshItems(notify = true): void {
+  private updateItems(notify = true): void {
     const host = getStackHost(this);
     const auto =
       this.isolateBidi !== false &&
@@ -135,7 +60,7 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
         child.removeAttribute('data-war-listitem');
       }
     }
-    this.markDividers();
+    this.feature<typeof Dividers>('dividers')?.setDividedItems(host);
     const previousCount = host.itemCount;
     const count = this.getItemCount();
     host.itemCount = count;

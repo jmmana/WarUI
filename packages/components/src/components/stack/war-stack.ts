@@ -119,6 +119,10 @@ export type { WarStackDividerInset, WarStackItemsChangeDetail, WarStackVariant }
 export class WarStack extends WarStackBaseRender {
   /** Loaded when `rovingFocus` is set; `stack/full` loads all. */
   static override features = defineFeatures({
+    dividers: {
+      props: { divider: false, variant: 'plain' },
+      load: () => import('./features/dividers.js'),
+    },
     container: {
       props: { responsiveBasis: 'viewport' },
       load: () => import('./features/container.js'),
