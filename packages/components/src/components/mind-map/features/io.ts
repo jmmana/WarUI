@@ -3,8 +3,16 @@ import {
   readOutline,
   writeOutline,
 } from '@warlockcode/warui-core/mind-map/outline';
-import { writeMindMapSvg } from '@warlockcode/warui-core/mind-map/svg';
-import { findTopic, readMindMap } from '@warlockcode/warui-core/mind-map/tree';
+import {
+  writeMindMapSvg,
+  type MindMapMarks,
+} from '@warlockcode/warui-core/mind-map/svg';
+import {
+  findTopic,
+  getSafeLink,
+  listTopics,
+  readMindMap,
+} from '@warlockcode/warui-core/mind-map/tree';
 import type {
   WarMindMapImageFormat,
   WarMindMapOutlineFormat,
@@ -73,6 +81,15 @@ function createColorResolver(host: MindMapBase): (color: string) => string {
   };
 }
 
+/** What a topic shows besides its text. */
+function getMarks(topic: WarMindMapTopic): MindMapMarks {
+  return {
+    note: topic.note,
+    link: getSafeLink(topic.link),
+    folded: topic.collapsed ? listTopics(topic).length - 1 : 0,
+  };
+}
+
 /** The picture of the placed map as SVG source. */
 function formatSvg(host: MindMapBase): string {
   const placement = host.canvas.placement;
@@ -89,6 +106,7 @@ function formatSvg(host: MindMapBase): string {
     isRtl: style.direction === 'rtl',
     getText: (id) => host.getName(findTopic(host.root, id)!.topic),
     getLines: (id) => getDrawnLines(host, id),
+    getMarks: (id) => getMarks(findTopic(host.root, id)!.topic),
   });
   host.renderRoot.querySelector('.probe')?.remove();
   return source;

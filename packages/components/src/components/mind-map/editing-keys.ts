@@ -58,7 +58,10 @@ export function handleEditingKey(
   if (event.key === 'Tab' || event.key === 'Insert')
     editing.addAndRename(id, 'child');
   else if (event.key === 'Enter') editing.addAndRename(id, 'sibling');
-  else if (event.key === 'F2') editing.startRename(id);
+  else if (event.key === 'F2' && event.shiftKey) {
+    host.select(id);
+    void host.toggleDetails();
+  } else if (event.key === 'F2') editing.startRename(id);
   else if (event.key === 'Delete' || event.key === 'Backspace')
     editing.remove(id);
   else return false;

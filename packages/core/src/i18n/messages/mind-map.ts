@@ -1,7 +1,7 @@
 export const en = {
   mindMapLabel: 'Mind map',
   mindMapHint:
-    'Arrow keys move between topics and Space folds them. Tab adds a subtopic, Enter a sibling, F2 renames, Delete removes. Press Escape, then Tab, to leave.',
+    'Arrow keys move between topics and Space folds them. Tab moves on until you start working here (an arrow, Enter, F2 or a click); then it adds a subtopic. Enter adds a sibling, F2 renames, Shift+F2 opens details, Delete removes. Escape lets Tab move on again.',
   mindMapReadHint: 'Arrow keys move between topics and Space folds them.',
   mindMapTabFree: 'Press Tab to leave the mind map.',
   mindMapCentral: 'Central topic',
@@ -29,12 +29,21 @@ export const en = {
   mindMapRedone: 'Change redone.',
   mindMapLoadError: 'A part of the mind map could not be loaded.',
   mindMapRetry: 'Retry',
+  mindMapDetails: 'Details',
+  mindMapDetailsClose: 'Close details',
+  mindMapLink: 'Link',
+  mindMapLinkInvalid:
+    'Use an address that starts with http://, https:// or mailto:.',
+  mindMapIcon: 'Icon or emoji',
+  mindMapColor: 'Colour',
+  mindMapColorAuto: 'Branch colour',
+  mindMapColorOption: 'Colour {number}',
 };
 
 export const es: typeof en = {
   mindMapLabel: 'Mapa mental',
   mindMapHint:
-    'Las flechas cambian de tema y Espacio los pliega. Tab añade un subtema, Intro un tema hermano, F2 cambia el nombre, Supr elimina. Pulsa Escape y después Tab para salir.',
+    'Las flechas cambian de tema y Espacio los pliega. Tab sigue de largo hasta que empieces a trabajar aquí (una flecha, Intro, F2 o un clic); entonces añade un subtema. Intro añade un tema hermano, F2 cambia el nombre, Mayús+F2 abre los detalles, Supr elimina. Escape hace que Tab vuelva a seguir de largo.',
   mindMapReadHint: 'Las flechas cambian de tema y Espacio los pliega.',
   mindMapTabFree: 'Pulsa Tab para salir del mapa mental.',
   mindMapCentral: 'Tema central',
@@ -62,4 +71,13 @@ export const es: typeof en = {
   mindMapRedone: 'Cambio rehecho.',
   mindMapLoadError: 'No se pudo cargar una parte del mapa mental.',
   mindMapRetry: 'Reintentar',
+  mindMapDetails: 'Detalles',
+  mindMapDetailsClose: 'Cerrar detalles',
+  mindMapLink: 'Enlace',
+  mindMapLinkInvalid:
+    'Usa una dirección que empiece por http://, https:// o mailto:.',
+  mindMapIcon: 'Icono o emoji',
+  mindMapColor: 'Color',
+  mindMapColorAuto: 'Color de la rama',
+  mindMapColorOption: 'Color {number}',
 };

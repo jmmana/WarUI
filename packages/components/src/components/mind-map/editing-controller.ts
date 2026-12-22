@@ -59,6 +59,8 @@ export class EditingController implements ReactiveController {
     const { host } = this;
     const previous = host.root;
     if (!host.apply(next, reason)) return false;
+    // An edit made from inside the map counts as working in it.
+    if (host.matches(':focus-within')) host.ui.isArmed = true;
     let after = next;
     const restore = (tree: WarMindMapTopic, why: WarMindMapChangeReason) => {
       if (!host.apply(keepCollapsed(tree, host.root), why))
@@ -153,6 +155,7 @@ export class EditingController implements ReactiveController {
 
   update(id: string, patch: WarMindMapTopicPatch): void {
     const merge = id === this.#newId ? `new-${id}` : undefined;
+    this.host.canvas.anchor = id;
     this.commit(patchTopic(this.host.root, id, patch), 'update', merge);
   }
 
@@ -218,14 +221,14 @@ export class EditingController implements ReactiveController {
     if (refocus) void host.updateComplete.then(() => focusItem(host, id));
   }
 
-  #handleEditorKey(event: KeyboardEvent): void {
+  /** Enter keeps the typing, Escape drops it, Tab goes on to a subtopic. */
+  handleEditorKey(event: KeyboardEvent, input: HTMLInputElement): void {
     event.stopPropagation();
     if (event.isComposing || !['Enter', 'Escape', 'Tab'].includes(event.key))
       return;
     if (event.key === 'Tab' && event.shiftKey) return;
     event.preventDefault();
     const id = this.host.ui.editingId;
-    const input = event.target as HTMLInputElement;
     this.endRename(
       event.key === 'Escape' ? undefined : input.value,
       event.key !== 'Tab',
@@ -243,7 +246,7 @@ export class EditingController implements ReactiveController {
       aria-label=${this.host.getText('mindMapRenameField')}
       size=${Math.max(6, Math.min(24, topic.text.length + 1))}
       .value=${topic.text}
-      @keydown=${(event: KeyboardEvent) => this.#handleEditorKey(event)}
+      @keydown=${(event: KeyboardEvent) => this.handleEditorKey(event, event.target as HTMLInputElement)}
       @blur=${(event: FocusEvent) => this.endRename((event.target as HTMLInputElement).value, false)}
     />`;
   }
@@ -252,7 +255,12 @@ export class EditingController implements ReactiveController {
     return handleEditingKey(this, this.host, id, event);
   }
 
-  startDrag(id: string, target: Element, event: PointerEvent): void {
-    handleTopicDrag(this, this.host, id, target, event);
+  startDrag(
+    id: string,
+    target: Element,
+    event: PointerEvent,
+    isHeld = false,
+  ): void {
+    handleTopicDrag(this, this.host, id, target, event, isHeld);
   }
 }

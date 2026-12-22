@@ -53,6 +53,16 @@ function applyDrop(
   editing.move(id, target.parent!.id, index);
 }
 
+/** Escape ends the drag without moving anything. */
+function createEscape(stop: (event: Event) => void) {
+  return (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    stop(event);
+  };
+}
+
 /** Follows the pointer from a press on a topic until it is released. */
 export function handleTopicDrag(
   editing: EditingController,
@@ -60,10 +70,12 @@ export function handleTopicDrag(
   id: string,
   target: Element,
   down: PointerEvent,
+  isHeld = false,
 ): void {
   if (down.button !== 0 || host.ui.editingId) return;
   const source = target.closest<HTMLElement>('.topic')!;
-  let isDragging = false;
+  let isDragging = isHeld;
+  if (isHeld) source.classList.add('dragging');
   let drop: Drop | undefined;
   const mark = (next: Drop | undefined) => {
     delete drop?.element.dataset.drop;
@@ -93,12 +105,7 @@ export function handleTopicDrag(
     if (isDragging && found && event.type === 'pointerup')
       applyDrop(editing, host, id, found);
   };
-  const cancel = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    stop(event);
-  };
+  const cancel = createEscape(stop);
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', stop);
   window.addEventListener('pointercancel', stop);

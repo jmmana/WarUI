@@ -2,6 +2,10 @@
 import type { MindMapBase } from './mind-map-base.js';
 import { updatePan, updateZoom } from './view-actions.js';
 
+/** How long, and how still, a finger must rest to pick a topic up. */
+const LONG_PRESS = 500;
+const SLOP = 8;
+
 interface Point {
   x: number;
   y: number;
@@ -20,6 +24,37 @@ export class PointerView {
   readonly #points = new Map<number, Point>();
 
   constructor(private readonly host: MindMapBase) {}
+
+  /** Ends the pan of a finger that stays still, and calls `pickUp`. */
+  watchLongPress(down: PointerEvent, pickUp: () => void): void {
+    const stop = () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('pointerdown', stop);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== down.pointerId) return;
+      const far = Math.hypot(
+        event.clientX - down.clientX,
+        event.clientY - down.clientY,
+      );
+      if (far > SLOP) stop();
+    };
+    const timer = setTimeout(() => {
+      stop();
+      // Lifted while the code was loading: there is nothing to pick up.
+      if (!this.#points.delete(down.pointerId)) return;
+      navigator.vibrate?.(10);
+      pickUp();
+    }, LONG_PRESS);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    // A second finger is a pinch.
+    window.addEventListener('pointerdown', stop);
+  }
 
   /** Follows one finger (pan) or two (pinch) until they are lifted. */
   start(view: HTMLElement, event: PointerEvent): void {

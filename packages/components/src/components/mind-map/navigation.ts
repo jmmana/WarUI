@@ -135,6 +135,6 @@ export function handleNavigationKey(
   else if (event.ctrlKey || event.metaKey || !/^\p{L}$/u.test(event.key))
     return false;
   else target = getByLetter(host, id, event.key);
-  if (target) void host.focusTopic(target);
+  if (target) host.ui.pending = host.focusTopic(target);
   return true;
 }

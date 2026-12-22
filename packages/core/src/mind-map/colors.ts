@@ -22,3 +22,17 @@ const SAFE_COLOR =
 export function getSafeColor(color: string | undefined): string | undefined {
   return color && SAFE_COLOR.test(color.trim()) ? color.trim() : undefined;
 }
+
+/**
+ * The line colour of a topic. A theme colour is used as it is; any other one is
+ * mixed half and half with the text colour, which keeps at least 3:1 against
+ * the surface in light and dark themes.
+ */
+export function getTopicColor(
+  color: string | undefined,
+  branch: number,
+): string {
+  if (!color) return getBranchColor(branch);
+  if (/^var\(--war-color-[a-z]+\)$/.test(color)) return color;
+  return `color-mix(in srgb, ${color} 50%, var(--war-color-on-surface))`;
+}

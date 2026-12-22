@@ -1,13 +1,14 @@
 import { html, nothing } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/mind-map';
 import { findTopic, readMindMap } from '@warlockcode/warui-core/mind-map/tree';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, renderFeature } from '../../base/features.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { handleTreeBlur, handleTreeKey } from './key-gate.js';
 import { MindMapBase } from './mind-map-base.js';
 import { mindMapStyles } from './mind-map-styles.js';
 import { renderToolbar } from './toolbar-view.js';
@@ -21,7 +22,11 @@ const watchWidth = createWidthWatcher();
 
 /**
  * A mind map: one central topic with branches the user can add, rename, move
- * and fold, by pointer or keyboard. Read-only and disabled states, undo, and
+ * and fold, by pointer, touch or keyboard, with a panel for the note, link,
+ * icon and colour of a topic. Tabbing onto the map never changes it: Tab moves
+ * on until the user works in it (an arrow key, Enter, F2, a click on a topic
+ * or an edit), then adds a subtopic; Escape lets Tab move on again, and
+ * Shift+Tab always does. Read-only and disabled states, undo, and
  * import and export (JSON, outline, SVG, PNG). Spanish texts:
  * `@warlockcode/warui/locales/es`.
  * @tag war-mind-map
@@ -35,6 +40,7 @@ const watchWidth = createWidthWatcher();
  * @csspart toggle - The fold button of a topic.
  * @csspart branch - One curve.
  * @csspart editor - The rename field.
+ * @csspart details - The panel of the selected topic.
  * @csspart note - The note of the selected topic.
  * @cssprop --war-mind-map-height - Height of the component. 30rem by default.
  * @cssprop --war-mind-map-branch-1 - Colour of the first main branch; up to `-6`, then they repeat.
@@ -55,11 +61,9 @@ export class WarMindMap extends MindMapBase {
       load: () => import('./features/interaction.js'),
     },
     editing: { props: [], load: () => import('./features/editing.js') },
+    details: { props: [], load: () => import('./features/details.js') },
     io: { props: [], load: () => import('./features/io.js') },
   });
-
-  /** True after Escape: the next Tab leaves the map. */
-  #isTabFree = false;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -117,32 +121,6 @@ export class WarMindMap extends MindMapBase {
     this.formDisabled = disabled;
   }
 
-  /** Lets Tab leave after Escape, so that the keyboard is never trapped. */
-  #handleEscape(event: KeyboardEvent): boolean {
-    if (event.key === 'Tab') return this.#isTabFree;
-    if (event.key === 'Shift') return false;
-    this.#isTabFree = event.key === 'Escape' && this.isEditable;
-    if (this.#isTabFree) this.ui.message = this.getText('mindMapTabFree');
-    return false;
-  }
-
-  #handleKeydown(event: KeyboardEvent): void {
-    const target = event.target as Element;
-    const id = target.closest<HTMLElement>('[role="treeitem"]')?.dataset.id;
-    if (!id || event.defaultPrevented || event.isComposing || this.isInert)
-      return;
-    if (this.#handleEscape(event)) return;
-    // Before the code is here the page must already not scroll or move on.
-    if (this.#isOwnKey(event)) event.preventDefault();
-    this.interact((module) => module.handleKey(this, id, event));
-  }
-
-  #isOwnKey({ key, shiftKey }: KeyboardEvent): boolean {
-    if (/^(Arrow.*| |Home|End)$/.test(key)) return true;
-    if (!this.isEditable || (key === 'Tab' && shiftKey)) return false;
-    return /^(Tab|Enter|F2|Delete|Insert)$/.test(key);
-  }
-
   /** Hands a pointer event to the interaction code, keeping what it happened on. */
   #handleForward(
     type: 'handleClick' | 'handleDoubleClick' | 'handlePointerDown',
@@ -189,8 +167,8 @@ export class WarMindMap extends MindMapBase {
           aria-label=${label}
           aria-describedby="hint"
           aria-disabled=${this.isInert ? 'true' : nothing}
-          @keydown=${this.#handleKeydown}
-          @focusout=${() => (this.#isTabFree = false)}
+          @keydown=${(event: KeyboardEvent) => handleTreeKey(this, event)}
+          @focusout=${() => handleTreeBlur(this)}
         >
           ${renderTree(this, this.#activeId)}
         </ul>
@@ -216,7 +194,12 @@ export class WarMindMap extends MindMapBase {
             </div>`
           : nothing
       }
-      ${renderToolbar(this)} ${this.#renderCanvas(label)} ${this.#renderNote()}
+      ${renderToolbar(this)}
+      <div class="stage">
+        ${this.#renderCanvas(label)}
+        ${this.ui.isPanelOpen && this.isEditable ? renderFeature(this, 'details', []) : nothing}
+      </div>
+      ${this.#renderNote()}
       <p class="hint" id="hint">
         ${t(this.isEditable ? 'mindMapHint' : 'mindMapReadHint')}
       </p>

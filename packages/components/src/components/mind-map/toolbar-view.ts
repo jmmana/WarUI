@@ -11,6 +11,7 @@ const ICONS = {
   mindMapAddChild: 'M3 5h7v5H3zM6 10v7h7m4-3v6m-3-3h6',
   mindMapAddSibling: 'M3 4h10v5H3zm5 11v6m-3-3h6',
   mindMapRename: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  mindMapDetails: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',
   mindMapDelete: 'M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13',
 };
 
@@ -24,12 +25,14 @@ function renderEditingTools(host: MindMapBase) {
     key: keyof typeof ICONS,
     enabled: boolean,
     run: (controller: EditingController) => void,
+    expanded?: boolean,
   ) => {
     const label = host.getText(key);
     return html`<button
       type="button"
       title=${label}
       aria-label=${label}
+      aria-expanded=${expanded ?? nothing}
       ?disabled=${!enabled}
       @click=${() => host.edit(run)}
     >
@@ -43,6 +46,7 @@ function renderEditingTools(host: MindMapBase) {
   ${button('mindMapAddChild', true, (e) => e.addAndRename(id ?? host.root.id, 'child'))}
   ${button('mindMapAddSibling', Boolean(place?.parent), (e) => e.addAndRename(id!, 'sibling'))}
   ${button('mindMapRename', Boolean(id), (e) => e.startRename(id!))}
+  ${button('mindMapDetails', Boolean(id), () => void host.toggleDetails(), host.ui.isPanelOpen)}
   ${button('mindMapDelete', Boolean(place?.parent), (e) => e.remove(id!))}`;
 }
 

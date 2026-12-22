@@ -1,5 +1,5 @@
 /** The picture of the map: placing topics, drawing branches, pan and zoom. */
-import { getBranchColor } from '@warlockcode/warui-core/mind-map/colors';
+import { getTopicColor } from '@warlockcode/warui-core/mind-map/colors';
 import {
   getBranchPath,
   layoutMindMap,
@@ -71,7 +71,7 @@ export class MapCanvas {
     const paths: SVGPathElement[] = [];
     for (const [id, box] of boxes) {
       const element = elements.get(id)!;
-      const color = box.color ?? getBranchColor(box.branch);
+      const color = getTopicColor(box.color, box.branch);
       element.style.left = `${box.x}px`;
       element.style.top = `${box.y}px`;
       element.style.setProperty('--branch', color);

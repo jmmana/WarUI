@@ -31,6 +31,7 @@ export type Translate = (
 ) => string;
 
 type InteractionModule = typeof import('./features/interaction.js');
+type DetailsModule = typeof import('./features/details.js');
 type IoModule = typeof import('./features/io.js');
 
 const valueConverter = {
@@ -189,6 +190,20 @@ export class MindMapBase extends WarElement {
   /** Makes the topics smaller. */
   zoomOut(): void {
     this.interact((module) => module.applyZoom(this, 1 / 1.2));
+  }
+
+  /** @internal Shows or hides the panel of the selected topic. */
+  async toggleDetails(): Promise<void> {
+    this.ui.isPanelOpen = !this.ui.isPanelOpen;
+    if (!this.ui.isPanelOpen || !this.isEditable) return;
+    this.select(this.selectedIds[0] ?? this.root.id);
+    const module = await loadFeature<DetailsModule>(this, 'details');
+    if (!module) this.hasFailed = true;
+    else {
+      this.requestUpdate();
+      await this.updateComplete;
+      module.focusPanel(this);
+    }
   }
 
   /** @internal The editing feature, loaded. */

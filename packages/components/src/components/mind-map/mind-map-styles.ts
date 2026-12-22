@@ -59,7 +59,16 @@ export const mindMapStyles = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  .stage {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    container-type: inline-size;
+  }
   .viewport {
+    -webkit-touch-callout: none;
     position: relative;
     flex: 1;
     min-block-size: 0;

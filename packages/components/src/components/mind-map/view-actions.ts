@@ -48,7 +48,11 @@ export function updatePan(canvas: MapCanvas, dx: number, dy: number): void {
 }
 
 /** Pans as little as needed to show a topic. */
-export function updateReveal(canvas: MapCanvas, id: string): void {
+export function updateReveal(
+  canvas: MapCanvas,
+  id: string,
+  covered = { left: 0, right: 0, bottom: 0 },
+): void {
   const box = canvas.placement?.boxes.get(id);
   const view = canvas.getViewSize();
   if (!box || !view.width) return;
@@ -57,8 +61,16 @@ export function updateReveal(canvas: MapCanvas, id: string): void {
     if (start < MARGIN || size > room - 2 * MARGIN) return MARGIN - start;
     return Math.min(0, room - MARGIN - start - size);
   };
-  canvas.x += shift(canvas.x + box.x * canvas.zoom, box.width, view.width);
-  canvas.y += shift(canvas.y + box.y * canvas.zoom, box.height, view.height);
+  canvas.x += shift(
+    canvas.x + box.x * canvas.zoom - covered.left,
+    box.width,
+    view.width - covered.left - covered.right,
+  );
+  canvas.y += shift(
+    canvas.y + box.y * canvas.zoom,
+    box.height,
+    view.height - covered.bottom,
+  );
   canvas.transform();
 }
 

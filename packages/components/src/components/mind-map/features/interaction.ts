@@ -37,6 +37,24 @@ export function handleKey(
     });
 }
 
+/** The keys pressed while the code was on its way, in order. */
+export async function applyQueuedKeys(host: MindMapBase): Promise<void> {
+  const editing = host.isEditable ? await host.getEditing() : undefined;
+  const { queue } = host.ui;
+  while (queue.length) {
+    const [pressedOn, event] = queue[0]!;
+    const input = host.shadowRoot!.querySelector<HTMLInputElement>('.editor');
+    const focused =
+      host.shadowRoot!.activeElement?.closest<HTMLElement>('[role="treeitem"]')
+        ?.dataset.id;
+    if (host.ui.editingId && input) editing?.handleEditorKey(event, input);
+    else handleKey(host, focused ?? pressedOn, event);
+    await host.ui.pending;
+    await host.updateComplete;
+    queue.shift();
+  }
+}
+
 /** Unfolds down to a topic, selects it, focuses it and shows it. */
 export async function focusTopic(host: MindMapBase, id: string): Promise<void> {
   for (const topic of findTopic(host.root, id)?.ancestors ?? [])
@@ -51,6 +69,7 @@ export async function focusTopic(host: MindMapBase, id: string): Promise<void> {
 export function handleClick(host: MindMapBase, target: Element): void {
   const id = getId(target);
   if (!id || target.closest('a, input')) return;
+  host.ui.isArmed = true;
   if (target.closest('.toggle'))
     host.setCollapsed(id, !findTopic(host.root, id)!.topic.collapsed);
   void focusTopic(host, id);
@@ -62,7 +81,10 @@ export function handleDoubleClick(host: MindMapBase, target: Element): void {
   if (id && !target.closest('a, input, .toggle')) void host.startRename(id);
 }
 
-/** A press on the background pans; on a topic it may start a drag. */
+/**
+ * A press on the background pans; on a topic it starts a drag. One finger
+ * always pans, and picks a topic up only after a long press.
+ */
 export function handlePointerDown(
   host: MindMapBase,
   target: Element,
@@ -70,9 +92,17 @@ export function handlePointerDown(
 ): void {
   if (target.closest('a, input, .toggle')) return;
   const id = getId(target);
-  if (!id) return getPointer(host).start(getViewport(host), event);
-  if (host.isEditable && id !== host.root.id)
-    host.edit((editing) => editing.startDrag(id, target, event));
+  const isMovable = Boolean(id) && host.isEditable && id !== host.root.id;
+  const isTouch = event.pointerType === 'touch';
+  const drag = () =>
+    host.edit((editing) => editing.startDrag(id!, target, event, isTouch));
+  if (id && !isTouch) {
+    if (isMovable) drag();
+    return;
+  }
+  const pointer = getPointer(host);
+  pointer.start(getViewport(host), event);
+  if (isMovable) pointer.watchLongPress(event, drag);
 }
 
 /** Zooms or pans with the wheel. */

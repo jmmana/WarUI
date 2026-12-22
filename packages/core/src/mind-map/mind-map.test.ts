@@ -157,7 +157,9 @@ describe('outline and picture', () => {
       onAccent: 'white',
       getText: () => '<script>&',
       getLines: () => undefined,
+      getMarks: () => ({ note: '<b>', link: 'https://x.test' }),
     });
     expect(source).not.toContain('<script');
+    expect(source).not.toContain('<b>');
   });
 });
