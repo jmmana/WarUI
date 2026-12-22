@@ -1,4 +1,3 @@
-import { isJustOpened } from './month-year-picker-open-change.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { PropertyValues } from 'lit';
 import { mypParseYm } from './month-year-picker-constraints.js';
@@ -9,6 +8,7 @@ import { syncConstraints } from './month-year-picker-constraint-reconcile.js';
 export function syncConstraintProperties(
   host: MonthYearPickerHost,
   changed: PropertyValues,
+  isOpened = false,
 ): void {
   const constraintPropChanged =
     changed.has('min') ||
@@ -32,20 +32,20 @@ export function syncConstraintProperties(
     changed.has('constraintKey') ||
     changed.has('constraintContext');
 
-  handleConstraintPropChanged(constraintPropChanged, changed, host);
+  handleConstraintPropChanged(constraintPropChanged, changed, host, isOpened);
 
   if (
     host.announceAvailability &&
     (changed.has('viewYear') ||
       changed.has('announceAvailability') ||
-      isJustOpened(changed, host))
+      isOpened)
   ) {
     syncAvailabilitySummary(host, host.viewYear);
   }
 }
 
 /** Handles constraint prop changed for syncConstraintProperties. */
-function handleConstraintPropChanged(constraintPropChanged: boolean, changed: PropertyValues, host: MonthYearPickerHost) {
+function handleConstraintPropChanged(constraintPropChanged: boolean, changed: PropertyValues, host: MonthYearPickerHost, isOpened: boolean) {
   if (constraintPropChanged) {
     if (changed.has('min') && host.min && !mypParseYm(host.min)) {
       console.warn(
@@ -80,7 +80,7 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
   if (host.loadAvailability &&
     (changed.has('viewYear') ||
       changed.has('loadAvailability') ||
-      isJustOpened(changed, host))) {
+      isOpened)) {
     void host._triggerAvailabilityLoad(host.viewYear);
   }
 }

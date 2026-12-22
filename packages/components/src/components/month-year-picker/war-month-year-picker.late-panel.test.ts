@@ -106,4 +106,50 @@ describe('calendar arriving after the picker opened', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelectorAll('.myp-cell')).toHaveLength(12);
   });
+
+  /** A multiple picker that applies on demand, holding one month. */
+  function createStaging(Custom: typeof WarMonthYearPicker): WarMonthYearPicker {
+    const el = new Custom();
+    el.selectionMode = 'multiple';
+    el.commitMode = 'apply';
+    el.multiValue = [{ year: 2024, month: 5 }];
+    return el;
+  }
+  const draftOf = (el: WarMonthYearPicker): string =>
+    JSON.stringify((el as unknown as { _multiDraft: unknown })._multiDraft);
+
+  it('stages the selection of a picker created already open', async () => {
+    const { Custom } = define(false);
+    const el = createStaging(Custom);
+    el.setAttribute('open', '');
+    document.body.append(el);
+    await el.updateComplete;
+    expect(draftOf(el)).toContain('2024');
+  });
+
+  it('sees an opening made in the same batch as the late calendar', async () => {
+    const { Custom, release } = define(true);
+    const el = createStaging(Custom);
+    document.body.append(el);
+    await el.updateComplete;
+    // Ask for the calendar, then close before it arrives.
+    el.open = true;
+    await flush();
+    el.open = false;
+    await flush();
+    (el as unknown as { _multiDraft: unknown })._multiDraft = null;
+    const request = el.requestUpdate.bind(el);
+    let isArmed = true;
+    el.requestUpdate = (...args: Parameters<typeof request>): void => {
+      request(...args);
+      if (!isArmed || args[0] !== 'open' || args[1] !== undefined) return;
+      isArmed = false;
+      el.open = true;
+    };
+    release();
+    await flush();
+    await el.updateComplete;
+    expect(isArmed).toBe(false);
+    expect(draftOf(el)).toContain('2024');
+  });
 });
