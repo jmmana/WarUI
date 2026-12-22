@@ -1,3 +1,4 @@
+import { isJustOpened } from './month-year-picker-open-change.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { PropertyValues } from 'lit';
 import { mypParseYm } from './month-year-picker-constraints.js';
@@ -37,7 +38,7 @@ export function syncConstraintProperties(
     host.announceAvailability &&
     (changed.has('viewYear') ||
       changed.has('announceAvailability') ||
-      (changed.has('open') && host.open))
+      isJustOpened(changed, host))
   ) {
     syncAvailabilitySummary(host, host.viewYear);
   }
@@ -79,7 +80,7 @@ function handleConstraintPropChanged(constraintPropChanged: boolean, changed: Pr
   if (host.loadAvailability &&
     (changed.has('viewYear') ||
       changed.has('loadAvailability') ||
-      (changed.has('open') && host.open))) {
+      isJustOpened(changed, host))) {
     void host._triggerAvailabilityLoad(host.viewYear);
   }
 }

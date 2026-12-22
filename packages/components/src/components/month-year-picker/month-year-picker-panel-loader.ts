@@ -22,11 +22,26 @@ async function handlePanelLoad(host: MonthYearPickerHost): Promise<void> {
   host.requestUpdate();
 }
 
-/** True when the server painted a calendar that has not hydrated yet. */
+/** True when the server painted the field and it has not hydrated yet. */
+const hasServerMarkup = (host: MonthYearPickerHost): boolean =>
+  !host.hasUpdated && !!host.shadowRoot?.querySelector('.myp-root');
+
+/** True when the server painted a picker that shows its calendar, but without it. */
+export function isPanelMissing(host: MonthYearPickerHost): boolean {
+  return (
+    host.selectionMode === 'single' &&
+    (host.inline || host.open) &&
+    hasServerMarkup(host) &&
+    !host.shadowRoot!.querySelector('.myp-popup')
+  );
+}
+
+/** True when the first update must wait, so a server painted calendar hydrates. */
 export function isPanelHeld(host: MonthYearPickerHost): boolean {
   return (
-    !host.hasUpdated &&
+    host.selectionMode === 'single' &&
     !getPanelModule(host) &&
+    hasServerMarkup(host) &&
     !!host.shadowRoot?.querySelector('.myp-popup')
   );
 }
@@ -62,11 +77,14 @@ function renderPanelError(host: MonthYearPickerHost) {
   </div>`;
 }
 
-/** Renders the calendar, its load failure, or nothing while its code is on the way. */
+/** Renders the calendar, its load failure, or nothing while its code or a matching server node is missing. */
 export function renderPanelSlot(host: MonthYearPickerHost) {
+  // The server painted no calendar: hydrate that first (see `isPanelMissing`).
+  if (isPanelMissing(host)) return nothing;
   const module = getPanelModule(host);
   if (module) return module.renderPanel(host);
   if (failed.has(host)) return renderPanelError(host);
-  void handlePanelLoad(host);
+  // A server render is never connected.
+  if (host.isConnected) void handlePanelLoad(host);
   return nothing;
 }

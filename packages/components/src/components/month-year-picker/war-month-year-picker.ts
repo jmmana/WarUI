@@ -5,11 +5,15 @@ import { MONTH_YEAR_PICKER_PROPERTIES } from './month-year-picker-properties.js'
 import { defineWarElement } from '../../base/registration.js';
 import { MonthYearPickerRenderBase } from './month-year-picker-base-render.js';
 import { getMonthYearPickerHost } from './month-year-picker-host.js';
-import { handlePanelHold, isPanelHeld } from './month-year-picker-panel-loader.js';
+import { handlePanelHold, isPanelHeld, isPanelMissing } from './month-year-picker-panel-loader.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
 
 /**
  * Selects a month, year, month-year pair, quarter, half-year, or fiscal period.
+ *
+ * The single-selection calendar loads on demand. For server rendering of an
+ * inline picker import `month-year-picker/full` on the server (the normal entry
+ * renders no calendar there); the client may use either entry and hydrates.
  *
  * @tag war-month-year-picker
  * @fires war-value-change - Emitted when the selected period changes.
@@ -108,11 +112,20 @@ export class WarMonthYearPicker extends MonthYearPickerRenderBase {
     this._centuryStartYear = Math.floor(nowYear / 1000) * 1000;
   }
 
-  /** Holds the first update until a server painted calendar can hydrate. */
-  protected override scheduleUpdate(): void {
+  /**
+   * Holds the first update until a server painted calendar can hydrate. Where
+   * the server painted none, hydrates that and draws again in the same turn, so
+   * `updateComplete` does not resolve in between.
+   */
+  protected override scheduleUpdate(): void | Promise<unknown> {
     const host = getMonthYearPickerHost(this);
-    if (!isPanelHeld(host)) void super.scheduleUpdate();
-    else void handlePanelHold(host).then(() => super.scheduleUpdate());
+    if (isPanelHeld(host))
+      return handlePanelHold(host).then(() => super.scheduleUpdate());
+    const isMissing = isPanelMissing(host);
+    void super.scheduleUpdate();
+    if (!isMissing) return;
+    this.requestUpdate();
+    void super.scheduleUpdate();
   }
 }
 

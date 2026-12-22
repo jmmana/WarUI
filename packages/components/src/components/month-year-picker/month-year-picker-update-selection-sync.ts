@@ -1,3 +1,4 @@
+import { isJustOpened } from './month-year-picker-open-change.js';
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import type { PropertyValues } from 'lit';
 import {
@@ -178,7 +179,7 @@ function emitWarValidate(changed: PropertyValues, host: MonthYearPickerHost) {
     host._internalMulti = _orderMultiList(host, host._internalMulti);
   }
 
-  if (changed.has('open') && host.open && host.selectionMode === 'multiple') {
+  if (isJustOpened(changed, host) && host.selectionMode === 'multiple') {
     if (host.commitMode === 'apply') {
       host._multiDraft = host._activeMultiList().map((i) => ({ ...i }));
     }
