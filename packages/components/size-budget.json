@@ -325,6 +325,10 @@
       "budget": 67.9,
       "enforce": false
     },
+    "query-builder/war-query-builder": {
+      "budget": 23.9,
+      "enforce": false
+    },
     "radar-chart/war-radar-chart": {
       "budget": 33,
       "enforce": false
@@ -467,6 +471,10 @@
     },
     "tree-grid/war-tree-grid": {
       "budget": 175.2,
+      "enforce": false
+    },
+    "tree-view/war-tree-view": {
+      "budget": 30.8,
       "enforce": false
     },
     "treemap/war-treemap": {

@@ -1,0 +1,127 @@
+import { html, nothing, type TemplateResult } from 'lit';
+import { safeHref } from '../card/card-interaction.js';
+import type { TreeViewRow } from './tree-view-data.js';
+import type { WarTreeRenderer } from './tree-view-types.js';
+
+/** Everything one row shows. */
+export interface RowView {
+  row: TreeViewRow;
+  label: string;
+  item: {
+    icon?: string | undefined;
+    href?: string | undefined;
+    target?: string | undefined;
+  };
+  match: readonly [number, number] | undefined;
+  tabbable: boolean;
+  selected: boolean | undefined;
+  checked: boolean | 'mixed' | undefined;
+  disabled: boolean;
+  draggable: boolean;
+  folderIcons: boolean;
+  render: WarTreeRenderer | undefined;
+  text(key: string): string;
+}
+
+const chevron = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M6 3.5 10.5 8 6 12.5" />
+</svg>`;
+const folder = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M1.5 4h4.2l1.5 1.8h7.3v7.7h-13z" />
+</svg>`;
+const openFolder = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M1.5 13V4h4.2l1.5 1.8H13V7M1.5 13 4 7h11l-2.5 6z" />
+</svg>`;
+const file = html`<svg viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3" />
+</svg>`;
+
+/** One node as a `treeitem`. */
+export function renderRow(view: RowView): TemplateResult {
+  const { row, checked, selected, disabled } = view;
+  const loading = row.node.loadState === 'loading';
+  return html`<div
+    part="node${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}"
+    class="row"
+    role="treeitem"
+    data-key=${row.key}
+    tabindex=${view.tabbable ? '0' : '-1'}
+    style="--war-tree-level:${row.level - 1}"
+    draggable=${view.draggable ? 'true' : nothing}
+    aria-level=${row.level}
+    aria-setsize=${row.setsize}
+    aria-posinset=${row.posinset}
+    aria-expanded=${row.expandable ? String(row.expanded) : nothing}
+    aria-selected=${selected === undefined ? nothing : String(selected)}
+    aria-checked=${checked === undefined ? nothing : String(checked)}
+    aria-disabled=${disabled ? 'true' : nothing}
+    aria-busy=${loading ? 'true' : nothing}
+  >
+    <span part="expander" class=${loading ? 'busy' : ''} aria-hidden="true"
+      >${row.expandable && !loading ? chevron : nothing}</span
+    >
+    ${
+      checked === undefined
+        ? nothing
+        : html`<span
+            part="checkbox"
+            data-state=${String(checked)}
+            aria-hidden="true"
+          ></span>`
+    }
+    ${renderIcon(view)} ${renderLabel(view)}
+    ${loading ? html`<span part="status">${view.text('treeView.loading')}</span>` : nothing}
+    ${
+      row.node.loadState === 'error' && row.expanded
+        ? html`<span part="error"
+            >${view.text('treeView.loadError')}
+            <button part="retry" type="button" tabindex="-1">
+              ${view.text('treeView.retry')}
+            </button></span
+          >`
+        : nothing
+    }
+  </div>`;
+}
+
+function renderIcon(view: RowView): TemplateResult {
+  const { row, item, folderIcons } = view;
+  const drawn = row.expandable ? (row.expanded ? openFolder : folder) : file;
+  return html`<span part="icon" aria-hidden="true"
+    ><slot name="icon-${row.key}"
+      >${item.icon ?? (folderIcons ? drawn : '')}</slot
+    ></span
+  >`;
+}
+
+/** The label, with the match marked, as a link when the node has an address. */
+function renderLabel(view: RowView): TemplateResult {
+  const { row, item, label, match, render } = view;
+  const marked = match
+    ? html`${label.slice(0, match[0])}<mark part="match"
+          >${label.slice(match[0], match[1])}</mark
+        >${label.slice(match[1])}`
+    : label;
+  const content = render
+    ? render(row.node.row as never, {
+        key: row.key,
+        level: row.level,
+        expanded: row.expanded,
+        selected: view.selected === true,
+        checked: view.checked ?? false,
+        disabled: view.disabled,
+      })
+    : html`<slot name="label-${row.key}">${marked}</slot>`;
+  const href = item.href && !view.disabled ? safeHref(item.href) : '';
+  return href
+    ? html`<a
+        part="label link"
+        href=${href}
+        target=${item.target ?? nothing}
+        rel=${item.target === '_blank' ? 'noopener noreferrer' : nothing}
+        tabindex="-1"
+        draggable="false"
+        >${content}</a
+      >`
+    : html`<span part="label">${content}</span>`;
+}

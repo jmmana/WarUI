@@ -1,12 +1,18 @@
 import type { FilterAstNode, FilterAstLiteral } from './filter-ast-guard.js';
 import { unsupportedByTranslator, type OperatorRegistry } from './custom-operators.js';
 import {
-  TranslationError, columnOf, likeEscape, validateForTranslation,
+  TranslationError, columnOf, validateForTranslation,
   type ColumnMap, type TranslatorInput,
 } from './translator-core.js';
+import {
+  formatSqlLikeText,
+  quoteSqlIdentifier as quote,
+  sqlDialects,
+  sqlPlaceholder as placeholder,
+  type SqlDialect,
+} from './sql-identifiers.js';
 
-export const sqlDialects = ['postgres', 'mssql', 'mysql', 'sqlite'] as const;
-export type SqlDialect = (typeof sqlDialects)[number];
+export { sqlDialects, type SqlDialect };
 
 export interface SqlOptions {
   readonly sqlDialect: SqlDialect;
@@ -23,17 +29,8 @@ export interface SqlResult {
   readonly params: readonly (string | number | boolean | null)[];
 }
 
-const quote = (dialect: SqlDialect, ident: string): string =>
-  ident
-    .split('.')
-    .map((part) => (dialect === 'mssql' ? `[${part.replace(/]/g, ']]')}]` : dialect === 'mysql' ? `\`${part.replace(/`/g, '``')}\`` : `"${part.replace(/"/g, '""')}"`))
-    .join('.');
-
-const placeholder = (dialect: SqlDialect, n: number): string =>
-  dialect === 'postgres' ? `$${n}` : dialect === 'mssql' ? `@p${n}` : '?';
-
 /**
- * Per-dialect strategy (documented): case-insensitive text matching uses LOWER(col) LIKE LOWER(?) with ESCAPE '\\'.
+ * Per-dialect strategy (documented): case-insensitive text matching uses LOWER(col) LIKE LOWER(?) with ESCAPE '!'.
  * Null ordering: postgres and sqlite use NULLS FIRST/LAST; mssql and mysql use a leading IS NULL sort key.
  * The result is parameterized: no value from the request is ever written into `text`.
  */
@@ -63,8 +60,8 @@ export function toSql(input: TranslatorInput, options: SqlOptions): SqlResult {
       case 'lte': return `${c} <= ${bind(v as FilterAstLiteral)}`;
       case 'gt': return `${c} > ${bind(v as FilterAstLiteral)}`;
       case 'gte': return `${c} >= ${bind(v as FilterAstLiteral)}`;
-      case 'contains': return `LOWER(${c}) LIKE LOWER(${bind(`%${likeEscape(String(v))}%`)}) ESCAPE '\\'`;
-      case 'startsWith': return `LOWER(${c}) LIKE LOWER(${bind(`${likeEscape(String(v))}%`)}) ESCAPE '\\'`;
+      case 'contains': return `LOWER(${c}) LIKE LOWER(${bind(`%${formatSqlLikeText(options.sqlDialect, String(v))}%`)}) ESCAPE '!'`;
+      case 'startsWith': return `LOWER(${c}) LIKE LOWER(${bind(`${formatSqlLikeText(options.sqlDialect, String(v))}%`)}) ESCAPE '!'`;
       case 'in': {
         const list = Array.isArray(v) ? (v as FilterAstLiteral[]) : [];
         return list.length === 0 ? '1 = 0' : `${c} IN (${list.map((x) => bind(x)).join(', ')})`;
