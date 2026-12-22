@@ -53,6 +53,18 @@ export class WarGridSystem extends GridSystemBaseColumnProperties {
       props: { masonry: false },
       load: () => import('./features/masonry.js'),
     },
+    guides: {
+      props: { debug: false, overlay: false },
+      load: () => import('./features/guides.js'),
+    },
+    print: {
+      props: { printColumns: 0 },
+      load: () => import('./features/print.js'),
+    },
+    animate: {
+      props: { animated: false },
+      load: () => import('./features/animate.js'),
+    },
     interaction: { props: { reorderable: false, resizableCells: false }, load: () => import('./features/interaction.js') },
   });
 
