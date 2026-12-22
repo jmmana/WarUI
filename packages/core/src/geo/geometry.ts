@@ -85,7 +85,9 @@ export function readShapes(input: GeoInput, idProperty = 'id'): GeoShape[] {
     const polygons = readPolygons(feature.geometry);
     if (!polygons.length) return [];
     const properties = feature.properties ?? {};
-    const id = properties[idProperty] ?? feature.id ?? index + 1;
+    const own = properties[idProperty] ?? feature.id;
+    const id =
+      typeof own === 'string' || typeof own === 'number' ? own : index + 1;
     return [{ id: String(id), properties, polygons }];
   });
 }
