@@ -62,12 +62,11 @@ const painted = [
 ];
 const NS = 'http://www.w3.org/2000/svg';
 
-/** Standalone SVG with the computed paint of the drawing on screen. */
-export function toSvgText(
+/** Copies the painted computed styles of every element into its style attribute. */
+function computeInlinePaintedStyles(
   source: SVGSVGElement,
-  options: WarBarChartExport = {},
-): string {
-  const copy = source.cloneNode(true) as SVGSVGElement;
+  copy: SVGSVGElement,
+) {
   const from = [...source.querySelectorAll('*')];
   copy.querySelectorAll('*').forEach((node, i) => {
     const computed = getComputedStyle(from[i]!);
@@ -80,16 +79,28 @@ export function toSvgText(
     for (const name of ['tabindex', 'part', 'class'])
       node.removeAttribute(name);
   });
-  if (options.includeAnnotations === false)
-    copy.querySelectorAll('[data-annotation]').forEach((n) => n.remove());
-  const width = Number(source.getAttribute('width'));
-  let height = Number(source.getAttribute('height'));
-  const add = (tag: string, attributes: Record<string, string>) => {
-    const node = copy.ownerDocument.createElementNS(NS, tag);
-    for (const [key, value] of Object.entries(attributes))
-      node.setAttribute(key, value);
-    return node;
-  };
+}
+
+/** Creates an SVG element with attributes. */
+function createSvgNode(
+  doc: Document,
+  tag: string,
+  attributes: Record<string, string>,
+): Element {
+  const node = doc.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attributes))
+    node.setAttribute(key, value);
+  return node;
+}
+
+/** Adds the title, caption and background, and returns the new height. */
+function computeFrameChart(
+  source: SVGSVGElement,
+  copy: SVGSVGElement,
+  options: WarBarChartExport,
+): number {
+  const add = (tag: string, attributes: Record<string, string>) =>
+    createSvgNode(copy.ownerDocument, tag, attributes);
   const text = (content: string, y: number) => {
     const node = add('text', {
       x: '8',
@@ -106,16 +117,27 @@ export function toSvgText(
     copy.append(group);
     text(options.title, 18);
   }
-  height += top + (options.caption ? 24 : 0);
+  const height =
+    Number(source.getAttribute('height')) + top + (options.caption ? 24 : 0);
   if (options.caption) text(options.caption, height - 8);
   if (options.background && options.background !== 'transparent')
     copy.prepend(
-      add('rect', {
-        width: '100%',
-        height: '100%',
-        fill: options.background,
-      }),
+      add('rect', { width: '100%', height: '100%', fill: options.background }),
     );
+  return height;
+}
+
+/** Standalone SVG with the computed paint of the drawing on screen. */
+export function formatSvgText(
+  source: SVGSVGElement,
+  options: WarBarChartExport = {},
+): string {
+  const copy = source.cloneNode(true) as SVGSVGElement;
+  computeInlinePaintedStyles(source, copy);
+  if (options.includeAnnotations === false)
+    copy.querySelectorAll('[data-annotation]').forEach((n) => n.remove());
+  const width = Number(source.getAttribute('width'));
+  const height = computeFrameChart(source, copy, options);
   copy.setAttribute('role', options.svg?.role ?? 'img');
   const desc = copy.querySelector('desc');
   if (desc && options.accessibility?.description)
@@ -129,3 +151,5 @@ export function toSvgText(
 }
 
 /** Rasterises SVG text on a canvas; nothing leaves the browser. */
+
+export { formatSvgText as toSvgText };
