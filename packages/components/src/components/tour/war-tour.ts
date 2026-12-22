@@ -63,6 +63,10 @@ export class WarTour extends WarTourBaseRenderCard {
       },
       load: () => import('./features/panels.js'),
     },
+    card: {
+      props: { opened: false },
+      load: () => import('./features/card.js'),
+    },
   });
   static override styles = [WarKitElement.styles as never, tourStyles];
 
