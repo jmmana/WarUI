@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarSunburst } from './war-sunburst.js';
 import * as extras from '../chart-kit/features/extras.js';
+import * as gestures from '../chart-kit/features/gestures.js';
 
-provideFeatures(WarSunburst, { extras });
+provideFeatures(WarSunburst, { extras, gestures });
 
 export * from './war-sunburst.js';
