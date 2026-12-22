@@ -18,8 +18,10 @@ import type { WarAlert } from './war-alert.js';
 
 /** Holds the update, dismissal, icon and render members of the alert. */
 export class AlertRenderBase extends AlertQueueBase {
+  /** Attaches the loaded controllers and prepares the state for the next render. */
   protected override willUpdate(changed: PropertyValues<WarAlert>): void { willUpdate(getAlertHost(this), changed); }
 
+  /** Syncs tokens, auto-close expiry and monitoring after each render. */
   protected override updated(changed: PropertyValues<WarAlert>): void {
     const internals = getAlertInternals(this);
     getAlertHost(this).syncTokens();
@@ -90,6 +92,7 @@ export class AlertRenderBase extends AlertQueueBase {
   /** Dismisses the message and its indicator. Returns false when closed or canceled. */
   dismiss(): boolean { return closeValue(getAlertHost(this)); }
 
+  /** Dismisses the alert from a dismiss control. */
   protected readonly onDismiss = (): void => handleDismiss(getAlertHost(this));
 
   protected readonly onSeverityRegistered = (event: Event): void => handleSeverityRegistered(getAlertHost(this), event);
@@ -98,26 +101,33 @@ export class AlertRenderBase extends AlertQueueBase {
 
   protected readonly onIconLoad = (event: Event): void => handleIconLoad(getAlertHost(this), event);
 
+  /** Removes the load and error listeners from the slotted icon images. */
   protected clearIconListeners(): void { applyIconListeners(getAlertHost(this)); }
 
+  /** Listens for load and error on the images slotted as the icon. */
   protected syncIconListeners(): void { syncIconListeners(getAlertHost(this)); }
 
   protected readonly onIconSlot = (): void => handleIconSlot(getAlertHost(this));
 
   protected get target(): Element | null { return getTarget(getAlertHost(this)); }
 
+  /** Renders the icon slot with the item image, icon or rail initial. */
   protected renderIcon(defaultIcon: string) { return renderIcon(getAlertHost(this), defaultIcon); }
 
+  /** Spoken name of a severity: the catalogue text for built-in ones, the registered label otherwise. */
   protected severityLabel(name: string, definition: Readonly<WarAlertSeverity>,): string { return getSeverityLabel(getAlertHost(this), name, definition); }
 
   protected moreLabel(): string { return getMoreLabel(getAlertHost(this)); }
 
   protected lessLabel(): string { return getLessLabel(getAlertHost(this)); }
 
+  /** Channels that were outside their range and have been clamped. */
   protected clamped(): boolean { return isClamped(getAlertHost(this)); }
 
+  /** Renders the help, reason, group, error and confirmation prompt. */
   protected renderMessages() { return renderMessages(getAlertHost(this)); }
 
+  /** Renders the secondary content slot, hidden while the priority folds it away. */
   protected renderSecondary() { return renderSecondary(getAlertHost(this)); }
 
   override render() { return render(getAlertHost(this)); }

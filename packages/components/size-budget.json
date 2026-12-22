@@ -113,6 +113,10 @@
       "budget": 99.7,
       "enforce": false
     },
+    "command-palette/war-command-palette": {
+      "budget": 12.4,
+      "enforce": false
+    },
     "context-menu/war-context-menu": {
       "budget": 98,
       "enforce": false
@@ -211,6 +215,10 @@
     },
     "heatmap/war-heatmap": {
       "budget": 42.8,
+      "enforce": false
+    },
+    "icon/war-icon": {
+      "budget": 8.5,
       "enforce": false
     },
     "icon-button/war-icon-button": {
@@ -317,8 +325,8 @@
       "budget": 67.9,
       "enforce": false
     },
-    "property-grid/war-property-grid": {
-      "budget": 12.4,
+    "query-builder/war-query-builder": {
+      "budget": 23.9,
       "enforce": false
     },
     "radar-chart/war-radar-chart": {
@@ -465,6 +473,10 @@
       "budget": 175.2,
       "enforce": false
     },
+    "tree-view/war-tree-view": {
+      "budget": 30.8,
+      "enforce": false
+    },
     "treemap/war-treemap": {
       "budget": 33.1,
       "enforce": false
@@ -487,6 +499,10 @@
     },
     "lit (floor)": {
       "budget": 7,
+      "enforce": false
+    },
+    "property-grid/war-property-grid": {
+      "budget": 12.4,
       "enforce": false
     }
   }

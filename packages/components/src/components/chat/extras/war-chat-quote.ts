@@ -34,8 +34,11 @@ export class WarChatQuote extends WarChatExtra {
   }
 
   private sync(): void {
-    const sel = this.ownerDocument.getSelection();
     const root = this.getRootNode() as Document | ShadowRoot;
+    // Inside a shadow root the document selection is retargeted to its host.
+    const sel =
+      (root as Partial<Document>).getSelection?.() ??
+      this.ownerDocument.getSelection();
     const area = this.target ? root.querySelector(this.target) : null;
     const text = sel?.toString().trim() ?? '';
     const inside =

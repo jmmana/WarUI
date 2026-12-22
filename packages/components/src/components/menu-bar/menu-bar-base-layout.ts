@@ -4,6 +4,7 @@ import { MenuBarBaseApi } from './menu-bar-base-api.js';
 
 /** Current item, overflow split and measuring of the menu bar. */
 export abstract class MenuBarBaseLayout extends MenuBarBaseApi {
+  /** @exception sync-public-contract: run by getState(), which returns the current item. */
   private isCurrent(item: WarMenuBarItem): boolean {
     const host = getMenuBarHost(this);
     if (!host.currentHref) return false;
@@ -16,7 +17,7 @@ export abstract class MenuBarBaseLayout extends MenuBarBaseApi {
   }
 
 
-  /** Splits the permitted items into shown and overflow items. @exception default-path */
+  /** Splits the permitted items into shown and overflow items. @exception sync-public-contract: run by getState(), which returns both lists. */
   private split(): { shown: WarMenuBarItem[]; rest: WarMenuBarItem[] } {
     const host = getMenuBarHost(this);
     const all = host.permitted();

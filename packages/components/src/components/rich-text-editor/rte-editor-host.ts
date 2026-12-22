@@ -2,6 +2,7 @@ import type { WarRichTextEditor } from './war-rich-text-editor.js';
 
 /** Protected members of WarRichTextEditor used by split modules. */
 export interface RichTextEditorHostAccess {
+  feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;
   emit(name: string, detail?: unknown): boolean;
 }

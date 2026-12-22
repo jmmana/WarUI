@@ -1,4 +1,5 @@
 import type { PropertyValues } from 'lit';
+import type * as Container from './features/container.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { subscribeStackLocales } from './stack-i18n.js';
@@ -10,6 +11,7 @@ import { WarStackBaseObservers } from './stack-base-observers.js';
 
 /** Connection and update lifecycle of the stack. */
 export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
+  /** Syncs direction isolation, items and observers after an update. */
   protected override updated(changed: PropertyValues<this>): void {
     const host = getStackHost(this);
     super.updated(changed);
@@ -22,18 +24,21 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     )
       host.refreshItems(false);
     if (this.isConnected && this.responsiveBasis !== host.observedBasis)
-      host.observeContainer();
+      host.syncContainer();
+    // Covers the first update after the feature loads.
+    else this.feature<typeof Container>('container')?.syncContainerObserver(host);
     host.markDividers();
     host.measureDividers();
-    host.observeLayout();
+    host.syncLayoutObserver();
   }
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getStackHost(this);
     super.connectedCallback();
     this.watchLocaleChanges();
     host.syncThemeAttributes();
     const view = this.ownerDocument.defaultView;
-    host.observeContainer();
+    host.syncContainer();
     if (!view) return;
     this.watchViewport(view);
     host.refreshItems(false);
@@ -113,6 +118,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
       host.layoutObserver = null;
     });
   }
+  /** Normalises enumerated properties before an update. */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getStackHost(this);
     if (changed.has('equalize'))

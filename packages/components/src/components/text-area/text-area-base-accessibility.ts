@@ -43,6 +43,7 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return getForm(getTextAreaHost(this));
   }
 
+  /** Whether the field is disabled itself or by its fieldset. */
   private get isEffectivelyDisabled(): boolean {
     const host = getTextAreaHost(this);
     return host.disabled || host.isFieldsetDisabled;
@@ -173,6 +174,7 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return handleHideTooltip(getTextAreaHost(this), markDismissed);
   }
 
+  /** Dispatches a `war-` event and returns false when it was cancelled. */
   protected override emit<T>(name: string, detail: T, options: { cancelable?: boolean } = {}): boolean {
     return emit(getTextAreaHost(this), name, detail, options);
   }
@@ -181,14 +183,17 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return (...args) => getNow(getTextAreaHost(this), ...args);
   }
 
+  /** The native textarea, if rendered. */
   private get textareaElement(): HTMLTextAreaElement | null {
     return this.shadowRoot?.querySelector('textarea') ?? null;
   }
 
+  /** The highlight backdrop, if rendered. */
   private get backdropElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector('[part="backdrop"]') ?? null;
   }
 
+  /** The line gutter, if rendered. */
   private get gutterElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector('[part="gutter"]') ?? null;
   }

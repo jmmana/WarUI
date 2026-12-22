@@ -1,6 +1,7 @@
 import { getCodeViewHost } from './code-view-host.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
-import { resolveLanguage } from './code-view-constants.js';
+import { getPlainLanguage } from './code-view-engine.js';
+import type { CodeViewEngine } from './code-view-engine.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { codeViewMessages } from './code-view-messages.js';
 import type { WarCodeViewMessages } from './code-view-messages.js';
@@ -14,14 +15,14 @@ import type {
   DiffLine,
   TokenOverlay,
 } from './code-view-types.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 import { WarElement } from '../../base/war-element.js';
 
 /** Holds the private state, the message getter and the status getters of the code view. */
 export class CodeViewStateBase extends WarElement {
   private readonly live = new LiveRegionController(this);
 
-  private langDef: LanguageDefinition = resolveLanguage('text');
+  private langDef: LanguageDefinition = getPlainLanguage();
 
   private rawLines: string[] = [];
 
@@ -91,6 +92,16 @@ export class CodeViewStateBase extends WarElement {
     return this.status;
   }
 
+  private seenEngine: CodeViewEngine | undefined;
+
+  private isEngineFailed = false;
+
+  private isEngineIgnored = false;
+
+  private engineRun: Promise<unknown> | undefined;
+
+  private serverText: { code: string; text: string } | undefined;
+
   private isAutoFormatOff = false;
 
   private streamAbort: AbortController | undefined;
@@ -127,7 +138,7 @@ export class CodeViewStateBase extends WarElement {
 
   private expandTrigger: HTMLElement | null = null;
 
-  private autoDef: LanguageDefinition = resolveLanguage('text');
+  private autoDef: LanguageDefinition = getPlainLanguage();
 
   private detectedFor: string | undefined;
 

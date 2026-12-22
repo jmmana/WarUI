@@ -6,6 +6,7 @@ import { WarPopoverBaseRender } from './popover-base-render.js';
 
 /** Floating panel and header rendering of the popover. */
 export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
+  /** Renders the panel with the role that fits the variant. */
   private renderPanel(shown: boolean, heading: string | undefined): unknown {
     const host = getPopoverHost(this);
     const role =
@@ -53,6 +54,7 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
       ${host.renderFooter()}
     </div>`;
   }
+  /** Inline custom properties for duration, arrow and stacking. */
   private getPanelStyle(): ReturnType<typeof cssomStyle> {
     const host = getPopoverHost(this);
     return cssomStyle({
@@ -89,6 +91,7 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
     )
       void this.hide('blur');
   }
+  /** Renders the avatar as an image for URLs, as text otherwise. */
   private renderAvatar(): unknown {
     if (!this.avatar) return nothing;
     return html`<span part="avatar">
@@ -99,6 +102,7 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
       }
     </span>`;
   }
+  /** Renders the header: icon, titles, badges, actions slot and window controls. */
   private renderHeader(heading: string | undefined): unknown {
     const host = getPopoverHost(this);
     const custom = !!this.querySelector(':scope > [slot="header"]');
@@ -113,8 +117,8 @@ export abstract class WarPopoverBaseRenderPanel extends WarPopoverBaseRender {
       part=${hasHeader ? 'header' : 'header empty-region'}
       ?data-movable=${this.movable || this.swipeToClose}
       tabindex=${this.movable ? '0' : nothing}
-      @pointerdown=${host.drag}
-      @keydown=${host.moveByKey}
+      @pointerdown=${host.handleDrag}
+      @keydown=${host.handleMoveKey}
     >
       ${
         this.icon

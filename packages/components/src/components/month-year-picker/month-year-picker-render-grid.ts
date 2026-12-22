@@ -4,9 +4,9 @@ import { mypFormatAvailabilitySummary } from './month-year-picker-constraints.js
 import { html, nothing } from 'lit';
 import type { WarMonthYearPickerViewCellContext } from './month-year-picker-views.js';
 import type { GridCellItem } from './month-year-picker-types.js';
-import { _handleGridWheel, _handleGridTouchStart, _handleGridTouchEnd } from './month-year-picker-paging.js';
+import { handleGridWheel, handleGridTouchStart, handleGridTouchEnd } from './month-year-picker-grid-gestures.js';
 import { _handleCellClick } from './month-year-picker-cell-focus.js';
-import { _handleGridKeyDown } from './month-year-picker-grid-keyboard.js';
+import { handleGridKeyDown } from './month-year-picker-grid-keys.js';
 import { _renderTodayFooter } from './month-year-picker-render-chrome.js';
 import { _renderYearList, _renderMultiPanels } from './month-year-picker-render-panels.js';
 
@@ -47,10 +47,10 @@ function computeValuesForRenderGrid(host: MonthYearPickerHost) {
       data-view=${host._internalView}
       data-transition=${host.transition}
       data-slide-dir=${host._lastSlideDir || nothing}
-      @keydown=${(e: KeyboardEvent) => _handleGridKeyDown(host, e)}
-      @wheel=${(e: WheelEvent) => _handleGridWheel(host, e)}
-      @touchstart=${(e: TouchEvent) => _handleGridTouchStart(host, e)}
-      @touchend=${(e: TouchEvent) => _handleGridTouchEnd(host, e)}
+      @keydown=${(e: KeyboardEvent) => handleGridKeyDown(host, e)}
+      @wheel=${(e: WheelEvent) => handleGridWheel(host, e)}
+      @touchstart=${(e: TouchEvent) => handleGridTouchStart(host, e)}
+      @touchend=${(e: TouchEvent) => handleGridTouchEnd(host, e)}
     >
       ${applyRenderGridForRenderGrid(cells, host)}
     </div>

@@ -60,6 +60,10 @@ export const WarChatExport = forwardRef<HTMLElement, WarChatExportProps>(
       };
     });
 
-    return createElement('war-chat-export', { ...attributes, ref: element });
+    return createElement('war-chat-export', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

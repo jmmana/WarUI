@@ -97,6 +97,10 @@ export const WarChatVoice = forwardRef<HTMLElement, WarChatVoiceProps>(
       };
     });
 
-    return createElement('war-chat-voice', { ...attributes, ref: element });
+    return createElement('war-chat-voice', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

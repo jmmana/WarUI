@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { SegmentKind } from '@warlockcode/warui-core/datetime/segments';
 import type { WarDateTimeFocusTarget } from './api.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -107,6 +108,9 @@ export function focusPart(host: DateTimePickerHost, target: WarDateTimeFocusTarg
           ? root?.querySelector<HTMLElement>('[part=clear]')
           : root?.querySelector<HTMLElement>('[part=panel]');
   node?.focus();
+  const hidden = host.hasAttribute('data-panel-pending');
+  if ((!node || hidden) && handlePanelCall(host, () => focusPart(host, target)))
+    return true;
   return node !== null && node !== undefined;
 }
 
@@ -135,6 +139,8 @@ export function getActiveSegment(host: DateTimePickerHost): string | undefined {
 export function focusSegment(host: DateTimePickerHost, kind: SegmentKind): boolean {
   const e = handleEnsureEditor(host);
   if (!e || !e.focusKind(kind)) return false;
+  if (host.hasAttribute('data-panel-pending'))
+    handlePanelCall(host, () => focusSegment(host, kind));
   host.segTick++;
   host.pendingSegmentFocus = true;
   return true;

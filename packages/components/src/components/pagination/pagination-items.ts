@@ -17,6 +17,7 @@ export interface WarPaginationItem {
   toPage?: number;
 }
 
+/** Whole number of at least `min`, or the fallback. */
 function whole(value: number, fallback: number, min: number): number {
   return Number.isFinite(value) ? Math.max(min, Math.floor(value)) : fallback;
 }

@@ -5,7 +5,7 @@ import { setMessages } from './copy-locale-formatting.js';
 import { keymap } from './copy-tooltip-adornment.js';
 import { getCopyButtonHost } from './copy-button-host.js';
 import { COPY_BUTTON_PROPERTIES } from './copy-button-properties.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { COPY_BUTTON_FEATURES } from './copy-button-features.js';
 import { type WarCopyKeymapEntry, COPY_BUTTON_KEYMAP } from './copy-a11y.js';
 import { copyButtonTokens, COPY_PARTS, COPY_STATES } from './copy-theming.js';
@@ -264,6 +264,16 @@ export class WarCopyButton extends CopyRenderBase {
     COPY_BUTTON_LAYOUT_STYLES,
     COPY_BUTTON_STATES_STYLES,
   ];
+
+  /** Holds the first paint of a themed button; server painted markup hydrates at once. */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const isThemed = Boolean(
+      this.brand || this.palette || this.customPalette || this.tokens || this.fontScale,
+    );
+    if (this.hasUpdated || !isThemed || this.renderRoot.querySelector('[part]'))
+      return super.scheduleUpdate();
+    return loadFeature(this, 'theme').then(() => super.scheduleUpdate());
+  }
 
   /** Reference states for visual regression and accessibility audits. */
   static readonly referenceStates: readonly WarCopyReferenceState[] =

@@ -77,6 +77,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
     else super.focus(options);
   }
 
+  /** Handles syncAccessibility callback for WarEmptyState. */
   protected readonly syncAccessibility = (): void => syncAccessibility(getEmptyStateHost(this));
 
   protected readonly captureFocus = (event: FocusEvent): void => captureFocus(getEmptyStateHost(this), event);
@@ -85,6 +86,7 @@ export class EmptyStateBaseAccessibility extends WarElement {
 
   protected readonly handleKey = (event: KeyboardEvent): void => handleKey(getEmptyStateHost(this), event);
 
+  /** Pass false to leave focus where a command placed it. Defaults to true. */
   protected restoreFocus(old: Element | null): void {
     if (
       !old ||

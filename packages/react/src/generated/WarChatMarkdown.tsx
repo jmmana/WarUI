@@ -170,6 +170,10 @@ export const WarChatMarkdown = forwardRef<HTMLElement, WarChatMarkdownProps>(
       };
     });
 
-    return createElement('war-chat-markdown', { ...attributes, ref: element });
+    return createElement('war-chat-markdown', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

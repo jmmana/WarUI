@@ -450,7 +450,7 @@
       "id": "EPIC-CMP-065",
       "name": "WarTreeView",
       "family": "M06",
-      "epic": null
+      "epic": 323
     },
     {
       "id": "EPIC-CMP-066",
@@ -462,7 +462,7 @@
       "id": "EPIC-CMP-067",
       "name": "WarCommandPalette",
       "family": "M06",
-      "epic": null
+      "epic": 251
     },
     {
       "id": "EPIC-CMP-068",
@@ -889,6 +889,12 @@
       "name": "WarStat",
       "family": "M10",
       "epic": 3796
+    },
+    {
+      "id": "EPIC-CMP-141",
+      "name": "WarIcon",
+      "family": "M09",
+      "epic": 3557
     }
   ]
 }

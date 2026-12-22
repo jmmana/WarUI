@@ -49,7 +49,7 @@ export function handleFlushExternalUpdate(host: WarTextAreaHost): boolean {
   return true;
 }
 
-/** Emit for the text area. */
+/** Dispatches a `war-` event and returns false when it was cancelled. */
 export function emit<T>(
   host: WarTextAreaHost,
   name: string,

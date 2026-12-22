@@ -1,6 +1,4 @@
-import { periodBounds } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
-import { partsToWall } from '@warlockcode/warui-core/datetime/zone';
 import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { isoDay } from './day-rules.js';
@@ -8,7 +6,7 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import { otherCalendarDay } from './strings.js';
-import { getMultiplePeriods, getPeriodOptions, handlePeriodKey, handleSameUnit } from './date-time-picker-periods.js';
+import { getMultiplePeriods, handlePeriodKey, handleSameUnit } from './date-time-picker-periods.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
 import { handleAnnotations, handleShowReason, handleShowTip } from './date-time-picker-day-meta.js';
 import { handleComparisonPart } from './date-time-picker-comparison.js';
@@ -120,18 +118,6 @@ export function handleCellBody(host: DateTimePickerHost, label: string, context:
     : text;
 }
 
-/** Executes refreshCells for WarDateTimePicker. */
-export function syncRefreshCells(host: DateTimePickerHost): void {
-  host.requestUpdate();
-}
-
-/** Executes monthBlocked for WarDateTimePicker. */
-export function handleMonthBlocked(host: DateTimePickerHost, year: number, month: number): boolean {
-  const wall = partsToWall({ year, month, day: 1 }) ?? 0;
-  const bounds = periodBounds('month', wall, getPeriodOptions(host));
-  return host.blocked(bounds.start, bounds.end);
-}
-
 /** Executes cellSelected for WarDateTimePicker. */
 export function handleCellSelected(host: DateTimePickerHost, view: ViewName, wall: number): boolean {
   if (view === 'day' && host.selection === 'range') {
@@ -147,4 +133,12 @@ export function handleCellSelected(host: DateTimePickerHost, view: ViewName, wal
     return !!host.selectedDates?.includes(isoDay(wall));
   const sel = host.draft ?? handleSelectedWall(host);
   return sel !== undefined && handleSameUnit(host, view, sel, wall);
+}
+
+// Moved; kept public at this path.
+export { handleMonthBlocked } from './date-time-picker-month-panels.js';
+
+/** Redraws the cells after data used by `renderDayCell` changed. */
+export function syncRefreshCells(host: DateTimePickerHost): void {
+  host.requestUpdate();
 }

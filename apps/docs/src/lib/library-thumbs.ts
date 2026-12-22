@@ -1004,6 +1004,13 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     ink(76, 39, 38),
     bar(30, 53, 20),
     bar(76, 53, 30),
+  WarCommandPalette: j(
+    box(22, 8, 100, 56),
+    bar(30, 17, 60),
+    bar(30, 28, 84),
+    mark(30, 38, 36, 44),
+    ink(42, 39, 44),
+    bar(42, 52, 36),
   ),
   WarStat: j(
     box(34, 10, 76, 52),
@@ -1012,6 +1019,12 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     mark(44, 52, 50, 46),
     mark(50, 46, 54, 50),
     bar(60, 47, 30),
+  ),
+  WarIcon: j(
+    box(40, 14, 28, 28),
+    ink(46, 28, 16),
+    mark(84, 30, 92, 38),
+    mark(92, 38, 104, 18),
   ),
   WarSparkline: j(
     bar(18, 29, 26),

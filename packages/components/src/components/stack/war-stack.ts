@@ -119,6 +119,10 @@ export type { WarStackDividerInset, WarStackItemsChangeDetail, WarStackVariant }
 export class WarStack extends WarStackBaseRender {
   /** Loaded when `rovingFocus` is set; `stack/full` loads all. */
   static override features = defineFeatures({
+    container: {
+      props: { responsiveBasis: 'viewport' },
+      load: () => import('./features/container.js'),
+    },
     roving: {
       props: { rovingFocus: false },
       load: () => import('./features/roving-focus.js'),
@@ -143,6 +147,7 @@ export class WarStack extends WarStackBaseRender {
     stackThemeStyles,
   ];
 
+  /** Marks the private state ready once the element is constructed. */
   constructor() {
     super();
     getStackHost(this).ready = true;

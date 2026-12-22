@@ -38,6 +38,10 @@ export const WarToastBadge = forwardRef<HTMLElement, WarToastBadgeProps>(
       if (count !== undefined) node.count = count;
     });
 
-    return createElement('war-toast-badge', { ...attributes, ref: element });
+    return createElement('war-toast-badge', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

@@ -1788,6 +1788,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       };
     });
 
-    return createElement('war-multi-select', { ...attributes, ref: element });
+    return createElement('war-multi-select', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

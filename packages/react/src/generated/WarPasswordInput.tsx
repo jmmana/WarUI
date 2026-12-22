@@ -479,7 +479,7 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
 
     return createElement(
       'war-password-input',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       toggleContent !== undefined
         ? createElement(

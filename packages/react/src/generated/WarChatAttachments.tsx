@@ -116,5 +116,9 @@ export const WarChatAttachments = forwardRef<
     };
   });
 
-  return createElement('war-chat-attachments', { ...attributes, ref: element });
+  return createElement('war-chat-attachments', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

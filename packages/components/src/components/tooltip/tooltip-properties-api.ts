@@ -55,7 +55,7 @@ export function setMaxWidth(host: TooltipHost, value: string | number | null): v
   host.requestUpdate('maxWidth', previous);
 }
 
-/** Computes open for WarTooltip. */
+/** Opens: aligns the selected option to the centre. */
 export function open(host: TooltipHost): boolean {
   const internals = getTooltipInternals(host);
   return internals.open;
@@ -104,7 +104,7 @@ export function syncPosition(host: TooltipHost): void {
   internals.position.refresh();
 }
 
-/** Executes getState for WarTooltip. */
+/** Current open state, content and target of the tooltip. */
 export function getState(host: TooltipHost): WarTooltipState {
   const internals = getTooltipInternals(host);
   return {

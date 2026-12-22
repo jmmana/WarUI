@@ -30,12 +30,15 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
       }
     );
   }
-  /** All steps of the current tour. */
+  /**
+   * All steps of the current tour.
+   */
   get allSteps(): readonly WarTourStep[] {
     if (this.pattern === 'form') return this.formSteps();
     const steps = this.definition.steps;
     return Array.isArray(steps) ? (steps as readonly WarTourStep[]) : [];
   }
+  /** Whether a selector matches an element, false for an invalid selector. */
   private exists = (selector: string): boolean => {
     try {
       return Boolean(this.ownerDocument.querySelector(selector));
@@ -49,13 +52,17 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
   private allowed(rule: WarTourRule | undefined): string {
     return matchesRule(rule, this.context ?? {}, this.exists, this.now());
   }
-  /** Indexes of the steps whose conditions hold. */
+  /**
+   * Indexes of the steps whose conditions hold.
+   */
   get visibleSteps(): number[] {
     return this.allSteps.flatMap((step, index) =>
       this.allowed(step.when) ? [] : [index],
     );
   }
-  /** The step that is showing. */
+  /**
+   * The step that is showing.
+   */
   get current(): WarTourStep | undefined {
     return this.allSteps[this.index];
   }
@@ -89,11 +96,15 @@ export abstract class WarTourBaseDefinition extends WarTourBaseState {
       this.format(value),
     );
   }
-  /** Problems found in the current steps. */
+  /**
+   * Problems found in the current steps.
+   */
   validate(): string[] {
     return validateSteps(this.allSteps, this.exists);
   }
-  /** Adds a named tour. */
+  /**
+   * Adds a named tour.
+   */
   register(name: string, definition: WarTourDefinition): void {
     const host = getTourHost(this);
     host.registry[name] = definition;

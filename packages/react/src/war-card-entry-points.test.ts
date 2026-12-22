@@ -36,10 +36,13 @@ test('CARD-A10-F12: each framework has its own package and entry point', () => {
     '@warlockcode/warui-angular',
     '@warlockcode/warui-vue',
   ]);
-  for (const name of ['react', 'angular', 'vue'])
-    expect(Object.keys(pkg(name).exports)).toEqual(
-      name === 'angular' ? ['.', './validators'] : ['.'],
-    );
+  const entries = {
+    react: ['.', './icon-svg'],
+    angular: ['.', './validators'],
+    vue: ['.'],
+  };
+  for (const [name, expected] of Object.entries(entries))
+    expect(Object.keys(pkg(name).exports)).toEqual(expected);
 });
 
 test('CARD-A10-F12: a framework package asks only for its own framework and never bundles the others', () => {

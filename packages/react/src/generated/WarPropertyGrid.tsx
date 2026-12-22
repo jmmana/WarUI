@@ -155,7 +155,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
 
     return createElement(
       'war-property-grid',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       emptyContent !== undefined
         ? createElement(

@@ -567,7 +567,7 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
 
     return createElement(
       'war-radar-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

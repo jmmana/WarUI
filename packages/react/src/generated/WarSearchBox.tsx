@@ -577,7 +577,7 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
 
     return createElement(
       'war-search-box',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       prefixContent !== undefined
         ? createElement(

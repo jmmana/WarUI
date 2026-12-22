@@ -141,6 +141,18 @@ export class WarSwitch extends SwitchProperties5 {
       props: { schedule: '' },
       load: () => import('./features/schedule.js'),
     },
+    appearance: {
+      props: { variant: 'switch', shape: 'pill', labelPosition: 'end', animation: 'slide', onLabel: '', offLabel: '' },
+      load: () => import('./features/appearance.js'),
+    },
+    confirmation: {
+      props: { confirmChange: 'none' },
+      load: () => import('./features/confirmation.js'),
+    },
+    theming: {
+      props: { theme: '', brand: '', palette: '', tokens: undefined, color: '', fontScale: 1 },
+      load: () => import('./features/theming.js'),
+    },
     persistence: {
       props: {
         persistKey: '',

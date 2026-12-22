@@ -21,8 +21,9 @@ export function updateProgressStyles(root: HTMLElement | undefined | null, host:
 
 /** Runs the side effects of the properties that changed in the last update. */
 export function applyChangedProperties(host: AudioPlayerHost, changed: PropertyValues): void {
-  if (changed.has('transcriptSrc') && host.transcriptSrc)
-    void host.fetchCues(host.transcriptSrc);
+  const src = host.transcriptSrc;
+  if (changed.has('transcriptSrc') && src && src !== host.fetchedSrc)
+    void host.fetchCues((host.fetchedSrc = src));
   if (changed.has('activeTrackLang') && host.activeTrackLang)
     void host.setCaptionTrack(host.activeTrackLang);
   if (changed.has('playlist') || changed.has('activeTrackIndex'))
@@ -34,7 +35,7 @@ export function applyChangedProperties(host: AudioPlayerHost, changed: PropertyV
   if (changed.has('playbackGroup')) host.joinGroup();
   if (changed.has('crossTabSync') || changed.has('syncChannel'))
     host.openChannel();
-  if (changed.has('peaks') || changed.has('src')) host.maybePeaks();
+  if (changed.get('peaks') !== undefined || changed.has('src')) host.maybePeaks();
   if (
     changed.has('trackTitle') ||
     changed.has('artist') ||

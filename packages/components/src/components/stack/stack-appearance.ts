@@ -51,18 +51,22 @@ const RADIUS_VALUES: Record<WarStackRounded, string> = {
   full: 'var(--war-radius-full, 9999px)',
 };
 
+/** The theme name when it is a known one. */
 export function normalizeTheme(value: unknown): WarStackTheme | undefined {
   return oneOf(THEMES, value);
 }
 
+/** The density name when it is a known one. */
 export function normalizeDensity(value: unknown): WarStackDensity | undefined {
   return oneOf(DENSITIES, value);
 }
 
+/** The corner preset when it is a known one. */
 export function normalizeRounded(value: unknown): WarStackRounded | undefined {
   return oneOf(ROUNDED_PRESETS, value);
 }
 
+/** The divider style when it is a known one. */
 export function normalizeDividerStyle(
   value: unknown,
 ): WarStackDividerStyle | undefined {

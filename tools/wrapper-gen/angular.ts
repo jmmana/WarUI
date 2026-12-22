@@ -53,9 +53,8 @@ const masonryMethods = `
   }
 `;
 
-export function renderAngular(element: ElementModel): string {
-  const model = element.model;
-  const isForm = element.formAssociated || model?.property === 'value';
+/** Tells how the forms API types and clears the value of an element. */
+function getFormTypes(element: ElementModel) {
   const untyped = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'unknown',
   );
@@ -68,22 +67,35 @@ export function renderAngular(element: ElementModel): string {
   const objectList = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'readonly unknown[]',
   );
-  const formType = numeric
+  // A value with one named object type (a query, not text) keeps that type in forms.
+  const objectType = element.properties.find(
+    ({ name, type }) => name === 'value' && /^[A-Z]\w*$/.test(type),
+  )?.type;
+  const plainFormType = numeric
     ? numeric.type
     : objectList
       ? 'readonly unknown[]'
       : list
         ? 'string[]'
         : 'string';
+  const formType = objectType ?? plainFormType;
   // When the element's `value` is typed wider than the form type (for example `string | RichTextNode`), the value is narrowed to the form type.
   const valueProperty = element.properties.find(({ name }) => name === 'value');
   const narrowValue =
     !untyped &&
     !!valueProperty &&
     valueProperty.type.replace(/\s*\|\s*undefined/g, '') !== formType;
-  const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
-  const writeFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
+  const plainFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
+  const writeFallback = objectType ? ' ?? undefined' : plainFallback;
+  return { untyped, narrowValue, formType, writeType, writeFallback };
+}
+
+export function renderAngular(element: ElementModel): string {
+  const model = element.model;
+  const isForm = element.formAssociated || model?.property === 'value';
+  const { untyped, narrowValue, formType, writeType, writeFallback } = getFormTypes(element);
+  const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');

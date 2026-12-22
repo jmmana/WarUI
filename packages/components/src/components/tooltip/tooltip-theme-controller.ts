@@ -29,6 +29,7 @@ export class TooltipThemeController implements ReactiveController {
   #brand: BrandTheme | undefined;
   #brandError: string | undefined;
 
+  /** Joins the host as a controller and attaches internals where supported. */
   constructor(private readonly host: WarTooltip) {
     host.addController(this);
     try {
@@ -72,6 +73,7 @@ export class TooltipThemeController implements ReactiveController {
       : undefined;
   }
 
+  /** How readable the palette accent is on the page. */
   get paletteReport(): TooltipPaletteReport | undefined {
     const source = this.host.colorScale?.length
       ? this.host.colorScale
@@ -84,6 +86,7 @@ export class TooltipThemeController implements ReactiveController {
       : undefined;
   }
 
+  /** Watches theme, config and media changes that restyle the tooltip. */
   hostConnected(): void {
     const { host } = this;
     this.#stop.push(
@@ -132,11 +135,13 @@ export class TooltipThemeController implements ReactiveController {
     this.#isHovered = this.#isFocused = this.#isOpen = false;
   }
 
+  /** Syncs theme attributes and the token sheet before a render. */
   hostUpdate(): void {
     this.syncTheme();
     this.syncSheet();
   }
 
+  /** Syncs the panel and custom states after a render. */
   hostUpdated(): void {
     this.syncPanel();
     this.syncStates();

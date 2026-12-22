@@ -31,14 +31,14 @@ import { TreeColumnsUi } from './tree-columns-ui.js';
 import { TreeQuery } from './tree-query.js';
 import { TreeSelection } from './tree-selection.js';
 import { TreeEditing } from './tree-editing.js';
-import { TreeDnd } from './tree-dnd.js';
+import { TREE_DND_PROPERTIES } from './tree-dnd-properties.js';
 import { TreeRows } from './tree-rows.js';
 import { TreeScale } from './tree-scale.js';
-import { TreeServer } from './tree-server.js';
+import { TREE_SERVER_PROPERTIES } from './tree-server-properties.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
-import { TreeMenu } from './tree-menu.js';
+import { TREE_MENU_PROPERTIES } from './tree-menu-properties.js';
 import { TreeCommands } from './tree-commands.js';
 import { TreePlugins } from './tree-plugins.js';
 import { TreePlatform } from './tree-platform.js';
@@ -101,14 +101,14 @@ export abstract class TreeGridProps extends WarElement {
     ...TreeQuery.properties,
     ...TreeSelection.properties,
     ...TreeEditing.properties,
-    ...TreeDnd.properties,
+    ...TREE_DND_PROPERTIES,
     ...TreeRows.properties,
     ...TreeScale.properties,
-    ...TreeServer.properties,
+    ...TREE_SERVER_PROPERTIES,
     ...TreeA11y.properties,
     ...TreeIntl.properties,
     ...TreeApiState.properties,
-    ...TreeMenu.properties,
+    ...TREE_MENU_PROPERTIES,
     ...TreeCommands.properties,
     toolbar: { attribute: false },
     toolbarRender: { attribute: false },

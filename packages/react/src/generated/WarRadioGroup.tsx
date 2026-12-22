@@ -599,7 +599,7 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
 
     return createElement(
       'war-radio-group',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       hintContent !== undefined
         ? createElement(

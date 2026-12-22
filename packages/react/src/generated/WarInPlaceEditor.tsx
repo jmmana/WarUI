@@ -895,7 +895,7 @@ export const WarInPlaceEditor = forwardRef<HTMLElement, WarInPlaceEditorProps>(
 
     return createElement(
       'war-in-place-editor',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       displayContent !== undefined
         ? createElement(

@@ -33,7 +33,7 @@ export function getLocale(host: AlertHost): string {
   );
 }
 
-/** Executes syncTokens for WarAlert. */
+/** Syncs tokens. */
 export function syncTokens(host: AlertHost): void {
   const severity = host.effectiveSeverity;
   const mapped: WarAlertTheme = {};

@@ -7,7 +7,9 @@ import { InPlaceEditorBaseDraft } from './in-place-editor-base-draft.js';
 export abstract class InPlaceEditorBaseSave extends InPlaceEditorBaseDraft {
   // Triggers and lifecycle -----------------------------------------------------
 
-  /** Starts editing; returns false when it is not allowed. */
+  /**
+   * Starts editing; returns false when it is not allowed.
+   */
   startEdit(): boolean {
     const host = getInPlaceEditorHost(this);
     if (host.editing) return true;
@@ -75,7 +77,9 @@ export abstract class InPlaceEditorBaseSave extends InPlaceEditorBaseDraft {
   }
 
 
-  /** Ends editing without keeping the draft. */
+  /**
+   * Ends editing without keeping the draft.
+   */
   cancel(): void {
     const host = getInPlaceEditorHost(this);
     if (!host.editing) return;
@@ -272,6 +276,7 @@ export abstract class InPlaceEditorBaseSave extends InPlaceEditorBaseDraft {
   }
 
 
+  /** Returns the draft to the last saved value and clears the messages. */
   reset(): void {
     const host = getInPlaceEditorHost(this);
     host.draft = host.toDraft(host.lastSaved ?? host.value);

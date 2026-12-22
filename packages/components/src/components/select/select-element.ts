@@ -42,6 +42,7 @@ export abstract class SelectElement extends SelectElementValue {
   >();
 
 
+  /** Dispatches a component event with sequence details, returning false when cancelled. */
   protected override emit<T>(
     name: string,
     detail: T,
@@ -100,6 +101,7 @@ export abstract class SelectElement extends SelectElementValue {
   protected observer: ResizeObserver | undefined;
 
 
+  /** Reveals validation errors when the form reports the control invalid. */
   constructor() {
     super();
     this.addEventListener('invalid', () => (this.reveal = true));

@@ -91,7 +91,7 @@ export function resolveMessageTemplate(
   return { untranslated: isNonEnglish && !hasLocaleEntry };
 }
 
-/** T for the text area. */
+/** A formatted message in the active locale. */
 export function getMessage(
   host: WarTextAreaHost,
   key: keyof WarTextAreaStrings,

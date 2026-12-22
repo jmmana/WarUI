@@ -9,7 +9,7 @@ import { dispose, unsubscribe, resize, subscribeSource, append, push, flush, res
 import { getSparklineHost } from './sparkline-host.js';
 import { resolvedLocale, text, formatValue, formatDate } from './sparkline-locale.js';
 import { type WarSparklineMessages } from './sparkline-messages.js';
-import { createModel, createWorker, cancel } from './sparkline-scene.js';
+import { createModel, cancel } from './sparkline-scene.js';
 import { mirrored, draw } from './sparkline-shapes.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -187,8 +187,6 @@ export class SparklineBaseBehavior1 extends WarElement {
   formatDate(value: number): string { return formatDate(getSparklineHost(this), value); }
 
   protected build(): void { createModel(getSparklineHost(this)); }
-
-  protected startWorker(order: number, points: WarSparklinePoint[], limit: number,): WarSparklinePoint[] { return createWorker(getSparklineHost(this), order, points, limit); }
 
   protected working: Promise<void> | undefined;
 

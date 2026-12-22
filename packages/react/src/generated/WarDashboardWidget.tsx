@@ -26,5 +26,9 @@ export const WarDashboardWidget = forwardRef<
     if (!node) return;
   });
 
-  return createElement('war-dashboard-widget', { ...attributes, ref: element });
+  return createElement('war-dashboard-widget', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

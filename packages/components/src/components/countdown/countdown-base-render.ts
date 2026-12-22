@@ -9,6 +9,7 @@ import { CountdownBaseValue } from './countdown-base-value.js';
 
 /** Templates of the countdown. */
 export abstract class CountdownBaseRender extends CountdownBaseValue {
+  /** Renders the time, optional progress, announcements and the finished slot. */
   protected override render() {
     const host = getCountdownHost(this);
     const direction = host.way();
@@ -130,10 +131,12 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
       >`;
   }
 
+  /** Whether the element has its own content for the finished state. */
   private hasFinishedSlot(): boolean {
     return !!this.querySelector(':scope > [slot="finished"]');
   }
 
+  /** Urgency level reached by the remaining time of a running countdown. */
   private urgency(): 'danger' | 'warning' | undefined {
     const host = getCountdownHost(this);
     if (host.current !== 'running' || host.way() !== 'down') return undefined;
@@ -144,6 +147,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     return undefined;
   }
 
+  /** Request to end of work. */
   private totalMs(): number {
     const host = getCountdownHost(this);
     const from = parseTarget(host.progressFrom, host.timeZone);
@@ -153,6 +157,7 @@ export abstract class CountdownBaseRender extends CountdownBaseValue {
     return host.usesStart() && span !== undefined ? span : host.peakMs;
   }
 
+  /** Renders the remaining share as a ring or a bar when `progress` asks for one. */
   private renderProgress(share: number) {
     const host = getCountdownHost(this);
     const mode = enumOr(host.progress, ['ring', 'bar'] as const, undefined);
