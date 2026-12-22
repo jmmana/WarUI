@@ -10,6 +10,10 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   }
 
 
+  /**
+   * Focuses the native field.
+   * @exception sync-public-contract: public method WarPasswordInput.focus(): focus must move when the call returns.
+   */
   override focus(options?: FocusOptions): void {
     this.renderRoot.querySelector('input')?.focus(options);
   }
@@ -39,14 +43,20 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   }
 
 
-  /** Returns whether the value satisfies every constraint. */
+  /**
+   * Returns whether the value satisfies every constraint.
+   * @exception sync-public-contract: public method WarPasswordInput.checkValidity() returns its result to the caller at once.
+   */
   checkValidity(): boolean {
     this.syncForm();
     return !this.validationMessage;
   }
 
 
-  /** Same as checkValidity, and lets the browser show the message. */
+  /**
+   * Same as checkValidity, and lets the browser show the message.
+   * @exception sync-public-contract: public method WarPasswordInput.reportValidity() returns its result to the caller at once.
+   */
   reportValidity(): boolean {
     const host = getPasswordInputHost(this);
     const valid = this.checkValidity();
@@ -55,6 +65,10 @@ export abstract class PasswordInputBaseForm extends PasswordInputBaseCheck {
   }
 
 
+  /**
+   * Restores the initial value on form reset.
+   * @exception sync-public-contract: browser form callback formResetCallback runs before any lazy module can download.
+   */
   formResetCallback(): void {
     const host = getPasswordInputHost(this);
     host.value = host.confirmValue = host.notice = '';

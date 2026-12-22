@@ -20,6 +20,59 @@ const SLOTS = ['(default)', 'header', 'panel', 'icon'] as const;
 const DEPRECATED = new Set<string>();
 
 
+const PUBLIC_METHODS = [
+  'getMissingMessages',
+  'resolveMessage',
+  'formatCount',
+  'getWritingMode',
+  'toggleSection',
+  'getSelectedItems',
+  'selectSection',
+  'deselectSection',
+  'selectAll',
+  'selectItem',
+  'deselectItem',
+  'clearSelection',
+  'reportInvalid',
+  'reorderItem',
+  'moveItem',
+  'moveToSection',
+  'scrollToItem',
+  'emit',
+  'getCachedIds',
+  'evict',
+  'clearCache',
+  'prefetch',
+  'remeasure',
+  'getItems',
+  'isEmpty',
+  'isExpanded',
+  'getExpanded',
+  'open',
+  'close',
+  'expand',
+  'collapse',
+  'toggle',
+  'expandAll',
+  'collapseAll',
+  'getState',
+  'setState',
+  'refresh',
+  'on',
+  'off',
+  'once',
+  'focusItem',
+  'move',
+  'toJSON',
+  'queue',
+  'flush',
+  'print',
+  'setSearchQuery',
+  'clearSearch',
+  'refreshFilter',
+  'nextMatch',
+  'prevMatch',
+];
 export type Ctor = { elementProperties: Map<PropertyKey, { attribute?: string | boolean; type?: unknown }>; prototype: object };
 
 
@@ -30,10 +83,10 @@ export function createAccordionApiReference(ctor: Ctor): WarAccordionApiMember[]
     name: name as string,
     detail: typeof options.attribute === 'string' ? `attribute: ${options.attribute}` : options.attribute === false ? 'property only' : 'attribute: same name',
   }));
-  const methods = Object.getOwnPropertyNames(ctor.prototype)
-    .filter((n) => !n.startsWith('_') && !n.startsWith('#') && n !== 'constructor' && !['render', 'connectedCallback', 'disconnectedCallback', 'firstUpdated', 'updated', 'willUpdate', 'attributeChangedCallback'].includes(n))
-    .filter((n) => typeof Object.getOwnPropertyDescriptor(ctor.prototype, n)?.value === 'function')
-    .map((name) => ({ section: 'methods' as const, name, detail: 'method' }));
+  // Listed by name: the class methods are spread over its base classes, next to protected ones.
+  const methods = PUBLIC_METHODS.filter(
+    (name) => name in ctor.prototype,
+  ).map((name) => ({ section: 'methods' as const, name, detail: 'method' }));
   return [
     ...props,
     ...EVENTS.map((name) => ({ section: 'events' as const, name: `war-${name}`, detail: 'CustomEvent' })),

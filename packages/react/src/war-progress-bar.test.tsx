@@ -23,4 +23,4 @@ test('PROG-A10-F02 React passes value, range and label', async () => {
   expect(bar?.getAttribute('aria-valuenow')).toBe('3');
   expect(bar?.getAttribute('aria-label')).toBe('Lessons');
   act(() => root.unmount());
-});
+}, 120_000); // Importing the whole library is slow when CI runs the full suite.

@@ -6,3 +6,6 @@ allowBuilds:
   '@parcel/watcher': false
   esbuild: false
   rs-module-lexer: false
+
+patchedDependencies:
+  '@custom-elements-manifest/analyzer@0.11.0': patches/@custom-elements-manifest__analyzer@0.11.0.patch

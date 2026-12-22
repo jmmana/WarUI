@@ -1,1 +1,0 @@
-export { d as abbreviateBackdropLabel, a as fillTemplate, c as formatBackdropDate, l as formatBackdropNumber, u as formatBackdropQuantity, i as formatIcuPlural, n as isolateBidi, r as normalizeDigits, s as sortBackdropLabels, t as toBackdropPseudoLocale, f as truncateBackdropMiddle, o as validateIcuPlural } from "./warui-backdrop-plurals.mjs";

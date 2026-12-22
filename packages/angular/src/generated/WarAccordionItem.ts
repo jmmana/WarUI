@@ -22,6 +22,12 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  scrollIntoViewOnExpand?: boolean;
+  loader?: WarAccordionLoader | undefined;
+  renderContent?: WarAccordionContentRenderer | undefined;
+  renderHeader?: WarAccordionSlotRenderer | undefined;
+  renderIndicator?: WarAccordionSlotRenderer | undefined;
+  template?: HTMLTemplateElement | undefined;
   idPrefix?: string;
   position?: number;
   setSize?: number;
@@ -35,9 +41,26 @@ type NativeElement = HTMLElement & {
   toggleLabel?: string;
   regionRole?: boolean;
   messages?: WarAccordionMessages;
+  headerTabIndex?: number;
+  hiddenUntilFound?: boolean;
+  dragHandle?: boolean;
+  grabbed?: boolean;
   value?: string;
   header?: string;
   subtitle?: string;
+  sticky?: boolean;
+  instant?: boolean;
+  testIdsEnabled?: boolean;
+  testIdPrefix?: string;
+  testId?: string;
+  errorCount?: number;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selected?: boolean;
+  selectable?: boolean;
+  selectionPosition?: 'start' | 'end';
+  selectLabel?: string;
+  handleLabel?: string;
+  keepMounted?: boolean;
   content?: string;
   footer?: string;
   expanded?: boolean;
@@ -53,8 +76,8 @@ type NativeElement = HTMLElement & {
   footerAlign?: 'start' | 'center' | 'end' | 'space-between';
   showFooterDivider?: boolean;
   trigger?: WarAccordionTrigger;
-  toggleIgnoreSelector?: string;
   triggerElement?: HTMLElement | undefined;
+  toggleIgnoreSelector?: string;
   triggerZone?: WarAccordionTriggerZone;
   hoverDelay?: number;
   duration?: number | undefined;
@@ -63,34 +86,11 @@ type NativeElement = HTMLElement & {
   ready?: boolean;
   mount?: WarAccordionItemMount;
   animationStrategy?: 'height' | 'compositor';
-  scrollIntoViewOnExpand?: boolean;
   contentRendering?: 'eager' | 'lazy' | 'lazy-unmount' | undefined;
   contentHtml?: string;
-  loader?: WarAccordionLoader | undefined;
-  renderContent?: WarAccordionContentRenderer | undefined;
-  renderHeader?: WarAccordionSlotRenderer | undefined;
-  renderIndicator?: WarAccordionSlotRenderer | undefined;
-  template?: HTMLTemplateElement | undefined;
   loadingDelay?: number;
   pending?: boolean;
   loadState?: WarAccordionLoadState;
-  headerTabIndex?: number;
-  hiddenUntilFound?: boolean;
-  dragHandle?: boolean;
-  grabbed?: boolean;
-  sticky?: boolean;
-  instant?: boolean;
-  testIdsEnabled?: boolean;
-  testIdPrefix?: string;
-  testId?: string;
-  errorCount?: number;
-  selectionMode?: 'none' | 'single' | 'multiple';
-  selected?: boolean;
-  selectable?: boolean;
-  selectionPosition?: 'start' | 'end';
-  selectLabel?: string;
-  handleLabel?: string;
-  keepMounted?: boolean;
 };
 
 @Component({
@@ -115,6 +115,12 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarAccordionItem {
+  readonly scrollIntoViewOnExpand = input<boolean>();
+  readonly loader = input<WarAccordionLoader | undefined>();
+  readonly renderContent = input<WarAccordionContentRenderer | undefined>();
+  readonly renderHeader = input<WarAccordionSlotRenderer | undefined>();
+  readonly renderIndicator = input<WarAccordionSlotRenderer | undefined>();
+  readonly template = input<HTMLTemplateElement | undefined>();
   readonly idPrefix = input<string>();
   readonly position = input<number>();
   readonly setSize = input<number>();
@@ -128,9 +134,26 @@ export class WarAccordionItem {
   readonly toggleLabel = input<string>();
   readonly regionRole = input<boolean>();
   readonly messages = input<WarAccordionMessages>();
+  readonly headerTabIndex = input<number>();
+  readonly hiddenUntilFound = input<boolean>();
+  readonly dragHandle = input<boolean>();
+  readonly grabbed = input<boolean>();
   readonly value = input<string>();
   readonly header = input<string>();
   readonly subtitle = input<string>();
+  readonly sticky = input<boolean>();
+  readonly instant = input<boolean>();
+  readonly testIdsEnabled = input<boolean>();
+  readonly testIdPrefix = input<string>();
+  readonly testId = input<string>();
+  readonly errorCount = input<number>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selected = input<boolean>();
+  readonly selectable = input<boolean>();
+  readonly selectionPosition = input<'start' | 'end'>();
+  readonly selectLabel = input<string>();
+  readonly handleLabel = input<string>();
+  readonly keepMounted = input<boolean>();
   readonly content = input<string>();
   readonly footer = input<string>();
   readonly expanded = input<boolean>();
@@ -146,8 +169,8 @@ export class WarAccordionItem {
   readonly footerAlign = input<'start' | 'center' | 'end' | 'space-between'>();
   readonly showFooterDivider = input<boolean>();
   readonly trigger = input<WarAccordionTrigger>();
-  readonly toggleIgnoreSelector = input<string>();
   readonly triggerElement = input<HTMLElement | undefined>();
+  readonly toggleIgnoreSelector = input<string>();
   readonly triggerZone = input<WarAccordionTriggerZone>();
   readonly hoverDelay = input<number>();
   readonly duration = input<number | undefined>();
@@ -156,36 +179,13 @@ export class WarAccordionItem {
   readonly ready = input<boolean>();
   readonly mount = input<WarAccordionItemMount>();
   readonly animationStrategy = input<'height' | 'compositor'>();
-  readonly scrollIntoViewOnExpand = input<boolean>();
   readonly contentRendering = input<
     'eager' | 'lazy' | 'lazy-unmount' | undefined
   >();
   readonly contentHtml = input<string>();
-  readonly loader = input<WarAccordionLoader | undefined>();
-  readonly renderContent = input<WarAccordionContentRenderer | undefined>();
-  readonly renderHeader = input<WarAccordionSlotRenderer | undefined>();
-  readonly renderIndicator = input<WarAccordionSlotRenderer | undefined>();
-  readonly template = input<HTMLTemplateElement | undefined>();
   readonly loadingDelay = input<number>();
   readonly pending = input<boolean>();
   readonly loadState = input<WarAccordionLoadState>();
-  readonly headerTabIndex = input<number>();
-  readonly hiddenUntilFound = input<boolean>();
-  readonly dragHandle = input<boolean>();
-  readonly grabbed = input<boolean>();
-  readonly sticky = input<boolean>();
-  readonly instant = input<boolean>();
-  readonly testIdsEnabled = input<boolean>();
-  readonly testIdPrefix = input<string>();
-  readonly testId = input<string>();
-  readonly errorCount = input<number>();
-  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
-  readonly selected = input<boolean>();
-  readonly selectable = input<boolean>();
-  readonly selectionPosition = input<'start' | 'end'>();
-  readonly selectLabel = input<string>();
-  readonly handleLabel = input<string>();
-  readonly keepMounted = input<boolean>();
   readonly accordionItemToggle = output<CustomEvent>();
   readonly accordionSelect = output<CustomEvent>();
 
@@ -195,6 +195,20 @@ export class WarAccordionItem {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
+      if (scrollIntoViewOnExpand !== undefined)
+        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
+      const loader = this.loader();
+      if (loader !== undefined) control.loader = loader;
+      const renderContent = this.renderContent();
+      if (renderContent !== undefined) control.renderContent = renderContent;
+      const renderHeader = this.renderHeader();
+      if (renderHeader !== undefined) control.renderHeader = renderHeader;
+      const renderIndicator = this.renderIndicator();
+      if (renderIndicator !== undefined)
+        control.renderIndicator = renderIndicator;
+      const template = this.template();
+      if (template !== undefined) control.template = template;
       const idPrefix = this.idPrefix();
       if (idPrefix !== undefined) control.idPrefix = idPrefix;
       const position = this.position();
@@ -222,12 +236,48 @@ export class WarAccordionItem {
       if (regionRole !== undefined) control.regionRole = regionRole;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
+      const headerTabIndex = this.headerTabIndex();
+      if (headerTabIndex !== undefined) control.headerTabIndex = headerTabIndex;
+      const hiddenUntilFound = this.hiddenUntilFound();
+      if (hiddenUntilFound !== undefined)
+        control.hiddenUntilFound = hiddenUntilFound;
+      const dragHandle = this.dragHandle();
+      if (dragHandle !== undefined) control.dragHandle = dragHandle;
+      const grabbed = this.grabbed();
+      if (grabbed !== undefined) control.grabbed = grabbed;
       const value = this.value();
       if (value !== undefined) control.value = value;
       const header = this.header();
       if (header !== undefined) control.header = header;
       const subtitle = this.subtitle();
       if (subtitle !== undefined) control.subtitle = subtitle;
+      const sticky = this.sticky();
+      if (sticky !== undefined) control.sticky = sticky;
+      const instant = this.instant();
+      if (instant !== undefined) control.instant = instant;
+      const testIdsEnabled = this.testIdsEnabled();
+      if (testIdsEnabled !== undefined) control.testIdsEnabled = testIdsEnabled;
+      const testIdPrefix = this.testIdPrefix();
+      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const errorCount = this.errorCount();
+      if (errorCount !== undefined) control.errorCount = errorCount;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selected = this.selected();
+      if (selected !== undefined) control.selected = selected;
+      const selectable = this.selectable();
+      if (selectable !== undefined) control.selectable = selectable;
+      const selectionPosition = this.selectionPosition();
+      if (selectionPosition !== undefined)
+        control.selectionPosition = selectionPosition;
+      const selectLabel = this.selectLabel();
+      if (selectLabel !== undefined) control.selectLabel = selectLabel;
+      const handleLabel = this.handleLabel();
+      if (handleLabel !== undefined) control.handleLabel = handleLabel;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
       const content = this.content();
       if (content !== undefined) control.content = content;
       const footer = this.footer();
@@ -261,11 +311,11 @@ export class WarAccordionItem {
         control.showFooterDivider = showFooterDivider;
       const trigger = this.trigger();
       if (trigger !== undefined) control.trigger = trigger;
+      const triggerElement = this.triggerElement();
+      if (triggerElement !== undefined) control.triggerElement = triggerElement;
       const toggleIgnoreSelector = this.toggleIgnoreSelector();
       if (toggleIgnoreSelector !== undefined)
         control.toggleIgnoreSelector = toggleIgnoreSelector;
-      const triggerElement = this.triggerElement();
-      if (triggerElement !== undefined) control.triggerElement = triggerElement;
       const triggerZone = this.triggerZone();
       if (triggerZone !== undefined) control.triggerZone = triggerZone;
       const hoverDelay = this.hoverDelay();
@@ -283,67 +333,17 @@ export class WarAccordionItem {
       const animationStrategy = this.animationStrategy();
       if (animationStrategy !== undefined)
         control.animationStrategy = animationStrategy;
-      const scrollIntoViewOnExpand = this.scrollIntoViewOnExpand();
-      if (scrollIntoViewOnExpand !== undefined)
-        control.scrollIntoViewOnExpand = scrollIntoViewOnExpand;
       const contentRendering = this.contentRendering();
       if (contentRendering !== undefined)
         control.contentRendering = contentRendering;
       const contentHtml = this.contentHtml();
       if (contentHtml !== undefined) control.contentHtml = contentHtml;
-      const loader = this.loader();
-      if (loader !== undefined) control.loader = loader;
-      const renderContent = this.renderContent();
-      if (renderContent !== undefined) control.renderContent = renderContent;
-      const renderHeader = this.renderHeader();
-      if (renderHeader !== undefined) control.renderHeader = renderHeader;
-      const renderIndicator = this.renderIndicator();
-      if (renderIndicator !== undefined)
-        control.renderIndicator = renderIndicator;
-      const template = this.template();
-      if (template !== undefined) control.template = template;
       const loadingDelay = this.loadingDelay();
       if (loadingDelay !== undefined) control.loadingDelay = loadingDelay;
       const pending = this.pending();
       if (pending !== undefined) control.pending = pending;
       const loadState = this.loadState();
       if (loadState !== undefined) control.loadState = loadState;
-      const headerTabIndex = this.headerTabIndex();
-      if (headerTabIndex !== undefined) control.headerTabIndex = headerTabIndex;
-      const hiddenUntilFound = this.hiddenUntilFound();
-      if (hiddenUntilFound !== undefined)
-        control.hiddenUntilFound = hiddenUntilFound;
-      const dragHandle = this.dragHandle();
-      if (dragHandle !== undefined) control.dragHandle = dragHandle;
-      const grabbed = this.grabbed();
-      if (grabbed !== undefined) control.grabbed = grabbed;
-      const sticky = this.sticky();
-      if (sticky !== undefined) control.sticky = sticky;
-      const instant = this.instant();
-      if (instant !== undefined) control.instant = instant;
-      const testIdsEnabled = this.testIdsEnabled();
-      if (testIdsEnabled !== undefined) control.testIdsEnabled = testIdsEnabled;
-      const testIdPrefix = this.testIdPrefix();
-      if (testIdPrefix !== undefined) control.testIdPrefix = testIdPrefix;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const errorCount = this.errorCount();
-      if (errorCount !== undefined) control.errorCount = errorCount;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selected = this.selected();
-      if (selected !== undefined) control.selected = selected;
-      const selectable = this.selectable();
-      if (selectable !== undefined) control.selectable = selectable;
-      const selectionPosition = this.selectionPosition();
-      if (selectionPosition !== undefined)
-        control.selectionPosition = selectionPosition;
-      const selectLabel = this.selectLabel();
-      if (selectLabel !== undefined) control.selectLabel = selectLabel;
-      const handleLabel = this.handleLabel();
-      if (handleLabel !== undefined) control.handleLabel = handleLabel;
-      const keepMounted = this.keepMounted();
-      if (keepMounted !== undefined) control.keepMounted = keepMounted;
     });
   }
 
