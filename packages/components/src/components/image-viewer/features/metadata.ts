@@ -1,6 +1,4 @@
-import { type WarImageMetadata, sniffFormat, readExif, averageHash, pickMetadata } from '../image-tools.js';
-import { getSimilarGroups } from '../similar-groups.js';
-import { getCropRect } from '../crop-rect.js';
+import { type WarImageMetadata, sniffFormat, readExif, averageHash, groupSimilar, cropRect } from '../image-tools.js';
 import type { ImageViewerHost } from '../image-viewer-host.js';
 
 /** The protected helpers of the element that the metadata tools use. */
@@ -12,20 +10,6 @@ type Toolkit = {
 /** Returns the host typed with its protected helpers. */
 function getToolkit(host: ImageViewerHost): Toolkit {
   return host as unknown as Toolkit;
-}
-
-/** Shows the `metadataFields` of the current picture, unless it changed while reading. */
-export async function renderMetadata(host: ImageViewerHost): Promise<void> {
-  const src = host.current?.src;
-  if (!src || !host.metadataFields) return;
-  host.metadataFor = src;
-  const meta = await host.readMetadata(src);
-  if (host.metadataFor !== src) return;
-  host.metadata = pickMetadata(
-    meta,
-    host.metadataFields.split(/[\s,]+/).filter(Boolean),
-    host.hidePrivate,
-  );
 }
 
 /** Reads what the file says about itself, locally. */
@@ -128,7 +112,7 @@ export async function computeDuplicates(
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
   }
-  const groups = getSimilarGroups(hashes, threshold).map((g) =>
+  const groups = groupSimilar(hashes, threshold).map((g) =>
     g.map((at) => list[known[at]!]!.src),
   );
   host.duplicateGroups = groups;
@@ -163,7 +147,7 @@ export async function createEditedImage(
   image.src = src;
   if (!(await loaded)) return null;
   const angle = ((options.angle ?? host.straighten) * Math.PI) / 180;
-  const crop = getCropRect(
+  const crop = cropRect(
     image.naturalWidth,
     image.naturalHeight,
     options.ratio ?? host.cropRatio,

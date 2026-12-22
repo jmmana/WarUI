@@ -1,4 +1,4 @@
-import { type WarImageMetadata, type WarSlideLayout, slidesHtml, pixelText } from './image-tools.js';
+import { type WarImageMetadata, pickMetadata, type WarSlideLayout, slidesHtml, pixelText } from './image-tools.js';
 import { loadFeature } from '../../base/features.js';
 import 'lit';
 import { getImageViewerHost } from './image-viewer-host.js';
@@ -16,9 +16,16 @@ export abstract class ImageViewerBaseMetadata extends ImageViewerBaseActions {
 
   /** Loads the metadata of the current image into the info panel. @exception default-path */
   private async loadMetadata(): Promise<void> {
-    if (!getImageViewerHost(this).metadataFields) return;
-    await (await loadFeature<MetadataFeature>(this, 'metadata'))!.renderMetadata(
-      getImageViewerHost(this),
+    const host = getImageViewerHost(this);
+    const src = this.current?.src;
+    if (!src || !host.metadataFields) return;
+    host.metadataFor = src;
+    const meta = await this.readMetadata(src);
+    if (host.metadataFor !== src) return;
+    host.metadata = pickMetadata(
+      meta,
+      host.metadataFields.split(/[\s,]+/).filter(Boolean),
+      host.hidePrivate,
     );
   }
 
