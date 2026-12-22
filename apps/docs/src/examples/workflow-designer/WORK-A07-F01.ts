@@ -12,6 +12,7 @@ const example: Example = {
   expectedBehavior: 'Delete a step, then press Undo or Ctrl+Z.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target);

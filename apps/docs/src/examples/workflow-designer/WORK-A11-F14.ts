@@ -12,6 +12,7 @@ const example: Example = {
   expectedBehavior: 'Press a problem to select its step.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target, {

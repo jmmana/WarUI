@@ -13,6 +13,7 @@ const example: Example = {
     'Select the approval step and press the button of the application editor.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     const designer = await renderWorkflowDesigner(target);

@@ -13,6 +13,7 @@ const example: Example = {
     'Move with the arrow keys; Enter selects, Delete removes, C connects and A goes to the palette.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target, { view: 'outline' });

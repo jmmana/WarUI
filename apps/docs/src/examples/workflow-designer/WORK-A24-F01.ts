@@ -11,6 +11,7 @@ const example: Example = {
   expectedBehavior: 'Steps can be selected to read their properties.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(' readonly'),
   async render(target) {
     await renderWorkflowDesigner(target, { readOnly: true });

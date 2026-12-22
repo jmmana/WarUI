@@ -13,6 +13,7 @@ const example: Example = {
     'Press + on a connection and choose a step, or drag a step from the palette onto the connection.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target);

@@ -12,6 +12,7 @@ const example: Example = {
   expectedBehavior: 'The two paths leave the split and meet again at the join.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target, {

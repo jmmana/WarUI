@@ -13,6 +13,7 @@ const example: Example = {
     'Select a step, then click, drag or press Enter on a palette item to add a step after it.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target);

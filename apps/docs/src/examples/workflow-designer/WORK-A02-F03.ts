@@ -13,6 +13,7 @@ const example: Example = {
     'Select the decision, add or rename a branch and choose its next step in the panel.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     const designer = await renderWorkflowDesigner(target);

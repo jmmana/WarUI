@@ -13,6 +13,7 @@ const example: Example = {
     'Each step carries its status as a word and a coloured border.',
   element: 'war-workflow-designer',
   status: 'stable',
+  controls: [],
   sources: workflowDesignerSources(),
   async render(target) {
     await renderWorkflowDesigner(target, {
