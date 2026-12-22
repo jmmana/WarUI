@@ -7,7 +7,7 @@ import type { SearchBoxHost } from '../search-box-host.js';
 /** Starts voice input, or stops it while listening. */
 export function toggleVoice(host: SearchBoxHost): void {
   if (host.listening) {
-    stopVoice(host);
+    closeVoice(host);
     return;
   }
   const create = host.recognizer ?? browserRecognizer();
@@ -44,7 +44,7 @@ export function toggleVoice(host: SearchBoxHost): void {
 }
 
 /** Stops voice input, if any. */
-export function stopVoice(host: SearchBoxHost): void {
+export function closeVoice(host: SearchBoxHost): void {
   const recognition = host.recognition;
   host.recognition = undefined;
   if (!recognition) return;
@@ -53,7 +53,7 @@ export function stopVoice(host: SearchBoxHost): void {
 }
 
 /** Reads a barcode from a picture and searches for it. */
-export async function scanImage(host: SearchBoxHost, source: ImageBitmapSource): Promise<string | undefined> {
+export async function handleImageScan(host: SearchBoxHost, source: ImageBitmapSource): Promise<string | undefined> {
   const Detector = (
     globalThis as unknown as {
       BarcodeDetector?: new () => {

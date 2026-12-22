@@ -27,6 +27,12 @@ export function clearImage(host: SearchBoxHost): void {
   host.emit('image', { file: null });
 }
 
-export { toggleVoice, stopVoice, scanImage, toggleBuilder, render as renderBuilderPanel } from './features/media.js';
+export {
+  toggleVoice as toggleVoice,
+  closeVoice as stopVoice,
+  handleImageScan as scanImage,
+  toggleBuilder as toggleBuilder,
+  render as renderBuilderPanel,
+} from './features/media.js';
 
 export { setRange } from './features/dates.js';

@@ -68,7 +68,7 @@ export interface SearchBoxInternals {
   syncStates(): void;
   syncTestIds(): void;
   toggleVoice(): void;
-  stopVoice(): void;
+  closeVoice(): void;
   releaseImage(): void;
   toggleBuilder(): Promise<void>;
   renderExtras(): unknown[];

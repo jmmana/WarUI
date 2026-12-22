@@ -132,7 +132,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private toggleVoice(): void { this.feature<typeof Media>('media')?.toggleVoice(getSearchBoxHost(this)); }
 
-  private stopVoice(): void { this.feature<typeof Media>('media')?.stopVoice(getSearchBoxHost(this)); }
+  private closeVoice(): void { this.feature<typeof Media>('media')?.closeVoice(getSearchBoxHost(this)); }
 
   private releaseImage(): void { releaseImage(getSearchBoxHost(this)); }
 
@@ -142,7 +142,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   clearImage(): void { clearImage(getSearchBoxHost(this)); }
 
   /** Reads a barcode from a picture where `BarcodeDetector` exists. */
-  async scanImage(source: ImageBitmapSource): Promise<string | undefined> { return loadFeature<typeof Media>(this, 'media').then((media) => media?.scanImage(getSearchBoxHost(this), source)); }
+  async scanImage(source: ImageBitmapSource): Promise<string | undefined> { return loadFeature<typeof Media>(this, 'media').then((media) => media?.handleImageScan(getSearchBoxHost(this), source)); }
 
   private async toggleBuilder(): Promise<void> { return this.feature<typeof Media>('media')?.toggleBuilder(getSearchBoxHost(this)); }
 

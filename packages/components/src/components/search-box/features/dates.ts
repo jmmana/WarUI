@@ -16,6 +16,7 @@ export function setRange(host: Host, range: WarSearchBoxDateRange): void {
   host.emit('date-range', { range: host.pickedRange });
 }
 
+/** The preset buttons and date fields of the range filter. */
 export function render(host: Host) {
   if (!host.dateParsing) return nothing;
   const range = host.dateRange;
