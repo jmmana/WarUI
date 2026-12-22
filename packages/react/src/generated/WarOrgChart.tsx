@@ -776,7 +776,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
 
     return createElement(
       'war-org-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

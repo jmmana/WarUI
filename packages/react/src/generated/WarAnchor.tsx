@@ -487,7 +487,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
 
     return createElement(
       'war-anchor',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

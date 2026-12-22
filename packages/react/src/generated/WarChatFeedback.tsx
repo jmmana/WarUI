@@ -87,6 +87,10 @@ export const WarChatFeedback = forwardRef<HTMLElement, WarChatFeedbackProps>(
       };
     });
 
-    return createElement('war-chat-feedback', { ...attributes, ref: element });
+    return createElement('war-chat-feedback', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

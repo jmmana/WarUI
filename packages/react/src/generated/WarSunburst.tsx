@@ -657,7 +657,7 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
 
     return createElement(
       'war-sunburst',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

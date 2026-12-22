@@ -1245,6 +1245,10 @@ export const WarPivotGrid = forwardRef<HTMLElement, WarPivotGridProps>(
       };
     });
 
-    return createElement('war-pivot-grid', { ...attributes, ref: element });
+    return createElement('war-pivot-grid', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

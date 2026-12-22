@@ -9,9 +9,7 @@ import { _handleInputChange } from './month-year-picker-grid-keyboard.js';
 import { applyTypedInput, _handleInputKeyDown } from './month-year-picker-typed-input.js';
 import { _renderMultiControl, _renderMultiPopup } from './month-year-picker-multi-keyboard-render.js';
 import { _renderRangePopup } from './month-year-picker-range-pointer.js';
-import { _renderSwitcher } from './month-year-picker-render-chrome.js';
-import { _renderHeader } from './month-year-picker-render-header.js';
-import { _renderGrid } from './month-year-picker-render-grid.js';
+import { renderPanelSlot } from './month-year-picker-panel-loader.js';
 
 /** Renders the combobox text input. */
 function renderInput(host: MonthYearPickerHost, ariaValLabel: string): WarMonthYearPickerTemplateResult {
@@ -154,28 +152,24 @@ function computeActiveVal(host: MonthYearPickerHost) {
 
 /** Applies render for render. */
 function applyRender(showPopup: boolean, host: MonthYearPickerHost) {
-  return showPopup
-    ? html`
-              <div
-                class="myp-popup"
-                part="popup"
-                data-inline=${host.inline ? 'true' : 'false'}
-                data-range-invalid=${host._rangeInvalid ? 'true' : 'false'}
-              >
-                ${host.selectionMode === 'range'
-        ? _renderRangePopup(host)
-        : host.selectionMode === 'multiple'
-          ? _renderMultiPopup(host)
-          : html`
-                          ${host.modeSwitcherPosition === 'top'
-              ? _renderSwitcher(host)
-              : nothing}
-                          ${_renderHeader(host)} ${_renderGrid(host)}
-                          ${host.modeSwitcherPosition === 'bottom'
-              ? _renderSwitcher(host)
-              : nothing}
-                        `}
-              </div>
-            `
-    : nothing;
+  if (!showPopup) return nothing;
+  const content =
+    host.selectionMode === 'range'
+      ? _renderRangePopup(host)
+      : host.selectionMode === 'multiple'
+        ? _renderMultiPopup(host)
+        : renderPanelSlot(host);
+  // Nothing to show while the calendar loads: an empty box would jump.
+  return content === nothing
+    ? nothing
+    : html`
+        <div
+          class="myp-popup"
+          part="popup"
+          data-inline=${host.inline ? 'true' : 'false'}
+          data-range-invalid=${host._rangeInvalid ? 'true' : 'false'}
+        >
+          ${content}
+        </div>
+      `;
 }

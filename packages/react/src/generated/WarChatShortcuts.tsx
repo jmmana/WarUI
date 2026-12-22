@@ -56,6 +56,10 @@ export const WarChatShortcuts = forwardRef<HTMLElement, WarChatShortcutsProps>(
       };
     });
 
-    return createElement('war-chat-shortcuts', { ...attributes, ref: element });
+    return createElement('war-chat-shortcuts', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

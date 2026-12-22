@@ -706,6 +706,10 @@ export const WarToaster = forwardRef<HTMLElement, WarToasterProps>(
       };
     });
 
-    return createElement('war-toaster', { ...attributes, ref: element });
+    return createElement('war-toaster', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

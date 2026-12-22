@@ -7,7 +7,7 @@ import {
   deeperView,
 } from './month-year-picker-views.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
-import { _headerTitle } from './month-year-picker-render-chrome.js';
+import { getHeaderTitle } from './month-year-picker-header-title.js';
 
 /** Executes _todayDate for WarMonthYearPicker. */
 export function _todayDate(host: MonthYearPickerHost): Date {
@@ -35,7 +35,7 @@ export function applyViewAnnouncement(
   view: WarMonthYearPickerView,
 ): void {
   if (!host.announce) return;
-  const label = _headerTitle(host);
+  const label = getHeaderTitle(host);
   const loc = host.locale || 'en-US';
   const text = host.announcementFormat
     ? host.announcementFormat({ view, label, locale: loc })

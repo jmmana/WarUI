@@ -76,7 +76,7 @@ export const WarChatBubble = forwardRef<HTMLElement, WarChatBubbleProps>(
 
     return createElement(
       'war-chat-bubble',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       metaContent !== undefined
         ? createElement(

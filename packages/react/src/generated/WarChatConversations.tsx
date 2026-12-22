@@ -108,7 +108,7 @@ export const WarChatConversations = forwardRef<
 
   return createElement(
     'war-chat-conversations',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     loadingContent !== undefined
       ? createElement(

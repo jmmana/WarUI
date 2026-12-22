@@ -141,6 +141,10 @@ export const WarToastCenter = forwardRef<HTMLElement, WarToastCenterProps>(
       };
     });
 
-    return createElement('war-toast-center', { ...attributes, ref: element });
+    return createElement('war-toast-center', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

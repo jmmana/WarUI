@@ -105,6 +105,8 @@ export interface DiagramExampleElement extends HTMLElement {
   collapseAllGroups(): void;
   expandAllGroups(): void;
   addNode(node: DiagramNode): void;
+  nodes: unknown;
+  connectors: unknown;
   fitToContent(): void;
   fitToSelection(): void;
   panBy(deltaX: number, deltaY: number): void;

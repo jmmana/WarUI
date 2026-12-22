@@ -594,5 +594,9 @@ export const WarMarkdownEditor = forwardRef<
     };
   });
 
-  return createElement('war-markdown-editor', { ...attributes, ref: element });
+  return createElement('war-markdown-editor', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

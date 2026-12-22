@@ -3174,6 +3174,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<{ value: unknown; reason: string }>);
         if (value !== undefined) node.value = value;
+        if (values !== undefined) node.values = values;
       };
       node.addEventListener('war-change', handleonChange);
       const handleonInput = (event: Event) => {
@@ -3510,7 +3511,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
 
     return createElement(
       'war-combo-box',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       toggleIconContent !== undefined
         ? createElement(

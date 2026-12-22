@@ -65,7 +65,7 @@ export const WarFixture = forwardRef<HTMLElement, WarFixtureProps>(
 
     return createElement(
       'war-fixture',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       extraContent !== undefined
         ? createElement(

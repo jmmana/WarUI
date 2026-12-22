@@ -256,7 +256,7 @@ export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
 
     return createElement(
       'war-result-page',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       iconContent !== undefined
         ? createElement(

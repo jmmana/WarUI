@@ -385,6 +385,10 @@ export const WarResizableBox = forwardRef<HTMLElement, WarResizableBoxProps>(
       };
     });
 
-    return createElement('war-resizable-box', { ...attributes, ref: element });
+    return createElement('war-resizable-box', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

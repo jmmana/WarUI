@@ -56,6 +56,7 @@ export const WarChatQuickReplies = forwardRef<
   });
 
   return createElement('war-chat-quick-replies', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

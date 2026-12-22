@@ -793,7 +793,7 @@ export const WarNumericTextBox = forwardRef<
 
   return createElement(
     'war-numeric-text-box',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     startContent !== undefined
       ? createElement(

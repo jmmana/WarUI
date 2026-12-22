@@ -76,7 +76,7 @@ export const WarChatCodeBlock = forwardRef<HTMLElement, WarChatCodeBlockProps>(
 
     return createElement(
       'war-chat-code-block',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

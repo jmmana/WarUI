@@ -107,6 +107,10 @@ type NativeElement = HTMLElement & {
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
   snapToGrid?: number;
+  htmlOverlay?: boolean;
+  fitOnLoad?: boolean;
+  wheelAction?: 'zoom' | 'pan' | 'none';
+  toolbar?: 'full' | 'view' | 'none';
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
@@ -284,6 +288,10 @@ export const WarDiagram = defineComponent({
     decoratorScaleWithStroke: { type: Boolean, default: undefined },
     dashScaleWithStroke: { type: Boolean, default: undefined },
     snapToGrid: Number,
+    htmlOverlay: { type: Boolean, default: undefined },
+    fitOnLoad: { type: Boolean, default: undefined },
+    wheelAction: { type: null as unknown as PropType<'zoom' | 'pan' | 'none'> },
+    toolbar: { type: null as unknown as PropType<'full' | 'view' | 'none'> },
     model: { type: null as unknown as PropType<DiagramModel> },
     viewport: { type: null as unknown as PropType<DiagramViewportState> },
     selectedIds: { type: null as unknown as PropType<string[]> },
@@ -628,6 +636,12 @@ export const WarDiagram = defineComponent({
         if (props.dashScaleWithStroke !== undefined)
           node.dashScaleWithStroke = props.dashScaleWithStroke;
         if (props.snapToGrid !== undefined) node.snapToGrid = props.snapToGrid;
+        if (props.htmlOverlay !== undefined)
+          node.htmlOverlay = props.htmlOverlay;
+        if (props.fitOnLoad !== undefined) node.fitOnLoad = props.fitOnLoad;
+        if (props.wheelAction !== undefined)
+          node.wheelAction = props.wheelAction;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.model !== undefined) node.model = props.model;
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.selectedIds !== undefined)

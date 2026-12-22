@@ -538,7 +538,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
 
     return createElement(
       'war-alert-dialog',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       titleContent !== undefined
         ? createElement(

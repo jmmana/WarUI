@@ -78,6 +78,10 @@ export const WarChatEdit = forwardRef<HTMLElement, WarChatEditProps>(
       };
     });
 
-    return createElement('war-chat-edit', { ...attributes, ref: element });
+    return createElement('war-chat-edit', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

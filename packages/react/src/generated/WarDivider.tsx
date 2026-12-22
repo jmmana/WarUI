@@ -631,7 +631,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
 
     return createElement(
       'war-divider',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       tooltipContent !== undefined
         ? createElement(

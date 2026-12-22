@@ -710,7 +710,7 @@ export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
 
     return createElement(
       'war-bottom-sheet',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

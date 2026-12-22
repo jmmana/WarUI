@@ -602,7 +602,7 @@ export const WarSankeyDiagram = forwardRef<HTMLElement, WarSankeyDiagramProps>(
 
     return createElement(
       'war-sankey-diagram',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

@@ -641,7 +641,7 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
 
     return createElement(
       'war-app-bar',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

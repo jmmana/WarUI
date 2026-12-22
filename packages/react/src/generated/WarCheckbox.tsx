@@ -404,7 +404,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
 
     return createElement(
       'war-checkbox',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       labelContent !== undefined
         ? createElement(

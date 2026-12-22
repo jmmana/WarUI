@@ -139,6 +139,7 @@ export class WarMultiSelect extends MultiSelectPropsRuntimeState {
       },
       load: () => import('./features/chips.js'),
     },
+    source: { props: {}, load: () => import('./features/source.js') },
     groupBy: {
       props: { groupBy: undefined },
       load: () => import('./features/group-by.js'),

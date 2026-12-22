@@ -48,5 +48,9 @@ export const WarTooltipProvider = forwardRef<
     if (defaults !== undefined) node.defaults = defaults;
   });
 
-  return createElement('war-tooltip-provider', { ...attributes, ref: element });
+  return createElement('war-tooltip-provider', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

@@ -207,6 +207,10 @@ export const WarTooltipGuide = forwardRef<HTMLElement, WarTooltipGuideProps>(
       };
     });
 
-    return createElement('war-tooltip-guide', { ...attributes, ref: element });
+    return createElement('war-tooltip-guide', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

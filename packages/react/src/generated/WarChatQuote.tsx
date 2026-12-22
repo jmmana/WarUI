@@ -53,6 +53,10 @@ export const WarChatQuote = forwardRef<HTMLElement, WarChatQuoteProps>(
       };
     });
 
-    return createElement('war-chat-quote', { ...attributes, ref: element });
+    return createElement('war-chat-quote', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );
