@@ -1,4 +1,5 @@
 /** Imports every optional feature so the full WarAutocomplete feature set is available. */
+import './autocomplete-feature-surface.js';
 import './autocomplete-feature-devtools.js';
 import './autocomplete-feature-scope.js';
 import './autocomplete-feature-security.js';

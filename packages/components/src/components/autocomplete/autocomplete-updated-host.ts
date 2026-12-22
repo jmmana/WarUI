@@ -3,7 +3,8 @@ import type { PropertyValues } from 'lit';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { applyPartStyles } from './autocomplete-multi-overflow.js';
-import { syncTopLayer, applyBindViewport } from './autocomplete-overlay-portal.js';
+import { applyBindViewport } from './autocomplete-overlay-portal.js';
+import { autocompleteSurface } from './autocomplete-surface-loader.js';
 
 /** Applies the CSP nonce and loads the locale strings. */
 export function syncNonceAndLocale(
@@ -29,7 +30,8 @@ export function syncTopLayerAndHydration(
   if (!host.open && host.portal !== 'inline') {
     const list =
       host.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
-    if (list) syncTopLayer(host, list, false);
+    // Without the code nothing was ever put in the top layer.
+    if (list) autocompleteSurface.get()?.syncTopLayer(host, list, false);
   }
   if (changed.has('styles') || host.styles) applyPartStyles(host);
   if (
