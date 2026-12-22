@@ -1,5 +1,5 @@
 /** The shared paint gate: delayed and failed loads, Retry, and a second request while loading. */
-import { LitElement, html, type PropertyValues } from 'lit';
+import { LitElement, html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineFeatures, featureModule } from './features.js';
 import { loadPaintFeatures } from './paint-features.js';
@@ -36,7 +36,7 @@ function mount(props: Record<string, unknown> = {}) {
       return super.scheduleUpdate();
     }
 
-    protected override updated(_changed: PropertyValues): void {
+    protected override updated(): void {
       const loaded = ['a', 'b'].filter((name) => featureModule(this, name));
       this.painted.push(`${String(this.data)}:${loaded.join('')}`);
     }
