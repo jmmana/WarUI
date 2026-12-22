@@ -9,7 +9,8 @@ import { resolveChatMotion } from './chat-motion.js';
 import { getMessageStrings, renderDelayed } from './message-text-render.js';
 import { getMessageIdentity } from './message-identity.js';
 import { buildSources, detectDirection, messageText } from './chat-core.js';
-import { renderCaret } from './message-caret-render.js';
+import { renderCaret } from './message-status-render.js';
+import { handleTap } from './message-actions.js';
 import { renderMessagePart } from './message-part-loading.js';
 import { renderHeader } from './message-header-render.js';
 import { renderParts } from './message-parts-render.js';
@@ -229,9 +230,7 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
       tabindex="-1"
       aria-label=${name}
       dir=${dir ?? nothing}
-      @pointerup=${(event: PointerEvent) => {
-        if (event.pointerType === 'touch') this.toggleAttribute('data-tapped');
-      }}
+      @pointerup=${(event: PointerEvent) => handleTap(getWarChatMessageHost(this), event)}
       aria-live=${m.status === 'streaming' ? 'off' : nothing}
       aria-busy=${m.status === 'pending' || m.status === 'streaming' ? 'true' : 'false'}
     >

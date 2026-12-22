@@ -107,3 +107,9 @@ lang=${editor.lang || nothing}
 >
 </div>`;
 }
+
+export { renderRichPane } from './markdown-editor-view-rich-pane.js';
+export {
+  renderDivider,
+  renderPreviewPane,
+} from './markdown-editor-view-preview-pane.js';

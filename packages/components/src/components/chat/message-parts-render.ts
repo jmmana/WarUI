@@ -8,6 +8,8 @@ import { renderTypewriter } from './message-typewriter.js';
 import { renderText, canUseMarkdown } from './message-text-render.js';
 import { renderMessagePart } from './message-part-loading.js';
 
+export { renderReasoning } from './message-reasoning-render.js';
+
 /** Renders every part of the message. */
 export function renderParts(
   element: WarChatMessageHost,

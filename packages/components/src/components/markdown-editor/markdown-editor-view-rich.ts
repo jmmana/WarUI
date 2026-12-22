@@ -98,7 +98,7 @@ function handleRichCommit(
 }
 
 /** Rebuilds markdown from the rich DOM; blocks that were not touched keep their original text. */
-function getRichMarkdown(
+export function getRichMarkdown(
   editor: MarkdownEditorHost,
   host: HTMLElement,
   toMarkdown: typeof HtmlToMarkdown,

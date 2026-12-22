@@ -2,7 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import '../war-chat-markdown.js';
 import type { ChatMessage, ChatPart, WarChatItem } from '../chat-core.js';
-import { getMessageStrings } from '../message-text-render.js';
+import { renderReasoning } from '../message-reasoning-render.js';
 import { getWarChatMessageInternals, type WarChatMessageHost } from '../war-chat-message-internals.js';
 
 /** Renders a reasoning part, or a text part through the markdown view. */
@@ -44,39 +44,4 @@ function renderMarkdownPart(
     .tableTools=${element.tableTools}
     .blockRenderers=${element.blockRenderers}
   ></war-chat-markdown>`;
-}
-
-/** Renders a reasoning part. */
-function renderReasoning(
-  element: WarChatMessageHost,
-  m: WarChatItem,
-  part: Extract<ChatPart, { type: 'reasoning' }>,
-  index: number,
-) {
-  const t = getMessageStrings(element);
-  const auto =
-    element.reasoningDefault === 'auto'
-      ? !part.done
-      : element.reasoningDefault === 'open';
-  const open = element.manual[index] ?? auto;
-  const toggle = (event: Event) => {
-    event.preventDefault();
-    const next = !open;
-    element.manual = { ...element.manual, [index]: next };
-    element.emit('chat-reasoning-toggle', { id: m.id, index, open: next });
-  };
-  return html`<details part="reasoning" ?open=${open}>
-    <summary @click=${toggle}>${t.reasoning}</summary>
-    ${
-      open
-        ? html`<war-chat-markdown
-            part="reasoning-body"
-            .source=${part.text}
-            .streaming=${!part.done}
-            .strings=${element.strings}
-            .locale=${element.locale}
-          ></war-chat-markdown>`
-        : nothing
-    }
-  </details>`;
 }

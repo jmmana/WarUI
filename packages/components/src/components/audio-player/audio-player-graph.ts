@@ -166,3 +166,5 @@ export function getVisiblePeaks(host: AudioPlayerHost): number[] {
   const from = getAudioPlayerClamp(centre - (size >> 1), 0, all.length - size);
   return all.slice(from, from + size);
 }
+
+export { getGeneratePeaks, getMetadata } from './audio-player-peaks.js';
