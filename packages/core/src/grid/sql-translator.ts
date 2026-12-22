@@ -4,9 +4,14 @@ import {
   TranslationError, columnOf, likeEscape, validateForTranslation,
   type ColumnMap, type TranslatorInput,
 } from './translator-core.js';
+import {
+  quoteSqlIdentifier as quote,
+  sqlDialects,
+  sqlPlaceholder as placeholder,
+  type SqlDialect,
+} from './sql-identifiers.js';
 
-export const sqlDialects = ['postgres', 'mssql', 'mysql', 'sqlite'] as const;
-export type SqlDialect = (typeof sqlDialects)[number];
+export { sqlDialects, type SqlDialect };
 
 export interface SqlOptions {
   readonly sqlDialect: SqlDialect;
@@ -22,15 +27,6 @@ export interface SqlResult {
   readonly text: string;
   readonly params: readonly (string | number | boolean | null)[];
 }
-
-const quote = (dialect: SqlDialect, ident: string): string =>
-  ident
-    .split('.')
-    .map((part) => (dialect === 'mssql' ? `[${part.replace(/]/g, ']]')}]` : dialect === 'mysql' ? `\`${part.replace(/`/g, '``')}\`` : `"${part.replace(/"/g, '""')}"`))
-    .join('.');
-
-const placeholder = (dialect: SqlDialect, n: number): string =>
-  dialect === 'postgres' ? `$${n}` : dialect === 'mssql' ? `@p${n}` : '?';
 
 /**
  * Per-dialect strategy (documented): case-insensitive text matching uses LOWER(col) LIKE LOWER(?) with ESCAPE '\\'.
