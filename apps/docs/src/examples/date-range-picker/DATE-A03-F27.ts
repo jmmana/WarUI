@@ -1,4 +1,16 @@
-import { rangeDemos8 } from '../../lib/daterange-demos-8.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
 
-export default featureExample('DATE-A03-F27', rangeDemos8['DATE-A03-F27']!);
+export default datePickerExample({
+  featureId: 'DATE-A03-F27',
+  tag: 'war-date-range-picker',
+  title: 'Form submission',
+  description: 'The form receives the ISO interval start/end under the name of the element.',
+  expectedBehavior: 'Required and the length limits take part in form validation.',
+  attributes: {
+    label: 'Vacation',
+    name: 'vacation',
+    required: true,
+    'min-days': '2',
+    'max-days': '14',
+  },
+});
