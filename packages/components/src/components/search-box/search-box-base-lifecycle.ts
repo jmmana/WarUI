@@ -1,3 +1,4 @@
+import { releaseImage } from './search-box-media.js';
 import type { PropertyValues } from 'lit';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -10,10 +11,8 @@ import { getSearchBoxHost } from './search-box-host.js';
 import { handlePop } from './search-box-query.js';
 import { handleKey, handleShortcut, formResetCallback, firstUpdated, updated, willUpdate } from './search-box-input.js';
 import './search-box-media.js';
-import { renderExtras, showTip, hideTip, renderTools } from './search-box-render-tools.js';
-import { renderMeta, renderRecovery } from './search-box-meta.js';
-import { renderPopup } from './search-box-popup.js';
-import { renderField, render } from './search-box-render.js';
+import { showTip, hideTip } from './search-box-render-tools.js';
+import { render } from './search-box-render.js';
 
 /** Campos privados, ciclo de vida de Lit, handlers y renderizado de `WarSearchBox`. */
 export class SearchBoxBaseLifecycle extends WarElement {
@@ -58,7 +57,7 @@ export class SearchBoxBaseLifecycle extends WarElement {
       doc.removeEventListener('keydown', this.handleShortcut);
       view?.removeEventListener('popstate', this.handlePop);
       getSearchBoxHost(this).closeVoice();
-      getSearchBoxHost(this).releaseImage();
+      releaseImage(getSearchBoxHost(this));
       getSearchBoxHost(this).clock.clearTimeout(getSearchBoxHost(this).timer);
       getSearchBoxHost(this).controller?.abort();
       clearFind(doc);
@@ -101,17 +100,6 @@ export class SearchBoxBaseLifecycle extends WarElement {
 
   private readonly hideTip = (): void => hideTip(getSearchBoxHost(this));
 
-  private renderField() { return renderField(getSearchBoxHost(this)); }
-
   override render() { return render(getSearchBoxHost(this)); }
 
-  private renderPopup() { return renderPopup(getSearchBoxHost(this)); }
-
-  private renderExtras() { return renderExtras(getSearchBoxHost(this)); }
-
-  private renderTools() { return renderTools(getSearchBoxHost(this)); }
-
-  private renderMeta() { return renderMeta(getSearchBoxHost(this)); }
-
-  private renderRecovery() { return renderRecovery(getSearchBoxHost(this)); }
 }

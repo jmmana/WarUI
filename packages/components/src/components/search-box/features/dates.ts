@@ -1,3 +1,4 @@
+import { msg } from '../search-box-api.js';
 /* eslint-disable @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -12,7 +13,7 @@ export function setRange(host: Host, range: WarSearchBoxDateRange): void {
   if (!range.from || !range.to) return;
   host.pickedRange =
     range.from <= range.to ? range : { from: range.to, to: range.from };
-  host.status = host.msg('searchBoxDateRange', { ...host.pickedRange });
+  host.status = msg(host, 'searchBoxDateRange', { ...host.pickedRange });
   host.emit('date-range', { range: host.pickedRange });
 }
 
@@ -24,7 +25,7 @@ export function render(host: Host) {
   const field = (key: 'from' | 'to') =>
     html`<input
       type="date"
-      aria-label=${host.msg(key === 'from' ? 'searchBoxDateFrom' : 'searchBoxDateTo')}
+      aria-label=${msg(host, key === 'from' ? 'searchBoxDateFrom' : 'searchBoxDateTo')}
       .value=${live(range?.[key] ?? '')}
       @change=${(event: Event) => {
         const value = (event.currentTarget as HTMLInputElement).value;

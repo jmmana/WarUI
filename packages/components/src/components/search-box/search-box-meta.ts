@@ -1,3 +1,4 @@
+import { msg } from './search-box-api.js';
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { parseList } from './query.js';
@@ -51,8 +52,8 @@ function renderFilterChipsAndSort(host: SearchBoxHost) {
             html`<span class="chip" part="chip"
               >${filter}<button
                 type="button"
-                aria-label=${host.msg('searchBoxRemoveFilter', { filter })}
-                @click=${() => host.removeFilter(filter)}
+                aria-label=${msg(host, 'searchBoxRemoveFilter', { filter })}
+                @click=${() => removeFilter(host, filter)}
               >
                 ×
               </button></span
@@ -64,7 +65,7 @@ function renderFilterChipsAndSort(host: SearchBoxHost) {
   if (sorts.length)
     parts.push(
       html`<div class="meta">
-        <label class="sr" for="sort">${host.msg('searchBoxSort')}</label>
+        <label class="sr" for="sort">${msg(host, 'searchBoxSort')}</label>
         <select
           id="sort"
           part="sort"
@@ -89,19 +90,19 @@ export function renderMeta(host: SearchBoxHost) {
   if (host.minLength > 0 && host.value && query.length < host.minLength)
     parts.push(
       html`<div class="hint" part="hint">
-        ${host.msg('searchBoxMinHint', { min: host.minLength })}
+        ${msg(host, 'searchBoxMinHint', { min: host.minLength })}
       </div>`,
     );
   if (count !== undefined && query) {
-    const formatted = host.msg('searchBoxResults', { count });
+    const formatted = msg(host, 'searchBoxResults', { count });
     parts.push(
       count > 0
         ? html`<div class="summary" part="summary">
-            ${host.msg('searchBoxSummary', { results: formatted, query })}
+            ${msg(host, 'searchBoxSummary', { results: formatted, query })}
           </div>`
         : html`<div class="summary" part="summary" role="status">
-            ${host.msg('searchBoxNoResults', { query })}
-            ${host.renderRecovery()}
+            ${msg(host, 'searchBoxNoResults', { query })}
+            ${renderRecovery(host)}
           </div>`,
     );
   }
@@ -117,7 +118,7 @@ export function renderRecovery(host: SearchBoxHost) {
     class="did-you-mean"
     @click=${() => host.setValue(suggestion, true)}
   >
-    ${host.msg('searchBoxDidYouMean', { suggestion })}
+    ${msg(host, 'searchBoxDidYouMean', { suggestion })}
   </button>`;
 }
 

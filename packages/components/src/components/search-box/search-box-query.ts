@@ -1,3 +1,5 @@
+import { requestSuggestions } from './search-box-suggestions.js';
+import { msg } from './search-box-api.js';
 import { clearFind, ensureHighlightStyles, filterItems, findInRoot, paintFind } from './find.js';
 import { parseOperators, splitTerms } from './query.js';
 import type { SearchSource } from './search-box-types.js';
@@ -10,17 +12,17 @@ export function setValue(host: SearchBoxHost, value: string, notify: boolean, pr
   host.pickedRange = undefined;
   if (notify)
     host.emit('input', { value, ...(programmatic && { programmatic }) });
-  host.afterQueryChange();
+  afterQueryChange(host);
 }
 
 /** Executes afterQueryChange for WarSearchBox. */
 export function afterQueryChange(host: SearchBoxHost): void {
-  host.syncFind();
-  host.requestSuggestions();
+  syncFind(host);
+  requestSuggestions(host);
   if (host.debounce > 0 && !host.composing) {
     host.clock.clearTimeout(host.timer);
     host.timer = host.clock.setTimeout(
-      () => host.runSearch('debounce'),
+      () => runSearch(host, 'debounce'),
       host.debounce,
     );
   }
@@ -29,7 +31,7 @@ export function afterQueryChange(host: SearchBoxHost): void {
     host.value &&
     host.normalizedValue.length < host.minLength
   )
-    host.status = host.msg('searchBoxMinHint', {
+    host.status = msg(host, 'searchBoxMinHint', {
       min: host.minLength,
     });
 }
@@ -60,7 +62,7 @@ export function runSearch(host: SearchBoxHost, source: SearchSource): boolean {
     host.menuOpen = false;
   }
   if (host.syncUrl && source !== 'history')
-    host.writeUrl(normalized, source !== 'debounce');
+    writeUrl(host, normalized, source !== 'debounce');
   host.emit('search', {
     value: host.value,
     normalized,
@@ -79,7 +81,7 @@ export function runSearch(host: SearchBoxHost, source: SearchSource): boolean {
     ];
     host.value = '';
     host.emit('refine', { chain: host.refinements });
-    host.syncFind();
+    syncFind(host);
   }
   return true;
 }
@@ -116,9 +118,9 @@ export function readUrl(host: SearchBoxHost): void {
 /** Handles handlePop callback for WarSearchBox. */
 export function handlePop(host: SearchBoxHost): void {
   if (!host.syncUrl || host.page === undefined) return;
-  host.readUrl();
+  readUrl(host);
   host.emit('page', { page: host.page });
-  host.runSearch('history');
+  runSearch(host, 'history');
 }
 
 /** Executes findRoot for WarSearchBox. */
@@ -129,7 +131,7 @@ export function findRoot(host: SearchBoxHost): Element | null {
 
 /** Executes syncFind for WarSearchBox. */
 export function syncFind(host: SearchBoxHost): void {
-  const root = host.findRoot();
+  const root = findRoot(host);
   if (root) {
     ensureHighlightStyles(host.ownerDocument);
     host.ranges = findInRoot(root, host.normalizedValue, 0).ranges;
@@ -137,7 +139,7 @@ export function syncFind(host: SearchBoxHost): void {
       total: host.ranges.length,
       current: host.ranges.length ? 1 : 0,
     };
-    host.scrollToMatch();
+    scrollToMatch(host);
   } else if (!host.findIn) {
     clearFind(host.ownerDocument);
   }
@@ -164,5 +166,5 @@ export function stepFind(host: SearchBoxHost, direction: 1 | -1): void {
   const current =
     ((host.findState.current - 1 + direction + total) % total) + 1;
   host.findState = { total, current };
-  host.scrollToMatch();
+  scrollToMatch(host);
 }

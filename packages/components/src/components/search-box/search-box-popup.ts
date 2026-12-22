@@ -1,3 +1,6 @@
+import { renderMetaValues } from './search-box-meta.js';
+import { choose } from './search-box-suggestions.js';
+import { msg } from './search-box-api.js';
 import { html, nothing } from 'lit';
 import { abbreviate } from './extras.js';
 import { highlightParts, parseSuggestions } from './suggest.js';
@@ -15,17 +18,17 @@ function renderPopupOption(host: SearchBoxHost, entry: Entry, index: number, hea
           role="option"
           aria-selected=${index === host.activeIndex ? 'true' : 'false'}
           @mousedown=${(event: Event) => event.preventDefault()}
-          @click=${() => host.choose(entry)}
+          @click=${() => choose(host, entry)}
         >
-          <span>${host.renderLabel(entry)}</span>
+          <span>${renderLabel(host, entry)}</span>
           ${entry.detail ? html`<span class="detail">${entry.detail}</span>` : nothing}
-          ${entry.suggestion ? host.renderMetaValues(entry.suggestion) : nothing}
+          ${entry.suggestion ? renderMetaValues(host, entry.suggestion) : nothing}
           ${
             entry.kind === 'recent'
               ? html`<button
                   type="button"
                   class="remove"
-                  aria-label=${host.msg('searchBoxRemoveRecent', { item: entry.label })}
+                  aria-label=${msg(host, 'searchBoxRemoveRecent', { item: entry.label })}
                   @click=${(event: Event) => {
                     event.stopPropagation();
                     host.recentStore?.remove(entry.label);
@@ -50,7 +53,7 @@ function renderPopupEntries(host: SearchBoxHost, entries: Entry[]) {
           ? (entry.group ??
             (entry.kind === 'suggestion' || entry.kind === 'manual'
               ? ''
-              : host.kindLabel(entry.kind)))
+              : kindLabel(host, entry.kind)))
           : '';
       group = entry.group;
       kind = entry.kind;
@@ -71,7 +74,7 @@ function renderPopupStatus(host: SearchBoxHost, entries: Entry[], failed: string
   if (failed) body = html`<li class="state" role="alert">${failed}</li>`;
   else if (busy && !entries.length)
     body = html`<li class="state" role="status">
-      ${host.msg('searchBoxLoading')}
+      ${msg(host, 'searchBoxLoading')}
     </li>`;
   else if (!entries.length) {
     // Without any source of suggestions an empty list would only hide the
@@ -81,7 +84,7 @@ function renderPopupStatus(host: SearchBoxHost, entries: Entry[], failed: string
     const panels = host.dateParsing || host.refine || host.builder;
     if (!host.value || (panels && !source)) return nothing;
     body = html`<li class="state" role="status">
-      ${host.emptyText || host.msg('searchBoxEmpty')}
+      ${host.emptyText || msg(host, 'searchBoxEmpty')}
     </li>`;
   }
   return body;
@@ -105,7 +108,7 @@ export function renderPopup(host: SearchBoxHost) {
     class="popup"
     part="popup"
     role="listbox"
-    aria-label=${host.msg('searchBoxLabel')}
+    aria-label=${msg(host, 'searchBoxLabel')}
   >
     ${body}
   </ul>`;
@@ -113,9 +116,9 @@ export function renderPopup(host: SearchBoxHost) {
 
 /** Executes kindLabel for WarSearchBox. */
 export function kindLabel(host: SearchBoxHost, kind: Entry['kind']): string {
-  if (kind === 'recent') return host.msg('searchBoxRecent');
-  if (kind === 'saved') return host.msg('searchBoxSaved');
-  return host.msg('searchBoxPopular');
+  if (kind === 'recent') return msg(host, 'searchBoxRecent');
+  if (kind === 'saved') return msg(host, 'searchBoxSaved');
+  return msg(host, 'searchBoxPopular');
 }
 
 /** Executes renderLabel for WarSearchBox. */

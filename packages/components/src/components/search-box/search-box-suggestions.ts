@@ -1,3 +1,5 @@
+import { runSearch } from './search-box-query.js';
+import { msg } from './search-box-api.js';
 import { parseList } from './query.js';
 import { inlineCompletion, matchSuggestions, parseSuggestions, parseSynonyms, type Suggestion } from './suggest.js';
 import type { Entry } from './search-box-types.js';
@@ -77,7 +79,7 @@ function collectQueryEntries(host: SearchBoxHost, query: string): Entry[] {
       entries.push({
         id: '',
         kind: 'manual',
-        label: host.msg('searchBoxManual', { value: host.value }),
+        label: msg(host, 'searchBoxManual', { value: host.value }),
         ranges: [],
       });
   return entries;
@@ -132,7 +134,7 @@ export function requestSuggestions(host: SearchBoxHost): void {
       host.fetchError =
         reason instanceof Error && reason.message
           ? reason.message
-          : host.msg('searchBoxError');
+          : msg(host, 'searchBoxError');
     },
   );
 }
@@ -149,12 +151,12 @@ export function setMenu(host: SearchBoxHost, open: boolean): void {
 export function choose(host: SearchBoxHost, entry: Entry): void {
   if (entry.kind === 'manual') {
     host.emit('manual', { value: host.value });
-    host.setMenu(false);
-    host.runSearch('select');
+    setMenu(host, false);
+    runSearch(host, 'select');
     return;
   }
   host.setValue(entry.suggestion?.value ?? entry.label, true);
-  host.status = host.msg('searchBoxSelected', {
+  host.status = msg(host, 'searchBoxSelected', {
     item: entry.label,
   });
   host.emit('select', {
@@ -162,8 +164,8 @@ export function choose(host: SearchBoxHost, entry: Entry): void {
     kind: entry.kind,
     suggestion: entry.suggestion,
   });
-  host.setMenu(false);
-  host.runSearch('select');
+  setMenu(host, false);
+  runSearch(host, 'select');
 }
 
 /** Computes ghost for WarSearchBox. */

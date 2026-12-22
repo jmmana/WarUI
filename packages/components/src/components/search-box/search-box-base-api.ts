@@ -1,22 +1,19 @@
 import { SearchBoxBaseLifecycle } from './search-box-base-lifecycle.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
 import { RecentStore } from './history.js';
 import { parseOperators } from './query.js';
 import type { WarSearchBoxCondition } from './builder.js';
 import { type WarSearchBoxDateRange } from './extras.js';
 import type { Suggestion } from './suggest.js';
-import type { WarSearchBoxState, SearchSource, Entry } from './search-box-types.js';
+import type { WarSearchBoxState, Entry } from './search-box-types.js';
 import { getSearchBoxHost } from './search-box-host.js';
-import { normalizedValue, terms, input, recentStore, savedStore, clear, setQuery, submit, setPage, refinements, clearRefinements, conditions, dateRange, clearHistory, pause, resume, getState, eventLog, diagnostics, exportTokens, destroy, msg, focus, select } from './search-box-api.js';
-import { setValue, afterQueryChange, runSearch, writeUrl, readUrl, findRoot, syncFind, scrollToMatch, stepFind } from './search-box-query.js';
-import { items, entries, requestSuggestions, setMenu, choose, ghost } from './search-box-suggestions.js';
-import { hasPopup, atEnd, stepHistory, announceActive, syncStates, syncTestIds } from './search-box-input.js';
-import { releaseImage, attachImage, clearImage } from './search-box-media.js';
+import { normalizedValue, terms, input, recentStore, savedStore, clear, setQuery, submit, setPage, refinements, clearRefinements, conditions, dateRange, clearHistory, pause, resume, getState, eventLog, diagnostics, exportTokens, destroy, focus, select } from './search-box-api.js';
+import { setValue } from './search-box-query.js';
+import { items, entries, ghost } from './search-box-suggestions.js';
+import { attachImage, clearImage } from './search-box-media.js';
 import { loadFeature } from '../../base/features.js';
 import type * as Media from './features/media.js';
 import { tool } from './search-box-render-tools.js';
-import { renderMetaValues, stateName, removeFilter } from './search-box-meta.js';
-import { kindLabel, renderLabel } from './search-box-popup.js';
+import { stateName } from './search-box-meta.js';
 
 /** API pública de búsqueda, paginación, historial, voz, imagen y estado de `WarSearchBox`. */
 export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
@@ -79,8 +76,6 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
   /** Removes the box and releases listeners, timers and object URLs. */
   destroy(): void { destroy(getSearchBoxHost(this)); }
 
-  private msg(key: string, values?: Parameters<LocalizeController['message']>[1],): string { return msg(getSearchBoxHost(this), key, values); }
-
   /** Moves focus into the field. */
   override focus(options?: FocusOptions): void { focus(getSearchBoxHost(this), options); }
 
@@ -89,52 +84,15 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private setValue(value: string, notify: boolean, programmatic = false): void { setValue(getSearchBoxHost(this), value, notify, programmatic); }
 
-  private afterQueryChange(): void { afterQueryChange(getSearchBoxHost(this)); }
-
-  private runSearch(source: SearchSource): boolean { return runSearch(getSearchBoxHost(this), source); }
-
-  private writeUrl(query: string, push: boolean): void { writeUrl(getSearchBoxHost(this), query, push); }
-
-  private readUrl(): void { readUrl(getSearchBoxHost(this)); }
-
   private get items(): Suggestion[] { return items(getSearchBoxHost(this)); }
 
   private get entries(): Entry[] { return entries(getSearchBoxHost(this)); }
 
-  private requestSuggestions(): void { requestSuggestions(getSearchBoxHost(this)); }
-
-  private setMenu(open: boolean): void { setMenu(getSearchBoxHost(this), open); }
-
-  private choose(entry: Entry): void { choose(getSearchBoxHost(this), entry); }
-
   private get ghost(): string { return ghost(getSearchBoxHost(this)); }
-
-  private findRoot(): Element | null { return findRoot(getSearchBoxHost(this)); }
-
-  private syncFind(): void { syncFind(getSearchBoxHost(this)); }
-
-  private scrollToMatch(): void { scrollToMatch(getSearchBoxHost(this)); }
-
-  private stepFind(direction: 1 | -1): void { stepFind(getSearchBoxHost(this), direction); }
-
-  private hasPopup(): boolean { return hasPopup(getSearchBoxHost(this)); }
-
-  private atEnd(): boolean { return atEnd(getSearchBoxHost(this)); }
-
-  private stepHistory(direction: -1 | 1, event: KeyboardEvent): void { stepHistory(getSearchBoxHost(this), direction, event); }
-
-  private announceActive(): void { announceActive(getSearchBoxHost(this)); }
-
-  /** Mirrors the state into `:state()` where the browser supports it. */
-  private syncStates(): void { syncStates(getSearchBoxHost(this)); }
-
-  private syncTestIds(): void { syncTestIds(getSearchBoxHost(this)); }
 
   private toggleVoice(): void { this.feature<typeof Media>('media')?.toggleVoice(getSearchBoxHost(this)); }
 
   private closeVoice(): void { this.feature<typeof Media>('media')?.closeVoice(getSearchBoxHost(this)); }
-
-  private releaseImage(): void { releaseImage(getSearchBoxHost(this)); }
 
   /** Attaches a picture and hands it to the host through `war-image`. */
   attachImage(file: File): boolean { return attachImage(getSearchBoxHost(this), file); }
@@ -151,14 +109,7 @@ export class SearchBoxBaseApi extends SearchBoxBaseLifecycle {
 
   private tool(part: string, label: string, symbol: string, run: () => void, pressed?: boolean,) { return tool(getSearchBoxHost(this), part, label, symbol, run, pressed); }
 
-  private renderMetaValues(suggestion: Suggestion) { return renderMetaValues(getSearchBoxHost(this), suggestion); }
-
   /** `idle`, `loading`, `error`, `empty` or `open`, for styling and tests. */
   get stateName(): string { return stateName(getSearchBoxHost(this)); }
 
-  private kindLabel(kind: Entry['kind']): string { return kindLabel(getSearchBoxHost(this), kind); }
-
-  private renderLabel(entry: Entry) { return renderLabel(getSearchBoxHost(this), entry); }
-
-  private removeFilter(filter: string): void { removeFilter(getSearchBoxHost(this), filter); }
 }

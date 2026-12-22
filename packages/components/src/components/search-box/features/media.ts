@@ -1,3 +1,5 @@
+import { runSearch } from '../search-box-query.js';
+import { msg } from '../search-box-api.js';
 import { html, nothing } from 'lit';
 import { parseList } from '../query.js';
 import { browserRecognizer } from '../search-box-constants.js';
@@ -21,11 +23,11 @@ export function toggleVoice(host: SearchBoxHost): void {
     const text = results?.[0]?.[0]?.transcript?.trim();
     if (!text) return;
     host.setValue(text, true);
-    host.runSearch('voice');
+    runSearch(host, 'voice');
   };
   recognition.onerror = (event) => {
     const error = (event as { error?: string }).error ?? 'unknown';
-    host.status = host.msg('searchBoxVoiceError', { error });
+    host.status = msg(host, 'searchBoxVoiceError', { error });
     host.emit('voice', { state: 'error', error });
   };
   recognition.onend = () => {
@@ -39,7 +41,7 @@ export function toggleVoice(host: SearchBoxHost): void {
     return;
   }
   host.listening = true;
-  host.status = host.msg('searchBoxListening');
+  host.status = msg(host, 'searchBoxListening');
   host.emit('voice', { state: 'listening' });
 }
 
@@ -66,8 +68,8 @@ export async function handleImageScan(host: SearchBoxHost, source: ImageBitmapSo
     const code = (await new Detector().detect(source))[0]?.rawValue;
     if (!code) return undefined;
     host.setValue(code, true);
-    host.status = host.msg('searchBoxScanned', { value: code });
-    host.runSearch('scan');
+    host.status = msg(host, 'searchBoxScanned', { value: code });
+    runSearch(host, 'scan');
     return code;
   } catch {
     return undefined;
@@ -96,17 +98,17 @@ export function render(host: SearchBoxHost) {
   if (!host.builderOpen) return nothing;
   if (host.builderRender === 'failed')
     return html`<div class="hint" role="alert">
-      ${host.msg('searchBoxLoadFailed')}
+      ${msg(host, 'searchBoxLoadFailed')}
     </div>`;
   if (!host.builderRender)
     return html`<div class="hint" role="status">
-      ${host.msg('searchBoxLoading')}
+      ${msg(host, 'searchBoxLoading')}
     </div>`;
   return host.builderRender({
     fields: parseList(host.builder),
     rows: host.builderRows,
     query: host.value,
-    message: (key) => host.msg(key),
+    message: (key) => msg(host, key),
     change: (rows) => {
       host.builderRows = rows;
       host.setValue(host.builderQuery(rows), true);
