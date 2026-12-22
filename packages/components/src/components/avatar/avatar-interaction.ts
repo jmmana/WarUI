@@ -1,4 +1,4 @@
-import { safeUrl } from '../chip/war-chip.js';
+import { getChipSafeUrl as safeUrl } from '../chip/chip-url.js';
 import { resolveKind } from './avatar-helpers.js';
 import type { AvatarHost } from './avatar-host.js';
 import type { WarAvatarClickDetail, WarAvatarSelectDetail } from './avatar-types.js';
