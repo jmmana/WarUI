@@ -5,6 +5,7 @@ import type {
   WarSplitterPane,
   WarSplitterPreset,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -223,100 +224,77 @@ export const WarSplitter = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.panes !== undefined) node.panes = props.panes;
-        if (props.orientation !== undefined)
-          node.orientation = props.orientation;
-        if (props.sizes !== undefined) node.sizes = props.sizes;
-        if (props.defaultSizes !== undefined)
-          node.defaultSizes = props.defaultSizes;
-        if (props.controlled !== undefined) node.controlled = props.controlled;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.lockedDividers !== undefined)
-          node.lockedDividers = props.lockedDividers;
-        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
-        if (props.distribution !== undefined)
-          node.distribution = props.distribution;
-        if (props.step !== undefined) node.step = props.step;
-        if (props.dblclickAction !== undefined)
-          node.dblclickAction = props.dblclickAction;
-        if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
-        if (props.snapRange !== undefined) node.snapRange = props.snapRange;
-        if (props.collapseThreshold !== undefined)
-          node.collapseThreshold = props.collapseThreshold;
-        if (props.collapseButtons !== undefined)
-          node.collapseButtons = props.collapseButtons;
-        if (props.grip !== undefined) node.grip = props.grip;
-        if (props.gripText !== undefined) node.gripText = props.gripText;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.rearrange !== undefined) node.rearrange = props.rearrange;
-        if (props.dockable !== undefined) node.dockable = props.dockable;
-        if (props.floatable !== undefined) node.floatable = props.floatable;
-        if (props.link !== undefined) node.link = props.link;
-        if (props.breakpoints !== undefined)
-          node.breakpoints = props.breakpoints;
-        if (props.stackBelow !== undefined) node.stackBelow = props.stackBelow;
-        if (props.collapseBelow !== undefined)
-          node.collapseBelow = props.collapseBelow;
-        if (props.drawerBelow !== undefined)
-          node.drawerBelow = props.drawerBelow;
-        if (props.safeAreas !== undefined) node.safeAreas = props.safeAreas;
-        if (props.keyboardAvoidance !== undefined)
-          node.keyboardAvoidance = props.keyboardAvoidance;
-        if (props.safeAreaOffset !== undefined)
-          node.safeAreaOffset = props.safeAreaOffset;
-        if (props.showSize !== undefined) node.showSize = props.showSize;
-        if (props.floated !== undefined) node.floated = props.floated;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberFormat !== undefined)
-          node.numberFormat = props.numberFormat;
-        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
-        if (props.calendar !== undefined) node.calendar = props.calendar;
-        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.currency !== undefined) node.currency = props.currency;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.unitSystem !== undefined) node.unitSystem = props.unitSystem;
-        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
-        if (props.pseudoLocale !== undefined)
-          node.pseudoLocale = props.pseudoLocale;
-        if (props.bidi !== undefined) node.bidi = props.bidi;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceLevel !== undefined)
-          node.announceLevel = props.announceLevel;
-        if (props.textAlternative !== undefined)
-          node.textAlternative = props.textAlternative;
-        if (props.keymap !== undefined) node.keymap = props.keymap;
-        if (props.showKeymap !== undefined) node.showKeymap = props.showKeymap;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.forcedColors !== undefined)
-          node.forcedColors = props.forcedColors;
-        if (props.touchTargets !== undefined)
-          node.touchTargets = props.touchTargets;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.brand !== undefined) node.brand = props.brand;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
-        if (props.nonce !== undefined) node.nonce = props.nonce;
-        if (props.adapter !== undefined) node.adapter = props.adapter;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
-        if (props.loadFeature !== undefined)
-          node.loadFeature = props.loadFeature;
-        if (props.renderBudget !== undefined)
-          node.renderBudget = props.renderBudget;
-        if (props.testid !== undefined) node.testid = props.testid;
-        if (props.clock !== undefined) node.clock = props.clock;
+        syncProp(node, 'panes', props.panes);
+        syncProp(node, 'orientation', props.orientation);
+        syncProp(node, 'sizes', props.sizes);
+        syncProp(node, 'defaultSizes', props.defaultSizes);
+        syncProp(node, 'controlled', props.controlled);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'lockedDividers', props.lockedDividers);
+        syncProp(node, 'resizeMode', props.resizeMode);
+        syncProp(node, 'distribution', props.distribution);
+        syncProp(node, 'step', props.step);
+        syncProp(node, 'dblclickAction', props.dblclickAction);
+        syncProp(node, 'snapPoints', props.snapPoints);
+        syncProp(node, 'snapRange', props.snapRange);
+        syncProp(node, 'collapseThreshold', props.collapseThreshold);
+        syncProp(node, 'collapseButtons', props.collapseButtons);
+        syncProp(node, 'grip', props.grip);
+        syncProp(node, 'gripText', props.gripText);
+        syncProp(node, 'presets', props.presets);
+        syncProp(node, 'rearrange', props.rearrange);
+        syncProp(node, 'dockable', props.dockable);
+        syncProp(node, 'floatable', props.floatable);
+        syncProp(node, 'link', props.link);
+        syncProp(node, 'breakpoints', props.breakpoints);
+        syncProp(node, 'stackBelow', props.stackBelow);
+        syncProp(node, 'collapseBelow', props.collapseBelow);
+        syncProp(node, 'drawerBelow', props.drawerBelow);
+        syncProp(node, 'safeAreas', props.safeAreas);
+        syncProp(node, 'keyboardAvoidance', props.keyboardAvoidance);
+        syncProp(node, 'safeAreaOffset', props.safeAreaOffset);
+        syncProp(node, 'showSize', props.showSize);
+        syncProp(node, 'floated', props.floated);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberFormat', props.numberFormat);
+        syncProp(node, 'dateFormat', props.dateFormat);
+        syncProp(node, 'calendar', props.calendar);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'currency', props.currency);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'unitSystem', props.unitSystem);
+        syncProp(node, 'abbreviate', props.abbreviate);
+        syncProp(node, 'pseudoLocale', props.pseudoLocale);
+        syncProp(node, 'bidi', props.bidi);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'announceLevel', props.announceLevel);
+        syncProp(node, 'textAlternative', props.textAlternative);
+        syncProp(node, 'keymap', props.keymap);
+        syncProp(node, 'showKeymap', props.showKeymap);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'forcedColors', props.forcedColors);
+        syncProp(node, 'touchTargets', props.touchTargets);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'brand', props.brand);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'fontScale', props.fontScale);
+        syncProp(node, 'nonce', props.nonce);
+        syncProp(node, 'adapter', props.adapter);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyContent', props.emptyContent);
+        syncProp(node, 'loadFeature', props.loadFeature);
+        syncProp(node, 'renderBudget', props.renderBudget);
+        syncProp(node, 'testid', props.testid);
+        syncProp(node, 'clock', props.clock);
       },
       { flush: 'post' },
     );
@@ -346,6 +324,7 @@ export const WarSplitter = defineComponent({
             emit('collapse', event);
           },
           'on:war-close': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('close', event);
           },
           'on:war-reorder': (event: CustomEvent<unknown>) => {

@@ -6,6 +6,7 @@ import { selRange, textSel, type RichTextState, type RichTextTransaction } from 
 
 import { addMark, addMarkTo, activeMarks, mapRangeMarks, removeMark, toggleMark } from './rte-commands-marks.js';
 import { lift, setBlockType, toggleBlockType, wrapIn } from './rte-commands-blocks.js';
+import { headingCommands } from './rte-commands-headings.js';
 import { deleteSelection, insertContent, insertFragment, insertText, selectAll, selectNode, updateAttributes } from './rte-commands-insert.js';
 
 /** Executes splitBlock. */
@@ -206,6 +207,7 @@ export function stepFontSize(
   );
 }
 export const richTextCommands: RichTextCommandMap = {
+  ...headingCommands,
   clearFormatting,
   stepFontSize,
   toggleMark,

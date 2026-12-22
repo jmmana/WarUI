@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarDocumentViewerAuthChallenge,
   WarDocumentViewerCapabilities,
@@ -303,169 +304,87 @@ export class WarDocumentViewer {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const signal = this.signal();
-      if (signal !== undefined) control.signal = signal;
-      const loadState = this.loadState();
-      if (loadState !== undefined) control.loadState = loadState;
-      const loadProgress = this.loadProgress();
-      if (loadProgress !== undefined) control.loadProgress = loadProgress;
-      const lastError = this.lastError();
-      if (lastError !== undefined) control.lastError = lastError;
-      const documentInfo = this.documentInfo();
-      if (documentInfo !== undefined) control.documentInfo = documentInfo;
-      const loadId = this.loadId();
-      if (loadId !== undefined) control.loadId = loadId;
-      const policy = this.policy();
-      if (policy !== undefined) control.policy = policy;
-      const detection = this.detection();
-      if (detection !== undefined) control.detection = detection;
-      const fallback = this.fallback();
-      if (fallback !== undefined) control.fallback = fallback;
-      const image = this.image();
-      if (image !== undefined) control.image = image;
-      const svg = this.svg();
-      if (svg !== undefined) control.svg = svg;
-      const text = this.text();
-      if (text !== undefined) control.text = text;
-      const markdown = this.markdown();
-      if (markdown !== undefined) control.markdown = markdown;
-      const worker = this.worker();
-      if (worker !== undefined) control.worker = worker;
-      const diagnostics = this.diagnostics();
-      if (diagnostics !== undefined) control.diagnostics = diagnostics;
-      const converters = this.converters();
-      if (converters !== undefined) control.converters = converters;
-      const decoderLoader = this.decoderLoader();
-      if (decoderLoader !== undefined) control.decoderLoader = decoderLoader;
-      const assetBaseUrl = this.assetBaseUrl();
-      if (assetBaseUrl !== undefined) control.assetBaseUrl = assetBaseUrl;
-      const capabilities = this.capabilities();
-      if (capabilities !== undefined) control.capabilities = capabilities;
-      const diagnosticsLog = this.diagnosticsLog();
-      if (diagnosticsLog !== undefined) control.diagnosticsLog = diagnosticsLog;
-      const dragging = this.dragging();
-      if (dragging !== undefined) control.dragging = dragging;
-      const rejection = this.rejection();
-      if (rejection !== undefined) control.rejection = rejection;
-      const passwordPrompt = this.passwordPrompt();
-      if (passwordPrompt !== undefined) control.passwordPrompt = passwordPrompt;
-      const timeout = this.timeout();
-      if (timeout !== undefined) control.timeout = timeout;
-      const stallTimeout = this.stallTimeout();
-      if (stallTimeout !== undefined) control.stallTimeout = stallTimeout;
-      const rangeRequests = this.rangeRequests();
-      if (rangeRequests !== undefined) control.rangeRequests = rangeRequests;
-      const rangeFallback = this.rangeFallback();
-      if (rangeFallback !== undefined) control.rangeFallback = rangeFallback;
-      const rangeChunkSize = this.rangeChunkSize();
-      if (rangeChunkSize !== undefined) control.rangeChunkSize = rangeChunkSize;
-      const maxConcurrentRequests = this.maxConcurrentRequests();
-      if (maxConcurrentRequests !== undefined)
-        control.maxConcurrentRequests = maxConcurrentRequests;
-      const prefetchPages = this.prefetchPages();
-      if (prefetchPages !== undefined) control.prefetchPages = prefetchPages;
-      const zoom = this.zoom();
-      if (zoom !== undefined) control.zoom = zoom;
-      const yieldInterval = this.yieldInterval();
-      if (yieldInterval !== undefined) control.yieldInterval = yieldInterval;
-      const progressive = this.progressive();
-      if (progressive !== undefined) control.progressive = progressive;
-      const tiling = this.tiling();
-      if (tiling !== undefined) control.tiling = tiling;
-      const pageBackground = this.pageBackground();
-      if (pageBackground !== undefined) control.pageBackground = pageBackground;
-      const pageBorder = this.pageBorder();
-      if (pageBorder !== undefined) control.pageBorder = pageBorder;
-      const imageSmoothing = this.imageSmoothing();
-      if (imageSmoothing !== undefined) control.imageSmoothing = imageSmoothing;
-      const imageSmoothingQuality = this.imageSmoothingQuality();
-      if (imageSmoothingQuality !== undefined)
-        control.imageSmoothingQuality = imageSmoothingQuality;
-      const respectInterpolateFlag = this.respectInterpolateFlag();
-      if (respectInterpolateFlag !== undefined)
-        control.respectInterpolateFlag = respectInterpolateFlag;
-      const maxCanvasPixels = this.maxCanvasPixels();
-      if (maxCanvasPixels !== undefined)
-        control.maxCanvasPixels = maxCanvasPixels;
-      const maxCanvasDimension = this.maxCanvasDimension();
-      if (maxCanvasDimension !== undefined)
-        control.maxCanvasDimension = maxCanvasDimension;
-      const pixelRatio = this.pixelRatio();
-      if (pixelRatio !== undefined) control.pixelRatio = pixelRatio;
-      const layers = this.layers();
-      if (layers !== undefined) control.layers = layers;
-      const progressiveRender = this.progressiveRender();
-      if (progressiveRender !== undefined)
-        control.progressiveRender = progressiveRender;
-      const streamLength = this.streamLength();
-      if (streamLength !== undefined) control.streamLength = streamLength;
-      const passwordProvider = this.passwordProvider();
-      if (passwordProvider !== undefined)
-        control.passwordProvider = passwordProvider;
-      const maxPasswordAttempts = this.maxPasswordAttempts();
-      if (maxPasswordAttempts !== undefined)
-        control.maxPasswordAttempts = maxPasswordAttempts;
-      const decoders = this.decoders();
-      if (decoders !== undefined) control.decoders = decoders;
-      const source = this.source();
-      if (source !== undefined) control.source = source;
-      const sourceEncoding = this.sourceEncoding();
-      if (sourceEncoding !== undefined) control.sourceEncoding = sourceEncoding;
-      const transferBuffer = this.transferBuffer();
-      if (transferBuffer !== undefined) control.transferBuffer = transferBuffer;
-      const formatHint = this.formatHint();
-      if (formatHint !== undefined) control.formatHint = formatHint;
-      const acceptedTypes = this.acceptedTypes();
-      if (acceptedTypes !== undefined) control.acceptedTypes = acceptedTypes;
-      const maxFileSize = this.maxFileSize();
-      if (maxFileSize !== undefined) control.maxFileSize = maxFileSize;
-      const showOpenButton = this.showOpenButton();
-      if (showOpenButton !== undefined) control.showOpenButton = showOpenButton;
-      const allowDrop = this.allowDrop();
-      if (allowDrop !== undefined) control.allowDrop = allowDrop;
-      const showCancelButton = this.showCancelButton();
-      if (showCancelButton !== undefined)
-        control.showCancelButton = showCancelButton;
-      const showLoadingIndicator = this.showLoadingIndicator();
-      if (showLoadingIndicator !== undefined)
-        control.showLoadingIndicator = showLoadingIndicator;
-      const progressStyle = this.progressStyle();
-      if (progressStyle !== undefined) control.progressStyle = progressStyle;
-      const keepPreviousOnCancel = this.keepPreviousOnCancel();
-      if (keepPreviousOnCancel !== undefined)
-        control.keepPreviousOnCancel = keepPreviousOnCancel;
-      const loadingTemplate = this.loadingTemplate();
-      if (loadingTemplate !== undefined)
-        control.loadingTemplate = loadingTemplate;
-      const progressTemplate = this.progressTemplate();
-      if (progressTemplate !== undefined)
-        control.progressTemplate = progressTemplate;
-      const errorTemplate = this.errorTemplate();
-      if (errorTemplate !== undefined) control.errorTemplate = errorTemplate;
-      const dropOverlayTemplate = this.dropOverlayTemplate();
-      if (dropOverlayTemplate !== undefined)
-        control.dropOverlayTemplate = dropOverlayTemplate;
-      const passwordPromptTemplate = this.passwordPromptTemplate();
-      if (passwordPromptTemplate !== undefined)
-        control.passwordPromptTemplate = passwordPromptTemplate;
-      const errorMessages = this.errorMessages();
-      if (errorMessages !== undefined) control.errorMessages = errorMessages;
-      const requestHeaders = this.requestHeaders();
-      if (requestHeaders !== undefined) control.requestHeaders = requestHeaders;
-      const withCredentials = this.withCredentials();
-      if (withCredentials !== undefined)
-        control.withCredentials = withCredentials;
-      const requestMode = this.requestMode();
-      if (requestMode !== undefined) control.requestMode = requestMode;
-      const referrerPolicy = this.referrerPolicy();
-      if (referrerPolicy !== undefined) control.referrerPolicy = referrerPolicy;
-      const fetchFn = this.fetchFn();
-      if (fetchFn !== undefined) control.fetchFn = fetchFn;
-      const onAuthChallenge = this.onAuthChallenge();
-      if (onAuthChallenge !== undefined)
-        control.onAuthChallenge = onAuthChallenge;
-      const retry = this.retry();
-      if (retry !== undefined) control.retry = retry;
+      syncProp(control, 'signal', this.signal());
+      syncProp(control, 'loadState', this.loadState());
+      syncProp(control, 'loadProgress', this.loadProgress());
+      syncProp(control, 'lastError', this.lastError());
+      syncProp(control, 'documentInfo', this.documentInfo());
+      syncProp(control, 'loadId', this.loadId());
+      syncProp(control, 'policy', this.policy());
+      syncProp(control, 'detection', this.detection());
+      syncProp(control, 'fallback', this.fallback());
+      syncProp(control, 'image', this.image());
+      syncProp(control, 'svg', this.svg());
+      syncProp(control, 'text', this.text());
+      syncProp(control, 'markdown', this.markdown());
+      syncProp(control, 'worker', this.worker());
+      syncProp(control, 'diagnostics', this.diagnostics());
+      syncProp(control, 'converters', this.converters());
+      syncProp(control, 'decoderLoader', this.decoderLoader());
+      syncProp(control, 'assetBaseUrl', this.assetBaseUrl());
+      syncProp(control, 'capabilities', this.capabilities());
+      syncProp(control, 'diagnosticsLog', this.diagnosticsLog());
+      syncProp(control, 'dragging', this.dragging());
+      syncProp(control, 'rejection', this.rejection());
+      syncProp(control, 'passwordPrompt', this.passwordPrompt());
+      syncProp(control, 'timeout', this.timeout());
+      syncProp(control, 'stallTimeout', this.stallTimeout());
+      syncProp(control, 'rangeRequests', this.rangeRequests());
+      syncProp(control, 'rangeFallback', this.rangeFallback());
+      syncProp(control, 'rangeChunkSize', this.rangeChunkSize());
+      syncProp(control, 'maxConcurrentRequests', this.maxConcurrentRequests());
+      syncProp(control, 'prefetchPages', this.prefetchPages());
+      syncProp(control, 'zoom', this.zoom());
+      syncProp(control, 'yieldInterval', this.yieldInterval());
+      syncProp(control, 'progressive', this.progressive());
+      syncProp(control, 'tiling', this.tiling());
+      syncProp(control, 'pageBackground', this.pageBackground());
+      syncProp(control, 'pageBorder', this.pageBorder());
+      syncProp(control, 'imageSmoothing', this.imageSmoothing());
+      syncProp(control, 'imageSmoothingQuality', this.imageSmoothingQuality());
+      syncProp(
+        control,
+        'respectInterpolateFlag',
+        this.respectInterpolateFlag(),
+      );
+      syncProp(control, 'maxCanvasPixels', this.maxCanvasPixels());
+      syncProp(control, 'maxCanvasDimension', this.maxCanvasDimension());
+      syncProp(control, 'pixelRatio', this.pixelRatio());
+      syncProp(control, 'layers', this.layers());
+      syncProp(control, 'progressiveRender', this.progressiveRender());
+      syncProp(control, 'streamLength', this.streamLength());
+      syncProp(control, 'passwordProvider', this.passwordProvider());
+      syncProp(control, 'maxPasswordAttempts', this.maxPasswordAttempts());
+      syncProp(control, 'decoders', this.decoders());
+      syncProp(control, 'source', this.source());
+      syncProp(control, 'sourceEncoding', this.sourceEncoding());
+      syncProp(control, 'transferBuffer', this.transferBuffer());
+      syncProp(control, 'formatHint', this.formatHint());
+      syncProp(control, 'acceptedTypes', this.acceptedTypes());
+      syncProp(control, 'maxFileSize', this.maxFileSize());
+      syncProp(control, 'showOpenButton', this.showOpenButton());
+      syncProp(control, 'allowDrop', this.allowDrop());
+      syncProp(control, 'showCancelButton', this.showCancelButton());
+      syncProp(control, 'showLoadingIndicator', this.showLoadingIndicator());
+      syncProp(control, 'progressStyle', this.progressStyle());
+      syncProp(control, 'keepPreviousOnCancel', this.keepPreviousOnCancel());
+      syncProp(control, 'loadingTemplate', this.loadingTemplate());
+      syncProp(control, 'progressTemplate', this.progressTemplate());
+      syncProp(control, 'errorTemplate', this.errorTemplate());
+      syncProp(control, 'dropOverlayTemplate', this.dropOverlayTemplate());
+      syncProp(
+        control,
+        'passwordPromptTemplate',
+        this.passwordPromptTemplate(),
+      );
+      syncProp(control, 'errorMessages', this.errorMessages());
+      syncProp(control, 'requestHeaders', this.requestHeaders());
+      syncProp(control, 'withCredentials', this.withCredentials());
+      syncProp(control, 'requestMode', this.requestMode());
+      syncProp(control, 'referrerPolicy', this.referrerPolicy());
+      syncProp(control, 'fetchFn', this.fetchFn());
+      syncProp(control, 'onAuthChallenge', this.onAuthChallenge());
+      syncProp(control, 'retry', this.retry());
     });
   }
 

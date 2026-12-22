@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -46,20 +47,13 @@ export class WarChatBubble {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const roleKind = this.roleKind();
-      if (roleKind !== undefined) control.roleKind = roleKind;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const tail = this.tail();
-      if (tail !== undefined) control.tail = tail;
-      const pending = this.pending();
-      if (pending !== undefined) control.pending = pending;
-      const settle = this.settle();
-      if (settle !== undefined) control.settle = settle;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'roleKind', this.roleKind());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'tail', this.tail());
+      syncProp(control, 'pending', this.pending());
+      syncProp(control, 'settle', this.settle());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 }

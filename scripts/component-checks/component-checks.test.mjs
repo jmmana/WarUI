@@ -10,6 +10,7 @@ import { compareBaseline, findDuplicates, shrink } from './duplicates.mjs';
 import { findDirectCalls, findInternalsViolations } from './internals.mjs';
 import { findUndeclared } from './lazy-declared.mjs';
 import { findOrphans } from './orphans.mjs';
+import { findUnbalancedStyles } from './style-braces.mjs';
 
 const fixture = (files) => {
   const dir = mkdtempSync(join(tmpdir(), 'war-checks-'));
@@ -87,6 +88,15 @@ test('duplicates: the baseline can shrink but never grows', () => {
 test('current code passes every check against the committed baseline', async () => {
   const { checkDefaults } = await import('./defaults.mjs');
   assert.deepEqual(checkDefaults(), []);
+});
+
+test('style braces: a rule cut across two literals fails, comments and interpolations pass', () => {
+  const src = fixture({
+    'components/a/cut.ts': 'export const s = css`.a { color: red;`;\n',
+    'components/a/stray.ts': 'export const s = css`} .a { color: red; }`;\n',
+    'components/a/fine.ts': 'export const s = css`/* } */ ${tone({ a: 1 })} .a { content: "}"; }`;\n',
+  });
+  assert.deepEqual(findUnbalancedStyles(src), ['components/a/cut.ts', 'components/a/stray.ts']);
 });
 
 test('internals: direct calls are found, helpers and host methods are not', () => {

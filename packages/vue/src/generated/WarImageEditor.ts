@@ -8,6 +8,7 @@ import type {
   WarImageEditorState,
   WarImageEditorTool,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -66,20 +67,17 @@ export const WarImageEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.editState !== undefined) node.editState = props.editState;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.tool !== undefined) node.tool = props.tool;
-        if (props.tools !== undefined) node.tools = props.tools;
-        if (props.aspect !== undefined) node.aspect = props.aspect;
-        if (props.aspects !== undefined) node.aspects = props.aspects;
-        if (props.crossOrigin !== undefined)
-          node.crossOrigin = props.crossOrigin;
-        if (props.maxFileSize !== undefined)
-          node.maxFileSize = props.maxFileSize;
-        if (props.maxPixels !== undefined) node.maxPixels = props.maxPixels;
-        if (props.previewSize !== undefined)
-          node.previewSize = props.previewSize;
+        syncProp(node, 'src', props.src);
+        syncProp(node, 'editState', props.editState);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'tool', props.tool);
+        syncProp(node, 'tools', props.tools);
+        syncProp(node, 'aspect', props.aspect);
+        syncProp(node, 'aspects', props.aspects);
+        syncProp(node, 'crossOrigin', props.crossOrigin);
+        syncProp(node, 'maxFileSize', props.maxFileSize);
+        syncProp(node, 'maxPixels', props.maxPixels);
+        syncProp(node, 'previewSize', props.previewSize);
       },
       { flush: 'post' },
     );

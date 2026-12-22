@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarLineChartAccessibility,
   WarLineChartColorAssignment,
@@ -112,61 +113,33 @@ export class WarLineChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const series = this.series();
-      if (series !== undefined) control.series = series;
-      const categoryKey = this.categoryKey();
-      if (categoryKey !== undefined) control.categoryKey = categoryKey;
-      const valueKey = this.valueKey();
-      if (valueKey !== undefined) control.valueKey = valueKey;
-      const xField = this.xField();
-      if (xField !== undefined) control.xField = xField;
-      const yField = this.yField();
-      if (yField !== undefined) control.yField = yField;
-      const missing = this.missing();
-      if (missing !== undefined) control.missing = missing;
-      const curve = this.curve();
-      if (curve !== undefined) control.curve = curve;
-      const markers = this.markers();
-      if (markers !== undefined) control.markers = markers;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const colorAssignment = this.colorAssignment();
-      if (colorAssignment !== undefined)
-        control.colorAssignment = colorAssignment;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const dataOptions = this.dataOptions();
-      if (dataOptions !== undefined) control.dataOptions = dataOptions;
-      const y2Axis = this.y2Axis();
-      if (y2Axis !== undefined) control.y2Axis = y2Axis;
-      const source = this.source();
-      if (source !== undefined) control.source = source;
-      const dataVersion = this.dataVersion();
-      if (dataVersion !== undefined) control.dataVersion = dataVersion;
-      const xAxis = this.xAxis();
-      if (xAxis !== undefined) control.xAxis = xAxis;
-      const yAxis = this.yAxis();
-      if (yAxis !== undefined) control.yAxis = yAxis;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const legend = this.legend();
-      if (legend !== undefined) control.legend = legend;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const autoResize = this.autoResize();
-      if (autoResize !== undefined) control.autoResize = autoResize;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const accessibility = this.accessibility();
-      if (accessibility !== undefined) control.accessibility = accessibility;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
+      syncProp(control, 'data', this.data());
+      syncProp(control, 'series', this.series());
+      syncProp(control, 'categoryKey', this.categoryKey());
+      syncProp(control, 'valueKey', this.valueKey());
+      syncProp(control, 'xField', this.xField());
+      syncProp(control, 'yField', this.yField());
+      syncProp(control, 'missing', this.missing());
+      syncProp(control, 'curve', this.curve());
+      syncProp(control, 'markers', this.markers());
+      syncProp(control, 'palette', this.palette());
+      syncProp(control, 'colorAssignment', this.colorAssignment());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'dataOptions', this.dataOptions());
+      syncProp(control, 'y2Axis', this.y2Axis());
+      syncProp(control, 'source', this.source());
+      syncProp(control, 'dataVersion', this.dataVersion());
+      syncProp(control, 'xAxis', this.xAxis());
+      syncProp(control, 'yAxis', this.yAxis());
+      syncProp(control, 'tooltip', this.tooltip());
+      syncProp(control, 'legend', this.legend());
+      syncProp(control, 'width', this.width());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'autoResize', this.autoResize());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'accessibility', this.accessibility());
+      syncProp(control, 'locale', this.locale());
     });
   }
 

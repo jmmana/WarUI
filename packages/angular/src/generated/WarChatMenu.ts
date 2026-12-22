@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChatExtraMessages, WarChatMenuItem } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -49,20 +50,13 @@ export class WarChatMenu {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const text = this.text();
-      if (text !== undefined) control.text = text;
-      const caret = this.caret();
-      if (caret !== undefined) control.caret = caret;
-      const commands = this.commands();
-      if (commands !== undefined) control.commands = commands;
-      const mentions = this.mentions();
-      if (mentions !== undefined) control.mentions = mentions;
-      const active = this.active();
-      if (active !== undefined) control.active = active;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'text', this.text());
+      syncProp(control, 'caret', this.caret());
+      syncProp(control, 'commands', this.commands());
+      syncProp(control, 'mentions', this.mentions());
+      syncProp(control, 'active', this.active());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

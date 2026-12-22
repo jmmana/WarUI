@@ -8,7 +8,7 @@ const example: Example = {
   featureId: 'IMAG-A13-F11',
   title: 'Redaction that removes pixels',
   description:
-    'Solid boxes and strong pixelation. The exported file does not contain what was under them.',
+    'A solid box removes what was under it from the exported file. Pixelation keeps the average colours, so use a solid box for private data.',
   expectedBehavior:
     'Choose Redact and drag over the card number, then export: those pixels are gone.',
   element: 'war-image-editor',

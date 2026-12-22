@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarChatDisplayMode,
   WarChatExtraMessages,
@@ -51,18 +52,12 @@ export class WarChatLauncher {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const mode = this.mode();
-      if (mode !== undefined) control.mode = mode;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const unread = this.unread();
-      if (unread !== undefined) control.unread = unread;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const labels = this.labels();
-      if (labels !== undefined) control.labels = labels;
+      syncProp(control, 'mode', this.mode());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'unread', this.unread());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'labels', this.labels());
     });
   }
 

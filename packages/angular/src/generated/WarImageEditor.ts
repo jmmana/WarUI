@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarImageEditorChangeDetail,
   WarImageEditorErrorDetail,
@@ -75,28 +76,17 @@ export class WarImageEditor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const editState = this.editState();
-      if (editState !== undefined) control.editState = editState;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const tool = this.tool();
-      if (tool !== undefined) control.tool = tool;
-      const tools = this.tools();
-      if (tools !== undefined) control.tools = tools;
-      const aspect = this.aspect();
-      if (aspect !== undefined) control.aspect = aspect;
-      const aspects = this.aspects();
-      if (aspects !== undefined) control.aspects = aspects;
-      const crossOrigin = this.crossOrigin();
-      if (crossOrigin !== undefined) control.crossOrigin = crossOrigin;
-      const maxFileSize = this.maxFileSize();
-      if (maxFileSize !== undefined) control.maxFileSize = maxFileSize;
-      const maxPixels = this.maxPixels();
-      if (maxPixels !== undefined) control.maxPixels = maxPixels;
-      const previewSize = this.previewSize();
-      if (previewSize !== undefined) control.previewSize = previewSize;
+      syncProp(control, 'src', this.src());
+      syncProp(control, 'editState', this.editState());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'tool', this.tool());
+      syncProp(control, 'tools', this.tools());
+      syncProp(control, 'aspect', this.aspect());
+      syncProp(control, 'aspects', this.aspects());
+      syncProp(control, 'crossOrigin', this.crossOrigin());
+      syncProp(control, 'maxFileSize', this.maxFileSize());
+      syncProp(control, 'maxPixels', this.maxPixels());
+      syncProp(control, 'previewSize', this.previewSize());
     });
   }
 

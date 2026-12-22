@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   orientation?: 'horizontal' | 'vertical';
@@ -76,22 +77,14 @@ export class WarIconButtonGroup {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const orientation = this.orientation();
-      if (orientation !== undefined) control.orientation = orientation;
-      const attached = this.attached();
-      if (attached !== undefined) control.attached = attached;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const wrap = this.wrap();
-      if (wrap !== undefined) control.wrap = wrap;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const overflow = this.overflow();
-      if (overflow !== undefined) control.overflow = overflow;
-      const overflowLimit = this.overflowLimit();
-      if (overflowLimit !== undefined) control.overflowLimit = overflowLimit;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
+      syncProp(control, 'orientation', this.orientation());
+      syncProp(control, 'attached', this.attached());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'wrap', this.wrap());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'overflow', this.overflow());
+      syncProp(control, 'overflowLimit', this.overflowLimit());
+      syncProp(control, 'items', this.items());
     });
   }
 

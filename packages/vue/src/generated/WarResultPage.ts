@@ -17,6 +17,7 @@ import type {
   WarResultPageVariant,
   WarResultPageWarningDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -117,42 +118,36 @@ export const WarResultPage = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.status !== undefined) node.status = props.status;
-        if (props.preset !== undefined) node.preset = props.preset;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.headingLevel !== undefined)
-          node.headingLevel = props.headingLevel;
-        if (props.subtitle !== undefined) node.subtitle = props.subtitle;
-        if (props.code !== undefined) node.code = props.code;
-        if (props.details !== undefined) node.details = props.details;
-        if (props.detailsLabel !== undefined)
-          node.detailsLabel = props.detailsLabel;
-        if (props.detailsExpanded !== undefined)
-          node.detailsExpanded = props.detailsExpanded;
-        if (props.icon !== undefined) node.icon = props.icon;
-        if (props.iconLabel !== undefined) node.iconLabel = props.iconLabel;
-        if (props.iconSize !== undefined) node.iconSize = props.iconSize;
-        if (props.showIcon !== undefined) node.showIcon = props.showIcon;
-        if (props.meta !== undefined) node.meta = props.meta;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.actionsAlign !== undefined)
-          node.actionsAlign = props.actionsAlign;
-        if (props.layout !== undefined) node.layout = props.layout;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.fullPage !== undefined) node.fullPage = props.fullPage;
-        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
-        if (props.gap !== undefined) node.gap = props.gap;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
-        if (props.copyableCode !== undefined)
-          node.copyableCode = props.copyableCode;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.live !== undefined) node.live = props.live;
-        if (props.focusOnShow !== undefined)
-          node.focusOnShow = props.focusOnShow;
+        syncProp(node, 'status', props.status);
+        syncProp(node, 'preset', props.preset);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'headingLevel', props.headingLevel);
+        syncProp(node, 'subtitle', props.subtitle);
+        syncProp(node, 'code', props.code);
+        syncProp(node, 'details', props.details);
+        syncProp(node, 'detailsLabel', props.detailsLabel);
+        syncProp(node, 'detailsExpanded', props.detailsExpanded);
+        syncProp(node, 'icon', props.icon);
+        syncProp(node, 'iconLabel', props.iconLabel);
+        syncProp(node, 'iconSize', props.iconSize);
+        syncProp(node, 'showIcon', props.showIcon);
+        syncProp(node, 'meta', props.meta);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'actionsAlign', props.actionsAlign);
+        syncProp(node, 'layout', props.layout);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'fullPage', props.fullPage);
+        syncProp(node, 'maxWidth', props.maxWidth);
+        syncProp(node, 'gap', props.gap);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'unstyled', props.unstyled);
+        syncProp(node, 'copyableCode', props.copyableCode);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'live', props.live);
+        syncProp(node, 'focusOnShow', props.focusOnShow);
       },
       { flush: 'post' },
     );

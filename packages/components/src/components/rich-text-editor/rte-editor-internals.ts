@@ -24,6 +24,8 @@ export interface RichTextEditorInternals {
   valueMessage: string;
   schemaCache: RichTextSchema;
   schemaKey: unknown;
+  /** The `value` or `defaultValue` that the mounted core was built from. */
+  mountedRaw: unknown;
   markStateSig: string;
   markStateTimer: ReturnType<typeof setTimeout> | undefined;
   selectionListener: (() => void) | null;
@@ -38,6 +40,7 @@ function createRichTextEditorInternals(): RichTextEditorInternals {
     syncing: false, lastLoadError: undefined, compositionSel: undefined, compositionMarks: null,
     listenersOn: false, announce: '', toolbarSig: '', codeExcludes: true, builtExcludes: true,
     lastHighlight: '', valueMessage: '', schemaCache: richTextSchema, schemaKey: undefined,
+    mountedRaw: undefined,
     markStateSig: '', markStateTimer: undefined, selectionListener: null,
   };
 }

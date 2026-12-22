@@ -8,6 +8,7 @@ import type {
   WarSpinnerRoleMode,
   WarSpinnerStage,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -344,192 +345,137 @@ export const WarSpinner = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.i18n !== undefined) node.i18n = props.i18n;
-        if (props.formatOptions !== undefined)
-          node.formatOptions = props.formatOptions;
-        if (props.enterDuration !== undefined)
-          node.enterDuration = props.enterDuration;
-        if (props.leaveDuration !== undefined)
-          node.leaveDuration = props.leaveDuration;
-        if (props.buttonMode !== undefined) node.buttonMode = props.buttonMode;
-        if (props.labelWhileLoading !== undefined)
-          node.labelWhileLoading = props.labelWhileLoading;
-        if (props.preserveWidth !== undefined)
-          node.preserveWidth = props.preserveWidth;
-        if (props.anchor !== undefined) node.anchor = props.anchor;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.portal !== undefined) node.portal = props.portal;
-        if (props.cancelable !== undefined) node.cancelable = props.cancelable;
-        if (props.roleMode !== undefined) node.roleMode = props.roleMode;
-        if (props.ariaLabelledby !== undefined)
-          node.ariaLabelledby = props.ariaLabelledby;
-        if (props.valueTextTemplate !== undefined)
-          node.valueTextTemplate = props.valueTextTemplate;
-        if (props.decorative !== undefined) node.decorative = props.decorative;
-        if (props.respectReducedMotion !== undefined)
-          node.respectReducedMotion = props.respectReducedMotion;
-        if (props.announce !== undefined) node.announce = props.announce;
-        if (props.announceIntervalMs !== undefined)
-          node.announceIntervalMs = props.announceIntervalMs;
-        if (props.completionText !== undefined)
-          node.completionText = props.completionText;
-        if (props.announcement !== undefined)
-          node.announcement = props.announcement;
-        if (props.motionReduced !== undefined)
-          node.motionReduced = props.motionReduced;
-        if (props.cancelDelay !== undefined)
-          node.cancelDelay = props.cancelDelay;
-        if (props.cancelLabel !== undefined)
-          node.cancelLabel = props.cancelLabel;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.isolateBidi !== undefined)
-          node.isolateBidi = props.isolateBidi;
-        if (props.currentStep !== undefined)
-          node.currentStep = props.currentStep;
-        if (props.totalSteps !== undefined) node.totalSteps = props.totalSteps;
-        if (props.showElapsedAfterMs !== undefined)
-          node.showElapsedAfterMs = props.showElapsedAfterMs;
-        if (props.slowHintLabel !== undefined)
-          node.slowHintLabel = props.slowHintLabel;
-        if (props.localizeRole !== undefined)
-          node.localizeRole = props.localizeRole;
-        if (props.trackOutcome !== undefined)
-          node.trackOutcome = props.trackOutcome;
-        if (props.successMessage !== undefined)
-          node.successMessage = props.successMessage;
-        if (props.errorMessage !== undefined)
-          node.errorMessage = props.errorMessage;
-        if (props.escalation !== undefined) node.escalation = props.escalation;
-        if (props.escalationSteps !== undefined)
-          node.escalationSteps = props.escalationSteps;
-        if (props.retryable !== undefined) node.retryable = props.retryable;
-        if (props.maxRetries !== undefined) node.maxRetries = props.maxRetries;
-        if (props.retryLabel !== undefined) node.retryLabel = props.retryLabel;
-        if (props.stages !== undefined) node.stages = props.stages;
-        if (props.currentStage !== undefined)
-          node.currentStage = props.currentStage;
-        if (props.etaFormat !== undefined) node.etaFormat = props.etaFormat;
-        if (props.etaEstimator !== undefined)
-          node.etaEstimator = props.etaEstimator;
-        if (props.slowAfter !== undefined) node.slowAfter = props.slowAfter;
-        if (props.persist !== undefined) node.persist = props.persist;
-        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.mode !== undefined) node.mode = props.mode;
-        if (props.autoPositionParent !== undefined)
-          node.autoPositionParent = props.autoPositionParent;
-        if (props.smoothProgress !== undefined)
-          node.smoothProgress = props.smoothProgress;
-        if (props.stallTimeoutMs !== undefined)
-          node.stallTimeoutMs = props.stallTimeoutMs;
-        if (props.overlay !== undefined) node.overlay = props.overlay;
-        if (props.target !== undefined) node.target = props.target;
-        if (props.fullscreen !== undefined) node.fullscreen = props.fullscreen;
-        if (props.zIndex !== undefined) node.zIndex = props.zIndex;
-        if (props.backdropColor !== undefined)
-          node.backdropColor = props.backdropColor;
-        if (props.backdropOpacity !== undefined)
-          node.backdropOpacity = props.backdropOpacity;
-        if (props.backdropBlur !== undefined)
-          node.backdropBlur = props.backdropBlur;
-        if (props.blockInteraction !== undefined)
-          node.blockInteraction = props.blockInteraction;
-        if (props.delay !== undefined) node.delay = props.delay;
-        if (props.minDuration !== undefined)
-          node.minDuration = props.minDuration;
-        if (props.transition !== undefined) node.transition = props.transition;
-        if (props.spinning !== undefined) node.spinning = props.spinning;
-        if (props.arcLength !== undefined) node.arcLength = props.arcLength;
-        if (props.breathe !== undefined) node.breathe = props.breathe;
-        if (props.dotCount !== undefined) node.dotCount = props.dotCount;
-        if (props.dotMotion !== undefined) node.dotMotion = props.dotMotion;
-        if (props.barCount !== undefined) node.barCount = props.barCount;
-        if (props.barWidth !== undefined) node.barWidth = props.barWidth;
-        if (props.phaseDelay !== undefined) node.phaseDelay = props.phaseDelay;
-        if (props.barLayout !== undefined) node.barLayout = props.barLayout;
-        if (props.rippleCount !== undefined)
-          node.rippleCount = props.rippleCount;
-        if (props.interval !== undefined) node.interval = props.interval;
-        if (props.orbits !== undefined) node.orbits = props.orbits;
-        if (props.orbitSpeeds !== undefined)
-          node.orbitSpeeds = props.orbitSpeeds;
-        if (props.determinate !== undefined)
-          node.determinate = props.determinate;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.min !== undefined) node.min = props.min;
-        if (props.max !== undefined) node.max = props.max;
-        if (props.transitionDuration !== undefined)
-          node.transitionDuration = props.transitionDuration;
-        if (props.showValue !== undefined) node.showValue = props.showValue;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.labelPosition !== undefined)
-          node.labelPosition = props.labelPosition;
-        if (props.segments !== undefined) node.segments = props.segments;
-        if (props.activeSegments !== undefined)
-          node.activeSegments = props.activeSegments;
-        if (props.segmentGap !== undefined) node.segmentGap = props.segmentGap;
-        if (props.artworkMotion !== undefined)
-          node.artworkMotion = props.artworkMotion;
-        if (props.src !== undefined) node.src = props.src;
-        if (props.imageMotion !== undefined)
-          node.imageMotion = props.imageMotion;
-        if (props.revealProgress !== undefined)
-          node.revealProgress = props.revealProgress;
-        if (props.frameInterval !== undefined)
-          node.frameInterval = props.frameInterval;
-        if (props.frames !== undefined) node.frames = props.frames;
-        if (props.active !== undefined) node.active = props.active;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.timeout !== undefined) node.timeout = props.timeout;
-        if (props.paused !== undefined) node.paused = props.paused;
-        if (props.pausedText !== undefined) node.pausedText = props.pausedText;
-        if (props.outcome !== undefined) node.outcome = props.outcome;
-        if (props.outcomeDuration !== undefined)
-          node.outcomeDuration = props.outcomeDuration;
-        if (props.type !== undefined) node.type = props.type;
-        if (props.size !== undefined) node.size = props.size;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.color !== undefined) node.color = props.color;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.labelPlacement !== undefined)
-          node.labelPlacement = props.labelPlacement;
-        if (props.scrim !== undefined) node.scrim = props.scrim;
-        if (props.showCard !== undefined) node.showCard = props.showCard;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.spinCustomSlot !== undefined)
-          node.spinCustomSlot = props.spinCustomSlot;
-        if (props.strokeWidth !== undefined)
-          node.strokeWidth = props.strokeWidth;
-        if (props.strokeCap !== undefined) node.strokeCap = props.strokeCap;
-        if (props.track !== undefined) node.track = props.track;
-        if (props.trackColor !== undefined) node.trackColor = props.trackColor;
-        if (props.trackOpacity !== undefined)
-          node.trackOpacity = props.trackOpacity;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.gradientStops !== undefined)
-          node.gradientStops = props.gradientStops;
-        if (props.gradientAngle !== undefined)
-          node.gradientAngle = props.gradientAngle;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.easing !== undefined) node.easing = props.easing;
-        if (props.speed !== undefined) node.speed = props.speed;
-        if (props.spinDirection !== undefined)
-          node.spinDirection = props.spinDirection;
-        if (props.phase !== undefined) node.phase = props.phase;
-        if (props.syncGroup !== undefined) node.syncGroup = props.syncGroup;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.messageInterval !== undefined)
-          node.messageInterval = props.messageInterval;
-        if (props.labelGap !== undefined) node.labelGap = props.labelGap;
-        if (props.inline !== undefined) node.inline = props.inline;
-        if (props.verticalAlign !== undefined)
-          node.verticalAlign = props.verticalAlign;
-        if (props.align !== undefined) node.align = props.align;
-        if (props.fill !== undefined) node.fill = props.fill;
-        if (props.label !== undefined) node.label = props.label;
+        syncProp(node, 'i18n', props.i18n);
+        syncProp(node, 'formatOptions', props.formatOptions);
+        syncProp(node, 'enterDuration', props.enterDuration);
+        syncProp(node, 'leaveDuration', props.leaveDuration);
+        syncProp(node, 'buttonMode', props.buttonMode);
+        syncProp(node, 'labelWhileLoading', props.labelWhileLoading);
+        syncProp(node, 'preserveWidth', props.preserveWidth);
+        syncProp(node, 'anchor', props.anchor);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'portal', props.portal);
+        syncProp(node, 'cancelable', props.cancelable);
+        syncProp(node, 'roleMode', props.roleMode);
+        syncProp(node, 'ariaLabelledby', props.ariaLabelledby);
+        syncProp(node, 'valueTextTemplate', props.valueTextTemplate);
+        syncProp(node, 'decorative', props.decorative);
+        syncProp(node, 'respectReducedMotion', props.respectReducedMotion);
+        syncProp(node, 'announce', props.announce);
+        syncProp(node, 'announceIntervalMs', props.announceIntervalMs);
+        syncProp(node, 'completionText', props.completionText);
+        syncProp(node, 'announcement', props.announcement);
+        syncProp(node, 'motionReduced', props.motionReduced);
+        syncProp(node, 'cancelDelay', props.cancelDelay);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'isolateBidi', props.isolateBidi);
+        syncProp(node, 'currentStep', props.currentStep);
+        syncProp(node, 'totalSteps', props.totalSteps);
+        syncProp(node, 'showElapsedAfterMs', props.showElapsedAfterMs);
+        syncProp(node, 'slowHintLabel', props.slowHintLabel);
+        syncProp(node, 'localizeRole', props.localizeRole);
+        syncProp(node, 'trackOutcome', props.trackOutcome);
+        syncProp(node, 'successMessage', props.successMessage);
+        syncProp(node, 'errorMessage', props.errorMessage);
+        syncProp(node, 'escalation', props.escalation);
+        syncProp(node, 'escalationSteps', props.escalationSteps);
+        syncProp(node, 'retryable', props.retryable);
+        syncProp(node, 'maxRetries', props.maxRetries);
+        syncProp(node, 'retryLabel', props.retryLabel);
+        syncProp(node, 'stages', props.stages);
+        syncProp(node, 'currentStage', props.currentStage);
+        syncProp(node, 'etaFormat', props.etaFormat);
+        syncProp(node, 'etaEstimator', props.etaEstimator);
+        syncProp(node, 'slowAfter', props.slowAfter);
+        syncProp(node, 'persist', props.persist);
+        syncProp(node, 'persistKey', props.persistKey);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'mode', props.mode);
+        syncProp(node, 'autoPositionParent', props.autoPositionParent);
+        syncProp(node, 'smoothProgress', props.smoothProgress);
+        syncProp(node, 'stallTimeoutMs', props.stallTimeoutMs);
+        syncProp(node, 'overlay', props.overlay);
+        syncProp(node, 'target', props.target);
+        syncProp(node, 'fullscreen', props.fullscreen);
+        syncProp(node, 'zIndex', props.zIndex);
+        syncProp(node, 'backdropColor', props.backdropColor);
+        syncProp(node, 'backdropOpacity', props.backdropOpacity);
+        syncProp(node, 'backdropBlur', props.backdropBlur);
+        syncProp(node, 'blockInteraction', props.blockInteraction);
+        syncProp(node, 'delay', props.delay);
+        syncProp(node, 'minDuration', props.minDuration);
+        syncProp(node, 'transition', props.transition);
+        syncProp(node, 'spinning', props.spinning);
+        syncProp(node, 'arcLength', props.arcLength);
+        syncProp(node, 'breathe', props.breathe);
+        syncProp(node, 'dotCount', props.dotCount);
+        syncProp(node, 'dotMotion', props.dotMotion);
+        syncProp(node, 'barCount', props.barCount);
+        syncProp(node, 'barWidth', props.barWidth);
+        syncProp(node, 'phaseDelay', props.phaseDelay);
+        syncProp(node, 'barLayout', props.barLayout);
+        syncProp(node, 'rippleCount', props.rippleCount);
+        syncProp(node, 'interval', props.interval);
+        syncProp(node, 'orbits', props.orbits);
+        syncProp(node, 'orbitSpeeds', props.orbitSpeeds);
+        syncProp(node, 'determinate', props.determinate);
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'min', props.min);
+        syncProp(node, 'max', props.max);
+        syncProp(node, 'transitionDuration', props.transitionDuration);
+        syncProp(node, 'showValue', props.showValue);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'labelPosition', props.labelPosition);
+        syncProp(node, 'segments', props.segments);
+        syncProp(node, 'activeSegments', props.activeSegments);
+        syncProp(node, 'segmentGap', props.segmentGap);
+        syncProp(node, 'artworkMotion', props.artworkMotion);
+        syncProp(node, 'src', props.src);
+        syncProp(node, 'imageMotion', props.imageMotion);
+        syncProp(node, 'revealProgress', props.revealProgress);
+        syncProp(node, 'frameInterval', props.frameInterval);
+        syncProp(node, 'frames', props.frames);
+        syncProp(node, 'active', props.active);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'timeout', props.timeout);
+        syncProp(node, 'paused', props.paused);
+        syncProp(node, 'pausedText', props.pausedText);
+        syncProp(node, 'outcome', props.outcome);
+        syncProp(node, 'outcomeDuration', props.outcomeDuration);
+        syncProp(node, 'type', props.type);
+        syncProp(node, 'size', props.size);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'color', props.color);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'labelPlacement', props.labelPlacement);
+        syncProp(node, 'scrim', props.scrim);
+        syncProp(node, 'showCard', props.showCard);
+        syncProp(node, 'printMode', props.printMode);
+        syncProp(node, 'spinCustomSlot', props.spinCustomSlot);
+        syncProp(node, 'strokeWidth', props.strokeWidth);
+        syncProp(node, 'strokeCap', props.strokeCap);
+        syncProp(node, 'track', props.track);
+        syncProp(node, 'trackColor', props.trackColor);
+        syncProp(node, 'trackOpacity', props.trackOpacity);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'gradientStops', props.gradientStops);
+        syncProp(node, 'gradientAngle', props.gradientAngle);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'easing', props.easing);
+        syncProp(node, 'speed', props.speed);
+        syncProp(node, 'spinDirection', props.spinDirection);
+        syncProp(node, 'phase', props.phase);
+        syncProp(node, 'syncGroup', props.syncGroup);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'messageInterval', props.messageInterval);
+        syncProp(node, 'labelGap', props.labelGap);
+        syncProp(node, 'inline', props.inline);
+        syncProp(node, 'verticalAlign', props.verticalAlign);
+        syncProp(node, 'align', props.align);
+        syncProp(node, 'fill', props.fill);
+        syncProp(node, 'label', props.label);
       },
       { flush: 'post' },
     );
@@ -547,9 +493,11 @@ export const WarSpinner = defineComponent({
             emit('countchange', event);
           },
           'on:war-show': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('show', event);
           },
           'on:war-hide': (event: CustomEvent<unknown>) => {
+            if (event.target !== event.currentTarget) return;
             emit('hide', event);
           },
           'on:war-timeout': (event: CustomEvent<unknown>) => {

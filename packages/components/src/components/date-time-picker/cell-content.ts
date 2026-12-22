@@ -110,6 +110,33 @@ export const cellContentStyles = css`
   .cell {
     position: relative;
   }
+  /* Default look of days out of range and of the header buttons. */
+  .cell:disabled,
+  .cell[aria-disabled='true'] {
+    opacity: 0.45;
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+  .header button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--war-radius-sm);
+    min-inline-size: var(--war-control-block-size, 2.25rem);
+    min-block-size: var(--war-control-block-size, 2.25rem);
+    cursor: pointer;
+  }
+  .header button:hover:not(:disabled) {
+    border-color: var(--war-color-border-subtle);
+  }
+  .header button:disabled:not(.title) {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .header button:focus-visible {
+    outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring);
+  }
   /* Room above every number, so a badge never covers one. */
   .cell[data-badged] {
     padding-block-start: 0.8em;

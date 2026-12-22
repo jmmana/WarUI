@@ -77,10 +77,10 @@ function renderSizeFields(editor: EditorController): TemplateResult {
     role="group"
     aria-label=${editor.text('imageEditorResize')}
   >
-    ${renderNumberField(editor.text('imageEditorWidth'), size.width, (n) =>
+    ${renderNumberField(editor.text('imageEditorOutputWidth'), size.width, (n) =>
       set('width', n),
     )}
-    ${renderNumberField(editor.text('imageEditorHeight'), size.height, (n) =>
+    ${renderNumberField(editor.text('imageEditorOutputHeight'), size.height, (n) =>
       set('height', n),
     )}
     <label class="check"
