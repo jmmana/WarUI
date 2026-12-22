@@ -3,10 +3,13 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import '../../progress-bar/war-progress-bar.js';
 import { formatBytes } from '../../file-uploader/format.js';
-import { accepts } from '../../file-uploader/logic.js';
+import { accepts, renameFile } from '../../file-uploader/logic.js';
 import { handleInnerEvent } from '../file-manager-events.js';
+import { getNameResults, isReplaceable } from '../file-manager-names.js';
+import { isFolder } from '../file-manager-source.js';
 import { renderIcon } from '../file-manager-icons.js';
 import type { FileManagerState } from '../file-manager-state.js';
+import type { WarFileItem } from '../file-manager-types.js';
 import { styles as uploadStyles } from '../file-manager-upload-styles.js';
 
 export const styles = uploadStyles;
@@ -22,6 +25,8 @@ export interface Upload {
   status: 'waiting' | 'uploading' | 'done' | 'error' | 'rejected';
   error: string;
   abort?: AbortController | undefined;
+  /** The stored item this one takes the place of. */
+  replace?: WarFileItem | undefined;
 }
 
 const queues = new WeakMap<FileManagerState, Upload[]>();
@@ -46,35 +51,72 @@ function getRejection(host: FileManagerState, file: File, at: number): string {
   return '';
 }
 
-/** Takes files for a folder: checks them, announces them and sends them. */
-export function handleFiles(
+/** A file waiting to be sent, or refused with the reason. */
+const getUpload = (file: File, folderId: string, error = ''): Upload => ({
+  key: ++lastKey,
+  file,
+  folderId,
+  progress: 0,
+  status: error ? 'rejected' : 'waiting',
+  error,
+});
+
+/** Asks about the taken names; the files to send, renamed where asked. */
+async function getAccepted(
   host: FileManagerState,
   files: readonly File[],
   folderId: string,
-): void {
+): Promise<Upload[]> {
+  const pending = getUploads(host)
+    .filter((u) => u.folderId === folderId && u.status !== 'done')
+    .filter((u) => u.status !== 'rejected')
+    .map((u) => u.file.name);
+  const results = await getNameResults(
+    host,
+    folderId,
+    files.map((file) => ({
+      value: file,
+      name: file.name,
+      canReplace: (existing: WarFileItem) =>
+        !isFolder(existing) && isReplaceable(host, existing),
+    })),
+    pending,
+  );
+  return (results ?? []).map(({ value, name, replace }) => ({
+    ...getUpload(renameFile(value, name), folderId),
+    replace,
+  }));
+}
+
+/** Takes files for a folder: checks them, announces them and sends them. */
+export async function handleFiles(
+  host: FileManagerState,
+  files: readonly File[],
+  folderId: string,
+): Promise<void> {
   const target = host.source.item(folderId);
   if (!host.isOffered('upload') || target?.permissions?.upload === false)
     return;
-  const entries = files.map((file, at): Upload => {
+  const good: File[] = [];
+  for (const [at, file] of files.entries()) {
     const error = getRejection(host, file, at);
-    return {
-      key: ++lastKey,
-      file,
-      folderId,
-      progress: 0,
-      status: error ? 'rejected' : 'waiting',
-      error,
-    };
-  });
-  const good = entries.filter((entry) => !entry.error);
-  const detail = { files: good.map((entry) => entry.file), folderId };
-  const isSent = !good.length || host.fire('upload', detail, true);
-  const provided = !!host.provider?.upload;
-  getUploads(host).push(
-    ...entries.filter((entry) => entry.error || (isSent && provided)),
-  );
-  for (const entry of entries)
-    if (entry.error) host.announce(`${entry.file.name}: ${entry.error}`);
+    if (!error) good.push(file);
+    else {
+      getUploads(host).push(getUpload(file, folderId, error));
+      host.announce(`${file.name}: ${error}`);
+    }
+  }
+  host.requestUpdate();
+  if (!good.length) return;
+  const entries = await getAccepted(host, good, folderId);
+  if (!entries.length) return;
+  const detail = {
+    files: entries.map((entry) => entry.file),
+    folderId,
+    replace: entries.flatMap((entry) => entry.replace ?? []),
+  };
+  if (!host.fire('upload', detail, true) || !host.provider?.upload) return;
+  getUploads(host).push(...entries);
   handleQueue(host);
 }
 
@@ -97,7 +139,7 @@ async function handleSend(
   if (!provider?.upload) return;
   const abort = (entry.abort = new AbortController());
   Object.assign(entry, { status: 'uploading', progress: 0, error: '' });
-  const { file, folderId } = entry;
+  const { file, folderId, replace } = entry;
   const onProgress = (percent: number) => {
     entry.progress = Math.max(0, Math.min(100, Math.round(percent)));
     host.requestUpdate();
@@ -106,6 +148,7 @@ async function handleSend(
     const item = await provider.upload(file, folderId, {
       signal: abort.signal,
       onProgress,
+      ...(replace ? { replace } : {}),
     });
     if (abort.signal.aborted) return;
     Object.assign(entry, { status: 'done', progress: 100 });

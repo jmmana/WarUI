@@ -94,9 +94,13 @@ export const fileManagerViewStyles = css`
     outline-offset: -2px;
     background: var(--fm-selected);
   }
-  .show-more {
-    display: block;
-    margin: 0.5rem auto;
+  .sr-only {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   @container (max-width: 40rem) {
     .row {

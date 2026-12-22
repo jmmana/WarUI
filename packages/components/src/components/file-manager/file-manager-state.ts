@@ -5,6 +5,7 @@ import { loadFeature } from '../../base/features.js';
 import { registerMessages } from '../../base/messages.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import type { ConflictAnswer } from './file-manager-names.js';
 import { renderIcon } from './file-manager-icons.js';
 import { isAllowed, isOffered } from './file-manager-permissions.js';
 import { FileManagerProperties } from './file-manager-properties.js';
@@ -18,9 +19,6 @@ import { getVisibleItems } from './file-manager-view.js';
 
 registerMessages('file-manager', 'en', en);
 
-/** Items drawn at first, and added by each "Show more". */
-export const PAGE = 200;
-
 /** A name being typed: a new folder when `id` is undefined. */
 export interface FileEdit {
   id: string | undefined;
@@ -29,7 +27,18 @@ export interface FileEdit {
 
 export type FileDialog =
   | { kind: 'delete'; items: WarFileItem[] }
-  | { kind: 'move' | 'copy'; items: WarFileItem[] };
+  | { kind: 'move' | 'copy'; items: WarFileItem[] }
+  | FileConflict;
+
+/** The question about a name that is already taken. */
+export interface FileConflict {
+  kind: 'conflict';
+  name: string;
+  canReplace: boolean;
+  /** Taken names still to be asked about. */
+  remaining: number;
+  done: (answer: ConflictAnswer | undefined) => void;
+}
 
 export interface FileClipboard {
   mode: 'move' | 'copy';
@@ -54,8 +63,8 @@ export class FileManagerState extends FileManagerProperties {
   anchorId: string | undefined;
   /** @internal */
   wantsFocus = false;
-  /** @internal */
-  limit = PAGE;
+  /** @internal The folder tree is open over the content, on a narrow screen. */
+  isTreeOpen = false;
   /** @internal */
   editing: FileEdit | undefined;
   /** @internal */
@@ -138,11 +147,18 @@ export class FileManagerState extends FileManagerProperties {
 
   /** Shows a folder; `war-folder-change` may cancel it. */
   openFolder(folderId: string): boolean {
+    if (this.isTreeOpen) {
+      this.isTreeOpen = false;
+      this.wantsFocus = true;
+      this.requestUpdate();
+    }
     if (folderId === this.folderId) return false;
     if (!this.fire('folder-change', { folderId }, true)) return false;
     this.folderId = folderId;
     this.query = '';
     this.editing = undefined;
+    const content = this.shadowRoot?.querySelector('.content');
+    if (content) content.scrollTop = 0;
     this.clearSelection();
     return true;
   }

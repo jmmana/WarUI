@@ -96,20 +96,26 @@ export function createMemoryProvider(
       }
     },
     remove: async (items) => take(ids(items)),
-    move: async (items, folderId) => {
-      take(ids(items));
-      folders.get(folderId)?.push(...items);
+    move: async (items, folderId, { replace, names }) => {
+      take(new Set([...ids(items), ...ids(replace)]));
+      for (const item of items)
+        folders
+          .get(folderId)
+          ?.push({ ...item, name: names[item.id] ?? item.name });
     },
-    copy: async (items, folderId) => {
-      for (const { id: _id, ...item } of items) add(folderId, item);
+    copy: async (items, folderId, { replace, names }) => {
+      take(ids(replace));
+      for (const { id, ...item } of items)
+        add(folderId, { ...item, name: names[id] ?? item.name });
     },
     download: async () => {},
-    upload: async (file, folderId, { signal, onProgress }) => {
+    upload: async (file, folderId, { signal, onProgress, replace }) => {
       for (let percent = 20; percent <= 100; percent += 20) {
         await new Promise((resolve) => setTimeout(resolve, 150));
         if (signal.aborted) return undefined;
         onProgress(percent);
       }
+      if (replace) take(new Set([replace.id]));
       return add(folderId, {
         name: file.name,
         size: file.size,

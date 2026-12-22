@@ -147,17 +147,28 @@ const layout = css`
     font-weight: 600;
   }
   .body {
+    position: relative;
     display: flex;
     flex: 1;
     min-block-size: 0;
   }
   .tree-pane {
+    display: flex;
     flex: none;
     inline-size: var(--war-file-manager-tree-width, 14rem);
     max-inline-size: 45%;
-    overflow: auto;
-    resize: horizontal;
+    min-block-size: 0;
     border-inline-end: 1px solid var(--fm-border);
+  }
+  .details-pane {
+    flex: none;
+    inline-size: var(--war-file-manager-details-width, 15rem);
+    max-inline-size: 45%;
+    overflow: auto;
+    border-inline-start: 1px solid var(--fm-border);
+  }
+  .toolbar .folders-toggle {
+    display: none;
   }
   .content {
     flex: 1;
@@ -199,7 +210,7 @@ const layout = css`
     border-radius: var(--war-radius-sm, 0.25rem);
     color: var(--war-color-on-surface);
   }
-  @container (max-width: 75rem) {
+  @container (max-width: 90rem) {
     .toolbar .item .text {
       display: none;
     }
@@ -207,6 +218,25 @@ const layout = css`
   @container (max-width: 40rem) {
     .tree-pane {
       display: none;
+    }
+    .tree-pane.open,
+    .details-pane {
+      position: absolute;
+      inset-block: 0;
+      z-index: 2;
+      background: var(--war-color-surface);
+      max-inline-size: 85%;
+      box-shadow: 0 0 1rem var(--war-color-border);
+    }
+    .tree-pane.open {
+      display: flex;
+      inset-inline-start: 0;
+    }
+    .details-pane {
+      inset-inline-end: 0;
+    }
+    .toolbar .folders-toggle {
+      display: inline-flex;
     }
     .toolbar .text {
       display: none;

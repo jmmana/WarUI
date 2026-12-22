@@ -7,7 +7,7 @@ import {
   handleCommand,
   type FileCommand,
 } from './file-manager-commands.js';
-import { renderIcon } from './file-manager-icons.js';
+import { renderIcon, type FileIconName } from './file-manager-icons.js';
 import type { FileManagerState } from './file-manager-state.js';
 
 function handleToolbarKey(event: KeyboardEvent): void {
@@ -19,7 +19,7 @@ function handleToolbarKey(event: KeyboardEvent): void {
     count: buttons.length,
     columns: buttons.length,
     rtl: bar.matches(':dir(rtl)'),
-    isEnabled: () => true,
+    isEnabled: (at) => getComputedStyle(buttons[at]!).display !== 'none',
   });
   if (next === index) return;
   event.preventDefault();
@@ -50,22 +50,67 @@ function renderCommand(
   </button>`;
 }
 
-function renderViewButton(host: FileManagerState, view: 'list' | 'grid') {
-  const label = host.message(`fileManager.${view}View`);
+/** An icon button that stays pressed, or says that it opened something. */
+function renderToggle(
+  command: { id: FileIconName; label: string },
+  state: { pressed?: boolean; expanded?: boolean },
+  run: () => void,
+) {
+  const { id, label } = command;
   return html`<button
     type="button"
     part="command"
-    class="view"
-    data-command=${view}
+    class=${`toggle ${id}-toggle`}
+    data-command=${id}
     title=${label}
     aria-label=${label}
-    aria-pressed=${String(host.view === view)}
+    aria-pressed=${state.pressed ?? nothing}
+    aria-expanded=${state.expanded ?? nothing}
     tabindex="-1"
-    @click=${() => handleCommand(host, view, [])}
+    @click=${run}
   >
-    ${renderIcon(view)}
+    ${renderIcon(id)}
   </button>`;
 }
+
+const renderViewButton = (host: FileManagerState, view: 'list' | 'grid') =>
+  renderToggle(
+    { id: view, label: host.message(`fileManager.${view}View`) },
+    { pressed: host.view === view },
+    () => handleCommand(host, view, []),
+  );
+
+/** Shows the tree over the content, on screens too narrow to hold both. */
+function renderTreeToggle(host: FileManagerState) {
+  if (host.hideTree) return nothing;
+  const label = host.message('fileManager.folders');
+  return renderToggle(
+    { id: 'folders', label },
+    { expanded: host.isTreeOpen },
+    () => void setTreeOpen(host, !host.isTreeOpen),
+  );
+}
+
+/** Opens or closes the tree of a narrow screen, and moves the focus with it. */
+export async function setTreeOpen(
+  host: FileManagerState,
+  isOpen: boolean,
+): Promise<void> {
+  host.isTreeOpen = isOpen;
+  host.requestUpdate();
+  await host.updateComplete;
+  const target = isOpen ? 'war-tree-view' : '[data-command="folders"]';
+  host.renderRoot.querySelector<HTMLElement>(target)?.focus();
+}
+
+const renderDetailsToggle = (host: FileManagerState) =>
+  renderToggle(
+    { id: 'details', label: host.message('fileManager.details') },
+    { pressed: host.details },
+    () => {
+      host.details = !host.details;
+    },
+  );
 
 /** The toolbar and the search box. */
 export function renderToolbar(host: FileManagerState) {
@@ -78,6 +123,7 @@ export function renderToolbar(host: FileManagerState) {
       aria-label=${host.message('fileManager.toolbar')}
       @keydown=${handleToolbarKey}
     >
+      ${renderTreeToggle(host)}
       <slot name="toolbar-start"></slot>
       ${getFolderCommands(host).map((c) => renderCommand(host, c, 'folder'))}
       <span class="divider" role="separator"></span>
@@ -87,6 +133,7 @@ export function renderToolbar(host: FileManagerState) {
       <slot name="toolbar-end"></slot>
       <span class="spacer"></span>
       ${renderViewButton(host, 'list')}${renderViewButton(host, 'grid')}
+      ${renderDetailsToggle(host)}
     </div>
     <input
       type="search"

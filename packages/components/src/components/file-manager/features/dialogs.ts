@@ -1,5 +1,6 @@
-/** The delete confirmation and the choice of a destination folder. */
+/** Delete confirmation, choice of a destination folder and taken names. */
 import { html, nothing } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import '../../alert-dialog/war-alert-dialog.js';
 import '../../modal/war-modal.js';
 import '../../tree-view/war-tree-view.js';
@@ -7,7 +8,12 @@ import { handleDelete, handleTransfer } from './actions.js';
 import type { WarTreeLoader } from '../../tree-view/tree-view-types.js';
 import { handleInnerEvent } from '../file-manager-events.js';
 import { getFolderTree, ROOT_KEY } from '../file-manager-folders.js';
-import type { FileDialog, FileManagerState } from '../file-manager-state.js';
+import type { ConflictAnswer } from '../file-manager-names.js';
+import type {
+  FileConflict,
+  FileDialog,
+  FileManagerState,
+} from '../file-manager-state.js';
 import { styles as dialogStyles } from '../file-manager-dialog-styles.js';
 
 export const styles = dialogStyles;
@@ -16,16 +22,29 @@ export const styles = dialogStyles;
 const chosen = new WeakMap<FileDialog, string>();
 /** One loader per dialog: a new one would make the tree start again. */
 const loaders = new WeakMap<FileDialog, WarTreeLoader>();
+/** What runs once a dialog has closed. */
+const afterwards = new WeakMap<FileDialog, () => void>();
 
-function handleClose(host: FileManagerState, event: Event): void {
+type Pick = FileDialog & { kind: 'move' | 'copy' };
+
+async function handleClose(
+  host: FileManagerState,
+  dialog: FileDialog,
+  event: Event,
+): Promise<void> {
   event.stopPropagation();
-  if (event.target !== event.currentTarget) return;
+  if (event.target !== event.currentTarget || host.dialog !== dialog) return;
   host.dialog = undefined;
   host.wantsFocus = true;
   host.requestUpdate();
+  await host.updateComplete;
+  afterwards.get(dialog)?.();
 }
 
-function renderDelete(host: FileManagerState, dialog: FileDialog) {
+function renderDelete(
+  host: FileManagerState,
+  dialog: FileDialog & { kind: 'delete' },
+) {
   const { items } = dialog;
   const heading =
     items.length === 1
@@ -42,7 +61,7 @@ function renderDelete(host: FileManagerState, dialog: FileDialog) {
       event.stopPropagation();
       void handleDelete(host, items);
     }}
-    @war-after-close=${(event: Event) => handleClose(host, event)}
+    @war-after-close=${(event: Event) => void handleClose(host, dialog, event)}
     @war-before-open=${handleInnerEvent}
     @war-after-open=${handleInnerEvent}
     @war-open-change=${handleInnerEvent}
@@ -55,7 +74,7 @@ function renderDelete(host: FileManagerState, dialog: FileDialog) {
 
 function handleChoose(
   host: FileManagerState,
-  dialog: FileDialog,
+  dialog: Pick,
   event: CustomEvent<{ selectedKeys: string[] }>,
 ): void {
   event.stopPropagation();
@@ -68,7 +87,7 @@ function handleChoose(
 /** True when the chosen folder can receive the items. */
 function isTarget(
   host: FileManagerState,
-  dialog: FileDialog & { kind: 'move' | 'copy' },
+  dialog: Pick,
   target: string | undefined,
 ): target is string {
   const { items, kind } = dialog;
@@ -80,7 +99,7 @@ function isTarget(
   );
 }
 
-function renderFolders(host: FileManagerState, dialog: FileDialog) {
+function renderFolders(host: FileManagerState, dialog: Pick) {
   const tree = getFolderTree(host);
   let load = loaders.get(dialog);
   if (!load) {
@@ -104,23 +123,23 @@ function renderFolders(host: FileManagerState, dialog: FileDialog) {
   ></war-tree-view>`;
 }
 
-function renderPicker(
-  host: FileManagerState,
-  dialog: FileDialog & { kind: 'move' | 'copy' },
-) {
+function renderPicker(host: FileManagerState, dialog: Pick) {
   const { items, kind } = dialog;
   const target = chosen.get(dialog);
   const isValid = isTarget(host, dialog, target);
   const confirm = (event: Event) => {
     if (!isTarget(host, dialog, target)) return;
     const modal = (event.currentTarget as HTMLElement).closest('war-modal')!;
+    afterwards.set(
+      dialog,
+      () => void handleTransfer(host, kind, items, target),
+    );
     modal.open = false;
-    void handleTransfer(host, kind, items, target);
   };
   return html`<war-modal
     open
     heading=${host.message(`fileManager.${kind}Title`)}
-    @war-after-close=${(event: Event) => handleClose(host, event)}
+    @war-after-close=${(event: Event) => void handleClose(host, dialog, event)}
     @war-before-open=${handleInnerEvent}
     @war-after-open=${handleInnerEvent}
     @war-open-change=${handleInnerEvent}
@@ -145,11 +164,95 @@ function renderPicker(
   </war-modal>`;
 }
 
+/** The last question of each manager: the next one waits for it. */
+const questions = new WeakMap<FileManagerState, Promise<unknown>>();
+
+/** Asks what to do with a name that is taken. */
+export function getConflictChoice(
+  host: FileManagerState,
+  question: { name: string; canReplace: boolean; remaining: number },
+): Promise<ConflictAnswer | undefined> {
+  const ask = () =>
+    new Promise<ConflictAnswer | undefined>((done) => {
+      host.dialog = { kind: 'conflict', ...question, done };
+      host.requestUpdate();
+    });
+  const next = (questions.get(host) ?? Promise.resolve()).then(ask);
+  questions.set(host, next);
+  return next;
+}
+
+function handleAnswer(
+  dialog: FileConflict,
+  choice: ConflictAnswer['choice'],
+  event: Event,
+): void {
+  const button = event.currentTarget as HTMLElement;
+  if (choice === 'replace' && !dialog.canReplace) return;
+  const modal = button.closest('war-modal')!;
+  const all = !!modal.querySelector<HTMLInputElement>('input')?.checked;
+  afterwards.set(dialog, () => dialog.done({ choice, all }));
+  modal.open = false;
+}
+
+function renderChoice(
+  host: FileManagerState,
+  dialog: FileConflict,
+  choice: ConflictAnswer['choice'],
+  label: string,
+) {
+  const isOff = choice === 'replace' && !dialog.canReplace;
+  return html`<button
+    slot="footer"
+    part=${choice === 'replace' ? 'button primary' : 'button'}
+    type="button"
+    data-choice=${choice}
+    aria-disabled=${isOff ? 'true' : nothing}
+    @click=${(event: Event) => handleAnswer(dialog, choice, event)}
+  >
+    ${host.message(`fileManager.${label}`)}
+  </button>`;
+}
+
+function renderConflict(host: FileManagerState, dialog: FileConflict) {
+  return html`<war-modal
+    open
+    heading=${host.message('fileManager.conflictTitle', { name: dialog.name })}
+    @war-after-close=${(event: Event) => {
+      // Closed without an answer: stop the whole operation.
+      if (!afterwards.has(dialog))
+        afterwards.set(dialog, () => dialog.done(undefined));
+      void handleClose(host, dialog, event);
+    }}
+    @war-before-open=${handleInnerEvent}
+    @war-after-open=${handleInnerEvent}
+    @war-open-change=${handleInnerEvent}
+    @war-before-close=${handleInnerEvent}
+    @war-open=${handleInnerEvent}
+    @war-close=${handleInnerEvent}
+    @war-change=${handleInnerEvent}
+  >
+    <p>${host.message('fileManager.conflictText')}</p>
+    ${
+      dialog.remaining
+        ? html`<label class="all">
+            <input type="checkbox" @change=${handleInnerEvent} />
+            ${host.message('fileManager.applyAll', { count: dialog.remaining })}
+          </label>`
+        : nothing
+    }
+    ${renderChoice(host, dialog, 'skip', 'skip')}
+    ${renderChoice(host, dialog, 'keep', 'keepBoth')}
+    ${renderChoice(host, dialog, 'replace', 'replace')}
+  </war-modal>`;
+}
+
 /** The open dialog, if there is one. */
 export function render(host: FileManagerState) {
   const dialog = host.dialog;
   if (!dialog) return nothing;
-  return dialog.kind === 'delete'
-    ? renderDelete(host, dialog)
-    : renderPicker(host, dialog);
+  if (dialog.kind === 'delete') return renderDelete(host, dialog);
+  if (dialog.kind === 'conflict')
+    return keyed(dialog, renderConflict(host, dialog));
+  return renderPicker(host, dialog);
 }

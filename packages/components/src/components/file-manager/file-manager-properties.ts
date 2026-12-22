@@ -28,6 +28,7 @@ export class FileManagerProperties extends WarElement {
     maxSize: { type: Number, attribute: 'max-size' },
     maxFiles: { type: Number, attribute: 'max-files' },
     hideTree: { type: Boolean, reflect: true, attribute: 'hide-tree' },
+    details: { type: Boolean, reflect: true },
     rootLabel: { attribute: 'root-label' },
     label: {},
   };
@@ -57,6 +58,8 @@ export class FileManagerProperties extends WarElement {
   declare maxFiles: number;
   /** Hides the folder tree. */
   declare hideTree: boolean;
+  /** Shows the pane with the data of the selected item. */
+  declare details: boolean;
   /** Name of the root folder. */
   declare rootLabel: string;
   /** Accessible name of the manager. */
@@ -79,6 +82,7 @@ export class FileManagerProperties extends WarElement {
     this.maxSize = 0;
     this.maxFiles = 0;
     this.hideTree = false;
+    this.details = false;
     this.rootLabel = '';
     this.label = '';
   }

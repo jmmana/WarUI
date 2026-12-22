@@ -12,15 +12,14 @@ function renderDraft(host: FileManagerState) {
   const actions = host.loaded<typeof Actions>('actions');
   if (!actions) return nothing;
   const isGrid = host.view === 'grid';
-  return html`<div
-    class=${isGrid ? 'tile' : 'row'}
-    part=${isGrid ? 'tile' : 'row'}
-    role=${isGrid ? 'option' : 'row'}
-  >
-    <div class="cell name" role=${isGrid ? 'presentation' : 'gridcell'}>
-      ${renderIcon('folder')}${actions.renderEditor(host, '')}
-    </div>
-  </div>`;
+  const name = html`${renderIcon('folder')}${actions.renderEditor(host, '')}`;
+  return isGrid
+    ? html`<div class="tile-row" role="row">
+        <div class="tile" part="tile" role="gridcell">${name}</div>
+      </div>`
+    : html`<div class="row" part="row" role="row">
+        <div class="cell name" role="gridcell">${name}</div>
+      </div>`;
 }
 
 const renderMessage = (text: unknown, part: string) =>

@@ -7,6 +7,7 @@ import {
   renderPath,
   renderStatus,
   renderToolbar,
+  setTreeOpen,
 } from './file-manager-chrome.js';
 import { renderContent } from './file-manager-content.js';
 import {
@@ -17,7 +18,7 @@ import {
   handleDrop,
 } from './file-manager-dnd.js';
 import { FileManagerInteraction } from './file-manager-interaction.js';
-import { PAGE } from './file-manager-state.js';
+import { LONG_FOLDER } from './file-manager-rows.js';
 import { fileManagerStyles } from './file-manager-styles.js';
 
 export type * from './file-manager-types.js';
@@ -34,6 +35,7 @@ export type * from './file-manager-types.js';
  * @slot toolbar-start - Before the built-in commands.
  * @slot toolbar-end - After the built-in commands.
  * @slot empty - Replaces the text of an empty folder.
+ * @slot details - The application's content about the one selected item.
  * @csspart base - The whole manager.
  * @csspart toolbar - The toolbar.
  * @csspart command - A toolbar button.
@@ -41,6 +43,9 @@ export type * from './file-manager-types.js';
  * @csspart breadcrumb - The folder path.
  * @csspart crumb - A step of the path.
  * @csspart tree-pane - The side that holds the folder tree.
+ * @csspart splitter - The handle that resizes the folder tree.
+ * @csspart details - The pane about the selected item.
+ * @csspart preview - The image or icon of the selected item.
  * @csspart content - The side that holds the files.
  * @csspart list - The list view.
  * @csspart header - The column headers.
@@ -61,6 +66,7 @@ export type * from './file-manager-types.js';
  * @csspart status - Counts under the content.
  * @cssprop --war-file-manager-height - Height of the manager.
  * @cssprop --war-file-manager-tree-width - Width of the folder tree.
+ * @cssprop --war-file-manager-details-width - Width of the details pane.
  * @cssprop --war-file-manager-row-height - Height of a row.
  * @cssprop --war-file-manager-tile-size - Smallest width of a tile.
  * @cssprop --war-file-manager-selected - Background of a selected item.
@@ -93,9 +99,14 @@ export class WarFileManager extends FileManagerInteraction {
     },
     tree: { props: {}, load: () => import('./features/tree.js') },
     actions: { props: {}, load: () => import('./features/actions.js') },
+    details: {
+      props: { details: false },
+      load: () => import('./features/details.js'),
+    },
     dialogs: { props: {}, load: () => import('./features/dialogs.js') },
     menu: { props: {}, load: () => import('./features/menu.js') },
     upload: { props: {}, load: () => import('./features/upload.js') },
+    virtual: { props: {}, load: () => import('./features/virtual.js') },
   });
 
   #hasKeptFocus = false;
@@ -111,7 +122,6 @@ export class WarFileManager extends FileManagerInteraction {
   override willUpdate(changed: Map<string, unknown>): void {
     super.willUpdate(changed);
     this.source.sync(this.items, this.provider);
-    if (changed.has('folderId') || changed.has('query')) this.limit = PAGE;
     // The server never connects an element, so it never asks the provider.
     if (this.isConnected) {
       this.source.ensure(this.folderId);
@@ -124,6 +134,8 @@ export class WarFileManager extends FileManagerInteraction {
   override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
     this.#syncFocus();
+    if (this.getVisibleItems().length > LONG_FOLDER && !this.loaded('virtual'))
+      void this.withPart('virtual', () => {});
     if (!this.hideTree && !this.#hasAskedForTree) {
       this.#hasAskedForTree = true;
       void this.withPart('tree', () => {});
@@ -142,6 +154,20 @@ export class WarFileManager extends FileManagerInteraction {
     if (!item && this.source.folder(this.folderId).status === 'loading') return;
     this.wantsFocus = false;
     (item ?? this.renderRoot.querySelector<HTMLElement>('.content'))?.focus();
+  }
+
+  #renderTreePane() {
+    if (this.hideTree) return nothing;
+    return html`<div
+      class="tree-pane ${this.isTreeOpen ? 'open' : ''}"
+      part="tree-pane"
+      @keydown=${(event: KeyboardEvent) => {
+        if (event.key === 'Escape' && this.isTreeOpen)
+          void setTreeOpen(this, false);
+      }}
+    >
+      ${this.renderFeature('tree')}
+    </div>`;
   }
 
   #renderContentPane() {
@@ -177,14 +203,14 @@ export class WarFileManager extends FileManagerInteraction {
     >
       ${renderToolbar(this)}${renderPath(this)}${renderNotice(this)}
       <div class="body">
+        ${this.#renderTreePane()} ${this.#renderContentPane()}
         ${
-          this.hideTree
-            ? nothing
-            : html`<div class="tree-pane" part="tree-pane">
-                ${this.renderFeature('tree')}
+          this.details
+            ? html`<div class="details-pane" part="details">
+                ${this.renderFeature('details')}
               </div>`
+            : nothing
         }
-        ${this.#renderContentPane()}
       </div>
       ${this.renderFeature('upload')}${renderStatus(this, count)}
       ${this.renderFeature('menu')}${this.renderFeature('dialogs')}

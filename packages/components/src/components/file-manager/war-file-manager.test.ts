@@ -137,9 +137,9 @@ describe('war-file-manager content', () => {
 
   it('shows tiles in the grid view', async () => {
     const host = await mount({ view: 'grid' });
-    expect(host.shadowRoot!.querySelectorAll('[role="option"]')).toHaveLength(
-      3,
-    );
+    expect(
+      host.shadowRoot!.querySelectorAll('.content [role="gridcell"]'),
+    ).toHaveLength(3);
   });
 
   it('shows Spanish texts', async () => {

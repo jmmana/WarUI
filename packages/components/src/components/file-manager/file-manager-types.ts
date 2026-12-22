@@ -36,6 +36,16 @@ export interface WarUploadContext {
   signal: AbortSignal;
   /** Reports how much was sent, from 0 to 100. */
   onProgress: (percent: number) => void;
+  /** The stored item this file takes the place of. */
+  replace?: WarFileItem;
+}
+
+/** How taken names were settled for a move or a copy. */
+export interface WarTransferOptions {
+  /** Items of the destination to overwrite. */
+  replace: WarFileItem[];
+  /** New names, by item id, of the items kept beside another one. */
+  names: Record<string, string>;
 }
 
 /**
@@ -52,8 +62,16 @@ export interface WarFileProvider {
   createFolder?(folderId: string, name: string): Promise<unknown>;
   rename?(item: WarFileItem, name: string): Promise<unknown>;
   remove?(items: readonly WarFileItem[]): Promise<unknown>;
-  move?(items: readonly WarFileItem[], folderId: string): Promise<unknown>;
-  copy?(items: readonly WarFileItem[], folderId: string): Promise<unknown>;
+  move?(
+    items: readonly WarFileItem[],
+    folderId: string,
+    options: WarTransferOptions,
+  ): Promise<unknown>;
+  copy?(
+    items: readonly WarFileItem[],
+    folderId: string,
+    options: WarTransferOptions,
+  ): Promise<unknown>;
   download?(items: readonly WarFileItem[]): Promise<unknown>;
   upload?(
     file: File,
@@ -92,10 +110,14 @@ export interface WarFileTransferDetail {
   items: WarFileItem[];
   /** The folder that receives them; `''` is the root. */
   folderId: string;
+  replace: WarFileItem[];
+  names: Record<string, string>;
 }
 export interface WarFileUploadDetail {
   files: File[];
   folderId: string;
+  /** Stored items the files take the place of. */
+  replace: WarFileItem[];
 }
 export interface WarFileErrorDetail {
   action: WarFileAction | 'list';

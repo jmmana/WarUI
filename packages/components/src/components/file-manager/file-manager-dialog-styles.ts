@@ -7,6 +7,14 @@ export const styles = css`
     max-block-size: 50vh;
     overflow: auto;
   }
+  p {
+    margin-block: 0 0.75rem;
+  }
+  .all {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   [part~='button'] {
     font: inherit;
     padding: 0.4rem 0.9rem;

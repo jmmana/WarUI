@@ -5,6 +5,7 @@ export {
   type WarFileItem,
   type WarFileProvider,
   type WarUploadContext,
+  type WarTransferOptions,
   type WarFileView,
   type WarFileSortKey,
   type WarFileSortDirection,

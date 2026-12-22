@@ -27,6 +27,8 @@ const PATHS = {
   more: 'M12 5h.01M12 12h.01M12 19h.01',
   close: 'M6 6l12 12M18 6L6 18',
   chevron: 'M9 5l7 7-7 7',
+  folders: 'M4 4h5v4H4zM6.5 8v11h5M6.5 12h5M11.5 10h8v4h-8zM11.5 17h8v4h-8z',
+  details: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',
 } as const;
 
 export type FileIconName = keyof typeof PATHS;

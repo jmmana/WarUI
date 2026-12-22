@@ -6,39 +6,12 @@ import { html, nothing } from 'lit';
 import type * as Dialogs from './dialogs.js';
 import { handleInnerEvent } from '../file-manager-events.js';
 import type { FileManagerState } from '../file-manager-state.js';
+import { handleOperation } from '../file-manager-operation.js';
+import { handleTransfer } from '../file-manager-transfer.js';
 import { isFolder } from '../file-manager-source.js';
-import type { WarFileAction, WarFileItem } from '../file-manager-types.js';
+import type { WarFileItem } from '../file-manager-types.js';
 
-/** Announces an action and runs it; the folders are read again afterwards. */
-async function handleOperation(
-  host: FileManagerState,
-  action: WarFileAction,
-  detail: unknown,
-  call: (() => Promise<unknown>) | undefined,
-  touched: readonly string[],
-): Promise<boolean> {
-  if (!host.fire(action, detail, true)) return false;
-  if (!call) return true;
-  host.isBusy = true;
-  host.notice = undefined;
-  host.requestUpdate();
-  try {
-    await call();
-    if (host.source.isRemote)
-      await Promise.all(
-        [...new Set(touched)].map((id) => host.source.load(id)),
-      );
-    return true;
-  } catch (error) {
-    host.fire('error', { action, error });
-    host.notice = { key: 'fileManager.actionError' };
-    host.announce(host.message('fileManager.actionError'));
-    return false;
-  } finally {
-    host.isBusy = false;
-    host.requestUpdate();
-  }
-}
+export { handleTransfer };
 
 /** Why a name cannot be used, or an empty string. */
 export function getNameError(
@@ -156,34 +129,6 @@ async function setEditing(
   input?.focus();
   const dot = item && !isFolder(item) ? item.name.lastIndexOf('.') : -1;
   input?.setSelectionRange(0, dot > 0 ? dot : input.value.length);
-}
-
-/** Moves or copies items into a folder, leaving out what cannot go there. */
-export async function handleTransfer(
-  host: FileManagerState,
-  mode: 'move' | 'copy',
-  items: readonly WarFileItem[],
-  folderId: string,
-): Promise<boolean> {
-  const list = items.filter(
-    (item) =>
-      !host.source.contains(item.id, folderId) &&
-      (mode === 'copy' || (host.source.parentOf(item.id) ?? '') !== folderId),
-  );
-  const target = host.source.item(folderId);
-  if (!list.length || !host.isAllowed(mode, list)) return false;
-  if (target?.permissions?.upload === false) return false;
-  const provider = host.provider;
-  const from = list.map((item) => host.source.parentOf(item.id) ?? '');
-  const done = await handleOperation(
-    host,
-    mode,
-    { items: list, folderId },
-    provider?.[mode] && (() => provider[mode]!(list, folderId)),
-    mode === 'move' ? [...from, folderId] : [folderId],
-  );
-  if (done && mode === 'move') host.clearSelection();
-  return done;
 }
 
 /** Deletes items, once the user has confirmed. */

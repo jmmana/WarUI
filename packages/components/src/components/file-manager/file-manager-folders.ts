@@ -35,6 +35,7 @@ async function getSubfolders(
   return folders.map((folder) => ({
     id: folder.id,
     label: folder.name,
+    kind: 'folder',
     hasChildren: host.source.isRemote || !!folder.children?.some(isFolder),
   }));
 }
@@ -59,7 +60,7 @@ export function getFolderTree(host: FileManagerState): FolderTree {
   let entry = cache.get(host);
   if (entry?.key !== key) {
     const tree: FolderTree = {
-      items: [{ id: ROOT_KEY, label, hasChildren: true }],
+      items: [{ id: ROOT_KEY, label, hasChildren: true, kind: 'folder' }],
       load: (without) => (without ? getLoader(host, without) : all),
     };
     const all = getLoader(host);

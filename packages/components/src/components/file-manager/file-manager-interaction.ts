@@ -23,7 +23,7 @@ export class FileManagerInteraction extends FileManagerState {
     const target = event.target as HTMLElement;
     const row = getItemElement(event);
     if (!row) {
-      if (!target.closest('button, input, [role="row"]')) this.clearSelection();
+      if (!target.closest('button, input, .row')) this.clearSelection();
       return;
     }
     const id = row.dataset['id']!;

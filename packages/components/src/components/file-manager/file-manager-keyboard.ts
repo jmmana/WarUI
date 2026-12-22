@@ -1,6 +1,7 @@
 /** The keys of the content: a grid of rows, or a list box of tiles. */
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import { getNextSelection } from '../tree-view/tree-view-selection.js';
+import type * as Grid from './features/grid.js';
 import { handleCommand } from './file-manager-commands.js';
 import type { FileManagerState } from './file-manager-state.js';
 
@@ -33,19 +34,7 @@ export function setItemSelection(
 export function setItemFocus(host: FileManagerState, id: string): void {
   host.focusedId = id;
   host.wantsFocus = true;
-  const at = host.getVisibleItems().findIndex((item) => item.id === id);
-  if (at >= host.limit) host.limit = at + 1;
   host.requestUpdate();
-}
-
-/** Tiles in one row of the grid; 1 in the list. */
-function getColumns(host: FileManagerState): number {
-  if (host.view !== 'grid') return 1;
-  const tiles = host.renderRoot.querySelectorAll<HTMLElement>('.tile');
-  let count = 0;
-  while (tiles[count] && tiles[count]!.offsetTop === tiles[0]!.offsetTop)
-    count++;
-  return count || 1;
 }
 
 /** The index a movement key leads to, or undefined for other keys. */
@@ -66,7 +55,9 @@ function getTargetIndex(
     return undefined;
   return nextRovingIndex(index, key, {
     count,
-    columns: getColumns(host),
+    columns: isGrid
+      ? (host.loaded<typeof Grid>('grid')?.getColumns(host) ?? 1)
+      : 1,
     rtl: host.matches(':dir(rtl)'),
     isEnabled: () => true,
   });
