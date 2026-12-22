@@ -56,7 +56,7 @@ export function getFormFields(host: HTMLElement): FormFieldGroup[] {
   const groups = new Map<string, FormField[]>();
   const taken = new Set<Element>();
   for (const element of host.querySelectorAll<FormField>('*')) {
-    if (!isFieldElement(element) || element.closest('war-form') !== host) continue;
+    if (!isFieldElement(element) || element.closest(host.localName) !== host) continue;
     let parent = element.parentElement;
     while (parent && parent !== host && !taken.has(parent)) parent = parent.parentElement;
     if (parent && parent !== host) continue;
@@ -141,6 +141,10 @@ export function setFieldValue(group: FormFieldGroup, value: unknown): void {
   } else if (NATIVE.has(first.tagName)) {
     for (const e of group.elements) setNativeValue(e, value);
   } else {
-    first.value = Array.isArray(value) ? [...(value as unknown[])] : value;
+    try {
+      first.value = Array.isArray(value) ? [...(value as unknown[])] : value;
+    } catch {
+      // Some fields only report their value (a file list, for example).
+    }
   }
 }

@@ -16,7 +16,7 @@ export const FIELDS = `
     </fieldset>
     <label><input type="checkbox" name="tags[]" value="a" /> A</label>
     <label><input type="checkbox" name="tags[]" value="b" /> B</label>
-    <select name="color" multiple><option>red</option><option>blue</option></select>
+    <select name="color" multiple><option>one</option><option>two</option></select>
     <button type="submit">Save</button>
     <button type="reset">Reset</button>
   </form>`;

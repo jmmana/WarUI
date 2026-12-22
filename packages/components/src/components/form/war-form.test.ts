@@ -53,7 +53,7 @@ describe('war-form values', () => {
   it('sets values from code and resets to the start', async () => {
     const element = await createMounted({ initialValues: { name: 'Ada' } });
     await element.setValue('address.city', 'Pasto');
-    await element.setValues({ items: [{ price: 9 }], color: ['blue'] });
+    await element.setValues({ items: [{ price: 9 }], color: ['two'] });
     expect(getField('[name="address.city"]').value).toBe('Pasto');
     expect(getField('[name="items[0].price"]').value).toBe('9');
     expect(getField<HTMLSelectElement>('select').options[1]!.selected).toBe(true);
@@ -67,6 +67,14 @@ describe('war-form values', () => {
     await updateSettled();
     await element.updateComplete;
     expect(getField('#name').value).toBe('Linus');
+  });
+
+  it('keeps what was typed when an equal initialValues object arrives again', async () => {
+    const element = await createMounted({ initialValues: { name: 'Ada' } });
+    await setTyped('#name', 'Grace');
+    element.initialValues = { name: 'Ada' };
+    await element.updateComplete;
+    expect((await element.getValues())['name']).toBe('Grace');
   });
 
   it('ignores unsafe paths', async () => {

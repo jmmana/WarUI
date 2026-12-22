@@ -7,7 +7,7 @@ import { lookupMessage } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { FormChecks } from './form-checks.js';
-import { createFormCopy } from './form-data.js';
+import { createFormCopy, isSameFormData } from './form-data.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
@@ -38,8 +38,9 @@ export class FormController implements ReactiveController {
   #observer: MutationObserver | undefined;
   #cleanups: (() => void)[] = [];
   #stateKey = '';
-  /** The `initialValues` the store started from. */
+  /** The `initialValues` the store started from, and what it held then. */
   #declared: unknown;
+  #declaredCopy: unknown;
   #isRebased = false;
 
   constructor(readonly host: WarForm) {
@@ -85,6 +86,7 @@ export class FormController implements ReactiveController {
   rebase(declared: unknown = this.host.initialValues): void {
     this.#isRebased = true;
     this.#declared = declared;
+    this.#declaredCopy = createFormCopy(declared);
     this.#seen = new WeakSet();
     this.groups = [];
     this.values.rebase(declared);
@@ -95,7 +97,12 @@ export class FormController implements ReactiveController {
   /** Registers fields that appeared, once their element is ready. */
   scan(): void {
     // Set before the element was drawn, or replaced since: start over from it.
-    if (this.host.initialValues !== this.#declared) return this.rebase();
+    const declared = this.host.initialValues;
+    if (declared !== this.#declared) {
+      // A framework may pass an equal object on every render: keep what was typed.
+      if (!isSameFormData(declared, this.#declaredCopy)) return this.rebase();
+      this.#declared = declared;
+    }
     const form = this.form;
     if (form) setNoValidate(this.host, form);
     const found = getFormFields(this.host);

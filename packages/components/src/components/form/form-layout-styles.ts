@@ -17,7 +17,7 @@ export const baseLayoutStyles = css`
     min-inline-size: 0;
     margin: 0;
     padding: var(--war-space-md, 0.75rem) var(--war-space-lg, 1rem);
-    border: 1px solid var(--war-color-border-subtle, #c4c7c5);
+    border: 1px solid var(--war-color-border-subtle);
     border-radius: var(--war-radius-md, 8px);
   }
   :where([data-war-form-body] legend) {
@@ -65,9 +65,9 @@ export const baseLayoutStyles = css`
     min-block-size: 2.5rem;
     max-inline-size: 100%;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--war-color-border, #747775);
+    border: 1px solid var(--war-color-border);
     border-radius: var(--war-radius-sm, 6px);
-    background: var(--war-color-surface, #fff);
+    background: var(--war-color-surface);
     color: var(--war-color-on-surface, inherit);
     font: inherit;
     font-weight: 400;
@@ -81,7 +81,7 @@ export const baseLayoutStyles = css`
   :where([data-war-form-body] :is(button, input[type='submit'], input[type='reset'])) {
     min-block-size: 2.5rem;
     padding: 0.5rem 1.25rem;
-    border: 1px solid var(--war-color-border, #747775);
+    border: 1px solid var(--war-color-border);
     border-radius: var(--war-radius-sm, 6px);
     background: transparent;
     color: var(--war-color-on-surface, inherit);
@@ -91,15 +91,15 @@ export const baseLayoutStyles = css`
   }
   :where([data-war-form-body] :is(button:not([type]), [type='submit'])) {
     border-color: transparent;
-    background: var(--war-color-primary, #6750a4);
-    color: var(--war-color-on-primary, #fff);
+    background: var(--war-color-primary);
+    color: var(--war-color-on-primary);
   }
   [data-war-form-body] :is(button, input)[aria-disabled='true'] {
     opacity: 0.6;
     cursor: progress;
   }
   :where([data-war-form-body] :is(input, select, textarea, button)):focus-visible {
-    outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring, #6750a4);
+    outline: var(--war-focus-width, 2px) solid var(--war-color-focus-ring);
     outline-offset: 2px;
   }
   @media print {
