@@ -5,6 +5,8 @@ import { applyReset } from './transfer-move-actions.js';
 import { getValidationSnapshot, getFormEntries, getValidationErrors } from './transfer-validation.js';
 import { computeSyncValidation, computeAsyncValidation, emitValidation, syncShownErrors } from './transfer-validation-run.js';
 import { emitState } from './transfer-form-state.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type { WarTransferListHost } from './transfer-host.js';
 
 /** Handles form reset callback. */
@@ -36,13 +38,14 @@ export function syncFormValue(host: WarTransferListHost): void {
     if (internals?.setFormValue && host.name) {
       const data = new FormData();
       for (const [k, v] of getFormEntries(host)) data.append(k, v);
-      internals.setFormValue(data);
+      setInternalsFormValue(internals, data);
     }
     const v = host.validity;
     if (internals?.setValidity) {
-      if (v.valid) internals.setValidity({});
+      if (v.valid) setInternalsValidity(internals, {});
       else
-        internals.setValidity(
+        setInternalsValidity(
+          internals,
           {
             valueMissing: v.valueMissing,
             rangeUnderflow: v.rangeUnderflow,

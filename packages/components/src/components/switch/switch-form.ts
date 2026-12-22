@@ -51,12 +51,6 @@ export function willValidate(host: SwitchHost): boolean {
   return host.internals?.willValidate ?? false;
 }
 
-/** Executes validate for WarSwitch. */
-export function validate(host: SwitchHost): boolean {
-  host.shown = true;
-  return isInternalsValid(host.internals) ?? true;
-}
-
 /** Executes checkValidity for WarSwitch. */
 export function checkValidity(host: SwitchHost): boolean {
   return isInternalsValid(host.internals) ?? true;

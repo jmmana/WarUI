@@ -8,7 +8,7 @@ const HELPERS = /(^|\/)functions\/form\/(set-internals-form-value|set-internals-
 /** Methods that elements also have under the same name: only flagged on an ElementInternals receiver. */
 const SHARED_NAMES = new Set(['setValidity', 'checkValidity', 'reportValidity', 'states']);
 /** Direct calls still allowed per file. THIS MAY ONLY SHRINK. */
-export const ALLOWED = { 'components/transfer-list/war-transfer-list.ts': 3 };
+export const ALLOWED = {};
 
 /** Returns `line: member` for each direct ElementInternals use in one source text. */
 export function findDirectCalls(text, file = 'source.ts') {

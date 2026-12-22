@@ -21,7 +21,7 @@ export function dependency(host: TextBoxHost, event: Event): void {
 }
 
 /** Executes reflectStates for WarTextBox. */
-export function reflectStates(host: TextBoxHost, invalid: boolean): void {
+export function syncStates(host: TextBoxHost, invalid: boolean): void {
   const states = {
     invalid,
     filled: Boolean(host.text),
@@ -34,11 +34,12 @@ export function reflectStates(host: TextBoxHost, invalid: boolean): void {
     pending: host.pending,
   };
   host.dataset['validationState'] = host.validationState;
+  const customStates = getCustomStates(host.internals);
   for (const [name, on] of Object.entries(states)) {
     host.toggleAttribute(`data-${name}`, on);
     try {
-      if (on) getCustomStates(host.internals)?.add(name);
-      else getCustomStates(host.internals)?.delete(name);
+      if (on) customStates?.add(name);
+      else customStates?.delete(name);
     } catch {
       // Older engines require dashed idents; the attributes still work.
     }
