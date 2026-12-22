@@ -95,7 +95,7 @@ export function renderModelBody(ctx: BlazorContext): string {
     [JSInvokable]
     public async Task ReceiveModel${bound}(JsonElement detail)
     {
-        ${bound} = ${numericModel ? 'detail.ValueKind == JsonValueKind.Number ? detail.GetDouble() : null' : valueModel ? (jsonValue ? 'detail.Clone()' : 'detail.GetString()') : 'detail.GetProperty("open").GetBoolean()'};
+        ${bound} = ${numericModel ? 'detail.ValueKind == JsonValueKind.Number ? detail.GetDouble() : null' : valueModel ? (model.detailKey ? `detail.GetProperty("${model.detailKey}").GetString()` : jsonValue ? 'detail.Clone()' : 'detail.GetString()') : 'detail.GetProperty("open").GetBoolean()'};
         await ${bound}Changed.InvokeAsync(${valueModel ? bound : `${bound}.Value`});${notify}
     }
 ${valueModel ? '' : '\n    partial void OnOpenReported(JsonElement detail);\n'}`
