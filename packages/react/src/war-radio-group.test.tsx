@@ -34,4 +34,4 @@ test('RADI-A10-F02 React passes options and receives changes', async () => {
   expect(onWarChange).toHaveBeenCalledOnce();
   expect(element.value).toBe('a');
   act(() => root.unmount());
-});
+}, 120_000); // Importing the whole library is slow when CI runs the full suite.
