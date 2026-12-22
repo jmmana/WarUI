@@ -1,7 +1,6 @@
 /** Pure state, persistence and export helpers for WarDataList (area A11). */
 import { toText } from './text.js';
 import { readPath } from './editing.js';
-import { isInjectionRisk } from '@warlockcode/warui-core/grid/formula-injection-guard';
 
 export interface WarDataListStateSnapshot {
   version: number;
@@ -111,10 +110,12 @@ export interface WarDataListExportColumn {
   format?: (value: unknown, item: unknown) => string;
 }
 
+const FORMULA = /^[=+\-@\t\r]/;
+
 /** Escapes a CSV cell; formula-looking text is prefixed so spreadsheets do not execute it. */
 export function csvCell(value: unknown, safe = true): string {
   let text = toText(value);
-  if (safe && isInjectionRisk(text) && !/^-?\d+(\.\d+)?$/.test(text))
+  if (safe && FORMULA.test(text) && !/^-?\d+(\.\d+)?$/.test(text))
     text = `'${text}`;
   return /[",\n\r;]/.test(text) || text.startsWith(' ')
     ? `"${text.replace(/"/g, '""')}"`

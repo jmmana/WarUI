@@ -5,7 +5,6 @@ import type {
   WarDataViewGroupOptions,
 } from './grouping.js';
 import type { WarDataViewItem } from './types.js';
-import { isInjectionRisk } from '@warlockcode/warui-core/grid/formula-injection-guard';
 
 type Key = string | number;
 
@@ -55,7 +54,7 @@ export function csvCell(value: unknown): string {
         : typeof value === 'string'
           ? value
           : JSON.stringify(value);
-  if (isInjectionRisk(text)) text = `'${text}`;
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
