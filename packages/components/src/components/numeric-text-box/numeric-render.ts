@@ -20,7 +20,7 @@ export function isRangeBar(host: NumericTextBoxHost): boolean {
 }
 
 /** Executes spinner for WarNumericTextBox. */
-export function spinner(host: NumericTextBoxHost, direction: 1 | -1) {
+export function renderSpinner(host: NumericTextBoxHost, direction: 1 | -1) {
   const up = direction === 1;
   const stacked = host.spinnerStyle === 'stacked';
   return html`<button
@@ -28,7 +28,7 @@ export function spinner(host: NumericTextBoxHost, direction: 1 | -1) {
     part="spinner spinner-${up ? 'up' : 'down'}"
     data-testid="numeric-${up ? 'up' : 'down'}"
     tabindex="-1"
-    aria-label=${up ? host.text('increase', 'Increase') : host.text('decrease', 'Decrease')}
+    aria-label=${host.getText(up ? 'increase' : 'decrease')}
     @mousedown=${(e: Event) => e.preventDefault()}
     @click=${() => !host.repeat && host.stepBy(direction)}
     @pointerdown=${() => host.repeat && host.repeater.start(direction)}
@@ -63,7 +63,7 @@ function computeNumericRenderState(host: NumericTextBoxHost) {
   const message = host.validationMessage();
   const warn = host.warningMessage();
   const failure = host.errorState
-    ? host.text('failure', `Something went wrong: ${host.errorState}`)
+    ? host.getText('failure', { value: host.errorState })
     : '';
   const note = failure || message || warn || host.hint;
   const noteKind = message || failure ? 'error' : warn ? 'warning' : 'hint';
@@ -167,7 +167,7 @@ function renderNumericTrail(host: NumericTextBoxHost, canEdit: boolean, canSpin:
               type="button"
               part="clear"
               tabindex="-1"
-              aria-label=${host.text('clear', 'Clear')}
+              aria-label=${host.getText('clear')}
               @mousedown=${(e: Event) => e.preventDefault()}
               @click=${() => host.clear()}
             >
@@ -246,3 +246,6 @@ export function render(host: NumericTextBoxHost) {
     </div>
   `;
 }
+
+// Former names, kept for deep imports.
+export { renderSpinner as spinner };

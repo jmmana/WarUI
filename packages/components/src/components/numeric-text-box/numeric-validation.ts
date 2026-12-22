@@ -46,25 +46,25 @@ export function customMessage(host: NumericTextBoxHost): string {
 }
 
 /** Executes validationMessage for WarNumericTextBox. */
-export function validationMessage(host: NumericTextBoxHost): string {
+export function getValidationMessage(host: NumericTextBoxHost): string {
   const v = host.validity;
-  if (v.valueMissing) return host.text('required', 'A value is required.');
-  if (v.badInput) return host.text('badInput', 'Enter a valid number.');
+  if (v.valueMissing) return host.getText('required');
+  if (v.badInput) return host.getText('badInput');
   if (v.rangeUnderflow)
-    return host.text('rangeUnderflow', `Must be at least ${host.min}.`);
+    return host.getText('rangeUnderflow', { value: host.min! });
   if (v.rangeOverflow)
-    return host.text('rangeOverflow', `Must be at most ${host.max}.`);
+    return host.getText('rangeOverflow', { value: host.max! });
   return host.customMessage();
 }
 
 /** Executes warningMessage for WarNumericTextBox. */
-export function warningMessage(host: NumericTextBoxHost): string {
+export function getWarningMessage(host: NumericTextBoxHost): string {
   const value = host.value;
   if (value === null) return '';
   if (typeof host.warnAbove === 'number' && value > host.warnAbove)
-    return host.text('warnAbove', `Above ${host.warnAbove}.`);
+    return host.getText('warnAbove', { value: host.warnAbove });
   if (typeof host.warnBelow === 'number' && value < host.warnBelow)
-    return host.text('warnBelow', `Below ${host.warnBelow}.`);
+    return host.getText('warnBelow', { value: host.warnBelow });
   return '';
 }
 
@@ -162,3 +162,6 @@ export function formDisabledCallback(host: NumericTextBoxHost, disabled: boolean
   host.formDisabled = disabled;
   host.requestUpdate();
 }
+
+// Former names, kept for deep imports.
+export { getValidationMessage as validationMessage, getWarningMessage as warningMessage };
