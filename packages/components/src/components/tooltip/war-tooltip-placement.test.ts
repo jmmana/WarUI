@@ -5,7 +5,7 @@ import {
   resolvePlacement,
   createVirtualReference,
 } from './tooltip-placement.js';
-import { WarTooltip } from './war-tooltip.js';
+import { WarTooltip } from './full.js';
 
 const geo = vi.hoisted(() => ({
   selected: '',

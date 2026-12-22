@@ -1,5 +1,5 @@
 import type { WarPopover } from './war-popover.js';
-import { autoUpdate } from '@floating-ui/dom';
+import { syncWithAnchor as autoUpdate } from '../../controllers/overlay/floating-loader.js';
 import { stackFor } from '../../controllers/overlay/stack.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import { GROUP_CLOSED_AT } from './popover-shared.js';
