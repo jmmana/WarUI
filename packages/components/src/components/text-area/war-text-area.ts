@@ -93,6 +93,14 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       props: { pattern: '', preview: undefined, prompts: [], languages: [], deriveTitle: undefined },
       load: () => import('./features/pattern.js'),
     },
+    toolbar: {
+      props: {
+        toolbar: undefined, historyControls: false, emojiPicker: false, snippets: [], findEnabled: false,
+        acceptFiles: '', dictation: false, readAloud: false, annotatable: false, versionHistory: false,
+        transform: undefined, importExport: false, recentValues: false, hasHeaderSlot: false, hasFooterSlot: false,
+      },
+      load: () => import('./features/toolbar.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},
