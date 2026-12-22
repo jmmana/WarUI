@@ -78,4 +78,5 @@ export const mdSyntaxStyles = css`
   .preview table,
   .rich table {
     border-collapse: collapse;
+  }
 `;

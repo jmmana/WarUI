@@ -66,6 +66,7 @@ export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarIcon } from './generated/WarIcon.js';
 export { WarStat } from './generated/WarStat.js';
+export { WarQueryBuilder } from './generated/WarQueryBuilder.js';
 export { WarGauge } from './generated/WarGauge.js';
 export { WarHeatmap } from './generated/WarHeatmap.js';
 export { WarScrollArea } from './generated/WarScrollArea.js';

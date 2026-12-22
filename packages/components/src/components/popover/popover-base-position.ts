@@ -1,5 +1,11 @@
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { computePosition, offset, flip, shift, size, arrow, hide } from '@floating-ui/dom';
+import {
+  getFloatingLibrary,
+  loadFloatingLibrary,
+  applyPanelHold,
+  applyPanelRelease,
+  type FloatingLibrary,
+} from '../../controllers/overlay/floating-loader.js';
 import { FOCUSABLE } from './popover-shared.js';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseBinding } from './popover-base-binding.js';
@@ -52,14 +58,17 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     const host = getPopoverHost(this);
     const panel = host.panel;
     const reference = host.reference();
-    if (!panel || !reference || !host.present || this.inline) return;
+    // A panel that stops being positioned (inline, no anchor) must not stay hidden.
+    if (!panel || !reference || !host.present || this.inline)
+      return applyPanelRelease(panel);
     const sheet =
       this.sheetBelow > 0 &&
       (this.ownerDocument.defaultView?.innerWidth ?? Infinity) <
         this.sheetBelow;
     panel.dataset.presentation = sheet ? 'sheet' : 'floating';
-    if (sheet) return;
+    if (sheet) return applyPanelRelease(panel);
     if (this.dock !== 'none') {
+      applyPanelRelease(panel);
       this.applyDock(panel);
       return;
     }
@@ -67,9 +76,11 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
       panel.style.inlineSize = `${reference.getBoundingClientRect().width}px`;
     }
     const tip = this.renderRoot.querySelector<HTMLElement>('[part="arrow"]');
+    applyPanelHold(panel);
     const started = performance.now();
     const result = await this.computePanelPosition(reference, panel, tip);
     host.positionMs = performance.now() - started;
+    applyPanelRelease(panel);
     if (!host.present) return;
     this.applyPosition(reference, panel, tip, result);
   }
@@ -83,10 +94,12 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     );
   }
   private async computePanelPosition(
-    reference: Parameters<typeof computePosition>[0],
+    reference: Parameters<FloatingLibrary['computePosition']>[0],
     panel: HTMLElement,
     tip: HTMLElement | null,
-  ): Promise<Awaited<ReturnType<typeof computePosition>>> {
+  ): Promise<Awaited<ReturnType<FloatingLibrary['computePosition']>>> {
+    const { computePosition, offset, flip, shift, size, arrow, hide } =
+      getFloatingLibrary() ?? (await loadFloatingLibrary());
     const padding = this.collisionPadding;
     const edge = this.safeArea ? this.safeInsets() : undefined;
     const collide = {
@@ -129,10 +142,10 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     }
   }
   private applyPosition(
-    reference: Parameters<typeof computePosition>[0],
+    reference: Parameters<FloatingLibrary['computePosition']>[0],
     panel: HTMLElement,
     tip: HTMLElement | null,
-    result: Awaited<ReturnType<typeof computePosition>>,
+    result: Awaited<ReturnType<FloatingLibrary['computePosition']>>,
   ): void {
     const host = getPopoverHost(this);
     panel.style.left = `${Math.max(0, Number.isFinite(result.x) ? result.x : 0)}px`;

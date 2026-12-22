@@ -1,3 +1,4 @@
+import { loadFloatingOnUse } from '../../controllers/overlay/floating-loader.js';
 import type { VirtualElement } from '@floating-ui/dom';
 import { applyBinding } from './tooltip-binding.js';
 import { isComposedAncestor, resolveTooltipElement } from './tooltip-geometry.js';
@@ -139,6 +140,7 @@ function applyDelegatePressListeners(host: TooltipHost, root: HTMLElement, optio
 /** Forwards pointer and focus events of the selected delegate to the trigger handlers. */
 function applyDelegateListeners(host: TooltipHost, root: HTMLElement, options: { signal: AbortSignal; capture: boolean }) {
   const internals = getTooltipInternals(host);
+  loadFloatingOnUse(root);
   root.addEventListener(
     'pointerover',
     (event) => {
