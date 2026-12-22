@@ -31,7 +31,6 @@ export interface DiagramInternals {
   findPrevious(): void;
   findNext(): void;
   closeFind(): void;
-  editorStyle(editor: ErEditorState): string;
   getConnectorRoute(id: string): DiagramRoute | undefined;
   updateRelationship(
     id: string,
