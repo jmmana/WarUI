@@ -6,7 +6,8 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { handleCells, handleHeaderText, handlePeriodTitle } from './date-time-picker-render-panel.js';
 import { handleSystem } from './date-time-picker-api-events.js';
-import { getFormatLocale, handleWeekLabel, handleWeekNumber } from './date-time-picker-locale.js';
+import { getFormatLocale } from './date-time-picker-locale.js';
+import { handleWeekLabel, handleWeekNumber } from './date-time-picker-week-labels.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { getMultiplePeriods } from './date-time-picker-periods.js';
 

@@ -5,11 +5,12 @@ export default warMenuBarExample(
   'Brand theming',
   'One brand colour produces the whole bar theme and a contrast report.',
   {
-    setup: ({ bar, stage, log, button }) => {
+    setup: async ({ bar, stage, log, button }) => {
       bar.brand = '#6a1b9a';
+      await bar.updateComplete;
       log('brand ok: ' + bar.brandReport?.ok);
       void stage;
     },
-    code: "bar.brand = '#6a1b9a';\nlog('brand ok: ' + bar.brandReport?.ok);",
+    code: "bar.brand = '#6a1b9a';\nawait bar.updateComplete;\nlog('brand ok: ' + bar.brandReport?.ok);",
   },
 );

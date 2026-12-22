@@ -63,7 +63,7 @@ export interface MenuBarDemo {
 
 export interface MenuBarExtras {
   attributes?: readonly Attribute[];
-  setup?: (demo: MenuBarDemo) => void;
+  setup?: (demo: MenuBarDemo) => void | Promise<void>;
   code?: string;
 }
 
@@ -135,7 +135,7 @@ export function warMenuBarExample(
           controls.append(node);
           return node;
         };
-        extras.setup?.({ bar, stage, doc, log, button, el });
+        void extras.setup?.({ bar, stage, doc, log, button, el });
       },
     },
     (frame) => {

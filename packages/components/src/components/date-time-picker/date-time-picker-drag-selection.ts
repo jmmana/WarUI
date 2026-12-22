@@ -1,8 +1,9 @@
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayWall, isoDay } from './day-rules.js';
-import { rangeFromWalls, rangeViolation } from './range-selection.js';
-import { handleSelecting } from './date-time-picker-day-selection.js';
+import { rangeViolation } from './range-selection.js';
+import { getRangeFromWalls } from './range-picking.js';
+import { handleSelecting } from './date-time-picker-pick-gestures.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
 
 /** Executes dragStart for WarDateTimePicker. */
@@ -63,6 +64,6 @@ export function handleDragEnd(host: DateTimePickerHost, event: PointerEvent): vo
   const day = under.closest?.('[data-day]')?.getAttribute('data-day');
   const to = day ? dayWall(day) : undefined;
   if (to === undefined || to === from) return;
-  const range = rangeFromWalls(from, to);
+  const range = getRangeFromWalls(from, to);
   if (!rangeViolation(range, handleRangeRules(host))) host.applyRange(range);
 }

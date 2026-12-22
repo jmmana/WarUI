@@ -1,42 +1,14 @@
-import type { MultiBeforeChange,MultiChange,MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
+import type { MultiValueModel } from '@warlockcode/warui-core/listbox/multi-value-model';
 import { AutocompleteBaseSheetForm } from './autocomplete-base-sheet-form.js';
 import { autoCompleteFeature } from './autocomplete-features.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { type AutoCompletePasteOptions } from './autocomplete-security.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
-import { handleMultiChange } from './autocomplete-values-validation.js';
 
 export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
   /** The multiple-mode value model (created on demand). */
   protected get multiModel(): MultiValueModel<unknown> {
     const host = getAutocompleteHost(this);
-    host.multiState ??= new (autoCompleteFeature(
-      'multi',
-    ).MultiValueModel)<unknown>({
-      defaultValue: host.selection,
-      ...(host.maxSelected !== undefined
-        ? { maxSelected: host.maxSelected }
-        : {}),
-      ...(host.minSelected !== undefined
-        ? { minSelected: host.minSelected }
-        : {}),
-      reorderable: host.reorderable,
-      serializeMode: host.serializeMode,
-      locked: (v: unknown) => host.isTagLocked(v),
-      beforeChange: (change: MultiBeforeChange<unknown>) => {
-        const hook =
-          change.added.length > 0
-            ? host.beforeTagAdd
-            : change.removed.length > 0
-              ? host.beforeTagRemove
-              : undefined;
-        if (!hook) return;
-        const target = change.added[0] ?? change.removed[0];
-        return hook(target) === false ? false : undefined;
-      },
-      onChange: (c: MultiChange<unknown>) => handleMultiChange(host, c),
-      onLimitReached: ({ kind, limit }) => this.emit('limit', { kind, limit }),
-    });
+    host.multiState ??= autoCompleteFeature('multi').createMultiModel(host);
     return host.multiState;
   }
 
@@ -94,21 +66,7 @@ export class AutocompleteBaseState extends AutocompleteBaseSheetForm {
 
   /** Cleans pasted text; `null` means the paste was cancelled. */
   private computeCleanPaste(raw: string): string | null {
-    const host = getAutocompleteHost(this);
-    const opts: AutoCompletePasteOptions = {
-      ...(host.maxQueryLength !== undefined
-        ? { maxLength: host.maxQueryLength }
-        : {}),
-      ...host.sanitizePaste,
-      singleLine: !host.multiple || host.sanitizePaste?.singleLine !== false,
-    };
-    const res = autoCompleteFeature('security').getAutoCompleteSanitizePaste(
-      raw,
-      opts,
-    );
-    if (res.notes.length > 0)
-      this.emit('paste-sanitized', { notes: res.notes });
-    return res.text;
+    return autoCompleteFeature('security').computeCleanPaste(getAutocompleteHost(this), raw);
   }
 
   /** Items the security audit would flag in the current configuration. */

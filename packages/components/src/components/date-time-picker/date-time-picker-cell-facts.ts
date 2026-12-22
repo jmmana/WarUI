@@ -6,15 +6,16 @@ import type { WarDateTimePickerCellContext } from './cell-content.js';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem, isoDay } from './day-rules.js';
 import { annotationText, heatLevel } from './range-annotations.js';
-import { getPeriodOptions, handleSameUnit, handleUnitMode } from './date-time-picker-periods.js';
+import { getPeriodOptions } from './date-time-picker-periods.js';
+import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
 import { handleRules } from './date-time-picker-constraints.js';
-import { handleRangePosition } from './date-time-picker-range-values.js';
-import { getAnnotated, handleHeatRange } from './date-time-picker-day-meta.js';
-import { handleCompareMarks } from './date-time-picker-comparison.js';
+import { handleRangePosition } from './date-time-picker-range-position.js';
+import { getAnnotated, handleHeatRange } from './date-time-picker-day-marks.js';
+import { handleCompareMarks } from './date-time-picker-compare-render.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
-import { handleWeekendDays } from './date-time-picker-locale.js';
-import { handlePreviewLengthText } from './date-time-picker-range-render.js';
+import { handleWeekendDays } from './date-time-picker-week-labels.js';
+import { handlePreviewLengthText } from './date-time-picker-range-preview.js';
 
 /** Selection, focus and rule facts for one calendar cell. */
 export interface CellStatus {

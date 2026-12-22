@@ -5,11 +5,12 @@ export default warMenuBarExample(
   'Brand tokens as CSS',
   'brandTokensCss gives a stylesheet block to paste into an app.',
   {
-    setup: ({ bar, stage, log, button }) => {
+    setup: async ({ bar, stage, log, button }) => {
       bar.brand = '#00695c';
+      await bar.updateComplete;
       log(bar.brandTokensCss);
       void stage;
     },
-    code: "bar.brand = '#00695c';\nlog(bar.brandTokensCss);",
+    code: "bar.brand = '#00695c';\nawait bar.updateComplete;\nlog(bar.brandTokensCss);",
   },
 );

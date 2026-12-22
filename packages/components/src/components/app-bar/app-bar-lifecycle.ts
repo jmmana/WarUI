@@ -1,5 +1,5 @@
 import { matchesShortcut } from '../dropdown/dropdown-model.js';
-import { subscribeAppBarConfig } from './app-bar-config.js';
+import { syncAppBarConfig } from './app-bar-config.js';
 import type { PropertyValues } from 'lit';
 import { popoverFormatters, type WarPopoverFormatters } from '../popover/popover-format.js';
 import { appBarProviderValues } from './app-bar-config.js';
@@ -162,7 +162,7 @@ export function updated(host: AppBarHost, changed: PropertyValues): void {
 /** Attaches config, viewport, resize, and shortcut listeners when connected. */
 export function applyAppBar(host: AppBarHost): void {
   host.applyProvider();
-  host.disposables.add(subscribeAppBarConfig(host.applyProvider));
+  host.disposables.add(syncAppBarConfig(host, host.applyProvider));
   const doc = host.ownerDocument;
   const view = doc.defaultView;
   if (!view) return;

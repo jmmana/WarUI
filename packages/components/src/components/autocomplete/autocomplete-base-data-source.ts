@@ -3,7 +3,6 @@ import { autoCompleteFeature,hasAutoCompleteFeature } from './autocomplete-featu
 import { getAutocompleteHost } from './autocomplete-host.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { applyTeardownSource } from './autocomplete-cache-source-scopes.js';
-import { getAsyncOptions, computeMapGroups } from './autocomplete-model-async.js';
 
 export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
   private applySetupSource(): void {
@@ -16,7 +15,7 @@ export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
       dataSource,
       debounceMs: host.debounce,
       minLength: host.minLength,
-      ...getAsyncOptions(host),
+      ...autoCompleteFeature('async').getAsyncOptions(host),
       ...this.sourceOptionsOverride(),
     });
     host.source = source;
@@ -27,7 +26,11 @@ export class AutocompleteBaseDataSource extends AutocompleteBaseCreateGroups {
   private getEffectiveDataSource():
     NonNullable<WarAutocomplete['dataSource']> | undefined {
     const host = getAutocompleteHost(this);
-    if (host.dataSource) return computeMapGroups(host, host.dataSource);
+    // Without the feature no source is built, so the raw function only says there is one.
+    if (host.dataSource)
+      return hasAutoCompleteFeature('async')
+        ? autoCompleteFeature('async').computeMapGroups(host, host.dataSource)
+        : host.dataSource;
     if (!host.adapter) return undefined;
     const adapter = host.hooks
       ? autoCompleteFeature('async').withHooks(host.adapter, host.hooks)

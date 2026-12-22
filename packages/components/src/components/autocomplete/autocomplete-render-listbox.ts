@@ -8,42 +8,15 @@ import { renderCreateRow } from './autocomplete-create-groups.js';
 
 /** Renders the loading, error or empty message for a list with no rows. */
 export function renderEmptyState(host: AutocompleteHost) {
-  return host.source?.state === 'loading'
-              ? host.source.showLoading
-                ? html`<div part="empty loading" role="presentation">
-                    ${host.loadingTemplate?.() ?? host.loadingText}
-                  </div>`
-                : nothing
-              : host.source?.state === 'error'
-                ? host.errorTemplate
-                  ? html`<div part="empty error" role="presentation">
-                      ${host.errorTemplate(host.source.error, () =>
-                        host.source?.retry(),
-                      )}
-                    </div>`
-                  : html`<div part="empty error" role="presentation">
-                      ${host.errorText}
-                      <button
-                        part="retry"
-                        type="button"
-                        tabindex="-1"
-                        @mousedown=${(e: Event) => e.preventDefault()}
-                        @click=${() => host.source?.retry()}
-                      >
-                        ${host.retryText}
-                      </button>
-                    </div>`
-                : host.source && host.source.state !== 'empty'
-                  ? nothing
-                  : html`<div part="empty" role="presentation">
-                      ${
-                        (host.emptyTemplate ?? host.noResultsTemplate)
-                          ? (host.emptyTemplate ?? host.noResultsTemplate)?.(
-                              host.model.inputValue,
-                            )
-                          : host.renderEmpty()
-                      }
-                    </div>`;
+  if (host.source && host.source.state !== 'empty')
+    return autoCompleteFeature('async').renderSourceState(host);
+  return html`<div part="empty" role="presentation">
+    ${
+      (host.emptyTemplate ?? host.noResultsTemplate)
+        ? (host.emptyTemplate ?? host.noResultsTemplate)?.(host.model.inputValue)
+        : host.renderEmpty()
+    }
+  </div>`;
 }
 
 /** Renders the result rows in the right layout. */
