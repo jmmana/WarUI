@@ -461,6 +461,10 @@
       "budget": 175.2,
       "enforce": false
     },
+    "tree-view/war-tree-view": {
+      "budget": 30.8,
+      "enforce": false
+    },
     "treemap/war-treemap": {
       "budget": 33.1,
       "enforce": false
