@@ -57,6 +57,9 @@ export const CARD_LAYOUT_STYLES = css`
         gap: var(--war-card-gap, var(--_d-gap, var(--war-space-sm)));
         justify-content: var(--_ja-actions, flex-end);
       }
+      [data-pending] {
+        min-height: var(--war-card-action-min-size, 2.25rem);
+      }
       .slotted {
         display: contents;
       }

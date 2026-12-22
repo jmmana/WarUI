@@ -6,6 +6,7 @@ import { CardLocalize } from './card-i18n.js';
 import { CompositionGuard } from './card-format.js';
 import type { CardActions } from './card-actions.js';
 import { featureModule } from '../../base/features.js';
+import { handlePendingShortcut } from './card-actions-pending.js';
 import type { getActions } from './features/actions.js';
 import { CardValidation } from './card-integration.js';
 import { CardSurfacePropertiesBase } from './card-base-surface-properties.js';
@@ -67,8 +68,11 @@ export class CardInternalStateBase extends CardSurfacePropertiesBase {
     );
   }
 
-  protected readonly onActionKey = (event: KeyboardEvent): void =>
-    this.actions?.onShortcut(event);
+  protected readonly onActionKey = (event: KeyboardEvent): void => {
+    const actions = this.actions;
+    if (actions) actions.onShortcut(event);
+    else handlePendingShortcut(getCardHost(this), event);
+  };
 
   protected observer?: MutationObserver;
 
