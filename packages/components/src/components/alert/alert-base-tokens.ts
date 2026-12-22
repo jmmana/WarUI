@@ -26,24 +26,31 @@ export class AlertTokensBase extends AlertStateBase {
 
   formatDate(value: string): string { return formatDate(getAlertHost(this), value); }
 
+  /** Locale. @exception default-path */
   protected get locale(): string { return getLocale(getAlertHost(this)); }
 
+  /** Sync tokens. @exception default-path */
   protected syncTokens(): void { syncTokens(getAlertHost(this)); }
 
+  /** Part test id. @exception default-path */
   protected partTestId(suffix: string): string | undefined { return getPartTestId(getAlertHost(this), suffix); }
 
+  /** Runs the step. @exception default-path */
   protected readonly onKeyDown = (event: KeyboardEvent): void => handleKeyDown(getAlertHost(this), event);
 
   protected readonly onCompositionStart = (): void => handleCompositionStart(getAlertHost(this));
 
   protected readonly onCompositionEnd = (): void => handleCompositionEnd(getAlertHost(this));
 
+  /** Focus on open. @exception default-path */
   protected focusOnOpen(): void { focusOnOpen(getAlertHost(this)); }
 
   protected focusOnClose(): void { focusOnClose(getAlertHost(this)); }
 
+  /** Release resources. @exception default-path */
   protected releaseResources(): void { applyReleaseResources(getAlertHost(this)); }
 
+  /** Render body. @exception default-path */
   protected renderBody() { return renderBody(getAlertHost(this)); }
 
   /** `closed`, `entering`, `open` or `exiting`. */

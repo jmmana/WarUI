@@ -7,7 +7,7 @@ import { handleDelay, hasTrigger } from './tooltip-opening.js';
 import { syncPositioning } from './tooltip-positioning-state.js';
 import { WarTooltipProvider } from './war-tooltip-provider.js';
 
-/** Executes announceLocale for WarTooltip. */
+/** Executes announceLocale for WarTooltip. @exception default-path */
 export function emitLocaleAnnouncement(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const next = {
@@ -30,7 +30,7 @@ export function emitLocaleAnnouncement(host: TooltipHost): void {
   if (internals.visible) syncPositioning(host);
 }
 
-/** Executes connectProvider for WarTooltip. */
+/** Executes connectProvider for WarTooltip. @exception default-path */
 export function syncProvider(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   const explicit = host.provider

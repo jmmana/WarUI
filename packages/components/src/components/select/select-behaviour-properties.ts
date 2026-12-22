@@ -78,6 +78,7 @@ export abstract class SelectBehaviourProperties extends SelectDisplay {
 
   declare protected armed: unknown;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

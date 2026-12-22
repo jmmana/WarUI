@@ -136,7 +136,7 @@ export function isBuiltinPattern(
     : null;
 }
 
-/** Normalize submit as for the text area. */
+/** Normalize submit as for the text area. @exception default-path */
 export function resolveSubmitAs(
   value: string | undefined,
 ): WarTextAreaSubmitAs {

@@ -56,7 +56,7 @@ export function formatBoundaryError(err: unknown): string {
 // F08 — Safe Input Sanitization
 // ---------------------------------------------------------------------------
 
-/** Safely normalizes arbitrary external `value` assignments without throwing. */
+/** Safely normalizes arbitrary external `value` assignments without throwing. @exception default-path */
 export function resolveTextAreaValueInput(raw: unknown): {
   value: string;
   invalidReason: string | null;

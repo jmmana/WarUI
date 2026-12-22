@@ -29,6 +29,7 @@ export type WarSelectSection = 'selected' | 'pinned' | 'recent' | 'main';
 /** Sorting, sections, pinning, recent choices and result ranking. */
 export abstract class SelectOrder extends SelectOrderArrange {
 
+  /** Storage. @exception default-path */
   protected get storage(): WarSelectRecentStorage | undefined {
     const storage = this.recentStorage;
     if (typeof storage === 'object') return storage;

@@ -66,6 +66,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Problem. @exception default-path */
   protected override get problem(): string {
     const base = super.problem;
     if (base || this.staleSelectionPolicy !== 'flag') return base;
@@ -83,6 +84,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Settle selection. @exception default-path */
   protected settleSelection(): void {
     const values = this.multiple ? this.list : [this.getValue()];
     const gone = values.filter((value) => {
@@ -102,6 +104,7 @@ export abstract class SelectAvailability extends SelectAvailabilityRules {
   }
 
 
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('formValues') || changed.has('watchFields')) {
       const fields = this.watchFields;

@@ -65,12 +65,12 @@ export type WarTooltipScheme = 'light' | 'dark' | 'high-contrast';
 
 
 const SCHEMES = ['light', 'dark', 'high-contrast'] as const;
-/** Parses a colour scheme name, or undefined when it is not a known scheme. */
+/** Parses a colour scheme name, or undefined when it is not a known scheme. @exception default-path */
 export const parseScheme = (value: string | null): WarTooltipScheme | undefined =>
   SCHEMES.find((name) => name === value?.trim().toLowerCase());
 
 
-/** Theme and mechanism requested by the nearest ancestor region, crossing shadow roots. */
+/** Theme and mechanism requested by the nearest ancestor region, crossing shadow roots. @exception default-path */
 export function resolveRegionScheme(
   host: Element,
 ): { scheme: WarTooltipScheme; source: 'war' | 'bridge' } | undefined {
@@ -89,7 +89,7 @@ export function resolveRegionScheme(
 }
 
 
-/** Colour scheme of `host`: an explicit `theme` wins, then the nearest region, then the system. */
+/** Colour scheme of `host`: an explicit `theme` wins, then the nearest region, then the system. @exception default-path */
 export function resolveTooltipTheme(
   host: Element,
   theme: unknown,
@@ -122,7 +122,7 @@ const REGION_DENSITY: Record<string, 'compact' | 'comfortable' | 'spacious'> = {
 };
 
 
-/** Density of the nearest `data-war-density` region, mapped onto the tooltip scale. */
+/** Density of the nearest `data-war-density` region, mapped onto the tooltip scale. @exception default-path */
 export function resolveRegionDensity(
   host: Element,
 ): 'compact' | 'comfortable' | 'spacious' | undefined {
@@ -151,7 +151,7 @@ export function parseTooltipValue(value: unknown): string | undefined {
 }
 
 
-/** Keeps only `--war-*` names with safe values. */
+/** Keeps only `--war-*` names with safe values. @exception default-path */
 export function parseTooltipTokens(
   tokens: Record<string, unknown> | null | undefined,
 ): Record<string, string> {

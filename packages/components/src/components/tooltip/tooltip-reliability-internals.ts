@@ -57,7 +57,7 @@ export class TooltipReliabilityInternals {
 
 const INTERNALS = new WeakMap<object, TooltipReliabilityInternals>();
 
-/** Returns the private state record of an element, creating it on first use. */
+/** Returns the private state record of an element, creating it on first use. @exception default-path */
 export function getReliabilityInternals(host: object): TooltipReliabilityInternals {
   let record = INTERNALS.get(host);
   if (!record) {
@@ -67,7 +67,7 @@ export function getReliabilityInternals(host: object): TooltipReliabilityInterna
   return record;
 }
 
-/** Narrows the reliability state to the view moved functions use. */
+/** Narrows the reliability state to the view moved functions use. @exception default-path */
 export function getReliabilityHost(instance: object): ReliabilityHost {
   return instance as unknown as ReliabilityHost;
 }

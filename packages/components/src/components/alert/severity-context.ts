@@ -53,11 +53,13 @@ export class SeverityContext {
     if (!this.observer) this.read();
   }
 
+  /** Stop. @exception default-path */
   stop(): void {
     this.detach();
     this.current = undefined;
   }
 
+  /** Detach. @exception default-path */
   private detach(): void {
     this.observer?.disconnect();
     this.observer = undefined;

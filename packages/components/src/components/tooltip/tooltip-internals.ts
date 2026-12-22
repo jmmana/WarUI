@@ -39,7 +39,7 @@ let descriptionId = 0;
 
 const INTERNALS = new WeakMap<object, TooltipInternals>();
 
-/** Returns the private state of one element, creating it on first use. */
+/** Returns the private state of one element, creating it on first use. @exception default-path */
 export function getTooltipInternals(element: object): TooltipInternals {
   let state = INTERNALS.get(element);
   if (!state) {
@@ -49,7 +49,7 @@ export function getTooltipInternals(element: object): TooltipInternals {
   return state;
 }
 
-/** Creates the source, binding and timer state of one tooltip. */
+/** Creates the source, binding and timer state of one tooltip. @exception default-path */
 function createStateFields(): Pick<TooltipInternals, 'provider' | 'stopProvider' | 'ownOpenDelay' | 'ownCloseDelay' | 'ownPlacement' | 'ownMaxWidth' | 'delegation' | 'delegateRoot' | 'delegateSource' | 'delegateSelector' | 'chartPoint' | 'nativeTitle' | 'feedback' | 'feedbackTimer' | 'positionDetail' | 'text' | 'stats' | 'open' | 'visible' | 'emitting' | 'stateRevision' | 'source' | 'listener' | 'binding' | 'sourceObserver' | 'layoutObserver' | 'contentObserver' | 'targetObserver' | 'description' | 'described'> {
   return {
     provider: undefined,
@@ -85,7 +85,7 @@ function createStateFields(): Pick<TooltipInternals, 'provider' | 'stopProvider'
   };
 }
 
-/** Creates the content, announcement and press state of one tooltip. */
+/** Creates the content, announcement and press state of one tooltip. @exception default-path */
 function createContentFields(): Pick<TooltipInternals, 'ariaExpanded' | 'releaseGroup' | 'timer' | 'pressTimer' | 'press' | 'suppressClickUntil' | 'recentTouch' | 'overTrigger' | 'overTip' | 'focused' | 'pinned' | 'usingPopover' | 'asyncContent' | 'asyncError' | 'actionFeedback' | 'asyncLoader' | 'loadController' | 'loadRevision' | 'expanded' | 'labelled' | 'warnedName' | 'announcements' | 'pending' | 'returning' | 'announceTimer' | 'summary' | 'snapshot' | 'cachedContent' | 'langOwned' | 'seenLocale'> {
   return {
     ariaExpanded: null,
@@ -121,7 +121,7 @@ function createContentFields(): Pick<TooltipInternals, 'ariaExpanded' | 'release
   };
 }
 
-/** Creates the bound event handlers of one tooltip. */
+/** Creates the bound event handlers of one tooltip. @exception default-path */
 function createHandlers(element: object): Pick<TooltipInternals, 'providerUpdated' | 'fieldBlur' | 'chartPointer' | 'chartFocus' | 'onSlotChange' | 'toggleExpanded' | 'onActionClick' | 'onPanelKeydown' | 'layoutChanged' | 'enterTrigger' | 'leaveTrigger' | 'enterTip' | 'leaveTip' | 'focusTrigger' | 'blurTrigger' | 'click' | 'pointerDown' | 'pointerMove' | 'pointerUp' | 'pointerCancel' | 'contextMenu' | 'outside' | 'key' | 'scroll'> {
   const host = (element as unknown as TooltipHost);
   return {
@@ -152,7 +152,7 @@ function createHandlers(element: object): Pick<TooltipInternals, 'providerUpdate
   };
 }
 
-/** Creates the private state with the same initial values the fields had. */
+/** Creates the private state with the same initial values the fields had. @exception default-path */
 function createTooltipInternals(element: object): TooltipInternals {
   const host = (element as unknown as TooltipHost);
   const state: TooltipInternals = {

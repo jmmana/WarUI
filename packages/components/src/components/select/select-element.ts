@@ -42,6 +42,7 @@ export abstract class SelectElement extends SelectElementValue {
   >();
 
 
+  /** Emit. @exception default-path */
   protected override emit<T>(
     name: string,
     detail: T,
@@ -100,6 +101,7 @@ export abstract class SelectElement extends SelectElementValue {
   protected observer: ResizeObserver | undefined;
 
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.addEventListener('invalid', () => (this.reveal = true));

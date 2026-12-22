@@ -103,6 +103,7 @@ export abstract class SelectOrderProperties extends SelectAvailability {
   declare reorderableValues: boolean;
 
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

@@ -21,7 +21,7 @@ export function applyReportContentError(host: AlertHost, error: unknown): void {
   host.emit('content-error', { error });
 }
 
-/** Executes willUpdate for WarAlert. */
+/** Executes willUpdate for WarAlert. @exception default-path */
 export function willUpdate(host: AlertHost, changed: PropertyValues<WarAlert>): void {
   // Attach the loaded controllers before host update runs their hooks.
   void host.rules;

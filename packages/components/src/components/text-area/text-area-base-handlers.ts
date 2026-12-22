@@ -17,7 +17,6 @@ import { handleResizePointerDown, handleResizePointerMove, handleResizePointerUp
 import { handleSlotChange } from './text-area-accessibility.js';
 import { handleFullscreenDialogKeyDown } from './text-area-fullscreen.js';
 import { emitMentionsIfChanged } from './text-area-mentions.js';
-import { handleToolbarKeyDown } from './text-area-toolbar-actions.js';
 import { TextAreaBaseAccessibility } from './text-area-base-accessibility.js';
 
 /** Bound event handlers and input, drag, resize and slot listeners of the text area.
@@ -88,6 +87,7 @@ import { TextAreaBaseAccessibility } from './text-area-base-accessibility.js';
  * @fires war-text-area-container-resize - Fired when container size or responsive tier changes. Detail: `{ width, height, tier, hidden }`.
  */
 export abstract class TextAreaBaseHandlers extends TextAreaBaseAccessibility {
+  /** Runs the step. @exception default-path */
   private handleHostPointerEnter = (): void =>
     handleHostPointerEnter(getTextAreaHost(this));
 
@@ -247,7 +247,4 @@ export abstract class TextAreaBaseHandlers extends TextAreaBaseAccessibility {
   private emitMentionsIfChanged(): void {
     return emitMentionsIfChanged(getTextAreaHost(this));
   }
-
-  private handleToolbarKeyDown = (event: KeyboardEvent): void =>
-    handleToolbarKeyDown(getTextAreaHost(this), event);
 }

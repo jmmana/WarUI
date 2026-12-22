@@ -25,7 +25,7 @@ export type WarAlertTheme = { [token: string]: string };
 const tokenName = (name: string): string =>
   name.startsWith('--') ? name : `--war-alert-${name}`;
 
-/** `{ error: { background } }` becomes `--war-alert-error-background`. */
+/** `{ error: { background } }` becomes `--war-alert-error-background`. @exception default-path */
 export function severityTokenPackage(
   severity: string,
   tokens: WarAlertTheme | undefined,

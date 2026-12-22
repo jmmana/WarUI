@@ -32,12 +32,13 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
   abstract reload(): void;
 
 
+  /** Choice. @exception default-path */
   protected get choice(): WarSelectSortChoice | undefined {
     return this.sortMenu.find((entry) => entry.id === this.activeSort);
   }
 
 
-  /** Orders options and groups; equal keys keep their source order. */
+  /** Orders options and groups; equal keys keep their source order. @exception default-path */
   protected sorted(source: readonly unknown[], items: Item[]): Item[] {
     const choice = this.choice;
     const direction = choice?.sort ?? this.sort;
@@ -104,7 +105,7 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
     return result;
   }
 
-  /** Ranks search results, or lays out the sections of the full list. */
+  /** Ranks search results, or lays out the sections of the full list. @exception default-path */
   protected arrange(
     items: Item[],
     query: string,
@@ -146,7 +147,7 @@ export abstract class SelectOrderArrange extends SelectOrderProperties {
     });
   }
 
-  /** Splits the list into the selected, pinned and recent sections. */
+  /** Splits the list into the selected, pinned and recent sections. @exception default-path */
   private createSectionLists(items: Item[]) {
     let main = items;
     if (this.disabledPosition === 'end')

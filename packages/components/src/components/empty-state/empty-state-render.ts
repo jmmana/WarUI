@@ -9,7 +9,7 @@ import {
 } from './empty-state-render-view.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Executes render for WarEmptyState. */
+/** Executes render for WarEmptyState. @exception default-path */
 export function render(host: EmptyStateHost) {
   const announcement = html`<span
 id="announcement"
@@ -20,7 +20,7 @@ aria-atomic="true"
   return html`${announcement}${host.canRender ? host.renderView() : nothing}`;
 }
 
-/** Renders the content update error with its retry button. */
+/** Renders the content update error with its retry button. @exception default-path */
 function renderUpdateError(host: EmptyStateHost, loading: boolean) {
   return host.errorState && !loading
     ? html`<div>
@@ -32,7 +32,7 @@ Retry content update
     : nothing;
 }
 
-/** Executes renderView for WarEmptyState. */
+/** Executes renderView for WarEmptyState. @exception default-path */
 export function renderView(host: EmptyStateHost) {
   const preset = resolvePreset(host);
   const loading = preset.state === 'loading';

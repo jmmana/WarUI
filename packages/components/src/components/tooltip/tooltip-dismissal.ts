@@ -37,7 +37,7 @@ export function applyFocusMove(host: TooltipHost, event: KeyboardEvent): void {
   target.focus();
 }
 
-/** Executes overlay for WarTooltip. */
+/** Executes overlay for WarTooltip. @exception default-path */
 export function handleOverlay(host: TooltipHost): HTMLElement | undefined {
   const internals = getTooltipInternals(host);
   return tooltipAncestor(

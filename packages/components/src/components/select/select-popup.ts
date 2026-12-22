@@ -72,6 +72,7 @@ export abstract class SelectPopup extends SelectQuery {
     });
   }
 
+  /** Unlisten. @exception default-path */
   protected unlisten(): void {
     document.removeEventListener('pointerdown', this.onOutside, true);
     window.removeEventListener('blur', this.onWindowBlur);
@@ -128,11 +129,13 @@ export abstract class SelectPopup extends SelectQuery {
 
   protected readonly onWindowBlur = (): void => this.hide('blur');
 
+  /** Presentation. @exception default-path */
   protected get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
     const width = this.ownerDocument.defaultView?.innerWidth ?? Infinity;
     return width <= this.mobileBreakpoint ? this.mobileMode : 'dropdown';
   }
 
+  /** Virtualised. @exception default-path */
   protected get virtualised(): boolean {
     return (
       (this.virtual ||
@@ -266,7 +269,7 @@ export abstract class SelectPopup extends SelectQuery {
     panel.style.inset = `${top}px auto auto ${left + result.shift}px`;
   }
 
-  /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
+  /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. @exception default-path */
   protected textOf(ids: string | null): string {
     const root = this.getRootNode() as Document | ShadowRoot;
     return (ids ?? '')
@@ -276,6 +279,7 @@ export abstract class SelectPopup extends SelectQuery {
       .trim();
   }
 
+  /** Accessible name. @exception default-path */
   protected get accessibleName(): string {
     const labels = [...(this.internals?.labels ?? [])];
     return (

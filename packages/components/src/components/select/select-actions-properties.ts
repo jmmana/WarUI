@@ -89,6 +89,7 @@ export abstract class SelectActionsProperties extends SelectRender {
 
   declare actionItems: readonly WarSelectActionItem[];
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

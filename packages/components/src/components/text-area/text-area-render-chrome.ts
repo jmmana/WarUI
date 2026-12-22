@@ -1,4 +1,5 @@
 import { renderSpeechStatus } from './text-area-render-speech.js';
+import type * as Pattern from './features/pattern.js';
 import type { TextAreaRenderState } from './text-area-render.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarTextAreaLineItem, WarTextAreaTextAlternativeMode } from './text-area-a11y-types.js';
@@ -14,18 +15,13 @@ import { renderRecentValuesMenu } from './text-area-recent-values.js';
 import { renderFindBar } from './text-area-find-replace.js';
 import { renderMentionList } from './text-area-mentions.js';
 import { renderEmojiPicker, renderSnippetsMenu } from './text-area-emoji-snippets.js';
-import { renderLanguageTabs } from './text-area-patterns-language.js';
-import { renderCommentPreview, renderCommentTabs } from './text-area-patterns-comment.js';
-import { renderSmsStatus, renderTicketPrompts } from './text-area-patterns-ticket-sms.js';
-import { renderEmailControls, renderNotePreview, renderReviewControls } from './text-area-patterns-email-review.js';
-import { renderBioPreview, renderInlineActions, renderInlineDisplay } from './text-area-patterns-inline.js';
 import { renderErrorBoundary, renderLazyStatus } from './text-area-lazy-features.js';
 import { renderReliabilityStates } from './text-area-reliability.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 import { renderResizeHandle } from './text-area-render-field.js';
 
-/** Render the trailing sections section. */
+/** Render the trailing sections section. @exception default-path */
 export function renderTrailingSections(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { activeReason, textAltMode, hasTooltip, windowedLineItems } = state;
   return html`        ${renderTooltip(host, hasTooltip)}
@@ -38,7 +34,7 @@ export function renderTrailingSections(host: WarTextAreaHost, state: TextAreaRen
           : nothing}`;
 }
 
-/** Compute the container classes value. */
+/** Compute the container classes value. @exception default-path */
 export function computeContainerClasses(host: WarTextAreaHost, state: TextAreaRenderState): string {
   const { activeWritingMode, placement, variantMode, isFloated, containerStateClass } = state;
   return [
@@ -53,7 +49,7 @@ export function computeContainerClasses(host: WarTextAreaHost, state: TextAreaRe
             .join(' ');
 }
 
-/** Compute the base classes value. */
+/** Compute the base classes value. @exception default-path */
 export function computeBaseClasses(host: WarTextAreaHost, state: TextAreaRenderState): string {
   const { sizeMode, activeWritingMode, densityMode, cols, reducedMotionActive, motionMode } = state;
   return [
@@ -69,7 +65,7 @@ export function computeBaseClasses(host: WarTextAreaHost, state: TextAreaRenderS
           .join(' ');
 }
 
-/** Render the label and screen reader texts section. */
+/** Render the label and screen reader texts section. @exception default-path */
 export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { extDescribedbyText, extLabelledbyText, a11ySummaryText, placement, labelTemplate } = state;
   return html`        ${extLabelledbyText
@@ -90,30 +86,32 @@ export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: Te
         ${placement === 'above' ? labelTemplate : nothing}`;
 }
 
-/** Render the container header section. */
+/** Render the container header section. @exception default-path */
 export function renderContainerHeader(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, isInlineDisplay } = state;
-  return html`          ${renderLanguageTabs(host)}
-          ${renderCommentTabs(host, box.isCommentPreview)}
-          ${renderTicketPrompts(host, box.isTicket)}
-          ${renderReviewControls(host)}
-          ${renderNotePreview(host)}
+  const view = host.feature<typeof Pattern>('pattern');
+  return html`          ${view?.renderLanguageTabs(host) ?? nothing}
+          ${view?.renderCommentTabs(host, box.isCommentPreview) ?? nothing}
+          ${view?.renderTicketPrompts(host, box.isTicket) ?? nothing}
+          ${view?.renderReviewControls(host) ?? nothing}
+          ${view?.renderNotePreview(host) ?? nothing}
           ${renderDraftBanner(host)}
           ${renderCollaboratorsStrip(host)}
           ${renderToolbar(host, 'header')}
           ${renderFindBar(host)}
           ${ renderSpeechStatus(host)}
-          ${renderInlineDisplay(host, isInlineDisplay)}
-          ${renderCommentPreview(host, box.isCommentPreview)}`;
+          ${view?.renderInlineDisplay(host, isInlineDisplay) ?? nothing}
+          ${view?.renderCommentPreview(host, box.isCommentPreview) ?? nothing}`;
 }
 
-/** Render the auxiliary panels section. */
+/** Render the auxiliary panels section. @exception default-path */
 export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { isInlineEdit, dataSummary } = state;
-  return html`          ${renderInlineActions(host, isInlineEdit)}
-          ${renderSmsStatus(host)}
-          ${renderEmailControls(host)}
-          ${renderBioPreview(host)}
+  const view = host.feature<typeof Pattern>('pattern');
+  return html`          ${view?.renderInlineActions(host, isInlineEdit) ?? nothing}
+          ${view?.renderSmsStatus(host) ?? nothing}
+          ${view?.renderEmailControls(host) ?? nothing}
+          ${view?.renderBioPreview(host) ?? nothing}
           ${renderAttachments(host)}
           ${renderAnnotationsSection(host)}
           ${renderVersionsPanel(host)}
@@ -131,7 +129,7 @@ export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRend
           ${renderResizeHandle(host, state)}`;
 }
 
-/** Render the tooltip section. */
+/** Render the tooltip section. @exception default-path */
 export function renderTooltip(host: WarTextAreaHost, hasTooltip: boolean): TemplateResult<1> {
   return hasTooltip && !host.container
           ? html`<div
@@ -157,7 +155,7 @@ export function renderTooltip(host: WarTextAreaHost, hasTooltip: boolean): Templ
           </div>`;
 }
 
-/** Render the text alternative section. */
+/** Render the text alternative section. @exception default-path */
 export function renderTextAlternative(host: WarTextAreaHost, textAltMode: WarTextAreaTextAlternativeMode): TemplateResult<1> | typeof nothing {
   return textAltMode !== 'hidden'
           ? html`<div
@@ -174,7 +172,7 @@ export function renderTextAlternative(host: WarTextAreaHost, textAltMode: WarTex
           : nothing;
 }
 
-/** Render the line items section. */
+/** Render the line items section. @exception default-path */
 export function renderLineItems(host: WarTextAreaHost, windowedLineItems: readonly WarTextAreaLineItem[]): TemplateResult<1> | typeof nothing {
   return host.lineSemantics
           ? html`<div

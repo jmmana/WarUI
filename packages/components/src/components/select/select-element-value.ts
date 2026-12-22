@@ -159,6 +159,7 @@ export abstract class SelectElementValue extends SelectElementLoading {
 
   declare requestCache: WarSelectRequestCache | undefined;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

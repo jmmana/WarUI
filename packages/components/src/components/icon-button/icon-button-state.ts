@@ -9,7 +9,7 @@ export function setFact(host: IconButtonHost, name: 'hovered' | 'focused', on: b
   host.syncStates();
 }
 
-/** Executes syncStates for WarIconButton. */
+/** Executes syncStates for WarIconButton. @exception default-path */
 export function syncStates(host: IconButtonHost): void {
   const names = iconButtonStateNames({
     ...host.facts,
@@ -75,7 +75,7 @@ export function prefersReducedMotion(host: IconButtonHost): boolean {
   );
 }
 
-/** Executes watchWidth for WarIconButton. */
+/** Executes watchWidth for WarIconButton. @exception default-path */
 export function watchWidth(host: IconButtonHost): void {
   host.stopWidth?.();
   host.stopWidth = undefined;
@@ -101,7 +101,7 @@ export function watchWidth(host: IconButtonHost): void {
   host.stopWidth = stop;
 }
 
-/** Executes watchVisibility for WarIconButton. */
+/** Executes watchVisibility for WarIconButton. @exception default-path */
 export function watchVisibility(host: IconButtonHost): void {
   host.stopVisible?.();
   host.stopVisible = undefined;
@@ -126,7 +126,7 @@ export function watchVisibility(host: IconButtonHost): void {
   host.stopVisible = stop;
 }
 
-/** Computes hardDisabled for WarIconButton. */
+/** Computes hardDisabled for WarIconButton. @exception default-path */
 export function hardDisabled(host: IconButtonHost): boolean {
   return host.disabled || host.disabledByForm;
 }
@@ -159,7 +159,7 @@ export function saveToggle(host: IconButtonHost, active: boolean): void {
   }
 }
 
-/** Executes restoreToggle for WarIconButton. */
+/** Executes restoreToggle for WarIconButton. @exception default-path */
 export function restoreToggle(host: IconButtonHost): void {
   const key = host.persistKey;
   if (!key || !host.toggle || host.controlled) return;
@@ -171,7 +171,7 @@ export function restoreToggle(host: IconButtonHost): void {
   }
 }
 
-/** Executes watchResponsive for WarIconButton. */
+/** Executes watchResponsive for WarIconButton. @exception default-path */
 export function watchResponsive(host: IconButtonHost): void {
   host.stopResponsive?.();
   host.stopResponsive = host.feature<typeof Responsive>('responsive')?.watch(
@@ -180,7 +180,7 @@ export function watchResponsive(host: IconButtonHost): void {
   );
 }
 
-/** Computes busy for WarIconButton. */
+/** Computes busy for WarIconButton. @exception default-path */
 export function busy(host: IconButtonHost): boolean {
   return host.loading || host.pending;
 }

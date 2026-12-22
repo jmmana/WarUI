@@ -1,6 +1,6 @@
 import type { WarTextAreaSendOnEnter } from './text-area-presentation-types.js';
 
-/** Resolves effective `sendOnEnter` mode taking `pattern="chat"` defaults into account. */
+/** Resolves effective `sendOnEnter` mode taking `pattern="chat"` defaults into account. @exception default-path */
 export function resolveSendOnEnter(
   sendOnEnter: boolean | string | undefined,
   isChatPattern: boolean,

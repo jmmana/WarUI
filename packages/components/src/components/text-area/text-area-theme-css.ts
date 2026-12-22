@@ -129,14 +129,14 @@ export const textAreaStates: readonly WarTextAreaStateDoc[] = [
   },
 ];
 
-/** Normalizes theme prop value, defaulting to `'auto'`. */
+/** Normalizes theme prop value, defaulting to `'auto'`. @exception default-path */
 export function resolveTheme(value: string | undefined): WarTextAreaTheme {
   const norm = value?.trim().toLowerCase();
   if (norm && VALID_THEMES.has(norm)) return norm as WarTextAreaTheme;
   return 'auto';
 }
 
-/** Normalizes color-scale prop value, defaulting to `'auto'`. */
+/** Normalizes color-scale prop value, defaulting to `'auto'`. @exception default-path */
 export function resolveColorScale(
   value: string | undefined,
 ): WarTextAreaColorScale {
@@ -163,7 +163,7 @@ export function isSafeCssValue(value: string): boolean {
   return true;
 }
 
-/** Normalizes a token object or JSON string into a safe custom-property dictionary. */
+/** Normalizes a token object or JSON string into a safe custom-property dictionary. @exception default-path */
 export function resolveTokenMap(
   input: Record<string, string> | string | undefined,
 ): Record<string, string> {
@@ -191,6 +191,7 @@ export function resolveTokenMap(
   return result;
 }
 
+/** Format palette variables. @exception default-path */
 function formatPaletteVariables(
   palette: Record<string, string>,
   prefix: string,
@@ -212,7 +213,7 @@ function formatPaletteVariables(
   return entries.join(' ');
 }
 
-/** Builds theme token CSS rules from `@warlockcode/warui-themes` without color literals. */
+/** Builds theme token CSS rules from `@warlockcode/warui-themes` without color literals. @exception default-path */
 export function createThemeTokenCss(): string {
   const lightInternal = formatPaletteVariables(themes.light, '--_ta-theme');
   const darkInternal = formatPaletteVariables(themes.dark, '--_ta-theme');

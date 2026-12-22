@@ -17,7 +17,7 @@ export const DEFAULT_COMPACT_WIDTH_PX = 280;
 
 export const DEFAULT_MEDIUM_WIDTH_PX = 480;
 
-/** Normalizes `resizeMode` attribute/property values. */
+/** Normalizes `resizeMode` attribute/property values. @exception default-path */
 export function resolveResizeMode(value: unknown): WarTextAreaResizeMode {
   if (
     value === 'auto' ||

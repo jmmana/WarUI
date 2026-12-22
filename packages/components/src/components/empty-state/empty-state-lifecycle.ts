@@ -9,7 +9,7 @@ import {
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Fades the title and description when they change and motion is allowed. */
+/** Fades the title and description when they change and motion is allowed. @exception default-path */
 function applyFeedAnimation(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -50,7 +50,7 @@ function applyFeedAnimation(
   }
 }
 
-/** Resets enumerated layout and appearance properties that hold unsupported values. */
+/** Resets enumerated layout and appearance properties that hold unsupported values. @exception default-path */
 function applyLayoutEnums(host: EmptyStateHost): void {
   host.writingMode = enumOr(
     host.writingMode,
@@ -95,7 +95,7 @@ function applyLayoutEnums(host: EmptyStateHost): void {
   );
 }
 
-/** Retries the offline action once the connection comes back. */
+/** Retries the offline action once the connection comes back. @exception default-path */
 function handleBackOnline(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -121,7 +121,7 @@ function handleBackOnline(
   }
 }
 
-/** Preloads the tutorial module and resets the media state when the media changes. */
+/** Preloads the tutorial module and resets the media state when the media changes. @exception default-path */
 function syncMedia(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -140,7 +140,7 @@ function syncMedia(
   }
 }
 
-/** Applies the sticky offset custom property. */
+/** Applies the sticky offset custom property. @exception default-path */
 function syncStickyOffset(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -156,7 +156,7 @@ function syncStickyOffset(
   }
 }
 
-/** Executes updated for WarEmptyState. */
+/** Executes updated for WarEmptyState. @exception default-path */
 export function updated(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,
@@ -186,7 +186,7 @@ export function updated(
   host.emit(visible ? 'show' : 'hide', { state: host.dataState ?? 'empty' });
 }
 
-/** Executes willUpdate for WarEmptyState. */
+/** Executes willUpdate for WarEmptyState. @exception default-path */
 export function willUpdate(
   host: EmptyStateHost,
   changed: Map<PropertyKey, unknown>,

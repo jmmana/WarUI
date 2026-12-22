@@ -182,6 +182,7 @@ export class IconButtonBehaviourPropertiesBase extends IconButtonContentProperti
 
   declare protected disabledByForm: boolean;
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.animation = 'none';

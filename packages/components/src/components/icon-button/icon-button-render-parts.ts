@@ -18,7 +18,7 @@ export interface RenderPieces {
   contents: TemplateResult;
 }
 
-/** Computes the aria-describedby ids for the reason, tooltip and description nodes. */
+/** Computes the aria-describedby ids for the reason, tooltip and description nodes. @exception default-path */
 export function computeDescribedBy(
   host: IconButtonHost,
   reason: string,
@@ -35,7 +35,7 @@ export function computeDescribedBy(
   );
 }
 
-/** Computes the text announced by the polite status region. */
+/** Computes the text announced by the polite status region. @exception default-path */
 export function computeLiveText(host: IconButtonHost, confirmText: string): string {
   if (confirmText) return confirmText;
   if (host.feedback === 'success') return host.t('iconButtonDone');
@@ -43,7 +43,7 @@ export function computeLiveText(host: IconButtonHost, confirmText: string): stri
   return host.liveText;
 }
 
-/** Renders the hidden description, tooltip and alt-text nodes. */
+/** Renders the hidden description, tooltip and alt-text nodes. @exception default-path */
 export function renderA11yNodes(
   host: IconButtonHost,
   tipText: string,
@@ -79,7 +79,7 @@ export function renderA11yNodes(
     }`;
 }
 
-/** Renders the inner content: indicator, icon, state glyph, caret, label and empty slot. */
+/** Renders the inner content: indicator, icon, state glyph, caret, label and empty slot. @exception default-path */
 export function renderContents(
   host: IconButtonHost,
   label: string,
@@ -139,7 +139,7 @@ export function renderLinkBase(host: IconButtonHost, p: RenderPieces): TemplateR
       >`;
 }
 
-/** Computes the label, title, style, state and contents shared by the link and button bases. */
+/** Computes the label, title, style, state and contents shared by the link and button bases. @exception default-path */
 export function computePieces(
   host: IconButtonHost,
   label: string,

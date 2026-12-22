@@ -13,6 +13,7 @@ export abstract class SelectApi extends SelectApiState {
   };
 
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, { hasMore: false, scrollEndThreshold: 40 });
@@ -158,12 +159,14 @@ export abstract class SelectApi extends SelectApiState {
   }
 
 
+  /** Custom element disconnect callback. @exception default-path */
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.emit('destroy', {});
   }
 
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (

@@ -23,7 +23,7 @@ export function isRtlLanguageCode(code: string): boolean {
   return RTL_LANGUAGE_PREFIXES.has(base);
 }
 
-/** Normalize language items for the text area. */
+/** Normalize language items for the text area. @exception default-path */
 export function resolveLanguageItems(
   languages: readonly (string | WarTextAreaLanguageItem)[] | undefined,
 ): readonly WarTextAreaLanguageItem[] {

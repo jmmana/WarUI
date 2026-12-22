@@ -4,7 +4,7 @@ import type { WarTextAreaResizeDetail } from './text-area-event-types.js';
 import { isStrictCspActive, syncDynamicStyles } from './text-area-theming.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
-/** Tells which built-in pattern the text area uses. */
+/** Tells which built-in pattern the text area uses. @exception default-path */
 function resolvePatternFlags(host: WarTextAreaHost) {
   const isChat = host.pattern === 'chat';
   const isCode = host.pattern === 'code';
@@ -18,7 +18,7 @@ function resolvePatternFlags(host: WarTextAreaHost) {
   return { isChat, isCode, isTicket, isEmail, isBio, isInline, isCommentPreview };
 }
 
-/** Resolves the sizing, wrap and limit defaults that each pattern applies unless the author set them. */
+/** Resolves the sizing, wrap and limit defaults that each pattern applies unless the author set them. @exception default-path */
 function resolveBoxDefaults(
   host: WarTextAreaHost,
   flags: ReturnType<typeof resolvePatternFlags>,
@@ -42,7 +42,7 @@ function resolveBoxDefaults(
   };
 }
 
-/** Resolves the editor, counter, attachment and font defaults that each pattern applies. */
+/** Resolves the editor, counter, attachment and font defaults that each pattern applies. @exception default-path */
 function resolveFieldDefaults(
   host: WarTextAreaHost,
   flags: ReturnType<typeof resolvePatternFlags>,
@@ -75,7 +75,7 @@ function resolveFieldDefaults(
   return { lineNumbers, wrap, copyButton, tabBehavior, showCount, attachable, fontFamily, maxLength };
 }
 
-/** Resolve effective box config for the text area. */
+/** Resolve effective box config for the text area. @exception default-path */
 export function resolveEffectiveBoxConfig(host: WarTextAreaHost): {
   autoGrow: boolean;
   rows: number;

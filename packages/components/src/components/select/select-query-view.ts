@@ -93,6 +93,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
   }
 
 
+  /** Compute view. @exception default-path */
   protected computeView(): void {
     const source =
       (this.optionsFrom
@@ -141,7 +142,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
   }
 
 
-  /** Rebuilds the known chosen items and the remembered resolved item. */
+  /** Rebuilds the known chosen items and the remembered resolved item. @exception default-path */
   private syncKnownItems() {
     if (this.multiple) {
       // A lookup table keeps thousands of chosen values fast.
@@ -156,7 +157,7 @@ export abstract class SelectQueryView extends SelectQueryFilter {
     }
   }
 
-  /** Adds the create row when the typed text can become a new option. */
+  /** Adds the create row when the typed text can become a new option. @exception default-path */
   private appendCreateRow(text: string) {
     if (this.creatable &&
       text &&

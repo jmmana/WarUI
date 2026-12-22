@@ -198,6 +198,7 @@ export abstract class SelectDisplayRows extends SelectDisplayProperties {
   }
 
 
+  /** Render empty value. @exception default-path */
   protected override renderEmptyValue(): unknown {
     return this.renderPlaceholder
       ? html`<span part="placeholder">${this.renderPlaceholder()}</span>`

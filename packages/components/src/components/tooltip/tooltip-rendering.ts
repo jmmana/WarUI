@@ -13,7 +13,7 @@ import { emitLocaleAnnouncement, syncProvider } from './tooltip-provider.js';
 import { syncText } from './tooltip-text-sync.js';
 import type { WarTooltip } from './war-tooltip.js';
 
-/** Renders the visually hidden text alternative of the trigger. */
+/** Renders the visually hidden text alternative of the trigger. @exception default-path */
 function renderTextAlternative(host: TooltipHost) {
   return html`
     <span
@@ -27,7 +27,7 @@ function renderTextAlternative(host: TooltipHost) {
 `;
 }
 
-/** Renders the help button of the field pattern. */
+/** Renders the help button of the field pattern. @exception default-path */
 function renderFieldHelp(host: TooltipHost) {
   const internals = getTooltipInternals(host);
   return (
@@ -47,7 +47,7 @@ function renderFieldHelp(host: TooltipHost) {
   );
 }
 
-/** Renders the status line of the feedback pattern. */
+/** Renders the status line of the feedback pattern. @exception default-path */
 function renderFeedback(host: TooltipHost) {
   const internals = getTooltipInternals(host);
   return (
@@ -59,7 +59,7 @@ function renderFeedback(host: TooltipHost) {
   );
 }
 
-/** Renders the placement readout shown in debug mode. */
+/** Renders the placement readout shown in debug mode. @exception default-path */
 function renderDebug(host: TooltipHost) {
   const internals = getTooltipInternals(host);
   return (
@@ -75,7 +75,7 @@ function renderDebug(host: TooltipHost) {
   );
 }
 
-/** Renders the header, content, status and actions inside the bubble. */
+/** Renders the header, content, status and actions inside the bubble. @exception default-path */
 function renderBubbleBody(host: TooltipHost, heavy: boolean) {
   const internals = getTooltipInternals(host);
   return html`
@@ -125,7 +125,7 @@ function renderBubbleBody(host: TooltipHost, heavy: boolean) {
 `;
 }
 
-/** Renders the slot that holds the print hints. */
+/** Renders the slot that holds the print hints. @exception default-path */
 function renderPrintHints(host: TooltipHost, heavy: boolean) {
   return (
       heavy
@@ -136,7 +136,7 @@ function renderPrintHints(host: TooltipHost, heavy: boolean) {
   );
 }
 
-/** Executes render for WarTooltip. */
+/** Executes render for WarTooltip. @exception default-path */
 export function render(host: TooltipHost) {
   const internals = getTooltipInternals(host);
   const heavy = host.lazyParts && !internals.rel.materialised;
@@ -184,7 +184,7 @@ export function render(host: TooltipHost) {
     ></span>`;
 }
 
-/** Executes updated for WarTooltip. */
+/** Executes updated for WarTooltip. @exception default-path */
 export function updated(host: TooltipHost, changes: PropertyValues<WarTooltip>): void {
   const internals = getTooltipInternals(host);
   if (changes.has('provider')) syncProvider(host);

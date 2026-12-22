@@ -54,7 +54,7 @@ export function renderStatusIcon(
   </svg>`;
 }
 
-/** Render corner actions for the text area. */
+/** Render corner actions for the text area. @exception default-path */
 export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<typeof resolveEffectiveBoxConfig>, ): TemplateResult<1> {
   const { showClear, showCopy, showFullscreenClose, showAttach, showSend, isChat, showFullscreenEnter } = resolveCornerActionFlags(box, host);
   const showCodeLang = box.isCode;
@@ -99,7 +99,7 @@ export function renderCornerActions( host: WarTextAreaHost, box: ReturnType<type
     </div>`;
 }
 
-/** Resolve the corner action flags for renderCornerActions. */
+/** Resolve the corner action flags for renderCornerActions. @exception default-path */
 function resolveCornerActionFlags(box: { autoGrow: boolean; rows: number; maxRows: number | undefined; isChat: boolean; isCode: boolean; isTicket: boolean; isEmail: boolean; isBio: boolean; isInline: boolean; isCommentPreview: boolean; lineNumbers: boolean; wrap: "soft" | "hard" | "off"; copyButton: boolean; tabBehavior: "focus" | "indent"; showCount: boolean; attachable: boolean; fontFamily: string; maxLength: number | undefined; sendMode: ReturnType<typeof import("./text-area-presentation-send-keys.js").resolveSendOnEnter>; }, host: WarTextAreaHost) {
   const isChat = box.isChat;
   const showClear = host.clearable && host.value.length > 0 &&

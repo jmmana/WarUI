@@ -85,7 +85,7 @@ export function handleCompositionEnd(host: AlertHost): void {
   }
 }
 
-/** Executes focusOnOpen for WarAlert. */
+/** Executes focusOnOpen for WarAlert. @exception default-path */
 export function focusOnOpen(host: AlertHost): void {
   const active = host.ownerDocument.activeElement;
   host.returnFocus = active instanceof HTMLElement ? active : null;

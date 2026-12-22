@@ -16,7 +16,7 @@ export function describeChanges(host: EmptyStateHost): string {
   return host.changeSummary;
 }
 
-/** Executes describe for WarEmptyState. */
+/** Executes describe for WarEmptyState. @exception default-path */
 export function describe(host: EmptyStateHost): string {
   if (!host.snapshot) return '';
   const { title, message, illustration, actions } = host.snapshot;
@@ -51,7 +51,7 @@ export function announce(host: EmptyStateHost, message: string): void {
   }, 120);
 }
 
-/** Creates a reader of the text referenced by an ARIA id-list attribute, observing the referenced elements. */
+/** Creates a reader of the text referenced by an ARIA id-list attribute, observing the referenced elements. @exception default-path */
 function createReferenceReader(
   host: EmptyStateHost,
   root: Document | ShadowRoot,
@@ -78,7 +78,7 @@ function createReferenceReader(
   };
 }
 
-/** Reads the visible message copy of the view. */
+/** Reads the visible message copy of the view. @exception default-path */
 function getCopy(section: Element | null): string {
   const message = section?.querySelector('.message');
   return normalize(
@@ -104,7 +104,7 @@ function getCopy(section: Element | null): string {
   );
 }
 
-/** Lists the visible interactive controls of the view, including slotted actions. */
+/** Lists the visible interactive controls of the view, including slotted actions. @exception default-path */
 function getControls(section: Element | null): Element[] {
   const actionSlot =
     section?.querySelector<HTMLSlotElement>('slot[name=actions]');
@@ -123,7 +123,7 @@ function getControls(section: Element | null): Element[] {
   );
 }
 
-/** Builds the accessibility snapshot (title, message, illustration, actions) of the view. */
+/** Builds the accessibility snapshot (title, message, illustration, actions) of the view. @exception default-path */
 function getSnapshot(host: EmptyStateHost, section: Element | null) {
   const title = normalize(
     readableText(
@@ -152,7 +152,7 @@ function getSnapshot(host: EmptyStateHost, section: Element | null) {
   };
 }
 
-/** Announces what changed between two snapshots and stores the summary. */
+/** Announces what changed between two snapshots and stores the summary. @exception default-path */
 function emitChanges(
   host: EmptyStateHost,
   previous: NonNullable<EmptyStateHost['snapshot']>,
@@ -175,7 +175,7 @@ function emitChanges(
   host.announce(host.announceLevel === 'detailed' ? host.summary : changes[0]!);
 }
 
-/** Handles syncAccessibility callback for WarEmptyState. */
+/** Handles syncAccessibility callback for WarEmptyState. @exception default-path */
 export function syncAccessibility(host: EmptyStateHost): void {
   const section = host.renderRoot.querySelector('section');
   const alternative = host.renderRoot.querySelector('#text-alternative');

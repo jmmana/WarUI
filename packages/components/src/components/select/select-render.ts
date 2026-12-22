@@ -6,6 +6,7 @@ import { SelectRenderSelected } from './select-render-selected.js';
 /** Internal layer of `war-select`. */
 export abstract class SelectRender extends SelectRenderSelected {
 
+  /** Render. @exception default-path */
   override render() {
     const state = this.getRenderState();
     const { empty, message, description, name, busy, status, descendant } =
@@ -50,7 +51,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     `;
   }
 
-  /** Computes the values that the template of the select reads. */
+  /** Computes the values that the template of the select reads. @exception default-path */
   private getRenderState() {
     const selected = this.selected;
     const value = this.getValue();
@@ -86,7 +87,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     };
   }
 
-  /** Renders the floating label text. */
+  /** Renders the floating label text. @exception default-path */
   private renderLabelText(empty: boolean) {
     return (
         this.label
@@ -100,7 +101,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     );
   }
 
-  /** Renders the combobox button that opens the list. */
+  /** Renders the combobox button that opens the list. @exception default-path */
   private renderTrigger(state: ReturnType<SelectRender['getRenderState']>) {
     const {
       selected,
@@ -144,7 +145,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     `;
   }
 
-  /** Renders the value area of the combobox button. */
+  /** Renders the value area of the combobox button. @exception default-path */
   private renderTriggerValue(
     empty: boolean,
     selected: ReturnType<SelectRender['getRenderState']>['selected'],
@@ -161,7 +162,7 @@ export abstract class SelectRender extends SelectRenderSelected {
         : this.renderSingle(selected, value);
   }
 
-  /** Renders the button that clears the selection. */
+  /** Renders the button that clears the selection. @exception default-path */
   private renderClearButton(empty: boolean) {
     return (
             this.clearable && !empty && !this.locked
@@ -238,7 +239,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     ;
   }
 
-  /** Renders the listbox that holds the options. */
+  /** Renders the listbox that holds the options. @exception default-path */
   private renderListbox(name: string, busy: boolean) {
     return html`
           <div
@@ -262,7 +263,7 @@ export abstract class SelectRender extends SelectRenderSelected {
     `;
   }
 
-  /** Renders the hint, error and announcement areas. */
+  /** Renders the hint, error and announcement areas. @exception default-path */
   private renderFieldMessages(description: string, message: string) {
     return html`
       <div part="hint" id="${this.uid}-hint" ?hidden=${!this.hint}>

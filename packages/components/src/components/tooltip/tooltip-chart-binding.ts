@@ -14,7 +14,7 @@ import { apply } from './tooltip-opening.js';
 import { syncPositioning } from './tooltip-positioning-state.js';
 import { syncText } from './tooltip-text-sync.js';
 
-/** Executes delegateText for WarTooltip. */
+/** Executes delegateText for WarTooltip. @exception default-path */
 export function getDelegateText(host: TooltipHost): string {
   const internals = getTooltipInternals(host);
   const source = internals.source;
@@ -67,7 +67,7 @@ export function setPoint(host: TooltipHost, point: WarTooltipChartPoint | undefi
   if (internals.visible) syncPositioning(host);
 }
 
-/** Executes chartText for WarTooltip. */
+/** Executes chartText for WarTooltip. @exception default-path */
 export function getChartText(host: TooltipHost): string {
   const internals = getTooltipInternals(host);
   const point = host.pattern === 'chart' ? internals.chartPoint : undefined;
@@ -78,7 +78,7 @@ export function getChartText(host: TooltipHost): string {
     : point.label;
 }
 
-/** Executes resolveSource for WarTooltip. */
+/** Executes resolveSource for WarTooltip. @exception default-path */
 export function resolveSource(host: TooltipHost): HTMLElement | undefined {
   const internals = getTooltipInternals(host);
   if (internals.delegateRoot) {
@@ -116,7 +116,7 @@ export function handleSlotChange(host: TooltipHost): void {
   internals.layoutChanged();
 }
 
-/** Executes observeTarget for WarTooltip. */
+/** Executes observeTarget for WarTooltip. @exception default-path */
 export function syncTargetObserver(host: TooltipHost): void {
   const internals = getTooltipInternals(host);
   internals.targetObserver?.disconnect();

@@ -89,6 +89,18 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       props: { recentValuesOpen: false },
       load: () => import('./features/recent-values.js'),
     },
+    pattern: {
+      props: { pattern: '', preview: undefined, prompts: [], languages: [], deriveTitle: undefined },
+      load: () => import('./features/pattern.js'),
+    },
+    toolbar: {
+      props: {
+        toolbar: undefined, historyControls: false, emojiPicker: false, snippets: [], findEnabled: false,
+        acceptFiles: '', dictation: false, readAloud: false, annotatable: false, versionHistory: false,
+        transform: undefined, importExport: false, recentValues: false, hasHeaderSlot: false, hasFooterSlot: false,
+      },
+      load: () => import('./features/toolbar.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},
@@ -177,6 +189,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return handleExportTokens(getTextAreaHost(this), options);
   }
 
+  /** Lit attribute callback. @exception default-path */
   override attributeChangedCallback(
     name: string,
     oldValue: string | null,
@@ -187,6 +200,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     super.attributeChangedCallback(name, oldValue, newValue);
   }
 
+  /** Custom element connect callback. @exception default-path */
   override connectedCallback(): void {
     prepareConnect(getTextAreaHost(this));
     super.connectedCallback();
@@ -194,20 +208,24 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     handleConnected(getTextAreaHost(this));
   }
 
+  /** Custom element disconnect callback. @exception default-path */
   override disconnectedCallback(): void {
     const restoreTarget = prepareDisconnect(getTextAreaHost(this));
     super.disconnectedCallback();
     restoreFocusAfterDisconnect(getTextAreaHost(this), restoreTarget);
   }
 
+  /** Lit first-update callback. @exception default-path */
   override firstUpdated(): void {
     handleFirstUpdated(getTextAreaHost(this));
   }
 
+  /** Lit pre-update callback. @exception default-path */
   override willUpdate(changed: PropertyValues<this>): void {
     return willUpdate(getTextAreaHost(this), changed);
   }
 
+  /** Lit post-update callback. @exception default-path */
   override updated(changed: PropertyValues<this>): void {
     return updated(getTextAreaHost(this), changed);
   }
@@ -216,6 +234,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
     return render(getTextAreaHost(this));
   }
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
 
@@ -225,7 +244,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
 
 export type WarTextAreaElement = WarTextArea;
 
-/** Registers `<war-text-area>` (or `<prefix>-text-area`). */
+/** Registers `<war-text-area>` (or `<prefix>-text-area`). @exception default-path */
 export function registerWarTextArea(options?: {
   prefix?: string;
   tagName?: string;

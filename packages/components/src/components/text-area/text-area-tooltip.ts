@@ -22,7 +22,7 @@ export function handleHideTooltip(
   host.isTooltipOpen = false;
 }
 
-/** Clear tooltip timers for the text area. */
+/** Clear tooltip timers for the text area. @exception default-path */
 export function handleClearTooltipTimers(host: WarTextAreaHost): void {
   if (host.tooltipShowTimer !== undefined) {
     clearTimeout(host.tooltipShowTimer);

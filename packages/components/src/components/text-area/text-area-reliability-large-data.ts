@@ -30,7 +30,7 @@ export interface WarTextAreaLargeDataSummary {
   readonly accuracyRule: string;
 }
 
-/** Normalizes the `sampling` attribute/property value. */
+/** Normalizes the `sampling` attribute/property value. @exception default-path */
 export function resolveSamplingMode(value: unknown): WarTextAreaSamplingMode {
   if (
     value === 'head-tail' ||
@@ -43,7 +43,7 @@ export function resolveSamplingMode(value: unknown): WarTextAreaSamplingMode {
   return 'none';
 }
 
-/** Resolves the character budget and whether the caller set it explicitly. */
+/** Resolves the character budget and whether the caller set it explicitly. @exception default-path */
 function getSummaryLimit(maxPoints: number | undefined): {
   limit: number;
   hasExplicitMax: boolean;
@@ -56,7 +56,7 @@ function getSummaryLimit(maxPoints: number | undefined): {
   return { limit, hasExplicitMax };
 }
 
-/** Says whether the text exceeds the budget and must be reduced. */
+/** Says whether the text exceeds the budget and must be reduced. @exception default-path */
 function isReductionNeeded(
   totalChars: number,
   totalLines: number,
@@ -71,7 +71,7 @@ function isReductionNeeded(
   );
 }
 
-/** Resolves the budget, sampling mode and whether the text must be reduced. */
+/** Resolves the budget, sampling mode and whether the text must be reduced. @exception default-path */
 function getReductionPlan(
   options: LargeTextOptions,
   totalChars: number,
@@ -103,7 +103,7 @@ type LargeTextOptions = {
   anchorOffset?: number;
 };
 
-/** Creates the summary of a text that is shown whole, with nothing hidden. */
+/** Creates the summary of a text that is shown whole, with nothing hidden. @exception default-path */
 function createUnreducedSummary(
   text: string,
   totalLines: number,
@@ -129,6 +129,7 @@ function createUnreducedSummary(
 /**
  * Summarises, samples, or windows large text for auxiliary rendering layers
  * (gutter, highlights, previews) while reporting exact hidden counts and rules.
+ * @exception default-path
  */
 export function getLargeTextSummary(
   text: string,

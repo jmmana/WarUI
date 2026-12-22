@@ -22,6 +22,7 @@ const builtin = {
 export type WarAlertBuiltinSeverity = keyof typeof builtin;
 type Entry = Readonly<WarAlertSeverity>;
 
+/** Runs the step. @exception default-path */
 const contents = new Map<string, Entry>(
   Object.entries(builtin).map(([name, entry]) => [name, Object.freeze(entry)]),
 );
@@ -31,10 +32,12 @@ export function knownSeverities(): ReadonlyMap<string, Entry> {
   return new Map(contents);
 }
 
+/** Severity for. @exception default-path */
 export function severityFor(name: string): Entry {
   return contents.get(name) ?? builtin.info;
 }
 
+/** Resolved name. @exception default-path */
 export function resolvedName(name: string | undefined): string {
   return name && contents.has(name) ? name : 'info';
 }

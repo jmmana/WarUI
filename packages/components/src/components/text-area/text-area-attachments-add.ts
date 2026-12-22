@@ -193,7 +193,7 @@ export async function handleRunAttachmentUpload(
   }
 }
 
-/** Revoke created object urls for the text area. */
+/** Revoke created object urls for the text area. @exception default-path */
 export function handleRevokeCreatedObjectUrls(host: WarTextAreaHost): void {
   if (host.createdObjectUrls.size === 0) return;
   for (const url of host.createdObjectUrls) {

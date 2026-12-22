@@ -20,7 +20,7 @@ export const WAR_ICON_BUTTON_KEYS: readonly WarIconButtonKey[] = [
 
 export type WarIconButtonVerbosity = 'off' | 'brief' | 'verbose';
 
-/** Joins the non-empty parts into one readable sentence. */
+/** Joins the non-empty parts into one readable sentence. @exception default-path */
 export function joinParts(
   parts: readonly (string | undefined | false)[],
 ): string {

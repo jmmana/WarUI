@@ -1,3 +1,5 @@
+import type * as Multiple from './features/multiple.js';
+import type { ActionsViewHost } from './select-actions-view.js';
 import { nothing, html } from 'lit';
 import { without } from './select-multi.js';
 import { SelectActionsBulk } from './select-actions-bulk.js';
@@ -66,46 +68,16 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Render action bar. @exception default-path */
   protected renderActionBar() {
     if (!this.multiple) return nothing;
     if (!this.showClearAll && !this.showSelectedCount && !this.showSelectedOnly)
       return nothing;
-    const nothingToClear = !this.removable(this.working).length;
-    return html`<div part="actions">
-      ${
-        this.showClearAll
-          ? html`<button
-              part="clear-all"
-              type="button"
-              aria-keyshortcuts=${this.shortcutAria('clearAll')}
-              ?disabled=${nothingToClear}
-              @click=${() => this.clearAll()}
-            >
-              ${this.text('clearAll')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.showSelectedOnly
-          ? html`<button
-              part="selected-only"
-              type="button"
-              aria-pressed=${this.selectedOnly}
-              @click=${() => this.setSelectedOnly(!this.selectedOnly)}
-            >
-              ${this.text('selectedOnly')}
-            </button>`
-          : nothing
-      }
-      ${
-        this.showSelectedCount
-          ? html`<span part="count">${this.countText()}</span>`
-          : nothing
-      }
-    </div>`;
+    return this.feature<typeof Multiple>('multiple')?.renderActionBar(this as unknown as ActionsViewHost) ?? nothing;
   }
 
 
+  /** Area. @exception default-path */
   protected area(name: 'header' | 'footer') {
     const hidden =
       name === 'header' ? this.hidePanelHeader : this.hidePanelFooter;
@@ -118,11 +90,13 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Render header area. @exception default-path */
   protected override renderHeaderArea() {
     return this.area('header');
   }
 
 
+  /** Render tools. @exception default-path */
   protected override renderTools() {
     return [
       this.actionsPosition === 'header' ? this.renderActionBar() : nothing,
@@ -131,6 +105,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Render footer area. @exception default-path */
   protected override renderFooterArea() {
     return [
       this.actionsPosition === 'footer' ? this.renderActionBar() : nothing,
@@ -139,7 +114,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
-  /** Header text read with the list. */
+  /** Header text read with the list. @exception default-path */
   protected override get listDescription(): string {
     if (this.hidePanelHeader) return '';
     const slot =
@@ -193,6 +168,7 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Render pending mark. @exception default-path */
   protected override renderPendingMark() {
     return this.keptDraft
       ? html`<span part="pending-mark" title=${this.text('pending')}>•</span>`
@@ -200,29 +176,9 @@ export abstract class SelectActionsPanel extends SelectActionsBulk {
   }
 
 
+  /** Render commit bar. @exception default-path */
   protected override renderCommitBar() {
     if (!this.multiple || !this.confirmSelection) return nothing;
-    const count = this.pendingChangeCount;
-    return html`<div part="footer">
-      <button part="cancel" type="button" @click=${() => this.cancel()}>
-        ${this.text('cancel')}
-      </button>
-      <button
-        part="apply"
-        type="button"
-        aria-keyshortcuts=${this.shortcutAria('apply')}
-        ?disabled=${this.disableApplyWhenPristine && !count}
-        @click=${() => this.done()}
-      >
-        ${this.text('done')}
-      </button>
-      ${
-        this.showPendingChanges && count
-          ? html`<span part="pending-count"
-              >${this.text('changes', count)}</span
-            >`
-          : nothing
-      }
-    </div>`;
+    return this.feature<typeof Multiple>('multiple')?.renderCommitBar(this as unknown as ActionsViewHost) ?? nothing;
   }
 }

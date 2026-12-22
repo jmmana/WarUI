@@ -8,6 +8,7 @@ const SEARCH = 'recent-search';
 /** Internal layer of `war-select`: snapshots, storage, recent searches and undo. */
 export abstract class SelectPersist extends SelectPersistSync {
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     this.addEventListener('war-change', (event) => {
@@ -35,6 +36,7 @@ export abstract class SelectPersist extends SelectPersistSync {
   }
 
 
+  /** With actions. @exception default-path */
   protected override withActions(view: Item[], query: string): Item[] {
     const rows = super.withActions(view, query);
     const terms = this.recentSearches ?? [];
@@ -156,6 +158,7 @@ export abstract class SelectPersist extends SelectPersistSync {
   }
 
 
+  /** Render. @exception default-path */
   override render() {
     return html`${super.render()}${
       this.prompt

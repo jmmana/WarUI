@@ -169,6 +169,7 @@ export abstract class SelectElementLoading extends SelectElementSelection {
 
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
 
+  /** Runs the step. @exception default-path */
   constructor() {
     super();
     Object.assign(this, {

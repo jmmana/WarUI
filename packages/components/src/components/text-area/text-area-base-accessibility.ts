@@ -15,13 +15,13 @@ import { TextAreaBaseTheme } from './text-area-base-theme.js';
 
 /** Form state getters, accessible names, announcements, tooltip and element lookups of the text area. */
 export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
-  /** Whether the current value differs from `defaultValue`. */
+  /** Whether the current value differs from `defaultValue`. @exception default-path */
   get dirty(): boolean {
     const host = getTextAreaHost(this);
     return host.value !== (safeString(host.defaultValue) ?? '');
   }
 
-  /** Whether the current value matches `defaultValue`. */
+  /** Whether the current value matches `defaultValue`. @exception default-path */
   get pristine(): boolean {
     return !this.dirty;
   }
@@ -38,11 +38,12 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return host.internals?.validationMessage ?? '';
   }
 
-  /** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). */
+  /** Associated `<form>` element (via ElementInternals, `form` attribute, or ancestor). @exception default-path */
   get form(): HTMLFormElement | null {
     return getForm(getTextAreaHost(this));
   }
 
+  /** Is effectively disabled. @exception default-path */
   private get isEffectivelyDisabled(): boolean {
     const host = getTextAreaHost(this);
     return host.disabled || host.isFieldsetDisabled;
@@ -114,7 +115,7 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return (await handleApiFeature(getTextAreaHost(this))).getKeyboardAlternatives(this);
   }
 
-  /** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. */
+  /** True when animations and transitions are disabled by `motion="reduce"`, test mode, or OS preference. @exception default-path */
   get isMotionReduced(): boolean {
     return isMotionReduced(getTextAreaHost(this));
   }
@@ -135,7 +136,7 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return getItemState(getTextAreaHost(this));
   }
 
-  /** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). */
+  /** Returns semantic line items (`name`, `value`, `position`, `setSize`, `level`, `state`). @exception default-path */
   getLineItems(): readonly WarTextAreaLineItem[] {
     return getLineItems(getTextAreaHost(this));
   }
@@ -173,6 +174,7 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return handleHideTooltip(getTextAreaHost(this), markDismissed);
   }
 
+  /** Emit. @exception default-path */
   protected override emit<T>(name: string, detail: T, options: { cancelable?: boolean } = {}): boolean {
     return emit(getTextAreaHost(this), name, detail, options);
   }
@@ -181,14 +183,17 @@ export abstract class TextAreaBaseAccessibility extends TextAreaBaseTheme {
     return (...args) => getNow(getTextAreaHost(this), ...args);
   }
 
+  /** Textarea element. @exception default-path */
   private get textareaElement(): HTMLTextAreaElement | null {
     return this.shadowRoot?.querySelector('textarea') ?? null;
   }
 
+  /** Backdrop element. @exception default-path */
   private get backdropElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector('[part="backdrop"]') ?? null;
   }
 
+  /** Gutter element. @exception default-path */
   private get gutterElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector('[part="gutter"]') ?? null;
   }

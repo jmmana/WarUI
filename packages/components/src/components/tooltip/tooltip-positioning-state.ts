@@ -6,7 +6,7 @@ import { apply, applyOpenRequest } from './tooltip-opening.js';
 import { syncText } from './tooltip-text-sync.js';
 import type { WarTooltipType } from './tooltip-types.js';
 
-/** Executes effectiveType for WarTooltip. */
+/** Executes effectiveType for WarTooltip. @exception default-path */
 export function getEffectiveType(host: TooltipHost): WarTooltipType {
   const internals = getTooltipInternals(host);
   if (
@@ -21,7 +21,7 @@ export function getEffectiveType(host: TooltipHost): WarTooltipType {
     : 'default';
 }
 
-/** Executes requireTruncation for WarTooltip. */
+/** Executes requireTruncation for WarTooltip. @exception default-path */
 export function isTruncationRequired(host: TooltipHost): boolean {
   const internals = getTooltipInternals(host);
   return (

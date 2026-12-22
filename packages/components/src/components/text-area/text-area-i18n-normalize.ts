@@ -10,7 +10,7 @@ import {
   type WarTextAreaWritingMode,
 } from './text-area-i18n-types.js';
 
-/** Normalize bidi for the text area. */
+/** Normalize bidi for the text area. @exception default-path */
 export function getNormalizedBidi(value: unknown): WarTextAreaBidi {
   if (typeof value !== 'string') return 'isolate';
   const norm = value.trim().toLowerCase();
@@ -28,7 +28,7 @@ export function getNormalizedUnitSystem(
     : undefined;
 }
 
-/** Normalize writing mode for the text area. */
+/** Normalize writing mode for the text area. @exception default-path */
 export function getNormalizedWritingMode(value: unknown): WarTextAreaWritingMode {
   if (typeof value !== 'string') return 'horizontal-tb';
   const norm = value.trim().toLowerCase();
@@ -37,7 +37,7 @@ export function getNormalizedWritingMode(value: unknown): WarTextAreaWritingMode
     : 'horizontal-tb';
 }
 
-/** Valid bcp47 locale for the text area. */
+/** Valid bcp47 locale for the text area. @exception default-path */
 export function getValidBcp47Locale(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();

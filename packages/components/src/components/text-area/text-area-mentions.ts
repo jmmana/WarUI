@@ -179,7 +179,7 @@ export function emitMentionsIfChanged(host: WarTextAreaHost): void {
   });
 }
 
-/** Render mention list for the text area. */
+/** Render mention list for the text area. @exception default-path */
 export function renderMentionList(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {

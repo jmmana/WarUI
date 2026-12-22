@@ -32,7 +32,7 @@ export function handleInsertSnippet(
   return true;
 }
 
-/** Load emoji preferences for the text area. */
+/** Load emoji preferences for the text area. @exception default-path */
 export function loadEmojiPreferences(host: WarTextAreaHost): void {
   try {
     const storage = host.ownerDocument.defaultView?.localStorage;
@@ -147,13 +147,13 @@ export function handleNavigatePlaceholder(
   return true;
 }
 
-/** Render emoji picker for the text area. */
+/** Render emoji picker for the text area. @exception default-path */
 export function renderEmojiPicker(host: WarTextAreaHost): unknown {
   if (!host.emojiPicker || !host.emojiPickerOpen) return nothing;
   return host.renderFeature('emoji');
 }
 
-/** Render snippets menu for the text area. */
+/** Render snippets menu for the text area. @exception default-path */
 export function renderSnippetsMenu(
   host: WarTextAreaHost,
 ): typeof nothing | TemplateResult<1> {

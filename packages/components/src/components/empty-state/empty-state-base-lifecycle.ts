@@ -3,7 +3,7 @@ import { EmptyStateBaseContent } from './empty-state-base-content.js';
 
 type Element_ = EmptyStateBaseLifecycle;
 
-/** Reads the connection and restarts timers, target binding, visibility and resize observers. */
+/** Reads the connection and restarts timers, target binding, visibility and resize observers. @exception default-path */
 function openConnection(element: Element_, host: EmptyStateHost): void {
   host.readConnection();
   if (host.dataState === 'loading') host.updateSkeleton();
@@ -15,7 +15,7 @@ function openConnection(element: Element_, host: EmptyStateHost): void {
   }
 }
 
-/** Adds the focus, click and keyboard listeners of the empty state. */
+/** Adds the focus, click and keyboard listeners of the empty state. @exception default-path */
 function applyListeners(element: Element_, host: EmptyStateHost): void {
   element.addEventListener('focusin', host.onFocusIn);
   element.addEventListener('focusout', host.onFocusOut);
@@ -25,7 +25,7 @@ function applyListeners(element: Element_, host: EmptyStateHost): void {
   element.addEventListener('keydown', host.handleKey);
 }
 
-/** Observes content and attribute changes to keep the accessibility snapshot current. */
+/** Observes content and attribute changes to keep the accessibility snapshot current. @exception default-path */
 function syncContent(element: Element_, host: EmptyStateHost): void {
   host.syncObserver = new MutationObserver(() => {
     host.syncAccessibility();
@@ -52,7 +52,7 @@ function syncContent(element: Element_, host: EmptyStateHost): void {
   if (element.hasUpdated) host.syncAccessibility();
 }
 
-/** Moves focus back to the element focused before the empty state left the page. */
+/** Moves focus back to the element focused before the empty state left the page. @exception default-path */
 function applyFocusAfterRemoval(
   element: Element_,
   host: EmptyStateHost,
@@ -72,7 +72,7 @@ function applyFocusAfterRemoval(
   host.hadFocus = false;
 }
 
-/** Stops observers, timers and listeners when the empty state disconnects. */
+/** Stops observers, timers and listeners when the empty state disconnects. @exception default-path */
 function closeConnection(
   element: Element_,
   host: EmptyStateHost,
@@ -110,6 +110,7 @@ function closeConnection(
 
 /** Connection lifecycle of the empty state. */
 export class EmptyStateBaseLifecycle extends EmptyStateBaseContent {
+  /** Custom element connect callback. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;

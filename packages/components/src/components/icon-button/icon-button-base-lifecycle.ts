@@ -16,6 +16,7 @@ import type { WarIconButton } from './war-icon-button.js';
 
 /** Holds the lifecycle, update, interaction and render methods of the icon button. */
 export class IconButtonLifecycleBase extends IconButtonStateBase {
+  /** Custom element connect callback. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     this.watchWidth();
@@ -43,17 +44,22 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected prefersReducedMotion(): boolean { return prefersReducedMotion(getIconButtonHost(this)); }
 
+  /** Watch width. @exception default-path */
   protected watchWidth(): void { watchWidth(getIconButtonHost(this)); }
 
+  /** Watch visibility. @exception default-path */
   protected watchVisibility(): void { watchVisibility(getIconButtonHost(this)); }
 
+  /** Lit pre-update callback. @exception default-path */
   protected override willUpdate(changed: PropertyValues<WarIconButton>): void { willUpdate(getIconButtonHost(this), changed); }
 
+  /** Lit first-update callback. @exception default-path */
   protected override firstUpdated(): void { firstUpdated(getIconButtonHost(this)); }
 
+  /** Lit post-update callback. @exception default-path */
   protected override updated(changed: PropertyValues<WarIconButton>): void { updated(getIconButtonHost(this), changed); }
 
-  /** Records what changed (for `describeChanges`) and announces it in verbose mode, merging bursts into one message. */
+  /** Records what changed (for `describeChanges`) and announces it in verbose mode, merging bursts into one message. @exception default-path */
   protected trackChanges(changed: PropertyValues<WarIconButton>): void { trackChanges(getIconButtonHost(this), changed); }
 
   /** Queues a polite message; a burst within 150 ms is spoken once. */
@@ -65,12 +71,16 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   /** Summary of what changed since the last request, for users who cannot see the transition. */
   describeChanges(): string { return describeChanges(getIconButtonHost(this)); }
 
+  /** Warn without label. @exception default-path */
   protected warnWithoutLabel(): void { warnWithoutLabel(getIconButtonHost(this)); }
 
+  /** Effective spec. @exception default-path */
   protected get effectiveSpec(): string { return effectiveSpec(getIconButtonHost(this)); }
 
+  /** Effective filled. @exception default-path */
   protected get effectiveFilled(): boolean { return effectiveFilled(getIconButtonHost(this)); }
 
+  /** Refresh icon. @exception default-path */
   protected refreshIcon(): void { refreshIcon(getIconButtonHost(this)); }
 
   protected viewOf(lookup: WarIconLookup, spec: string): IconView { return viewOf(getIconButtonHost(this), lookup, spec); }
@@ -79,12 +89,16 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected fail(reason: WarIconErrorReason, icon: string): IconView { return fail(getIconButtonHost(this), reason, icon); }
 
+  /** Sync slotted. @exception default-path */
   protected syncSlotted(): void { syncSlotted(getIconButtonHost(this)); }
 
+  /** Rtl. @exception default-path */
   protected get rtl(): boolean { return rtl(getIconButtonHost(this)); }
 
+  /** Mirrored. @exception default-path */
   protected get mirrored(): boolean { return mirrored(getIconButtonHost(this)); }
 
+  /** Hard disabled. @exception default-path */
   protected get hardDisabled(): boolean { return hardDisabled(getIconButtonHost(this)); }
 
   protected get nativeBase(): HTMLElement | null { return nativeBase(getIconButtonHost(this)); }
@@ -99,13 +113,15 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected saveToggle(active: boolean): void { saveToggle(getIconButtonHost(this), active); }
 
+  /** Restore toggle. @exception default-path */
   protected restoreToggle(): void { restoreToggle(getIconButtonHost(this)); }
 
   protected stopResponsive: (() => void) | undefined;
 
-  /** Applies `responsive` rules such as "480:sm,320:hidden" (max viewport width : size or hidden). */
+  /** Applies `responsive` rules such as "480:sm,320:hidden" (max viewport width : size or hidden). @exception default-path */
   protected watchResponsive(): void { watchResponsive(getIconButtonHost(this)); }
 
+  /** Busy. @exception default-path */
   protected get busy(): boolean { return busy(getIconButtonHost(this)); }
 
   protected readonly handleClick = (event: MouseEvent): void => handleClick(getIconButtonHost(this), event);
@@ -124,14 +140,15 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
   /** Shows a check or cross in place of the icon for `feedback-duration` ms (default 1500). */
   flash(kind: 'success' | 'error'): void { flash(getIconButtonHost(this), kind); }
 
-  /** Attaches the host-level listeners for long press, secondary actions, Escape and shortcuts. */
+  /** Attaches the host-level listeners for long press, secondary actions, Escape and shortcuts. @exception default-path */
   protected wireBehaviour(): void { applyBehaviour(getIconButtonHost(this)); }
 
   protected get shortcutHost(): Shortcut.ShortcutHost { return shortcutHost(getIconButtonHost(this)); }
 
-  /** Claims the shortcut and reports `icon-button-shortcut-conflict` when another button holds it. */
+  /** Claims the shortcut and reports `icon-button-shortcut-conflict` when another button holds it. @exception default-path */
   protected syncShortcut(force = false): void { syncShortcut(getIconButtonHost(this), force); }
 
+  /** Render glyph. @exception default-path */
   protected renderGlyph(): unknown { return renderGlyph(getIconButtonHost(this)); }
 
   protected adoptCss(owner: object, css: string | undefined): void { adoptCss(getIconButtonHost(this), owner, css); }
@@ -140,8 +157,10 @@ export class IconButtonLifecycleBase extends IconButtonStateBase {
 
   protected readonly handleImageError = (): void => handleImageError(getIconButtonHost(this));
 
+  /** Render icon. @exception default-path */
   protected renderIcon(): TemplateResult { return renderIcon(getIconButtonHost(this)); }
 
+  /** Render overlays. @exception default-path */
   protected renderOverlays(badge: string, progress: number | undefined,): TemplateResult { return renderOverlays(getIconButtonHost(this), badge, progress); }
 
   override render() { return render(getIconButtonHost(this)); }

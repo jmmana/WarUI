@@ -21,7 +21,7 @@ export abstract class SelectValueSelection extends SelectElement {
   }
 
 
-  /** The selected value, or `null`. */
+  /** The selected value, or `null`. @exception default-path */
   getValue(): unknown {
     const value =
       this.value === undefined ? (this.defaultValue ?? null) : this.value;
@@ -37,6 +37,7 @@ export abstract class SelectValueSelection extends SelectElement {
   }
 
 
+  /** Initial. @exception default-path */
   protected get initial(): unknown {
     return this.multiple
       ? toList(this.defaultValue)
@@ -198,6 +199,7 @@ export abstract class SelectValueSelection extends SelectElement {
   }
 
 
+  /** Locked. @exception default-path */
   protected get locked(): boolean {
     return this.disabled || this.formDisabled || this.readonly;
   }

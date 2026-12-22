@@ -62,7 +62,7 @@ export function handleDestroy(host: WarTextAreaHost): void {
   }
 }
 
-/** Cleanup resources for the text area. */
+/** Cleanup resources for the text area. @exception default-path */
 export function handleCleanupResources(host: WarTextAreaHost): void {
   closeHostObservers(host);
   host.layoutSyncPendingReasons.clear();
@@ -101,7 +101,7 @@ export function handleCleanupResources(host: WarTextAreaHost): void {
   host.stopSpeaking();
 }
 
-/** Disconnects the resize, intersection and layout observers. */
+/** Disconnects the resize, intersection and layout observers. @exception default-path */
 function closeHostObservers(host: WarTextAreaHost) {
   textAreaInstances.delete(host as unknown as WarTextArea);
   host.unobserveSharedResize?.();
@@ -118,7 +118,7 @@ function closeHostObservers(host: WarTextAreaHost) {
   }
 }
 
-/** Clears the autosave, save-time, copy, announce and animation timers. */
+/** Clears the autosave, save-time, copy, announce and animation timers. @exception default-path */
 function closeHostTimers(host: WarTextAreaHost) {
   if (host.autosaveTimer !== undefined) {
     clearTimeout(host.autosaveTimer);
@@ -142,7 +142,7 @@ function closeHostTimers(host: WarTextAreaHost) {
   }
 }
 
-/** Cleanup portal for the text area. */
+/** Cleanup portal for the text area. @exception default-path */
 export function handleCleanupPortal(host: WarTextAreaHost): void {
   if (host.portalShadow) {
     render(nothing, host.portalShadow);
@@ -193,7 +193,7 @@ function ensurePortalHost(textAreaHost: WarTextAreaHost): { portalHost: HTMLElem
   return { portalHost: textAreaHost.portalHost, portalShadow: textAreaHost.portalShadow };
 }
 
-/** Sync portal for the text area. */
+/** Sync portal for the text area. @exception default-path */
 export function syncPortal(textAreaHost: WarTextAreaHost): void {
   if (!textAreaHost.isConnected || !textAreaHost.container) { handleCleanupPortal(textAreaHost);
     return;

@@ -8,7 +8,7 @@ import {
   type WarTextAreaTabBehavior,
 } from './text-area-editing-types.js';
 
-/** Normalizes `historyLimit` into a non-negative integer. */
+/** Normalizes `historyLimit` into a non-negative integer. @exception default-path */
 export function resolveHistoryLimit(value: number | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return DEFAULT_HISTORY_LIMIT;
@@ -26,14 +26,14 @@ export function resolveHistoryProgrammatic(
   return 'record';
 }
 
-/** Normalizes `tabBehavior`, defaulting to `'focus'`. */
+/** Normalizes `tabBehavior`, defaulting to `'focus'`. @exception default-path */
 export function resolveTabBehavior(
   value: string | undefined,
 ): WarTextAreaTabBehavior {
   return value === 'indent' ? 'indent' : 'focus';
 }
 
-/** Normalizes trigger configuration from attribute or array. */
+/** Normalizes trigger configuration from attribute or array. @exception default-path */
 export function getNormalizedMentionTriggers(
   input: readonly (string | WarTextAreaMentionTrigger)[] | string | undefined,
   hasMentions: boolean,

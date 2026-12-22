@@ -226,6 +226,7 @@ export class SelectRequests {
       });
       return call;
   }
+  /** Cancel. @exception default-path */
   cancel(): void {
     clearTimeout(this.timer);
     if (this.live) {
