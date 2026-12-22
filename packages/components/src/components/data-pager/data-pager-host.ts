@@ -39,6 +39,7 @@ export interface WarDataPagerHostInternals {
   pending: number | undefined;
   confirmed: { page: number; pageSize: number; cursor: string | undefined; } | undefined;
   text: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
+  jump: (input: HTMLInputElement) => void;
   knownTotal: number | undefined;
   requests: number;
   afterApplied: (detail: WarPageChange) => void;

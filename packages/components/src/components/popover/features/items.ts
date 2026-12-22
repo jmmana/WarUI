@@ -1,15 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment */
 import { html, nothing } from 'lit';
 import type { WarPopoverItem } from '../popover-types.js';
+import type { PopoverHost } from '../popover-host.js';
+import { handleItemChoice } from '../popover-choices.js';
 
 type Host = Record<string, any>;
-
-function handleChoice(host: Host, item: WarPopoverItem): void {
-  if (item.disabled) return;
-  host.value = item.id;
-  host.fire('select', { id: item.id });
-  void host.hide('select');
-}
 
 function handleItemKey(host: Host, event: KeyboardEvent): void {
   const items = [
@@ -62,7 +57,7 @@ export function render(host: Host) {
               aria-posinset=${index + 1}
               aria-setsize=${all.length}
               ?disabled=${item.disabled}
-              @click=${() => handleChoice(host, item)}
+              @click=${() => handleItemChoice(host as PopoverHost, item)}
             >
               ${item.label}
             </button>

@@ -4,7 +4,7 @@ import { PaginationRuntimePropertiesBase } from './pagination-base-runtime-prope
 import type { CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { paginationMessages as en } from './pagination-messages.js';
+import { en } from '@warlockcode/warui-core/i18n/messages/pagination';
 import { paginationStyles } from './pagination-styles.js';
 import { en as paginationEnglish } from '@warlockcode/warui-core/i18n/messages/pagination';
 import { registerMessages } from '../../base/messages.js';

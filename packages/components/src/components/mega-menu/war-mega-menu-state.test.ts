@@ -51,6 +51,20 @@ describe('war-mega-menu state and mobile', () => {
     expect(burger.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it.each(['drawer', 'drilldown'] as const)('shows the links and the search box inside the mobile menu (%s)', async (mode) => {
+    const menu = await createMegaMenu({ collapseBelow: 100000, mobileMode: mode, searchable: true });
+    await createSettleDelay();
+    getRoot(menu).querySelector<HTMLButtonElement>('.burger')!.click();
+    await menu.updateComplete;
+    const drawer = getRoot(menu).querySelector<HTMLElement>('.drawer')!;
+    expect(drawer.querySelector('input')).not.toBeNull();
+    const products = [...drawer.querySelectorAll<HTMLButtonElement>('button.item')].find((b) => b.textContent.includes('Products'))!;
+    products.click();
+    await createSettleDelay();
+    await menu.updateComplete;
+    expect(getRoot(menu).querySelector('.drawer')!.textContent).toContain('Servers');
+  });
+
   it('renders the bottom bar in bottom mobile mode', async () => {
     const menu = document.createElement('war-mega-menu');
     menu.items = MENU_ITEMS;

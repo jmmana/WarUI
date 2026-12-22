@@ -109,6 +109,12 @@ export const styles = css`
   dialog[data-attention='outline'] {
     outline: 4px solid var(--war-color-focus-ring);
   }
+  @keyframes war-modal-zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
   @keyframes war-modal-shake {
     25% {
       transform: translateX(-0.5rem);

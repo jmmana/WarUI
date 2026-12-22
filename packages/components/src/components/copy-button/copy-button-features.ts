@@ -6,6 +6,16 @@ export const COPY_BUTTON_FEATURES = defineFeatures({
     props: { toast: undefined },
     load: () => import('./features/toast.js'),
   },
+  theme: {
+    props: {
+      brand: '',
+      palette: undefined,
+      customPalette: undefined,
+      fontScale: undefined,
+      tokens: undefined,
+    },
+    load: () => import('./features/theme.js'),
+  },
   adorn: {
     props: {
       overlay: false,

@@ -145,7 +145,12 @@ export class WarPinInput extends PinInputBaseEntryProperties {
         '--war-pin-input-font-scale',
         String(this.fontScale),
       );
-    if (changed.has('resendIn') || changed.has('expiresIn')) {
+    // Not for a late feature, which marks them with no old value.
+    if (
+      host.renders === 1 ||
+      changed.get('resendIn') !== undefined ||
+      changed.get('expiresIn') !== undefined
+    ) {
       host.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
       host.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
       host.startTimer();

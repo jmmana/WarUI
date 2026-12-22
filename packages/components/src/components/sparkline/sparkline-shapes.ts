@@ -2,6 +2,7 @@ import { extent, shapePath, type WarSparklineShape } from './sparkline-core.js';
 import type { WarSparklineThreshold, Shape, Series, Scene } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type * as Shapes from './features/shapes.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 
 /** Computes mirrored for WarSparkline. */
 export function mirrored(host: SparklineHost): boolean {
@@ -27,14 +28,21 @@ export function draw(host: SparklineHost): void {
   host.metrics.geometry = performance.now() - start;
 }
 
+/** Draws the values as a line when the chunk of the chosen shape failed to load. */
+function renderLineFallback(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
+  host.drawCartesian(shapes, positions, host.boxWidth, host.boxHeight);
+}
+
 /** Executes drawPie for WarSparkline: draws nothing until the shapes feature loads. */
 export function renderPie(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.renderPie(host, shapes, positions);
+  if (hasFeatureFailed(host, 'shapes')) renderLineFallback(host, shapes, positions);
+  else host.feature<typeof Shapes>('shapes')?.renderPie(host, shapes, positions);
 }
 
 /** Executes drawBullet for WarSparkline: draws nothing until the shapes feature loads. */
 export function renderBullet(host: SparklineHost, shapes: Shape[], positions: Scene['positions']): void {
-  host.feature<typeof Shapes>('shapes')?.renderBullet(host, shapes, positions);
+  if (hasFeatureFailed(host, 'shapes')) renderLineFallback(host, shapes, positions);
+  else host.feature<typeof Shapes>('shapes')?.renderBullet(host, shapes, positions);
 }
 
 /** Executes thresholdList for WarSparkline. */

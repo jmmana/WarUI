@@ -1,5 +1,5 @@
 import type { CodeViewHost } from './code-view-host.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import { getEngine } from './code-view-engine.js';
 import { formatCodeView } from './code-view-messages.js';
 import { getRowHeight, setWindow } from './code-view-virtual.js';
 
@@ -95,8 +95,9 @@ export function getPathAt(
 ): string | null {
   if (!host.langDef.id.startsWith('json')) return null;
   const start = host.lineStarts[line - 1];
-  if (start === undefined) return null;
-  return codeView.jsonPathAt(
+  const engine = getEngine(host);
+  if (start === undefined || !engine) return null;
+  return engine.jsonPathAt(
     host.visible,
     start + column - 1,
     host.jsonPathSyntax === 'js' ? 'js' : 'jsonpath',

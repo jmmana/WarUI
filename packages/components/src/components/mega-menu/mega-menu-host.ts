@@ -63,8 +63,8 @@ export interface MegaMenuInternals {
   renderMenuItem: (item: WarMegaMenuItem, index: number) => TemplateResult;
   renderSearchBox: () => TemplateResult;
   renderPanelBody: (item: WarMegaMenuItem) => TemplateResult;
-  bottomBar: (model: WarMegaMenuItem[]) => TemplateResult;
-  mobile: (model: WarMegaMenuItem[]) => TemplateResult;
+  renderBottomBar: (model: WarMegaMenuItem[]) => TemplateResult;
+  renderMobile: (model: WarMegaMenuItem[]) => TemplateResult;
   renderNavigation: (model: WarMegaMenuItem[]) => TemplateResult;
 }
 

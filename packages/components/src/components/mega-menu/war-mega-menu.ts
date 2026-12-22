@@ -61,7 +61,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       load: () => import('./features/bottom.js'),
     },
     mobile: {
-      props: { mobileMode: 'accordion' },
+      props: { mobileMode: 'accordion', isMobileOpen: false },
       load: () => import('./features/mobile.js'),
     },
   });

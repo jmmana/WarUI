@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarPaginationItem } from './pagination-items.js';
 import type { ControlType } from './pagination-types.js';
-import { GLYPHS, SHORT, NAMES } from './pagination-constants.js';
+import { GLYPHS, NAMES } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
 /** The canonical name: ready, nodeToggle, selectionChange, ... */
@@ -84,7 +84,7 @@ export function renderContent(host: PaginationHost, item: WarPaginationItem, cur
   const icon = html`<span class="glyph" aria-hidden="true"
     ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
   >`;
-  const text = host.text(SHORT[type]);
+  const text = host.text(`${NAMES[type]}Short`);
   if (host.edgeContent === 'text') return text;
   if (host.edgeContent === 'both')
     return type === 'next' || type === 'last'

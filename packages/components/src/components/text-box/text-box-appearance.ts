@@ -126,3 +126,6 @@ export function showsInvalid(host: TextBoxHost): boolean {
     return host.hostInvalid !== 'false';
   return host.showErrors && !host.blocked && !host.validity.valid;
 }
+
+/** Former name, kept public at this path. */
+export { syncStates as reflectStates };

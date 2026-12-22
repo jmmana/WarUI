@@ -3,14 +3,14 @@ import type { NumericTextBoxHost } from './numeric-host.js';
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 
 /** Executes describeChanges for WarNumericTextBox. */
-export function describeChanges(host: NumericTextBoxHost, limit = 3): string {
+export function formatChanges(host: NumericTextBoxHost, limit = 3): string {
   const show = (value: number | null) =>
-    value === null ? 'empty' : host.display(value);
+    value === null ? host.getText('empty') : host.display(value);
   const parts = host.log
     .slice(-limit)
-    .map((entry) => `from ${show(entry.from)} to ${show(entry.to)}`);
-  if (!parts.length) return 'No changes yet.';
-  return `Changed ${parts.join(', then ')}.`;
+    .map((entry) => host.getText('change', { from: show(entry.from), to: show(entry.to) }));
+  if (!parts.length) return host.getText('noChanges');
+  return host.getText('changed', { value: parts.join(host.getText('then')) });
 }
 
 /** Computes changeSummary for WarNumericTextBox. */
@@ -19,18 +19,18 @@ export function changeSummary(host: NumericTextBoxHost): string {
 }
 
 /** Executes describe for WarNumericTextBox. */
-export function describe(host: NumericTextBoxHost): string {
+export function formatDescription(host: NumericTextBoxHost): string {
   const label = host.label || host.accessibleName;
-  const value = host.value === null ? 'empty' : host.display(host.value);
+  const value = host.value === null ? host.getText('empty') : host.display(host.value);
   const bounds = [
-    typeof host.min === 'number' ? `minimum ${host.display(host.min)}` : '',
-    typeof host.max === 'number' ? `maximum ${host.display(host.max)}` : '',
+    typeof host.min === 'number' ? host.getText('minimum', { value: host.display(host.min) }) : '',
+    typeof host.max === 'number' ? host.getText('maximum', { value: host.display(host.max) }) : '',
   ].filter(Boolean);
   return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
 }
 
 /** Executes linkMessage for WarNumericTextBox. */
-export function linkMessage(host: NumericTextBoxHost): string {
+export function getLinkMessage(host: NumericTextBoxHost): string {
   const other = host.linked as WarNumericTextBox | null;
   const mine = host.value;
   if (!host.dependsOn || !other || mine === null || other.value === null)
@@ -45,10 +45,7 @@ export function linkMessage(host: NumericTextBoxHost): string {
   }[host.dependsOn];
   return ok
     ? ''
-    : host.text(
-        'link',
-        `Must be ${host.dependsOn} ${other.label || host.link}.`,
-      );
+    : host.getText('link', { relation: host.dependsOn, name: other.label || host.link });
 }
 
 /** Computes errors for WarNumericTextBox. */
@@ -125,3 +122,6 @@ export function stateName(host: NumericTextBoxHost): string {
 export {
   syncLink as watchLink,
 } from './features/assist.js';
+
+// Former names, kept for deep imports.
+export { formatChanges as describeChanges, formatDescription as describe, getLinkMessage as linkMessage };

@@ -2,6 +2,11 @@ import { html, nothing } from 'lit';
 import { pseudo, sanitizeHtml } from './popover-format.js';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseItems } from './popover-base-items.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
+import {
+  renderPlainItems,
+  renderRetryNotice,
+} from './popover-failed-parts.js';
 
 /** Body, items, picker, footer and trigger rendering of the popover. */
 export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
@@ -54,17 +59,26 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
       ${this.renderItems()} ${this.renderPicker()}
       <slot @slotchange=${() => void this.reposition()}></slot>`;
   }
+  /** The item list, as plain buttons if its chunk failed. */
   private renderItems(): unknown {
-    return this.renderFeature('items');
+    return this.items && hasFeatureFailed(this, 'items')
+      ? renderPlainItems(getPopoverHost(this))
+      : this.renderFeature('items');
   }
+  /** The picker, or a Retry notice if its chunk failed. */
   private renderPicker(): unknown {
-    return this.renderFeature('picker');
+    return this.picker !== 'none' && hasFeatureFailed(this, 'picker')
+      ? renderRetryNotice(getPopoverHost(this))
+      : this.renderFeature('picker');
   }
   /** Renders footer. */
   private renderFooter(): unknown {
-    const buttons = this.renderFeature('footer');
     const hasButtons =
       !!this.actions?.length || this.variant === 'confirm' || !!this.steps;
+    const buttons =
+      hasButtons && hasFeatureFailed(this, 'footer')
+        ? renderRetryNotice(getPopoverHost(this))
+        : this.renderFeature('footer');
     const slotted = !!this.querySelector(':scope > [slot="footer"]');
     return html`<div
       part=${hasButtons || slotted ? 'footer' : 'footer empty-region'}
