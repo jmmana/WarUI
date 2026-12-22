@@ -78,7 +78,7 @@ export abstract class TriStateBaseRender extends TriStateBaseHelpers {
         style=${`transition: all ${host.animated && !WarTriStateCheckbox.testMode ? host.transitionDuration : 0}ms`}
         >${state === 'unchecked' ? '' : html`<slot name=${`${state}-icon`}>${host[`${state}Icon`]}</slot>`}</span></span
       >
-      ${this.renderFeature('extras', state)}
+      ${this.renderFeature('badge', state)}
       <span part="label" dir="auto"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${host.required && host.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${host.description || this.querySelector(':scope > [slot=description]')
       ? html`<div id="desc" part="description" dir="auto"><slot name="description" @slotchange=${() => this.requestUpdate()}>${host.description}</slot></div>`

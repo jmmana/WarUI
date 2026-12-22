@@ -5,7 +5,7 @@ import { renderChartLegend } from './chart-legend.js';
 const entries = ['a', 'b'].map((label, index) => ({
   index,
   label,
-  color: 'red',
+  color: 'var(--war-color-primary)',
   hidden: index === 1,
 }));
 

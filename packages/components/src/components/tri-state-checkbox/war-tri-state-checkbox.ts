@@ -34,17 +34,17 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
       },
       load: () => import('./features/appearance.js'),
     },
-    extras: {
+    badge: {
       props: { showStateBadge: false },
       development: true,
-      load: () => import('./features/extras.js'),
+      load: () => import('./features/badge.js'),
     },
   });
 
 
   static override styles = triStateStyles;
 
-  /** Passed to the extras feature so its chunk imports nothing more from here. */
+  /** Passed to the badge feature so its chunk imports nothing more from here. */
   private readonly warn = devWarn;
 
   /** When true every transition collapses to 0ms so tests never wait on timers. */

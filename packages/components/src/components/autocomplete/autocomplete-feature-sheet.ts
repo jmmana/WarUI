@@ -1,29 +1,12 @@
 import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
-import type { AutocompleteHost } from './autocomplete-host.js';
-import { AUTOCOMPLETE_SHEET_STYLES } from './autocomplete-feature-sheet-styles.js';
+import { handleSheetPointerDown } from './autocomplete-sheet-swipe.js';
 
-/** Adds the sheet styles to the shadow root, once. */
-function applySheetStyles(h: WarAutocomplete): void {
-  const root = h.shadowRoot;
-  if (!root) return;
-  const sheet = AUTOCOMPLETE_SHEET_STYLES.styleSheet;
-  if (sheet && root.adoptedStyleSheets.length) {
-    if (!root.adoptedStyleSheets.includes(sheet))
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-  } else if (!root.querySelector('style[data-sheet]')) {
-    const style = document.createElement('style');
-    style.dataset['sheet'] = '';
-    style.textContent = AUTOCOMPLETE_SHEET_STYLES.cssText;
-    root.append(style);
-  }
-}
+export { handleSheetPointerDown };
 
 /** Applies sheet opened for the autocomplete. */
 export function applySheetOpened(h: WarAutocomplete): void {
-  // Also here: a subclass with its own template never renders the sheet header.
-  applySheetStyles(h);
   h['isSheetOpen'] = true;
   h['sheetReturnFocus'] = h['input'] ?? null;
   if (h.sheetDetents?.length)
@@ -76,7 +59,6 @@ export function setDetent(h: WarAutocomplete, index: number): void {
 /** Renders the drag handle and title bar of the open sheet. */
 export function renderSheetHeader(h: WarAutocomplete): unknown {
   if (!h.inSheetMode || !h['open']) return nothing;
-  applySheetStyles(h);
   const detents = h.sheetDetents;
   return html`${
       h.swipeToDismiss || detents?.length
@@ -118,48 +100,6 @@ export function renderSheetHeader(h: WarAutocomplete): unknown {
           : nothing
       }
     </div>`;
-}
-
-/** Handles the pointer press that may start a swipe to dismiss the sheet. */
-export function handleSheetPointerDown(host: AutocompleteHost, event: PointerEvent): void {
-  if (!host.swipeToDismiss || !host.inSheetMode) return;
-  const target = event.target as Element;
-  const zone = target.closest('[part=sheet-header]')
-    ? 'header'
-    : target.closest('[part=sheet-handle]')
-      ? 'handle'
-      : 'content';
-  const list = event.currentTarget as HTMLElement;
-  const ok =
-    zone !== 'content' ||
-    (host.swipeHandle === 'sheet' &&
-      host.swipeFromContent === 'whenScrolledToTop' &&
-      list.scrollTop === 0);
-  if (!ok) return;
-  if (zone === 'header' && host.swipeHandle === 'handle') return;
-  host.swipe = { y: event.clientY, t: event.timeStamp, dy: 0 };
-  host.emit('swipe-start', { zone });
-  const move = (e: PointerEvent): void => {
-    if (!host.swipe) return;
-    host.swipe.dy = Math.max(0, e.clientY - host.swipe.y);
-    list.style.transform = `translateY(${host.swipe.dy}px)`;
-  };
-  const up = (e: PointerEvent): void => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    const sw = host.swipe;
-    host.swipe = undefined;
-    if (!sw) return;
-    const velocity = sw.dy / Math.max(1, e.timeStamp - sw.t);
-    const dismiss =
-      sw.dy >= host.swipeDismissThreshold ||
-      velocity >= host.swipeVelocityThreshold;
-    host.emit('swipe-end', { distance: sw.dy, velocity, dismissed: dismiss });
-    list.style.removeProperty('transform');
-    if (dismiss) host.closeSheet('swipe');
-  };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
 }
 
 registerAutoCompleteFeature('sheet', {

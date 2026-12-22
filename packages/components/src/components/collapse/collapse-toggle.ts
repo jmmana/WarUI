@@ -88,3 +88,5 @@ export function saveOpen(host: CollapseHost): void {
   );
 }
 
+/** Former name, kept public at this path. */
+export { handleHash as onHash };

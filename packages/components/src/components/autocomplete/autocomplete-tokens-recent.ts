@@ -146,3 +146,5 @@ export function emitRecent(host: AutocompleteHost, text: string, trigger: 'selec
   if (host.history?.record(text, trigger)) host.applyRefreshSections();
 }
 
+// Public name kept at this path; the code lives with the sheet feature.
+export { handleSheetPointerDown } from './autocomplete-sheet-swipe.js';

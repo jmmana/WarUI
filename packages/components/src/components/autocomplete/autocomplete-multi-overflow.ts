@@ -135,3 +135,7 @@ export function setOverflowPopup(host: AutocompleteHost, open: boolean): void {
   host.overflowPopupOpen = open;
   host.emit(open ? 'overflow-popup-open' : 'overflow-popup-close', {});
 }
+
+// Public names kept at this path; the code lives with its feature.
+export { applyDropTag } from './autocomplete-feature-tags-layout.js';
+export { applyMultiChoose } from './autocomplete-multi-choose.js';

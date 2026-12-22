@@ -66,3 +66,8 @@ export function openMoreInGroup(host: AutocompleteHost, key: string): void {
 export function getGroupState(host: AutocompleteHost): readonly string[] {
   return host.groupModel?.collapsedKeys ?? [];
 }
+
+// Public names kept at this path; the code lives with its feature.
+export { getGroupConfig, getGroupStorage } from './autocomplete-group-config.js';
+export { measureTags } from './autocomplete-feature-tags-layout.js';
+export { renderSelectAll } from './autocomplete-multi-choose.js';

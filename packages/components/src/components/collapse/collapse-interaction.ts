@@ -2,7 +2,6 @@ import type * as options from './features/options.js';
 import { clamp } from '../../base/variants.js';
 import { arrowMove } from './collapse-locale.js';
 import { interactiveHeaderContent, copy } from './collapse-constants.js';
-import { featureModule } from '../../base/features.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type { CollapseHost } from './collapse-host.js';
 
@@ -127,16 +126,39 @@ export function handlePointerLeave(host: CollapseHost, event: PointerEvent): voi
 
 /** Opens on focus once the trigger feature has loaded. */
 export function handleFocus(host: CollapseHost, event: FocusEvent): void {
-  if (host.openOnFocus === true)
-    handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handleFocus(host, event));
+  if (host.openOnFocus !== true) return;
+  const focus = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handleFocus(host, focus));
 }
 
-/** Passes a press to the loaded trigger feature; its path is only readable now. */
+/** The parts of an event that are unreadable after it has been dispatched. */
+function getEventCopy<T extends Event & { pointerId?: number }>(event: T): T {
+  const path = event.composedPath();
+  const { pointerId } = event;
+  return { pointerId, composedPath: () => path } as unknown as T;
+}
+
+/** Records a press for the trigger feature, waiting for it when it is still loading. */
 export function handlePointerDown(host: CollapseHost, event: PointerEvent): void {
-  featureModule<typeof options>(host, 'options')?.handlePointerDown(host, event);
+  if (host.closeOnOutside !== true) return;
+  const press = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerDown(host, press));
 }
 
-/** Passes a release to the loaded trigger feature; its path is only readable now. */
+/** Passes the release on, in order with the press it belongs to. */
 export function handlePointerUp(host: CollapseHost, event: PointerEvent): void {
-  featureModule<typeof options>(host, 'options')?.handlePointerUp(host, event);
+  if (host.closeOnOutside !== true) return;
+  const release = getEventCopy(event);
+  handleFeatureCall<typeof options>(host, 'options', (feature) => feature.handlePointerUp(host, release));
 }
+
+// Former names, kept public at this path.
+export {
+  setTipEntered as tipEnter,
+  setTipLeft as tipLeave,
+  handlePointerEnter as onPointerEnter,
+  handlePointerLeave as onPointerLeave,
+  handleFocus as onFocus,
+  handlePointerDown as onPointerDown,
+  handlePointerUp as onPointerUp,
+};

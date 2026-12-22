@@ -139,3 +139,6 @@ export function keyframes(host: CollapseHost, from: number, to: number, open: bo
 }
 
 export { applyMotion as runMotion };
+
+/** Former name, kept public at this path. */
+export { syncPreviewObserver as observePreview };
