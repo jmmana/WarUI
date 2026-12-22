@@ -116,16 +116,6 @@ export function startEdit(host: OrgChartHost, key: string): void {
   if (host.inlineEdit && host.node(key)) host.editing = key;
 }
 
-/** Executes finishEdit for WarOrgChart. */
-export function finishEdit(host: OrgChartHost, key: string, value: string | undefined): void {
-  if (host.editing !== key) return;
-  host.editing = '';
-  const name = value?.trim();
-  if (name && name !== host.nameOf(host.node(key)!))
-    host.edit(key, { [host.labelField]: name });
-  host.focusItem(key);
-}
-
 /** Executes highlightPath for WarOrgChart. */
 export function highlightPath(host: OrgChartHost, key: string): void {
   host.highlightKeys = key ? chainOf(host.tree, key) : [];

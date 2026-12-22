@@ -78,35 +78,6 @@ export function onPan(host: OrgChartHost, event: PointerEvent): void {
   startPan(event, host.pan, (pan) => (host.pan = pan));
 }
 
-/** Executes onDrag for WarOrgChart. */
-export function onDrag(host: OrgChartHost, event: PointerEvent, key: string): void {
-  if (!host.draggable || event.button !== 0) return;
-  host.dragging = key;
-  const move = (e: PointerEvent) => {
-    const over = host.target_(e);
-    host.active = over && over !== key ? over : '';
-  };
-  const stop = (e: PointerEvent) => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', stop);
-    const over = host.target_(e);
-    host.active = '';
-    host.dragging = undefined;
-    if (over && over !== key) host.move(key, over);
-  };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', stop);
-}
-
-/** Executes target_ for WarOrgChart. */
-export function target_(host: OrgChartHost, event: PointerEvent): string | undefined {
-  const hit = (host.renderRoot as ShadowRoot)
-    .elementsFromPoint?.(event.clientX, event.clientY)
-    .find((e: Element) => e.classList.contains('mark')) as
-    SVGGElement | undefined;
-  return hit?.dataset['key'];
-}
-
 /** Executes getPrintPages for WarOrgChart. */
 export function getPrintPages(host: OrgChartHost, options: Parameters<typeof printPages>[1] = {},): WarOrgChartPage[] {
   if (!host.layout) host.plan();
