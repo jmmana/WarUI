@@ -1,3 +1,4 @@
+import { getText } from './numeric-state.js';
 import { createNumericTheme, exportNumericTokens, scaleRatio } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
@@ -5,12 +6,12 @@ import type { WarNumericTextBox } from './war-numeric-text-box.js';
 /** Executes describeChanges for WarNumericTextBox. */
 export function formatChanges(host: NumericTextBoxHost, limit = 3): string {
   const show = (value: number | null) =>
-    value === null ? host.getText('empty') : host.display(value);
+    value === null ? getText(host, 'empty') : host.display(value);
   const parts = host.log
     .slice(-limit)
-    .map((entry) => host.getText('change', { from: show(entry.from), to: show(entry.to) }));
-  if (!parts.length) return host.getText('noChanges');
-  return host.getText('changed', { value: parts.join(host.getText('then')) });
+    .map((entry) => getText(host, 'change', { from: show(entry.from), to: show(entry.to) }));
+  if (!parts.length) return getText(host, 'noChanges');
+  return getText(host, 'changed', { value: parts.join(getText(host, 'then')) });
 }
 
 /** Computes changeSummary for WarNumericTextBox. */
@@ -21,10 +22,10 @@ export function changeSummary(host: NumericTextBoxHost): string {
 /** Executes describe for WarNumericTextBox. */
 export function formatDescription(host: NumericTextBoxHost): string {
   const label = host.label || host.accessibleName;
-  const value = host.value === null ? host.getText('empty') : host.display(host.value);
+  const value = host.value === null ? getText(host, 'empty') : host.display(host.value);
   const bounds = [
-    typeof host.min === 'number' ? host.getText('minimum', { value: host.display(host.min) }) : '',
-    typeof host.max === 'number' ? host.getText('maximum', { value: host.display(host.max) }) : '',
+    typeof host.min === 'number' ? getText(host, 'minimum', { value: host.display(host.min) }) : '',
+    typeof host.max === 'number' ? getText(host, 'maximum', { value: host.display(host.max) }) : '',
   ].filter(Boolean);
   return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
 }
@@ -45,7 +46,7 @@ export function getLinkMessage(host: NumericTextBoxHost): string {
   }[host.dependsOn];
   return ok
     ? ''
-    : host.getText('link', { relation: host.dependsOn, name: other.label || host.link });
+    : getText(host, 'link', { relation: host.dependsOn, name: other.label || host.link });
 }
 
 /** Computes errors for WarNumericTextBox. */

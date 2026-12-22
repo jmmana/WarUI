@@ -1,7 +1,5 @@
 import type { WarNumericTextBox } from './war-numeric-text-box.js';
 import type { PropertyValues } from 'lit';
-import type { MessageValues } from '@warlockcode/warui-core';
-import { type NumericHooks } from './numeric-format.js';
 import { Repeater } from './numeric-repeat.js';
 import type { NumericStats } from './numeric-types.js';
 
@@ -46,9 +44,7 @@ export interface NumericTextBoxInternals {
   past: (number | null)[];
   future: (number | null)[];
   willUpdate(changed: PropertyValues): void;
-  loadFeatures(): Promise<void>;
   now(): number;
-  valueText(): string | undefined;
   updateShownValue(from: number | null | undefined, to: number | null): void;
   linkMessage(): string;
   getSuggestions(): number[];
@@ -56,29 +52,19 @@ export interface NumericTextBoxInternals {
   readonly stateName: string;
   updated(): void;
   guard<T>(run: () => T, fallback: T): T;
-  getText(key: string, values?: MessageValues, id?: string): string;
   customMessage(): string;
   validationMessage(): string;
   warningMessage(): string;
-  count(key: keyof NumericStats): void;
-  save(draft?: string | null): void;
-  restore(): void;
   applyPairValue(): void;
   formatConverted(): string;
-  syncForm(): void;
   separators(): { decimal: string; group: string };
   limit(value: number): number;
-  hooks(): NumericHooks;
   editText(value: number | null): string;
   change(value: number | null, history?: boolean): void;
   commit(): void;
-  liveInput(text: string): void;
   handlePaste: (event: ClipboardEvent) => void;
   handleKey: (event: KeyboardEvent) => void;
-  hasSuggestions(): boolean;
-  isRangeBar(): boolean;
   spinner(direction: 1 | -1): import("lit").TemplateResult<1>;
-  captionText(): string;
   feature<T>(name: string): T | undefined;
   renderFeature(name: string, ...args: unknown[]): unknown;
   performUpdate(): void;

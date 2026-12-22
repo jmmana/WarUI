@@ -1,3 +1,5 @@
+import { isRangeBar } from './numeric-render.js';
+import { hasSuggestions } from './numeric-render.js';
 import { html, nothing } from 'lit';
 import './numeric-format.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
@@ -19,7 +21,7 @@ export function renderNumericAccessories(host: NumericTextBoxHost, caption: stri
           </div>`
         : nothing
     }
-    ${host.isRangeBar() ? host.renderFeature('range') : nothing}
+    ${isRangeBar(host) ? host.renderFeature('range') : nothing}
     ${
       host.convertTo && host.convertedValue !== null
         ? html`<div part="converted" class="converted">
@@ -28,7 +30,7 @@ export function renderNumericAccessories(host: NumericTextBoxHost, caption: stri
         : nothing
     }
     ${
-      host.hasSuggestions()
+      hasSuggestions(host)
         ? html`<datalist id="suggestions">
             ${host.getSuggestions().map(
               (n) =>

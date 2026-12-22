@@ -1,3 +1,7 @@
+import { syncForm } from './numeric-validation.js';
+import { save } from './numeric-validation.js';
+import { count as countStat } from './numeric-validation.js';
+import { getText } from './numeric-state.js';
 import './numeric-format.js';
 import { exactDecimal } from './numeric-i18n.js';
 import type { WarNumericChangeDetail } from './numeric-types.js';
@@ -31,12 +35,12 @@ export function applyChange(host: NumericTextBoxHost, value: number | null, hist
   });
   if (host.log.length > 20) host.log.shift();
   if (host.announce)
-    host.notice = host.getText('announce', {
-      value: host.display(value) || host.getText('cleared'),
+    host.notice = getText(host, 'announce', {
+      value: host.display(value) || getText(host, 'cleared'),
     });
-  host.syncForm();
-  host.count('changes');
-  host.save();
+  syncForm(host);
+  countStat(host, 'changes');
+  save(host);
   host.applyPairValue();
   host.emit<WarNumericChangeDetail>(
     'change',
@@ -49,7 +53,7 @@ export function handleCommit(host: NumericTextBoxHost): void {
   if (host.draft === null || host.disabled || host.readonly) return;
   clearTimeout(host.timer);
   const text = host.draft.trim();
-  host.count('commits');
+  countStat(host, 'commits');
   if (!text) {
     host.change(null);
     host.emit<WarNumericChangeDetail>('commit', { value: host.value });
@@ -81,7 +85,7 @@ export function handleCommit(host: NumericTextBoxHost): void {
           : String(next);
     }
     if (next !== parsed)
-      host.notice = host.getText('corrected', { value: next });
+      host.notice = getText(host, 'corrected', { value: next });
     host.change(next);
   }
   host.emit<WarNumericChangeDetail>('commit', { value: host.value });
@@ -110,7 +114,7 @@ export function reset(host: NumericTextBoxHost): void {
 /** Executes undo for WarNumericTextBox. */
 export function undo(host: NumericTextBoxHost): void {
   if (!host.past.length) return;
-  host.count('undos');
+  countStat(host, 'undos');
   host.future.push(host.value);
   host.change(host.past.pop() ?? null, false);
 }
@@ -126,7 +130,7 @@ export function redo(host: NumericTextBoxHost): void {
 export function stepBy(host: NumericTextBoxHost, count: number): void {
   if (host.disabled || host.readonly || host.plaintext) return;
   host.commit();
-  host.count('steps');
+  countStat(host, 'steps');
   const step = host.step > 0 ? host.step : 1;
   const decimals =
     String(Number((count * step).toPrecision(12))).split('.')[1]?.length ?? 0;
@@ -167,10 +171,10 @@ export function handlePaste(host: NumericTextBoxHost, event: ClipboardEvent): vo
     host.pasteMode === 'digits' ? raw.replace(/[^\d.,\-+]/g, '') : raw.trim();
   event.preventDefault();
   if (host.parse(cleaned) === null) {
-    host.notice = host.getText('rejected', { value: raw });
+    host.notice = getText(host, 'rejected', { value: raw });
     return;
   }
-  host.count('pastes');
+  countStat(host, 'pastes');
   host.draft = cleaned;
   host.commit();
 }
@@ -245,8 +249,8 @@ export function handleKey(host: NumericTextBoxHost, event: KeyboardEvent): void 
       host.integer;
     if (!allowed.includes(event.key) || point) {
       event.preventDefault();
-      host.count('rejected');
-      host.notice = host.getText('rejected', { value: event.key }, 'notAllowed');
+      countStat(host, 'rejected');
+      host.notice = getText(host, 'rejected', { value: event.key }, 'notAllowed');
       return;
     }
   }

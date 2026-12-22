@@ -1,3 +1,4 @@
+import { loadFeatures } from '../numeric-lifecycle.js';
 import type { NumericTextBoxHost } from '../numeric-host.js';
 import type { WarNumericChangeDetail } from '../numeric-types.js';
 import type { WarNumericTextBox } from '../war-numeric-text-box.js';
@@ -109,7 +110,7 @@ export function syncFormula(host: NumericTextBoxHost): void {
     .map((id) => root.getElementById?.(id))
     .filter((node): node is HTMLElement => !!node);
   const run = () => {
-    void host.loadFeatures().then(() => {
+    void loadFeatures(host).then(() => {
       const variables: Record<string, number> = {};
       for (const node of sources) {
         const other = (node as unknown as Partial<WarNumericTextBox>).value;
