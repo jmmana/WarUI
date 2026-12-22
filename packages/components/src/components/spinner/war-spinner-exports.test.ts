@@ -199,6 +199,10 @@ describe('SPIN-A08-F09 tree-shaking & modular package exports', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/components/**/full.js',
+      './dist/components/avatar/avatar-group-leaf.js',
+      './dist/components/chat/extras/*.js',
+      './dist/components/gauge/gauge-*.js',
       './dist/ssr.js',
       './dist/autocomplete.js',
       './dist/components/autocomplete/autocomplete-feature-*.js',
