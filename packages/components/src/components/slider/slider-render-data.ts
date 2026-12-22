@@ -61,7 +61,7 @@ function computeStatusState(host: SliderHost, core: CoreRenderContext) {
   const { min, max } = core;
   const isBusyState = host.isBusy;
   const isInvalidState = isCurrentlyInvalidState(host);
-  const rawShownErrors = isInvalidState ? getActiveErrorMessages(host) : [];
+  const rawShownErrors = isInvalidState ? [...new Set(getActiveErrorMessages(host))] : [];
   const shownErrors =
     isInvalidState && rawShownErrors.length === 0
       ? [

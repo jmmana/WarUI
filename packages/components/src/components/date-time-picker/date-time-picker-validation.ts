@@ -69,7 +69,7 @@ type Problem = { reason: string; message: string } | undefined;
 /** Finds a problem with the required and minimum multi-select counts. */
 function resolveMultipleProblem(host: DateTimePickerHost, days: readonly string[]): Problem {
   if (host.required && !days.length)
-    return { reason: 'required', message: 'Please fill in host field.' };
+    return { reason: 'required', message: 'Please fill in this field.' };
   const min = host.minSelections ?? 0;
   if (days.length && days.length < min)
     return {
@@ -99,7 +99,7 @@ function resolveRangeProblem(host: DateTimePickerHost, range: WarDateTimePickerR
   if (violation && !(violation === 'incomplete' && host.allowOpenRange))
     return { reason: violation, message: getRangeViolationMessage(host, violation) };
   if (host.required && !range.start)
-    return { reason: 'required', message: 'Please fill in host field.' };
+    return { reason: 'required', message: 'Please fill in this field.' };
   return undefined;
 }
 

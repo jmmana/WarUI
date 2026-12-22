@@ -179,7 +179,10 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
         onDevWarning: (w: never) => seen.push(w),
       });
       h.check(seen.length === 0, 'nothing is reported before the layout frame');
-      await wait(20);
+      await h.until(
+        () => seen.some((x) => x.code === 'ZERO_SIZE_VIEWPORT'),
+        'a zero height warns',
+      );
       const w = seen.find((x) => x.code === 'ZERO_SIZE_VIEWPORT');
       h.check(
         !!w && typeof w.payload.path === 'string' && 'overflow' in w.payload,
@@ -188,11 +191,13 @@ export const virtualScrollerSpecsA14: VirtualScrollerSpec[] = [
       const big = await make(h, {
         height: 900000,
         devSafetyCap: 200,
-        items: nums(5000),
+        items: nums(500),
         onDevWarning: (x: never) => seen.push(x),
       });
-      await wait(20);
-      await big.updateComplete;
+      await h.until(
+        () => seen.some((x) => x.code === 'UNBOUNDED_VIEWPORT'),
+        'an unbounded viewport warns',
+      );
       h.check(
         seen.some((x) => x.code === 'UNBOUNDED_VIEWPORT'),
         'an unbounded viewport warns',

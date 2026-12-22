@@ -5,6 +5,7 @@
  * cached value or the formula text is returned.
  */
 import type { ImportCell, ImportTable } from './import-table.js';
+import { joinPartPath, scanXml as scanTokens } from '../ooxml/scan-xml.js';
 import { readZip, ZipFormatError, type ZipEntry } from './zip-read.js';
 
 export type XlsxImportErrorCode =
@@ -68,107 +69,8 @@ export interface XlsxImportTable extends ImportTable {
   readonly origin: { readonly row: number; readonly column: number };
 }
 
-// ---------------------------------------------------------------- XML
-
-interface XmlOpen {
-  readonly kind: 'open';
-  readonly name: string;
-  readonly attributes: Readonly<Record<string, string>>;
-  readonly selfClosing: boolean;
-}
-type XmlToken =
-  | XmlOpen
-  | { readonly kind: 'close'; readonly name: string }
-  | { readonly kind: 'text'; readonly text: string };
-
-const entities: Readonly<Record<string, string>> = {
-  lt: '<',
-  gt: '>',
-  amp: '&',
-  quot: '"',
-  apos: "'",
-};
-
-function decodeText(text: string): string {
-  if (!text.includes('&')) return text;
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (match, body: string) => {
-    if (body.startsWith('#')) {
-      const code =
-        body[1] === 'x' || body[1] === 'X'
-          ? Number.parseInt(body.slice(2), 16)
-          : Number.parseInt(body.slice(1), 10);
-      return code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
-    }
-    return entities[body] ?? match;
-  });
-}
-
-const localName = (name: string) => name.slice(name.indexOf(':') + 1);
-const attributePattern = /([^\s=/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
-
-/** Tokenizes XML. Declarations, comments and DOCTYPEs are skipped, never expanded. */
-function* scanXml(xml: string): Generator<XmlToken> {
-  let position = 0;
-  while (position < xml.length) {
-    const open = xml.indexOf('<', position);
-    if (open < 0) {
-      yield { kind: 'text', text: decodeText(xml.slice(position)) };
-      return;
-    }
-    if (open > position)
-      yield { kind: 'text', text: decodeText(xml.slice(position, open)) };
-    if (xml.startsWith('<!--', open)) {
-      const close = xml.indexOf('-->', open + 4);
-      if (close < 0) throw new XlsxImportError('Unterminated XML comment.', 'corrupt');
-      position = close + 3;
-      continue;
-    }
-    if (xml.startsWith('<![CDATA[', open)) {
-      const close = xml.indexOf(']]>', open + 9);
-      if (close < 0) throw new XlsxImportError('Unterminated CDATA section.', 'corrupt');
-      yield { kind: 'text', text: xml.slice(open + 9, close) };
-      position = close + 3;
-      continue;
-    }
-    if (xml.startsWith('<?', open) || xml.startsWith('<!', open)) {
-      const close = xml.indexOf('>', open);
-      if (close < 0) throw new XlsxImportError('Unterminated XML declaration.', 'corrupt');
-      position = close + 1;
-      continue;
-    }
-    let close = open + 1;
-    let quote = '';
-    for (; close < xml.length; close++) {
-      const character = xml[close];
-      if (quote) {
-        if (character === quote) quote = '';
-      } else if (character === '"' || character === "'") quote = character;
-      else if (character === '>') break;
-    }
-    if (close >= xml.length) throw new XlsxImportError('Unterminated XML tag.', 'corrupt');
-    const body = xml.slice(open + 1, close);
-    position = close + 1;
-    if (body.startsWith('/')) {
-      yield { kind: 'close', name: localName(body.slice(1).trim()) };
-      continue;
-    }
-    const selfClosing = body.endsWith('/');
-    const inner = selfClosing ? body.slice(0, -1) : body;
-    const space = inner.search(/\s/u);
-    const name = localName(space < 0 ? inner : inner.slice(0, space));
-    const attributes: Record<string, string> = Object.create(null) as Record<string, string>;
-    if (space >= 0) {
-      for (const match of inner.slice(space).matchAll(attributePattern)) {
-        const key = match[1] ?? '';
-        const value = decodeText(match[2] ?? match[3] ?? '');
-        attributes[key] = value;
-        const local = localName(key);
-        if (!(local in attributes)) attributes[local] = value;
-      }
-    }
-    yield { kind: 'open', name, attributes, selfClosing };
-  }
-}
+const scanXml = (xml: string) =>
+  scanTokens(xml, (message) => new XlsxImportError(message, 'corrupt'));
 
 // ---------------------------------------------------------------- helpers
 
@@ -290,16 +192,6 @@ function containsUtf16(bytes: Uint8Array, text: string): boolean {
   return false;
 }
 
-function joinPath(base: string, target: string): string {
-  if (target.startsWith('/')) return target.slice(1);
-  const parts = base.split('/').slice(0, -1);
-  for (const part of target.split('/')) {
-    if (part === '..') parts.pop();
-    else if (part !== '.' && part !== '') parts.push(part);
-  }
-  return parts.join('/');
-}
-
 function openWorkbook(input: ArrayBuffer | Uint8Array | string, maxBytes?: number): Workbook {
   const bytes = toBytes(input);
   if (cfbSignature.every((byte, index) => bytes[index] === byte)) {
@@ -339,7 +231,7 @@ function openWorkbook(input: ArrayBuffer | Uint8Array | string, maxBytes?: numbe
       if (token.kind === 'open' && token.name === 'Relationship') {
         const { Id, Type, Target } = token.attributes;
         if (Id && Target)
-          map.set(Id, { type: Type ?? '', target: joinPath(path, Target) });
+          map.set(Id, { type: Type ?? '', target: joinPartPath(path, Target) });
       }
     }
     return map;

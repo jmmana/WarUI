@@ -19,6 +19,7 @@ export function isFieldInvalid(host: DateTimePickerHost, problem: PickerProblem)
   const ranged = host.selection === 'range';
   return (
     host.invalid ||
+    !!host.formError ||
     (getShowsProblem(host) &&
       (problem !== undefined ||
         (host.submitted && validity?.valueMissing === true) ||

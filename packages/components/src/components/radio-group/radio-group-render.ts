@@ -78,16 +78,9 @@ function renderRadioLegendAndHint(host: RadioGroupHost, hasHint: string | boolea
     }
     ${
       hasHint
-        ? host.hint
-          ? html`<div
-              class="hint"
-              part="hint"
-              id="hint"
-              .textContent=${host.hint}
-            ></div>`
-          : html`<div class="hint" part="hint" id="hint">
-              <slot name="hint"></slot>
-            </div>`
+        ? html`<div class="hint" part="hint" id="hint">${
+            host.hint || html`<slot name="hint"></slot>`
+          }</div>`
         : nothing
     }
   `;
@@ -226,10 +219,11 @@ ${host.describe()}</pre>`
 export function render(host: RadioGroupHost) {
   const items = host.visible;
   const disabled = host.effectivelyDisabled;
-  const errors = host.errors;
+  // A form's message replaces the group's own, so only one is read.
+  const errors = host.formError ? [host.formError] : host.errors;
   const showing =
     host.invalid ||
-    Boolean(host.error) ||
+    Boolean(host.formError || host.error) ||
     (errors.length > 0 &&
       (host.showError === 'always' ||
         host.submitted ||

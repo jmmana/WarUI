@@ -83,7 +83,7 @@ export function renderCallbackBody(ctx: BlazorContext): string {
 
 /** Renders the two-way model receiver, when the element has one. */
 export function renderModelBody(ctx: BlazorContext): string {
-  const { model, valueModel, bound, numericModel } = ctx;
+  const { model, valueModel, bound, numericModel, jsonValue } = ctx;
   const notify = valueModel
     ? `
         if (EditContext is not null && ValueExpression is not null)
@@ -95,7 +95,7 @@ export function renderModelBody(ctx: BlazorContext): string {
     [JSInvokable]
     public async Task ReceiveModel${bound}(JsonElement detail)
     {
-        ${bound} = ${numericModel ? 'detail.ValueKind == JsonValueKind.Number ? detail.GetDouble() : null' : valueModel ? (model.detailKey ? `detail.GetProperty("${model.detailKey}").GetString()` : 'detail.GetString()') : 'detail.GetProperty("open").GetBoolean()'};
+        ${bound} = ${numericModel ? 'detail.ValueKind == JsonValueKind.Number ? detail.GetDouble() : null' : valueModel ? (model.detailKey ? `detail.GetProperty("${model.detailKey}").GetString()` : jsonValue ? 'detail.Clone()' : 'detail.GetString()') : 'detail.GetProperty("open").GetBoolean()'};
         await ${bound}Changed.InvokeAsync(${valueModel ? bound : `${bound}.Value`});${notify}
     }
 ${valueModel ? '' : '\n    partial void OnOpenReported(JsonElement detail);\n'}`

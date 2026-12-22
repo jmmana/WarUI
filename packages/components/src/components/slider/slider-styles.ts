@@ -9,6 +9,7 @@ import { sliderVariantsStyles } from './slider-styles-variants.js';
 import { sliderModesStyles } from './slider-styles-modes.js';
 import { sliderFormsStyles } from './slider-styles-forms.js';
 import { sliderPanelsStyles } from './slider-styles-panels.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
 /** Stylesheets applied to WarSlider, base styles first. */
 export const sliderStyles = [
@@ -23,4 +24,5 @@ export const sliderStyles = [
   sliderModesStyles,
   sliderFormsStyles,
   sliderPanelsStyles,
+  requiredLabelStyles,
 ];

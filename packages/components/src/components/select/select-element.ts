@@ -7,6 +7,7 @@ import { selectStateStyles } from './select-state-styles.js';
 import { selectDisplayStyles } from './select-display-styles.js';
 import type { Item } from './select-model.js';
 import { SelectElementValue } from './select-element-value.js';
+import { requiredLabelStyles } from '../../base/required-mark-styles.js';
 
 
 let nextId = 0;
@@ -28,6 +29,7 @@ export abstract class SelectElement extends SelectElementValue {
     selectStyles,
     selectActionStyles,
     selectStateStyles,
+    requiredLabelStyles,
     selectDisplayStyles,
   ];
 

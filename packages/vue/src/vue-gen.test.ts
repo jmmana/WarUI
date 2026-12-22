@@ -39,4 +39,15 @@ test('binds the value key of an object detail in two-way wrappers', () => {
   expect(
     read('../../../dotnet/src/WarUI.Blazor/Generated/WarCodeEditor.razor.cs'),
   ).toContain('detail.GetProperty("value").GetString()');
+
+  // The mind map's detail is the value itself, so no key is read.
+  expect(read('./generated/WarMindMap.ts')).toContain(
+    "emit('update:modelValue', event.detail);",
+  );
+  expect(read('../../angular/src/generated/WarMindMap.ts')).toContain(
+    'CustomEvent<WarMindMapTopic>).detail;',
+  );
+  expect(
+    read('../../../dotnet/src/WarUI.Blazor/Generated/WarMindMap.razor.cs'),
+  ).toContain('Value = detail.Clone();');
 });

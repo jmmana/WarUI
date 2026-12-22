@@ -22,8 +22,6 @@ export const checkboxLayoutStyles = css`
   }
   :host([theme='high-contrast']) {
     color-scheme: light dark;
-    --war-checkbox-focus-width: 3px;
-    --war-checkbox-border-width: 2px;
   }
   :host([theme='high-contrast']) [part='indicator'] {
     border-width: 2px;
@@ -77,6 +75,7 @@ export const checkboxLayoutStyles = css`
     display: block;
     min-inline-size: 0;
     overflow-wrap: anywhere;
+    font-size: var(--war-font-size-sm);
   }
   [part='description'],
   [part='helper'] {
@@ -85,10 +84,12 @@ export const checkboxLayoutStyles = css`
   }
   [part='required'] {
     color: var(--war-checkbox-required, currentColor);
-    margin-inline-start: 0.2em;
   }
   [part='error'] {
     color: var(--war-color-danger, currentColor);
+  }
+  :host(:not([label-position='start'],[layout='inline'])) [part='error'] {
+    margin-inline-start: -1.71em;
   }
   .visually-hidden {
     position: absolute;

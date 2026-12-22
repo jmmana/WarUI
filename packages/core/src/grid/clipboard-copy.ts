@@ -5,6 +5,9 @@ import {
   protectSpreadsheetValue,
   type GridFormulaGuardMode,
 } from './spreadsheet-formulas.js';
+import { quoteTsv } from './clipboard-text.js';
+
+export { quoteTsv };
 
 /** Minimal selection source. Both range selection controllers satisfy it. */
 export interface ClipboardSelectionSource {
@@ -94,11 +97,6 @@ export interface ClipboardCopy {
     readonly keys: string;
     readonly description: string;
   }[];
-}
-
-/** Quotes a TSV field when it holds a tab, line break or quote. */
-export function quoteTsv(text: string): string {
-  return /[\t\r\n"]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 const escapeHtml = (text: string): string =>

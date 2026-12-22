@@ -1,0 +1,115 @@
+/** The layout: toolbar, rows, name splitter and description panel. */
+import { html, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import { createRows, type GridRow, type PropertyRow } from './property-rows.js';
+import { getState } from './grid-state.js';
+import { renderCategory, renderRow } from './row-render.js';
+import { handleKeydown } from './grid-keyboard.js';
+import { renderSplitter } from './name-splitter.js';
+import { loadOptional, getErrors, type GridContext } from './features/grid.js';
+import type * as Toolbar from './features/toolbar.js';
+
+/** The name column width, between 20 and 75 percent. */
+export const getClampedWidth = (width: number): number =>
+  Math.min(75, Math.max(20, Number.isFinite(width) ? width : 40));
+
+/** Tells the form whether something is invalid. */
+function reportValidity(context: GridContext): void {
+  const [first] = getErrors(context);
+  context.setInvalid(first ? `${first.path.join('.')}: ${first.message}` : '');
+}
+
+/** Explains the row that has the tab stop. */
+function renderDescription(context: GridContext, row: GridRow | undefined) {
+  if (context.host.hideDescription) return nothing;
+  const property = row?.kind === 'property' ? row : undefined;
+  const description = property?.descriptor.description;
+  return html`<div part="description">
+    ${
+      property
+        ? html`<strong dir="auto">${property.label}</strong>
+            <p dir="auto">
+              ${description || context.text('propertyGridNoDescription')}
+            </p>`
+        : html`<p>${context.text('propertyGridDescriptionHint')}</p>`
+    }
+  </div>`;
+}
+
+/** The row that takes the tab stop: the active one, or the first. */
+function getActiveRow(
+  rows: readonly GridRow[],
+  id: string,
+): GridRow | undefined {
+  return rows.find((row) => row.id === id) ?? rows[0];
+}
+
+function setActive(context: GridContext, event: Event): void {
+  const row = (event.target as Element).closest<HTMLElement>('[data-row]');
+  const state = getState(context.host);
+  if (!row || state.active === row.dataset.row) return;
+  state.active = row.dataset.row!;
+  context.host.requestUpdate();
+}
+
+function renderGrid(
+  context: GridContext,
+  rows: readonly GridRow[],
+  active: GridRow | undefined,
+): TemplateResult {
+  const { host, text } = context;
+  return html`<div class="scroller">
+    <div
+      class="content"
+      style=${styleMap({
+        '--_name-width': `${getClampedWidth(host.nameWidth)}%`,
+      })}
+    >
+      <div
+        part="grid"
+        role="treegrid"
+        aria-label=${host.label || text('propertyGridLabel')}
+        @focusin=${(event: Event) => setActive(context, event)}
+        @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
+      >
+        ${repeat(
+          rows,
+          (row) => row.id,
+          (row) =>
+            row.kind === 'category'
+              ? renderCategory(context, row, row.id === active?.id)
+              : renderRow(context, row, row.id === active?.id),
+        )}
+      </div>
+      ${rows.length ? renderSplitter(context) : nothing}
+    </div>
+  </div>`;
+}
+
+/** Renders the toolbar, the rows and the description panel. */
+export function render(host: unknown, context: GridContext): TemplateResult {
+  const state = getState(context.host);
+  const rows = createRows({ ...context, state });
+  const active = getActiveRow(rows, state.active);
+  const found = rows.filter(
+    (row): row is PropertyRow => row.kind === 'property',
+  ).length;
+  const toolbar = context.host.toolbar
+    ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
+    : undefined;
+  reportValidity(context);
+  return html`${toolbar?.renderToolbar(context, found) ?? nothing}
+  ${
+    rows.length
+      ? renderGrid(context, rows, active)
+      : html`<p part="status" role="status">
+          ${context.text(
+            context.host.search.trim()
+              ? 'propertyGridNoMatches'
+              : 'propertyGridEmpty',
+          )}
+        </p>`
+  }
+  ${renderDescription(context, active)}`;
+}

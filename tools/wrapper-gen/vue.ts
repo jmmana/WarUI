@@ -32,7 +32,10 @@ const vueModels: Readonly<
 };
 
 /** The `on:` entries that re-emit the element's events and feed its models. */
-function renderListeners(element: ElementModel, modelsValue: boolean): string[] {
+function renderListeners(
+  element: ElementModel,
+  modelsValue: boolean,
+): string[] {
   const model = element.model;
   const modelProp =
     model?.property === 'value' ? 'modelValue' : model?.property;
@@ -86,8 +89,16 @@ export function renderVue(element: ElementModel): string {
   const props = element.properties.map((property) =>
     propDeclaration({ ...property, name: bindingName(property.name) }),
   );
+  // A value that is data, not text or a number, takes any type.
+  const objectValue = element.properties.find(
+    ({ name, type }) => name === 'value' && !/string|number/.test(type),
+  );
   if (model?.property === 'value')
-    props.push(`    modelValue: ${numericValue ? 'Number' : 'String'},`);
+    props.push(
+      objectValue
+        ? propDeclaration({ ...objectValue, name: 'modelValue' })
+        : `    modelValue: ${numericValue ? 'Number' : 'String'},`,
+    );
   const eventName = (name: string) => name.slice(4);
   const emitDeclarations = element.events.map(
     ({ name, type }) =>
@@ -104,7 +115,7 @@ export function renderVue(element: ElementModel): string {
     );
   if (model)
     emitDeclarations.push(
-      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
+      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : objectValue ? 'unknown' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
     );
   const extra = vueModels[element.tag];
   if (extra)

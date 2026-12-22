@@ -646,13 +646,27 @@ export const virtualScrollerSpecsA06: VirtualScrollerSpec[] = [
         nodes.forEach((n) => (all.push(n.id), n.children && walk(n.children)));
       walk(big);
       h.check(all.length >= 50000, `the big tree has ${all.length} nodes`);
-      const started = performance.now();
+      // Count the work instead of timing it: a fast flatten looks at each
+      // node's children a fixed number of times, on any machine.
+      let reads = 0;
+      const count = (nodes: Node[]) =>
+        nodes.forEach((node) => {
+          const { children } = node;
+          if (children) count(children);
+          Object.defineProperty(node, 'children', {
+            get: () => (reads++, children),
+          });
+        });
+      count(big);
       h.s.items = big;
       h.s.expandedNodes = all;
       const flat = h.s.getRows();
-      const took = performance.now() - started;
       h.check(flat.length === all.length, 'every node is a row');
-      h.check(took < 50 * 4, `flattening is fast (${took.toFixed(0)}ms)`);
+      h.log(`children read ${reads} times for ${all.length} nodes`);
+      h.check(
+        reads <= all.length * 8,
+        `flattening is linear (${reads} reads for ${all.length} nodes)`,
+      );
       h.s.expandToLevel(1);
       h.check(h.s.getRows().length === 6, 'expand to level 1 shows the roots');
     },

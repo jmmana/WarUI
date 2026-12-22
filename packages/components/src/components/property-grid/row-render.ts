@@ -1,0 +1,135 @@
+/** One category heading or property row. */
+import { html, nothing, type TemplateResult } from 'lit';
+import type { CategoryRow, PropertyRow } from './property-rows.js';
+import { getState } from './grid-state.js';
+import { applyDefault } from './property-commit.js';
+import { renderEditor } from './editor-render.js';
+import { loadOptional, type GridContext } from './features/grid.js';
+import type * as Collections from './features/collections.js';
+
+/** Opens or closes a category, object or array. */
+export function toggleRow(
+  context: GridContext,
+  row: CategoryRow | PropertyRow,
+): void {
+  const state = getState(context.host);
+  const set = row.kind === 'category' ? state.closed : state.open;
+  if (!set.delete(row.id)) set.add(row.id);
+  context.host.requestUpdate();
+}
+
+const renderChevron = (context: GridContext, row: CategoryRow | PropertyRow) =>
+  html`<span
+    class="chevron"
+    data-open=${row.expanded}
+    aria-hidden="true"
+    @click=${() => toggleRow(context, row)}
+  ></span>`;
+
+/** Renders a category heading row. */
+export function renderCategory(
+  context: GridContext,
+  row: CategoryRow,
+  active: boolean,
+): TemplateResult {
+  return html`<div
+    part="category"
+    role="row"
+    data-row=${row.id}
+    tabindex=${active ? 0 : -1}
+    aria-level="1"
+    aria-expanded=${row.expanded}
+    @dblclick=${() => toggleRow(context, row)}
+  >
+    <div role="gridcell" aria-colspan="2">
+      ${renderChevron(context, row)}<span dir="auto">${row.label}</span>
+      <span class="count">${row.count}</span>
+    </div>
+  </div>`;
+}
+
+function renderName(context: GridContext, row: PropertyRow): TemplateResult {
+  const required = row.descriptor.required;
+  return html`<div part="name" role="rowheader">
+    ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
+    <span class="label" dir="auto" title=${row.label}>${row.label}</span>
+    ${
+      required
+        ? html`<span class="required" aria-hidden="true">*</span
+            ><span class="hidden"
+              >${context.text('propertyGridIsRequired')}</span
+            >`
+        : nothing
+    }
+    ${
+      row.changed
+        ? html`<span class="dot" aria-hidden="true"></span
+            ><span class="hidden">${context.text('propertyGridChanged')}</span>`
+        : nothing
+    }
+  </div>`;
+}
+
+/** The reset button of a changed property, and the buttons of an array. */
+function renderActions(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+): unknown {
+  const locked = row.readOnly || context.isDisabled || context.host.readOnly;
+  if (locked) return nothing;
+  const collections =
+    row.item || (row.type === 'array' && row.expandable)
+      ? loadOptional<typeof Collections>(context.host, 'collections')
+      : undefined;
+  return html`${collections?.renderActions(context, row, tab) ?? nothing}${
+    row.changed && !row.item
+      ? html`<button
+          part="reset"
+          type="button"
+          tabindex=${tab}
+          aria-label=${context.text('propertyGridReset', { name: row.label })}
+          title=${context.text('propertyGridReset', { name: row.label })}
+          @click=${() => applyDefault(context, row.path)}
+        >
+          ↺
+        </button>`
+      : nothing
+  }`;
+}
+
+/** Renders one property row. */
+export function renderRow(
+  context: GridContext,
+  row: PropertyRow,
+  active: boolean,
+): TemplateResult {
+  const tab = active ? 0 : -1;
+  const parts = ['row'];
+  if (row.changed) parts.push('changed');
+  if (row.message) parts.push('invalid');
+  if (active) parts.push('active');
+  return html`<div
+    part=${parts.join(' ')}
+    role="row"
+    data-row=${row.id}
+    tabindex=${tab}
+    aria-level=${row.level}
+    aria-expanded=${row.expandable ? String(row.expanded) : nothing}
+    style="--_level:${row.level - 1}"
+  >
+    ${renderName(context, row)}
+    <div part="value" role="gridcell">
+      <div class="line">
+        ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
+      </div>
+      ${
+        row.message
+          ? html`<div part="error" id="error-${row.path.join('-')}">
+              ${row.message}
+            </div>`
+          : nothing
+      }
+    </div>
+  </div>`;
+}
