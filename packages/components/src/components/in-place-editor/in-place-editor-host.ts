@@ -1,4 +1,3 @@
-import type { TemplateResult } from 'lit';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarInPlaceEditor } from './war-in-place-editor.js';
 
