@@ -11,6 +11,7 @@ import { defineFeatures } from '../../base/features.js';
 import './range-slider-types.js';
 import { WarRangeSliderBaseRenderShell } from './range-slider-base-render-shell.js';
 import { getRangeSliderHost } from './range-slider-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 registerMessages('range-slider', 'en', rangeSliderEnglish);
 
@@ -251,7 +252,7 @@ export class WarRangeSlider extends WarRangeSliderBaseRenderShell {
       });
     this.toggleAttribute('data-vertical', this.orientation === 'vertical');
     host.syncForm();
-    const states = host.internals?.states;
+    const states = getCustomStates(host.internals);
     if (states)
       for (const [name, on] of [
         ['dirty', this.dirty],

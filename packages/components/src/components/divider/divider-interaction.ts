@@ -1,4 +1,5 @@
 import type { DividerHost } from './divider-host.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Executes showTooltip for WarDivider. */
 export function showTooltip(host: DividerHost): void {
@@ -81,7 +82,7 @@ export function syncState(host: DividerHost): void {
   const states = [host.labelled ? 'labelled' : 'empty'];
   if (host.collapsible) states.push(host.expanded ? 'expanded' : 'collapsed');
   host.setAttribute('data-state', states.join(' '));
-  const set = host.internals?.states;
+  const set = getCustomStates(host.internals);
   if (set) {
     try {
       for (const name of ['empty', 'labelled', 'expanded', 'collapsed'])
