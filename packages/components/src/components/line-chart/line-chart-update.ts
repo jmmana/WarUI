@@ -3,7 +3,7 @@ import type { LineChartHost } from './line-chart-host.js';
 import type { PropertyValues } from 'lit';
 import { lineChartChanged } from './line-chart-data-changes.js';
 import { getRecordShape } from './line-chart-records.js';
-import { applyLinePart } from './line-chart-parts.js';
+import { applyDrawPart } from './line-chart-parts.js';
 import { resolveSeries } from './line-chart-resolve.js';
 
 const RESOLVE_KEYS = [
@@ -81,5 +81,5 @@ export function applyUpdateChanges(
   }
   // The domain covers the bands, so the area code is asked for before the first draw.
   if (chart.resolved.series.some((s) => s.area || s.bands.length))
-    void applyLinePart(chart, 'area', () => chart.requestUpdate('linePart', 0));
+    applyDrawPart(chart, 'area', () => chart.requestUpdate('linePart', 0));
 }

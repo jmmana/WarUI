@@ -36,7 +36,7 @@ export class LineChartStateBase extends WarTableExportElement {
 
   private isDataPending = false;
 
-  private isPartFailed = false;
+  private readonly failedParts = new Set<string>();
 
   private readonly partLoads = new Set<Promise<void>>();
 

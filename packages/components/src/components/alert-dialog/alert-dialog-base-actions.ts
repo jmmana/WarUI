@@ -1,6 +1,10 @@
 import type { WarAlertDialogReason } from './alert-dialog-types.js';
 import { getAlertDialogHost } from './alert-dialog-host.js';
-import { decisions, loadDecisions } from './alert-dialog-decisions.js';
+import {
+  type Decisions,
+  decisions,
+  loadDecisions,
+} from './alert-dialog-decisions.js';
 import { AlertDialogBaseLifecycle } from './alert-dialog-base-lifecycle.js';
 
 /** Confirm, cancel and secondary actions of the alert dialog. */
@@ -38,15 +42,30 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
   }
 
   /** Runs the confirm flow, as the Confirm button does. */
-  async confirm(): Promise<void> {
+  confirm(): Promise<void> {
     const host = getAlertDialogHost(this);
-    const loaded = decisions.module;
-    if (loaded) return loaded.applyConfirm(host);
-    const late = await loadDecisions();
-    // Closed while the code was on its way: there is nothing to confirm.
-    if (!host.open) return;
-    if (late) return late.applyConfirm(host);
-    this.applyLoadError();
+    return this.applyDecision((flows) => flows.applyConfirm(host));
+  }
+
+  /**
+   * Runs a decision, after its code arrived when needed. Only one press waits
+   * for each opening, and closing or reopening the dialog drops it.
+   */
+  private applyDecision(
+    run: (flows: Decisions) => Promise<void>,
+  ): Promise<void> {
+    const host = getAlertDialogHost(this);
+    if (decisions.module) return run(decisions.module);
+    if (host.pendingDecision) return host.pendingDecision;
+    const pending: Promise<void> = loadDecisions().then((flows) => {
+      if (host.pendingDecision !== pending) return;
+      host.pendingDecision = undefined;
+      if (!flows) return this.applyLoadError();
+      host.failure = '';
+      return run(flows);
+    });
+    host.pendingDecision = pending;
+    return pending;
   }
 
   /** Shows the error banner: an action that cannot run must not look done. */
@@ -57,9 +76,8 @@ export abstract class AlertDialogBaseActions extends AlertDialogBaseLifecycle {
     this.emit('confirm-error', { error: new Error(host.failure) });
   }
 
-  private async applySecondary(): Promise<void> {
-    const loaded = decisions.module ?? (await loadDecisions());
-    if (!loaded) return this.applyLoadError();
-    return loaded.applySecondary(getAlertDialogHost(this));
+  private applySecondary(): Promise<void> {
+    const host = getAlertDialogHost(this);
+    return this.applyDecision((flows) => flows.applySecondary(host));
   }
 }

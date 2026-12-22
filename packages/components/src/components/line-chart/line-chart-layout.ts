@@ -1,5 +1,5 @@
 import type { LineChartHost } from './line-chart-host.js';
-import { applyLinePart } from './line-chart-parts.js';
+import { applyDrawPart } from './line-chart-parts.js';
 import type { WarLineChartResizeDetail } from './line-chart-types.js';
 
 /** Observe for the line chart. */
@@ -41,7 +41,5 @@ export function applySize(
 /** Draws the canvas markers, when this render has a canvas. */
 export function renderCanvas(chart: LineChartHost): void {
   if (chart.renderRoot.querySelector('.marker-canvas'))
-    void applyLinePart(chart, 'canvas', (part) =>
-      part.renderMarkerCanvas(chart),
-    );
+    applyDrawPart(chart, 'canvas', (part) => part.renderMarkerCanvas(chart));
 }

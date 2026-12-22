@@ -1,6 +1,6 @@
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing, svg } from 'lit';
-import { getAccessibleName } from './line-chart-labels.js';
+import { getAccessibleName } from './line-chart-label-text.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
   createScene,
@@ -8,9 +8,9 @@ import {
   renderAxes,
   renderGrids,
   renderSeriesFills,
-} from './line-chart-template-parts.js';
+} from './line-chart-scene.js';
 import { renderSeries } from './line-chart-template-series.js';
-import { renderLegend, renderTable } from './line-chart-legend.js';
+import { renderLegend, renderTable } from './line-chart-legend-list.js';
 import { getLinePart } from './line-chart-parts.js';
 import { renderSourceState } from './line-chart-plot.js';
 

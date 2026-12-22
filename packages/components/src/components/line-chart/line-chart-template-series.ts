@@ -12,10 +12,7 @@ import {
 import type { LinePoint, ResolvedSeries } from './line-chart-core-types.js';
 import { dashArray, linearPath, runs } from './line-chart-paths.js';
 import { readField, toNumber } from './line-chart-fields.js';
-import {
-  type LineScene,
-  getSeriesGradientId,
-} from './line-chart-template-parts.js';
+import { type LineScene, getSeriesGradientId } from './line-chart-scene.js';
 import { type LineChartParts, getLinePart } from './line-chart-parts.js';
 
 type Point = { x: number; y: number } | null;

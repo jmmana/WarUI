@@ -3,7 +3,7 @@ import { nothing, svg } from 'lit';
 import type { ResolvedSeries } from '../line-chart-core-types.js';
 import { dashArray } from '../line-chart-paths.js';
 import { valueStops } from '../line-chart-value-stops.js';
-import type { LineScene } from '../line-chart-template-parts.js';
+import type { LineScene } from '../line-chart-scene.js';
 
 /** Linear gradient for the line stroke, and the paint that refers to it. */
 export function renderGradient(

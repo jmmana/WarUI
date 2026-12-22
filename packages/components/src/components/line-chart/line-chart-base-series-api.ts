@@ -14,7 +14,7 @@ import {
   getPoint,
   getPointByKey,
   getAxis,
-} from './line-chart-points.js';
+} from './line-chart-point-data.js';
 import type {
   WarLineChartSeries,
   WarLineChartAxis,

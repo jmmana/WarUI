@@ -16,12 +16,12 @@ export async function loadSource(chart: LineChartHost): Promise<void> {
 
 /** The Retry button: loads the source again, or redraws after a failed download. */
 export function applyRetry(chart: LineChartHost): void {
-  const failed = chart.isPartFailed;
-  chart.isPartFailed = false;
-  if (chart.source !== undefined && chart.source !== null)
+  const failed = chart.failedParts;
+  // The source runs again when it failed itself or never ran, not for another part.
+  const isSourceDue = !failed.size || failed.has('source');
+  failed.clear();
+  if (isSourceDue && chart.source !== undefined && chart.source !== null)
     return void loadSource(chart);
-  if (!failed) return;
-  chart.sourceState = { status: 'idle' };
   chart.isResolveForced = true;
   chart.requestUpdate('data');
 }

@@ -10,7 +10,7 @@ export interface LineChartInternals {
   announcement: string;
   emphasized: string | undefined;
   isDataPending: boolean;
-  isPartFailed: boolean;
+  failedParts: Set<string>;
   isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;
   keySeries: string | undefined;

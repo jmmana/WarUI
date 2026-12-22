@@ -1,5 +1,5 @@
 import type { LineChartHost } from '../line-chart-host.js';
-import { applyAppendedPoints } from '../line-chart-points.js';
+import { applyAppendedPoints } from '../line-chart-point-data.js';
 
 /** Runs the `source` again (retry after an error, or a new view). */
 export async function loadChartData(chart: LineChartHost): Promise<void> {

@@ -1,7 +1,11 @@
 import type { TemplateResult } from 'lit';
 import type { WarModal } from '../modal/war-modal.js';
 import type { WarAlertDialogLabels } from './alert-dialog-i18n.js';
-import type { WarAlertDialogReason, WarAlertDialogResult, WarAlertDialogStore } from './alert-dialog-types.js';
+import type {
+  WarAlertDialogReason,
+  WarAlertDialogResult,
+  WarAlertDialogStore,
+} from './alert-dialog-types.js';
 import type { WarElement } from '../../base/war-element.js';
 import type { WarAlertDialog } from './war-alert-dialog.js';
 
@@ -25,6 +29,7 @@ export interface AlertDialogHostInternals {
   waitingDelay: number;
   typed: string;
   isTicked: boolean;
+  pendingDecision: Promise<void> | undefined;
   isRunning: boolean;
   progressValue: number;
   progressLabel: string;

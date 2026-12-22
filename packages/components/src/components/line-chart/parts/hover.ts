@@ -1,8 +1,8 @@
 import { type TemplateResult, html, nothing, svg } from 'lit';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { Domain, ResolvedSeries } from '../line-chart-core-types.js';
-import type { LineScene } from '../line-chart-template-parts.js';
-import { getValueText } from '../line-chart-labels.js';
+import type { LineScene } from '../line-chart-scene.js';
+import { getValueText } from '../line-chart-label-text.js';
 
 export { handleClick, handleKey, handleMove } from './pointer-handlers.js';
 

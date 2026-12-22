@@ -24,7 +24,7 @@ it('draws data that needs shaping, a curve and a gradient once their code arrive
       {
         yField: 'y',
         curve: 'monotoneX',
-        stroke: { threshold: { value: 2, above: 'red', below: 'blue' } },
+        stroke: { threshold: { value: 2, above: 'var(--war-color-danger)', below: 'var(--war-color-primary)' } },
       },
     ],
   });

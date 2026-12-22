@@ -6,7 +6,7 @@ import {
   applyPointDeselect,
   applySelectionClear,
   togglePoint,
-} from './line-chart-selection.js';
+} from './line-chart-point-selection.js';
 import {
   handleClick,
   handleEnter,

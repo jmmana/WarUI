@@ -1,9 +1,12 @@
 import type { LineChartHost } from '../line-chart-host.js';
 import { lineChartNearest } from '../line-chart-markers.js';
-import { applySelectionClear, togglePoint } from '../line-chart-selection.js';
+import {
+  applySelectionClear,
+  togglePoint,
+} from '../line-chart-point-selection.js';
 
-/** Svg point for the line chart. */
-function getSvgPoint(
+/** Converts a pointer position into drawing coordinates. */
+export function getSvgPoint(
   chart: LineChartHost,
   clientX: number,
   clientY: number,
@@ -34,8 +37,8 @@ export function handleClick(chart: LineChartHost, event: MouseEvent): void {
   else if (mode === 'single') applySelectionClear(chart);
 }
 
-/** Announce for the line chart. */
-function emitAnnouncement(
+/** Writes the spoken text of one point of one series. */
+export function emitAnnouncement(
   chart: LineChartHost,
   seriesId: string,
   index: number,
@@ -46,8 +49,8 @@ function emitAnnouncement(
   chart.announcement = `${s.name}, ${p.category}: ${p.value ?? ''}`;
 }
 
-/** Index at for the line chart. */
-function getIndexAt(
+/** Finds the category index under a horizontal pointer position. */
+export function getIndexAt(
   chart: LineChartHost,
   clientX: number,
   svgEl: SVGSVGElement,
@@ -63,6 +66,12 @@ function getIndexAt(
       ? Math.round((x / chart.plot.width) * (n - 1))
       : Math.floor((x / chart.plot.width) * n);
   return Math.max(0, Math.min(n - 1, i));
+}
+
+/** Hides the shared tooltip and forgets the series picked with the keyboard. */
+export function handleLeave(chart: LineChartHost): void {
+  chart.keySeries = undefined;
+  chart.active = undefined;
 }
 
 /** On move for the line chart. */

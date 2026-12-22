@@ -12,7 +12,8 @@ export interface LineChartParts {
   stroke: typeof import('./parts/rich-stroke.js');
 }
 
-const loaders: {
+/** How each part downloads; tests replace a loader to delay or fail it. */
+export const linePartLoaders: {
   [K in keyof LineChartParts]: () => Promise<LineChartParts[K]>;
 } = {
   area: () => import('./features/area.js'),
@@ -35,15 +36,9 @@ function setLinePart<K extends keyof LineChartParts>(
   lineParts[name] = part;
 }
 
-/** Shows the error box with Retry: a chart that could not draw must not look empty. */
-function applyLoadError(chart: LineChartHost, error: unknown): void {
-  chart.sourceState = { status: 'error', error };
-  chart.isPartFailed = true;
-}
-
 /**
  * Runs a task with a part: at once when loaded, else after it downloads.
- * A failed download is reported and the next call tries again.
+ * A failed download shows the error box with Retry, and the next call tries again.
  */
 export function applyLinePart<K extends keyof LineChartParts>(
   chart: LineChartHost,
@@ -52,15 +47,17 @@ export function applyLinePart<K extends keyof LineChartParts>(
 ): Promise<void> {
   const loaded = lineParts[name];
   if (loaded) return Promise.resolve(task(loaded));
-  const run: Promise<void> = loaders[name]()
+  const run: Promise<void> = linePartLoaders[name]()
     .then(
       (part) => {
         setLinePart(name, part);
+        if (chart.failedParts.delete(name)) chart.requestUpdate('linePart', 0);
         task(part);
       },
       (error: unknown) => {
         devWarn('war-line-chart', `"${name}" failed to load: ${String(error)}`);
-        if (name !== 'interaction') applyLoadError(chart, error);
+        chart.failedParts.add(name);
+        chart.requestUpdate('linePart', 0);
       },
     )
     .catch((error: unknown) => {
@@ -71,6 +68,18 @@ export function applyLinePart<K extends keyof LineChartParts>(
   return run;
 }
 
+/**
+ * As `applyLinePart`, for the requests a redraw makes on its own: after a
+ * failure they wait for Retry, so a redraw cannot loop on a broken download.
+ */
+export function applyDrawPart<K extends keyof LineChartParts>(
+  chart: LineChartHost,
+  name: K,
+  task: (part: LineChartParts[K]) => void,
+): void {
+  if (!chart.failedParts.has(name)) void applyLinePart(chart, name, task);
+}
+
 /** A part needed to draw: returns it, or starts loading it and redraws when it arrives. */
 export function getLinePart<K extends keyof LineChartParts>(
   chart: LineChartHost,
@@ -78,7 +87,7 @@ export function getLinePart<K extends keyof LineChartParts>(
 ): LineChartParts[K] | undefined {
   const loaded = lineParts[name];
   if (!loaded)
-    void applyLinePart(chart, name, () => {
+    applyDrawPart(chart, name, () => {
       if (name === 'data') chart.isResolveForced = true;
       // A named change: an empty change set would repeat the animation events.
       chart.requestUpdate(name === 'data' ? 'data' : 'linePart', 0);
