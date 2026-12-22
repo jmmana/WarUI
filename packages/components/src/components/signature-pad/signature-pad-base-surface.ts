@@ -1,3 +1,4 @@
+import type * as Modes from './features/modes.js';
 import { nothing, html, svg } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { strokeMarkup } from './signature-model.js';
@@ -78,46 +79,9 @@ export abstract class SignaturePadBaseSurface extends SignaturePadBaseParts {
   /** Renders the surface of the active mode: draw, type or upload. @exception default-path */
   private renderSurface() {
     const host = getSignaturePadHost(this);
-    if (host.mode === 'type') return this.renderTypedSurface();
-    if (host.mode === 'upload') return this.renderUploadSurface();
+    if (host.mode !== 'draw')
+      return this.feature<typeof Modes>('modes')?.render(host);
     return this.renderDrawSurface();
-  }
-
-  private renderTypedSurface() {
-    const host = getSignaturePadHost(this);
-    return html`<div class="surface" part="canvas">
-      <input
-        part="name-input"
-        aria-label=${this.text('signatureTyped')}
-        placeholder=${this.text('signatureTyped')}
-        .value=${host.typedName}
-        ?disabled=${host.locked}
-        @input=${(e: Event) => {
-          const name = (e.target as HTMLInputElement).value;
-          if (host.assisted) this.assist(name, 'typed');
-          else host.type_(name);
-        }}
-      />
-      <span class="script" part="typed" style="font-family:${host.font}"
-        >${host.typedName}</span
-      >
-    </div>`;
-  }
-
-  private renderUploadSurface() {
-    const host = getSignaturePadHost(this);
-    return html`<div class="surface" part="canvas">
-      <input
-        type="file"
-        accept="image/*"
-        aria-label=${this.text('signatureUpload')}
-        ?disabled=${host.locked}
-        @change=${(e: Event) => host.upload(e)}
-      />
-      ${host.uploaded
-        ? html`<img src=${host.uploaded} alt=${this.label} width="200" />`
-        : nothing}
-    </div>`;
   }
 
   /** Renders the drawing canvas with its strokes. @exception default-path */

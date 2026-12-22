@@ -1,4 +1,5 @@
 import type * as Handoff from './features/handoff.js';
+import { loadFeature } from '../../base/features.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { parseStrokes } from './signature-model.js';
 import { getSignaturePadHost } from './signature-pad-host.js';
@@ -6,7 +7,10 @@ import { SignaturePadBaseDrawing } from './signature-pad-base-drawing.js';
 
 /** Assisted mode, handoff and diagnostics of the signature pad. */
 export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
-  /** Types or speaks a name as the signature, with a statement and an audit note. */
+  /**
+   * Types or speaks a name as the signature, with a statement and an audit note.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, applied or read by the caller at once.
+   */
   assist(name: string, method: 'typed' | 'voice' = 'typed'): void {
     const host = getSignaturePadHost(this);
     if (host.locked) return;
@@ -24,7 +28,10 @@ export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
   }
 
 
-  /** Whether this browser can recognise speech. */
+  /**
+   * Whether this browser can recognise speech.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, applied or read by the caller at once.
+   */
   get canListen(): boolean {
     const scope = globalThis as Record<string, unknown>;
     return Boolean(
@@ -33,7 +40,9 @@ export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
   }
 
 
-  /** Listens for a spoken name with the browser's own speech recognition. */
+  /**
+   * Listens for a spoken name with the browser's own speech recognition.
+   */
   listen(): Promise<string> {
     const scope = globalThis as Record<string, unknown>;
     const Recognition = (scope['SpeechRecognition'] ??
@@ -77,28 +86,31 @@ export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
    * Starts signing on another device through the `handoff` hook and waits for
    * the result. Resolves true when a signature came back.
    */
-  async startHandoff(): Promise<boolean> {
-    const host = getSignaturePadHost(this);
-    if (!host.handoff || host.handoffState === 'waiting' || host.locked)
-      return false;
-    let loaded = this.feature<typeof Handoff>('handoff');
-    if (!loaded) {
-      await this.updateComplete;
-      loaded = this.feature<typeof Handoff>('handoff');
-    }
-    return loaded ? loaded.start(this) : false;
+  startHandoff(): Promise<boolean> {
+    const loaded = this.feature<typeof Handoff>('handoff');
+    return loaded
+      ? loaded.start(this)
+      : loadFeature<typeof Handoff>(this, 'handoff').then(
+          (feature) => feature?.start(this) ?? false,
+        );
   }
 
 
 
-  /** Stops waiting for the other device. */
+  /**
+   * Stops waiting for the other device.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, applied or read by the caller at once.
+   */
   cancelHandoff(): void {
     const host = getSignaturePadHost(this);
     host.handoffAbort?.abort();
   }
 
 
-  /** Render timing, ink size, warnings and the seed that restores this ink. */
+  /**
+   * Render timing, ink size, warnings and the seed that restores this ink.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, applied or read by the caller at once.
+   */
   diagnostics(): ReturnType<WarKitElement['getDiagnostics']> & {
     strokes: number;
     points: number;
@@ -122,7 +134,10 @@ export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
   }
 
 
-  /** Restores the ink of a failing run from a `diagnostics().seed`. */
+  /**
+   * Restores the ink of a failing run from a `diagnostics().seed`.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, applied or read by the caller at once.
+   */
   applySeed(seed: string): void {
     this.setStrokes(seed ? parseStrokes(seed) : []);
   }

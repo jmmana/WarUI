@@ -65,6 +65,10 @@ export class WarBackdrop extends BackdropLoadingPropertiesBase {
 
   /** Loaded when one of their properties is set; `backdrop/full` loads all. */
   static override features = defineFeatures({
+    extras: {
+      props: { closeButton: '', description: undefined, textAlt: undefined, hoverDismiss: 0 },
+      load: () => import('./features/extras.js'),
+    },
     formatting: {
       props: {
         messages: undefined,

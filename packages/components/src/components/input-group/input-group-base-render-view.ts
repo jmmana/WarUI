@@ -133,7 +133,7 @@ export abstract class WarInputGroupBaseRenderView extends WarInputGroupBaseRende
           ? html`<button
               type="button"
               data-action="retry"
-              @click=${() => void this.retry()}
+              @click=${() => void this.retry().catch(() => undefined)}
             >
               ${host.text('inputGroupRetry')}
             </button>`

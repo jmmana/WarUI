@@ -6,11 +6,13 @@ export default warCarouselExample(
   'The fraction, the page numbers and the labels use the numbering system of the locale.',
   {
     attributes: [['pagination', 'fraction']],
-    setup: ({ s, log, button }) => {
+    setup: async ({ s, log, button }) => {
       const report = () =>
         log(
           `${s.shadowRoot!.querySelector('.fraction')?.textContent?.trim()} · ${s.slides[0]!.getAttribute('aria-label')}`,
         );
+      // The fraction counter loads on demand; wait while the element is connected.
+      await s.updateComplete;
       for (const system of ['latn', 'arab', 'deva', 'thai'])
         button(system, async () => {
           s.numberingSystem = system;
@@ -18,6 +20,6 @@ export default warCarouselExample(
           report();
         });
     },
-    code: "const report = () => log(`${s.shadowRoot!.querySelector('.fraction')?.textContent?.trim()} · ${s.slides[0]!.getAttribute('aria-label')}`);\nfor (const system of ['latn', 'arab', 'deva', 'thai']) button(system, async () => { s.numberingSystem = system; await s.updateComplete; report(); });",
+    code: "const report = () => log(`${s.shadowRoot!.querySelector('.fraction')?.textContent?.trim()} · ${s.slides[0]!.getAttribute('aria-label')}`);\nawait s.updateComplete;\nfor (const system of ['latn', 'arab', 'deva', 'thai']) button(system, async () => { s.numberingSystem = system; await s.updateComplete; report(); });",
   },
 );

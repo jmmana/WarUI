@@ -3,6 +3,9 @@ import { SignaturePadBaseHandlers } from './signature-pad-base-handlers.js';
 
 /** Form callbacks of the signature pad. */
 export abstract class SignaturePadBaseForm extends SignaturePadBaseHandlers {
+  /**
+   * @exception sync-public-contract: form-associated member the browser calls or reads synchronously.
+   */
   get form(): HTMLFormElement | null {
     const host = getSignaturePadHost(this);
     return host.internals?.form ?? null;
@@ -16,12 +19,18 @@ export abstract class SignaturePadBaseForm extends SignaturePadBaseHandlers {
   }
 
 
+  /**
+   * @exception sync-public-contract: form-associated member the browser calls or reads synchronously.
+   */
   formDisabledCallback(disabled: boolean): void {
     const host = getSignaturePadHost(this);
     host.formDisabled = disabled;
   }
 
 
+  /**
+   * @exception sync-public-contract: form-associated member the browser calls or reads synchronously.
+   */
   formResetCallback(): void {
     const host = getSignaturePadHost(this);
     host.value = this.getAttribute('value') ?? '';
