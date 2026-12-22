@@ -1010,6 +1010,12 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     mark(50, 46, 54, 50),
     bar(60, 47, 30),
   ),
+  WarIcon: j(
+    box(40, 14, 28, 28),
+    ink(46, 28, 16),
+    mark(84, 30, 92, 38),
+    mark(92, 38, 104, 18),
+  ),
   WarSparkline: j(
     bar(18, 29, 26),
     ink(18, 39, 18),

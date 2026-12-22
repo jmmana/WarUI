@@ -889,6 +889,12 @@
       "name": "WarStat",
       "family": "M10",
       "epic": 3796
+    },
+    {
+      "id": "EPIC-CMP-141",
+      "name": "WarIcon",
+      "family": "M09",
+      "epic": 3557
     }
   ]
 }

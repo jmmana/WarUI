@@ -160,3 +160,4 @@
 | EPIC-CMP-139 | WarCodeView | M12 | #3690 |
 | EPIC-CMP-138 | WarChat | M12 | #3578 |
 | EPIC-CMP-140 | WarStat | M10 | #3796 |
+| EPIC-CMP-141 | WarIcon | M09 | #3557 |
