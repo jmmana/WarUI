@@ -38,13 +38,24 @@ export function syncPanelPreload(host: DateTimePickerHost): void {
     host.addEventListener(name, load, { once: true });
 }
 
+const panelLoads = new WeakMap<DateTimePickerHost, Promise<void>>();
+
+/** The panel load a picker waits for, which ends after it asked for the update that draws it. */
+export function getPanelLoad(host: DateTimePickerHost): Promise<void> | undefined {
+  return panelLoads.get(host);
+}
+
 /** Loads the panel and records a failure, so it can be told and retried. */
-async function loadPanel(host: DateTimePickerHost): Promise<void> {
+function loadPanel(host: DateTimePickerHost): Promise<void> {
   host.panelState = 'loading';
-  const module = await loadFeature(host, 'panel');
-  host.panelState = module ? undefined : 'failed';
-  if (!module) host.open = false;
-  host.requestUpdate();
+  const load = loadFeature(host, 'panel').then((module) => {
+    host.panelState = module ? undefined : 'failed';
+    if (!module) host.open = false;
+    host.requestUpdate();
+    panelLoads.delete(host);
+  });
+  panelLoads.set(host, load);
+  return load;
 }
 
 /** Starts the panel load when the panel has to show and is not there yet. */

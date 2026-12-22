@@ -86,8 +86,21 @@ export function resolveChangedMode(host: DateTimePickerHost): void {
   handleCoerceToMode(host, previous);
 }
 
+const shownOpen = new WeakMap<DateTimePickerHost, boolean>();
+
+/**
+ * Tells whether the picker went from closed to open since the last update. A
+ * loaded feature reports `open` as changed too, so the change map is not enough.
+ */
+export function isJustOpened(host: DateTimePickerHost): boolean {
+  const before = shownOpen.get(host);
+  shownOpen.set(host, host.open);
+  return host.open && !before;
+}
+
 /** Rechecks the configuration and resets the view after a config change. */
 export function applyViewOnConfigChange(host: DateTimePickerHost, changed: PropertyValues<WarDateTimePicker>): void {
+  const opened = isJustOpened(host);
   if (
     changed.has('mode') ||
     changed.has('format') ||
@@ -97,9 +110,9 @@ export function applyViewOnConfigChange(host: DateTimePickerHost, changed: Prope
     changed.has('maxView')
   ) {
     handleCheckConfiguration(host);
-    if (!changed.has('open')) handleResetView(host);
+    if (!opened) handleResetView(host);
   }
-  if (changed.has('open') && host.open) {
+  if (opened) {
     host.draft = undefined;
     host.staged = undefined;
     host.customOpen = false;

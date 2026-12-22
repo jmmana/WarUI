@@ -29,7 +29,7 @@ import type { WarDateTimePickerPreset } from './presets.js';
 import type { WarDateTimePickerMessages } from './strings.js';
 import { type WarDateTimePickerAsyncValidator, type WarDateTimePickerShowValidation, type WarDateTimePickerValidator } from './validation.js';
 import { getDateTimePickerHost } from './date-time-picker-host.js';
-import { handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
+import { getPanelLoad, handlePanelHold, isPanelHeld } from './date-time-picker-panel-loader.js';
 import { defineFeatures } from '../../base/features.js';
 import { dateTimePickerFieldAndPanelStyles } from './date-time-picker-field-and-panel-styles.js';
 
@@ -214,6 +214,15 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
     ...DateTimePickerSelectionPropertiesBase.properties,
     ...DateTimePickerDefaultsPropertiesBase.properties,
   };
+
+  /** An open or inline picker is ready once its panel is drawn. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    const load = getPanelLoad(getDateTimePickerHost(this));
+    if (!load) return done;
+    await load;
+    return super.getUpdateComplete();
+  }
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

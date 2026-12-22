@@ -68,6 +68,40 @@ describe('panel feature loading', () => {
   });
 });
 
+/** The month in view and the days drawn, as a user of the picker sees them. */
+const readView = (el: WarDateTimePicker) => [
+  el.getState().visibleMonth,
+  !!query(el, '[data-day="2024-03-11"]'),
+];
+
+describe('picker opened before its panel arrives', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it('keeps its month and is ready with updateComplete', async () => {
+    const { Gated, release } = defineGated('war-gated-range');
+    const el = new Gated();
+    Object.assign(el, {
+      mode: 'date',
+      valueType: 'iso',
+      isoFormat: 'date',
+      selection: 'range',
+      viewDate: Date.UTC(2024, 2, 15),
+      open: true,
+      defaultRangeValue: { start: '2024-03-11', end: '2024-03-14' },
+    });
+    document.body.append(el);
+    await flush();
+    release();
+    await el.updateComplete;
+    expect(readView(el)).toEqual(['2024-03', true]);
+    el.open = false;
+    await el.updateComplete;
+    el.open = true;
+    await el.updateComplete;
+    expect(el.getState().isOpen).toBe(true);
+  });
+});
+
 /** A picker class whose panel chunk arrives when the test says so. */
 function defineGated(tag: string, fails = false) {
   let release = (): void => {};

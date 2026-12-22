@@ -20,7 +20,7 @@ import { syncPanels } from './date-time-picker-month-panels.js';
 import { createModel } from './date-time-picker-model.js';
 import { handleCheckConfiguration } from './date-time-picker-constraints.js';
 
-import { applyValueDefaults, resolveChangedMode, applyModel, applyViewOnConfigChange, applyRangeToGranularity, emitRangeControlSwitch, syncPresetBreakpoint } from './date-time-picker-update-prepare.js';
+import { applyValueDefaults, resolveChangedMode, applyModel, applyViewOnConfigChange, applyRangeToGranularity, isJustOpened, emitRangeControlSwitch, syncPresetBreakpoint } from './date-time-picker-update-prepare.js';
 import { focusPendingTargets, syncAsyncChecks, syncFocusRing, syncPopupPlacement } from './date-time-picker-update-sync.js';
 
 /** Executes scheduleRollover for WarDateTimePicker. */
@@ -105,6 +105,7 @@ export function handleWillUpdate(host: DateTimePickerHost, changed: PropertyValu
   if (!host.model) {
     host.model = createModel(host);
     host.lastMode = host.mode;
+    isJustOpened(host);
     handleResetView(host);
     handleCheckConfiguration(host);
     return;
