@@ -5,6 +5,7 @@ import { WarMegaMenuBaseState } from './mega-menu-base-state.js';
 
 /** Measuring, markup reading and the item model of the mega menu. */
 export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
+  /** @exception default-path */
   private measure(): void {
     const host = getMegaMenuHost(this);
     host.hostW = this.getBoundingClientRect().width || this.clientWidth;
@@ -20,7 +21,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
     host.visibleCount = -1;
     this.requestUpdate();
   }
-  /** Moves top-level items that do not fit into the More menu. */
+  /** Moves top-level items that do not fit into the More menu. @exception default-path */
   private fit(): void {
     const host = getMegaMenuHost(this);
     if (
@@ -55,6 +56,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
   }
   // ----------------------------------------------------------- data
 
+  /** @exception default-path */
   private readMarkup(): void {
     const host = getMegaMenuHost(this);
     const out: WarMegaMenuItem[] = [];
@@ -103,7 +105,7 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       this.requestUpdate();
     }
   }
-  /** The items in use after roles, order and markup. */
+  /** The items in use after roles, order and markup. @exception default-path */
   get model(): WarMegaMenuItem[] {
     const host = getMegaMenuHost(this);
     const source = host.items.length ? host.items : host.markup;

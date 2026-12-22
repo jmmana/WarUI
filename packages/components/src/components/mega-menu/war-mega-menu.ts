@@ -113,6 +113,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
 
   // ------------------------------------------------------- lifecycle
 
+  /** @exception default-path */
   override connectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.connectedCallback();
@@ -142,6 +143,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     host.measure();
   }
 
+  /** @exception default-path */
   override disconnectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.disconnectedCallback();
@@ -158,6 +160,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     clearTimeout(host.timer);
   }
 
+  /** @exception default-path */
   protected override willUpdate(changed?: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.willUpdate(changed);
@@ -165,6 +168,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       host.visibleCount = -1;
   }
 
+  /** @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.updated(changed);
@@ -175,6 +179,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       this.removeAttribute('data-hidden');
   }
 
+  /** @exception default-path */
   protected override render(): TemplateResult {
     const host = getMegaMenuHost(this);
     const model = this.model;
