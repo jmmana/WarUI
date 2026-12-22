@@ -8,7 +8,7 @@ const setLoad = (load: () => Promise<object>): void => {
 };
 
 async function mount(): Promise<WarDateTimePicker> {
-  const el = document.createElement('war-date-time-picker');
+  const el = new WarDateTimePicker();
   el.value = '2024-05-10T09:30';
   document.body.append(el);
   await el.updateComplete;
