@@ -1,9 +1,9 @@
 import { type PropertyValues } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadFeature } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
-import { subscribeRatingConfig } from '../rating/rating-config.js';
+import { isInUiConfig, syncUiConfig } from '../../base/ui-config-providers.js';
 import { resizableBoxStyles } from './resizable-box-styles.js';
 import { en as resizableBoxMessages } from '@warlockcode/warui-core/i18n/messages/resizable-box';
 import { registerMessages } from '../../base/messages.js';
@@ -47,9 +47,13 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
 
   static override styles = [WarKitElement.styles as never, resizableBoxStyles];
 
-  /** Loaded on the first pointer drag; `resizable-box/full` loads all. */
+  /**
+   * `drag` loads on the first pointer drag, `provider` inside a
+   * `<war-ui-config>`; `resizable-box/full` loads all.
+   */
   static override features = defineFeatures({
     drag: { props: [], load: () => import('./features/drag.js') },
+    provider: { props: [], load: () => import('./features/provider.js') },
   });
 
 
@@ -80,7 +84,9 @@ export class WarResizableBox extends ResizableBoxBaseProperties {
     const host = getResizableBoxHost(this);
     super.connectedCallback();
     host.applyProvider();
-    this.disposables.add(subscribeRatingConfig(host.applyProvider));
+    this.disposables.add(syncUiConfig(host.applyProvider));
+    // Defines `<war-ui-config>`, only for a box inside one.
+    if (isInUiConfig(this)) void loadFeature(this, 'provider');
     // Sizes are applied before the first paint, so nothing shifts.
     host.initial ??= {
       width: this.width === null ? '' : String(this.width),
