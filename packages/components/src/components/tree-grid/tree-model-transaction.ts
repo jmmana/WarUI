@@ -4,10 +4,25 @@ import type {
 } from './tree-model-types.js';
 import { nodeState, TreeNode } from './tree-node.js';
 import { read, treeStr } from './tree-model-support.js';
-import { TreeModelExpansion } from './tree-model-expansion.js';
+import { TreeModelReading } from './tree-model-reading.js';
 
 /** Transactions that add, update and remove rows, sync and async. */
-export abstract class TreeModelTransaction extends TreeModelExpansion {
+export abstract class TreeModelTransaction extends TreeModelReading {
+  protected abstract pathOf(row: unknown): string[];
+  protected abstract writeBackAdd(
+    node: TreeNode,
+    parent: TreeNode | undefined,
+  ): void;
+  protected abstract removeNode(
+    node: TreeNode,
+    result: TreeTransactionResult,
+  ): void;
+  protected abstract moveNode(
+    m: { id: string; newParentId?: string | null; index?: number },
+    result: TreeTransactionResult,
+  ): void;
+  protected abstract finishTransaction(result: TreeTransactionResult): void;
+
   // ------------------------------------------------------------ transactions
 
   /** Replaces the row of an existing node, or records it as not found. */

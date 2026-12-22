@@ -42,21 +42,6 @@ export abstract class TreeModelState {
   protected abstract dropSubtree(node: TreeNode, id: string): void;
   protected abstract touchCache(id: TreeKey): void;
   protected abstract evict(): void;
-  protected abstract pathOf(row: unknown): string[];
-  protected abstract writeBackAdd(
-    node: TreeNode,
-    parent: TreeNode | undefined,
-  ): void;
-  protected abstract removeNode(
-    node: TreeNode,
-    result: TreeTransactionResult,
-  ): void;
-  protected abstract moveNode(
-    m: { id: string; newParentId?: string | null; index?: number },
-    result: TreeTransactionResult,
-  ): void;
-  protected abstract finishTransaction(result: TreeTransactionResult): void;
-
   roots: TreeNode[] = [];
 
   readonly nodes = new Map<TreeKey, TreeNode>();
