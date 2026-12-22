@@ -8,10 +8,10 @@ import {
 import type { Resolved, LineIssue } from './line-chart-core.js';
 import type { LineShaped } from './line-chart-data.js';
 import type { LineMarkerPos } from './line-chart-markers.js';
-import { WarElement } from '../../base/war-element.js';
+import { WarTableExportElement } from '../../base/war-table-export-element.js';
 
 /** Holds the private state, the option getters and the counters of the line chart. */
-export class LineChartStateBase extends WarElement {
+export class LineChartStateBase extends WarTableExportElement {
   private markPos: LineMarkerPos[] = [];
 
   private readonly localize = new LocalizeController(this);

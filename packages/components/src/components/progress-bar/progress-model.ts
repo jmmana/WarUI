@@ -22,7 +22,9 @@ export interface ProgressMarker {
 
 const palette = ['primary', 'success', 'warning', 'danger'] as const;
 
-/** Resolves a colour name to a theme token; unknown input uses the palette. */
+/**
+ * Resolves a colour name to a theme token; unknown input uses the palette.
+ */
 export function progressColor(color: string | undefined, index = 0): string {
   if (color?.startsWith('var(')) return color;
   const name = /^[a-z-]+$/.test(color ?? '')
@@ -31,30 +33,11 @@ export function progressColor(color: string | undefined, index = 0): string {
   return `var(--war-color-${name})`;
 }
 
-/**
- * Percentage that never reads 100 before completion nor 0 once started.
- * @exception default-path
- */
-export function progressPercent(
-  ratio: number,
-  precision = 0,
-  mode: 'floor' | 'round' | 'ceil' = 'floor',
-): number {
-  const digits = Math.min(6, Math.max(0, Math.trunc(precision) || 0));
-  const factor = 10 ** digits;
-  const scaled = Number((ratio * 100 * factor).toFixed(6));
-  const percent =
-    (mode === 'round'
-      ? Math.round(scaled)
-      : mode === 'ceil'
-        ? Math.ceil(scaled)
-        : Math.floor(scaled)) / factor;
-  if (ratio < 1 && percent >= 100) return 100 - 1 / factor;
-  if (ratio > 0 && percent <= 0) return 1 / factor;
-  return percent;
-}
+export { getProgressPercent as progressPercent } from './progress-percent.js';
 
-/** `m:ss` or `h:mm:ss` with locale digits. */
+/**
+ * `m:ss` or `h:mm:ss` with locale digits.
+ */
 export function progressDuration(ms: number, locale = 'en'): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const pad = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
@@ -67,7 +50,9 @@ export function progressDuration(ms: number, locale = 'en'): string {
     : `${plain.format(minutes)}:${seconds}`;
 }
 
-/** Speed (units per second) and remaining time from timed samples. */
+/**
+ * Speed (units per second) and remaining time from timed samples.
+ */
 export function progressEstimate(
   samples: readonly { at: number; value: number }[],
   max: number,
@@ -80,7 +65,9 @@ export function progressEstimate(
   return { speed, remaining: (Math.max(0, max - last.value) / speed) * 1000 };
 }
 
-/** Accented, padded copy of a string for layout testing. */
+/**
+ * Accented, padded copy of a string for layout testing.
+ */
 export function progressPseudoLocalize(text: string): string {
   const accents: Record<string, string> = {
     a: 'á',
@@ -109,7 +96,9 @@ export const progressTokens: readonly string[] = [
   '--war-progress-bar-font-size',
 ];
 
-/** CSS text for a selector, built from token values (no inline styles needed). */
+/**
+ * CSS text for a selector, built from token values (no inline styles needed).
+ */
 export function progressThemeCss(
   selector: string,
   values: Readonly<Record<string, string>>,

@@ -5,7 +5,10 @@ import { PasswordInputBaseRules } from './password-input-base-rules.js';
 
 /** Clear, reveal, generate and commit actions of the password input. */
 export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
-  /** Empties the field and its confirmation. */
+  /**
+   * Empties the field and its confirmation.
+   * @exception sync-public-contract: public method WarPasswordInput.clear(): callers read value and events right after the call.
+   */
   clear(): void {
     const host = getPasswordInputHost(this);
     if (host.blocked || !host.value) return;
@@ -19,24 +22,39 @@ export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
   }
 
 
+  /**
+   * Reveals the password.
+   * @exception sync-public-contract: public method WarPasswordInput.show(): callers read visibility right after the call.
+   */
   show(): void {
     const host = getPasswordInputHost(this);
     host.setVisibility(true);
   }
 
 
+  /**
+   * Hides the password.
+   * @exception sync-public-contract: public method WarPasswordInput.hide(): callers read visibility right after the call.
+   */
   hide(): void {
     const host = getPasswordInputHost(this);
     host.setVisibility(false);
   }
 
 
+  /**
+   * Selects the text of the native field.
+   * @exception sync-public-contract: public method WarPasswordInput.select(): the selection must exist when the call returns.
+   */
   select(): void {
     this.renderRoot.querySelector('input')?.select();
   }
 
 
-  /** Fills the field with a new random password or passphrase. */
+  /**
+   * Fills the field with a new random password or passphrase.
+   * @exception sync-public-contract: public method WarPasswordInput.generate(): callers read value and events right after the call.
+   */
   generate(): void {
     const host = getPasswordInputHost(this);
     if (host.blocked) return;
@@ -57,6 +75,10 @@ export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
   }
 
 
+  /**
+   * Emits the action event for a built-in control.
+   * @exception sync-public-contract: called by the public clear() and generate(), which are synchronous, and by the paste handler.
+   */
   private action(action: string): void {
     this.emit('action', { action });
   }
@@ -73,6 +95,10 @@ export abstract class PasswordInputBaseActions extends PasswordInputBaseRules {
   };
 
 
+  /**
+   * Applies the disabled state from the form.
+   * @exception sync-public-contract: browser form callback formDisabledCallback runs before any lazy module can download.
+   */
   formDisabledCallback(disabled: boolean): void {
     const host = getPasswordInputHost(this);
     host.formDisabled = disabled;

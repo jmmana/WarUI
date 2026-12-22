@@ -1,10 +1,19 @@
-import { normalizeValue, stepOf, tooltipFor, normalizeTooltips } from './rating-value.js';
+import {
+  resolveValue as normalizeValue,
+  getStep as stepOf,
+  getTooltip as tooltipFor,
+  resolveTooltips as normalizeTooltips,
+} from './rating-normalize.js';
 import { keyboardSteps } from './rating-constants.js';
 import { getRatingHost } from './rating-host.js';
 import { RatingBaseApi } from './rating-base-api.js';
 
 /** Pointer and keyboard interaction and labels of the rating. */
 export abstract class RatingBaseInteraction extends RatingBaseApi {
+  /**
+   * Writes a new rating and emits the change event.
+   * @exception sync-public-contract: called by the public setValue() and clear(), and the pointer click and key handlers; callers read the result right after.
+   */
   private commit(next: unknown): void {
     const host = getRatingHost(this);
     const previousValue = this.getValue();
@@ -24,6 +33,10 @@ export abstract class RatingBaseInteraction extends RatingBaseApi {
   }
 
 
+  /**
+   * Sets the hovered star preview.
+   * @exception sync-public-contract: called by the public setValue() and clear(), the pointer move, click and key handlers, formResetCallback, willUpdate and the pointerleave template handler; callers read the result right after.
+   */
   private setHover(hoverValue: number | null): void {
     const host = getRatingHost(this);
     if (host.hover === hoverValue) return;
