@@ -19,32 +19,32 @@ import { BarChartPropsC } from './bar-chart-props-c.js';
 /**
  * Bar and column chart drawn as SVG, with no chart library.
  * @tag war-bar-chart
- * @attr {string} data - JSON rows, `{category: value}` map or column arrays; the property also takes a `Map`.
- * @attr {string} series - JSON array of `{key, label, color, stack}`.
- * @attr {string} category-key - Field path of the category. Default `category`.
- * @attr {string} value-key - Field path of the value when `series` is empty. Default `value`.
- * @attr {string} orientation - `vertical` or `horizontal`.
- * @attr {number} width - Fixed width in pixels; unset follows the container.
- * @attr {number} height - Height in pixels. Default 300.
- * @attr {number} bar-ratio - Share of each category band taken by bars, 0 to 1. Default 0.8.
+ * @attr {string} data - Rows, a `{category: value}` map, a `Map` or an object of column arrays.
+ * @attr {string} series - Series to draw; empty draws the single `valueKey` series.
+ * @attr {string} category-key - Field path or function that gives the category of a datum.
+ * @attr {string} value-key - Field path or function that gives the value when `series` is empty.
+ * @attr {string} orientation - Direction of the bars.
+ * @attr {number} width - Fixed width in pixels.
+ * @attr {number} height - Height in pixels.
+ * @attr {number} bar-ratio - Share of the category band taken by bars.
  * @attr {boolean} stacked - Stack the series.
- * @attr {number} tick-count - Hint for the number of value-axis ticks. Default 5.
- * @attr {string} number-format - `decimal`, `compact`, `percent` or `currency`.
- * @attr {string} currency - ISO currency code for the `currency` format. Default `USD`.
+ * @attr {number} tick-count - Hint for the number of value ticks.
+ * @attr {string} number-format - Number format preset.
+ * @attr {string} currency - ISO currency code.
  * @attr {string} locale - Locale of the number formats.
- * @attr {boolean} grid - Show the major value-axis grid lines.
- * @attr {boolean} show-values - Print each value on its bar.
- * @attr {boolean} legend - Show the series legend.
- * @attr {string} tooltip-mode - `item`, `shared` or `none`.
- * @attr {string} color-key - Field path holding a CSS color for each bar.
- * @attr {boolean} no-animation - Disable every animation and transition.
- * @attr {string} label - Accessible name of the chart.
- * @attr {string} description - Accessible description of the chart.
- * @attr {string} series-field - Field naming the series in long-format data.
- * @attr {string} aggregate - Combine records of one category: `sum`, `mean`, `count`, `min`, `max`.
- * @attr {string} null-policy - `gap`, `zero` or `drop`.
- * @attr {string} normalize - `percentOfTotal` or `percentOfCategory`.
- * @attr {boolean} show-data-table - Show the processed data as a table under the chart.
+ * @attr {boolean} grid - Show grid lines.
+ * @attr {boolean} show-values - Show value labels.
+ * @attr {boolean} legend - Show the legend.
+ * @attr {string} tooltip-mode - Tooltip behaviour.
+ * @attr {string} color-key - Field path holding the color of each bar.
+ * @attr {boolean} no-animation - Disable animation.
+ * @attr {string} label - Accessible name.
+ * @attr {string} description - Accessible description.
+ * @attr {string} series-field - Field that names the series of each long-format record.
+ * @attr {string} aggregate - Combines the records that share a category.
+ * @attr {string} null-policy - What a missing value does.
+ * @attr {string} normalize - Shows shares instead of raw values.
+ * @attr {boolean} show-data-table - Show the processed data as a table.
  * @fires war-series-visibility - A series was hidden or shown; detail has `series` and `visible`.
  * @fires war-bar-click - A bar was clicked; detail is a `WarBarChartBarEvent`.
  * @fires war-bar-dblclick - A bar was double-clicked.
@@ -86,9 +86,9 @@ import { BarChartPropsC } from './bar-chart-props-c.js';
  * @fires war-limit-exceeded - Input was cut by `limits`; detail has `limits`.
  * @fires war-options-ignored - Unsafe or unknown option keys; detail has `keys`.
  * @fires war-data-warning - Values that are not numbers; detail has `warnings`.
- * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
- * @attr {number} corner-radius - Radius of the bar corners.
- * @attr {number} baseline - Value the bars grow from. Default 0.
+ * @attr {string} layout - How the series share a category.
+ * @attr {number} corner-radius - Corner radius of the bars.
+ * @attr {number} baseline - Value the bars grow from.
  * @fires war-animation-start - The first bar started to move.
  * @fires war-animation-end - Every bar settled.
  * @fires war-animation-degrade - Detail has `tier` and `count`.
