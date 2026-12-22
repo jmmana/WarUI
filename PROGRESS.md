@@ -158,17 +158,17 @@ First load is the entry plus its static imports; on demand is every other chunk 
 
 | Import | esbuild first load | esbuild on demand | Vite first load | Vite on demand |
 | --- | ---: | ---: | ---: | ---: |
-| button | 14.0 | 43.3 | 14.3 | 44.0 |
-| text-area | 114.5 | 3.7 | 108.2 | 6.7 |
-| modal | 21.1 | 10.1 | 21.3 | 9.8 |
-| code-view | 75.9 | 6.3 | 74.5 | 6.2 |
-| grid | 153.9 | 33.9 | 109.1 | 62.6 |
-| line-chart | 28.2 | 2.0 | 27.7 | 2.0 |
-| bar-chart | 100.1 | 22.1 | 96.9 | 21.5 |
-| pie-chart | 26.3 | 3.5 | 26.6 | 3.4 |
-| markdown-editor | 39.9 | 2.0 | 39.8 | 1.9 |
-| chat | 91.3 | 62.7 | 90.6 | 62.6 |
-| stepper | 29.9 | 0.4 | 29.6 | 0.4 |
-| divider | 27.6 | 0.6 | 27.5 | 0.6 |
-| combined set (9) | 512.5 | 118.3 | 453.1 | 152.8 |
+| button | 14.0 | 43.2 | 14.3 | 43.8 |
+| text-area | 114.2 | 3.7 | 107.9 | 6.7 |
+| modal | 21.0 | 10.1 | 21.3 | 9.8 |
+| code-view | 75.4 | 6.2 | 73.9 | 6.2 |
+| grid | 152.7 | 35.3 | 108.3 | 63.9 |
+| line-chart | 28.1 | 17.3 | 27.7 | 16.5 |
+| bar-chart | 101.6 | 38.7 | 99.1 | 37.3 |
+| pie-chart | 26.2 | 18.6 | 26.5 | 17.4 |
+| markdown-editor | 39.7 | 2.0 | 39.7 | 1.9 |
+| chat | 91.1 | 62.5 | 90.4 | 62.5 |
+| stepper | 29.8 | 0.4 | 29.5 | 0.4 |
+| divider | 27.6 | 0.6 | 27.4 | 0.7 |
+| combined set (9) | 512.2 | 121.9 | 453.4 | 156.8 |
 <!-- embed-weight:end -->
