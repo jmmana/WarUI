@@ -1002,6 +1002,17 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     ink(42, 39, 44),
     bar(42, 52, 36),
   ),
+  WarSpreadsheet: j(
+    box(22, 10, 100, 52),
+    bar(28, 16, 88),
+    bar(28, 28, 24),
+    bar(60, 28, 24),
+    bar(92, 28, 24),
+    mark(28, 38, 56, 44),
+    bar(60, 39, 24),
+    bar(92, 39, 24),
+    bar(28, 50, 24),
+  ),
   WarStat: j(
     box(34, 10, 76, 52),
     bar(44, 20, 30),

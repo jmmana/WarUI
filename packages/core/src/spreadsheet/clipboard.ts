@@ -2,8 +2,11 @@
  * A block of cells on the clipboard, as TSV and as an HTML table. Reading HTML
  * parses it inside an inert template and keeps text only.
  */
-import { quoteTsv } from '../grid/clipboard-copy.js';
-import { htmlCells, parseClipboardTsv } from '../grid/clipboard-paste.js';
+import {
+  htmlCells,
+  parseClipboardTsv,
+  quoteTsv,
+} from '../grid/clipboard-text.js';
 
 export const maxPasteCells = 200_000;
 

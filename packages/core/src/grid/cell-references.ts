@@ -1,4 +1,5 @@
-import { GridConfigError, type GridApi } from './create-grid.js';
+import { GridConfigError } from './config-error.js';
+import type { GridApi } from './create-grid.js';
 
 export type ReferenceMode = 'visual' | 'columnId';
 export type RowAddressing = 'index' | 'rowId';
