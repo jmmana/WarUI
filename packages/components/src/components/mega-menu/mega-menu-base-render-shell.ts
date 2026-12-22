@@ -1,6 +1,8 @@
 import { megaSearchLinks, type WarMegaMenuItem } from './mega-menu-model.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { renderPlainPanel } from './mega-menu-failed-parts.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { WarMegaMenuBaseRenderMobile } from './mega-menu-base-render-mobile.js';
 
 /** Navigation shell rendering of the mega menu: bar, search results, open panel and mobile layer. */
@@ -156,11 +158,12 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
     if (!panelItem || host.collapsedNow) return nothing;
     // Without the panel feature the user's slotted content still shows.
     const drawn = this.renderFeature('panel', 'open', panelItem);
-    return drawn !== nothing
-      ? drawn
-      : html`<div data-fallback id="panel-${panelItem.id}">
-          <slot name="panel-${panelItem.id}"></slot>
-        </div>`;
+    if (drawn !== nothing) return drawn;
+    return html`<div data-fallback id="panel-${panelItem.id}">
+      ${hasFeatureFailed(this, 'panel')
+        ? renderPlainPanel(host, panelItem)
+        : html`<slot name="panel-${panelItem.id}"></slot>`}
+    </div>`;
   }
   /** Renders the mobile layer for the current mobile mode. */
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {

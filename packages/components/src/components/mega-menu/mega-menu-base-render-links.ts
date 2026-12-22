@@ -1,6 +1,8 @@
 import { type TemplateResult, nothing, html } from 'lit';
 import type { WarMegaMenuLink, WarMegaMenuItem } from './mega-menu-model.js';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { renderPlainLink } from './mega-menu-failed-parts.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { WarMegaMenuBaseKeyboard } from './mega-menu-base-keyboard.js';
 
 /** Link and badge rendering of the mega menu. */
@@ -37,6 +39,8 @@ export abstract class WarMegaMenuBaseRenderLinks extends WarMegaMenuBaseKeyboard
     item: WarMegaMenuItem,
     menuRole: boolean,
   ): TemplateResult {
-    return this.renderFeature('panel', 'link', link, item, menuRole) as TemplateResult;
+    return hasFeatureFailed(this, 'panel')
+      ? renderPlainLink(getMegaMenuHost(this), link)
+      : (this.renderFeature('panel', 'link', link, item, menuRole) as TemplateResult);
   }
 }

@@ -1,12 +1,16 @@
 import { type WarMegaMenuItem } from './mega-menu-model.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { renderPlainPanel } from './mega-menu-failed-parts.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { WarMegaMenuBaseRenderLinks } from './mega-menu-base-render-links.js';
 
 /** Panel section, featured and item rendering of the mega menu. */
 export abstract class WarMegaMenuBaseRenderPanels extends WarMegaMenuBaseRenderLinks {
   private renderPanelBody(item: WarMegaMenuItem): TemplateResult {
-    return this.renderFeature('panel', 'body', item) as TemplateResult;
+    return hasFeatureFailed(this, 'panel')
+      ? renderPlainPanel(getMegaMenuHost(this), item)
+      : (this.renderFeature('panel', 'body', item) as TemplateResult);
   }
   private renderMenuItem(item: WarMegaMenuItem, index: number): TemplateResult {
     const host = getMegaMenuHost(this);
