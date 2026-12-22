@@ -41,24 +41,26 @@ describe('war-pdf-viewer download and print', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
       (done) => done(new Blob(['x'])),
     );
+    // happy-dom loads no frames: give them a window of their own.
     const print = vi.fn();
-    const append = document.body.append.bind(document.body);
-    vi.spyOn(document.body, 'append').mockImplementation((...nodes) => {
-      append(...nodes);
-      for (const node of nodes)
-        if (node instanceof HTMLIFrameElement)
-          Object.assign(node.contentWindow!, { print, focus: () => {} });
-    });
+    const target = document.implementation.createHTMLDocument();
+    vi.spyOn(
+      HTMLIFrameElement.prototype,
+      'contentWindow',
+      'get',
+    ).mockReturnValue({
+      document: target,
+      print,
+      focus: () => {},
+    } as unknown as Window);
     const viewer = await createViewer({
       engine: createFakeEngine({ pages: 3 }).engine,
       src: 'a.pdf',
     });
     await waitForPages(viewer);
     await viewer.print();
-    const frame = document.querySelector('iframe[data-war-print]');
-    expect(
-      (frame as HTMLIFrameElement).contentWindow!.document.querySelectorAll('img'),
-    ).toHaveLength(3);
+    expect(document.querySelector('iframe[data-war-print]')).not.toBeNull();
+    expect(target.querySelectorAll('img')).toHaveLength(3);
     expect(print).toHaveBeenCalledOnce();
   });
 });
