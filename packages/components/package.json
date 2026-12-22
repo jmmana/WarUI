@@ -90,5 +90,10 @@
     "@lit-labs/ssr-client": "^1.1.8",
     "@lit-labs/ssr": "^4.1.0"
   },
-  "customElements": "dist/custom-elements.json"
+  "customElements": "dist/custom-elements.json",
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "jsdom": "31.3.0",
+    "shadow-dom-testing-library": "1.14.2"
+  }
 }
