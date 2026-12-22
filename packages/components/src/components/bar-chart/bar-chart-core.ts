@@ -28,8 +28,30 @@ function parse(doc: Document, svg: string): SVGSVGElement {
   return tpl.content.firstElementChild as unknown as SVGSVGElement;
 }
 
+/** Copies the attributes of `next` that differ, and counts them. */
+function applyAttributes(
+  live: Element,
+  next: Element,
+  path: string,
+  report?: (m: Mismatch) => void,
+): number {
+  let touched = 0;
+  for (const attr of [...next.attributes])
+    if (live.getAttribute(attr.name) !== attr.value) {
+      report?.({
+        path,
+        reason: 'attribute',
+        expected: `${attr.name}=${attr.value}`,
+        actual: `${attr.name}=${live.getAttribute(attr.name) ?? ''}`,
+      });
+      live.setAttribute(attr.name, attr.value);
+      touched += 1;
+    }
+  return touched;
+}
+
 /** Copies differing attributes and text from `next` into `live`, touching only differences. */
-export function patch(
+export function applyPatch(
   live: Element,
   next: Element,
   path = 'svg',
@@ -46,17 +68,7 @@ export function patch(
     live.replaceWith(next);
     return 1;
   }
-  for (const attr of [...next.attributes])
-    if (live.getAttribute(attr.name) !== attr.value) {
-      report?.({
-        path,
-        reason: 'attribute',
-        expected: `${attr.name}=${attr.value}`,
-        actual: `${attr.name}=${live.getAttribute(attr.name) ?? ''}`,
-      });
-      live.setAttribute(attr.name, attr.value);
-      touched += 1;
-    }
+  touched += applyAttributes(live, next, path, report);
   if (live.children.length !== next.children.length) {
     report?.({
       path,
@@ -78,7 +90,7 @@ export function patch(
     touched += 1;
   }
   [...next.children].forEach((child, i) => {
-    touched += patch(
+    touched += applyPatch(
       live.children[i]!,
       child,
       `${path}>${child.tagName}[${i}]`,
@@ -88,6 +100,7 @@ export function patch(
   return touched;
 }
 
+/** Creates the bar chart. */
 export function createBarChart(
   container: HTMLElement,
   options: MountOptions,
@@ -103,7 +116,7 @@ export function createBarChart(
   const existing = container.querySelector('svg');
   if (options.hydrate && existing) {
     root = existing;
-    const diffs = patch(root, next(), 'svg', options.onHydrationMismatch);
+    const diffs = applyPatch(root, next(), 'svg', options.onHydrationMismatch);
     if (diffs && options.recovery === 'rerender') {
       root.replaceWith((root = next()));
     }
@@ -118,7 +131,7 @@ export function createBarChart(
     },
     update(patchOptions) {
       current = { ...current, ...patchOptions };
-      patch(root, next());
+      applyPatch(root, next());
       emit('update');
     },
     destroy() {
@@ -142,3 +155,5 @@ export function hydrateBarChart(
 ): BarChartInstance {
   return createBarChart(container, { ...options, hydrate: true });
 }
+
+export { applyPatch as patch };

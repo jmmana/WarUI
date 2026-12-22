@@ -1,7 +1,7 @@
-import { textOfIds } from './toggle-button-a11y.js';
+import { getTextOfIds } from '../../functions/dom/get-text-of-ids.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { isWarUITestMode } from './toggle-button-intl.js';
+import { isWarUITestMode } from './toggle-button-config.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseHandlers } from './toggle-button-base-handlers.js';
 
@@ -21,7 +21,7 @@ export abstract class WarToggleButtonBaseRender extends WarToggleButtonBaseHandl
       this.indicator === 'check' || this.indicator === 'dot'
         ? this.indicator
         : undefined;
-    const describedText = textOfIds(this, this.describedBy);
+    const describedText = getTextOfIds(this, this.describedBy);
     const hasVisible = !!(this.pressedLabel || this.unpressedLabel);
     return html`<button
         part="base button"
@@ -31,7 +31,7 @@ export abstract class WarToggleButtonBaseRender extends WarToggleButtonBaseHandl
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
         aria-disabled=${ifDefined(host.hardDisabled ? 'true' : undefined)}
         aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
-        aria-label=${ifDefined(textOfIds(this, this.labelledBy) || this.getAttribute('aria-label') || (hasVisible ? text : this.label.trim() || text) || undefined)}
+        aria-label=${ifDefined(getTextOfIds(this, this.labelledBy) || this.getAttribute('aria-label') || (hasVisible ? text : this.label.trim() || text) || undefined)}
         aria-describedby=${ifDefined(describedText ? 'desc' : undefined)}
         aria-keyshortcuts=${ifDefined(this.shortcut || undefined)}
         title=${ifDefined(this.tooltip || (this.shortcut ? `${text} (${this.shortcut})` : undefined))}
