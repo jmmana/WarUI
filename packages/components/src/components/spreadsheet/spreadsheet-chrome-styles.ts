@@ -79,6 +79,11 @@ export const chromeStyles = css`
     align-items: center;
     gap: 4px;
   }
+  .toolbar.expanded {
+    flex-wrap: wrap;
+    max-block-size: 50%;
+    overflow-y: auto;
+  }
   .toolbar,
   .bar,
   .tabs,
@@ -88,13 +93,46 @@ export const chromeStyles = css`
     border-block-end: 1px solid var(--war-spreadsheet-border-color);
   }
   .toolbar {
+    container-type: inline-size;
     overflow-x: auto;
-    gap: 10px;
   }
   .group {
     display: flex;
     flex: none;
+    align-items: center;
     gap: 2px;
+  }
+  .separator {
+    align-self: stretch;
+    margin-inline: 3px;
+    border-inline-start: 1px solid var(--war-spreadsheet-border-color-strong);
+  }
+  .toolbar button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding-inline: 5px;
+  }
+  .toolbar svg {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  .toolbar:dir(rtl) [data-command$='do'] svg {
+    transform: scaleX(-1);
+  }
+  .toolbar .more {
+    display: none;
+    margin-inline-start: auto;
+  }
+  @container (max-width: 720px) {
+    .toolbar .more {
+      display: inline-flex;
+    }
+    .toolbar:not(.expanded) .extra {
+      display: none;
+    }
   }
   .colour {
     position: relative;

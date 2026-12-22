@@ -13,9 +13,11 @@ import {
   DEFAULT_FILL_COLOR,
   DEFAULT_TEXT_COLOR,
 } from '@warlockcode/warui-core/spreadsheet/colors';
+import {
+  renderToolbarIcon,
+  type SpreadsheetIcon,
+} from './spreadsheet-icons.js';
 import type { SpreadsheetUi } from './spreadsheet-ui.js';
-
-type Tool = 'find' | 'format' | 'rules' | 'filter';
 
 const numberFormats = [
   'general',
@@ -26,43 +28,56 @@ const numberFormats = [
   'text',
 ] as const;
 
+interface ButtonOptions {
+  readonly pressed?: boolean;
+  readonly disabled?: boolean;
+  /** Text beside the icon. */
+  readonly caption?: string;
+  /** Moves under "More" when the toolbar is narrow. */
+  readonly extra?: boolean;
+}
+
 function renderButton(
   ui: SpreadsheetUi,
-  key: string,
-  glyph: string,
+  key: SpreadsheetIcon,
   run: () => unknown,
-  options: { pressed?: boolean; disabled?: boolean } = {},
+  options: ButtonOptions = {},
 ) {
   const label = ui.text(key);
+  const { pressed, disabled, caption, extra } = options;
+  // The find button is always there: the toolbar's first tab stop.
   return html`<button
     type="button"
-    tabindex="-1"
+    tabindex=${key === 'find' ? '0' : '-1'}
+    class=${extra ? 'extra' : ''}
     part="button"
     data-command=${key}
     title=${label}
     aria-label=${label}
-    aria-pressed=${options.pressed === undefined ? nothing : String(options.pressed)}
-    ?disabled=${options.disabled}
+    aria-pressed=${pressed === undefined ? nothing : String(pressed)}
+    ?disabled=${disabled}
     @click=${run}
   >
-    ${glyph}
+    ${renderToolbarIcon(key)}${caption ?? ''}
   </button>`;
 }
 
 function renderHistoryButtons(ui: SpreadsheetUi) {
   const { session, host } = ui;
-  return html`${renderButton(ui, 'undo', '↶', () => session.undo(), { disabled: host.readonly || !session.canUndo })}
-  ${renderButton(ui, 'redo', '↷', () => session.redo(), { disabled: host.readonly || !session.canRedo })}`;
+  return html`${renderButton(ui, 'undo', () => session.undo(), { disabled: host.readonly || !session.canUndo })}
+  ${renderButton(ui, 'redo', () => session.redo(), { disabled: host.readonly || !session.canRedo })}`;
 }
 
 function renderColourPicker(
   ui: SpreadsheetUi,
   key: 'color' | 'background',
-  label: string,
-  glyph: string,
+  label: 'textColor' | 'fillColor',
 ) {
-  return html`<label class="colour" title=${ui.text(label)}>
-    <span aria-hidden="true">${glyph}</span>
+  return html`<label
+    class="colour ${key === 'color' ? 'extra' : ''}"
+    title=${ui.text(label)}
+  >
+    ${renderToolbarIcon(label)}
     <input
       type="color"
       tabindex="-1"
@@ -79,8 +94,10 @@ function renderSelect(
   options: readonly (readonly [string, string])[],
   value: string,
   change: (value: string) => void,
+  extra = false,
 ) {
   return html`<select
+    class=${extra ? 'extra' : ''}
     tabindex="-1"
     aria-label=${ui.text(label)}
     title=${ui.text(label)}
@@ -92,10 +109,14 @@ function renderSelect(
 
 function renderStyleControls(ui: SpreadsheetUi, s: WarCellStyle) {
   const t = (key: string) => ui.text(key);
-  return html`${renderButton(ui, 'bold', 'B', () => toggleStyle(ui, 'bold'), { pressed: !!s.bold })}
-  ${renderButton(ui, 'italic', 'I', () => toggleStyle(ui, 'italic'), { pressed: !!s.italic })}
-  ${renderColourPicker(ui, 'color', 'textColor', 'A')}
-  ${renderColourPicker(ui, 'background', 'fillColor', '▨')}
+  const toggle = (key: 'bold' | 'italic' | 'wrap', extra = false) =>
+    renderButton(ui, key, () => toggleStyle(ui, key), {
+      pressed: !!s[key],
+      extra,
+    });
+  return html`${toggle('bold')} ${toggle('italic')}
+  ${renderColourPicker(ui, 'color', 'textColor')}
+  ${renderColourPicker(ui, 'background', 'fillColor')}
   ${renderSelect(
     ui,
     'align',
@@ -107,10 +128,11 @@ function renderStyleControls(ui: SpreadsheetUi, s: WarCellStyle) {
     ],
     s.align ?? '',
     (v) => applyStyle(ui, { align: (v || undefined) as WarCellStyle['align'] }),
+    true,
   )}
-  ${renderButton(ui, 'borders', '⊞', () => applyStyle(ui, { border: s.border ? undefined : 'trbl' }), { pressed: !!s.border })}
-  ${renderButton(ui, 'wrap', '↵', () => toggleStyle(ui, 'wrap'), { pressed: !!s.wrap })}
-  ${renderButton(ui, 'merge', '⇔', () => toggleMergedCells(ui))}`;
+  ${renderButton(ui, 'borders', () => applyStyle(ui, { border: s.border ? undefined : 'trbl' }), { pressed: !!s.border, extra: true })}
+  ${toggle('wrap', true)}
+  ${renderButton(ui, 'merge', () => toggleMergedCells(ui), { extra: true })}`;
 }
 
 function renderFormatControls(ui: SpreadsheetUi, s: WarCellStyle) {
@@ -126,32 +148,52 @@ function renderFormatControls(ui: SpreadsheetUi, s: WarCellStyle) {
         decimals: undefined,
       }),
   )}
-  ${renderButton(ui, 'moreDecimals', '.00', () => applyStyle(ui, { decimals: Math.min(digits + 1, 10) }))}
-  ${renderButton(ui, 'fewerDecimals', '.0', () => applyStyle(ui, { decimals: Math.max(digits - 1, 0) }))}`;
+  ${renderButton(ui, 'moreDecimals', () => applyStyle(ui, { decimals: Math.min(digits + 1, 10) }), { extra: true })}
+  ${renderButton(ui, 'fewerDecimals', () => applyStyle(ui, { decimals: Math.max(digits - 1, 0) }), { extra: true })}
+  ${renderButton(ui, 'format', () => ui.openTool('format'), { extra: true })}`;
 }
 
-function renderActionButtons(ui: SpreadsheetUi) {
+const separator = html`<span
+  class="separator"
+  role="separator"
+  aria-orientation="vertical"
+></span>`;
+
+/** A named set of controls; `extra` groups move under "More" as a whole. */
+const renderGroup = (content: unknown, extra = false) =>
+  html`<span class="group ${extra ? 'extra' : ''}"
+    >${separator}${content}</span
+  >`;
+
+function renderDataButtons(ui: SpreadsheetUi) {
   const { host } = ui;
-  const tool = (key: Tool, glyph: string) =>
-    renderButton(ui, key, glyph, () => ui.openTool(key));
-  const structural = (key: RowCommand, glyph: string) =>
-    renderButton(ui, key, glyph, () => handleRowCommand(ui, key), {
+  const tool = (key: 'find' | 'rules' | 'filter', extra = false) =>
+    renderButton(ui, key, () => ui.openTool(key), { extra });
+  const sort = (key: 'sortAscending' | 'sortDescending') =>
+    renderButton(ui, key, () => handleRowCommand(ui, key), {
       disabled: host.readonly,
+      extra: true,
     });
-  return html`${tool('format', '#…')} ${structural('sortAscending', 'A↓')}
-  ${structural('sortDescending', 'Z↓')} ${tool('filter', '▽')}
-  ${tool('rules', '◧')} ${tool('find', '⌕')} ${structural('insertRow', '+―')}
-  ${structural('insertColumn', '+|')} ${structural('deleteRows', '−―')}
-  ${structural('deleteColumns', '−|')} ${structural('hideRows', '⊟')}
-  ${structural('hideColumns', '⊡')} ${structural('showAll', '⊕')}
-  ${structural('freeze', '❄')}`;
+  return html`${sort('sortAscending')} ${sort('sortDescending')}
+  ${tool('filter')} ${tool('rules', true)} ${tool('find')}`;
+}
+
+function renderStructureButtons(
+  ui: SpreadsheetUi,
+  keys: readonly (RowCommand & SpreadsheetIcon)[],
+) {
+  return keys.map((key) =>
+    renderButton(ui, key, () => handleRowCommand(ui, key), {
+      disabled: ui.host.readonly,
+    }),
+  );
 }
 
 function renderFileButtons(ui: SpreadsheetUi) {
   const { host } = ui;
-  return html`${renderButton(ui, 'importFile', '⇪', () => host.renderRoot.querySelector<HTMLInputElement>('.file')?.click(), { disabled: host.readonly })}
-    ${renderButton(ui, 'exportCsv', 'CSV', () => void handleDownload(ui, 'csv'))}
-    ${renderButton(ui, 'exportXlsx', 'XLSX', () => void handleDownload(ui, 'xlsx'))}
+  return html`${renderButton(ui, 'importFile', () => host.renderRoot.querySelector<HTMLInputElement>('.file')?.click(), { disabled: host.readonly })}
+    ${renderButton(ui, 'exportCsv', () => void handleDownload(ui, 'csv'), { caption: 'CSV' })}
+    ${renderButton(ui, 'exportXlsx', () => void handleDownload(ui, 'xlsx'), { caption: 'XLSX' })}
     <input
       class="file"
       type="file"
@@ -166,6 +208,29 @@ function renderFileButtons(ui: SpreadsheetUi) {
     />`;
 }
 
+function renderMoreButton(ui: SpreadsheetUi) {
+  const label = ui.text('more');
+  return html`<button
+    type="button"
+    class="more"
+    tabindex="-1"
+    part="button"
+    data-command="more"
+    title=${label}
+    aria-label=${label}
+    aria-expanded="false"
+    @click=${(e: Event) => toggleMore(e.currentTarget as HTMLElement)}
+  >
+    ${renderToolbarIcon('more')}
+  </button>`;
+}
+
+/** Shows or hides the controls a narrow toolbar keeps under "More". */
+function toggleMore(button: HTMLElement, open?: boolean): void {
+  const expanded = button.parentElement!.classList.toggle('expanded', open);
+  button.setAttribute('aria-expanded', String(expanded));
+}
+
 /** Arrow keys move between the controls of the toolbar. */
 function handleToolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   const forward = ui.host.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight';
@@ -173,7 +238,14 @@ function handleToolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   const bar = event.currentTarget as HTMLElement;
   const items = [
     ...bar.querySelectorAll<HTMLElement>('button, select, input[type=color]'),
-  ].filter((item) => !item.matches(':disabled'));
+  ].filter(
+    (item) => !item.matches(':disabled') && (item.checkVisibility?.() ?? true),
+  );
+  if (event.key === 'Escape' && bar.classList.contains('expanded')) {
+    const more = bar.querySelector<HTMLElement>('.more')!;
+    toggleMore(more, false);
+    return more.focus();
+  }
   const at = items.indexOf(event.target as HTMLElement);
   const next = {
     [forward]: at + 1,
@@ -189,21 +261,33 @@ function handleToolbarKey(ui: SpreadsheetUi, event: KeyboardEvent): void {
   item.focus();
 }
 
+/** Keeps one tab stop: the control that has the focus. */
+function handleToolbarFocus(event: FocusEvent): void {
+  const bar = event.currentTarget as HTMLElement;
+  for (const item of bar.querySelectorAll<HTMLElement>('[tabindex="0"]'))
+    item.tabIndex = -1;
+  (event.target as HTMLElement).tabIndex = 0;
+}
+
 /** Renders the toolbar of history, format, structure and file controls. */
 export function renderToolbar(ui: SpreadsheetUi) {
   const { row, column } = ui.session.selection.active;
   const style = ui.session.sheet.cells.get(cellKey(row, column))?.s ?? {};
+  const editable = !ui.host.readonly;
   return html`<div
     class="toolbar"
     part="toolbar"
     role="toolbar"
     aria-label=${ui.text('toolbar')}
     @keydown=${(e: KeyboardEvent) => handleToolbarKey(ui, e)}
-    @focusin=${(e: FocusEvent) => ((e.target as HTMLElement).tabIndex = 0)}
+    @focusin=${handleToolbarFocus}
   >
     <span class="group">${renderHistoryButtons(ui)}</span>
-    ${ui.host.readonly ? nothing : html`<span class="group">${renderStyleControls(ui, style)}</span><span class="group">${renderFormatControls(ui, style)}</span>`}
-    <span class="group">${renderActionButtons(ui)}</span>
-    <span class="group">${renderFileButtons(ui)}</span>
+    ${editable ? renderGroup(renderStyleControls(ui, style)) : nothing}
+    ${editable ? renderGroup(renderFormatControls(ui, style)) : nothing}
+    ${renderGroup(renderDataButtons(ui))}
+    ${renderGroup(renderStructureButtons(ui, ['insertRow', 'insertColumn', 'deleteRows', 'deleteColumns']), true)}
+    ${renderGroup(renderStructureButtons(ui, ['hideRows', 'hideColumns', 'showAll', 'freeze']), true)}
+    ${renderGroup(renderFileButtons(ui), true)} ${renderMoreButton(ui)}
   </div>`;
 }
