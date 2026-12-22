@@ -110,6 +110,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Lint
+        env:
+          # Typed lint of packages/components no longer fits in the 6 GB default; the runner has 16 GB.
+          NODE_OPTIONS: --max-old-space-size=10240
         run: pnpm run lint
       - name: Component weight checks (lazy, orphan, duplicate, defaults, naming)
         run: |
