@@ -221,3 +221,6 @@ export function handlePopupTrap(host: DateTimePickerHost, event: KeyboardEvent):
     first?.focus();
   }
 }
+
+// Moved; kept public at this path.
+export { handlePanelHost } from './date-time-picker-panel-host.js';

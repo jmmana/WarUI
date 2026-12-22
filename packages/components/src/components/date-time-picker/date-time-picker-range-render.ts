@@ -43,3 +43,6 @@ export function handlePreviewRange(host: DateTimePickerHost, view: ViewName, wal
   host.hoverWall = wall;
   host.requestUpdate();
 }
+
+// Moved; kept public at this path.
+export { renderRangeTime, renderRangeExtras } from './date-time-picker-range-panel.js';

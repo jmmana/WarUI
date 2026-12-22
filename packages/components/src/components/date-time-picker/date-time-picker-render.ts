@@ -113,7 +113,7 @@ function renderLiveRegion(host: DateTimePickerHost) {
 }
 
 /** Renders the pending or failed state of the async time check. */
-function renderAsyncStatus(host: DateTimePickerHost) {
+export function renderAsyncStatus(host: DateTimePickerHost) {
   const check = host.timeCheck;
   if (check.pending)
     return html`<span part="pending" role="status" aria-live="polite"

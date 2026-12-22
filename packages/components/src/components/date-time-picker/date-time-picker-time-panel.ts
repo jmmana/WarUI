@@ -151,3 +151,7 @@ export function handleScrollToTime(host: DateTimePickerHost, time: string): bool
     handlePanelCall(host, () => handleScrollToTime(host, time))
   );
 }
+
+// Moved; kept public at this path.
+export { handleColumnText, renderTime, handleColumn } from './date-time-picker-time-render.js';
+export { handleTimePanel } from './date-time-picker-panel-host.js';

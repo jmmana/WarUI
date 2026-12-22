@@ -238,3 +238,6 @@ export function renderActions(host: DateTimePickerHost) {
     ${help ? renderShortcutHelp(host) : nothing}
   </div>`;
 }
+
+// Moved; kept public at this path.
+export { renderAsyncStatus } from './date-time-picker-render.js';

@@ -134,3 +134,11 @@ export function handleCellSelected(host: DateTimePickerHost, view: ViewName, wal
   const sel = host.draft ?? handleSelectedWall(host);
   return sel !== undefined && handleSameUnit(host, view, sel, wall);
 }
+
+// Moved; kept public at this path.
+export { handleMonthBlocked } from './date-time-picker-month-panels.js';
+
+/** Redraws the cells after data used by `renderDayCell` changed. */
+export function syncRefreshCells(host: DateTimePickerHost): void {
+  host.requestUpdate();
+}
