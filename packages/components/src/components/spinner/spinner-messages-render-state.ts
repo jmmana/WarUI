@@ -1,3 +1,4 @@
+import { getFailureText, getSuccessText } from './spinner-role-semantics.js';
 import { html } from 'lit';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { clamp } from '../../base/variants.js';
@@ -107,9 +108,9 @@ export function getProgressName(host: SpinnerHost): string {
 export function getStatusMessages(host: SpinnerHost): { polite: string; assertive: string } {
   const outcome = host.resolvedOutcome;
   if (outcome === 'error')
-    return { polite: '', assertive: host.outcomeMessage ?? host.errorMessage };
+    return { polite: '', assertive: host.outcomeMessage ?? getFailureText(host) };
   if (outcome === 'success')
-    return { polite: host.outcomeMessage ?? host.successMessage, assertive: '' };
+    return { polite: host.outcomeMessage ?? getSuccessText(host), assertive: '' };
   const parts = [
     getEscalationMessage(host),
     host.stageInfo?.text ?? '',

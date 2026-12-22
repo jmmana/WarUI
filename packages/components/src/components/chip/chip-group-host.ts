@@ -1,3 +1,4 @@
+import type { LocaleController } from '../../controllers/locale-controller.js';
 import type { WarChip } from './war-chip.js';
 import { type WarChipRecent, type ChipGroupRow } from './chip-group-model.js';
 import type { WarChipGroup } from './war-chip-group.js';
@@ -25,6 +26,7 @@ export interface WarChipGroupInternals {
   readonly internals: ElementInternals | undefined;
   itemChips: WarChip[];
   readonly labelId: string;
+  readonly language: LocaleController;
   readonly limit: number;
   pendingFocus: number | undefined;
   persistReady: boolean;

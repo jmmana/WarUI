@@ -34,7 +34,10 @@ export abstract class WarAccordionUnits extends WarAccordionDrag {
       groupBy: this.groupBy,
       groupField: this.groupField,
       groupOrder: this.groupOrder,
-      otherLabel: this.otherSectionLabel,
+      otherLabel:
+        this.otherSectionLabel === 'Other'
+          ? this.localizedMessages.other
+          : this.otherSectionLabel,
       locale: this.locale,
     });
     this.sectionIds = sections.map((section) => section.id);

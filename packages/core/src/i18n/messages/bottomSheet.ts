@@ -8,6 +8,9 @@ export const en = {
   bottomSheetDiscard: 'Discard your changes?',
   bottomSheetDiscardConfirm: 'Discard',
   bottomSheetDiscardKeep: 'Keep editing',
+  bottomSheetCancel: 'Cancel',
+  bottomSheetConfirm: 'Confirm',
+  bottomSheetConfirmName: 'confirm',
 };
 
 export const es = {
@@ -20,4 +23,7 @@ export const es = {
   bottomSheetDiscard: '¿Descartar los cambios?',
   bottomSheetDiscardConfirm: 'Descartar',
   bottomSheetDiscardKeep: 'Seguir editando',
+  bottomSheetCancel: 'Cancelar',
+  bottomSheetConfirm: 'Confirmar',
+  bottomSheetConfirmName: 'confirmar',
 };

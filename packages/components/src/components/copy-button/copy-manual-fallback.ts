@@ -201,13 +201,13 @@ export function getTestId(host: CopyButtonHost, part: string): string | undefine
 export function getStateMessage(host: CopyButtonHost): string {
   const ds = host.dataState;
   if (ds === 'invalid') {
-    return host.invalidContent.trim() || 'Invalid value — fix before copying';
+    return host.invalidContent.trim() || host.t('copyButtonDataInvalid');
   }
   if (ds === 'empty' && host.emptyMessage.trim()) {
     return host.emptyMessage.trim();
   }
   if (ds === 'partial') {
-    return 'Partial data loaded';
+    return host.t('copyButtonDataPartial');
   }
   return '';
 }

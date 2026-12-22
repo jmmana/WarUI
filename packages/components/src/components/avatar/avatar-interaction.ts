@@ -112,5 +112,5 @@ export function handleClick(host: AvatarHost, event: MouseEvent): void {
     if (allowed) host.selected = selected;
   }
   if (host.interaction !== 'static' && host.announceLevel === 'verbose')
-    host.live.announce(`${host.accessibleName || 'Avatar'} activated.`);
+    host.live.announce(host.formatMessage('avatarActivated', { name: host.accessibleName || host.formatMessage('avatarFallbackName') }));
 }

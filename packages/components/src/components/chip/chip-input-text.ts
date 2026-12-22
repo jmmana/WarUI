@@ -4,7 +4,21 @@ import {
   type ChipInputItem,
   formatChipInputMessage,
 } from './chip-input-model.js';
+import { en } from '@warlockcode/warui-core/i18n/messages/chip-input';
+import { lookupMessage, registerMessages } from '../../base/messages.js';
 import type { WarChipInputHost } from './chip-input-host.js';
+
+registerMessages('chip-input', 'en', en);
+
+/** Reads the built-in text of one key in the language of the input. */
+function getDefaultText(
+  host: WarChipInputHost,
+  key: keyof WarChipInputMessages,
+): string {
+  const id = `chipInput_${key}`;
+  const found = lookupMessage(id, host.language.locale);
+  return found === id ? DEFAULT_MESSAGES[key] : found;
+}
 
 /** Get chip input text. */
 export function getChipInputText(
@@ -16,7 +30,7 @@ export function getChipInputText(
     typeof host.messages === 'object' && host.messages ? host.messages : {};
   const override = overrides[key];
   const template =
-    typeof override === 'string' ? override : DEFAULT_MESSAGES[key];
+    typeof override === 'string' ? override : getDefaultText(host, key);
   return formatChipInputMessage(template, { max: host.limit, ...vars });
 }
 

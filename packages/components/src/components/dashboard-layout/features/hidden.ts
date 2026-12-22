@@ -43,7 +43,7 @@ export function render(
           part="hidden-open"
         >
           <button type="button" @click=${() => host.closeHiddenPanel()}>
-            Close
+            ${h.text('dashClose')}
           </button>
           <slot name=${`slot-${opened.id}`}>${opened.content ?? ''}</slot>
         </section>`
