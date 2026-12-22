@@ -127,4 +127,4 @@ export function pivotGrid(
   };
 }
 
-export { binGrid } from './heatmap-data-variants.js';
+export { getBinGrid as binGrid } from './heatmap-data-variants.js';

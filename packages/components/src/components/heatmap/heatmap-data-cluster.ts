@@ -1,4 +1,4 @@
-import { pearson } from './heatmap-data-variants.js';
+import { getPearson as pearson } from './heatmap-data-variants.js';
 
 export type WarHeatmapLinkage = 'average' | 'single' | 'complete';
 
@@ -9,7 +9,7 @@ export interface WarHeatmapMerge {
 }
 
 /** Agglomerative clustering; returns the leaf order and the merges. */
-export function cluster(
+export function getCluster(
   vectors: (number | null)[][],
   linkage: WarHeatmapLinkage,
   distance: 'euclidean' | 'correlation',

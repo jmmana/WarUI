@@ -75,8 +75,8 @@ export function restartRefinement(host: HeatmapHost): void {
   step();
 }
 
-/** Executes startTiles for WarHeatmap. */
-export async function startTiles(host: HeatmapHost): Promise<void> {
+/** Restarts tile loading for the current `tileLoader`. */
+async function handleTileStart(host: HeatmapHost): Promise<void> {
   host.tiles?.destroy();
   host.tiles = undefined;
   host.tileRange = '';
@@ -102,8 +102,8 @@ export function getTileStatus(host: HeatmapHost): { loading: number; loaded: num
   return host.tiles?.counts() ?? { loading: 0, loaded: 0, failed: 0 };
 }
 
-/** Executes runJob for WarHeatmap. */
-export async function runJob(host: HeatmapHost, task: CrunchTask): Promise<{ inWorker: boolean }> {
+/** Cancels the previous job and runs this one. */
+async function handleJobRun(host: HeatmapHost, task: CrunchTask): Promise<{ inWorker: boolean }> {
   host.job?.cancel();
   return (await import('./heatmap-tasks.js')).handleJob(host, task);
 }
@@ -156,3 +156,5 @@ export function staticFallback(host: HeatmapHost): string {
     )
     .join('')}</tbody></table>`;
 }
+
+export { handleTileStart as startTiles, handleJobRun as runJob };

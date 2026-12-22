@@ -81,7 +81,7 @@ export class WarRadarChart extends RadarChartBaseViewProperties {
       ['keydown', host.zoomKey],
       ['keydown', host.keys],
       ['pointerdown', host.down],
-      ['pointermove', host.move],
+      ['pointermove', host.handleMove],
       ['pointerup', host.release],
     ] as const;
     for (const [name, run] of listeners)

@@ -119,19 +119,24 @@ export class ScatterBaseLifecycle extends WarChartElement {
   /** Selects the points whose data coordinates fall in a box. */
   selectRange(x: XY, y: XY): void { selectRange(getScatterChartHost(this), x, y); }
 
-  private readonly down = (event: PointerEvent) =>
+  /** Passes the press to the gestures. */
+  private readonly handleDown = (event: PointerEvent) =>
     this.feature<typeof Gestures>('zoomable')?.handleDown(getScatterChartHost(this), event);
 
-  private readonly move = (event: PointerEvent) =>
+  /** Passes the pointer move to the gestures. */
+  private readonly handleMove = (event: PointerEvent) =>
     this.feature<typeof Gestures>('zoomable')?.handleMove(getScatterChartHost(this), event);
 
-  private readonly release = (event: PointerEvent) =>
+  /** Passes the release to the gestures. */
+  private readonly handleRelease = (event: PointerEvent) =>
     this.feature<typeof Gestures>('zoomable')?.handleRelease(getScatterChartHost(this), event);
 
-  private readonly swallow = (event: Event) =>
+  /** Passes the click after a drag to the gestures. */
+  private readonly handleSwallow = (event: Event) =>
     this.feature<typeof Gestures>('zoomable')?.handleSwallow(getScatterChartHost(this), event);
 
-  private readonly wheel = (event: WheelEvent) =>
+  /** Passes the wheel to the gestures. */
+  private readonly handleWheel = (event: WheelEvent) =>
     this.feature<typeof Gestures>('zoomable')?.handleWheel(getScatterChartHost(this), event);
 
   private readonly keys = (event: KeyboardEvent) => keys(getScatterChartHost(this), event);
@@ -140,11 +145,11 @@ export class ScatterBaseLifecycle extends WarChartElement {
     super.connectedCallback();
     const root = this.renderRoot as ShadowRoot;
     const listeners = [
-      ['pointerdown', this.down],
-      ['pointermove', this.move],
-      ['pointerup', this.release],
-      ['click', this.swallow],
-      ['wheel', this.wheel],
+      ['pointerdown', this.handleDown],
+      ['pointermove', this.handleMove],
+      ['pointerup', this.handleRelease],
+      ['click', this.handleSwallow],
+      ['wheel', this.handleWheel],
       ['keydown', this.keys],
     ] as const;
     for (const [name, run] of listeners)

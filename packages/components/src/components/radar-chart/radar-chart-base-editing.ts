@@ -111,7 +111,8 @@ export abstract class RadarChartBaseEditing extends RadarChartBaseView {
   };
 
 
-  private readonly move = (event: PointerEvent) =>
+  /** Drags the point under the pointer. */
+  private readonly handleMove = (event: PointerEvent) =>
     this.feature<typeof Editable>('editable')?.handleDrag(getRadarChartHost(this), event);
 
 

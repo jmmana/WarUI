@@ -1,7 +1,7 @@
 import type { WarHeatmapGrid } from './heatmap-data-grid.js';
 
-export { correlationGrid, pearson, densityGrid } from './heatmap-data-variants.js';
-export { cluster, type WarHeatmapLinkage, type WarHeatmapMerge } from './heatmap-data-cluster.js';
+export { getCorrelationGrid as correlationGrid, getPearson as pearson, getDensityGrid as densityGrid } from './heatmap-data-variants.js';
+export { getCluster as cluster, type WarHeatmapLinkage, type WarHeatmapMerge } from './heatmap-data-cluster.js';
 
 /** Block means of `factor` x `factor` cells, with the first label of each block: a coarse first picture. */
 export function coarsen(grid: WarHeatmapGrid, factor: number): WarHeatmapGrid {

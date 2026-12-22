@@ -2,7 +2,7 @@ import { field, toNumber } from '../chart-kit/chart-element.js';
 import type { WarHeatmapGrid } from './heatmap-data-grid.js';
 
 /** Pearson correlation between every pair of numeric fields. */
-export function correlationGrid(records: unknown[]): WarHeatmapGrid {
+export function getCorrelationGrid(records: unknown[]): WarHeatmapGrid {
   const names = Object.entries((records[0] ?? {}) as Record<string, unknown>)
     .filter(([, v]) => typeof v === 'number')
     .map(([k]) => k);
@@ -12,14 +12,14 @@ export function correlationGrid(records: unknown[]): WarHeatmapGrid {
   return {
     rows: names,
     columns: names,
-    values: series.map((a) => series.map((b) => pearson(a, b))),
+    values: series.map((a) => series.map((b) => getPearson(a, b))),
     second: [],
     warnings: [],
   };
 }
 
-/** Executes pearson. */
-export function pearson(a: number[], b: number[]): number | null {
+/** Pearson correlation of two series. */
+export function getPearson(a: number[], b: number[]): number | null {
   const mean = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
   const ma = mean(a);
   const mb = mean(b);
@@ -35,7 +35,7 @@ export function pearson(a: number[], b: number[]): number | null {
 }
 
 /** Smooths points onto a grid with a Gaussian kernel; coordinates are 0 to 100. */
-export function densityGrid(
+export function getDensityGrid(
   points: unknown[],
   xField: string,
   yField: string,
@@ -71,7 +71,7 @@ export function densityGrid(
 }
 
 /** Two-dimensional histogram of `{x, y}` points. */
-export function binGrid(
+export function getBinGrid(
   points: unknown[],
   xField: string,
   yField: string,

@@ -32,7 +32,7 @@ export interface RadarChartHostInternals {
   readonly zoomKey: (event: KeyboardEvent) => void;
   readonly keys: (event: KeyboardEvent) => void;
   readonly down: (event: PointerEvent) => void;
-  readonly move: (event: PointerEvent) => void;
+  readonly handleMove: (event: PointerEvent) => void;
   readonly release: () => void;
 }
 
