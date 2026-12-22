@@ -1,14 +1,21 @@
-import { updateBreakpoints, measureTable, isStacked, shownColumns, onHostScroll, getTemplateContext, safeHtml } from './data-view-responsive-templates.js';
+import { measureTable, isStacked, shownColumns, onHostScroll, getTemplateContext, safeHtml } from './data-view-responsive-templates.js';
 import { getDataViewHost, getDataViewElement } from './data-view-host.js';
 import type { WarDataViewRowColumn, WarDataViewItem, WarDataViewTemplateContext, WarDataViewTemplateResult } from './types.js';
-import { closePersistedLayout } from './data-view-persisted-highlight.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as BreakpointsModule from './features/breakpoints.js';
+import type * as PersistedModule from './features/persisted-layout.js';
 import { DataViewTemplatesUpdateBase } from './data-view-base-templates-update.js';
+
+type Breakpoints = typeof BreakpointsModule;
+type PersistedLayout = typeof PersistedModule;
 
 /** Holds the responsive columns, breakpoints, table measuring, templates and layout persistence of the data view. */
 export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
   /** Cascades mobile-first: each threshold at or below the width merges over smaller ones. */
   updateBreakpoints(force = false): void {
-    updateBreakpoints(getDataViewHost(this), force);
+    handleFeatureCall<Breakpoints>(this, 'breakpoints', (feature) =>
+      feature.updateBreakpoints(getDataViewHost(this), force),
+    );
   }
 
   measureTable(): void {
@@ -48,6 +55,8 @@ export class DataViewResponsivePersistBase extends DataViewTemplatesUpdateBase {
   }
 
   clearPersistedLayout(): void {
-    closePersistedLayout(getDataViewHost(this));
+    handleFeatureCall<PersistedLayout>(this, 'persistedLayout', (feature) =>
+      feature.closePersistedLayout(getDataViewHost(this)),
+    );
   }
 }

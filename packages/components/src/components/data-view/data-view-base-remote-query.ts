@@ -4,10 +4,10 @@ import { getDataViewHost } from './data-view-host.js';
 import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
-import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
-import { refresh, loadFacetOptions, retryQuery, retry } from './data-view-group-paging-polling.js';
+import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates, remoteLoaded, remoteModule } from './data-view-remote-mutations.js';
+import { refresh, retryQuery, retry } from './data-view-group-paging-polling.js';
 import { grouped } from './data-view-remote-requery.js';
-import { loadGroup, toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, resumePolling, polling, syncPoll, load, reload } from './data-view-group-paging-polling.js';
+import { toggleGroup, pageCount, hasNextPage, goToPage, nextPage, previousPage, lastPage, togglePolling, resumePolling, polling, syncPoll, load, reload } from './data-view-group-paging-polling.js';
 import type { WarDataView } from './war-data-view.js';
 import { DataViewLayoutScrollBase } from './data-view-base-layout-scroll.js';
 
@@ -52,7 +52,11 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
 
   /** Loads the contents of one remote group; other groups stay interactive. */
   loadGroup(key: string): Promise<void> {
-    return loadGroup(getDataViewHost(this), key);
+    const host = getDataViewHost(this);
+    const remote = remoteLoaded(host);
+    return remote
+      ? remote.loadGroup(host, key)
+      : remoteModule(host).then((module) => module.loadGroup(host, key));
   }
 
   toggleGroup(key: string | string[]): void {
@@ -114,7 +118,13 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
 
   /** Fetches facet options matching a query from the server and merges them in. */
   loadFacetOptions(id: string, query: string): Promise<void> {
-    return loadFacetOptions(getDataViewHost(this), id, query);
+    const host = getDataViewHost(this);
+    const remote = remoteLoaded(host);
+    return remote
+      ? remote.loadFacetOptions(host, id, query)
+      : remoteModule(host).then((module) =>
+          module.loadFacetOptions(host, id, query),
+        );
   }
 
   /** Repeats the last server query. */

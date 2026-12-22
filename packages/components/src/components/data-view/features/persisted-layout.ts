@@ -1,0 +1,80 @@
+/** Saves and restores the layout, density and columns. */
+import type { DataViewHost } from '../data-view-host.js';
+import type { WarDataViewStorageAdapter } from '../types.js';
+import { dev } from '../data-view-constants.js';
+
+/** Restores the saved layout once. */
+export function applyPersisted(host: DataViewHost): void {
+  if (!host.persistLayout || host.persistRestored) return;
+  host.persistRestored = true;
+  try {
+    const raw = getStorage(host)?.getItem(getStorageName(host));
+    if (!raw) return;
+    const saved = JSON.parse(raw) as Record<string, unknown>;
+    const before = host.layout;
+    if (
+      host.persistFields.includes('layout') &&
+      typeof saved.layout === 'string' &&
+      (!host.layoutModes.length || host.layoutModes.includes(saved.layout))
+    )
+      host.layout = saved.layout;
+    if (
+      host.persistFields.includes('density') &&
+      typeof saved.density === 'string'
+    )
+      host.density = saved.density as typeof host.density;
+    if (
+      host.persistFields.includes('columns') &&
+      typeof saved.columns === 'number'
+    )
+      host.gridColumns = saved.columns;
+    if (host.layout !== before) host.announcement = `Layout: ${host.layout}`;
+  } catch {
+    if (dev()) console.warn('WarDataView: persisted layout is unreadable');
+    try {
+      getStorage(host)?.removeItem(getStorageName(host));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+}
+/** Saves the chosen layout fields. */
+export function setPersisted(host: DataViewHost): void {
+  if (!host.persistLayout || !host.persistRestored) return;
+  const all = {
+    layout: host.layout,
+    density: host.density,
+    columns: host.gridColumns,
+  };
+  const value = Object.fromEntries(
+    host.persistFields.map((field) => [field, all[field]]),
+  );
+  try {
+    getStorage(host)?.setItem(getStorageName(host), JSON.stringify(value));
+  } catch {
+    if (dev()) console.warn('WarDataView: storage unavailable, not persisting');
+  }
+}
+/** Forgets the saved layout. */
+export function closePersistedLayout(host: DataViewHost): void {
+  try {
+    getStorage(host)?.removeItem(getStorageName(host));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** The storage to write to, when one is usable. */
+function getStorage(
+  host: DataViewHost,
+): WarDataViewStorageAdapter | undefined {
+  try {
+    return host.storageAdapter ?? globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+/** The key of the saved layout. */
+function getStorageName(host: DataViewHost): string {
+  return `war-data-view:${host.persistKey}`;
+}

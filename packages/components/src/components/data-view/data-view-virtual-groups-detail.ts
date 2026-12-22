@@ -1,14 +1,12 @@
 import type { DataViewHost } from './data-view-host.js';
 import type {
   WarDataViewKey,
-  WarDataViewHookContext,
   WarDataViewItem,
   WarDataViewGroupContext,
 } from './types.js';
 import { dataViewFeatures as F } from './features.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
-import { callHook } from './data-view-flip-media-hooks.js';
 
 /** Executes openDetail for WarDataView. */
 export function openDetail(host: DataViewHost, key: WarDataViewKey): void {
@@ -51,53 +49,6 @@ export function getSelection(
   host: DataViewHost,
 ): WarDataViewGroupSelection | undefined {
   return F.getSelection?.(host);
-}
-/** Executes runHooks for WarDataView. */
-export function handleRunHooks(host: DataViewHost, all: boolean): void {
-  if (
-    !host.itemRendered &&
-    !host.itemUpdated &&
-    !host.itemRemoved &&
-    !host.viewRendered &&
-    !host.hooked.size
-  )
-    return;
-  const items = new Map(
-    host.visible().map(([k, item]) => [String(k), [k, item] as const]),
-  );
-  const next = new Map<string, WarDataViewHookContext>();
-  if (!all)
-    for (const element of host.renderRoot.querySelectorAll<HTMLElement>(
-      '[data-war-row][data-key]',
-    )) {
-      const name = element.dataset.key!;
-      const entry = items.get(name);
-      if (entry) next.set(name, { element, item: entry[1], key: entry[0] });
-    }
-  const batch: WarDataViewHookContext[] = [];
-  for (const [key, previous] of host.hooked) {
-    const current = next.get(key);
-    if (!current || current.element !== previous.element)
-      callHook(host, host.itemRemoved, previous);
-  }
-  for (const [key, current] of next) {
-    const previous = host.hooked.get(key);
-    if (!previous || previous.element !== current.element) {
-      callHook(host, host.itemRendered, current);
-      batch.push(current);
-    } else if (previous.item !== current.item) {
-      callHook(host, host.itemUpdated, current);
-      batch.push(current);
-    }
-  }
-  host.hooked = next;
-  if (batch.length) {
-    try {
-      host.viewRendered?.(batch);
-    } catch (error) {
-      console.error('WarDataView viewRendered threw', error);
-    }
-  }
 }
 /** Executes sizeOf for WarDataView. */
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {

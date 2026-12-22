@@ -11,8 +11,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
 import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry-strip-index.js';
-import { groupRows } from './data-view-group-paging-polling.js';
-import { remoteModule } from './data-view-remote-mutations.js';
+import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
 import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
@@ -116,10 +115,18 @@ function applyRenderForRender(host: DataViewHost) {
     : nothing;
 }
 
+/** Renders remote groups, loading their code first when needed. */
+function renderRemoteGroups(host: DataViewHost) {
+  const remote = remoteLoaded(host);
+  if (remote) return remote.renderGroupRows(host);
+  void remoteModule(host).then(() => host.requestUpdate());
+  return nothing;
+}
+
 /** Applies render for render. */
 function applyRender(showRows: boolean, host: DataViewHost, shown: [WarDataViewKey, WarDataViewItem][]) {
   return showRows && host.grouped
-    ? groupRows(host)
+    ? renderRemoteGroups(host)
     : showRows
       ? html`<div
                 class="items"

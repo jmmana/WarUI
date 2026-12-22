@@ -1,6 +1,6 @@
+import type { WarDataView } from './war-data-view.js';
 import type { DataViewHost } from './data-view-host.js';
 import { dev, toText, display } from './data-view-constants.js';
-import type { WarDataView } from './war-data-view.js';
 import type {
   WarDataViewItem,
   WarDataViewHighlight,
@@ -8,68 +8,7 @@ import type {
 } from './types.js';
 import { html } from 'lit';
 import { dataViewFeatures as F } from './features.js';
-import { storage, storageName } from './data-view-responsive-templates.js';
 
-/** Executes restorePersisted for WarDataView. */
-export function applyPersisted(host: DataViewHost): void {
-  if (!host.persistLayout || host.persistRestored) return;
-  host.persistRestored = true;
-  try {
-    const raw = storage(host)?.getItem(storageName(host));
-    if (!raw) return;
-    const saved = JSON.parse(raw) as Record<string, unknown>;
-    const before = host.layout;
-    if (
-      host.persistFields.includes('layout') &&
-      typeof saved.layout === 'string' &&
-      (!host.layoutModes.length || host.layoutModes.includes(saved.layout))
-    )
-      host.layout = saved.layout;
-    if (
-      host.persistFields.includes('density') &&
-      typeof saved.density === 'string'
-    )
-      host.density = saved.density as typeof host.density;
-    if (
-      host.persistFields.includes('columns') &&
-      typeof saved.columns === 'number'
-    )
-      host.gridColumns = saved.columns;
-    if (host.layout !== before) host.announcement = `Layout: ${host.layout}`;
-  } catch {
-    if (dev()) console.warn('WarDataView: persisted layout is unreadable');
-    try {
-      storage(host)?.removeItem(storageName(host));
-    } catch {
-      /* storage unavailable */
-    }
-  }
-}
-/** Executes savePersisted for WarDataView. */
-export function setPersisted(host: DataViewHost): void {
-  if (!host.persistLayout || !host.persistRestored) return;
-  const all = {
-    layout: host.layout,
-    density: host.density,
-    columns: host.gridColumns,
-  };
-  const value = Object.fromEntries(
-    host.persistFields.map((field) => [field, all[field]]),
-  );
-  try {
-    storage(host)?.setItem(storageName(host), JSON.stringify(value));
-  } catch {
-    if (dev()) console.warn('WarDataView: storage unavailable, not persisting');
-  }
-}
-/** Executes clearPersistedLayout for WarDataView. */
-export function closePersistedLayout(host: DataViewHost): void {
-  try {
-    storage(host)?.removeItem(storageName(host));
-  } catch {
-    /* storage unavailable */
-  }
-}
 /** Executes isRtl for WarDataView. */
 export function isRtl(host: DataViewHost): boolean {
   if (host.dir === 'rtl') return true;
@@ -84,7 +23,7 @@ export function syncPointer(host: DataViewHost): void {
   );
   host.toggleAttribute('data-coarse', coarse);
 }
-/** Executes placeCustom for WarDataView. */
+/** Places the rows with the registered custom layout. */
 export function placeCustom(self: DataViewHost): void {
   const definition = (
     self.constructor as unknown as typeof WarDataView
