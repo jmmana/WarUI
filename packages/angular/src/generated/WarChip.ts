@@ -10,6 +10,22 @@ import {
 } from '@angular/core';
 
 type NativeElement = HTMLElement & {
+  data?: unknown;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
   size?: 'sm' | 'md' | 'lg';
@@ -34,7 +50,6 @@ type NativeElement = HTMLElement & {
   locale?: string | undefined;
   numberingSystem?: string | undefined;
   date?: string | undefined;
-  dateFormat?: Intl.DateTimeFormatOptions;
   calendar?: string | undefined;
   timeZone?: string | undefined;
   currency?: string | undefined;
@@ -44,16 +59,6 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   bidi?: 'isolate' | 'plaintext' | 'none';
-  numberFormat?: Intl.NumberFormatOptions;
-  messages?: Record<
-    string,
-    | string
-    | {
-        type: 'plural' | 'select';
-        argument: string;
-        variants: Record<string, unknown>;
-      }
-  >;
   selectable?: boolean;
   selected?: boolean;
   required?: boolean;
@@ -82,7 +87,6 @@ type NativeElement = HTMLElement & {
   readonly?: boolean;
   reason?: string | undefined;
   shape?: 'rounded' | 'pill';
-  data?: unknown;
   disableEmpty?: boolean;
   pinnable?: boolean;
   pinned?: boolean;
@@ -176,6 +180,23 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarChip {
+  readonly data = input<unknown>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly messages = input<
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined
+  >();
   readonly label = input<string>();
   readonly variant = input<
     'default' | 'filter' | 'choice' | 'input' | 'suggestion'
@@ -203,7 +224,6 @@ export class WarChip {
   readonly locale = input<string | undefined>();
   readonly numberingSystem = input<string | undefined>();
   readonly date = input<string | undefined>();
-  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
   readonly calendar = input<string | undefined>();
   readonly timeZone = input<string | undefined>();
   readonly currency = input<string | undefined>();
@@ -215,18 +235,6 @@ export class WarChip {
     'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
   >();
   readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
-  readonly numberFormat = input<Intl.NumberFormatOptions>();
-  readonly messages = input<
-    Record<
-      string,
-      | string
-      | {
-          type: 'plural' | 'select';
-          argument: string;
-          variants: Record<string, unknown>;
-        }
-    >
-  >();
   readonly selectable = input<boolean>();
   readonly selected = input<boolean>();
   readonly required = input<boolean>();
@@ -256,7 +264,6 @@ export class WarChip {
   readonly readonly = input<boolean>();
   readonly reason = input<string | undefined>();
   readonly shape = input<'rounded' | 'pill'>();
-  readonly data = input<unknown>();
   readonly disableEmpty = input<boolean>();
   readonly pinnable = input<boolean>();
   readonly pinned = input<boolean>();
@@ -373,6 +380,14 @@ export class WarChip {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const variant = this.variant();
@@ -408,8 +423,6 @@ export class WarChip {
         control.numberingSystem = numberingSystem;
       const date = this.date();
       if (date !== undefined) control.date = date;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
       const calendar = this.calendar();
       if (calendar !== undefined) control.calendar = calendar;
       const timeZone = this.timeZone();
@@ -428,10 +441,6 @@ export class WarChip {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const bidi = this.bidi();
       if (bidi !== undefined) control.bidi = bidi;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
       const selectable = this.selectable();
       if (selectable !== undefined) control.selectable = selectable;
       const selected = this.selected();
@@ -470,8 +479,6 @@ export class WarChip {
       if (reason !== undefined) control.reason = reason;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
       const disableEmpty = this.disableEmpty();
       if (disableEmpty !== undefined) control.disableEmpty = disableEmpty;
       const pinnable = this.pinnable();
