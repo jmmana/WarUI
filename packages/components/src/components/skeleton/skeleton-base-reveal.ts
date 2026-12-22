@@ -1,4 +1,4 @@
-import { sanitizeMs } from './skeleton-loading.js';
+import { sanitizeMs, leaveGroup, joinGroup, peersOf } from './skeleton-loading.js';
 import { getSkeletonHost } from './skeleton-host.js';
 import { SkeletonBaseDiagnostics } from './skeleton-base-diagnostics.js';
 
@@ -113,5 +113,32 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
     this.clearHold();
     this.clearFade();
     this.clearAnnounce();
+  }
+
+
+  private syncGroup(): void {
+    const host = getSkeletonHost(this);
+    const name = host.group?.trim() || undefined;
+    if (host.joinedGroup === name) return;
+    if (host.joinedGroup) leaveGroup(host.joinedGroup, this);
+    host.joinedGroup = name;
+    if (name) joinGroup(name, this);
+  }
+
+
+  /** Copies a user-driven `loading` change to the other members of the group. */
+  private propagate(): void {
+    const host = getSkeletonHost(this);
+    if (host.fromGroup) {
+      host.fromGroup = false;
+      return;
+    }
+    if (!host.joinedGroup) return;
+    for (const peer of peersOf(host.joinedGroup, this)) {
+      const target = getSkeletonHost(peer);
+      if (target.loading === host.loading) continue;
+      target.fromGroup = true;
+      target.loading = host.loading;
+    }
   }
 }
