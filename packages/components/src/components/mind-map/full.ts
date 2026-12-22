@@ -1,0 +1,12 @@
+/**
+ * WarMindMap with every feature loaded synchronously: for preloading and for
+ * tests that want no asynchronous step.
+ */
+import { provideFeatures } from '../../base/features.js';
+import * as editing from './features/editing.js';
+import * as io from './features/io.js';
+import { WarMindMap } from './war-mind-map.js';
+
+provideFeatures(WarMindMap, { editing, io });
+
+export * from './war-mind-map.js';
