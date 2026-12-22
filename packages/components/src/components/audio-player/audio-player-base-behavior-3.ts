@@ -143,7 +143,7 @@ export class AudioPlayerBaseBehavior3 extends AudioPlayerBaseBehavior2 {
   protected withMemory(step: (memory: typeof Memory) => void): void {
     const loaded = this.feature<typeof Memory>('memory');
     if (loaded) step(loaded);
-    else void loadFeature<typeof Memory>(this, 'memory').then((memory) => memory && step(memory));
+    else void loadFeature<typeof Memory>(this, 'memory').then((memory) => memory && this.isConnected && step(memory));
   }
 
   clearSavedState(): void { applySavedState(getAudioPlayerHost(this)); }
