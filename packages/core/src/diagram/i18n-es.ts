@@ -1,9 +1,11 @@
+import { DIAGRAM_OVERLAY_TEXTS } from './i18n-overlays.js';
 import { DIAGRAM_TOOLBAR_TEXTS } from './i18n-toolbar.js';
 import type { DiagramMessages } from './i18n.js';
 
 /** Spanish chrome strings bundled with the component. */
 export const SPANISH_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   ...DIAGRAM_TOOLBAR_TEXTS.es,
+  ...DIAGRAM_OVERLAY_TEXTS.es,
   'toolbar.label': 'Controles de vista del diagrama',
   'toolbar.zoomOut': 'Alejar',
   'toolbar.zoomIn': 'Acercar',

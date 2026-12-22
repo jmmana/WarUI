@@ -98,11 +98,11 @@ export class TableExtras implements WarFeatureController {
     const marker = (x: number, y: number, label: string) =>
       svg`<circle class="war-er-note" part="note" cx=${x} cy=${y} r="4" role="img" aria-label=${label}><title>${label}</title></circle>`;
     const table = notes.has(node.id)
-      ? marker(node.x + node.width - 14, node.y + ER_HEADER_HEIGHT / 2, 'Table has a note')
+      ? marker(node.x + node.width - 14, node.y + ER_HEADER_HEIGHT / 2, this.host.extras.t('table.note'))
       : '';
     const columns = shown.map((column, index) =>
       notes.has(`${node.id}/${column.id}`)
-        ? marker(node.x + 5, node.y + ER_HEADER_HEIGHT + index * ER_ROW_HEIGHT + ER_ROW_HEIGHT / 2, `${column.name} has a note`)
+        ? marker(node.x + 5, node.y + ER_HEADER_HEIGHT + index * ER_ROW_HEIGHT + ER_ROW_HEIGHT / 2, this.host.extras.t('table.columnNote', { column: column.name }))
         : '',
     );
     return [table, ...columns];
@@ -111,7 +111,9 @@ export class TableExtras implements WarFeatureController {
   #renderToggle(node: DiagramNode, shown: readonly ErColumn[]) {
     const expanded = node.data?.expanded === true;
     const hidden = erColumnsOf(node).length - shown.length;
-    const label = expanded ? 'Show less' : `Show ${hidden} more`;
+    const key = expanded ? 'table.showLess' : 'table.showMore';
+    const label = this.host.extras.t(key, { count: hidden });
+    const name = this.host.extras.t(`${key}Columns`, { count: hidden });
     const y = node.y + ER_HEADER_HEIGHT + shown.length * ER_ROW_HEIGHT;
     const press = (event: Event) => {
       event.stopPropagation();
@@ -123,7 +125,7 @@ export class TableExtras implements WarFeatureController {
     };
     const hold = (event: Event) => event.stopPropagation();
     return svg`<g class="war-er-toggle" part="table-toggle" role="button" tabindex="0" aria-expanded=${expanded ? 'true' : 'false'}
-      aria-label=${`${label} columns`} @click=${press} @keydown=${press} @pointerdown=${hold} @dblclick=${hold}>
+      aria-label=${name} @click=${press} @keydown=${press} @pointerdown=${hold} @dblclick=${hold}>
       <rect x=${node.x + 2} y=${y + 1} width=${node.width - 4} height=${ER_ROW_HEIGHT - 2} rx="4"></rect>
       <text x=${node.x + node.width / 2} y=${y + ER_ROW_HEIGHT / 2}>${label}</text>
     </g>`;
@@ -140,7 +142,7 @@ export class TableExtras implements WarFeatureController {
     render(
       text
         ? html`<div class="war-er-legend" part="legend"><svg width="32" height="8" aria-hidden="true"><line x1="0" y1="4" x2="32" y2="4"></line></svg>${
-            typeof text === 'string' ? text : 'Flows from the referenced table to the referencing one'
+            typeof text === 'string' ? text : this.host.extras.t('flow.legend')
           }</div>`
         : '',
       this.#legend,

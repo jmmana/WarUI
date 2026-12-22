@@ -60,7 +60,7 @@ export function render(element: WarDiagram, nodes: DiagramNode[], bounds: Diagra
   return html`<div class="minimap" role="group" aria-label=${host.extras.t('minimap.label')}>
     <svg
       viewBox="0 0 160 96"
-      aria-label="Minimap navigator"
+      aria-label=${host.extras.t('minimap.navigator')}
       @pointerdown=${(event: PointerEvent) => handleMinimapPointer(host, event, true)}
       @pointermove=${(event: PointerEvent) => {
         if (host.minimapPointer) handleMinimapPointer(host, event);

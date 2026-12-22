@@ -225,6 +225,16 @@ class ConnectorEditing implements WarFeatureController {
       viewport.append(this.#layer);
     }
     render(svg`${shown.map((c) => this.#renderHandles(c))}`, this.#layer);
+    this.#updateResetSizes();
+  }
+
+  /** Fits each reset button to its text, whose length depends on the language. */
+  #updateResetSizes() {
+    for (const rect of this.#layer?.querySelectorAll('.war-reset-path') ?? []) {
+      const text = rect.nextElementSibling as SVGTextElement;
+      const length = text.getComputedTextLength?.() || (text.textContent?.length ?? 0) * 6;
+      rect.setAttribute('width', String(Math.ceil(length) + 12));
+    }
   }
 
   #renderHandles(connector: DiagramConnector) {
@@ -233,14 +243,17 @@ class ConnectorEditing implements WarFeatureController {
     const selected = this.host.selectedConnectorIds.includes(connector.id);
     return svg`${points.map(
       (p, index) => svg`<circle class="war-waypoint" part="waypoint" cx=${p.x} cy=${p.y} r="6" tabindex="0" role="button"
-        aria-label=${`Waypoint ${index + 1} of ${connector.id}. Arrow keys move it, Delete removes it.`}
+        aria-label=${this.host.extras.t('waypoint.label', { index: index + 1, connector: connector.id })}
         data-connector-id=${connector.id} data-waypoint=${index}></circle>`,
     )}${
-      selected && first
-        ? svg`<rect class="war-reset-path" part="reset-path" x=${first.x + 10} y=${first.y - 26} width="68" height="18" rx="4" tabindex="0" role="button" aria-label="Reset path" data-connector-id=${connector.id}
-            @click=${() => updateWaypoints(this.host, connector, [])}></rect><text class="war-reset-path-label" x=${first.x + 16} y=${first.y - 13}>Reset path</text>`
-        : ''
+      selected && first ? this.#renderReset(connector, first) : ''
     }`;
+  }
+
+  #renderReset(connector: DiagramConnector, first: DiagramPoint) {
+    const text = this.host.extras.t('waypoint.reset');
+    return svg`<rect class="war-reset-path" part="reset-path" x=${first.x + 10} y=${first.y - 26} height="18" rx="4" tabindex="0" role="button" aria-label=${text} data-connector-id=${connector.id}
+      @click=${() => updateWaypoints(this.host, connector, [])}></rect><text class="war-reset-path-label" x=${first.x + 16} y=${first.y - 13}>${text}</text>`;
   }
 }
 
