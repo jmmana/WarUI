@@ -34,8 +34,8 @@ public partial class WarQueryBuilder : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
 
-    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -62,7 +62,7 @@ public partial class WarQueryBuilder : IAsyncDisposable
             {
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
                 ["war-change"] = nameof(ReceiveOnChange),
-            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveModelValue) });
+            });
         }
 
         if (module is null) return;
@@ -94,16 +94,14 @@ public partial class WarQueryBuilder : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.Clone();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
-    }
-
-    [JSInvokable]
-    public async Task ReceiveModelValue(JsonElement detail)
-    {
-        Value = detail.GetString();
-        await ValueChanged.InvokeAsync(Value);
-        if (EditContext is not null && ValueExpression is not null)
-            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
     }
 
     public async ValueTask DisposeAsync()

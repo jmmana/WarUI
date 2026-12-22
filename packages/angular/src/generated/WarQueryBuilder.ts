@@ -11,6 +11,9 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  QueryField,
+  QueryGroup,
+  QueryOperator,
   WarQueryBeforeChangeDetail,
   WarQueryChangeDetail,
 } from '@warlockcode/warui';
@@ -71,7 +74,6 @@ export class WarQueryBuilder implements ControlValueAccessor {
   readonly value = input<QueryGroup>();
   readonly beforeChange = output<CustomEvent<WarQueryBeforeChangeDetail>>();
   readonly change = output<CustomEvent<WarQueryChangeDetail>>();
-  readonly valueChange = output<string>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -110,16 +112,16 @@ export class WarQueryBuilder implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<QueryGroup | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: QueryGroup) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: QueryGroup | null): void {
+    this.formValue.set(value ?? undefined);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: QueryGroup) => void): void {
     this.onChange = callback;
   }
 
@@ -139,13 +141,7 @@ export class WarQueryBuilder implements ControlValueAccessor {
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarQueryChangeDetail>;
     const value = this.control()?.nativeElement.value;
-    if (value !== undefined) this.onChange(value as string);
+    if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
-    // Ignore events of nested elements and cancelled changes.
-    if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<string>).detail;
-    this.formValue.set(next);
-    this.onChange(next);
-    this.valueChange.emit(next);
   }
 }

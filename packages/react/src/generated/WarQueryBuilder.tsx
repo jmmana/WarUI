@@ -2,6 +2,9 @@
 'use client';
 import '@warlockcode/warui/components/query-builder/war-query-builder';
 import type {
+  QueryField,
+  QueryGroup,
+  QueryOperator,
   WarQueryBeforeChangeDetail,
   WarQueryChangeDetail,
 } from '@warlockcode/warui';
