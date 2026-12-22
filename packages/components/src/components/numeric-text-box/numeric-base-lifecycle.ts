@@ -179,8 +179,8 @@ export class NumericBaseLifecycle extends WarElement {
   /** True when motion should be skipped, by the motion option or the system setting. */
   get reducedMotion(): boolean { return reducedMotion(getNumericTextBoxHost(this)); }
 
-  private animateTo(from: number | null | undefined, to: number | null): void {
-    this.feature<typeof Assist>('assist')?.animateTo(getNumericTextBoxHost(this), from, to);
+  private updateShownValue(from: number | null | undefined, to: number | null): void {
+    this.feature<typeof Assist>('assist')?.updateShownValue(getNumericTextBoxHost(this), from, to);
   }
 
   private linkMessage(): string { return linkMessage(getNumericTextBoxHost(this)); }
@@ -191,8 +191,8 @@ export class NumericBaseLifecycle extends WarElement {
   /** Moves focus to this field when it is invalid; returns whether it did. */
   focusFirstError(): boolean { return focusFirstError(getNumericTextBoxHost(this)); }
 
-  private suggestionList(): number[] {
-    return this.feature<typeof Assist>('assist')?.suggestionList(getNumericTextBoxHost(this)) ?? [];
+  private getSuggestions(): number[] {
+    return this.feature<typeof Assist>('assist')?.getSuggestions(getNumericTextBoxHost(this)) ?? [];
   }
 
   /** Theme in effect: the theme property, else the nearest data-theme ancestor, else auto. */

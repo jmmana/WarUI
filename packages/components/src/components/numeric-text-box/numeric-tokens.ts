@@ -122,4 +122,6 @@ export function stateName(host: NumericTextBoxHost): string {
             : 'idle';
 }
 
-export { watchLink } from './features/assist.js';
+export {
+  syncLink as watchLink,
+} from './features/assist.js';

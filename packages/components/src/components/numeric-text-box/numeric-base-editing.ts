@@ -121,15 +121,15 @@ export class NumericBaseEditing extends NumericBaseLifecycle {
   /** Forgets the saved value and draft. */
   forget(): void { forget(getNumericTextBoxHost(this)); }
 
-  private pushPair(): void {
-    this.feature<typeof Assist>('assist')?.pushPair(getNumericTextBoxHost(this));
+  private applyPairValue(): void {
+    this.feature<typeof Assist>('assist')?.applyPairValue(getNumericTextBoxHost(this));
   }
 
   /** The value in another currency or unit, using the given rates; null when it cannot be converted. */
   get convertedValue(): number | null { return convertedValue(getNumericTextBoxHost(this)); }
 
-  private convertedText(): string {
-    return this.feature<typeof Assist>('assist')?.convertedText(getNumericTextBoxHost(this)) ?? '';
+  private formatConverted(): string {
+    return this.feature<typeof Assist>('assist')?.formatConverted(getNumericTextBoxHost(this)) ?? '';
   }
 
   /** Snapshot of the field for tests and bug reports. */

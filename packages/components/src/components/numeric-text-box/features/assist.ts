@@ -4,7 +4,7 @@ import type { WarNumericTextBox } from '../war-numeric-text-box.js';
 
 /** Count-up animation, async validation, suggested values, linked fields and conversion. */
 /** Runs the async validator after the debounce; only the last run applies. */
-export function runAsync(host: NumericTextBoxHost): void {
+export function applyAsyncCheck(host: NumericTextBoxHost): void {
   clearTimeout(host.asyncTimer);
   const validator = host.asyncValidator;
   if (!validator) return;
@@ -28,7 +28,7 @@ export function runAsync(host: NumericTextBoxHost): void {
 
 
 /** Animates the shown number from the previous value to the new one. */
-export function animateTo(host: NumericTextBoxHost, from: number | null | undefined, to: number | null): void {
+export function updateShownValue(host: NumericTextBoxHost, from: number | null | undefined, to: number | null): void {
   cancelAnimationFrame(host.frame);
   if (
     typeof from !== 'number' ||
@@ -53,7 +53,7 @@ export function animateTo(host: NumericTextBoxHost, from: number | null | undefi
 
 
 /** The values offered below the field, from `suggestions` and recent entries. */
-export function suggestionList(host: NumericTextBoxHost): number[] {
+export function getSuggestions(host: NumericTextBoxHost): number[] {
   const limit = Math.max(1, host.maxPoints);
   const range =
     /^\s*(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)(?:\s*\.\.\s*(\d+(?:\.\d+)?))?\s*$/.exec(
@@ -81,7 +81,7 @@ export function suggestionList(host: NumericTextBoxHost): number[] {
 }
 
 /** Re-renders when the field named by `link` changes. */
-export function watchLink(host: NumericTextBoxHost): void {
+export function syncLink(host: NumericTextBoxHost): void {
   const root = host.getRootNode() as Document | ShadowRoot;
   const other = host.link ? (root.getElementById?.(host.link) ?? null) : null;
   if (other === host.linked) return;
@@ -94,7 +94,7 @@ export function watchLink(host: NumericTextBoxHost): void {
 }
 
 /** Recalculates the value from the fields named by `linkedFields`. */
-export function watchFormula(host: NumericTextBoxHost): void {
+export function syncFormula(host: NumericTextBoxHost): void {
   const key = `${host.formula}|${host.linkedFields}`;
   if (key === host.formulaKey) return;
   host.unformula?.();
@@ -130,7 +130,7 @@ export function watchFormula(host: NumericTextBoxHost): void {
 }
 
 /** Keeps the value in step with the input named by `pairWith`. */
-export function watchPair(host: NumericTextBoxHost): void {
+export function syncPair(host: NumericTextBoxHost): void {
   const root = host.getRootNode() as Document | ShadowRoot;
   const other = host.pairWith
     ? (root.getElementById?.(host.pairWith) ?? null)
@@ -143,18 +143,18 @@ export function watchPair(host: NumericTextBoxHost): void {
     host.setValue(Number((other as HTMLInputElement).value));
   other.addEventListener('input', follow);
   host.unpair = () => other.removeEventListener('input', follow);
-  pushPair(host);
+  applyPairValue(host);
 }
 
 /** Writes the value to the paired input. */
-export function pushPair(host: NumericTextBoxHost): void {
+export function applyPairValue(host: NumericTextBoxHost): void {
   const other = host.paired as HTMLInputElement | null;
   if (other && host.value !== null && Number(other.value) !== host.value)
     other.value = String(host.value);
 }
 
 /** The converted value, formatted. */
-export function convertedText(host: NumericTextBoxHost): string {
+export function formatConverted(host: NumericTextBoxHost): string {
   const converted = host.convertedValue;
   if (converted === null) return '';
   try {
@@ -172,8 +172,8 @@ export function convertedText(host: NumericTextBoxHost): string {
 }
 
 /** Connects the linked, formula and paired fields after an update. */
-export function watchFields(host: NumericTextBoxHost): void {
-  watchLink(host);
-  watchFormula(host);
-  watchPair(host);
+export function syncFields(host: NumericTextBoxHost): void {
+  syncLink(host);
+  syncFormula(host);
+  syncPair(host);
 }

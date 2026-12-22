@@ -61,4 +61,9 @@ export function display(host: NumericTextBoxHost, value: number | null): string 
   return displayValue(host, host.hooks(), value);
 }
 
-export { watchFormula, watchPair, pushPair, convertedText } from './features/assist.js';
+export {
+  syncFormula as watchFormula,
+  syncPair as watchPair,
+  applyPairValue as pushPair,
+  formatConverted as convertedText,
+} from './features/assist.js';

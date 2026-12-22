@@ -26,14 +26,14 @@ export function renderNumericAccessories(host: NumericTextBoxHost, caption: stri
     ${
       host.convertTo && host.convertedValue !== null
         ? html`<div part="converted" class="converted">
-            &asymp; ${host.convertedText()}
+            &asymp; ${host.formatConverted()}
           </div>`
         : nothing
     }
     ${
       host.hasSuggestions()
         ? html`<datalist id="suggestions">
-            ${host.suggestionList().map(
+            ${host.getSuggestions().map(
               (n) =>
                 html`<option value=${host.editText(n)}>
                   ${host.display(n)}

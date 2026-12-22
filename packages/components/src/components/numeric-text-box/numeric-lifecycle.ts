@@ -6,7 +6,7 @@ import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type * as Assist from './features/assist.js';
 
 /** Runs a task of the assist feature, loading it first when needed. */
-function withAssist(host: NumericTextBoxHost, task: (assist: typeof Assist) => void): void {
+function handleAssist(host: NumericTextBoxHost, task: (assist: typeof Assist) => void): void {
   handleFeatureCall<typeof Assist>(host, 'assist', task);
 }
 
@@ -27,7 +27,7 @@ export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): v
       host.exact = null;
   }
   if (changed.has('value') && host.asyncValidator)
-    withAssist(host, (assist) => assist.runAsync(host));
+    handleAssist(host, (assist) => assist.applyAsyncCheck(host));
   host.sign =
     host.signColors && host.value !== null
       ? host.value > 0
@@ -48,7 +48,7 @@ export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): v
       ? 0
       : marks.filter((mark) => host.value! >= mark).length;
   if (changed.has('value') && host.animateChanges && host.draft === null)
-    host.animateTo(
+    host.updateShownValue(
       changed.get('value') as number | null | undefined,
       host.value,
     );
@@ -150,7 +150,7 @@ export function updated(host: NumericTextBoxHost): void {
     host.unformula ||
     host.unpair
   )
-    withAssist(host, (assist) => assist.watchFields(host));
+    handleAssist(host, (assist) => assist.syncFields(host));
   host.syncForm();
   host.internals?.setValidity?.(
     host.invalid ? { customError: true } : {},
@@ -158,4 +158,8 @@ export function updated(host: NumericTextBoxHost): void {
   );
 }
 
-export { runAsync, animateTo, suggestionList } from './features/assist.js';
+export {
+  applyAsyncCheck as runAsync,
+  updateShownValue as animateTo,
+  getSuggestions as suggestionList,
+} from './features/assist.js';

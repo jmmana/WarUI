@@ -48,9 +48,9 @@ export interface NumericTextBoxInternals {
   loadFeatures(): Promise<void>;
   now(): number;
   valueText(): string | undefined;
-  animateTo(from: number | null | undefined, to: number | null): void;
+  updateShownValue(from: number | null | undefined, to: number | null): void;
   linkMessage(): string;
-  suggestionList(): number[];
+  getSuggestions(): number[];
   firstUpdated(): void;
   readonly stateName: string;
   updated(): void;
@@ -62,8 +62,8 @@ export interface NumericTextBoxInternals {
   count(key: keyof NumericStats): void;
   save(draft?: string | null): void;
   restore(): void;
-  pushPair(): void;
-  convertedText(): string;
+  applyPairValue(): void;
+  formatConverted(): string;
   syncForm(): void;
   separators(): { decimal: string; group: string };
   limit(value: number): number;
