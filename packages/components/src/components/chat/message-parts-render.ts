@@ -1,11 +1,20 @@
-import { type WarChatItem, messageText, type ChatMessage } from './chat-core.js';
+import {
+  type WarChatItem,
+  messageText,
+  type ChatMessage,
+  type ChatPart,
+} from './chat-core.js';
 import { html, nothing } from 'lit';
 import { resolveChatMotion } from './chat-motion.js';
 import { runRenderer } from './chat-renderers.js';
 import type { WarChatMessageHost } from './war-chat-message-internals.js';
 import { getWarChatMessageInternals } from './war-chat-message-internals.js';
 import { renderTypewriter } from './message-typewriter.js';
-import { renderText, canUseMarkdown } from './message-text-render.js';
+import {
+  renderText,
+  canUseMarkdown,
+  getMessageStrings,
+} from './message-text-render.js';
 import { renderMessagePart } from './message-part-loading.js';
 
 export { renderReasoning } from './message-reasoning-render.js';
@@ -28,7 +37,7 @@ export function renderParts(
     switch (part.type) {
       case 'text': {
         if (canUseMarkdown(element, m))
-          return renderMessagePart(element, 'markdown', m, part, index);
+          return renderMarkdownOrText(element, m, part, index);
         const shown = Math.min(part.text.length, remaining);
         remaining -= shown;
         return html`<div part="content">
@@ -36,7 +45,7 @@ export function renderParts(
         </div>`;
       }
       case 'reasoning':
-        return renderMessagePart(element, 'markdown', m, part, index);
+        return renderMarkdownOrText(element, m, part, index);
       case 'tool':
         return renderMessagePart(element, 'tool-call', m, part, index);
       case 'source':
@@ -53,6 +62,26 @@ export function renderParts(
       }
     }
   });
+}
+
+/**
+ * Renders a part through the markdown view. Until that has loaded, or if it
+ * fails to, the text shows as plain (escaped) text instead of an empty bubble.
+ */
+function renderMarkdownOrText(
+  element: WarChatMessageHost,
+  m: WarChatItem,
+  part: Extract<ChatPart, { type: 'text' | 'reasoning' }>,
+  index: number,
+) {
+  const view = renderMessagePart(element, 'markdown', m, part, index);
+  if (view !== nothing) return view;
+  return part.type === 'text'
+    ? html`<div part="content">${part.text}</div>`
+    : html`<details part="reasoning">
+        <summary>${getMessageStrings(element).reasoning}</summary>
+        ${part.text}
+      </details>`;
 }
 
 /** Renders a custom part through its renderer or a named slot. */

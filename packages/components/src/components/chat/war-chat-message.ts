@@ -2,11 +2,12 @@ import { html, nothing } from 'lit';
 import type { WarChatMarkdown } from './war-chat-markdown.js';
 import { WarElement } from '../../base/war-element.js';
 import { messageStyles } from './chat-styles.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, loadClassFeature } from '../../base/features.js';
 import { getWarChatMessageInternals, getWarChatMessageHost } from './war-chat-message-internals.js';
 import { stopTimer } from './message-typewriter.js';
 import { resolveChatMotion } from './chat-motion.js';
-import { getMessageStrings, renderDelayed } from './message-text-render.js';
+import { getMessageStrings, renderDelayed, canUseMarkdown } from './message-text-render.js';
+import { renderError } from './message-error-render.js';
 import { getMessageIdentity } from './message-identity.js';
 import { buildSources, detectDirection, messageText } from './chat-core.js';
 import { renderCaret } from './message-caret-render.js';
@@ -173,6 +174,9 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
     const m = this.message;
     this.roleKind = m?.role ?? '';
     this.setAttribute('data-motion', resolveChatMotion(this.motion));
+    // An answer is coming or here: fetch its view early, so that the plain text stand-in is rarely seen.
+    if (m && canUseMarkdown(getWarChatMessageHost(this), m))
+      void loadClassFeature(this.constructor as typeof WarChatMessage, 'markdown');
     const thinking = m?.status === 'pending' && this.waiting === 'thinking';
     if (thinking && !getWarChatMessageInternals(this).timer) {
       const tick = () => {
@@ -235,7 +239,7 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
       aria-busy=${m.status === 'pending' || m.status === 'streaming' ? 'true' : 'false'}
     >
       ${header} ${renderParts(getWarChatMessageHost(this), m)} ${caret} ${waiting}
-      ${m.status === 'error' ? renderMessagePart(element, 'replies', 'error', m, t) : nothing}
+      ${m.status === 'error' ? renderError(element, m, t) : nothing}
       ${note} ${sources} ${followUps} ${actions}
     </article>`;
   }
