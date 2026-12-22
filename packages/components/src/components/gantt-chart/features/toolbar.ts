@@ -8,8 +8,8 @@ import { applyFit, applyZoom, applyZoomStep } from '../gantt-zoom.js';
 import type * as Edit from './edit.js';
 
 export const styles = css`
-  button,
-  select {
+  .toolbar button,
+  .toolbar select {
     flex: none;
     min-block-size: 32px;
     min-inline-size: 32px;
@@ -21,7 +21,7 @@ export const styles = css`
     font: inherit;
     cursor: pointer;
   }
-  button[aria-pressed='true'] {
+  .toolbar button[aria-pressed='true'] {
     border-color: var(--war-color-primary);
     background: color-mix(
       in srgb,
@@ -29,26 +29,26 @@ export const styles = css`
       var(--war-color-surface)
     );
   }
-  button:has(svg) {
+  .toolbar button:has(svg) {
     display: inline-grid;
     place-items: center;
     padding-inline: 6px;
   }
-  svg {
+  .toolbar svg {
     inline-size: 18px;
     block-size: 18px;
   }
-  svg[data-directional]:dir(rtl) {
+  .toolbar svg[data-directional]:dir(rtl) {
     scale: -1 1;
   }
-  .separator {
+  .toolbar .separator {
     flex: none;
     align-self: center;
     block-size: 24px;
     margin-inline: 4px;
     border-inline-start: 1px solid var(--war-color-border);
   }
-  button:disabled {
+  .toolbar button:disabled {
     opacity: 0.45;
     cursor: default;
   }
