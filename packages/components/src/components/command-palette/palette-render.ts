@@ -94,7 +94,7 @@ export function renderPalette(
   return html`<div
       part="status"
       role="status"
-      class=${key === 'commandPaletteCount' ? 'sr-only' : ''}
+      class=${key && key !== 'commandPaletteCount' ? '' : 'sr-only'}
     >
       ${key ? lookupMessage(key, locale, { count }) : nothing}
     </div>

@@ -177,8 +177,12 @@ export class WarCommandPalette extends WarElement {
   }
 
   override updated(changed: Map<string, unknown>): void {
-    if (this.open) this.#openDialog();
-    else if (changed.has('open')) this.#closeDialog();
+    // Only on a change: the overlay asks for an update while it is closing,
+    // before the dialog's `close` event has set `open` back to false.
+    if (changed.has('open')) {
+      if (this.open) this.#openDialog();
+      else this.#closeDialog();
+    }
     super.updated(changed);
   }
 

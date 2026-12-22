@@ -2,13 +2,6 @@ import { css } from 'lit';
 
 /** Look of the results, the icons and the states that come with them. */
 export const paletteStyles = css`
-  dialog {
-    box-shadow: var(
-      --war-command-palette-shadow,
-      0 1rem 3rem
-        color-mix(in srgb, var(--war-color-on-surface) 25%, transparent)
-    );
-  }
   [part='listbox'] {
     max-block-size: min(24rem, 60dvh);
     overflow-y: auto;

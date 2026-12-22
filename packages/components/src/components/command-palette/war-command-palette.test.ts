@@ -192,6 +192,25 @@ describe('war-command-palette', () => {
     expect(titles(element)).toHaveLength(3);
   });
 
+  it('does not reopen a dialog that is closing', async () => {
+    const element = await mount();
+    await openPalette(element);
+    const dialog = part<HTMLDialogElement>(element, 'dialog')!;
+    // A browser fires `close` in a later task; an update may run in between.
+    dialog.removeAttribute('open');
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(dialog.open).toBe(false);
+  });
+
+  it('names an icon slot after the item', async () => {
+    const element = await mount();
+    await openPalette(element);
+    expect(
+      element.shadowRoot!.querySelector('slot[name="icon-p2"]')!.textContent,
+    ).toBe('★');
+  });
+
   it('never lets an older answer replace a newer one, and aborts it', async () => {
     const calls: {
       resolve(items: WarCommandItem[]): void;

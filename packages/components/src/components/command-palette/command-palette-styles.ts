@@ -11,6 +11,7 @@ export const commandPaletteStyles = css`
     padding: 0;
     border: 1px solid var(--war-color-border);
     border-radius: var(--war-radius-lg);
+    box-shadow: var(--war-command-palette-shadow, none);
     background: var(--war-color-surface);
     color: var(--war-color-on-surface);
     overflow: hidden;
@@ -28,6 +29,7 @@ export const commandPaletteStyles = css`
     padding: var(--war-space-md, 1rem);
     border: 0;
     border-block-end: 1px solid var(--war-color-border);
+    border-radius: var(--war-radius-lg) var(--war-radius-lg) 0 0;
     background: transparent;
     color: inherit;
     font: inherit;
