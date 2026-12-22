@@ -8,9 +8,9 @@ import type { WarLineChart } from './war-line-chart.js';
 export interface LineChartInternals {
   active: number | undefined;
   announcement: string;
-  areaFeature?: typeof import('./features/area.js');
-  areaLoad?: Promise<void>;
   emphasized: string | undefined;
+  isDataPending: boolean;
+  isPartFailed: boolean;
   isResolveForced: boolean;
   hiddenIds: ReadonlySet<string>;
   keySeries: string | undefined;
@@ -20,10 +20,12 @@ export interface LineChartInternals {
   markPos: LineMarkerPos[];
   measured: { width: number; height: number };
   observer: ResizeObserver | undefined;
+  handleEnter: () => void;
   handleClick: (event: MouseEvent) => void;
   handleKey: (event: KeyboardEvent) => void;
   handleLeave: () => void;
   handleMove: (event: PointerEvent) => void;
+  partLoads: Set<Promise<void>>;
   pending: unknown[] | undefined;
   pendingTimer: ReturnType<typeof setTimeout> | undefined;
   plot: { left: number; top: number; width: number; height: number };

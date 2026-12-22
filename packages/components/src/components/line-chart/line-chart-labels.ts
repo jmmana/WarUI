@@ -1,9 +1,9 @@
-import {
-  type Domain,
-  type LinePoint,
-  type ResolvedSeries,
-  formatTick,
-} from './line-chart-core.js';
+import type {
+  Domain,
+  LinePoint,
+  ResolvedSeries,
+} from './line-chart-core-types.js';
+import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { getBand } from './line-chart-points.js';
 
@@ -90,20 +90,4 @@ export function getValueText(
     }
   }
   return getYLabel(chart, point.raw, 0, { ...domain, ticks: [point.raw] });
-}
-
-/** Live text for the line chart. */
-export function getLiveText(
-  chart: LineChartHost,
-  index: number,
-  domain: Domain,
-): string {
-  const values = chart.resolved.series
-    .filter((s) => s.visible)
-    .map((s) => `${s.name} ${getValueText(chart, s.points[index], s, domain)}`)
-    .join(', ');
-  return chart.localize.message('lineChartPoint', {
-    category: chart.resolved.categories[index] ?? '',
-    values,
-  });
 }

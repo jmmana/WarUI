@@ -1,8 +1,5 @@
-import {
-  type Domain,
-  type ResolvedSeries,
-  dashArray,
-} from './line-chart-core.js';
+import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
+import { dashArray } from './line-chart-paths.js';
 import {
   LINE_CHART_HC_SHAPES,
   lineChartRenderMarker,
@@ -155,54 +152,6 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
           </li>`,
     )}
   </ul>`;
-}
-
-/** Render tooltip for the line chart. */
-export function renderTooltip(
-  chart: LineChartHost,
-  index: number,
-  domain: Domain,
-  x: number,
-  width: number,
-): TemplateResult {
-  const cat = chart.resolved.categories[index] ?? '';
-  const first = chart.resolved.series.find(
-    (s) => s.points[index]?.datum !== undefined,
-  )?.points[index];
-  let header = cat;
-  const xf = chart.tooltip?.xFormatter;
-  if (xf) {
-    try {
-      header = String(xf(cat, first));
-    } catch {
-      /* keep the category */
-    }
-  }
-  const flip = x > width / 2;
-  const style = flip
-    ? `right:${width - x + 12}px;top:12px`
-    : `left:${x + 12}px;top:12px`;
-  return html`<div
-    class="tooltip"
-    part="tooltip"
-    style=${style}
-    data-index=${index}
-  >
-    <b>${header}</b>
-    ${chart.resolved.series
-      .filter((s) => s.visible)
-      .map(
-        (s) =>
-          html`<div class="row" data-series=${s.id}>
-            <span class="name"
-              ><i class="dot" style="background:${s.color}"></i>${s.name}</span
-            >
-            <span class="value"
-              >${getValueText(chart, s.points[index], s, domain)}</span
-            >
-          </div>`,
-      )}
-  </div>`;
 }
 
 /** Render table for the line chart. */

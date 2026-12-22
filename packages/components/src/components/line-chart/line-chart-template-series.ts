@@ -9,25 +9,23 @@ import {
   lineChartPointMarker,
   lineChartRenderMarker,
 } from './line-chart-markers.js';
-import {
-  type LinePoint,
-  type ResolvedSeries,
-  dashArray,
-  readField,
-  runs,
-  seriesPath,
-  toNumber,
-  valueStops,
-} from './line-chart-core.js';
+import type { LinePoint, ResolvedSeries } from './line-chart-core-types.js';
+import { dashArray, linearPath, runs } from './line-chart-paths.js';
+import { readField, toNumber } from './line-chart-fields.js';
 import {
   type LineScene,
   getSeriesGradientId,
 } from './line-chart-template-parts.js';
+import { type LineChartParts, getLinePart } from './line-chart-parts.js';
 
 type Point = { x: number; y: number } | null;
 
 /** Path data of a series line, thinned by `decimate` when set. */
-function getLinePath(s: ResolvedSeries, pts: Point[]): string {
+function getLinePath(
+  s: ResolvedSeries,
+  pts: Point[],
+  curves: LineChartParts['curves'] | undefined,
+): string {
   const kept = s.decimate
     ? new Set(
         lineChartDecimate(
@@ -37,64 +35,25 @@ function getLinePath(s: ResolvedSeries, pts: Point[]): string {
       )
     : undefined;
   const shown = kept ? pts.filter((_, i) => kept.has(i)) : pts;
-  return seriesPath(runs(shown, s.missing === 'connect'), s.curve, {
-    tension: s.tension,
-    clamp: s.clamp,
-  });
+  const list = runs(shown, s.missing === 'connect');
+  return curves
+    ? curves.getSeriesPath(list, s.curve, {
+        tension: s.tension,
+        clamp: s.clamp,
+      })
+    : list.map(linearPath).join('');
 }
 
-/** Linear gradient for the line stroke, and the paint that refers to it. */
-function renderGradient(scene: LineScene, s: ResolvedSeries, gid: string) {
-  const { domain, domain2, left, top, pw, ph } = scene;
-  const st = s.stroke;
-  const dom = s.axis === 'y2' && domain2 ? domain2 : domain;
-  const vStops = valueStops(st, dom);
-  const stops = vStops ?? st.gradient;
-  const paint = stops ? `url(#${gid})` : s.color;
-  const defs = stops
-    ? svg`<defs><linearGradient id=${gid} gradientUnits="userSpaceOnUse" x1=${vStops ? 0 : left} x2=${vStops ? 0 : left + pw} y1=${vStops ? top : 0} y2=${vStops ? top + ph : 0}>${stops.map((g) => svg`<stop offset=${g.offset} stop-color=${g.color}></stop>`)}</linearGradient></defs>`
-    : nothing;
-  return { paint, defs };
-}
-
-/** Clipped copies of the line that restyle given x ranges. */
-function renderRangeLines(
-  scene: LineScene,
-  s: ResolvedSeries,
-  d: string,
-  clipId: string,
-  width: number | undefined,
-) {
-  const ranges = s.stroke.ranges;
-  if (!ranges?.length) return nothing;
-  return ranges.map((r, ri) => {
-    const x0 = scene.xAt(r.from);
-    const x1 = scene.xAt(r.to);
-    const rd = dashArray(r.stroke.dash);
-    return svg`<clipPath id=${`${clipId}-${ri}`}><rect x=${x0} y=${scene.top} width=${Math.max(0, x1 - x0)} height=${scene.ph}></rect></clipPath><path class="line range" part="line" d=${d} stroke=${r.stroke.color ?? s.color} stroke-width=${r.stroke.width ?? width ?? nothing} stroke-opacity=${r.stroke.opacity ?? nothing} stroke-dasharray=${rd || nothing} clip-path=${`url(#${clipId}-${ri})`} data-range=${ri}></path>`;
-  });
-}
-
-/** One line element per pair of points, styled by the `segment` callback. */
-function renderSegments(
-  scene: LineScene,
-  s: ResolvedSeries,
-  at: (v: number) => number,
-  width: number | undefined,
-) {
-  const segment = s.stroke.segment!;
-  return s.points.flatMap((p, i) => {
-    const q = s.points[i + 1];
-    if (!p || !q || p.value === null || q.value === null) return [];
-    const o = segment(
-      { index: p.index, value: p.value },
-      { index: q.index, value: q.value },
-    );
-    const sd = dashArray(o?.dash ?? s.stroke.dash);
-    return [
-      svg`<line class="line segment" part="line" x1=${scene.xAt(p.index)} y1=${at(p.value)} x2=${scene.xAt(q.index)} y2=${at(q.value)} stroke=${o?.color ?? s.color} stroke-width=${o?.width ?? width ?? nothing} stroke-dasharray=${sd || nothing}></line>`,
-    ];
-  });
+/** True when the stroke uses a gradient, value colours, x ranges or a segment callback. */
+function hasRichStroke(st: ResolvedSeries['stroke']): boolean {
+  return Boolean(
+    st.gradient ??
+    st.valueGradient ??
+    st.threshold ??
+    st.bands ??
+    st.ranges ??
+    st.segment,
+  );
 }
 
 /** The line, ranges, gradient and markers of one series. */
@@ -109,14 +68,22 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
       ? { x: xAt(p.index), y: at(v) }
       : null;
   });
-  const d = getLinePath(s, pts);
   const st = s.stroke;
+  const rich = hasRichStroke(st) ? getLinePart(chart, 'stroke') : undefined;
+  const curves =
+    s.curve === 'linear' ? undefined : getLinePart(chart, 'curves');
+  // Nothing until the code of this series arrives: no plain line that jumps later.
+  if ((hasRichStroke(st) && !rich) || (s.curve !== 'linear' && !curves))
+    return nothing;
+  const d = getLinePath(s, pts, curves);
   const dash = dashArray(st.dash);
   const dim = chart.emphasized !== undefined && chart.emphasized !== s.id;
   const marks = renderSeriesMarkers(scene, s, at, top1);
   const flow = st.flow && chart.animated && !!dash;
   const gid = getSeriesGradientId(scene, s);
-  const { paint, defs } = renderGradient(scene, s, gid);
+  const { paint, defs } = rich
+    ? rich.renderGradient(scene, s, gid)
+    : { paint: s.color, defs: nothing };
   const stateStyle =
     chart.emphasized === s.id
       ? st.states?.emphasized
@@ -126,8 +93,10 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   const width = stateStyle?.width ?? st.width;
   const opacity = stateStyle?.opacity ?? st.opacity;
   if (st.segment)
-    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${renderSegments(scene, s, at, width)}${marks}</g>`;
-  const rangeLines = renderRangeLines(scene, s, d, `${gid}-clip`, width);
+    return svg`<g class="series" data-series=${s.id} aria-hidden="true">${rich!.renderSegments(scene, s, at, width)}${marks}</g>`;
+  const rangeLines = rich
+    ? rich.renderRangeLines(scene, s, d, `${gid}-clip`, width)
+    : nothing;
   return svg`<g class="series ${dim && !stateStyle ? 'dimmed' : ''} ${chart.emphasized === s.id ? 'emphasized' : ''}" data-series=${s.id} aria-hidden="true">
   <path class="line ${chart.animated && !flow ? 'draw' : ''} ${flow ? 'flow' : ''}" part="line" pathLength=${dash ? nothing : 1} d=${d} stroke=${paint} stroke-width=${width ?? nothing} stroke-opacity=${opacity ?? nothing} shape-rendering=${st.crisp ? 'crispEdges' : nothing} stroke-dasharray=${dash || nothing} stroke-dashoffset=${st.dashOffset ?? nothing} stroke-linecap=${st.cap ?? nothing} stroke-linejoin=${st.join ?? nothing} stroke-miterlimit=${st.miterLimit ?? nothing} data-curve=${s.curve} style=${`--war-linechart-duration:${chart.duration}ms`}></path>${rangeLines}${defs}${marks}</g>`;
 }

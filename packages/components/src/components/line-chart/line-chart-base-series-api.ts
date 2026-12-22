@@ -7,7 +7,6 @@ import {
   applySeriesRemove,
   updateSeries,
   applySeriesMove,
-  loadChartData,
   applyInvalidation,
   getModel,
   formatChartJson,
@@ -32,6 +31,7 @@ import {
   getState,
   setState,
 } from './line-chart-visibility.js';
+import { loadSource } from './line-chart-source.js';
 import { LineChartStateBase } from './line-chart-base-state.js';
 
 /** Exposes the data, series and visibility methods of the line chart. */
@@ -120,7 +120,7 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
 
   /** Runs the `source` again (retry after an error, or a new view). */
   async reload(): Promise<void> {
-    return loadChartData(getLineChartHost(this));
+    return loadSource(getLineChartHost(this));
   }
 
   /** Forces a re-read of the data, for `changeDetection: 'manual'` and mutable buffers. */

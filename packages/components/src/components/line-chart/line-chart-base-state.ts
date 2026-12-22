@@ -5,7 +5,7 @@ import {
   DEFAULT_WIDTH,
   DEFAULT_HEIGHT,
 } from './line-chart-constants.js';
-import type { Resolved, LineIssue } from './line-chart-core.js';
+import type { Resolved, LineIssue } from './line-chart-core-types.js';
 import type { LineShaped } from './line-chart-data.js';
 import type { LineMarkerPos } from './line-chart-markers.js';
 import { WarTableExportElement } from '../../base/war-table-export-element.js';
@@ -33,6 +33,12 @@ export class LineChartStateBase extends WarTableExportElement {
   private lastVersion: unknown;
 
   private isResolveForced = false;
+
+  private isDataPending = false;
+
+  private isPartFailed = false;
+
+  private readonly partLoads = new Set<Promise<void>>();
 
   private readonly uid = createChartUid();
 

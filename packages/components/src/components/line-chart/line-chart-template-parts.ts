@@ -1,7 +1,7 @@
 import { nothing, svg, type TemplateResult } from 'lit';
 import { LEGEND_HEIGHT } from './line-chart-constants.js';
 import type { LineChartHost } from './line-chart-host.js';
-import type { ResolvedSeries } from './line-chart-core.js';
+import type { ResolvedSeries } from './line-chart-core-types.js';
 import { getXLabel, getYLabel } from './line-chart-labels.js';
 import { getDomain, getStackTops } from './line-chart-points.js';
 import {
@@ -9,7 +9,7 @@ import {
   resolvePlotBox,
   resolveSecondAxis,
 } from './line-chart-plot.js';
-import { renderHover } from './line-chart-selection.js';
+import { getLinePart } from './line-chart-parts.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
 export type LineScene = ReturnType<typeof createScene>;
@@ -166,30 +166,6 @@ export function renderAxes(scene: LineScene) {
   return [renderYAxis(scene), renderSecondYAxis(scene), renderXAxis(scene)];
 }
 
-/** Crosshair and hover dots of the active category. */
-export function renderActiveMarks(
-  scene: LineScene,
-  activeIdx: number | undefined,
-) {
-  if (activeIdx === undefined) return nothing;
-  const { chart, visible, top, ph, xAt, yAt, yAt2, tops } = scene;
-  return svg`<g class="active" aria-hidden="true"><line class="crosshair" x1=${xAt(activeIdx)} x2=${xAt(activeIdx)} y1=${top} y2=${top + ph}></line>
-          ${visible.map((s) => {
-            const p = s.points[activeIdx];
-            return p && p.value !== null
-              ? renderHover(
-                  chart,
-                  s,
-                  xAt(activeIdx),
-                  (s.axis === 'y2' ? yAt2 : yAt)(
-                    tops.get(s.id)?.[activeIdx] ?? p.value,
-                  ),
-                  activeIdx,
-                )
-              : nothing;
-          })}</g>`;
-}
-
 /** Gradient and clip id of one series, safe to use in an SVG reference. */
 export function getSeriesGradientId(
   scene: LineScene,
@@ -216,8 +192,10 @@ export function renderSeriesFills(
   const topPts = mk(s.points.map((p, i) => (topV ? topV[i] : p?.value)));
   const dim = chart.emphasized !== undefined && chart.emphasized !== s.id;
   const gid = getSeriesGradientId(scene, s);
-  const parts: unknown[] = chart.areaFeature
-    ? chart.areaFeature.renderFills(chart, s, layer, {
+  const area =
+    s.area || s.bands.length ? getLinePart(chart, 'area') : undefined;
+  const parts: unknown[] = area
+    ? area.renderFills(chart, s, layer, {
         mk,
         topPts,
         tops,

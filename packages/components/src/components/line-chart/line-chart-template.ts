@@ -1,21 +1,17 @@
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing, svg } from 'lit';
-import { getAccessibleName, getLiveText } from './line-chart-labels.js';
+import { getAccessibleName } from './line-chart-labels.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
   createScene,
   type LineScene,
-  renderActiveMarks,
   renderAxes,
   renderGrids,
   renderSeriesFills,
 } from './line-chart-template-parts.js';
 import { renderSeries } from './line-chart-template-series.js';
-import {
-  renderLegend,
-  renderTable,
-  renderTooltip,
-} from './line-chart-legend.js';
+import { renderLegend, renderTable } from './line-chart-legend.js';
+import { getLinePart } from './line-chart-parts.js';
 import { renderSourceState } from './line-chart-plot.js';
 
 /** The `<svg>` element with its accessibility attributes and event handlers. */
@@ -36,7 +32,9 @@ function renderSvg(scene: LineScene, content: unknown): TemplateResult {
     aria-hidden=${isA11yOn ? nothing : 'true'}
     tabindex=${isA11yOn && chart.keyboard ? '0' : nothing}
     @keydown=${chart.handleKey}
+    @focus=${chart.handleEnter}
     @blur=${chart.handleLeave}
+    @pointerenter=${chart.handleEnter}
     @pointermove=${chart.handleMove}
     @click=${chart.handleClick}
     @pointerleave=${chart.handleLeave}
@@ -62,17 +60,18 @@ export function render(chart: LineChartHost): TemplateResult {
     chart.active !== undefined && chart.active < cats.length
       ? chart.active
       : undefined;
-  const live =
-    activeIdx !== undefined ? getLiveText(chart, activeIdx, domain) : '';
+  const ui =
+    activeIdx === undefined ? undefined : getLinePart(chart, 'interaction');
+  const live = ui ? ui.getLiveText(chart, activeIdx!, domain) : '';
   const fillsBelow = painted.map((s) => renderSeriesFills(scene, s, 'below'));
   const fillsAbove = painted.map((s) => renderSeriesFills(scene, s, 'above'));
   chart.markPos = [];
   const lines = painted.map((s) => renderSeries(scene, s));
-  const activeMarks = renderActiveMarks(scene, activeIdx);
+  const activeMarks = ui ? ui.renderActiveMarks(scene, activeIdx) : nothing;
   const axes = renderAxes(scene);
   const tip =
-    activeIdx !== undefined && chart.tooltipMode === 'shared'
-      ? renderTooltip(chart, activeIdx, domain, xAt(activeIdx), width)
+    ui && chart.tooltipMode === 'shared'
+      ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
   const content = svg`${gridY}${gridX}${axes}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
   return html`<div class="frame">

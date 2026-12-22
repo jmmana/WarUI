@@ -1,8 +1,10 @@
 import { DATA_KEYS } from './line-chart-constants.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type { PropertyValues } from 'lit';
-import { lineChartChanged, lineChartShape } from './line-chart-data.js';
-import { resolveSeries } from './line-chart-core.js';
+import { lineChartChanged } from './line-chart-data-changes.js';
+import { getRecordShape } from './line-chart-records.js';
+import { applyLinePart } from './line-chart-parts.js';
+import { resolveSeries } from './line-chart-resolve.js';
 
 const RESOLVE_KEYS = [
   'series',
@@ -42,15 +44,7 @@ function isDataStale(chart: LineChartHost, changed: PropertyValues): boolean {
 /** Shapes the input data and resolves the series, markers and categories. */
 function resolveChartData(chart: LineChartHost): void {
   const m = chart.markers ?? {};
-  const shaped = lineChartShape(
-    {
-      data: chart.data,
-      series: Array.isArray(chart.series) ? chart.series : [],
-      categoryKey: chart.xField ?? chart.categoryKey,
-      valueKey: chart.yField ?? chart.valueKey,
-    },
-    chart.dataOptions,
-  );
+  const shaped = getRecordShape(chart);
   chart.shaped = shaped;
   chart.resolved = resolveSeries({
     data: shaped.data,
@@ -85,12 +79,7 @@ export function applyUpdateChanges(
     chart.version++;
     chart.active = undefined;
   }
-  if (
-    !chart.areaLoad &&
-    chart.resolved.series.some((s) => s.area || s.bands.length)
-  )
-    chart.areaLoad = import('./features/area.js').then((module) => {
-      chart.areaFeature = module;
-      chart.requestUpdate('areaFeature');
-    });
+  // The domain covers the bands, so the area code is asked for before the first draw.
+  if (chart.resolved.series.some((s) => s.area || s.bands.length))
+    void applyLinePart(chart, 'area', () => chart.requestUpdate('linePart', 0));
 }
