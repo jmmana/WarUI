@@ -6,6 +6,7 @@ export const workflowStyles = css`
     display: block;
     block-size: var(--war-workflow-designer-height, 36rem);
     min-inline-size: 0;
+    overflow: auto;
     font-size: var(--war-font-size-sm, 0.875rem);
     --_line: var(--war-color-outline, #767b85);
     --_surface: var(--war-color-surface, #fff);
@@ -163,7 +164,7 @@ export const workflowStyles = css`
     flex: none;
     block-size: 22rem;
   }
-  :host:has(.narrow) {
-    overflow: auto;
+  .narrow > * {
+    flex-shrink: 0;
   }
 `;
