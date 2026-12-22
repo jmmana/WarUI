@@ -4,7 +4,7 @@
  */
 import type { HourCycle } from './format-options.js';
 import { dayPeriods } from './format-names.js';
-import { matchMeridiem } from './format-parse.js';
+import { matchMeridiem } from './format-meridiem.js';
 
 const ISO_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 
@@ -104,12 +104,4 @@ export function isTimeInRange(seconds: number, min?: number, max?: number): bool
   return (min === undefined || seconds >= min) && (max === undefined || seconds <= max);
 }
 
-/** The times of a list: every `step` seconds from `min` (or midnight), inside the limits. */
-export function timeSlots(step: number, min?: number, max?: number): number[] {
-  const size = Math.max(1, Math.trunc(step));
-  const base = min ?? 0;
-  const slots: number[] = [];
-  for (let at = base % size; at < 86_400; at += size)
-    if (isTimeInRange(at, min, max)) slots.push(at);
-  return slots;
-}
+export { timeSlots } from './plain-time-slots.js';
