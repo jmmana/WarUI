@@ -12,12 +12,11 @@ import { handleColumnText } from './date-time-picker-time-panel.js';
 import { getFormatLocale, handleMeridiemLabelsValid } from './date-time-picker-locale.js';
 import { renderSlots } from './date-time-picker-render-slots.js';
 
-/** Executes renderTimeView for WarDateTimePicker. */
-export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePickerTimeView) {
-  const sel = host.draft ?? handleSelectedWall(host);
-  const t = sel === undefined ? undefined : wallParts(sel);
-  const h12 = host.hourCycle === 'h12';
-  const step = Math.max(1, getStepMinutes(host) ?? 1);
+type TimeParts = ReturnType<typeof wallParts> | undefined;
+type TimeItem = { label: string; value: number; selected: boolean };
+
+/** Returns the hour column items, rotated for overnight windows. */
+function getHourItems(host: DateTimePickerHost, t: TimeParts, h12: boolean): TimeItem[] {
   const pad = (n: number): string => String(n).padStart(2, '0');
   const hours = h12
     ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({
@@ -48,6 +47,14 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
     );
     if (from > 0) hours.push(...hours.splice(0, from));
   }
+  return hours;
+}
+
+/** Returns the hour, minute, second and millisecond column items. */
+function getTimeColumns(host: DateTimePickerHost, t: TimeParts, h12: boolean) {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const step = Math.max(1, getStepMinutes(host) ?? 1);
+  const hours = getHourItems(host, t, h12);
   const minutes = Array.from({ length: Math.ceil(60 / step) }, (_, i) => ({
     label: pad(i * step),
     value: i * step,
@@ -71,13 +78,64 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
     value: i * mstep,
     selected: t?.millisecond === i * mstep,
   }));
-  const pm = t !== undefined && t.hour >= 12;
+  return { hours, minutes, seconds, millis };
+}
+
+/** Renders the am/pm period column. */
+function renderPeriodColumn(host: DateTimePickerHost, t: TimeParts, pm: boolean) {
   const periods = dayPeriods(
     getFormatLocale(host),
     handleMeridiemLabelsValid(host)
       ? (host.dayPeriodLabels ?? host.meridiemLabels)
       : undefined,
   );
+  return host.column(
+    host.getUi('period', 'Period'),
+    [
+      {
+        label: periods.am,
+        value: 0,
+        selected: t !== undefined && !pm,
+      },
+      { label: periods.pm, value: 1, selected: pm },
+    ],
+    (v) => {
+      const hour = (t?.hour ?? 0) % 12;
+      host.pickTime('hour', hour + (v === 1 ? 12 : 0));
+    },
+  );
+}
+
+/** Renders the optional second and millisecond columns. */
+function renderSubMinuteColumns(host: DateTimePickerHost, seconds: TimeItem[], millis: TimeItem[]) {
+  return html`${
+      host.withSeconds
+        ? host.column(
+            host.getUi('seconds', 'Seconds'),
+            seconds,
+            (v) => {
+              host.pickTime('second', v);
+            },
+            'second',
+          )
+        : nothing
+    }
+    ${
+      host.showMilliseconds
+        ? host.column('Milliseconds', millis, (v) => {
+            host.pickTime('millisecond', v);
+          })
+        : nothing
+    }`;
+}
+
+/** Executes renderTimeView for WarDateTimePicker. */
+export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePickerTimeView) {
+  const sel = host.draft ?? handleSelectedWall(host);
+  const t = sel === undefined ? undefined : wallParts(sel);
+  const h12 = host.hourCycle === 'h12';
+  const { hours, minutes, seconds, millis } = getTimeColumns(host, t, h12);
+  const pm = t !== undefined && t.hour >= 12;
   if (view === 'list') return renderSlots(host, t);
   const panel = host.timePanel();
   if (view === 'clock' && panel) return panel.clock();
@@ -106,44 +164,8 @@ export function renderTimeView(host: DateTimePickerHost, view: WarDateTimePicker
       },
       'minute',
     )}
-    ${
-      host.withSeconds
-        ? host.column(
-            host.getUi('seconds', 'Seconds'),
-            seconds,
-            (v) => {
-              host.pickTime('second', v);
-            },
-            'second',
-          )
-        : nothing
-    }
-    ${
-      host.showMilliseconds
-        ? host.column('Milliseconds', millis, (v) => {
-            host.pickTime('millisecond', v);
-          })
-        : nothing
-    }
-    ${
-      h12
-        ? host.column(
-            host.getUi('period', 'Period'),
-            [
-              {
-                label: periods.am,
-                value: 0,
-                selected: t !== undefined && !pm,
-              },
-              { label: periods.pm, value: 1, selected: pm },
-            ],
-            (v) => {
-              const hour = (t?.hour ?? 0) % 12;
-              host.pickTime('hour', hour + (v === 1 ? 12 : 0));
-            },
-          )
-        : nothing
-    }
+    ${renderSubMinuteColumns(host, seconds, millis)}
+    ${h12 ? renderPeriodColumn(host, t, pm) : nothing}
   </div>`;
 }
 

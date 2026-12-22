@@ -1,18 +1,27 @@
-import type { WarResultPageDetailsDetail, WarResultPageCopyDetail, WarResultPageAction, WarResultPageActionDetail } from './result-page-types.js';
-import { text } from './result-page-format.js';
+import type { WarResultPageDetailsDetail } from './result-page-types.js';
 import { getResultPageHost } from './result-page-host.js';
 import { ResultPageBaseState } from './result-page-base-state.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Actions from './features/actions.js';
+import type * as CopyableCode from './features/copyable-code.js';
+import type { WarResultPage } from './war-result-page.js';
 
 /** Reset, details toggle, copy and action handling of the result page. */
 export abstract class ResultPageBaseActions extends ResultPageBaseState {
-  /** Restores every property to its default, for reusing one element across outcomes. */
+  /**
+   * Restores every property to its default, for reusing one element across outcomes.
+   * @exception sync-public-contract: callers read the result on the next line, so it cannot wait for a lazy module.
+   */
   reset(): void {
     const host = getResultPageHost(this);
     host.defaults();
   }
 
 
-  /** Opens, closes or flips the details section. */
+  /**
+   * Opens, closes or flips the details section.
+   * @exception sync-public-contract: callers read `detailsExpanded` and count events right after the call, so it cannot wait for a lazy module.
+   */
   toggleDetails(expanded = !getResultPageHost(this).detailsExpanded): void {
     const host = getResultPageHost(this);
     if (expanded === host.detailsExpanded) return;
@@ -23,67 +32,25 @@ export abstract class ResultPageBaseActions extends ResultPageBaseState {
 
   /** Activates an action by id or position, exactly like a click. Returns false when it cannot run. */
   async triggerAction(idOrIndex: string | number): Promise<boolean> {
-    const host = getResultPageHost(this);
-    await this.updateComplete;
-    const list = host.actionList;
-    const index =
-      typeof idOrIndex === 'number'
-        ? idOrIndex
-        : list.findIndex((action) => action.id === idOrIndex);
-    const action = list[index];
-    if (!action || action.disabled || action.loading) return false;
-    this.renderRoot
-      .querySelector<HTMLElement>(`[data-war-action-index="${index}"]`)
-      ?.click();
-    return true;
+    return (
+      (await loadFeature<typeof Actions>(this, 'actions'))?.handleActionTrigger(this as unknown as WarResultPage, idOrIndex) ?? false
+    );
   }
 
 
   /** Copies the reference code with the Clipboard API of the owning window. */
   async copyCode(): Promise<boolean> {
-    const host = getResultPageHost(this);
-    const code = text(host.code) || host.presetConfig?.code || '';
-    let copied = false;
-    try {
-      const clipboard = this.ownerDocument.defaultView?.navigator.clipboard;
-      if (code && clipboard) {
-        await clipboard.writeText(code);
-        copied = true;
-      }
-    } catch {
-      copied = false;
-    }
-    host.copied = copied;
-    this.emit<WarResultPageCopyDetail>('code-copy', { code, copied });
-    return copied;
+    return (
+      (await loadFeature<typeof CopyableCode>(this, 'copyableCode'))?.handleCodeCopy(this as unknown as WarResultPage) ?? false
+    );
   }
 
 
-  /** Moves focus to the title. */
+  /**
+   * Moves focus to the title.
+   * @exception sync-public-contract: focus moves when the call returns, so it cannot wait for a lazy module.
+   */
   override focus(options?: FocusOptions): void {
     this.renderRoot.querySelector<HTMLElement>('.heading')?.focus(options);
-  }
-
-
-  private onAction(
-    event: Event,
-    action: WarResultPageAction & { id: string },
-    index: number,
-  ): void {
-    if (action.disabled || action.loading) {
-      event.preventDefault();
-      return;
-    }
-    const proceed = this.emit<WarResultPageActionDetail>(
-      'action',
-      {
-        id: action.id,
-        index,
-        label: action.label,
-        payload: action.payload,
-      },
-      { cancelable: true },
-    );
-    if (!proceed) event.preventDefault();
   }
 }

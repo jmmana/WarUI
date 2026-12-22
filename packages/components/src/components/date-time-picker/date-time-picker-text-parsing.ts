@@ -134,31 +134,10 @@ export function parseTextBase(host: DateTimePickerHost, text: string,): { wall: 
   return swapped === text ? first : parseTextCore(host, swapped);
 }
 
-/** Executes parseTextCore for WarDateTimePicker. */
-export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: number } | { reason: InvalidReason } | 'empty' {
-  const clean =
-    host.sanitizeInput === false
-      ? text
-      : text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '');
-  let trimmed = host.parseAnyDigits
-    ? fromAnyDigits(clean.trim())
-    : fromDigits(clean.trim(), host.numberingSystem);
-  if (trimmed === '') return 'empty';
-  if (host.ambiguityMode === 'reject') {
-    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}$/.exec(trimmed);
-    if (m && Number(m[1]) <= 12 && Number(m[2]) <= 12 && m[1] !== m[2])
-      return { reason: 'unparseable' };
-  }
-  host.parsedWith = undefined;
-  if (host.shorthand || host.shorthands) {
-    const wall = shorthandWall(trimmed, handleNowWall(host), host.shorthands);
-    if (wall !== undefined) {
-      host.parsedWith = 'shorthand';
-      return { wall: host.mode === 'date' ? startOfDay(wall) : wall };
-    }
-  }
-  if (host.zoneDisplay)
-    trimmed = trimmed.replace(/\s+([+-]\d\d:\d\d|[A-Z]{2,5}([+-]\d+)?)$/, '');
+type TextParseResult = { wall: number } | { reason: InvalidReason };
+
+/** Parses with the parser hook, or returns undefined when it has no answer. */
+function parseWithParserHook(host: DateTimePickerHost, trimmed: string): TextParseResult | undefined {
   if (host.parser) {
     const out = host.parser(trimmed, {
       locale: getFormatLocale(host),
@@ -191,6 +170,11 @@ export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: 
       };
     }
   }
+  return undefined;
+}
+
+/** Parses with the parse hook, or returns undefined when it has no answer. */
+function parseWithParseHook(host: DateTimePickerHost, trimmed: string): TextParseResult | undefined {
   if (host.parse) {
     const out = host.parse(trimmed, {
       mode: host.mode,
@@ -202,17 +186,15 @@ export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: 
       if (Number.isFinite(ms)) {
         host.parsedWith = 'hook';
         const wall = host.model ? host.model.toWall(ms) : ms;
-        return {
-          wall: representative(
-            host.mode,
-            wall,
-            host.periodValue,
-            getPeriodOptions(host),
-          ),
-        };
+        return { wall: representative(host.mode, wall, host.periodValue, getPeriodOptions(host)) };
       }
     }
   }
+  return undefined;
+}
+
+/** Tries each date pattern and the lenient fallbacks, returning the parsed parts. */
+function parseWithPatterns(host: DateTimePickerHost, trimmed: string): ParsedParts | undefined {
   let parts: ParsedParts | undefined;
   for (const pattern of [
     host.effectiveFormat,
@@ -245,6 +227,37 @@ export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: 
         : undefined;
     if (parts !== undefined) host.parsedWith = 'partial';
   }
+  return parts;
+}
+
+/** Executes parseTextCore for WarDateTimePicker. */
+export function parseTextCore(host: DateTimePickerHost, text: string,): { wall: number } | { reason: InvalidReason } | 'empty' {
+  const clean =
+    host.sanitizeInput === false
+      ? text
+      : text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '');
+  let trimmed = host.parseAnyDigits
+    ? fromAnyDigits(clean.trim())
+    : fromDigits(clean.trim(), host.numberingSystem);
+  if (trimmed === '') return 'empty';
+  if (host.ambiguityMode === 'reject') {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}$/.exec(trimmed);
+    if (m && Number(m[1]) <= 12 && Number(m[2]) <= 12 && m[1] !== m[2])
+      return { reason: 'unparseable' };
+  }
+  host.parsedWith = undefined;
+  if (host.shorthand || host.shorthands) {
+    const wall = shorthandWall(trimmed, handleNowWall(host), host.shorthands);
+    if (wall !== undefined) {
+      host.parsedWith = 'shorthand';
+      return { wall: host.mode === 'date' ? startOfDay(wall) : wall };
+    }
+  }
+  if (host.zoneDisplay)
+    trimmed = trimmed.replace(/\s+([+-]\d\d:\d\d|[A-Z]{2,5}([+-]\d+)?)$/, '');
+  const hooked = parseWithParserHook(host, trimmed) ?? parseWithParseHook(host, trimmed);
+  if (hooked) return hooked;
+  const parts = parseWithPatterns(host, trimmed);
   if (parts === undefined) return { reason: 'unparseable' };
   const wall = handleWallFromParts(host, parts);
   if (wall === 'bad') return { reason: 'unparseable' };

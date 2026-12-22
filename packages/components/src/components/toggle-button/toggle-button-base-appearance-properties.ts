@@ -5,6 +5,7 @@ import { WarToggleButtonBaseContentProperties } from './toggle-button-base-conte
 
 /** Label, tone, appearance, size, motion and accessibility properties of the toggle button. */
 export abstract class WarToggleButtonBaseAppearanceProperties extends WarToggleButtonBaseContentProperties {
+  /** Declares the reactive appearance properties of the toggle button. @exception default-path */
   static override properties: PropertyDeclarations = {
     tone: { reflect: true },
     appearance: { reflect: true },

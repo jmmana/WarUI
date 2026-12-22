@@ -8,6 +8,63 @@ import { EMPTY_RANGE } from './range-selection.js';
 import { durationText } from './range-time.js';
 import { emitRangeTime, getRangeTimeValues, handleFmtTime, handleNowRangeTime, handleRangeDurationMinutes, handleRangeTimeRules, handleTimeOf, handleTypeRangeEnd, setRangeTime } from './date-time-picker-range-time.js';
 import { formatDay } from './date-time-picker-formatting.js';
+import { renderRangeTimeField } from './date-time-picker-range-time-fields.js';
+
+/** Renders the time presets and the Now button of the range time bar. */
+function renderRangeTimeShortcuts(host: DateTimePickerHost) {
+  return html`${
+    host.timePresets?.length
+      ? html`<span part="time-presets"
+          >${host.timePresets.map(
+            (pre) =>
+              html`<button
+                type="button"
+                data-preset=${pre.id}
+                @click=${() => {
+                  host.emit('time-preset-select', { id: pre.id });
+                  host.setRangeTimeValue('start', pre.start);
+                  host.setRangeTimeValue('end', pre.end);
+                }}
+              >
+                ${pre.label}
+              </button>`,
+          )}</span
+        >`
+      : nothing
+  }
+  ${
+    host.showNowButton
+      ? html`<button
+          type="button"
+          part="now"
+          @click=${() => {
+            host.setRangeTimeValue(
+              host.rangeValue?.end ? 'end' : 'start',
+              handleNowRangeTime(host),
+            );
+          }}
+        >
+          Now
+        </button>`
+      : nothing
+  }`;
+}
+
+/** Renders the all-day checkbox of the range time bar. */
+function renderAllDayToggle(host: DateTimePickerHost) {
+  return html`<label part="all-day"
+    ><input
+      type="checkbox"
+      .checked=${!!host.allDay}
+      @change=${(ev: Event) => {
+        host.allDay = (ev.target as HTMLInputElement).checked;
+        host.emit('all-day-change', { allDay: host.allDay });
+        emitRangeTime(host);
+      }}
+    />
+    All day</label
+  >`;
+}
 
 /** Executes renderRangeTime for WarDateTimePicker. */
 export function renderRangeTime(host: DateTimePickerHost) {
@@ -19,122 +76,17 @@ export function renderRangeTime(host: DateTimePickerHost) {
       ? host.startTimeEnabled !== false
       : host.endTimeEnabled !== false,
   );
-  const step =
-    rules.precision === 'hour'
-      ? 3600 * rules.steps.hour
-      : rules.precision === 'minute'
-        ? 60 * rules.steps.minute
-        : rules.precision === 'second'
-          ? rules.steps.second
-          : 0.001;
   const label = (e: 'start' | 'end') =>
     `${e === 'start' ? (host.startLabel ?? 'Start') : (host.endLabel ?? 'End')} time`;
-  const layout = host.rangeTimeLayout ?? 'inputs';
-  const field = (e: 'start' | 'end') => {
-    const [h = '09', m = '00'] = times[e].split(':');
-    const pick = (hh: string, mm: string) =>
-      host.setRangeTimeValue(e, `${hh}:${mm}`);
-    if (layout === 'columns')
-      return html`<span
-        part="time-columns"
-        role="group"
-        aria-label=${label(e)}
-      >
-        <select
-          aria-label="Hour"
-          data-time=${e}
-          data-unit="hour"
-          @change=${(ev: Event) => pick((ev.target as HTMLSelectElement).value, m)}
-        >
-          ${Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === h.padStart(2, '0')}>${v}</option>`)}
-        </select>
-        <select
-          aria-label="Minute"
-          data-time=${e}
-          data-unit="minute"
-          @change=${(ev: Event) => pick(h, (ev.target as HTMLSelectElement).value)}
-        >
-          ${Array.from({ length: Math.floor(60 / rules.steps.minute) }, (_, i) => String(i * rules.steps.minute).padStart(2, '0')).map((v) => html`<option value=${v} ?selected=${v === m}>${v}</option>`)}
-        </select>
-      </span>`;
-    if (layout === 'dial')
-      return html`<span part="time-dial" role="group" aria-label=${label(e)}>
-        ${Array.from({ length: 12 }, (_, i) => i * 2).map((hr) => html`<button type="button" data-time=${e} data-hour=${hr} aria-pressed=${Number(h) === hr ? 'true' : 'false'} @click=${() => pick(String(hr).padStart(2, '0'), m)}>${hr}</button>`)}
-      </span>`;
-    return html`<input
-      type="time"
-      part="time-input"
-      data-time=${e}
-      aria-label=${label(e)}
-      .value=${times[e].slice(0, rules.precision === 'hour' || rules.precision === 'minute' ? 5 : 12)}
-      step=${step}
-      ?required=${host.timeRequired}
-      ?disabled=${host.allDay || host.locked}
-      @change=${(ev: Event) => {
-        const el = ev.target as HTMLInputElement;
-        if (!host.setRangeTimeValue(e, el.value)) el.value = times[e];
-      }}
-    />`;
-  };
   const minutes = handleRangeDurationMinutes(host);
   return html`<div
     part="range-time"
-    data-layout=${layout}
+    data-layout=${host.rangeTimeLayout ?? 'inputs'}
     data-all-day=${ifDefined(host.allDay ? '' : undefined)}
   >
-    ${
-      host.showAllDayToggle
-        ? html`<label part="all-day"
-            ><input
-              type="checkbox"
-              .checked=${!!host.allDay}
-              @change=${(ev: Event) => {
-                host.allDay = (ev.target as HTMLInputElement).checked;
-                host.emit('all-day-change', { allDay: host.allDay });
-                emitRangeTime(host);
-              }}
-            />
-            All day</label
-          >`
-        : nothing
-    }
-    ${edges.map((e) => html`<label part="time-field">${label(e)}${field(e)}</label>`)}
-    ${
-      host.timePresets?.length
-        ? html`<span part="time-presets"
-            >${host.timePresets.map(
-              (pre) =>
-                html`<button
-                  type="button"
-                  data-preset=${pre.id}
-                  @click=${() => {
-                    host.emit('time-preset-select', { id: pre.id });
-                    host.setRangeTimeValue('start', pre.start);
-                    host.setRangeTimeValue('end', pre.end);
-                  }}
-                >
-                  ${pre.label}
-                </button>`,
-            )}</span
-          >`
-        : nothing
-    }
-    ${
-      host.showNowButton
-        ? html`<button
-            type="button"
-            part="now"
-            @click=${() => {
-              host.setRangeTimeValue(
-                host.rangeValue?.end ? 'end' : 'start',
-                handleNowRangeTime(host),
-              );
-            }}
-          >
-            Now
-          </button>`
-        : nothing
-    }
+    ${host.showAllDayToggle ? renderAllDayToggle(host) : nothing}
+    ${edges.map((e) => html`<label part="time-field">${label(e)}${renderRangeTimeField(host, e, times[e], rules, label(e))}</label>`)}
+    ${renderRangeTimeShortcuts(host)}
     <span part="time-summary"
       >${handleFmtTime(host, times.start)} –
       ${handleFmtTime(host, times.end)}${host.timeProblem === 'time-order' && !host.allowOvernight ? ' (end is before start)' : ''}</span
@@ -145,56 +97,61 @@ export function renderRangeTime(host: DateTimePickerHost) {
   </div>`;
 }
 
+/** Returns the start or end label of the range. */
+function getRangeEndLabel(host: DateTimePickerHost, which: 'start' | 'end'): string {
+  return which === 'start'
+    ? (host.startLabel ?? 'Start')
+    : (host.endLabel ?? 'End');
+}
+
+/** Renders the buttons that choose which range end is active. */
+function renderRangeEnds(host: DateTimePickerHost, start: string | null | undefined, end: string | null | undefined) {
+  return html`<div class="ends" part="range-ends">
+    ${(['start', 'end'] as const).map(
+      (which) =>
+        html`<button
+          type="button"
+          data-end=${which}
+          aria-pressed=${host.activeEnd === which ? 'true' : 'false'}
+          @click=${() => {
+            host.activeEnd = which;
+          }}
+        >
+          ${getRangeEndLabel(host, which)}: ${(which === 'start' ? start : end) ?? '—'}
+        </button>`,
+    )}
+  </div>`;
+}
+
+/** Renders the time inputs of each range end. */
+function renderRangeEndTimes(host: DateTimePickerHost) {
+  return html`<div class="ends" part="range-times">
+    ${(['start', 'end'] as const).map(
+      (which) =>
+        html`<label
+          >${getRangeEndLabel(host, which)} time
+          <input
+            type="time"
+            data-end=${which}
+            .value=${handleTimeOf(host, which)}
+            @change=${(e: Event) => {
+              setRangeTime(host, which, (e.target as HTMLInputElement).value);
+            }}
+        /></label>`,
+    )}
+  </div>`;
+}
+
 /** Executes renderRangeExtras for WarDateTimePicker. */
 export function renderRangeExtras(host: DateTimePickerHost) {
   if (host.selection !== 'range') return nothing;
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
-  const label = (which: 'start' | 'end') =>
-    which === 'start'
-      ? (host.startLabel ?? 'Start')
-      : (host.endLabel ?? 'End');
   const pending =
     start && !end && host.hoverWall !== undefined
       ? isoDay(host.hoverWall)
       : end;
-  return html`${
-    host.showRangeEnds
-      ? html`<div class="ends" part="range-ends">
-          ${(['start', 'end'] as const).map(
-            (which) =>
-              html`<button
-                type="button"
-                data-end=${which}
-                aria-pressed=${host.activeEnd === which ? 'true' : 'false'}
-                @click=${() => {
-                  host.activeEnd = which;
-                }}
-              >
-                ${label(which)}: ${(which === 'start' ? start : end) ?? '—'}
-              </button>`,
-          )}
-        </div>`
-      : nothing
-  }
-  ${
-    host.rangeTimes
-      ? html`<div class="ends" part="range-times">
-          ${(['start', 'end'] as const).map(
-            (which) =>
-              html`<label
-                >${label(which)} time
-                <input
-                  type="time"
-                  data-end=${which}
-                  .value=${handleTimeOf(host, which)}
-                  @change=${(e: Event) => {
-                    setRangeTime(host, which, (e.target as HTMLInputElement).value);
-                  }}
-              /></label>`,
-          )}
-        </div>`
-      : nothing
-  }
+  return html`${host.showRangeEnds ? renderRangeEnds(host, start, end) : nothing}
+  ${host.rangeTimes ? renderRangeEndTimes(host) : nothing}
   ${
     host.rangeSummary
       ? html`<div part="range-summary" role="status">

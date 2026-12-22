@@ -91,6 +91,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
   static override styles = [WarKitElement.styles, imageComparerStyles];
 
 
+  /** Restores the saved divider position when the element connects. @exception default-path */
   override connectedCallback(): void {
     super.connectedCallback();
     const saved = this.load<number | null>(null);
@@ -126,6 +127,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
   };
 
 
+  /** Applies the start position before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('start') && !changed.has('position'))
@@ -137,6 +139,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
   }
 
 
+  /** Reacts to changed properties after each render. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getImageComparerHost(this);
     super.updated(changed);

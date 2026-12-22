@@ -58,6 +58,7 @@ export abstract class PasswordInputBaseRules extends PasswordInputBaseLocking {
   }
 
 
+  /** Estimates the strength of the current value with the configured estimator. @exception default-path */
   private measure(): WarPasswordInputEstimate {
     const host = getPasswordInputHost(this);
     try {
