@@ -207,6 +207,7 @@ export abstract class MenuBarBaseRender extends MenuBarBaseKeys {
     </war-context-menu>`;
   }
 
+  /** Renders the menu bar with its shown and overflow items. @exception default-path */
   override render(): unknown {
     const host = getMenuBarHost(this);
     const { shown, rest } = host.split();

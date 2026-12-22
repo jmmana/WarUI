@@ -67,6 +67,7 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
   static override styles = passwordInputStyles;
 
 
+  /** Finds the owning form when the element connects. @exception default-path */
   override connectedCallback(): void {
     const host = getPasswordInputHost(this);
     super.connectedCallback();
@@ -77,6 +78,7 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
   }
 
 
+  /** Hides the password and clears timers when the element disconnects. @exception default-path */
   override disconnectedCallback(): void {
     const host = getPasswordInputHost(this);
     super.disconnectedCallback();
@@ -90,6 +92,7 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
   }
 
 
+  /** Normalizes the value and applies retry changes before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getPasswordInputHost(this);
     if (typeof this.value !== 'string') this.value = '';
@@ -117,6 +120,7 @@ export class WarPasswordInput extends PasswordInputBaseFieldProperties {
   }
 
 
+  /** Syncs the mask scroll and the form after each render. @exception default-path */
   protected override updated(changed: PropertyValues<this>): void {
     const host = getPasswordInputHost(this);
     host.syncMaskScroll();
