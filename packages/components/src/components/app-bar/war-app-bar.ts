@@ -157,6 +157,8 @@ export class WarAppBar extends AppBarBaseActionsProperties {
       },
       load: () => import('./features/aids.js'),
     },
+    // Loaded on connect by a bar inside `<war-ui-config>` (app-bar-config).
+    provider: { props: [], load: () => import('./features/provider.js') },
   });
 
   static override styles: CSSResultGroup = [WarElement.styles, appBarStyles];
