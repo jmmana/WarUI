@@ -1,3 +1,5 @@
+import { getSquarifiedRects, getStripRects, getSum } from './treemap-squarify.js';
+
 export interface WarTreemapRect {
   x: number;
   y: number;
@@ -8,83 +10,18 @@ export interface WarTreemapRect {
 export type WarTreemapTile =
   'squarify' | 'slice' | 'dice' | 'slice-dice' | 'binary' | 'pack';
 
-const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-
-/** Splits along one axis in proportion to the values. */
-function strip(
-  values: number[],
-  r: WarTreemapRect,
-  across: boolean,
-): WarTreemapRect[] {
-  const total = sum(values) || 1;
-  let at = 0;
-  return values.map((v) => {
-    const share = v / total;
-    const start = at;
-    at += share;
-    return across
-      ? { ...r, x: r.x + start * r.width, width: share * r.width }
-      : { ...r, y: r.y + start * r.height, height: share * r.height };
-  });
-}
-
-function squarify(
-  values: number[],
-  box: WarTreemapRect,
-  ratio: number,
-): WarTreemapRect[] {
-  const out: WarTreemapRect[] = [];
-  const total = sum(values) || 1;
-  const areas = values.map((v) => (v / total) * box.width * box.height);
-  const r = { ...box };
-  let from = 0;
-  const worst = (row: number[], side: number) => {
-    const s = sum(row);
-    const thick = s / side;
-    return Math.max(
-      ...row.map((a) => {
-        const long = a / thick / thick;
-        return Math.max(long / ratio, ratio / long);
-      }),
-    );
-  };
-  while (from < areas.length) {
-    const side = Math.max(1e-6, Math.min(r.width, r.height));
-    let to = from + 1;
-    while (
-      to < areas.length &&
-      worst(areas.slice(from, to + 1), side) <=
-        worst(areas.slice(from, to), side)
-    )
-      to++;
-    const row = areas.slice(from, to);
-    const thick = sum(row) / side;
-    if (r.width >= r.height) {
-      out.push(...strip(row, { ...r, width: thick }, false));
-      r.x += thick;
-      r.width -= thick;
-    } else {
-      out.push(...strip(row, { ...r, height: thick }, true));
-      r.y += thick;
-      r.height -= thick;
-    }
-    from = to;
-  }
-  return out;
-}
-
-function binary(values: number[], r: WarTreemapRect): WarTreemapRect[] {
+function getBinaryRects(values: number[], r: WarTreemapRect): WarTreemapRect[] {
   if (values.length < 2) return values.map(() => ({ ...r }));
-  const total = sum(values);
+  const total = getSum(values);
   let at = 1;
-  while (at < values.length - 1 && sum(values.slice(0, at)) < total / 2) at++;
+  while (at < values.length - 1 && getSum(values.slice(0, at)) < total / 2) at++;
   const halves = [values.slice(0, at), values.slice(at)];
-  const [a, b] = strip(halves.map(sum), r, r.width >= r.height);
-  return [...binary(halves[0]!, a!), ...binary(halves[1]!, b!)];
+  const [a, b] = getStripRects(halves.map(getSum), r, r.width >= r.height);
+  return [...getBinaryRects(halves[0]!, a!), ...getBinaryRects(halves[1]!, b!)];
 }
 
 /** Circles with area proportional to value, placed on a spiral and fitted. */
-function pack(values: number[], r: WarTreemapRect): WarTreemapRect[] {
+function getPackedRects(values: number[], r: WarTreemapRect): WarTreemapRect[] {
   const radii = values.map((v) => Math.sqrt(Math.max(v, 0)));
   const step = Math.max(...radii, 1e-6) / 12;
   const placed: { x: number; y: number; r: number }[] = [];
@@ -124,10 +61,10 @@ export function treemapLayout(
   depth: number,
   ratio = 1,
 ): WarTreemapRect[] {
-  if (tile === 'slice') return strip(values, r, false);
-  if (tile === 'dice') return strip(values, r, true);
-  if (tile === 'slice-dice') return strip(values, r, depth % 2 === 1);
-  if (tile === 'binary') return binary(values, r);
-  if (tile === 'pack') return pack(values, r);
-  return squarify(values, r, ratio);
+  if (tile === 'slice') return getStripRects(values, r, false);
+  if (tile === 'dice') return getStripRects(values, r, true);
+  if (tile === 'slice-dice') return getStripRects(values, r, depth % 2 === 1);
+  if (tile === 'binary') return getBinaryRects(values, r);
+  if (tile === 'pack') return getPackedRects(values, r);
+  return getSquarifiedRects(values, r, ratio);
 }

@@ -5,7 +5,8 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarTreemap } from './war-treemap.js';
 import * as extras from '../chart-kit/features/extras.js';
+import * as tiles from './features/tiles.js';
 
-provideFeatures(WarTreemap, { extras });
+provideFeatures(WarTreemap, { extras, tiles });
 
 export * from './war-treemap.js';
