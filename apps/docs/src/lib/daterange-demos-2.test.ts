@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { rangeDemos2 } from './daterange-demos-2.js';
+// Loaded while the file is collected, not inside the first test's time limit.
+import '@warlockcode/warui';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -25,14 +27,14 @@ const click = async (el: WarDateTimePicker, ...days: string[]) => {
   }
 };
 
-test('every constraint and navigation example mounts as a range picker', async () => {
-  for (const id of Object.keys(rangeDemos2)) {
-    const { el, target } = await open(id);
+test.each(Object.keys(rangeDemos2))(
+  '%s mounts as a range picker',
+  async (id) => {
+    const { el } = await open(id);
     expect(el.selection, id).toBe('range');
     expect(el.shadowRoot, id).not.toBeNull();
-    target.remove();
-  }
-});
+  },
+);
 
 test('constraints refuse what they describe', async () => {
   const { el: min } = await open('DATE-A08-F08');

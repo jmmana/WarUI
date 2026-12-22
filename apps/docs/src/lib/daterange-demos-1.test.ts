@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+// Loaded while the file is collected, not inside the first test's time limit.
+import '@warlockcode/warui';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -10,10 +12,15 @@ const modules = import.meta.glob<{ default: Example }>(
   '../examples/date-range-picker/*.ts',
 );
 
-test('every date range example mounts a range picker without errors', async () => {
-  const ids = Object.keys(modules);
-  expect(ids.length).toBeGreaterThan(40);
-  for (const path of ids) {
+test('there are more than 40 date range examples', () => {
+  expect(Object.keys(modules).length).toBeGreaterThan(40);
+});
+
+// One test per example: a single loop over all of them needed minutes on a busy
+// machine and said nothing about which one was slow.
+test.each(Object.keys(modules))(
+  '%s mounts a range picker without errors',
+  async (path) => {
     const mod = await modules[path]!();
     const target = document.createElement('div');
     document.body.append(target);
@@ -24,9 +31,8 @@ test('every date range example mounts a range picker without errors', async () =
     expect(el, path).not.toBeNull();
     expect(el!.selection, path).toBe('range');
     expect(el!.shadowRoot, path).not.toBeNull();
-    target.remove();
-  }
-}, 120000);
+  },
+);
 
 test('range examples enforce what they describe', async () => {
   const open = async (id: string) => {
