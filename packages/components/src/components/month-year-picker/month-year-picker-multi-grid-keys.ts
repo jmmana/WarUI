@@ -1,0 +1,50 @@
+import type { MonthYearPickerHost } from './month-year-picker-host.js';
+
+/** Executes _handleMultiGridKeyDown for WarMonthYearPicker. */
+export function _handleMultiGridKeyDown(
+  host: MonthYearPickerHost,
+  event: KeyboardEvent,
+): void {
+  const items = host._visibleMultiItems();
+  const count = items.length;
+  if (count === 0) return;
+  const cols = host.granularity === 'year' ? 4 : host._gridColumns();
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+    event.preventDefault();
+    host.selectAll();
+    return;
+  }
+
+  switch (event.key) {
+    case 'ArrowRight':
+      event.preventDefault();
+      host._multiFocusedIdx = (host._multiFocusedIdx + 1) % count;
+      break;
+    case 'ArrowLeft':
+      event.preventDefault();
+      host._multiFocusedIdx = (host._multiFocusedIdx - 1 + count) % count;
+      break;
+    case 'ArrowDown':
+      event.preventDefault();
+      host._multiFocusedIdx = (host._multiFocusedIdx + cols) % count;
+      break;
+    case 'ArrowUp':
+      event.preventDefault();
+      host._multiFocusedIdx = (host._multiFocusedIdx - cols + count) % count;
+      break;
+    case 'Enter':
+    case ' ': {
+      event.preventDefault();
+      const target = items[host._multiFocusedIdx];
+      if (target) host._handleMultiCellClick(target);
+      break;
+    }
+    case 'Escape':
+      event.preventDefault();
+      host.hide('escape');
+      break;
+    default:
+      break;
+  }
+}
