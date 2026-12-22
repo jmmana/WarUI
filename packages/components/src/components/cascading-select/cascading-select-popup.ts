@@ -58,32 +58,6 @@ export function focus(host: CascadingSelectHost): void {
   host.renderRoot.querySelector<HTMLElement>('.field')?.focus();
 }
 
-/** Executes place for WarCascadingSelect. */
-export function place(self: CascadingSelectHost): void {
-  const internals = getCascadingSelectInternals(self);
-  const popup = self.renderRoot.querySelector<HTMLElement>('.popup');
-  if (!popup || self.inline) return;
-  const [v, a] = self.placement.split('-');
-  let vertical = v === 'top' ? 'top' : 'bottom';
-  if (self.flip) {
-    const host = self.getBoundingClientRect();
-    const need = popup.getBoundingClientRect().height + self.offset;
-    const room = self.ownerDocument.defaultView?.innerHeight ?? 0;
-    const below = room - host.bottom;
-    const above = host.top;
-    if (vertical === 'bottom' && below < need && above > below)
-      vertical = 'top';
-    else if (vertical === 'top' && above < need && below > above)
-      vertical = 'bottom';
-  }
-  const align = a === 'end' ? 'end' : 'start';
-  if (vertical !== internals.vertical || align !== internals.align) {
-    internals.vertical = vertical;
-    internals.align = align;
-    self.requestUpdate();
-  }
-}
-
 /** Executes columns for WarCascadingSelect. */
 export function handleColumns(host: CascadingSelectHost): CascadingNode[][] {
   const internals = getCascadingSelectInternals(host);

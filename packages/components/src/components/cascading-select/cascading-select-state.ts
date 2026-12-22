@@ -153,7 +153,11 @@ export function syncFromValue(host: CascadingSelectHost): void {
   internals.checked = keys;
   internals.pendingValue = pending.length > 0 ? pending : undefined;
   if (pending.length > 0 && host.resolveValue)
-    handleWithLoader(host, (loader) => void loader.resolvePending(host, pending));
+    handleWithLoader(host, (loader) => {
+      // A later value replaced this one while the code was arriving.
+      if (internals.pendingValue === pending && !internals.disposed)
+        void loader.resolvePending(host, pending);
+    });
   else if (pending.length > 0 && internals.tree.size > 0)
     host.emit('invalidvalue', { values: pending });
 }

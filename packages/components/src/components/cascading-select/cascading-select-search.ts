@@ -1,5 +1,5 @@
 import { cascadingSelectFormatMessage, cascadingSelectMatches, cascadingSelectNormalize, cascadingSelectPath, cascadingSelectSearch, cascadingSelectToggle, cascadingSelectWalk, type CascadingNode, type CascadingSearchOptions } from './cascading-model.js';
-import { handleWithLoader } from './cascading-select-loader.js';
+import { handleSearch } from './cascading-select-loader.js';
 import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
 import { strict, commit } from './cascading-select-state.js';
@@ -98,7 +98,7 @@ export function setQuery(host: CascadingSelectHost, text: string): void {
   if (host.remoteSearch && text.trim()) {
     clearTimeout(internals.searchTimer);
     internals.searchTimer = setTimeout(
-      () => handleWithLoader(host, (loader) => void loader.runRemote(host, text)),
+      () => handleSearch(host, text),
       host.searchDelay,
     );
   }

@@ -35,7 +35,7 @@ function applyLoaded(host: CascadingSelectHost, node: CascadingNode, raw: readon
   );
 }
 
-/** Executes schedule for WarCascadingSelect. */
+/** Executes handleQueue for WarCascadingSelect. */
 export function handleQueue<T>(host: CascadingSelectHost, job: () => Promise<T>): Promise<T> {
   const internals = getCascadingSelectInternals(host);
   return new Promise<T>((resolve, reject) => {
@@ -79,7 +79,7 @@ export async function handleLoad(
   applyLoaded(host, node, raw, append);
 }
 
-/** Executes runRemote for WarCascadingSelect. */
+/** Executes handleRemote for WarCascadingSelect. */
 export async function handleRemote(host: CascadingSelectHost, text: string): Promise<void> {
   const internals = getCascadingSelectInternals(host);
   host.emit('searchrequest', { text });
@@ -127,5 +127,3 @@ export async function resolvePending(host: CascadingSelectHost, pending: unknown
   }
   host.requestUpdate();
 }
-
-export { handleQueue as schedule, handleLoad as runLoad, handleRemote as runRemote };
