@@ -33,18 +33,6 @@ export const rangeDemos8: Record<string, Feature> = {
       h.button('Redo', () => h.el.redo());
     },
   },
-  'DATE-A03-F27': {
-    title: 'Native form integration and serialization',
-    behaviour:
-      'With startName and endName the range is submitted as two form entries; the log shows the FormData.',
-    props: range({ startName: 'check-in', endName: 'check-out', name: 'stay' }),
-    setup: (h) => {
-      h.button('Show form data', () => {
-        const form = h.el.closest('form');
-        h.log(form ? JSON.stringify([...new FormData(form)]) : 'no form');
-      });
-    },
-  },
   // ---- A05 navigation -----------------------------------------------------
   'DATE-A05-F14': {
     title: 'Animated month transitions',
