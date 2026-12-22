@@ -7,18 +7,12 @@ export {
   niceDomain,
   stackTops,
   formatTick,
-  valueStops,
 } from './line-chart-scale.js';
 export {
   runs,
   linearPath,
-  monotonePath,
   DASHES,
   dashArray,
-  cardinalPath,
-  naturalPath,
-  stepPath,
-  seriesPath,
   markerPath,
 } from './line-chart-paths.js';
 export { LINE_PALETTES, assignSlots } from './line-chart-colors.js';
@@ -45,3 +39,11 @@ export type {
   GradientStop,
 } from './line-chart-core-types.js';
 export type { LineArea, LineBand };
+export {
+  monotonePath,
+  cardinalPath,
+  naturalPath,
+  stepPath,
+  seriesPath,
+} from './line-chart-curves.js';
+export { valueStops } from './line-chart-value-stops.js';

@@ -9,11 +9,15 @@ import type * as Coordination from './features/coordination.js';
 
 import type * as Timers from './features/timers.js';
 import { defineFeatures } from '../../base/features.js';
-import { type WarAlertDialogReason, type WarAlertDialogResult } from './alert-dialog-types.js';
+import {
+  type WarAlertDialogReason,
+  type WarAlertDialogResult,
+} from './alert-dialog-types.js';
 
 import { defaults } from './alert-dialog-defaults.js';
 
 import { getAlertDialogHost } from './alert-dialog-host.js';
+import { decisions, loadDecisions } from './alert-dialog-decisions.js';
 import { AlertDialogBaseContentProperties } from './alert-dialog-base-content-properties.js';
 
 /**
@@ -123,6 +127,23 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     this.addEventListener('click', getAlertDialogHost(this).handleContentClick);
   }
 
+  /** A press that still waits for its code belongs to the opening it was made in. */
+  override requestUpdate(
+    ...args: Parameters<AlertDialogBaseContentProperties['requestUpdate']>
+  ): void {
+    if (args[0] === 'open')
+      getAlertDialogHost(this).pendingDecision = undefined;
+    super.requestUpdate(...args);
+  }
+
+  /** An open dialog is ready once its confirm flow is here. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    const done = super.getUpdateComplete();
+    return done.then((ok) =>
+      decisions.load ? decisions.load.then(() => ok) : ok,
+    );
+  }
+
   override connectedCallback(): void {
     const host = getAlertDialogHost(this);
     super.connectedCallback();
@@ -142,6 +163,7 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     this.ownerDocument.removeEventListener('click', host.handleTrigger);
     host.observer?.disconnect();
     host.isShown = false;
+    host.pendingDecision = undefined;
     host.applyRelease();
     super.disconnectedCallback();
   }
@@ -186,8 +208,11 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
       if (this.promptLabel) this.value = '';
       if (this.steps.length) this.step = 0;
     }
-    if (this.open) host.isMounted = true;
-    else if (this.unmountOnClose && !host.isShown && !host.isLeaving)
+    if (this.open) {
+      host.isMounted = true;
+      if (!decisions.module && !decisions.load) void loadDecisions();
+    }
+    if (!this.open && this.unmountOnClose && !host.isShown && !host.isLeaving)
       host.isMounted = false;
     this.setAttribute('data-war-state', host.state);
   }
@@ -238,5 +263,11 @@ declare global {
   }
 }
 
-export { type WarAlertDialogReason, type WarAlertDialogResult, type WarAlertDialogStep, type WarAlertDialogContext, type WarAlertDialogStore } from './alert-dialog-types.js';
+export {
+  type WarAlertDialogReason,
+  type WarAlertDialogResult,
+  type WarAlertDialogStep,
+  type WarAlertDialogContext,
+  type WarAlertDialogStore,
+} from './alert-dialog-types.js';
 export { setWarAlertDialogDefaults } from './alert-dialog-defaults.js';

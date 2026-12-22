@@ -10,8 +10,9 @@ import {
 import { applyUpdateChanges } from './line-chart-update.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { getAccessibleName } from './line-chart-labels.js';
+import { getAccessibleName } from './line-chart-label-text.js';
 import { getLineChartHost } from './line-chart-host.js';
+import { hasPartsInUse } from './line-chart-records.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
 import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
@@ -57,9 +58,6 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
-  /** The area and band module; loaded once a series uses either. */
-  private areaFeature?: typeof import('./features/area.js');
-  private areaLoad?: Promise<void>;
   private warnedName = '';
   private unsubscribe: (() => void) | undefined;
 
@@ -68,12 +66,12 @@ export class WarLineChart extends LineChartPropertiesBase {
   }
 
   protected override getUpdateComplete(): Promise<boolean> {
+    const host = getLineChartHost(this);
     const done = super.getUpdateComplete();
-    if (this.areaFeature || !this.series?.some((s) => s.area || s.band))
-      return done;
+    if (!hasPartsInUse(host)) return done;
     return done.then((ok) =>
-      this.areaLoad && !this.areaFeature
-        ? this.areaLoad.then(() => super.getUpdateComplete())
+      host.partLoads.size
+        ? Promise.all(host.partLoads).then(() => this.getUpdateComplete())
         : ok,
     );
   }
@@ -88,6 +86,30 @@ export class WarLineChart extends LineChartPropertiesBase {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     super.disconnectedCallback();
+  }
+
+  /** Reports the animation and the data issues of an update that drew new data. */
+  private emitDataEvents(changed: PropertyValues): void {
+    const host = getLineChartHost(this);
+    // Nothing to report while the code that reads the data is downloading.
+    const dataChanged =
+      !host.isDataPending &&
+      (DATA_KEYS.some((k) => changed.has(k)) || changed.size === 0);
+    if (dataChanged) {
+      const duration = host.animated ? host.duration : 0;
+      this.emit('animation-start', { duration });
+      if (duration === 0) this.emit('animation-end', { duration });
+      else
+        setTimeout(
+          () => this.isConnected && this.emit('animation-end', { duration }),
+          duration,
+        );
+      if (this.resolved.issues.length) {
+        this.emit('data-issue', { issues: this.resolved.issues });
+        for (const issue of this.resolved.issues)
+          devWarn('war-line-chart', issue.message);
+      }
+    }
   }
 
   override updated(changed: PropertyValues): void {
@@ -108,23 +130,7 @@ export class WarLineChart extends LineChartPropertiesBase {
       changed.get('autoResize') !== undefined
     )
       applyResizeObserver(getLineChartHost(this));
-    const dataChanged =
-      DATA_KEYS.some((k) => changed.has(k)) || changed.size === 0;
-    if (dataChanged) {
-      const duration = host.animated ? host.duration : 0;
-      this.emit('animation-start', { duration });
-      if (duration === 0) this.emit('animation-end', { duration });
-      else
-        setTimeout(
-          () => this.isConnected && this.emit('animation-end', { duration }),
-          duration,
-        );
-      if (this.resolved.issues.length) {
-        this.emit('data-issue', { issues: this.resolved.issues });
-        for (const issue of this.resolved.issues)
-          devWarn('war-line-chart', issue.message);
-      }
-    }
+    this.emitDataEvents(changed);
     const name = getAccessibleName(getLineChartHost(this));
     if (
       !name &&

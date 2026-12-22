@@ -1,4 +1,5 @@
-import { readField, type LineIssue } from './line-chart-core.js';
+import type { LineIssue } from './line-chart-core-types.js';
+import { readField } from './line-chart-fields.js';
 import {
   type LineDataOptions,
   type LineInput,
