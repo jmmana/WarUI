@@ -1,4 +1,3 @@
-import type { TreeViewRow } from './tree-view-data.js';
 import type { WarTreeSelectionMode } from './tree-view-types.js';
 
 export interface SelectGesture {
@@ -9,14 +8,14 @@ export interface SelectGesture {
 }
 
 /** The keys a gesture leaves selected, or undefined when it changes nothing. */
-export function getNextSelection(
+export function getNextSelection<T extends { key: string }>(
   mode: WarTreeSelectionMode,
   current: ReadonlySet<string>,
   target: string,
   context: {
-    rows: readonly TreeViewRow[];
+    rows: readonly T[];
     anchor: string | undefined;
-    canSelect: (row: TreeViewRow) => boolean;
+    canSelect: (row: T) => boolean;
   },
   gesture: SelectGesture,
 ): string[] | undefined {
