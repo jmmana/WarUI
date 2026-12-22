@@ -13,7 +13,8 @@ import { cssomStyle } from '../../../base/cssom-style.js';
 import { formatGeoValue } from '../geo-map-data.js';
 import { getScreenPoint, applyBoundsZoom } from '../geo-map-actions.js';
 import { getDotAt, renderDots, DENSE } from '../geo-map-dots.js';
-import { createLocator, getPoints } from '../geo-map-places.js';
+import { createFlowLocator } from '../geo-map-locator.js';
+import { getPoints } from '../geo-map-places.js';
 import { formatPointName, openStack } from '../geo-map-stack.js';
 import type { GeoMapHost } from '../geo-map-host.js';
 import type { WarGeoMapFlow, WarGeoMapPoint } from '../geo-map-types.js';
@@ -161,7 +162,7 @@ function renderFlows(host: GeoMapHost, unit: number): SVGTemplateResult[] {
   const flows: readonly WarGeoMapFlow[] = Array.isArray(host.flows)
     ? host.flows
     : [];
-  const locate = createLocator(
+  const locate = createFlowLocator(
     getPoints(host.points),
     host.model.regions,
     host.model.project,

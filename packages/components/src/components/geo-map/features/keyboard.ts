@@ -4,8 +4,8 @@ import { handleFeatureCall } from '../../../base/handle-feature-call.js';
 import {
   applyBack,
   applyZoom,
+  getScreenPoint,
   setMapView,
-  syncViewToPoint,
 } from '../geo-map-actions.js';
 import type { GeoMapHost } from '../geo-map-host.js';
 import type { GeoTarget } from '../geo-map-input.js';
@@ -18,6 +18,22 @@ const PAN: Record<Arrow, [number, number]> = {
   ArrowUp: [0, 1],
   ArrowDown: [0, -1],
 };
+
+/** Pans so that a world point is inside the shown area. */
+function syncViewToPoint(
+  host: GeoMapHost,
+  point: readonly [number, number],
+): void {
+  const { width, height } = host.getSize();
+  const [x, y] = getScreenPoint(host, point);
+  if (x >= 0 && x <= width && y >= 0 && y <= height) return;
+  const { view } = host;
+  setMapView(host, {
+    k: view.k,
+    x: view.x + width / 2 - x,
+    y: view.y + height / 2 - y,
+  });
+}
 
 /** Focuses the item an arrow key leads to and brings it into view. */
 async function focusNeighbour(
