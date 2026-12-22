@@ -19,6 +19,7 @@ import { getProjectionName } from './geo-map-space.js';
 const LIGHT = new Set<PropertyKey>([
   'view',
   'tip',
+  'stack',
   'announcement',
   'isTableOpen',
   'markerFocus',
@@ -83,6 +84,7 @@ export function updateMap(host: GeoMapHost, changed: PropertyValues): void {
       getPlaces(host.points, host.flows),
       getProjector(host),
     );
+  if (changed.get('points') !== undefined) host.stack = null;
   if (!host.colorScale || has(COLORS)) updateColors(host);
   if ([...changed.keys()].some((name) => !LIGHT.has(name))) host.version++;
 }

@@ -12,10 +12,13 @@ import {
 import { cssomStyle } from '../../../base/cssom-style.js';
 import { formatGeoValue } from '../geo-map-data.js';
 import { getScreenPoint, applyBoundsZoom } from '../geo-map-actions.js';
+import { getDotAt, renderDots, DENSE } from '../geo-map-dots.js';
 import { createLocator, getPoints } from '../geo-map-places.js';
+import { formatPointName, openStack } from '../geo-map-stack.js';
 import type { GeoMapHost } from '../geo-map-host.js';
 import type { WarGeoMapFlow, WarGeoMapPoint } from '../geo-map-types.js';
 export { layerStyles as styles } from '../geo-map-layer-styles.js';
+export { renderStack } from '../geo-map-stack.js';
 
 interface Marker extends GeoCluster {
   radius: number;
@@ -47,7 +50,6 @@ function getLayout(host: GeoMapHost): Layout {
   const key = `${step}|${host.model.unit}|${host.model.central}`;
   const held = layouts.get(host);
   if (held?.key === key && held.points === host.points) return held;
-  const points = getPoints(host.points);
   const located = getLocatedPoints(host);
   const groups = clusterPoints(located, step);
   const largest = located.reduce((m, p) => Math.max(m, p.value), 0);
@@ -56,8 +58,8 @@ function getLayout(host: GeoMapHost): Layout {
     radius: getRadius(group, largest),
   }));
   const layout = { key, points: host.points!, located, markers };
-  layouts.set(host, { ...layout, points: host.points! });
-  return { ...layout, points };
+  layouts.set(host, layout);
+  return layout;
 }
 
 /** Bubble radius in pixels: the area follows the value. */
@@ -84,7 +86,7 @@ export function formatMarker(
     title:
       marker.members.length > 1
         ? host.formatText('geoMapCluster', { count: marker.members.length })
-        : (first.label ?? first.id ?? host.formatText('geoMapKindPlace')),
+        : formatPointName(host, first),
     lines: value,
   };
 }
@@ -107,6 +109,11 @@ export function handleMarker(host: GeoMapHost, index: number): void {
   const points = marker.members.map((i) => all[i]!);
   if (!host.emit('point-click', { points }, { cancelable: true })) return;
   if (points.length < 2) return;
+  // Nothing left to zoom into: list them, so that each can be chosen.
+  if (host.noZoom || host.view.k >= host.maxZoom - 1e-6) {
+    void openStack(host, marker.members);
+    return;
+  }
   const bounds = createBounds();
   for (const i of marker.members)
     extendBounds(bounds, layout.located[i]!.x, layout.located[i]!.y);
@@ -187,17 +194,74 @@ function renderMarker(
   </g>`;
 }
 
-/** Flows and the markers inside the shown area. */
+/** Which markers the shown area holds, with a margin of one bubble. */
+function getShownMarkers(host: GeoMapHost, markers: Marker[]): number[] {
+  const { width, height } = host.getSize();
+  const fit = host.getFit();
+  const { k, x, y } = host.view;
+  const shown: number[] = [];
+  markers.forEach((marker, i) => {
+    const px = (marker.x * fit.scale + fit.dx) * k + x;
+    const py = (marker.y * fit.scale + fit.dy) * k + y;
+    if (px > -30 && px < width + 30 && py > -30 && py < height + 30)
+      shown.push(i);
+  });
+  return shown;
+}
+
+/** The colour of a marker that is a single point. */
+function getColor(host: GeoMapHost, marker: Marker): string {
+  if (marker.members.length > 1) return '';
+  return getPoints(host.points)[marker.members[0]!]!.color ?? '';
+}
+
+/** Flows and the markers inside the shown area; dots when they are too many. */
 export function render(host: GeoMapHost): SVGTemplateResult {
   const unit = 1 / (host.getFit().scale * host.view.k);
   const { markers } = getLayout(host);
-  const { width, height } = host.getSize();
+  const shown = getShownMarkers(host, markers);
+  if (shown.length > DENSE)
+    return svg`<g class="flows">${renderFlows(host, unit)}</g>
+      ${renderDots(markers, (i) => getColor(host, markers[i]!))}`;
+  // The focused marker stays, so that panning does not drop the focus.
+  const isFocusOut =
+    host.markerFocus < markers.length && !shown.includes(host.markerFocus);
+  if (isFocusOut) shown.push(host.markerFocus);
   return svg`<g class="flows">${renderFlows(host, unit)}</g>
-    <g class="markers">${markers.map((marker, i) => {
-      const [x, y] = getScreenPoint(host, [marker.x, marker.y]);
-      const isShown = x > -30 && x < width + 30 && y > -30 && y < height + 30;
-      return isShown || i === host.markerFocus
-        ? renderMarker(host, marker, i, unit)
-        : '';
-    })}</g>`;
+    <g class="markers">${shown.map((i) =>
+      renderMarker(host, markers[i]!, i, unit),
+    )}</g>`;
+}
+
+/** The dot under the pointer, when the places are drawn as dots. */
+function getPointedDot(host: GeoMapHost, event: Event): number {
+  const node = event.target as Element;
+  const map = node.closest('svg[part="svg"]');
+  if (!map || !node.classList.contains('dot')) return -1;
+  const box = map.getBoundingClientRect();
+  const ratio = box.width ? host.getSize().width / box.width : 1;
+  const { clientX, clientY } = event as MouseEvent;
+  const fit = host.getFit();
+  const { k, x, y } = host.view;
+  return getDotAt(
+    getLayout(host).markers,
+    (((clientX - box.left) * ratio - x) / k - fit.dx) / fit.scale,
+    (((clientY - box.top) * ratio - y) / k - fit.dy) / fit.scale,
+    1 / (fit.scale * k),
+  );
+}
+
+/** Dots are not nodes of their own: finds the one a click or hover is on. */
+export function createController(host: GeoMapHost): object {
+  host.renderRoot.addEventListener('click', (event) => {
+    const index = host.isDragged ? -1 : getPointedDot(host, event);
+    if (index >= 0) handleMarker(host, index);
+  });
+  host.renderRoot.addEventListener('pointermove', (event) => {
+    const index = host.noTooltip ? -1 : getPointedDot(host, event);
+    if (index < 0) return;
+    const [x, y] = getScreenPoint(host, getMarkerCenter(host, index));
+    host.tip = { ...formatMarker(host, index), x, y };
+  });
+  return {};
 }

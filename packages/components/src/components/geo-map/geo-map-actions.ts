@@ -18,6 +18,7 @@ export function setMapView(host: GeoMapHost, next: GeoView): boolean {
   if (view.k === k && view.x === x && view.y === y) return false;
   host.view = view;
   host.tip = null;
+  host.stack = null;
   host.emit('view-change', { zoom: view.k, x: view.x, y: view.y });
   return true;
 }

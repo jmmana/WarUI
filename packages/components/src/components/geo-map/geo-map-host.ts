@@ -24,6 +24,8 @@ export interface GeoMapInternals {
   view: GeoView;
   measured: number;
   tip: GeoTip | null;
+  /** Indexes of the points listed because no zoom separates them. */
+  stack: number[] | null;
   focusKey: string;
   markerFocus: number;
   hiddenClasses: string[];

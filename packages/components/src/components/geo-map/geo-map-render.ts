@@ -180,6 +180,9 @@ export function renderGeoMap(host: GeoMapHost): TemplateResult {
                   : nothing
               }
               ${host.renderPart('tooltip')}
+              ${host
+                .feature<typeof import('./features/layers.js')>('layers')
+                ?.renderStack(host)}
             </div>
             ${renderLegend(host)} ${renderFeatureError(host)}
             ${renderTableArea(host)}`

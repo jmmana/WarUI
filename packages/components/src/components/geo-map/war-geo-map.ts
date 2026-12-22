@@ -64,6 +64,7 @@ const watchWidth = createWidthWatcher();
  * @csspart point - One bubble.
  * @csspart cluster - One group of bubbles.
  * @csspart flow - One flow line.
+ * @csspart stack - List of the points that no zoom separates.
  * @csspart tile - One raster tile.
  * @csspart attribution - Credit of the tiles.
  * @csspart tooltip - The tooltip.
@@ -89,6 +90,7 @@ export class WarGeoMap extends GeoMapProps {
     view: { state: true },
     measured: { state: true },
     tip: { state: true },
+    stack: { state: true },
     focusKey: { state: true },
     markerFocus: { state: true },
     hiddenClasses: { state: true },
@@ -136,6 +138,7 @@ export class WarGeoMap extends GeoMapProps {
   declare private view: GeoView;
   declare private measured: number;
   declare private tip: GeoTip | null;
+  declare private stack: number[] | null;
   declare private focusKey: string;
   declare private markerFocus: number;
   declare private hiddenClasses: string[];
@@ -156,6 +159,7 @@ export class WarGeoMap extends GeoMapProps {
     this.view = { k: 1, x: 0, y: 0 };
     this.measured = 0;
     this.tip = null;
+    this.stack = null;
     this.focusKey = '';
     this.markerFocus = 0;
     this.hiddenClasses = [];

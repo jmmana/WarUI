@@ -41,3 +41,45 @@ test('waits for another projection instead of drawing twice', async () => {
   await map.updateComplete;
   expect(findAll(map, '.region')).toHaveLength(2);
 });
+
+const spot = (id: string) => ({ id, label: `Spot ${id}`, lon: 5, lat: 5 });
+
+test('lists the points that no zoom separates', async () => {
+  const map = await mount({
+    points: [spot('one'), spot('two')],
+    maxZoom: 2,
+  });
+  const chosen: string[] = [];
+  map.addEventListener('war-point-click', (event) => {
+    const { points } = (event as CustomEvent<{ points: { id: string }[] }>)
+      .detail;
+    chosen.push(points.map((p) => p.id).join());
+  });
+  const click = () =>
+    find(map, '[data-marker]').dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+  await expect.poll(() => findAll(map, '[data-marker]').length).toBe(1);
+  click();
+  await map.updateComplete;
+  expect(map.getView().zoom).toBe(2);
+  click();
+  await expect.poll(() => findAll(map, '.stack li button').length).toBe(2);
+  findAll(map, '.stack li button')[1]!.click();
+  expect(chosen.at(-1)).toBe('two');
+  find(map, '.stack').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  await expect.poll(() => findAll(map, '.stack')).toHaveLength(0);
+});
+
+test('draws thousands of places as a few paths', async () => {
+  const points = Array.from({ length: 2000 }, (_, i) => ({
+    lon: (i % 100) / 5,
+    lat: Math.floor(i / 100) / 2,
+  }));
+  const map = await mount({ points, noCluster: true });
+  await expect.poll(() => findAll(map, '.dot').length).toBeGreaterThan(0);
+  expect(findAll(map, '[data-marker]')).toHaveLength(0);
+  expect(findAll(map, '.dot').length).toBeLessThan(5);
+});
