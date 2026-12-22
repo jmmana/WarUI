@@ -148,13 +148,6 @@ export const WarWorkflowDesigner = defineComponent({
         },
         [
           ...(slots.default?.() ?? []),
-          slots['editor-{type}']
-            ? h(
-                'span',
-                { slot: 'editor-{type}', style: 'display: contents' },
-                slots['editor-{type}']?.(),
-              )
-            : null,
           slots['toolbar']
             ? h(
                 'span',

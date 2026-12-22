@@ -56,6 +56,7 @@ export class ValidationController implements ReactiveController {
   }
 }
 
+/** Creates the validation of one designer. */
 export function createController(
   host: WarWorkflowDesigner,
 ): ValidationController {
@@ -87,6 +88,7 @@ export function getProblemText(
   return problem.detail ? `${text} ${problem.detail}` : text;
 }
 
+/** Renders the list of problems. */
 export function render(host: WarWorkflowDesigner, t: Translate) {
   if (!getFeatureController(host, 'validation')) return undefined;
   const { problems } = host;

@@ -3,10 +3,6 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-workflow-designer @ref="element" @attributes="ElementAttributes">
-    @if (Editor-{type}Content is not null)
-    {
-        <span slot="editor-{type}">@Editor-{type}Content</span>
-    }
     @if (ToolbarContent is not null)
     {
         <span slot="toolbar">@ToolbarContent</span>

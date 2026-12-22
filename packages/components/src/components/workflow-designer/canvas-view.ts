@@ -9,7 +9,7 @@ import type {
   WorkflowStep,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import '../diagram/war-diagram.js';
-import { buildDiagramModel } from './canvas-model.js';
+import { createCanvasModel } from './canvas-model.js';
 import { renderBadge, renderStatus } from './outline-view.js';
 import {
   getPortName,
@@ -34,7 +34,7 @@ function handleSelection(
 }
 
 /** Starts a connection from a way out: drag to a step, or click it and then a step. */
-function startConnection(
+function handleConnectionStart(
   host: WarWorkflowDesigner,
   id: string,
   event: PointerEvent,
@@ -64,7 +64,7 @@ function renderHandles(
         class="handle"
         data-output=${port.id}
         title=${name || t('workflowNextStep')}
-        @pointerdown=${(event: PointerEvent) => startConnection(host, step.id, event)}
+        @pointerdown=${(event: PointerEvent) => handleConnectionStart(host, step.id, event)}
       >
         ${name || '+'}
       </button>`;
@@ -136,8 +136,9 @@ function renderLink(
   </div>`;
 }
 
+/** Renders the diagram with its cards and connection buttons. */
 export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
-  const { model, branches } = buildDiagramModel(host, t);
+  const { model, branches } = createCanvasModel(host, t);
   const selected = host.selectedIds.filter((id) => model.getNode(id));
   const stop = (event: Event) => event.stopPropagation();
   return html`<war-diagram

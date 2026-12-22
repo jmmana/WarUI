@@ -27,9 +27,10 @@ const watchWidth = createWidthWatcher();
  * A designer of automation and approval flows: a palette of step types, a
  * canvas with automatic layout, a properties panel, validation and a run view.
  * It never runs the flow. Spanish texts: `@warlockcode/warui/locales/es`.
+ * An element slotted as `editor-{type}` replaces the generated property fields
+ * of the selected step of that type.
  * @tag war-workflow-designer
  *
- * @slot editor-{type} - Replaces the generated property fields of the selected step of that type.
  * @slot toolbar - Buttons of the application, at the end of the toolbar.
  * @csspart toolbar - Undo, redo, clipboard and view buttons.
  * @csspart palette - The step types to add.

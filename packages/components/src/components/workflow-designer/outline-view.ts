@@ -46,7 +46,7 @@ export function renderBadge(
 }
 
 /** Moves the focus between the steps with the arrow, Home and End keys. */
-function moveFocus(event: KeyboardEvent): void {
+function handleOutlineKey(event: KeyboardEvent): void {
   const list = (
     event.currentTarget as HTMLElement
   ).querySelectorAll<HTMLButtonElement>('.outline-step');
@@ -112,6 +112,7 @@ function renderItem(
   </li>`;
 }
 
+/** Renders the steps as an ordered list. */
 export function renderOutline(host: WarWorkflowDesigner, t: Translate) {
   const outline = getWorkflowOutline(host.flow, host.types);
   if (!outline.length) return html`<p class="hint">${t('workflowEmpty')}</p>`;
@@ -123,7 +124,7 @@ export function renderOutline(host: WarWorkflowDesigner, t: Translate) {
     class="outline"
     part="outline"
     aria-label=${t('workflowOutline')}
-    @keydown=${moveFocus}
+    @keydown=${handleOutlineKey}
   >
     ${repeat(
       outline,

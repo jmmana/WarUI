@@ -15,7 +15,7 @@ export type Translate = (
   values?: Record<string, string | number>,
 ) => string;
 
-const capital = (text: string): string =>
+const formatCapital = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The label of a step type: its own, or the translation of a built-in one. */
@@ -25,7 +25,7 @@ export function getTypeName(
 ): string {
   if (!type) return '?';
   if (type.label !== undefined) return type.label;
-  const key = `workflowType${capital(type.id)}`;
+  const key = `workflowType${formatCapital(type.id)}`;
   const text = t(key);
   return text === key ? type.id : text;
 }
@@ -42,7 +42,7 @@ export function getStepName(
 /** The label of a way out; the built-in branches are translated. */
 export function getPortName(port: WorkflowPort, t: Translate): string {
   if (port.label !== undefined) return port.label;
-  const key = `workflowBranch${capital(port.id)}`;
+  const key = `workflowBranch${formatCapital(port.id)}`;
   const text = t(key);
   return text === key ? port.id : text;
 }

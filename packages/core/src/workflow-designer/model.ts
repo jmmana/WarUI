@@ -24,9 +24,9 @@ export function readWorkflow(input: unknown): WorkflowValue {
   const value = raw as Partial<WorkflowValue> | null | undefined;
   const items = <T>(list: unknown, keys: string[]): T[] =>
     Array.isArray(list)
-      ? list.filter(
+      ? ((list as (Record<string, unknown> | null)[]).filter(
           (item) => item && keys.every((key) => typeof item[key] === 'string'),
-        )
+        ) as T[])
       : [];
   return {
     steps: items<WorkflowStep>(value?.steps, ['id', 'type']),

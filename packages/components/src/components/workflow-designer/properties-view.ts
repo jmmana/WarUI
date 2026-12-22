@@ -145,6 +145,7 @@ function renderEditor(
   return renderFields(host, step, t);
 }
 
+/** Renders the panel of the last selected step. */
 export function renderProperties(host: WarWorkflowDesigner, t: Translate) {
   const step = host.flow.steps.find(
     (item) => item.id === host.selectedIds.at(-1),

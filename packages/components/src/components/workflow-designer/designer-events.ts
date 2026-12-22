@@ -24,7 +24,7 @@ const SHORTCUTS: Readonly<Record<string, Commands>> = {
 };
 
 /** The id of the step an event happened on, on the canvas or the outline. */
-function findPlace(event: Event): { after?: string; connection?: string } {
+function getPlace(event: Event): { after?: string; connection?: string } {
   for (const node of event.composedPath()) {
     const data = (node as HTMLElement).dataset;
     if (data?.place) return { after: data.place };
@@ -74,19 +74,19 @@ function handleDrop(
   const type = event.dataTransfer?.getData(STEP_DRAG_TYPE);
   if (!type || host.isLocked) return;
   event.preventDefault();
-  const id = editing.add(type, findPlace(event));
+  const id = editing.add(type, getPlace(event));
   if (id) host.select([id]);
 }
 
 /** Ends a connection drawn by dragging from an output handle to another step. */
 function handleRelease(host: WarWorkflowDesigner, event: Event): void {
-  const to = findPlace(event).after;
+  const to = getPlace(event).after;
   if (host.connectingFrom !== null && to && to !== host.connectingFrom)
     host.pick(to);
 }
 
 /** Listens inside the shadow root, before the canvas sees the keys. */
-export function bindDesignerEvents(
+export function createDesignerListeners(
   host: WarWorkflowDesigner,
   editing: EditingController,
 ): () => void {

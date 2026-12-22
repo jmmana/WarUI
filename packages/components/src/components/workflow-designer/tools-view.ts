@@ -60,7 +60,7 @@ function renderToolbar(
 }
 
 /** The types that match the search, grouped by category. */
-function groupTypes(
+function getGroupedTypes(
   host: WarWorkflowDesigner,
   t: Translate,
 ): Map<string, WorkflowStepType[]> {
@@ -105,7 +105,10 @@ function renderType(
 }
 
 /** Enter in the search box adds the first match. */
-function addFirstMatch(editing: EditingController, event: KeyboardEvent): void {
+function handleSearchKey(
+  editing: EditingController,
+  event: KeyboardEvent,
+): void {
   if (event.key !== 'Enter') return;
   event.preventDefault();
   const first = (event.currentTarget as HTMLElement)
@@ -119,7 +122,7 @@ function renderPalette(
   editing: EditingController,
   t: Translate,
 ) {
-  const groups = groupTypes(host, t);
+  const groups = getGroupedTypes(host, t);
   const search = (event: Event) => {
     searches.set(host, (event.target as HTMLInputElement).value);
     host.requestUpdate();
@@ -131,7 +134,7 @@ function renderPalette(
       aria-label=${t('workflowSearch')}
       placeholder=${t('workflowSearch')}
       @input=${search}
-      @keydown=${(event: KeyboardEvent) => addFirstMatch(editing, event)}
+      @keydown=${(event: KeyboardEvent) => handleSearchKey(editing, event)}
     />
     ${[...groups].map(
       ([category, types], index) =>
@@ -154,6 +157,7 @@ function renderConnectHint(host: WarWorkflowDesigner, t: Translate) {
   </p>`;
 }
 
+/** Renders the toolbar, the palette and the connection hint. */
 export function renderTools(
   host: WarWorkflowDesigner,
   editing: EditingController,

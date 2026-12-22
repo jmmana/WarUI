@@ -35,11 +35,12 @@ function orderSteps(
       if (seen.has(step.id)) continue;
       seen.add(step.id);
       order.push(step);
+      const { id } = step;
       const ports = getStepOutputs(step, types.get(step.type)).map(
         (port) => port.id,
       );
       const next = value.connections
-        .filter((c) => c.from === step!.id)
+        .filter((c) => c.from === id)
         .sort(
           (a, b) =>
             ports.indexOf(getConnectionOutput(value, types, a)!) -

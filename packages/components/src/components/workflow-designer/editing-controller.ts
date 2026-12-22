@@ -8,7 +8,7 @@ import type {
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
 import { LiveRegionController } from '../../controllers/live-region.js';
-import { bindDesignerEvents } from './designer-events.js';
+import { createDesignerListeners } from './designer-events.js';
 import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -24,7 +24,7 @@ export class EditingController implements ReactiveController {
   }
 
   hostConnected(): void {
-    this.#unbind ??= bindDesignerEvents(this.host, this);
+    this.#unbind ??= createDesignerListeners(this.host, this);
   }
 
   hostDisconnected(): void {
@@ -47,21 +47,21 @@ export class EditingController implements ReactiveController {
     const previous = this.host.flow;
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
-    let first = true;
+    let isFirst = true;
     this.history.execute({
       label: reason,
       execute: () => {
         // The first run has been applied already; a redo asks again.
-        if (!first) this.#restore(next, 'redo');
-        first = false;
+        if (!isFirst) this.#applyRestore(next, 'redo');
+        isFirst = false;
       },
-      undo: () => this.#restore(previous, 'undo'),
+      undo: () => this.#applyRestore(previous, 'undo'),
     });
     return true;
   }
 
   /** Goes to an earlier or later flow; throws when canceled, so history stays. */
-  #restore(value: WorkflowValue, reason: WorkflowChangeReason): void {
+  #applyRestore(value: WorkflowValue, reason: WorkflowChangeReason): void {
     if (!this.host.apply(value, reason)) throw new Error('canceled');
     this.#applied = value;
   }
@@ -70,7 +70,7 @@ export class EditingController implements ReactiveController {
     this.live.announce(this.host.getText(key, values));
   }
 
-  #name(id: string): string {
+  #getName(id: string): string {
     const step = this.host.flow.steps.find((item) => item.id === id);
     return step ? getStepName(step, this.host.types, this.host.getText) : id;
   }
@@ -82,7 +82,7 @@ export class EditingController implements ReactiveController {
     const step = model.createStep(value, type);
     if (!this.change(model.addStep(value, this.host.types, step, place), 'add'))
       return undefined;
-    this.say('workflowAdded', { name: this.#name(step.id) });
+    this.say('workflowAdded', { name: this.#getName(step.id) });
     return step.id;
   }
 
@@ -142,7 +142,7 @@ export class EditingController implements ReactiveController {
       return false;
     }
     if (!this.change(next, 'connect')) return false;
-    this.say('workflowConnected', { name: this.#name(to) });
+    this.say('workflowConnected', { name: this.#getName(to) });
     return true;
   }
 

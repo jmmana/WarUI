@@ -38,7 +38,6 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnProblems { get; set; }
-    [Parameter] public RenderFragment? Editor-{type}Content { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }

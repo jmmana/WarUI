@@ -22,7 +22,7 @@ interface Row {
   readonly commit: (value: unknown) => void;
 }
 
-const read = (event: Event) => event.target as HTMLInputElement;
+const getTarget = (event: Event) => event.target as HTMLInputElement;
 
 function renderSelect(
   { field, value, locked, isInvalid, commit }: Row,
@@ -35,7 +35,9 @@ function renderSelect(
   );
   const choose = (event: Event) =>
     commit(
-      options[read(event).value === '' ? -1 : Number(read(event).value)]?.value,
+      options[
+        getTarget(event).value === '' ? -1 : Number(getTarget(event).value)
+      ]?.value,
     );
   return html`<select
     aria-invalid=${isInvalid}
@@ -52,7 +54,12 @@ function renderSelect(
 function renderControl(row: Row, t: Translate) {
   const { field, value, locked, isInvalid, commit } = row;
   const type = field.type ?? 'text';
-  const text = value === undefined || value === null ? '' : String(value);
+  const text =
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+      ? String(value)
+      : '';
   if (type === 'select') return renderSelect(row, t);
   if (type === 'boolean')
     return html`<input
@@ -60,7 +67,7 @@ function renderControl(row: Row, t: Translate) {
       aria-invalid=${isInvalid}
       .checked=${live(Boolean(value))}
       ?disabled=${locked}
-      @change=${(event: Event) => commit(read(event).checked)}
+      @change=${(event: Event) => commit(getTarget(event).checked)}
     />`;
   if (type === 'multiline')
     return html`<textarea
@@ -69,7 +76,7 @@ function renderControl(row: Row, t: Translate) {
       .value=${live(text)}
       ?readonly=${locked}
       ?required=${field.required}
-      @change=${(event: Event) => commit(read(event).value)}
+      @change=${(event: Event) => commit(getTarget(event).value)}
     ></textarea>`;
   return html`<input
     type=${type}
@@ -79,7 +86,7 @@ function renderControl(row: Row, t: Translate) {
     ?required=${field.required}
     min=${field.min ?? nothing}
     max=${field.max ?? nothing}
-    @change=${(event: Event) => commit(type === 'number' && read(event).value !== '' ? Number(read(event).value) : read(event).value)}
+    @change=${(event: Event) => commit(type === 'number' && getTarget(event).value !== '' ? Number(getTarget(event).value) : getTarget(event).value)}
   />`;
 }
 
@@ -98,6 +105,7 @@ function renderField(row: Row, t: Translate) {
   </label>`;
 }
 
+/** Renders one field for each property shown for the step. */
 export function renderFields(
   host: WarWorkflowDesigner,
   step: WorkflowStep,

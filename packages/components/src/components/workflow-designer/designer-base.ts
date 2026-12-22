@@ -27,6 +27,11 @@ const flowAttribute = {
   toAttribute: JSON.stringify,
 };
 
+type Canvas = HTMLElement & {
+  ensureVisible(id: string): void;
+  updateComplete: Promise<unknown>;
+};
+
 export class WorkflowDesignerBase extends WarElement {
   static override properties = {
     value: { converter: flowAttribute },
@@ -198,12 +203,7 @@ export class WorkflowDesignerBase extends WarElement {
   /** @internal Brings a step into view on the canvas. */
   async reveal(id: string): Promise<void> {
     await this.updateComplete;
-    const canvas = this.renderRoot.querySelector('war-diagram') as
-      | (HTMLElement & {
-          ensureVisible(id: string): void;
-          updateComplete: Promise<unknown>;
-        })
-      | null;
+    const canvas = this.renderRoot.querySelector<Canvas>('war-diagram');
     await canvas?.updateComplete;
     canvas?.ensureVisible(id);
   }
@@ -212,8 +212,7 @@ export class WorkflowDesignerBase extends WarElement {
   async focusStep(id: string): Promise<void> {
     this.select([id]);
     await this.updateComplete;
-    const canvas = this.renderRoot.querySelector('war-diagram') as
-      (HTMLElement & { ensureVisible(id: string): void }) | null;
+    const canvas = this.renderRoot.querySelector<Canvas>('war-diagram');
     canvas?.ensureVisible(id);
     const root = canvas?.shadowRoot ?? this.renderRoot;
     const selector = canvas ? '.diagram-node' : '.outline-step';

@@ -52,7 +52,7 @@ const all = <T extends Element = HTMLElement>(
   selector: string,
 ) => [...element.shadowRoot!.querySelectorAll<T>(selector)];
 const names = (element: WarWorkflowDesigner) =>
-  all(element, '.outline-step .name').map((node) => node.textContent!.trim());
+  all(element, '.outline-step .name').map((node) => node.textContent.trim());
 const press = (target: Element, key: string, init: KeyboardEventInit = {}) =>
   target.dispatchEvent(
     new KeyboardEvent('keydown', {
@@ -72,7 +72,7 @@ describe('war-workflow-designer', () => {
     expect(names(element)).toEqual(['1. Start', '2. Approved?', '3. End']);
     expect(
       all(element, '.links li').map((node) =>
-        node.textContent!.replace(/\s+/g, ' ').trim(),
+        node.textContent.replace(/\s+/g, ' ').trim(),
       ),
     ).toEqual(['Next: 2. Approved?', 'Yes: 3. End', 'No: 3. End']);
   });
@@ -172,7 +172,7 @@ describe('war-workflow-designer', () => {
       connections: [],
     });
     const problems = () =>
-      all(element, '.problems li').map((node) => node.textContent!.trim());
+      all(element, '.problems li').map((node) => node.textContent.trim());
     expect(problems()).toContain('Send mail: check “To”.');
     await element.focusStep('m');
     await element.updateComplete;

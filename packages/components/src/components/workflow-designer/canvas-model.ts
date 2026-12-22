@@ -27,7 +27,7 @@ const built = new WeakMap<WarWorkflowDesigner, Built>();
 const NODE = { width: 208, height: 68, x: 0, y: 0, type: 'step' };
 
 /** The steps and connections that can be drawn: unique ids, both ends present. */
-function readGraph(host: WarWorkflowDesigner, t: Translate) {
+function getGraph(host: WarWorkflowDesigner, t: Translate) {
   const steps = new Map(host.flow.steps.map((step) => [step.id, step]));
   const branches = new Map<string, string>();
   const nodes: DiagramNode[] = [...steps.values()]
@@ -77,11 +77,11 @@ function readGraph(host: WarWorkflowDesigner, t: Translate) {
 }
 
 /** The diagram of the flow; laid out again only when something drawn changes. */
-export function buildDiagramModel(
+export function createCanvasModel(
   host: WarWorkflowDesigner,
   t: Translate,
 ): Built {
-  const { nodes, connectors, branches } = readGraph(host, t);
+  const { nodes, connectors, branches } = getGraph(host, t);
   const sideways = host.matches(':dir(rtl)') ? 'RL' : 'LR';
   const orientation = host.orientation === 'horizontal' ? sideways : 'TB';
   const key = JSON.stringify([nodes, connectors, [...branches], orientation]);
