@@ -23,20 +23,35 @@ export function getPageResponse(host: PaginationHost, page: number, signal: Abor
   return host.feature<typeof Source>('source')!.loadSourcePage(host, page, signal);
 }
 
+/** The load waiting for the source code of each pager; later calls join it. */
+const pending = new WeakMap<PaginationHost, { from: number | undefined; done?: Promise<void> }>();
+
 /** Loads the current page from the data source, whose code arrives with `dataSource`. */
 export async function load(host: PaginationHost, from: number | undefined): Promise<void> {
   if (!host.dataSource) return;
-  let source = host.feature<typeof Source>('source');
-  if (!source) {
-    const wasConnected = host.isConnected;
-    const ticket = ++host.requestId;
-    source = await loadFeature<typeof Source>(host, 'source');
-    // A later call took over while the code was on its way.
-    if (ticket !== host.requestId || (wasConnected && !host.isConnected)) return;
+  let wait = pending.get(host);
+  if (wait) {
+    wait.from = from ?? wait.from;
+    return wait.done;
   }
+  const source = host.feature<typeof Source>('source');
   if (source) return source.loadPage(host, from);
+  pending.set(host, (wait = { from }));
+  return (wait.done = loadSource(host, wait));
+}
+
+/** Shows loading while the source code is on its way, then loads the page asked for last. */
+async function loadSource(host: PaginationHost, wait: { from: number | undefined }): Promise<void> {
+  host.error = undefined;
+  host.loading = true;
+  const source = await loadFeature<typeof Source>(host, 'source');
+  pending.delete(host);
+  if (source && host.dataSource) return source.loadPage(host, wait.from);
+  host.loading = false;
+  if (!host.dataSource) return;
   host.error = new Error('The page loader could not be fetched.');
   host.emit('load-error', { page: host.page, error: host.error });
+  if (host.errorPolicy === 'revert' && wait.from !== undefined) host.page = wait.from;
 }
 
 /** Handles readUrl callback for WarPagination. */
