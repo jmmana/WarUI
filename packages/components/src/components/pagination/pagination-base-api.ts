@@ -6,7 +6,7 @@ import { type WarPaginationSource, type WarPaginationState, type WarPaginationRa
 import { type BigRange, type BigNumeric } from './pagination-bigint.js';
 import { type WarPaginationItem } from './pagination-items.js';
 import { goTo, setPageSize, requestChange, previous, apply, flush, cancelPending, navigate, focusQuickJumper, first, next, last } from './pagination-navigation.js';
-import { refresh, retry, fetchPage, load, readUrl, write, restore, clearPersistedState } from './pagination-loading.js';
+import { refresh, retry, getPageResponse as fetchPage, load, readUrl, write, restore, clearPersistedState } from './pagination-loading.js';
 import { type WarPaginationResponse } from './pagination-data.js';
 import { PaginationStateBase } from './pagination-base-state.js';
 

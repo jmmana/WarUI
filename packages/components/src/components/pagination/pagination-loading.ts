@@ -1,6 +1,8 @@
 import { readJson, writeStored } from '../../features/shared/persistence.js';
 import type { WarPaginationControllerState } from './pagination-controller.js';
 import { parseUrlState, serializeUrlState, type WarPaginationResponse } from './pagination-data.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Source from './features/source.js';
 import type { WarPaginationState } from './pagination-types.js';
 import type { PaginationHost } from './pagination-host.js';
 
@@ -16,78 +18,40 @@ export function retry(host: PaginationHost): Promise<void> {
   return host.load(host.loadedPage);
 }
 
-/** Executes fetchPage for WarPagination. */
-export async function fetchPage(host: PaginationHost, page: number, signal: AbortSignal,): Promise<WarPaginationResponse> {
-  const key = `${page}/${host.rowsPerPage}`;
-  const hit = host.cache ? host.pages.get(key) : undefined;
-  if (hit) {
-    host.emit('cache-hit', { page });
-    return hit;
-  }
-  const response = await host.dataSource!({
-    page,
-    pageSize: host.rowsPerPage,
-    cursor: host.cursors.get(page),
-    signal,
-  });
-  if (host.cache) host.pages.set(key, response);
-  if (response.nextCursor !== undefined) {
-    host.cursors.set(page + 1, response.nextCursor);
-    host.trimCursors();
-    host.emit('cursor-change', {
-      history: host.cursorHistory,
-      reason: 'forward',
-    });
-  }
-  return response;
+/** Calls the data source for one page; `load` has the code there before it runs. */
+export function getPageResponse(host: PaginationHost, page: number, signal: AbortSignal,): Promise<WarPaginationResponse> {
+  return host.feature<typeof Source>('source')!.loadSourcePage(host, page, signal);
 }
 
-/** Executes load for WarPagination. */
+/** The load waiting for the source code of each pager; later calls join it. */
+const pending = new WeakMap<PaginationHost, { from: number | undefined; done?: Promise<void> }>();
+
+/** Loads the current page from the data source, whose code arrives with `dataSource`. */
 export async function load(host: PaginationHost, from: number | undefined): Promise<void> {
   if (!host.dataSource) return;
-  host.abort?.abort();
-  const abort = (host.abort = new AbortController());
-  const id = ++host.requestId;
-  const page = Math.max(1, host.page);
+  let wait = pending.get(host);
+  if (wait) {
+    wait.from = from ?? wait.from;
+    return wait.done;
+  }
+  const source = host.feature<typeof Source>('source');
+  if (source) return source.loadPage(host, from);
+  pending.set(host, (wait = { from }));
+  return (wait.done = loadSource(host, wait));
+}
+
+/** Shows loading while the source code is on its way, then loads the page asked for last. */
+async function loadSource(host: PaginationHost, wait: { from: number | undefined }): Promise<void> {
   host.error = undefined;
   host.loading = true;
-  host.emit('load', { page, pageSize: host.rowsPerPage });
-  try {
-    let response: WarPaginationResponse;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        response = await host.fetchPage(page, abort.signal);
-        break;
-      } catch (error) {
-        if (attempt >= host.retries || id !== host.requestId) throw error;
-        const delay = host.retryDelay * 2 ** attempt;
-        host.emit('retry', { page, attempt: attempt + 1, delay });
-        await new Promise((done) => setTimeout(done, delay));
-        if (id !== host.requestId) return;
-      }
-    }
-    if (id !== host.requestId) {
-      host.emit('stale-response', { page });
-      return;
-    }
-    host.loading = false;
-    host.loadedPage = page;
-    if (response.total !== undefined) host.totalItems = response.total;
-    if (response.hasMore !== undefined) host.hasMore = response.hasMore;
-    host.emit('loaded', { page, ...response });
-    for (let n = page + 1; host.cache && n <= page + host.prefetch; n++) {
-      if (host.pageCount < n || host.pages.has(`${n}/${host.rowsPerPage}`))
-        break;
-      host.emit('prefetch', { page: n });
-      await host.fetchPage(n, abort.signal);
-    }
-  } catch (error) {
-    if (id !== host.requestId) return;
-    host.loading = false;
-    host.error = error;
-    host.emit('load-error', { page, error });
-    if (host.errorPolicy === 'revert' && from !== undefined) host.page = from;
-  }
+  const source = await loadFeature<typeof Source>(host, 'source');
+  pending.delete(host);
+  if (source && host.dataSource) return source.loadPage(host, wait.from);
+  host.loading = false;
+  if (!host.dataSource) return;
+  host.error = new Error('The page loader could not be fetched.');
+  host.emit('load-error', { page: host.page, error: host.error });
+  if (host.errorPolicy === 'revert' && wait.from !== undefined) host.page = wait.from;
 }
 
 /** Handles readUrl callback for WarPagination. */
@@ -194,17 +158,4 @@ export function pushController(host: PaginationHost, state: WarPaginationState):
 /** Executes loadMore for WarPagination. */
 export function loadMore(host: PaginationHost): boolean {
   return host.loading ? false : host.goTo(host.page + 1, 'click');
-}
-
-/** Executes watchSentinel for WarPagination. */
-export function watchSentinel(host: PaginationHost): void {
-  const target = host.shadowRoot?.querySelector('.sentinel') ?? undefined;
-  if (target === host.watched) return;
-  host.sentinel?.disconnect();
-  host.watched = target;
-  if (!target || typeof IntersectionObserver === 'undefined') return;
-  host.sentinel = new IntersectionObserver(([entry]) => {
-    if (entry?.isIntersecting) host.loadMore();
-  });
-  host.sentinel.observe(target);
 }

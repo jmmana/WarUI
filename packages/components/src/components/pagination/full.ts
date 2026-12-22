@@ -8,7 +8,8 @@ import * as jumper from './features/jumper.js';
 import * as info from './features/info.js';
 import * as more from './features/more.js';
 import * as ellipsis from './features/ellipsis.js';
+import * as source from './features/source.js';
 
-provideFeatures(WarPagination, { size, jumper, info, more, ellipsis });
+provideFeatures(WarPagination, { size, jumper, info, more, ellipsis, source });
 
 export * from './war-pagination.js';
