@@ -19,8 +19,11 @@ export const editorStyles = css`
     white-space: nowrap;
     scrollbar-width: thin;
   }
-  .gap {
-    flex: 1;
+  .toolbar > * {
+    flex: none;
+  }
+  .toolbar > .gap {
+    flex: 1 0 0;
   }
   button[aria-pressed='true'] {
     border-color: var(--war-image-editor-accent, var(--war-color-primary));

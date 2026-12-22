@@ -30,7 +30,7 @@ export function adjustColors(data: Pixels, adjust: EditAdjustments): void {
   }
 }
 
-/** A running average along one line of one channel; edges repeat. */
+/** A running average of the four channels along one line; edges repeat. */
 function blurLine(
   from: Pixels,
   to: Pixels,
@@ -39,14 +39,24 @@ function blurLine(
   length: number,
   radius: number,
 ): void {
-  const at = (i: number) =>
-    from[start + (i < 0 ? 0 : i >= length ? length - 1 : i) * stride]!;
-  let sum = 0;
-  for (let i = -radius; i <= radius; i++) sum += at(i);
+  const last = start + (length - 1) * stride;
   const size = radius * 2 + 1;
-  for (let i = 0; i < length; i++) {
-    to[start + i * stride] = sum / size;
-    sum += at(i + radius + 1) - at(i - radius);
+  for (let k = 0; k < 4; k++) {
+    const first = from[start + k]!;
+    const end = from[last + k]!;
+    let sum = first * (radius + 1);
+    for (let i = 1; i <= radius; i++)
+      sum += i < length ? from[start + i * stride + k]! : end;
+    let enter = start + (radius + 1) * stride;
+    let leave = start - radius * stride;
+    for (let i = 0, at = start; i < length; i++, at += stride) {
+      to[at + k] = sum / size;
+      sum +=
+        (enter < last ? from[enter + k]! : end) -
+        (leave > start ? from[leave + k]! : first);
+      enter += stride;
+      leave += stride;
+    }
   }
 }
 
@@ -59,11 +69,9 @@ function boxBlur(
   radius: number,
 ): void {
   for (let y = 0; y < height; y++)
-    for (let k = 0; k < 4; k++)
-      blurLine(data, spare, y * width * 4 + k, 4, width, radius);
+    blurLine(data, spare, y * width * 4, 4, width, radius);
   for (let x = 0; x < width; x++)
-    for (let k = 0; k < 4; k++)
-      blurLine(spare, data, x * 4 + k, width * 4, height, radius);
+    blurLine(spare, data, x * 4, width * 4, height, radius);
 }
 
 /** Close to a Gaussian blur of `radius` pixels (three box passes). */

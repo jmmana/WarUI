@@ -201,6 +201,28 @@ describe('image editor pixels', () => {
     expect(hard[3 * 4]).toBeLessThan(60);
   });
 
+  it('blurs like a plain box average with repeated edges', () => {
+    const data = noise(9, 7);
+    const expected = data.slice();
+    for (let pass = 0; pass < 3; pass++)
+      for (const vertical of [false, true]) {
+        const from = expected.slice();
+        for (let y = 0; y < 7; y++)
+          for (let x = 0; x < 9; x++)
+            for (let k = 0; k < 4; k++) {
+              let sum = 0;
+              for (let d = -2; d <= 2; d++) {
+                const px = vertical ? x : Math.min(8, Math.max(0, x + d));
+                const py = vertical ? Math.min(6, Math.max(0, y + d)) : y;
+                sum += from[(py * 9 + px) * 4 + k]!;
+              }
+              expected[(y * 9 + x) * 4 + k] = sum / 5;
+            }
+      }
+    blurPixels(data, 9, 7, 2);
+    expect(data).toEqual(expected);
+  });
+
   it.each(['solid', 'pixelate'] as const)(
     'redacts (%s) every touched pixel',
     (mode) => {

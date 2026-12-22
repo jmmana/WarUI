@@ -87,6 +87,8 @@ function draw(
   if (mode === 'select') return false;
   const from = toSource(editor, start);
   if (mode === 'text') {
+    // Or the press would take the focus back from the text field.
+    event.preventDefault();
     const added = createAnnotation(editor, mode, from, from);
     editor.selected = added.id;
     saveAnnotation(editor, added);
