@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { safeUrl } from './lightbox-model.js';
 import type { WarLightboxToolbarItem } from './lightbox-types.js';
 import type { WarLightbox } from './war-lightbox.js';

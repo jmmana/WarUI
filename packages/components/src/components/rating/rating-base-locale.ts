@@ -3,7 +3,7 @@ import { ratingProviderValues } from './rating-config.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupTemplate } from './rating-locale.js';
-import { formatMessage } from '@warlockcode/warui-core';
+import { formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { catalog } from './rating-catalog.js';
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { getRatingHost } from './rating-host.js';

@@ -2,12 +2,18 @@
  * AudioPlayer waveform, spectrum/oscilloscope visualizer and stereo level meter.
  * Roadmap IDs: AUDI-A02-F01, AUDI-A02-F02, AUDI-A02-F03, AUDI-A02-F04, AUDI-A02-F05, AUDI-A02-F06.
  */
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
 
 const internal = (host: WarAudioPlayer) =>
   host as unknown as AudioPlayerInternals;
+
+export const styles = css`
+  .meter.clip {
+    color: var(--war-color-danger, var(--war-audio-accent));
+  }
+`;
 
 /** Renders the level meter with peak and RMS readings. */
 function renderMeter(host: WarAudioPlayer, self: ReturnType<typeof internal>) {

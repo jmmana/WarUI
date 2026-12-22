@@ -27,6 +27,8 @@ async function mount(props: Partial<WarChat> = {}) {
   Object.assign(chat, props);
   document.body.append(chat);
   await chat.updateComplete;
+  for (const row of chat.shadowRoot!.querySelectorAll('war-chat-message'))
+    await row.updateComplete;
   return chat;
 }
 const q = (chat: WarChat, sel: string) =>

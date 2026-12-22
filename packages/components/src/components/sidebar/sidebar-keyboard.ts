@@ -27,42 +27,6 @@ export function handleShortcut(host: SidebarHost, event: KeyboardEvent): void {
   host.toggle();
 }
 
-/** Executes move for WarSidebar. */
-export function move(host: SidebarHost, id: string, step: number): void {
-  const trail = pathTo(host.tree, (item) => item.id === id);
-  const self = trail.at(-1);
-  if (!self) return;
-  const siblings = (trail.at(-2)?.children ?? host.tree).filter(
-    (item) => (item.group ?? '') === (self.group ?? ''),
-  );
-  const at = siblings.findIndex((item) => item.id === id);
-  const to = at + step;
-  const other = siblings[to];
-  if (!other) return;
-  const order = flatten(host.tree).map((item) => item.id);
-  const from = order.indexOf(id);
-  order.splice(from, 1);
-  order.splice(order.indexOf(other.id) + (step > 0 ? 1 : 0), 0, id);
-  host.edit({ order }, id, 'reorder');
-  host.say(
-    host.text('sidebarMoved', { label: host.name(self), position: to + 1 }),
-  );
-}
-
-/** Executes drop for WarSidebar. */
-export function drop(host: SidebarHost, target: string): void {
-  const id = host.dragged;
-  host.dragged = '';
-  if (!id || id === target) return;
-  const order = flatten(host.tree).map((item) => item.id);
-  const from = order.indexOf(id);
-  const to = order.indexOf(target);
-  if (from < 0 || to < 0) return;
-  order.splice(from, 1);
-  order.splice(to, 0, id);
-  host.edit({ order }, id, 'reorder');
-}
-
 /** Closes the open menu or notifications on Escape, otherwise hides the key tips. */
 function handleEscape(host: SidebarHost, event: KeyboardEvent): void {
   if (host.ui.menuFor || host.ui.showNotifications) {
@@ -183,3 +147,8 @@ export function hover(host: SidebarHost, inside: boolean): void {
     }, host.hoverDelay);
 }
 export { handleShortcut as onShortcut };
+
+export {
+  applyMove as move,
+  applyDrop as drop,
+} from './features/adjust.js';

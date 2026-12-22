@@ -1,4 +1,4 @@
-import { resolveChatMotion } from './war-chat-typing-indicator.js';
+import { resolveChatMotion } from './chat-motion.js';
 import { messageText } from './chat-core.js';
 import type { Chunk } from './war-chat-message-internals.js';
 import type { WarChatMessageHost } from './war-chat-message-internals.js';

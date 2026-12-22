@@ -86,40 +86,28 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  featuresReady?: Promise<void>;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
-  maxItems?: number | undefined;
-  transforms?: WarBarChartTransform[] | undefined;
-  categoryType?: WarBarChartTypedCategories['categoryType'];
-  categoryParse?: WarBarChartTypedCategories['categoryParse'];
-  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
-  categoryUtc?: boolean | undefined;
-  schema?: WarBarChartSchema | undefined;
-  validation?: 'off' | 'warn' | 'strict' | undefined;
-  debugPanel?: boolean;
-  remote?: WarBarChartRemote | undefined;
-  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
-  warningLevel?: WarBarChartWarningLevel | undefined;
-  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
-  silenceDeprecations?: boolean;
-  barRadius?: number | undefined;
-  valueAxisReversed?: boolean;
-  pixelSnap?: boolean;
-  pixelRatio?: number | undefined;
-  thinning?: boolean | { minBarPx?: number } | undefined;
-  aggregation?: WarBarChartAggregation | undefined;
-  virtualization?: WarBarChartVirtualization | undefined;
-  thinningStrategy?: WarBarChartThinningStrategy | undefined;
-  onRenderComplete?:
-    ((stats: { duration: number; elements: number }) => void) | undefined;
-  raiseOnHover?: boolean;
-  syncZero?: boolean;
-  alignTicks?: boolean;
-  sync?: WarBarChartSync | undefined;
-  brush?: WarBarChartBrush | undefined;
-  touch?: WarBarChartTouch | undefined;
-  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -136,6 +124,23 @@ type NativeElement = HTMLElement & {
   annotations?: WarBarChartAnnotation[] | undefined;
   annotationMode?: WarBarChartAnnotationMode | undefined;
   annotationOptions?: WarBarChartAnnotationOptions | undefined;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -172,6 +177,11 @@ type NativeElement = HTMLElement & {
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
+  orientation?: 'vertical' | 'horizontal';
+  width?: number | undefined;
+  height?: number;
+  barRatio?: number;
+  stacked?: boolean;
   seriesField?: string | undefined;
   valueFields?: string[] | undefined;
   categories?: string[] | undefined;
@@ -192,11 +202,6 @@ type NativeElement = HTMLElement & {
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
-  limits?: WarBarChartLimits | undefined;
-  fillMissing?: 'gap' | 'zero' | 'collapse';
-  stackOffset?: 'none' | 'centered';
-  neutralSplit?: boolean;
-  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -215,18 +220,57 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
+  maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: WarBarChartTypedCategories['categoryType'];
+  categoryParse?: WarBarChartTypedCategories['categoryParse'];
+  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
+  warningLevel?: WarBarChartWarningLevel | undefined;
+  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
+  brush?: WarBarChartBrush | undefined;
+  sync?: WarBarChartSync | undefined;
+  touch?: WarBarChartTouch | undefined;
+  syncZero?: boolean;
+  alignTicks?: boolean;
+  raiseOnHover?: boolean;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  aggregation?: WarBarChartAggregation | undefined;
+  virtualization?: WarBarChartVirtualization | undefined;
+  thinningStrategy?: WarBarChartThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
+  valueAxisReversed?: boolean;
+  remote?: WarBarChartRemote | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
+  limits?: WarBarChartLimits | undefined;
+  stackOffset?: 'none' | 'centered';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  neutralSplit?: boolean;
   stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   hover?: WarBarChartHover | undefined;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: string[];
-  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
-  incrementalUpdate?: boolean;
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   print?: WarBarChartPrint | undefined;
   keyboard?: WarBarChartKeyboard | undefined;
   accessibleTable?: boolean;
-  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
+  incrementalUpdate?: boolean;
   ariaEncodingSummary?: boolean | 'brief' | 'verbose' | undefined;
   encodingDescription?: string | (() => string) | undefined;
   dataTableView?: boolean | undefined;
@@ -236,20 +280,12 @@ type NativeElement = HTMLElement & {
         simulate?: boolean;
       }
     | undefined;
-  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   tableToggle?: boolean;
   breakpoints?: WarBarChartBreakpoint[] | undefined;
   compactBelow?: number | undefined;
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
-  categoryAxis?: WarBarChartCategoryAxis | undefined;
-  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  width?: number | undefined;
-  height?: number;
-  barRatio?: number;
-  stacked?: boolean;
   categoryFormatter?: ((category: string, index: number) => string) | undefined;
   valueTickFormatter?: ((value: number) => string) | undefined;
   tickCount?: number;
@@ -284,79 +320,32 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean;
   label?: string;
   description?: string;
-  animation?: WarBarChartAnimation | false | undefined;
-  encoding?: WarBarChartEncoding | undefined;
-  numberOptions?: Intl.NumberFormatOptions | undefined;
-  dateOptions?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
-  messages?: WarBarChartMessages | undefined;
-  catalogs?: Record<string, WarBarChartMessages> | undefined;
-  pseudoLocale?: boolean;
-  localeSort?: 'asc' | 'desc' | undefined;
-  valueFormatter?:
-    ((value: number, context: { locale: string }) => string) | undefined;
-  exportOptions?: WarBarChartExport | undefined;
-  toolbar?: boolean | WarBarChartToolbar | undefined;
-  contextMenu?: boolean | WarBarChartContextMenu | undefined;
-  toolState?: Record<string, WarBarChartToolState>;
-  interactionMode?: 'zoomSelect' | 'pan' | undefined;
-  stateOptions?: WarBarChartStateOptions | undefined;
-  featuresReady?: Promise<void>;
-  appearance?: WarBarChartAppearance | undefined;
-  accessibility?: WarBarChartAccessibility | undefined;
-  responsive?: WarBarChartResponsive | undefined;
-  unstyled?: boolean;
-  combo?: WarBarChartCombo | undefined;
-  sparkline?: boolean | WarBarChartSparkline | undefined;
-  plugins?: WarBarChartPlugin[] | undefined;
-  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
-  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
-  barShape?: string | WarBarChartShape | undefined;
-  testId?: string | undefined;
-  testIdAttribute?: string | undefined;
-  idSeed?: string | undefined;
-  zoom?: WarBarChartZoom | undefined;
-  viewport?: WarBarChartViewport | undefined;
-  drilldown?: WarBarChartDrilldown | undefined;
-  notice?: string;
 };
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'featuresReady'
+  | 'plugins'
+  | 'pluginOptions'
+  | 'pluginErrorPolicy'
+  | 'barShape'
+  | 'testId'
+  | 'testIdAttribute'
+  | 'idSeed'
+  | 'combo'
+  | 'sparkline'
+  | 'appearance'
+  | 'accessibility'
+  | 'responsive'
+  | 'unstyled'
+  | 'toolbar'
+  | 'contextMenu'
+  | 'toolState'
+  | 'interactionMode'
+  | 'stateOptions'
   | 'performance'
   | 'pipeline'
   | 'streaming'
-  | 'maxItems'
-  | 'transforms'
-  | 'categoryType'
-  | 'categoryParse'
-  | 'categoryFormat'
-  | 'categoryUtc'
-  | 'schema'
-  | 'validation'
-  | 'debugPanel'
-  | 'remote'
-  | 'onWarning'
-  | 'warningLevel'
-  | 'suppressWarnings'
-  | 'silenceDeprecations'
-  | 'barRadius'
-  | 'valueAxisReversed'
-  | 'pixelSnap'
-  | 'pixelRatio'
-  | 'thinning'
-  | 'aggregation'
-  | 'virtualization'
-  | 'thinningStrategy'
-  | 'onRenderComplete'
-  | 'raiseOnHover'
-  | 'syncZero'
-  | 'alignTicks'
-  | 'sync'
-  | 'brush'
-  | 'touch'
-  | 'experimental'
   | 'liveRender'
   | 'race'
   | 'playback'
@@ -373,10 +362,31 @@ export interface WarBarChartProps extends Omit<
   | 'annotations'
   | 'annotationMode'
   | 'annotationOptions'
+  | 'animation'
+  | 'encoding'
+  | 'numberOptions'
+  | 'dateOptions'
+  | 'numberingSystem'
+  | 'textDirection'
+  | 'messages'
+  | 'catalogs'
+  | 'pseudoLocale'
+  | 'localeSort'
+  | 'valueFormatter'
+  | 'exportOptions'
+  | 'zoom'
+  | 'viewport'
+  | 'drilldown'
+  | 'notice'
   | 'data'
   | 'series'
   | 'categoryKey'
   | 'valueKey'
+  | 'orientation'
+  | 'width'
+  | 'height'
+  | 'barRatio'
+  | 'stacked'
   | 'seriesField'
   | 'valueFields'
   | 'categories'
@@ -391,11 +401,6 @@ export interface WarBarChartProps extends Omit<
   | 'normalizeTo'
   | 'showDataTable'
   | 'layout'
-  | 'limits'
-  | 'fillMissing'
-  | 'stackOffset'
-  | 'neutralSplit'
-  | 'waterfall'
   | 'aspectRatio'
   | 'minHeight'
   | 'maxHeight'
@@ -414,36 +419,66 @@ export interface WarBarChartProps extends Omit<
   | 'baseline'
   | 'baselineLine'
   | 'stackTotals'
+  | 'waterfall'
+  | 'maxItems'
+  | 'transforms'
+  | 'categoryType'
+  | 'categoryParse'
+  | 'categoryFormat'
+  | 'categoryUtc'
+  | 'schema'
+  | 'onWarning'
+  | 'warningLevel'
+  | 'suppressWarnings'
+  | 'silenceDeprecations'
+  | 'barRadius'
+  | 'experimental'
+  | 'brush'
+  | 'sync'
+  | 'touch'
+  | 'syncZero'
+  | 'alignTicks'
+  | 'raiseOnHover'
+  | 'thinning'
+  | 'aggregation'
+  | 'virtualization'
+  | 'thinningStrategy'
+  | 'onRenderComplete'
+  | 'pixelSnap'
+  | 'pixelRatio'
+  | 'valueAxisReversed'
+  | 'remote'
+  | 'validation'
+  | 'debugPanel'
+  | 'limits'
+  | 'stackOffset'
+  | 'fillMissing'
+  | 'neutralSplit'
   | 'stackLabels'
   | 'stackOrder'
   | 'collapseEmptySlots'
+  | 'categoryAxis'
+  | 'collapsedGroups'
   | 'hover'
   | 'selectionMode'
   | 'selectedKeys'
-  | 'styleMemoKey'
-  | 'incrementalUpdate'
+  | 'barLabelFormatter'
+  | 'ariaLabelFormatter'
   | 'print'
   | 'keyboard'
   | 'accessibleTable'
-  | 'ariaLabelFormatter'
+  | 'styleMemoKey'
+  | 'incrementalUpdate'
   | 'ariaEncodingSummary'
   | 'encodingDescription'
   | 'dataTableView'
   | 'forcedColors'
-  | 'barLabelFormatter'
   | 'tableToggle'
   | 'breakpoints'
   | 'compactBelow'
   | 'palette'
   | 'colorRules'
-  | 'categoryAxis'
-  | 'collapsedGroups'
   | 'valueAxis'
-  | 'orientation'
-  | 'width'
-  | 'height'
-  | 'barRatio'
-  | 'stacked'
   | 'categoryFormatter'
   | 'valueTickFormatter'
   | 'tickCount'
@@ -468,41 +503,6 @@ export interface WarBarChartProps extends Omit<
   | 'noAnimation'
   | 'label'
   | 'description'
-  | 'animation'
-  | 'encoding'
-  | 'numberOptions'
-  | 'dateOptions'
-  | 'numberingSystem'
-  | 'textDirection'
-  | 'messages'
-  | 'catalogs'
-  | 'pseudoLocale'
-  | 'localeSort'
-  | 'valueFormatter'
-  | 'exportOptions'
-  | 'toolbar'
-  | 'contextMenu'
-  | 'toolState'
-  | 'interactionMode'
-  | 'stateOptions'
-  | 'featuresReady'
-  | 'appearance'
-  | 'accessibility'
-  | 'responsive'
-  | 'unstyled'
-  | 'combo'
-  | 'sparkline'
-  | 'plugins'
-  | 'pluginOptions'
-  | 'pluginErrorPolicy'
-  | 'barShape'
-  | 'testId'
-  | 'testIdAttribute'
-  | 'idSeed'
-  | 'zoom'
-  | 'viewport'
-  | 'drilldown'
-  | 'notice'
   | 'onSeriesVisibility'
   | 'onBarClick'
   | 'onBarDblclick'
@@ -554,40 +554,28 @@ export interface WarBarChartProps extends Omit<
   | 'toolbarStartContent'
   | 'toolbarEndContent'
 > {
+  featuresReady?: Promise<void>;
+  plugins?: WarBarChartPlugin[] | undefined;
+  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
+  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
+  barShape?: string | WarBarChartShape | undefined;
+  testId?: string | undefined;
+  testIdAttribute?: string | undefined;
+  idSeed?: string | undefined;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
-  maxItems?: number | undefined;
-  transforms?: WarBarChartTransform[] | undefined;
-  categoryType?: WarBarChartTypedCategories['categoryType'];
-  categoryParse?: WarBarChartTypedCategories['categoryParse'];
-  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
-  categoryUtc?: boolean | undefined;
-  schema?: WarBarChartSchema | undefined;
-  validation?: 'off' | 'warn' | 'strict' | undefined;
-  debugPanel?: boolean;
-  remote?: WarBarChartRemote | undefined;
-  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
-  warningLevel?: WarBarChartWarningLevel | undefined;
-  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
-  silenceDeprecations?: boolean;
-  barRadius?: number | undefined;
-  valueAxisReversed?: boolean;
-  pixelSnap?: boolean;
-  pixelRatio?: number | undefined;
-  thinning?: boolean | { minBarPx?: number } | undefined;
-  aggregation?: WarBarChartAggregation | undefined;
-  virtualization?: WarBarChartVirtualization | undefined;
-  thinningStrategy?: WarBarChartThinningStrategy | undefined;
-  onRenderComplete?:
-    ((stats: { duration: number; elements: number }) => void) | undefined;
-  raiseOnHover?: boolean;
-  syncZero?: boolean;
-  alignTicks?: boolean;
-  sync?: WarBarChartSync | undefined;
-  brush?: WarBarChartBrush | undefined;
-  touch?: WarBarChartTouch | undefined;
-  experimental?: boolean;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
   playback?: WarBarChartPlayback | undefined;
@@ -604,6 +592,23 @@ export interface WarBarChartProps extends Omit<
   annotations?: WarBarChartAnnotation[] | undefined;
   annotationMode?: WarBarChartAnnotationMode | undefined;
   annotationOptions?: WarBarChartAnnotationOptions | undefined;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -640,6 +645,11 @@ export interface WarBarChartProps extends Omit<
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
+  orientation?: 'vertical' | 'horizontal';
+  width?: number | undefined;
+  height?: number;
+  barRatio?: number;
+  stacked?: boolean;
   seriesField?: string | undefined;
   valueFields?: string[] | undefined;
   categories?: string[] | undefined;
@@ -660,11 +670,6 @@ export interface WarBarChartProps extends Omit<
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
   layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
-  limits?: WarBarChartLimits | undefined;
-  fillMissing?: 'gap' | 'zero' | 'collapse';
-  stackOffset?: 'none' | 'centered';
-  neutralSplit?: boolean;
-  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -683,18 +688,57 @@ export interface WarBarChartProps extends Omit<
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
+  maxItems?: number | undefined;
+  transforms?: WarBarChartTransform[] | undefined;
+  categoryType?: WarBarChartTypedCategories['categoryType'];
+  categoryParse?: WarBarChartTypedCategories['categoryParse'];
+  categoryFormat?: WarBarChartTypedCategories['categoryFormat'];
+  categoryUtc?: boolean | undefined;
+  schema?: WarBarChartSchema | undefined;
+  onWarning?: ((warning: WarBarChartWarning) => void) | undefined;
+  warningLevel?: WarBarChartWarningLevel | undefined;
+  suppressWarnings?: WarBarChartWarningSuppression[] | undefined;
+  silenceDeprecations?: boolean;
+  barRadius?: number | undefined;
+  experimental?: boolean;
+  brush?: WarBarChartBrush | undefined;
+  sync?: WarBarChartSync | undefined;
+  touch?: WarBarChartTouch | undefined;
+  syncZero?: boolean;
+  alignTicks?: boolean;
+  raiseOnHover?: boolean;
+  thinning?: boolean | { minBarPx?: number } | undefined;
+  aggregation?: WarBarChartAggregation | undefined;
+  virtualization?: WarBarChartVirtualization | undefined;
+  thinningStrategy?: WarBarChartThinningStrategy | undefined;
+  onRenderComplete?:
+    ((stats: { duration: number; elements: number }) => void) | undefined;
+  pixelSnap?: boolean;
+  pixelRatio?: number | undefined;
+  valueAxisReversed?: boolean;
+  remote?: WarBarChartRemote | undefined;
+  validation?: 'off' | 'warn' | 'strict' | undefined;
+  debugPanel?: boolean;
+  limits?: WarBarChartLimits | undefined;
+  stackOffset?: 'none' | 'centered';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  neutralSplit?: boolean;
   stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   hover?: WarBarChartHover | undefined;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedKeys?: string[];
-  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
-  incrementalUpdate?: boolean;
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   print?: WarBarChartPrint | undefined;
   keyboard?: WarBarChartKeyboard | undefined;
   accessibleTable?: boolean;
-  ariaLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  styleMemoKey?: ((datum: unknown) => unknown) | undefined;
+  incrementalUpdate?: boolean;
   ariaEncodingSummary?: boolean | 'brief' | 'verbose' | undefined;
   encodingDescription?: string | (() => string) | undefined;
   dataTableView?: boolean | undefined;
@@ -704,20 +748,12 @@ export interface WarBarChartProps extends Omit<
         simulate?: boolean;
       }
     | undefined;
-  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
   tableToggle?: boolean;
   breakpoints?: WarBarChartBreakpoint[] | undefined;
   compactBelow?: number | undefined;
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
-  categoryAxis?: WarBarChartCategoryAxis | undefined;
-  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
-  orientation?: 'vertical' | 'horizontal';
-  width?: number | undefined;
-  height?: number;
-  barRatio?: number;
-  stacked?: boolean;
   categoryFormatter?: ((category: string, index: number) => string) | undefined;
   valueTickFormatter?: ((value: number) => string) | undefined;
   tickCount?: number;
@@ -752,42 +788,6 @@ export interface WarBarChartProps extends Omit<
   noAnimation?: boolean;
   label?: string;
   description?: string;
-  animation?: WarBarChartAnimation | false | undefined;
-  encoding?: WarBarChartEncoding | undefined;
-  numberOptions?: Intl.NumberFormatOptions | undefined;
-  dateOptions?: Intl.DateTimeFormatOptions | undefined;
-  numberingSystem?: string | undefined;
-  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
-  messages?: WarBarChartMessages | undefined;
-  catalogs?: Record<string, WarBarChartMessages> | undefined;
-  pseudoLocale?: boolean;
-  localeSort?: 'asc' | 'desc' | undefined;
-  valueFormatter?:
-    ((value: number, context: { locale: string }) => string) | undefined;
-  exportOptions?: WarBarChartExport | undefined;
-  toolbar?: boolean | WarBarChartToolbar | undefined;
-  contextMenu?: boolean | WarBarChartContextMenu | undefined;
-  toolState?: Record<string, WarBarChartToolState>;
-  interactionMode?: 'zoomSelect' | 'pan' | undefined;
-  stateOptions?: WarBarChartStateOptions | undefined;
-  featuresReady?: Promise<void>;
-  appearance?: WarBarChartAppearance | undefined;
-  accessibility?: WarBarChartAccessibility | undefined;
-  responsive?: WarBarChartResponsive | undefined;
-  unstyled?: boolean;
-  combo?: WarBarChartCombo | undefined;
-  sparkline?: boolean | WarBarChartSparkline | undefined;
-  plugins?: WarBarChartPlugin[] | undefined;
-  pluginOptions?: Record<string, Record<string, unknown> | false> | undefined;
-  pluginErrorPolicy?: 'isolate' | 'throw' | undefined;
-  barShape?: string | WarBarChartShape | undefined;
-  testId?: string | undefined;
-  testIdAttribute?: string | undefined;
-  idSeed?: string | undefined;
-  zoom?: WarBarChartZoom | undefined;
-  viewport?: WarBarChartViewport | undefined;
-  drilldown?: WarBarChartDrilldown | undefined;
-  notice?: string;
   onSeriesVisibility?: (event: CustomEvent<unknown>) => void;
   onBarClick?: (event: CustomEvent<unknown>) => void;
   onBarDblclick?: (event: CustomEvent<unknown>) => void;
@@ -843,39 +843,28 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      featuresReady,
+      plugins,
+      pluginOptions,
+      pluginErrorPolicy,
+      barShape,
+      testId,
+      testIdAttribute,
+      idSeed,
+      combo,
+      sparkline,
+      appearance,
+      accessibility,
+      responsive,
+      unstyled,
+      toolbar,
+      contextMenu,
+      toolState,
+      interactionMode,
+      stateOptions,
       performance,
       pipeline,
       streaming,
-      maxItems,
-      transforms,
-      categoryType,
-      categoryParse,
-      categoryFormat,
-      categoryUtc,
-      schema,
-      validation,
-      debugPanel,
-      remote,
-      onWarning,
-      warningLevel,
-      suppressWarnings,
-      silenceDeprecations,
-      barRadius,
-      valueAxisReversed,
-      pixelSnap,
-      pixelRatio,
-      thinning,
-      aggregation,
-      virtualization,
-      thinningStrategy,
-      onRenderComplete,
-      raiseOnHover,
-      syncZero,
-      alignTicks,
-      sync,
-      brush,
-      touch,
-      experimental,
       liveRender,
       race,
       playback,
@@ -892,10 +881,31 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       annotations,
       annotationMode,
       annotationOptions,
+      animation,
+      encoding,
+      numberOptions,
+      dateOptions,
+      numberingSystem,
+      textDirection,
+      messages,
+      catalogs,
+      pseudoLocale,
+      localeSort,
+      valueFormatter,
+      exportOptions,
+      zoom,
+      viewport,
+      drilldown,
+      notice,
       data,
       series,
       categoryKey,
       valueKey,
+      orientation,
+      width,
+      height,
+      barRatio,
+      stacked,
       seriesField,
       valueFields,
       categories,
@@ -910,11 +920,6 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       normalizeTo,
       showDataTable,
       layout,
-      limits,
-      fillMissing,
-      stackOffset,
-      neutralSplit,
-      waterfall,
       aspectRatio,
       minHeight,
       maxHeight,
@@ -933,36 +938,66 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       baseline,
       baselineLine,
       stackTotals,
+      waterfall,
+      maxItems,
+      transforms,
+      categoryType,
+      categoryParse,
+      categoryFormat,
+      categoryUtc,
+      schema,
+      onWarning,
+      warningLevel,
+      suppressWarnings,
+      silenceDeprecations,
+      barRadius,
+      experimental,
+      brush,
+      sync,
+      touch,
+      syncZero,
+      alignTicks,
+      raiseOnHover,
+      thinning,
+      aggregation,
+      virtualization,
+      thinningStrategy,
+      onRenderComplete,
+      pixelSnap,
+      pixelRatio,
+      valueAxisReversed,
+      remote,
+      validation,
+      debugPanel,
+      limits,
+      stackOffset,
+      fillMissing,
+      neutralSplit,
       stackLabels,
       stackOrder,
       collapseEmptySlots,
+      categoryAxis,
+      collapsedGroups,
       hover,
       selectionMode,
       selectedKeys,
-      styleMemoKey,
-      incrementalUpdate,
+      barLabelFormatter,
+      ariaLabelFormatter,
       print,
       keyboard,
       accessibleTable,
-      ariaLabelFormatter,
+      styleMemoKey,
+      incrementalUpdate,
       ariaEncodingSummary,
       encodingDescription,
       dataTableView,
       forcedColors,
-      barLabelFormatter,
       tableToggle,
       breakpoints,
       compactBelow,
       palette,
       colorRules,
-      categoryAxis,
-      collapsedGroups,
       valueAxis,
-      orientation,
-      width,
-      height,
-      barRatio,
-      stacked,
       categoryFormatter,
       valueTickFormatter,
       tickCount,
@@ -987,41 +1022,6 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       noAnimation,
       label,
       description,
-      animation,
-      encoding,
-      numberOptions,
-      dateOptions,
-      numberingSystem,
-      textDirection,
-      messages,
-      catalogs,
-      pseudoLocale,
-      localeSort,
-      valueFormatter,
-      exportOptions,
-      toolbar,
-      contextMenu,
-      toolState,
-      interactionMode,
-      stateOptions,
-      featuresReady,
-      appearance,
-      accessibility,
-      responsive,
-      unstyled,
-      combo,
-      sparkline,
-      plugins,
-      pluginOptions,
-      pluginErrorPolicy,
-      barShape,
-      testId,
-      testIdAttribute,
-      idSeed,
-      zoom,
-      viewport,
-      drilldown,
-      notice,
       onSeriesVisibility,
       onBarClick,
       onBarDblclick,
@@ -1083,44 +1083,29 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (featuresReady !== undefined) node.featuresReady = featuresReady;
+      if (plugins !== undefined) node.plugins = plugins;
+      if (pluginOptions !== undefined) node.pluginOptions = pluginOptions;
+      if (pluginErrorPolicy !== undefined)
+        node.pluginErrorPolicy = pluginErrorPolicy;
+      if (barShape !== undefined) node.barShape = barShape;
+      if (testId !== undefined) node.testId = testId;
+      if (testIdAttribute !== undefined) node.testIdAttribute = testIdAttribute;
+      if (idSeed !== undefined) node.idSeed = idSeed;
+      if (combo !== undefined) node.combo = combo;
+      if (sparkline !== undefined) node.sparkline = sparkline;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (accessibility !== undefined) node.accessibility = accessibility;
+      if (responsive !== undefined) node.responsive = responsive;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (contextMenu !== undefined) node.contextMenu = contextMenu;
+      if (toolState !== undefined) node.toolState = toolState;
+      if (interactionMode !== undefined) node.interactionMode = interactionMode;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
       if (performance !== undefined) node.performance = performance;
       if (pipeline !== undefined) node.pipeline = pipeline;
       if (streaming !== undefined) node.streaming = streaming;
-      if (maxItems !== undefined) node.maxItems = maxItems;
-      if (transforms !== undefined) node.transforms = transforms;
-      if (categoryType !== undefined) node.categoryType = categoryType;
-      if (categoryParse !== undefined) node.categoryParse = categoryParse;
-      if (categoryFormat !== undefined) node.categoryFormat = categoryFormat;
-      if (categoryUtc !== undefined) node.categoryUtc = categoryUtc;
-      if (schema !== undefined) node.schema = schema;
-      if (validation !== undefined) node.validation = validation;
-      if (debugPanel !== undefined) node.debugPanel = debugPanel;
-      if (remote !== undefined) node.remote = remote;
-      if (onWarning !== undefined) node.onWarning = onWarning;
-      if (warningLevel !== undefined) node.warningLevel = warningLevel;
-      if (suppressWarnings !== undefined)
-        node.suppressWarnings = suppressWarnings;
-      if (silenceDeprecations !== undefined)
-        node.silenceDeprecations = silenceDeprecations;
-      if (barRadius !== undefined) node.barRadius = barRadius;
-      if (valueAxisReversed !== undefined)
-        node.valueAxisReversed = valueAxisReversed;
-      if (pixelSnap !== undefined) node.pixelSnap = pixelSnap;
-      if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
-      if (thinning !== undefined) node.thinning = thinning;
-      if (aggregation !== undefined) node.aggregation = aggregation;
-      if (virtualization !== undefined) node.virtualization = virtualization;
-      if (thinningStrategy !== undefined)
-        node.thinningStrategy = thinningStrategy;
-      if (onRenderComplete !== undefined)
-        node.onRenderComplete = onRenderComplete;
-      if (raiseOnHover !== undefined) node.raiseOnHover = raiseOnHover;
-      if (syncZero !== undefined) node.syncZero = syncZero;
-      if (alignTicks !== undefined) node.alignTicks = alignTicks;
-      if (sync !== undefined) node.sync = sync;
-      if (brush !== undefined) node.brush = brush;
-      if (touch !== undefined) node.touch = touch;
-      if (experimental !== undefined) node.experimental = experimental;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;
       if (playback !== undefined) node.playback = playback;
@@ -1138,10 +1123,31 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (annotationMode !== undefined) node.annotationMode = annotationMode;
       if (annotationOptions !== undefined)
         node.annotationOptions = annotationOptions;
+      if (animation !== undefined) node.animation = animation;
+      if (encoding !== undefined) node.encoding = encoding;
+      if (numberOptions !== undefined) node.numberOptions = numberOptions;
+      if (dateOptions !== undefined) node.dateOptions = dateOptions;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (textDirection !== undefined) node.textDirection = textDirection;
+      if (messages !== undefined) node.messages = messages;
+      if (catalogs !== undefined) node.catalogs = catalogs;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (localeSort !== undefined) node.localeSort = localeSort;
+      if (valueFormatter !== undefined) node.valueFormatter = valueFormatter;
+      if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (viewport !== undefined) node.viewport = viewport;
+      if (drilldown !== undefined) node.drilldown = drilldown;
+      if (notice !== undefined) node.notice = notice;
       if (data !== undefined) node.data = data;
       if (series !== undefined) node.series = series;
       if (categoryKey !== undefined) node.categoryKey = categoryKey;
       if (valueKey !== undefined) node.valueKey = valueKey;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (width !== undefined) node.width = width;
+      if (height !== undefined) node.height = height;
+      if (barRatio !== undefined) node.barRatio = barRatio;
+      if (stacked !== undefined) node.stacked = stacked;
       if (seriesField !== undefined) node.seriesField = seriesField;
       if (valueFields !== undefined) node.valueFields = valueFields;
       if (categories !== undefined) node.categories = categories;
@@ -1157,11 +1163,6 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (normalizeTo !== undefined) node.normalizeTo = normalizeTo;
       if (showDataTable !== undefined) node.showDataTable = showDataTable;
       if (layout !== undefined) node.layout = layout;
-      if (limits !== undefined) node.limits = limits;
-      if (fillMissing !== undefined) node.fillMissing = fillMissing;
-      if (stackOffset !== undefined) node.stackOffset = stackOffset;
-      if (neutralSplit !== undefined) node.neutralSplit = neutralSplit;
-      if (waterfall !== undefined) node.waterfall = waterfall;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (minHeight !== undefined) node.minHeight = minHeight;
       if (maxHeight !== undefined) node.maxHeight = maxHeight;
@@ -1184,42 +1185,77 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (baseline !== undefined) node.baseline = baseline;
       if (baselineLine !== undefined) node.baselineLine = baselineLine;
       if (stackTotals !== undefined) node.stackTotals = stackTotals;
+      if (waterfall !== undefined) node.waterfall = waterfall;
+      if (maxItems !== undefined) node.maxItems = maxItems;
+      if (transforms !== undefined) node.transforms = transforms;
+      if (categoryType !== undefined) node.categoryType = categoryType;
+      if (categoryParse !== undefined) node.categoryParse = categoryParse;
+      if (categoryFormat !== undefined) node.categoryFormat = categoryFormat;
+      if (categoryUtc !== undefined) node.categoryUtc = categoryUtc;
+      if (schema !== undefined) node.schema = schema;
+      if (onWarning !== undefined) node.onWarning = onWarning;
+      if (warningLevel !== undefined) node.warningLevel = warningLevel;
+      if (suppressWarnings !== undefined)
+        node.suppressWarnings = suppressWarnings;
+      if (silenceDeprecations !== undefined)
+        node.silenceDeprecations = silenceDeprecations;
+      if (barRadius !== undefined) node.barRadius = barRadius;
+      if (experimental !== undefined) node.experimental = experimental;
+      if (brush !== undefined) node.brush = brush;
+      if (sync !== undefined) node.sync = sync;
+      if (touch !== undefined) node.touch = touch;
+      if (syncZero !== undefined) node.syncZero = syncZero;
+      if (alignTicks !== undefined) node.alignTicks = alignTicks;
+      if (raiseOnHover !== undefined) node.raiseOnHover = raiseOnHover;
+      if (thinning !== undefined) node.thinning = thinning;
+      if (aggregation !== undefined) node.aggregation = aggregation;
+      if (virtualization !== undefined) node.virtualization = virtualization;
+      if (thinningStrategy !== undefined)
+        node.thinningStrategy = thinningStrategy;
+      if (onRenderComplete !== undefined)
+        node.onRenderComplete = onRenderComplete;
+      if (pixelSnap !== undefined) node.pixelSnap = pixelSnap;
+      if (pixelRatio !== undefined) node.pixelRatio = pixelRatio;
+      if (valueAxisReversed !== undefined)
+        node.valueAxisReversed = valueAxisReversed;
+      if (remote !== undefined) node.remote = remote;
+      if (validation !== undefined) node.validation = validation;
+      if (debugPanel !== undefined) node.debugPanel = debugPanel;
+      if (limits !== undefined) node.limits = limits;
+      if (stackOffset !== undefined) node.stackOffset = stackOffset;
+      if (fillMissing !== undefined) node.fillMissing = fillMissing;
+      if (neutralSplit !== undefined) node.neutralSplit = neutralSplit;
       if (stackLabels !== undefined) node.stackLabels = stackLabels;
       if (stackOrder !== undefined) node.stackOrder = stackOrder;
       if (collapseEmptySlots !== undefined)
         node.collapseEmptySlots = collapseEmptySlots;
+      if (categoryAxis !== undefined) node.categoryAxis = categoryAxis;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
       if (hover !== undefined) node.hover = hover;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (selectedKeys !== undefined) node.selectedKeys = selectedKeys;
-      if (styleMemoKey !== undefined) node.styleMemoKey = styleMemoKey;
-      if (incrementalUpdate !== undefined)
-        node.incrementalUpdate = incrementalUpdate;
+      if (barLabelFormatter !== undefined)
+        node.barLabelFormatter = barLabelFormatter;
+      if (ariaLabelFormatter !== undefined)
+        node.ariaLabelFormatter = ariaLabelFormatter;
       if (print !== undefined) node.print = print;
       if (keyboard !== undefined) node.keyboard = keyboard;
       if (accessibleTable !== undefined) node.accessibleTable = accessibleTable;
-      if (ariaLabelFormatter !== undefined)
-        node.ariaLabelFormatter = ariaLabelFormatter;
+      if (styleMemoKey !== undefined) node.styleMemoKey = styleMemoKey;
+      if (incrementalUpdate !== undefined)
+        node.incrementalUpdate = incrementalUpdate;
       if (ariaEncodingSummary !== undefined)
         node.ariaEncodingSummary = ariaEncodingSummary;
       if (encodingDescription !== undefined)
         node.encodingDescription = encodingDescription;
       if (dataTableView !== undefined) node.dataTableView = dataTableView;
       if (forcedColors !== undefined) node.forcedColors = forcedColors;
-      if (barLabelFormatter !== undefined)
-        node.barLabelFormatter = barLabelFormatter;
       if (tableToggle !== undefined) node.tableToggle = tableToggle;
       if (breakpoints !== undefined) node.breakpoints = breakpoints;
       if (compactBelow !== undefined) node.compactBelow = compactBelow;
       if (palette !== undefined) node.palette = palette;
       if (colorRules !== undefined) node.colorRules = colorRules;
-      if (categoryAxis !== undefined) node.categoryAxis = categoryAxis;
-      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
       if (valueAxis !== undefined) node.valueAxis = valueAxis;
-      if (orientation !== undefined) node.orientation = orientation;
-      if (width !== undefined) node.width = width;
-      if (height !== undefined) node.height = height;
-      if (barRatio !== undefined) node.barRatio = barRatio;
-      if (stacked !== undefined) node.stacked = stacked;
       if (categoryFormatter !== undefined)
         node.categoryFormatter = categoryFormatter;
       if (valueTickFormatter !== undefined)
@@ -1249,42 +1285,6 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (noAnimation !== undefined) node.noAnimation = noAnimation;
       if (label !== undefined) node.label = label;
       if (description !== undefined) node.description = description;
-      if (animation !== undefined) node.animation = animation;
-      if (encoding !== undefined) node.encoding = encoding;
-      if (numberOptions !== undefined) node.numberOptions = numberOptions;
-      if (dateOptions !== undefined) node.dateOptions = dateOptions;
-      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
-      if (textDirection !== undefined) node.textDirection = textDirection;
-      if (messages !== undefined) node.messages = messages;
-      if (catalogs !== undefined) node.catalogs = catalogs;
-      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
-      if (localeSort !== undefined) node.localeSort = localeSort;
-      if (valueFormatter !== undefined) node.valueFormatter = valueFormatter;
-      if (exportOptions !== undefined) node.exportOptions = exportOptions;
-      if (toolbar !== undefined) node.toolbar = toolbar;
-      if (contextMenu !== undefined) node.contextMenu = contextMenu;
-      if (toolState !== undefined) node.toolState = toolState;
-      if (interactionMode !== undefined) node.interactionMode = interactionMode;
-      if (stateOptions !== undefined) node.stateOptions = stateOptions;
-      if (featuresReady !== undefined) node.featuresReady = featuresReady;
-      if (appearance !== undefined) node.appearance = appearance;
-      if (accessibility !== undefined) node.accessibility = accessibility;
-      if (responsive !== undefined) node.responsive = responsive;
-      if (unstyled !== undefined) node.unstyled = unstyled;
-      if (combo !== undefined) node.combo = combo;
-      if (sparkline !== undefined) node.sparkline = sparkline;
-      if (plugins !== undefined) node.plugins = plugins;
-      if (pluginOptions !== undefined) node.pluginOptions = pluginOptions;
-      if (pluginErrorPolicy !== undefined)
-        node.pluginErrorPolicy = pluginErrorPolicy;
-      if (barShape !== undefined) node.barShape = barShape;
-      if (testId !== undefined) node.testId = testId;
-      if (testIdAttribute !== undefined) node.testIdAttribute = testIdAttribute;
-      if (idSeed !== undefined) node.idSeed = idSeed;
-      if (zoom !== undefined) node.zoom = zoom;
-      if (viewport !== undefined) node.viewport = viewport;
-      if (drilldown !== undefined) node.drilldown = drilldown;
-      if (notice !== undefined) node.notice = notice;
       const handleonSeriesVisibility = (event: Event) => {
         onSeriesVisibility?.(event as CustomEvent<unknown>);
       };

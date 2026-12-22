@@ -1,6 +1,6 @@
 import { shared } from './file-uploader-shared.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-import { type WarFileUploaderReject, type WarFileUploaderItem } from './file-uploader-types.js';
+import type { WarFileUploaderReject, WarFileUploaderItem } from './file-uploader-types.js';
 import { fingerprint, matchesPattern, renameFile, sanitizeName, formatSize, accepts, uniqueName } from './logic.js';
 import { isDangerousName } from './server.js';
 

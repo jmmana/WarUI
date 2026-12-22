@@ -4,7 +4,8 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
-import { renderDivider, renderModeSwitcher, renderPaneTabs, renderPreviewPane, renderRichPane, renderSourcePane } from './markdown-editor-template-panes.js';
+import { loadViews } from './markdown-editor-view-loading.js';
+import { renderModeSwitcher, renderPaneTabs, renderSourcePane, renderViewPane } from './markdown-editor-template-panes.js';
 
 /** Renders the character count and the dialect announcement region. */
 function renderFooter(editor: MarkdownEditorHost, internals: ReturnType<typeof getMarkdownEditorInternals>) {
@@ -41,15 +42,17 @@ export function render(editor: MarkdownEditorHost) {
     (mode === 'split' &&
       (editor.layout !== 'tabs' || editor.activeTab === 'preview'));
   const empty = editor.text === '';
-  const ratio = editor.currentSplitRatio;
   const split = mode === 'split' && editor.layout !== 'tabs';
   const modes = getAllowedModes(editor);
+  if (mode !== 'source') loadViews(editor);
+  // The textarea hides its own text under the highlight layer, so only mark it once that layer exists.
+  const highlight = showSource ? editor.renderFeature('highlighting') : nothing;
   return html`<div
 part="base"
 class="base"
 data-mode=${mode}
 ?data-wrap=${editor.lineWrapping}
-?data-highlight=${editor.sourceHighlighting && showSource}
+?data-highlight=${highlight !== nothing}
 ?data-virtualized=${editor.virtualization}
 aria-disabled=${editor.disabled ? 'true' : nothing}
 >
@@ -61,10 +64,10 @@ data-layout=${editor.layout}
 data-preview-position=${editor.previewPosition}
 @keydown=${internals.onKeyDown}
 >
-${showSource ? renderSourcePane(editor) : nothing}
-${showRich ? renderRichPane(editor, empty) : nothing}
-${split && editor.resizable !== undefined ? renderDivider(editor, ratio) : nothing}
-${showPreview ? renderPreviewPane(editor, empty) : nothing}
+${showSource ? renderSourcePane(editor, highlight) : nothing}
+${showRich ? renderViewPane(editor, 'rich', empty) : nothing}
+${split && editor.resizable !== undefined ? editor.renderFeature('views', 'divider', empty) : nothing}
+${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
 </div>
 ${renderFooter(editor, internals)}
 ${editor.helpOpen ? renderHelp(editor) : nothing}

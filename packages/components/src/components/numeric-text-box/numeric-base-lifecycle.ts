@@ -6,8 +6,9 @@ import { matches, watchMedia, watchWidth } from './numeric-shared.js';
 import { WarElement } from '../../base/war-element.js';
 import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
-import { willUpdate, featuresReady, loadFeatures, runAsync, now, valueText, reducedMotion, animateTo, suggestionList, firstUpdated, focus, updated } from './numeric-lifecycle.js';
-import { describeChanges, changeSummary, describe, watchLink, linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
+import { willUpdate, featuresReady, loadFeatures, now, valueText, reducedMotion, firstUpdated, focus, updated } from './numeric-lifecycle.js';
+import type * as Assist from './features/assist.js';
+import { describeChanges, changeSummary, describe, linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
 import './numeric-state.js';
 import './numeric-validation.js';
 import './numeric-formula.js';
@@ -163,8 +164,6 @@ export class NumericBaseLifecycle extends WarElement {
 
   private loadFeatures(): Promise<void> { return loadFeatures(getNumericTextBoxHost(this)); }
 
-  private runAsync(): void { runAsync(getNumericTextBoxHost(this)); }
-
   private now(): number { return now(getNumericTextBoxHost(this)); }
 
   /** Plain-language summary of the latest changes, newest last. */
@@ -180,9 +179,9 @@ export class NumericBaseLifecycle extends WarElement {
   /** True when motion should be skipped, by the motion option or the system setting. */
   get reducedMotion(): boolean { return reducedMotion(getNumericTextBoxHost(this)); }
 
-  private animateTo(from: number | null | undefined, to: number | null): void { animateTo(getNumericTextBoxHost(this), from, to); }
-
-  private watchLink(): void { watchLink(getNumericTextBoxHost(this)); }
+  private updateShownValue(from: number | null | undefined, to: number | null): void {
+    this.feature<typeof Assist>('assist')?.updateShownValue(getNumericTextBoxHost(this), from, to);
+  }
 
   private linkMessage(): string { return linkMessage(getNumericTextBoxHost(this)); }
 
@@ -192,7 +191,9 @@ export class NumericBaseLifecycle extends WarElement {
   /** Moves focus to this field when it is invalid; returns whether it did. */
   focusFirstError(): boolean { return focusFirstError(getNumericTextBoxHost(this)); }
 
-  private suggestionList(): number[] { return suggestionList(getNumericTextBoxHost(this)); }
+  private getSuggestions(): number[] {
+    return this.feature<typeof Assist>('assist')?.getSuggestions(getNumericTextBoxHost(this)) ?? [];
+  }
 
   /** Theme in effect: the theme property, else the nearest data-theme ancestor, else auto. */
   get effectiveTheme(): string { return effectiveTheme(getNumericTextBoxHost(this)); }

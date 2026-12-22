@@ -1,7 +1,7 @@
 import { createBackToTopId } from './back-to-top-ids.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { DirectionTracker, type WarBackToTopReason } from './appearance.js';
 import type { Motion } from './scroll-motion.js';
 import { AvoidWatcher } from './placement.js';

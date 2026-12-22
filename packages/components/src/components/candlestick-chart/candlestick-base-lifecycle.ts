@@ -1,3 +1,4 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { groups } from './candlestick-groups.js';
 import { html, nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
@@ -8,11 +9,11 @@ import type { WarCandlestickChartModules } from './candle-modules.js';
 import type { CandlePaintItem } from './candle-canvas.js';
 import type { CandleWorkerLike } from './candlestick-types.js';
 import { getCandlestickChartHost } from './candlestick-host.js';
-import { readServerData, buildMarks, shape } from './candlestick-data.js';
+import { readServerData, createMarks, isAwaitingTransforms, shape } from './candlestick-data.js';
 import { rendererUsed, paintCanvas, watch } from './candlestick-canvas.js';
 import './candlestick-navigation.js';
 import './candlestick-indicators-api.js';
-import { draw, renderRanges } from './candlestick-draw.js';
+import { renderPlot, renderRanges } from './candlestick-draw.js';
 
 /** Campos privados, ciclo de vida de Lit, lectura/marcas, canvas y dibujo de `WarCandlestickChart`. */
 export class CandlestickBaseLifecycle extends WarChartElement {
@@ -130,6 +131,8 @@ export class CandlestickBaseLifecycle extends WarChartElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (!getCandlestickChartHost(this).hydrated) this.readServerData();
+    // New data is the moment to ask again for a chunk that failed to load.
+    if (changed.has('data')) this.requestUpdate();
     super.willUpdate(changed);
   }
 
@@ -180,14 +183,31 @@ export class CandlestickBaseLifecycle extends WarChartElement {
       }`;
   }
 
-  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult { return draw(getCandlestickChartHost(this), marks, box); }
+  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult {
+    const isAwaiting = this.isAwaitingData() || isAwaitingChunk(this, getCandlestickChartHost(this).compare?.length);
+    return getSteadyPicture(this, isAwaiting, () => renderPlot(getCandlestickChartHost(this), marks, box));
+  }
+
+  /** True while the candles cannot be built as asked. */
+  private isAwaitingData(): boolean {
+    const isTransformed = isAwaitingTransforms(getCandlestickChartHost(this), this.data.length);
+    return isAwaitingChunk(this, getCandlestickChartHost(this).trades || isTransformed);
+  }
 
   private renderRanges() { return renderRanges(getCandlestickChartHost(this)); }
 
   /** Reads `<script type="application/json" data-war-candles>` sent by a server. */
   private readServerData(): void { readServerData(getCandlestickChartHost(this)); }
 
-  protected override buildMarks(records: unknown[]): WarChartMark[] { return buildMarks(getCandlestickChartHost(this), records); }
+  protected override buildMarks(records: unknown[]): WarChartMark[] {
+    // The candles on screen stay until the chunk that rebuilds them arrives.
+    if (this.marks.length && this.isAwaitingData()) return this.marks;
+    return createMarks(getCandlestickChartHost(this), records);
+  }
+
+  protected override hasNoData(): boolean {
+    return !this.isAwaitingData() && super.hasNoData();
+  }
 
   private shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[] { return shape(getCandlestickChartHost(this), c); }
 

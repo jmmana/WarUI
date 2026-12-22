@@ -1,4 +1,4 @@
-import { type Message, validateMessage, type MessageValues, formatMessage } from '@warlockcode/warui-core';
+import { type Message, validateMessage, type MessageValues, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import type { WarSliderMessage, WarSliderPluralRules } from './slider-i18n-types.js';

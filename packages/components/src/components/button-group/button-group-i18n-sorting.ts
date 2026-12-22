@@ -1,6 +1,6 @@
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { abbreviateGraphemes } from '../../base/i18n-kit.js';
-import { type Message, validateMessage, formatMessage } from '@warlockcode/warui-core';
+import { type Message, validateMessage, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { computeWithNumberingSystem } from './button-group-i18n-formatting.js';
 
 /** Formats a ratio (such as `0.25`) as a localised percentage. */

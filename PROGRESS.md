@@ -148,3 +148,27 @@ npx esbuild node_modules/@warlockcode/warui/dist/components/button/war-button.js
 | grid-group-panel/war-grid-group-panel | 9.1 | 10.5 | ok |
 | lit (floor) | 6.0 | 7.0 | ok |
 <!-- size-table:end -->
+
+<!-- embed-weight:start -->
+## Weight of the embedded chat set
+
+Written by `node tools/bundle-budget/embed-weight.mjs --write` from the built packages. KB (1024 bytes), minified, gzip -9, Lit included.
+The combined set imports `button`, `text-area`, `modal`, `code-view`, `grid`, `line-chart`, `bar-chart`, `pie-chart`, `markdown-editor` in one entry, so shared code counts once.
+First load is the entry plus its static imports; on demand is every other chunk the build emits, downloaded only when a feature is used.
+
+| Import | esbuild first load | esbuild on demand | Vite first load | Vite on demand |
+| --- | ---: | ---: | ---: | ---: |
+| button | 14.0 | 43.2 | 14.3 | 43.8 |
+| text-area | 114.2 | 3.7 | 107.9 | 6.7 |
+| modal | 21.0 | 10.1 | 21.3 | 9.8 |
+| code-view | 75.4 | 6.2 | 73.9 | 6.2 |
+| grid | 152.7 | 35.3 | 108.3 | 63.9 |
+| line-chart | 28.1 | 17.3 | 27.7 | 16.5 |
+| bar-chart | 101.6 | 38.7 | 99.1 | 37.3 |
+| pie-chart | 26.2 | 18.6 | 26.5 | 17.4 |
+| markdown-editor | 39.7 | 2.0 | 39.7 | 1.9 |
+| chat | 91.1 | 62.5 | 90.4 | 62.5 |
+| stepper | 29.8 | 0.4 | 29.5 | 0.4 |
+| divider | 27.6 | 0.6 | 27.4 | 0.7 |
+| combined set (9) | 512.2 | 121.9 | 453.4 | 156.8 |
+<!-- embed-weight:end -->

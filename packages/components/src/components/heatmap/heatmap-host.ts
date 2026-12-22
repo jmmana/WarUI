@@ -32,7 +32,7 @@ export interface HeatmapInternals {
   refineTimer: number | undefined;
   job: CrunchJob | undefined;
   cost: number;
-  read(records: unknown[]): WarHeatmapGrid;
+  parseRecords(records: unknown[]): WarHeatmapGrid;
   arrange(grid: WarHeatmapGrid): WarHeatmapGrid;
   buildMarks(records: unknown[]): WarChartMark[];
   category(row: string, column: string, source: unknown[]): { row: string; column: string; category: string } | undefined;
