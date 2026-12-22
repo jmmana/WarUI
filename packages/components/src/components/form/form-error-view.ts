@@ -9,7 +9,6 @@ type ErrorField = FormField & {
   errorText?: unknown;
   errorMessage?: unknown;
   error?: unknown;
-  invalid?: unknown;
 };
 
 export interface ShownError {
@@ -30,15 +29,13 @@ const getErrorProperty = (element: ErrorField): (typeof ERROR_PROPERTIES)[number
 
 function setOwnError(element: ErrorField, property: 'error', message: string): ShownError {
   const previous = element[property];
-  const wasInvalid = element.invalid;
+  // Only the message: forcing `invalid` makes some fields add their own too.
   element[property] = message;
-  if ('invalid' in element) element.invalid = true;
   return {
     message,
     element,
     restore() {
       element[property] = previous;
-      if ('invalid' in element) element.invalid = wasInvalid;
     },
   };
 }

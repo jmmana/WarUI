@@ -1,8 +1,8 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="when">Date</label><input id="when" name="date" type="date" /></div>
-<div><label for="size">Size</label><select id="size" name="size"><option value="">Choose</option><option>Small</option><option>Large</option></select></div>
+const fields = `<div><label for="a02f07-when">Date</label><input id="a02f07-when" name="date" type="date" /></div>
+<div><label for="a02f07-size">Size</label><select id="a02f07-size" name="size"><option value="">Choose</option><option>Small</option><option>Large</option></select></div>
 <fieldset><legend>Plan</legend>
   <label><input type="radio" name="plan" value="free" /> Free</label>
   <label><input type="radio" name="plan" value="pro" /> Pro</label>

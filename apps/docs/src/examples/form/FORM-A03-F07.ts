@@ -1,8 +1,8 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="password">Password</label><input id="password" name="password" type="password" required minlength="8" /></div>
-<div><label for="confirm">Repeat the password</label><input id="confirm" name="confirm" type="password" required /></div>
+const fields = `<div><label for="a03f07-password">Password</label><input id="a03f07-password" name="password" type="password" required minlength="8" /></div>
+<div><label for="a03f07-confirm">Repeat the password</label><input id="a03f07-confirm" name="confirm" type="password" required /></div>
 ${ACTIONS}`;
 
 const example: Example = {

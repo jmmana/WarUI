@@ -1,10 +1,10 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="address-city">City</label><input id="address-city" name="address.city" /></div>
-<div><label for="address-zip">Postal code</label><input id="address-zip" name="address.zip" /></div>
-<div><label for="item-name">First item</label><input id="item-name" name="items[0].name" /></div>
-<div><label for="item-price">Price</label><input id="item-price" name="items[0].price" type="number" min="0" /></div>
+const fields = `<div><label for="a02f04-address-city">City</label><input id="a02f04-address-city" name="address.city" /></div>
+<div><label for="a02f04-address-zip">Postal code</label><input id="a02f04-address-zip" name="address.zip" /></div>
+<div><label for="a02f04-item-name">First item</label><input id="a02f04-item-name" name="items[0].name" /></div>
+<div><label for="a02f04-item-price">Price</label><input id="a02f04-item-price" name="items[0].price" type="number" min="0" /></div>
 ${ACTIONS}`;
 
 const example: Example = {

@@ -1,8 +1,8 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="name">Name</label><input id="name" name="name" required /></div>
-<div><label for="email">Email</label><input id="email" name="email" type="email" required /></div>
+const fields = `<div><label for="a05f08-name">Name</label><input id="a05f08-name" name="name" required /></div>
+<div><label for="a05f08-email">Email</label><input id="a05f08-email" name="email" type="email" required /></div>
 ${ACTIONS}`;
 
 const example: Example = {

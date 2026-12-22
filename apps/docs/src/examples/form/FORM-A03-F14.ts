@@ -1,7 +1,7 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="user">User name</label><input id="user" name="user" required autocomplete="off" /></div>
+const fields = `<div><label for="a03f14-user">User name</label><input id="a03f14-user" name="user" required autocomplete="off" /></div>
 ${ACTIONS}`;
 
 /** Stands for a server check. */

@@ -8,24 +8,27 @@ export const baseLayoutStyles = css`
   [data-war-form-body] {
     display: flex;
     flex-direction: column;
-    gap: var(--war-form-gap, var(--war-space-4, 1rem));
+    gap: var(--war-form-gap, var(--war-space-lg, 1rem));
   }
   [data-war-form-body] fieldset {
     display: flex;
     flex-direction: column;
-    gap: var(--war-space-2, 0.5rem);
+    gap: var(--war-space-sm, 0.5rem);
     min-inline-size: 0;
     margin: 0;
-    padding: var(--war-space-3, 0.75rem) var(--war-space-4, 1rem);
-    border: 1px solid var(--war-color-outline-variant, var(--war-color-outline, #c4c7c5));
+    padding: var(--war-space-md, 0.75rem) var(--war-space-lg, 1rem);
+    border: 1px solid var(--war-color-border-subtle, #c4c7c5);
     border-radius: var(--war-radius-md, 8px);
   }
   :where([data-war-form-body] legend) {
-    padding-inline: var(--war-space-1, 0.25rem);
+    padding-inline: var(--war-space-xs, 0.25rem);
     font-weight: 600;
   }
   :where([data-war-form-body] :is(h2, h3, h4, p)) {
     margin: 0;
+  }
+  :where([data-war-form-body] > :is(button, input[type='submit'], war-button)) {
+    align-self: flex-start;
   }
   [data-war-form-body] > input[type='hidden'] {
     display: none;
@@ -34,14 +37,14 @@ export const baseLayoutStyles = css`
   [data-war-form-body] label:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea)) {
     display: flex;
     flex-direction: column;
-    gap: var(--war-space-1, 0.25rem);
+    gap: var(--war-space-xs, 0.25rem);
     min-inline-size: 0;
   }
   [data-war-form-body] [data-war-actions],
   [data-war-form-body] > div:has(> :is([type='submit'], war-button[type='submit'])) {
     display: flex;
     flex-flow: row wrap;
-    gap: var(--war-space-2, 0.5rem);
+    gap: var(--war-space-sm, 0.5rem);
   }
   :where([data-war-form-body] label) {
     font-size: var(--war-font-size-sm, 0.875rem);
@@ -51,7 +54,7 @@ export const baseLayoutStyles = css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--war-space-2, 0.5rem);
+    gap: var(--war-space-sm, 0.5rem);
     font-weight: 400;
   }
   [data-war-form-body] label:has(> :is([type='checkbox'], [type='radio'])) > [data-war-error] {
@@ -62,7 +65,7 @@ export const baseLayoutStyles = css`
     min-block-size: 2.5rem;
     max-inline-size: 100%;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--war-color-outline, #747775);
+    border: 1px solid var(--war-color-border, #747775);
     border-radius: var(--war-radius-sm, 6px);
     background: var(--war-color-surface, #fff);
     color: var(--war-color-on-surface, inherit);
@@ -78,7 +81,7 @@ export const baseLayoutStyles = css`
   :where([data-war-form-body] :is(button, input[type='submit'], input[type='reset'])) {
     min-block-size: 2.5rem;
     padding: 0.5rem 1.25rem;
-    border: 1px solid var(--war-color-outline, #747775);
+    border: 1px solid var(--war-color-border, #747775);
     border-radius: var(--war-radius-sm, 6px);
     background: transparent;
     color: var(--war-color-on-surface, inherit);
@@ -124,7 +127,7 @@ export const arrangedLayoutStyles = css`
     [data-war-form-body][data-war-layout='horizontal'] label:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea)) {
       display: grid;
       grid-template-columns: var(--war-form-label-width, 10rem) minmax(0, 1fr);
-      column-gap: var(--war-space-3, 0.75rem);
+      column-gap: var(--war-space-md, 0.75rem);
       align-items: center;
     }
     [data-war-form-body][data-war-layout='horizontal'] :is(div, p):has(> label) > :not(label) {
@@ -137,7 +140,7 @@ export const arrangedLayoutStyles = css`
       grid-column: 2;
     }
     [data-war-form-body][data-war-layout='horizontal'] > :is(label:has(> [type='checkbox']), [data-war-actions], div:has(> [type='submit'])) {
-      padding-inline-start: calc(var(--war-form-label-width, 10rem) + var(--war-space-3, 0.75rem));
+      padding-inline-start: calc(var(--war-form-label-width, 10rem) + var(--war-space-md, 0.75rem));
     }
     [data-war-form-body][data-war-columns] {
       display: grid;

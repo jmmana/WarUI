@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../base/messages.js';
-import { FIELDS, field, lines, listenSubmit, mount, send, settle, type } from './war-form-test-kit.js';
+import { FIELDS, getField, getLines, createSubmitSpy, createMounted, emitSubmit, updateSettled, setTyped } from './war-form-test-kit.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -10,31 +10,31 @@ afterEach(() => {
 
 describe('war-form validation and errors', () => {
   it('stops an invalid submit, shows messages and focuses the first field', async () => {
-    const element = await mount();
-    const submitted = listenSubmit(element);
+    const element = await createMounted();
+    const submitted = createSubmitSpy(element);
     const native = vi.fn();
-    field<HTMLFormElement>('form').addEventListener('submit', native);
-    await type('#email', 'nope');
-    await send();
+    getField<HTMLFormElement>('form').addEventListener('submit', native);
+    await setTyped('#email', 'nope');
+    await emitSubmit();
     expect(submitted).not.toHaveBeenCalled();
     expect(native).not.toHaveBeenCalled();
-    expect(lines()).toEqual(['This field is required.', 'Enter a valid email address.']);
-    const name = field('#name');
+    expect(getLines()).toEqual(['This field is required.', 'Enter a valid email address.']);
+    const name = getField('#name');
     expect(name.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(name.getAttribute('aria-describedby')!)!.textContent).toBe('This field is required.');
     expect(document.activeElement).toBe(name);
     expect(element.hasAttribute('invalid')).toBe(true);
-    await type('#name', 'Ada');
-    await type('#email', 'ada@example.com');
-    expect(lines()).toEqual([]);
+    await setTyped('#name', 'Ada');
+    await setTyped('#email', 'ada@example.com');
+    expect(getLines()).toEqual([]);
     expect(name.hasAttribute('aria-invalid')).toBe(false);
-    await send();
+    await emitSubmit();
     expect(submitted).toHaveBeenCalledOnce();
-    expect(submitted.mock.calls[0]![0].formData.get('name')).toBe('Ada');
+    expect(submitted.mock.calls[0]![0].formData?.get('name')).toBe('Ada');
   });
 
   it('runs field and form rules', async () => {
-    const element = await mount({
+    const element = await createMounted({
       initialValues: { name: 'Ada', email: 'a@b.co' },
       validators: { 'address.city': (value) => (value ? undefined : 'Which city?') },
       validate: (values) => (values['news'] ? undefined : { news: 'Please subscribe', '': 'Almost' }),
@@ -48,19 +48,19 @@ describe('war-form validation and errors', () => {
   });
 
   it('checks on blur or on change when asked', async () => {
-    const element = await mount({}, FIELDS, 'validate-on="blur"');
-    field('#name').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await settle();
-    expect(lines()).toEqual(['This field is required.']);
+    const element = await createMounted({}, FIELDS, 'validate-on="blur"');
+    getField('#name').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await updateSettled();
+    expect(getLines()).toEqual(['This field is required.']);
     element.validateOn = 'change';
-    await type('#email', 'x');
-    expect(lines()).toContain('Enter a valid email address.');
+    await setTyped('#email', 'x');
+    expect(getLines()).toContain('Enter a valid email address.');
   });
 
   it('keeps only the newest answer of an async rule', async () => {
     const answers: ((message: string | undefined) => void)[] = [];
     const signals: AbortSignal[] = [];
-    const element = await mount(
+    const element = await createMounted(
       {
         validators: {
           name: (_value, { signal }) => {
@@ -72,35 +72,35 @@ describe('war-form validation and errors', () => {
       FIELDS,
       'validate-on="change"',
     );
-    await type('#name', 'ad');
-    await type('#name', 'ada');
+    await setTyped('#name', 'ad');
+    await setTyped('#name', 'ada');
     expect(element.hasAttribute('validating')).toBe(true);
     expect(signals[0]!.aborted).toBe(true);
     answers[1]!(undefined);
     answers[0]!('Taken');
-    await settle();
-    expect(lines()).toEqual([]);
+    await updateSettled();
+    expect(getLines()).toEqual([]);
     expect(element.hasAttribute('validating')).toBe(false);
   });
 
   it('holds a submit until async rules answer, then sends it', async () => {
     let free = false;
-    const element = await mount({
+    const element = await createMounted({
       initialValues: { name: 'Ada' },
       validators: { name: () => Promise.resolve(free ? undefined : 'Taken') },
     });
-    const submitted = listenSubmit(element);
-    await send();
-    await settle();
-    expect(lines()).toEqual(['Taken']);
+    const submitted = createSubmitSpy(element);
+    await emitSubmit();
+    await updateSettled();
+    expect(getLines()).toEqual(['Taken']);
     free = true;
-    await send();
-    await settle();
+    await emitSubmit();
+    await updateSettled();
     expect(submitted).toHaveBeenCalledOnce();
   });
 
   it('fails a check that throws', async () => {
-    const element = await mount({
+    const element = await createMounted({
       initialValues: { name: 'Ada' },
       validators: { name: () => Promise.reject(new Error('offline')) },
     });
@@ -109,9 +109,9 @@ describe('war-form validation and errors', () => {
   });
 
   it('lists the problems with links that focus the field', async () => {
-    const element = await mount({}, FIELDS, 'error-summary error-focus="summary"');
-    await send();
-    await settle();
+    const element = await createMounted({}, FIELDS, 'error-summary error-focus="summary"');
+    await emitSubmit();
+    await updateSettled();
     await element.updateComplete;
     const summary = element.shadowRoot!.querySelector<HTMLElement>('[part="summary"]')!;
     expect(summary.textContent).toContain('There is 1 problem');
@@ -119,44 +119,44 @@ describe('war-form validation and errors', () => {
     expect(link.textContent.trim()).toBe('Name: This field is required.');
     expect(element.shadowRoot!.activeElement).toBe(summary);
     link.click();
-    expect(document.activeElement).toBe(field('#name'));
+    expect(document.activeElement).toBe(getField('#name'));
   });
 
   it('maps server errors onto fields and clears them on change', async () => {
-    const element = await mount({}, FIELDS, 'error-summary');
+    const element = await createMounted({}, FIELDS, 'error-summary');
     await element.setErrors([
       { path: ['items', 0, 'price'], message: 'Too cheap' },
       { field: 'email', message: 'Already used' },
       { path: 'ghost', message: 'Unknown' },
     ]);
     await element.updateComplete;
-    expect(lines()).toEqual(['Already used', 'Too cheap']);
+    expect(getLines()).toEqual(['Already used', 'Too cheap']);
     expect(element.shadowRoot!.textContent).toContain('ghost: Unknown');
-    await type('#email', 'x@y.co');
-    expect(lines()).toEqual(['Too cheap']);
+    await setTyped('#email', 'x@y.co');
+    expect(getLines()).toEqual(['Too cheap']);
   });
 
   it('speaks Spanish and lets the page replace a message', async () => {
     registerMessages('form', 'es', es);
-    await mount({ messages: { email: { valueMissing: 'Tu correo' } } }, '<input name="a" required /><input name="email" required />', 'lang="es"');
+    await createMounted({ messages: { email: { valueMissing: 'Tu correo' } } }, '<input name="a" required /><input name="email" required />', 'lang="es"');
     await document.querySelector('war-form')!.checkValidity();
-    await settle();
-    expect(lines()).toEqual(['Este campo es obligatorio.', 'Tu correo']);
+    await updateSettled();
+    expect(getLines()).toEqual(['Este campo es obligatorio.', 'Tu correo']);
   });
 
   it('writes into the page’s own error element', async () => {
-    const element = await mount({}, '<p data-war-error-for="a"></p><input name="a" required />');
+    const element = await createMounted({}, '<p data-war-error-for="a"></p><input name="a" required />');
     await element.checkValidity();
-    await settle();
-    expect(field<HTMLElement>('[data-war-error-for]').textContent).toBe('This field is required.');
+    await updateSettled();
+    expect(getField<HTMLElement>('[data-war-error-for]').textContent).toBe('This field is required.');
     await element.clearErrors();
-    expect(field<HTMLElement>('[data-war-error-for]').textContent).toBe('');
+    expect(getField<HTMLElement>('[data-war-error-for]').textContent).toBe('');
   });
 });
 
 describe('war-form schemas', () => {
   it('validates with a JSON Schema object', async () => {
-    const element = await mount({
+    const element = await createMounted({
       schema: {
         type: 'object',
         required: ['name'],
@@ -179,7 +179,7 @@ describe('war-form schemas', () => {
   });
 
   it('accepts any Standard Schema', async () => {
-    const element = await mount({
+    const element = await createMounted({
       schema: {
         '~standard': {
           version: 1,

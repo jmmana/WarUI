@@ -28,7 +28,7 @@ export interface FormCheck {
 
 type Maybe<T> = T | Promise<T>;
 
-const wants = (check: FormCheck, path: string): boolean =>
+const isWanted = (check: FormCheck, path: string): boolean =>
   check.paths === undefined || check.paths.has(path);
 
 /** Runs a rule; one that throws or rejects reads as a failed check, never a pass. */
@@ -54,7 +54,7 @@ function computeSafely<T>(
 const errorsOf = new WeakMap<FormCheck, WarFormErrors>();
 
 /** The validators of one path, in order, stopping at the first message. */
-function runValidators(
+function applyValidators(
   check: FormCheck,
   path: string,
   rules: readonly WarFormValidator[],
@@ -67,7 +67,7 @@ function runValidators(
   const next = (): Maybe<void> => {
     if (typeof message === 'string' && message)
       return setFormError(errorsOf.get(check)!, path, message);
-    return runValidators(check, path, rules, position + 1);
+    return applyValidators(check, path, rules, position + 1);
   };
   const run = computeSafely<unknown>(
     check,
@@ -78,32 +78,32 @@ function runValidators(
   return run ? run.then(next) : next();
 }
 
-function runFieldRules(check: FormCheck): void {
+function applyFieldRules(check: FormCheck): void {
   for (const group of check.groups) {
-    if (!wants(check, group.path)) continue;
+    if (!isWanted(check, group.path)) continue;
     const message = getFieldRuleMessage(group, check.text, check.messages);
     if (message) setFormError(errorsOf.get(check)!, group.path, message);
   }
 }
 
-function runAllValidators(check: FormCheck): Maybe<void>[] {
+function applyAllValidators(check: FormCheck): Maybe<void>[] {
   return Object.entries(check.validators).map(([name, rule]) => {
     const path = parseCanonicalPath(name);
-    if (!path || !wants(check, path)) return;
+    if (!path || !isWanted(check, path)) return;
     // The field's own message comes first: rules need a well-formed value.
     if (Object.hasOwn(errorsOf.get(check)!, path)) return;
-    return runValidators(check, path, typeof rule === 'function' ? [rule] : rule, 0);
+    return applyValidators(check, path, typeof rule === 'function' ? [rule] : rule, 0);
   });
 }
 
 function applySchemaResult(check: FormCheck, result: WarStandardSchemaResult): void {
   for (const issue of result.issues ?? []) {
     const path = resolveIssuePath(issue.path ?? []);
-    if (wants(check, path)) setFormError(errorsOf.get(check)!, path, issue.message);
+    if (isWanted(check, path)) setFormError(errorsOf.get(check)!, path, issue.message);
   }
 }
 
-function runSchema(check: FormCheck): Maybe<void> {
+function applySchema(check: FormCheck): Maybe<void> {
   const { schema } = check;
   if (!schema) return;
   return computeSafely(
@@ -114,7 +114,7 @@ function runSchema(check: FormCheck): Maybe<void> {
   );
 }
 
-function runFormRule(check: FormCheck): Maybe<void> {
+function applyFormRule(check: FormCheck): Maybe<void> {
   const { validate } = check;
   if (!validate) return;
   const context = { values: check.values, path: '', signal: check.signal };
@@ -124,7 +124,7 @@ function runFormRule(check: FormCheck): Maybe<void> {
     (result) => {
       const found = parseFormErrors(typeof result === 'string' ? { '': result } : result);
       for (const [path, list] of Object.entries(found))
-        if (wants(check, path))
+        if (isWanted(check, path))
           for (const message of list) setFormError(errorsOf.get(check)!, path, message);
     },
     '',
@@ -138,11 +138,11 @@ const getPromises = (results: readonly Maybe<void>[]): Promise<void>[] =>
 export function computeFormErrors(check: FormCheck): Maybe<WarFormErrors> {
   const errors: WarFormErrors = {};
   errorsOf.set(check, errors);
-  runFieldRules(check);
+  applyFieldRules(check);
   const finish = (): Maybe<WarFormErrors> => {
-    const rest = getPromises([runSchema(check), runFormRule(check)]);
+    const rest = getPromises([applySchema(check), applyFormRule(check)]);
     return rest.length ? Promise.all(rest).then(() => errors) : errors;
   };
-  const pending = getPromises(runAllValidators(check));
+  const pending = getPromises(applyAllValidators(check));
   return pending.length ? Promise.all(pending).then(finish) : finish();
 }

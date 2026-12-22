@@ -1,12 +1,12 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div data-war-span="2"><label for="street">Street</label><input id="street" name="street" /></div>
-<div><label for="number">Number</label><input id="number" name="number" /></div>
-<div><label for="town">City</label><input id="town" name="town" /></div>
-<div><label for="state">State</label><input id="state" name="state" /></div>
-<div><label for="zip">Postal code</label><input id="zip" name="zip" /></div>
-<div data-war-span="full"><label for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>
+const fields = `<div data-war-span="2"><label for="a06f05-street">Street</label><input id="a06f05-street" name="street" /></div>
+<div><label for="a06f05-number">Number</label><input id="a06f05-number" name="number" /></div>
+<div><label for="a06f05-town">City</label><input id="a06f05-town" name="town" /></div>
+<div><label for="a06f05-state">State</label><input id="a06f05-state" name="state" /></div>
+<div><label for="a06f05-zip">Postal code</label><input id="a06f05-zip" name="zip" /></div>
+<div data-war-span="full"><label for="a06f05-notes">Notes</label><textarea id="a06f05-notes" name="notes"></textarea></div>
 ${ACTIONS}`;
 
 const example: Example = {

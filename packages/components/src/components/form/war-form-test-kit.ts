@@ -21,9 +21,14 @@ export const FIELDS = `
     <button type="reset">Reset</button>
   </form>`;
 
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Waits for held work. */
+export const updateSettled = async () => {
+  // Two tasks: a held submit is raised again in a task of its own.
+  for (let turn = 0; turn < 2; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
-export async function mount(props: Partial<WarForm> = {}, markup = FIELDS, attributes = '') {
+/** Puts a war-form on the page and waits for it. */
+export async function createMounted(props: Partial<WarForm> = {}, markup = FIELDS, attributes = '') {
   document.body.innerHTML = `<war-form ${attributes}>${markup}</war-form>`;
   const element = document.body.querySelector('war-form')!;
   Object.assign(element, props);
@@ -31,22 +36,26 @@ export async function mount(props: Partial<WarForm> = {}, markup = FIELDS, attri
   await element.getState();
   return element;
 }
-export const field = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
+/** The first element of a selector. */
+export const getField = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
   document.querySelector<T>(selector)!;
-export const type = async (selector: string, value: string) => {
-  const input = field(selector);
+/** Types into a field as a user does. */
+export const setTyped = async (selector: string, value: string) => {
+  const input = getField(selector);
   input.value = value;
   input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-  await settle();
+  await updateSettled();
 };
-export const send = async () => {
-  field<HTMLFormElement>('form').requestSubmit();
-  await settle();
+/** Submits as a button would. */
+export const emitSubmit = async () => {
+  getField<HTMLFormElement>('form').requestSubmit();
+  await updateSettled();
 };
-export const lines = () =>
+/** The messages shown beside fields. */
+export const getLines = () =>
   [...document.querySelectorAll('[data-war-error]')].map((line) => line.textContent);
 /** Listens as a page would; the browser must not navigate in tests. */
-export function listenSubmit(element: WarForm) {
+export function createSubmitSpy(element: WarForm) {
   const submitted = vi.fn<(detail: WarFormSubmitDetail) => void>();
   element.addEventListener('war-form-submit', (event) => {
     submitted((event as CustomEvent<WarFormSubmitDetail>).detail);

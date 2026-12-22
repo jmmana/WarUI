@@ -40,7 +40,7 @@ export class FormSubmission {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;
     if (this.#isReplaying) return this.#send(event, target, submitter);
-    if (this.isSubmitting || this.isChecking) return stop(event);
+    if (this.isSubmitting || this.isChecking) return setStopped(event);
     if (submitter?.hasAttribute('formnovalidate')) return this.#send(event, target, submitter);
     this.#check(event, submitter);
   }
@@ -59,15 +59,18 @@ export class FormSubmission {
       this.isChecking = false;
       return this.#send(event, form, submitter);
     }
-    if (event) stop(event);
+    if (event) setStopped(event);
     if (result === false) return void this.#fail();
     this.#setBusy(true, form);
     void result.then((isValid) => {
       this.#setBusy(false, form);
       if (!isValid) return this.#fail();
-      this.isChecking = false;
-      if (form) this.#replay(form, submitter);
-      else this.#send(null, null, submitter);
+      // A new task: during the first submit's own dispatch the browser ignores another.
+      setTimeout(() => {
+        this.isChecking = false;
+        if (form) this.#replay(form, submitter);
+        else this.#send(null, null, submitter);
+      });
     });
   }
 
@@ -183,7 +186,7 @@ export class FormSubmission {
     this.isSubmitting = isBusy;
     if (isBusy) {
       const root: ParentNode = form ?? this.form.host;
-      const undo = [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)].map(markBusy);
+      const undo = [...root.querySelectorAll<Button>(SUBMIT_BUTTONS)].map(setBusyMark);
       form?.setAttribute('aria-busy', 'true');
       this.#restore = () => {
         for (const restore of undo) restore();
@@ -195,12 +198,12 @@ export class FormSubmission {
 }
 
 /** Keeps a submit from happening, for the browser and for the page's listeners. */
-function stop(event: Event): void {
+function setStopped(event: Event): void {
   event.preventDefault();
   event.stopImmediatePropagation();
 }
 
-function markBusy(button: Button): () => void {
+function setBusyMark(button: Button): () => void {
   if (button.localName === 'war-button') {
     const wasLoading = button.loading;
     button.loading = true;

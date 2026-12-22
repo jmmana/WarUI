@@ -1,8 +1,8 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="first">First name</label><input id="first" name="first" /></div>
-<div><label for="last">Last name</label><input id="last" name="last" /></div>
+const fields = `<div><label for="a06f02-first">First name</label><input id="a06f02-first" name="first" /></div>
+<div><label for="a06f02-last">Last name</label><input id="a06f02-last" name="last" /></div>
 <label><input type="checkbox" name="active" /> Active</label>
 ${ACTIONS}`;
 

@@ -1,8 +1,8 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="title">Title</label><input id="title" name="title" /></div>
-<div><label for="seats">Seats</label><input id="seats" name="seats" inputmode="numeric" /></div>
+const fields = `<div><label for="a04f02-title">Title</label><input id="a04f02-title" name="title" /></div>
+<div><label for="a04f02-seats">Seats</label><input id="a04f02-seats" name="seats" inputmode="numeric" /></div>
 ${ACTIONS}`;
 
 const schema = {

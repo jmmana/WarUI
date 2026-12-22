@@ -19,8 +19,8 @@ export const lightErrorStyles = css`
 export const styles = css`
   .summary,
   .form-error {
-    margin-block-end: var(--war-space-4, 1rem);
-    padding: var(--war-space-3, 0.75rem) var(--war-space-4, 1rem);
+    margin-block-end: var(--war-space-lg, 1rem);
+    padding: var(--war-space-md, 0.75rem) var(--war-space-lg, 1rem);
     border: 1px solid var(--war-form-error-color, var(--war-color-danger, #b3261e));
     border-inline-start-width: 4px;
     border-radius: var(--war-radius-md, 8px);
@@ -32,7 +32,7 @@ export const styles = css`
     outline-offset: 2px;
   }
   .summary-title {
-    margin: 0 0 var(--war-space-1, 0.25rem);
+    margin: 0 0 var(--war-space-xs, 0.25rem);
     font-weight: 600;
   }
   ul {

@@ -88,8 +88,8 @@ function getUnsupportedKeywords(schema: unknown, found = new Set<string>()): Set
   if (Array.isArray(schema['items'])) found.add('items (tuple)');
   const children = [
     ...SCHEMA_SLOTS.map((key) => schema[key]),
-    ...SCHEMA_MAPS.flatMap((key) => Object.values(schema[key] ?? {})),
-    ...SCHEMA_LISTS.flatMap((key): unknown[] => [(schema[key] ?? [])].flat() as unknown[]),
+    ...SCHEMA_MAPS.flatMap((key) => Object.values((schema[key] ?? {}) as Record<string, unknown>)),
+    ...SCHEMA_LISTS.flatMap((key) => (schema[key] ?? []) as unknown[]),
   ];
   for (const child of children) getUnsupportedKeywords(child, found);
   return found;
@@ -136,24 +136,24 @@ class SchemaRun implements JsonSchemaRun {
     if (schema === false) return report('formInvalid');
     if (schema === true || !isPlainObject(schema)) return;
     const value = resolveTypedValue(schema, raw);
-    this.#checkChoices(schema, value, report);
+    this.#applyChoices(schema, value, report);
     const types = schema.type === undefined ? [] : [schema.type].flat();
     if (types.length && !types.some((type) => isType(type, value)))
       return report(types[0] === 'number' || types[0] === 'integer' ? 'formNumber' : 'formInvalid');
     if (typeof value === 'string') applyStringKeywords(schema, value, report);
     else if (typeof value === 'number') applyNumberKeywords(schema, value, report);
     else if (Array.isArray(value)) applyArrayKeywords(this, schema, value, path, report);
-    else if (isPlainObject(value)) this.#checkObject(schema, value, path, report);
-    this.#checkCombined(schema, value, path, report);
+    else if (isPlainObject(value)) this.#applyObject(schema, value, path, report);
+    this.#applyCombined(schema, value, path, report);
   }
 
-  #checkChoices(schema: JsonSchema, value: unknown, report: (key: string) => void): void {
+  #applyChoices(schema: JsonSchema, value: unknown, report: (key: string) => void): void {
     if (schema.enum && !schema.enum.some((item) => isSameFormData(item, value)))
       report('formChoice');
     if (schema.const !== undefined && !isSameFormData(schema.const, value)) report('formInvalid');
   }
 
-  #checkObject(
+  #applyObject(
     schema: JsonSchema,
     value: Record<string, unknown>,
     path: readonly PropertyKey[],
@@ -175,26 +175,26 @@ class SchemaRun implements JsonSchemaRun {
   }
 
   /** True when a value satisfies a schema, without reporting. */
-  #passes(schema: JsonSchema, value: unknown): boolean {
+  #isPassing(schema: JsonSchema, value: unknown): boolean {
     const probe = new SchemaRun(this.locale);
     probe.check(schema, value, []);
     return probe.issues.length === 0;
   }
 
-  #checkCombined(
+  #applyCombined(
     schema: JsonSchema,
     value: unknown,
     path: readonly PropertyKey[],
     report: (key: string) => void,
   ): void {
     for (const part of schema.allOf ?? []) this.check(part, value, path);
-    if (schema.anyOf && !schema.anyOf.some((part) => this.#passes(part, value)))
+    if (schema.anyOf && !schema.anyOf.some((part) => this.#isPassing(part, value)))
       report('formInvalid');
-    if (schema.oneOf && schema.oneOf.filter((part) => this.#passes(part, value)).length !== 1)
+    if (schema.oneOf && schema.oneOf.filter((part) => this.#isPassing(part, value)).length !== 1)
       report('formInvalid');
-    if (schema.not && this.#passes(schema.not, value)) report('formInvalid');
+    if (schema.not && this.#isPassing(schema.not, value)) report('formInvalid');
     if (schema.if) {
-      const branch = this.#passes(schema.if, value) ? schema.then : schema.else;
+      const branch = this.#isPassing(schema.if, value) ? schema.then : schema.else;
       if (branch) this.check(branch, value, path);
     }
   }

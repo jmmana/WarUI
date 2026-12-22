@@ -143,7 +143,7 @@ export class WarForm extends WarElement {
       target?.addEventListener('submit', this.#handleSubmit, true);
       target?.addEventListener('reset', this.#handleReset, true);
     }
-    void this.#start();
+    void this.#loadCode();
   }
 
   override disconnectedCallback(): void {
@@ -156,7 +156,7 @@ export class WarForm extends WarElement {
   }
 
   /** Takes over validation from the browser, then loads the form code. */
-  async #start(): Promise<void> {
+  async #loadCode(): Promise<void> {
     const form = this.formElement;
     if (form) setNoValidate(this, form);
     this.hasFailed = false;
@@ -168,7 +168,7 @@ export class WarForm extends WarElement {
   }
 
   /** The controller, once loaded; throws when the form is not on the page. */
-  async #engine(): Promise<FormController> {
+  async #getEngine(): Promise<FormController> {
     await loadFeature(this, 'engine');
     if (this.isConnected) await this.updateComplete;
     const engine = getFeatureController<FormController>(this, 'engine');
@@ -191,8 +191,9 @@ export class WarForm extends WarElement {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.#engine().then(
-      () => form.requestSubmit(submitter?.isConnected ? submitter : undefined),
+    void this.#getEngine().then(
+      // A new task: during a submit's own dispatch the browser ignores another.
+      () => setTimeout(() => form.requestSubmit(submitter?.isConnected ? submitter : undefined)),
       () => undefined,
     );
   };
@@ -214,66 +215,66 @@ export class WarForm extends WarElement {
 
   /** A copy of the values. */
   async getValues(): Promise<WarFormValues> {
-    const engine = await this.#engine();
+    const engine = await this.#getEngine();
     engine.readAll();
     return engine.getValues();
   }
 
   /** Writes one value by path; `shouldTouch` also marks the field touched. */
   async setValue(path: string, value: unknown, shouldTouch = false): Promise<void> {
-    (await this.#engine()).setValue(path, value, shouldTouch);
+    (await this.#getEngine()).setValue(path, value, shouldTouch);
   }
 
   /** Writes many values at once; objects merge key by key, lists are replaced. */
   async setValues(values: WarFormValues): Promise<void> {
-    (await this.#engine()).setValues(values);
+    (await this.#getEngine()).setValues(values);
   }
 
   /** Values, errors, dirty and touched flags. */
   async getState(): Promise<WarFormState> {
-    const engine = await this.#engine();
+    const engine = await this.#getEngine();
     engine.readAll();
     return engine.getState();
   }
 
   /** Goes back to the initial values, or starts again from `values`. */
   async reset(values?: WarFormValues): Promise<void> {
-    (await this.#engine()).reset(values);
+    (await this.#getEngine()).reset(values);
   }
 
   /** Checks everything and shows the errors; true when there are none. */
   async checkValidity(): Promise<boolean> {
-    const engine = await this.#engine();
+    const engine = await this.#getEngine();
     engine.readAll();
     return engine.checks.run();
   }
 
   /** Shows messages from a server by field path; they clear as fields change. */
   async setErrors(errors: WarFormErrorInput): Promise<void> {
-    const engine = await this.#engine();
+    const engine = await this.#getEngine();
     await engine.checks.setServerErrors(errors);
     engine.syncState();
   }
 
   /** The messages shown now, by path. */
   async getErrors(): Promise<WarFormErrors> {
-    return (await this.#engine()).checks.errors;
+    return (await this.#getEngine()).checks.errors;
   }
 
   /** Removes every message. */
   async clearErrors(): Promise<void> {
-    const engine = await this.#engine();
+    const engine = await this.#getEngine();
     engine.checks.clear();
     engine.syncState();
   }
 
   /** Submits as a submit button would; true when the values were accepted. */
   async submit(): Promise<boolean> {
-    return (await this.#engine()).submission.submit();
+    return (await this.#getEngine()).submission.submit();
   }
 
   /** The text of a key in the nearest language. */
-  #text(key: string): string {
+  #getText(key: string): string {
     const locale = resolveLocale(WarUIConfig.get().locale, closestAttribute(this, 'lang'));
     return lookupMessage(key, locale);
   }
@@ -281,9 +282,9 @@ export class WarForm extends WarElement {
   override render() {
     return html`${this.hasFailed
         ? html`<div part="load-error" role="alert">
-            ${this.#text('formLoadError')}
-            <button part="retry" type="button" @click=${this.#start}>
-              ${this.#text('formRetry')}
+            ${this.#getText('formLoadError')}
+            <button part="retry" type="button" @click=${this.#loadCode}>
+              ${this.#getText('formRetry')}
             </button>
           </div>`
         : nothing}${this.renderFeature('errors')}<slot></slot>`;

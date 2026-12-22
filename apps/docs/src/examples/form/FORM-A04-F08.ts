@@ -1,7 +1,7 @@
 import type { Example } from '../../lib/examples.js';
 import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
-const fields = `<div><label for="code">Code</label><input id="code" name="code" /></div>
+const fields = `<div><label for="a04f08-code">Code</label><input id="a04f08-code" name="code" /></div>
 ${ACTIONS}`;
 
 /** What `z.object({ code: z.string().startsWith('WR-') })` exposes. */

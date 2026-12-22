@@ -3,7 +3,7 @@ import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
 
 const fields = `<war-text-box name="company" label="Company" required></war-text-box>
 <war-numeric-text-box name="employees" label="Employees"></war-numeric-text-box>
-<war-checkbox name="terms" required>I accept the terms</war-checkbox>
+<war-checkbox name="terms" label="I accept the terms" required></war-checkbox>
 <war-switch name="alerts">Email alerts</war-switch>
 ${ACTIONS}`;
 
