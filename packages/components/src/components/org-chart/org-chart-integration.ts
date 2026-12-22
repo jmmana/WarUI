@@ -2,6 +2,7 @@ import { buildOrgTree, type WarOrgChartNode } from './org-tree.js';
 import { connectorPath, layoutOrgChart } from './org-layout.js';
 import { field } from '../chart-kit/chart-element.js';
 import type { WarOrgChart } from './war-org-chart.js';
+import { str } from './org-constants.js';
 
 /* ------------------------------ Angular ------------------------------ */
 
@@ -183,7 +184,7 @@ export function warOrgChartStaticMarkup(
     }),
   );
   const marks = layout.placed.map((p) => {
-    const name = warOrgChartText(field(p.node.raw, labelField)) || p.node.key;
+    const name = str(field(p.node.raw, labelField)) || p.node.key;
     return `<g class="mark" data-key="${escapeXml(p.node.key)}" role="img" aria-label="${escapeXml(name)}" transform="translate(${p.x} ${p.y})"><rect width="${p.width}" height="${p.height}" rx="8"/><text x="${p.width / 2}" y="${p.height / 2}" text-anchor="middle">${escapeXml(name)}</text></g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${escapeXml(options.label ?? 'Organisation chart')}" viewBox="0 0 ${layout.width} ${layout.height}">${edges.join('')}${marks.join('')}</svg>`;
@@ -263,10 +264,4 @@ export function warOrgChartLazyFeature<T>(
   };
 }
 
-export function warOrgChartText(value: unknown): string {
-  return typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-    ? String(value)
-    : '';
-}
+export { str as warOrgChartText };
