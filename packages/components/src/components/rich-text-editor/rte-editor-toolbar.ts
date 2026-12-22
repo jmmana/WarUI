@@ -27,6 +27,7 @@ export function getEffectiveKeymap(host: RichTextEditorHost): Record<string, str
   return map;
 
 }
+import { getHeadingPressed } from './rte-toolbar-headings.js';
 
 /** Executes syncEditorToolbar for WarRichTextEditor. */
 export function syncEditorToolbar(host: RichTextEditorHost): void {
@@ -40,7 +41,7 @@ export function syncEditorToolbar(host: RichTextEditorHost): void {
           ? `${host.isMarkActive(n)}${getHighlightColor(host)}`
           : MARK_COMMANDS.has(n)
             ? `${host.isMarkActive(n)}${blockingMark(host.core.state, n) ?? ''}`
-            : n,
+            : `${n}${getHeadingPressed(host.core.state, n) ?? ''}`,
     )
     .join(',');
   if (sig === internals.toolbarSig) return;

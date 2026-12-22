@@ -1,4 +1,6 @@
 import { renderCustomValueInput, renderSizeControls } from '../rte-toolbar-controls.js';
+import { getHeadingPressed } from '../rte-toolbar-headings.js';
+import { getToolbarLabel, getToolbarText } from '../rte-toolbar-labels.js';
 /**
  * Toolbar: the formatting toolbar, its highlight, font size and value
  * (color, font family) controls. Loaded when `toolbar` is set.
@@ -8,7 +10,6 @@ import { blockingMark } from '../rte-commands.js';
 import {
   ariaShortcut,
   detectPlatform,
-  richTextToolbarLabels,
   type RichTextPaletteEntry,
   type RichTextSizeConfig,
   richTextValueAttr,
@@ -135,7 +136,7 @@ function renderSize(c: ToolbarContext, editable: boolean): WarRichTextEditorTemp
 }
 
 function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRichTextEditorTemplateResult {
-  const label = richTextToolbarLabels[mark] ?? mark;
+  const label = getToolbarLabel(c.host, mark);
   const entries = c.valueEntries(mark);
   const st = c.valueState(mark);
   const custom =
@@ -183,6 +184,51 @@ function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRic
   </span>`;
 }
 
+/** Renders the button of one mark or block command. */
+function renderCommandButton(c: ToolbarContext, name: string, view: ButtonView): WarRichTextEditorTemplateResult {
+  const isMark = MARK_COMMANDS.has(name);
+  const state = isMark ? c.host.isMarkActive(name) : 'none';
+  const binding = view.keymap[name];
+  const blocker = isMark ? blockingMark(c.host.core.state, name) : null;
+  const label = getToolbarLabel(c.host, name);
+  const heading = getHeadingPressed(c.host.core.state, name);
+  return html`<button
+    type="button"
+    part="toolbar-button"
+    data-command=${name}
+    aria-label=${label}
+    aria-pressed=${
+      isMark
+        ? state === 'all'
+          ? 'true'
+          : state === 'some'
+            ? 'mixed'
+            : 'false'
+        : (heading ?? nothing)
+    }
+    aria-keyshortcuts=${binding ? ariaShortcut(binding, view.platform) : nothing}
+    ?disabled=${!view.editable}
+    aria-disabled=${blocker ? 'true' : nothing}
+    title=${
+      blocker
+        ? getToolbarText(c.host, 'rteUnavailable', { block: getToolbarLabel(c.host, blocker).toLowerCase() })
+        : nothing
+    }
+    @mousedown=${(e: Event) => e.preventDefault()}
+    @click=${() => c.onToolbar(name)}
+  >
+    ${label}
+  </button>`;
+}
+
+/** What every command button of one render shares. */
+interface ButtonView {
+  platform: ReturnType<typeof detectPlatform>;
+  keymap: Record<string, string>;
+  editable: boolean;
+}
+
+/** Renders the toolbar, one control per configured name. */
 export function render(_host: unknown, c: ToolbarContext): WarRichTextEditorTemplateResult | typeof nothing {
   const items = c.host.toolbar;
   if (!items?.length) return nothing;
@@ -193,43 +239,13 @@ export function render(_host: unknown, c: ToolbarContext): WarRichTextEditorTemp
     class="toolbar"
     part="toolbar"
     role="toolbar"
-    aria-label="Formatting"
+    aria-label=${getToolbarText(c.host, 'rteFormatting')}
   >
     ${items.map((name) => {
       if (name === 'highlight') return renderHighlight(c, editable);
       if (name === 'fontSize') return renderSize(c, editable);
       if (richTextValueAttr[name]) return renderValue(c, name, editable);
-      const isMark = MARK_COMMANDS.has(name);
-      const state = isMark ? c.host.isMarkActive(name) : 'none';
-      const binding = keymap[name];
-      const blocker = isMark ? blockingMark(c.host.core.state, name) : null;
-      return html`<button
-        type="button"
-        part="toolbar-button"
-        data-command=${name}
-        aria-label=${richTextToolbarLabels[name] ?? name}
-        aria-pressed=${
-          isMark
-            ? state === 'all'
-              ? 'true'
-              : state === 'some'
-                ? 'mixed'
-                : 'false'
-            : nothing
-        }
-        aria-keyshortcuts=${binding ? ariaShortcut(binding, platform) : nothing}
-        ?disabled=${!editable}
-        aria-disabled=${blocker ? 'true' : nothing}
-        title=${
-          blocker
-            ? `Not available inside ${richTextToolbarLabels[blocker]?.toLowerCase() ?? blocker}`
-            : nothing
-        }
-        @mousedown=${(e: Event) => e.preventDefault()}
-        @click=${() => c.onToolbar(name)}
-      >
-        ${richTextToolbarLabels[name] ?? name}
-      </button>`;
+      return renderCommandButton(c, name, { platform, keymap, editable });
     })}
   </div>`;
 }
