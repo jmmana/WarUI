@@ -37,12 +37,12 @@ export function renderButtonContents(button: WarButton): unknown {
   );
 }
 
-/** Renders the hold-to-confirm and new-tab parts that follow the content. */
+/** Renders the hold-to-confirm and new-tab parts that follow the content. @exception default-path */
 export function renderButtonExtras(button: WarButton): TemplateResult {
   return html`${renderPart(button, 'holdToConfirmMs')}${renderPart(button, 'newTabIndicator')}`;
 }
 
-/** Renders the tooltip, disabled reason and confirm parts after the button. */
+/** Renders the tooltip, disabled reason and confirm parts after the button. @exception default-path */
 export function renderButtonTail(button: WarButton): TemplateResult {
   return html`${renderPart(button, 'truncateTooltip')}${renderPart(button, 'disabledReason')}${renderPart(button, 'confirmMode')}`;
 }

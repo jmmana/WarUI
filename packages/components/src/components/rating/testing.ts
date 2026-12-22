@@ -1,4 +1,4 @@
-import { normalizeValue, normalizeMax, stepOf } from './rating-value.js';
+import { resolveValue, resolveMax, getStep } from './rating-normalize.js';
 import type { WarRating } from './war-rating.js';
 
 /** Test driver for a `<war-rating>`; reads `data-war-*`, writes through the keyboard. */
@@ -34,13 +34,13 @@ export function createRatingDriver(rating: WarRating): WarRatingDriver {
     async select(value) {
       await rating.updateComplete;
       if (locked()) return false;
-      const target = normalizeValue(
+      const target = resolveValue(
         value,
-        normalizeMax(rating.max),
+        resolveMax(rating.max),
         rating.allowHalf,
       );
-      const step = stepOf(rating.allowHalf);
-      const guard = Math.ceil(normalizeMax(rating.max) / step) + 2;
+      const step = getStep(rating.allowHalf);
+      const guard = Math.ceil(resolveMax(rating.max) / step) + 2;
       for (let i = 0; i < guard && read() !== target; i++)
         await press(read() < target ? 'ArrowUp' : 'ArrowDown');
       return read() === target;

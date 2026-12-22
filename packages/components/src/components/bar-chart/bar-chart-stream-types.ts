@@ -1,4 +1,5 @@
 /** Public types of live and streaming data. */
+import type { Geometry } from './bar-chart-annotations.js';
 export type WarBarChartRecord = Record<string, unknown>;
 
 export interface WarBarChartStreaming {
@@ -106,4 +107,22 @@ export interface WarBarChartSnapshot {
   start: unknown;
   end: unknown;
   takenAt: number;
+}
+
+/** Describes what the stream controller needs from its chart. */
+export interface StreamHost {
+  data: unknown;
+  readonly streaming: WarBarChartStreaming | undefined;
+  readonly liveRender: WarBarChartLiveRender | undefined;
+  readonly race: WarBarChartRace | undefined;
+  readonly playback: WarBarChartPlayback | undefined;
+  readonly liveOptions: WarBarChartLiveOptions | undefined;
+  readonly categoryKey: string;
+  readonly numericFields: string[];
+  readonly geometry: Geometry;
+  readonly element: HTMLElement;
+  readonly updateComplete: Promise<boolean>;
+  emit: (name: string, detail: unknown) => boolean;
+  announce: (message: string) => void;
+  requestUpdate: () => void;
 }
