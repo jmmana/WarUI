@@ -1,27 +1,15 @@
 import type { WarAlertDialog } from './war-alert-dialog.js';
 import type * as Coordination from './features/coordination.js';
 import type * as Timers from './features/timers.js';
-import { devWarn } from '../../base/dev-warn.js';
+import { loadDecisions } from './alert-dialog-decisions.js';
 import { getAlertDialogHost } from './alert-dialog-host.js';
 import { AlertDialogBaseMotion } from './alert-dialog-base-motion.js';
 
 /** Opening, closing and focus handling of the alert dialog. */
 export abstract class AlertDialogBaseLifecycle extends AlertDialogBaseMotion {
-  /** Development warnings; silent unless `setDevMode(true)` was called. */
-  private applyDiagnose(): void {
-    const host = getAlertDialogHost(this);
-    const warn = (message: string) => devWarn('war-alert-dialog', message);
-    const named = host.heading || this.querySelector('[slot="title"]');
-    if (!named) warn('set heading so the dialog has an accessible name.');
-    if (/^(ok|yes)$/i.test(host.confirmLabel?.trim() ?? ''))
-      warn('name the action in confirm-label, for example "Delete project".');
-    if (host.intent === 'danger' && host.closeOnBackdrop)
-      warn('a danger dialog should not close on a backdrop click.');
-  }
-
   private async applyEntered(): Promise<void> {
     const host = getAlertDialogHost(this);
-    this.applyDiagnose();
+    void loadDecisions().then((module) => module?.applyDiagnose(host));
     const timers = this.feature<typeof Timers>('timers');
     timers?.applyDelay(this as unknown as WarAlertDialog);
     timers?.applySession(this as unknown as WarAlertDialog);

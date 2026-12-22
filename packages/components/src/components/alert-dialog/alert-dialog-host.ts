@@ -34,6 +34,11 @@ export interface AlertDialogHostInternals {
   handleCancel: (reason: WarAlertDialogReason) => void;
   isSlotted: (name: string) => boolean;
   applySecondary: () => Promise<void>;
+  emit: (
+    name: string,
+    detail: unknown,
+    options?: { cancelable?: boolean },
+  ) => boolean;
   blocked: boolean;
   isHolding: boolean;
   applyHold: () => void;

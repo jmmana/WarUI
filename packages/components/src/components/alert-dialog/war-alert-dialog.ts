@@ -14,6 +14,7 @@ import { type WarAlertDialogReason, type WarAlertDialogResult } from './alert-di
 import { defaults } from './alert-dialog-defaults.js';
 
 import { getAlertDialogHost } from './alert-dialog-host.js';
+import { decisions, loadDecisions } from './alert-dialog-decisions.js';
 import { AlertDialogBaseContentProperties } from './alert-dialog-base-content-properties.js';
 
 /**
@@ -123,6 +124,14 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
     this.addEventListener('click', getAlertDialogHost(this).handleContentClick);
   }
 
+  /** An open dialog is ready once its confirm flow is here. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    const done = super.getUpdateComplete();
+    return done.then((ok) =>
+      decisions.load ? decisions.load.then(() => ok) : ok,
+    );
+  }
+
   override connectedCallback(): void {
     const host = getAlertDialogHost(this);
     super.connectedCallback();
@@ -186,8 +195,11 @@ export class WarAlertDialog extends AlertDialogBaseContentProperties {
       if (this.promptLabel) this.value = '';
       if (this.steps.length) this.step = 0;
     }
-    if (this.open) host.isMounted = true;
-    else if (this.unmountOnClose && !host.isShown && !host.isLeaving)
+    if (this.open) {
+      host.isMounted = true;
+      if (!decisions.module && !decisions.load) void loadDecisions();
+    }
+    if (!this.open && this.unmountOnClose && !host.isShown && !host.isLeaving)
       host.isMounted = false;
     this.setAttribute('data-war-state', host.state);
   }
