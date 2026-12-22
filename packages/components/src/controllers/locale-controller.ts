@@ -1,6 +1,6 @@
 import { type ReactiveController } from 'lit';
 import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { type ControllerHost } from './focus-utils.js';
+import type { ControllerHost } from './focus-utils.js';
 
 /**
  * Keeps a Lit host in sync with its language and writing direction. Unlike
