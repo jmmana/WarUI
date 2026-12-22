@@ -1,43 +1,24 @@
-import {
-  css,
-  LitElement,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
+import { css, LitElement, type CSSResultGroup, type PropertyValues } from 'lit';
 import { featureHooks } from './feature-hooks.js';
 import type { WarFeatures, WarFeatureTriggers } from './features.js';
 
 export abstract class WarElement extends LitElement {
+  // One line per rule: a template literal ships as written, indentation included.
+  // prettier-ignore
   static override styles: CSSResultGroup = css`
-    :host {
-      box-sizing: border-box;
-      color: var(--war-color-on-surface);
-      font-family: var(--war-font-family);
-      line-height: var(--war-line-height-normal);
-    }
-    *,
-    *::before,
-    *::after {
-      box-sizing: inherit;
-    }
-
-    :host(:focus-visible),
-    :focus-visible {
-      outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
-        var(--war-focus-ring-color, var(--war-color-focus-ring));
-      outline-offset: var(--war-focus-ring-offset, 2px);
-    }
-  `;
+:host{box-sizing:border-box;color:var(--war-color-on-surface);font-family:var(--war-font-family);line-height:var(--war-line-height-normal)}
+*,*::before,*::after{box-sizing:inherit}
+:host(:focus-visible),:focus-visible{outline:var(--war-focus-ring-width,var(--war-focus-width)) solid var(--war-focus-ring-color,var(--war-color-focus-ring));outline-offset:var(--war-focus-ring-offset,2px)}`;
 
   /**
    * Lazily loaded features: setting one of a feature's properties loads it.
    * See "Core + features" in CONVENTIONS.md.
    */
-  static features?: WarFeatures;
+  declare static features?: WarFeatures;
   /** Loads the features table of a class whose `features` starts empty. */
-  static featureIndex?: () => Promise<{ features: WarFeatures }>;
+  declare static featureIndex?: () => Promise<{ features: WarFeatures }>;
   /** What loads that index: feature events and context (properties always do). */
-  static featureTriggers?: WarFeatureTriggers;
+  declare static featureTriggers?: WarFeatureTriggers;
 
   protected readonly disposables = new Set<() => void>();
 

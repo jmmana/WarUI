@@ -268,8 +268,7 @@ export async function loadFeature<T>(
   if (hasLazyIndex(statics(host))) await loadFeatureIndex(statics(host));
   const feature = statics(host).features?.[name];
   if (!feature) return undefined;
-  if (!modules.has(feature))
-    await (loading.get(feature) ?? loadFeatureModule(feature, host.localName));
+  await loadFeatureModule(feature, host.localName);
   return modules.get(feature) as T | undefined;
 }
 
@@ -285,12 +284,17 @@ export function loadClassFeature(
     return loadFeatureIndex(ctor).then(() => loadClassFeature(ctor, name));
   }
   const feature = ctor.features?.[name];
-  if (!feature || modules.has(feature)) return undefined;
-  return loading.get(feature) ?? loadFeatureModule(feature, name);
+  return feature && loadFeatureModule(feature, name);
 }
 
-/** Starts loading a feature; `tag` names it in the warning when the load fails. */
-function loadFeatureModule(feature: WarFeature, tag: string): Promise<unknown> {
+/** Starts a load unless done or under way; `tag` names it in a failure warning. */
+function loadFeatureModule(
+  feature: WarFeature,
+  tag: string,
+): Promise<unknown> | undefined {
+  if (modules.has(feature)) return undefined;
+  const pending = loading.get(feature);
+  if (pending) return pending;
   const run = feature
     .load()
     .then(
@@ -393,11 +397,7 @@ export function loadListenerFeatures(host: Host, type: string): void {
     return;
   }
   for (const feature of declared(host))
-    if (
-      feature.events?.includes(type) &&
-      !modules.has(feature) &&
-      !loading.has(feature)
-    )
+    if (feature.events?.includes(type))
       void loadFeatureModule(feature, host.localName);
 }
 
@@ -412,7 +412,6 @@ function loadContextFeatures(host: Host): void {
     return;
   }
   for (const feature of declared(host)) {
-    if (modules.has(feature) || loading.has(feature)) continue;
     if (
       (feature.development && development) ||
       (feature.context && host.closest(feature.context))
