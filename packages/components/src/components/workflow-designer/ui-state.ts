@@ -2,7 +2,7 @@
 import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/types';
 
 export class DesignerUi {
-  #narrow = false;
+  #isNarrow = false;
   #connectingFrom: string | null = null;
   #connection: string | null = null;
   #problems: readonly WorkflowProblem[] = [];
@@ -10,12 +10,12 @@ export class DesignerUi {
   constructor(private readonly redraw: () => void) {}
 
   get isNarrow(): boolean {
-    return this.#narrow;
+    return this.#isNarrow;
   }
 
   set isNarrow(value: boolean) {
-    if (value === this.#narrow) return;
-    this.#narrow = value;
+    if (value === this.#isNarrow) return;
+    this.#isNarrow = value;
     this.redraw();
   }
 
