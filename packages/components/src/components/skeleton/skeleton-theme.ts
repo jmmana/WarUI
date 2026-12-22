@@ -30,12 +30,13 @@ export const THEME_ATTRIBUTES = [
 
 const THEME_VALUES = ['light', 'dark', 'high-contrast'];
 
+/** Parent of, run by the default mount. @exception default-path */
 function parentOf(node: Node): Node | null {
   const root = node as Partial<ShadowRoot>;
   return node.parentNode ?? root.host ?? null;
 }
 
-/** Ancestor elements of `host`, nearest first, crossing shadow roots. */
+/** Ancestor elements of `host`, nearest first, crossing shadow roots. @exception default-path */
 export function ancestorsOf(host: Element): Element[] {
   const found: Element[] = [];
   for (let node = parentOf(host); node; node = parentOf(node))
@@ -43,6 +44,7 @@ export function ancestorsOf(host: Element): Element[] {
   return found;
 }
 
+/** Theme of element, run by the default mount. @exception default-path */
 function themeOfElement(element: Element): ResolvedSkeletonTheme | undefined {
   for (const name of ['data-war-theme', 'data-theme']) {
     const value = element.getAttribute(name)?.trim().toLowerCase();
@@ -54,6 +56,7 @@ function themeOfElement(element: Element): ResolvedSkeletonTheme | undefined {
   return undefined;
 }
 
+/** Color scheme of, run by the default mount. @exception default-path */
 function colorSchemeOf(
   element: Element | undefined,
 ): 'light' | 'dark' | undefined {
@@ -72,6 +75,7 @@ function colorSchemeOf(
  * Theme the skeleton renders in. An explicit theme wins; `auto` follows the
  * nearest `[data-theme]` / `[data-war-theme]` / `.dark` ancestor, then the
  * inherited CSS `color-scheme`, then `prefers-color-scheme`.
+ * @exception default-path
  */
 export function resolveSkeletonTheme(
   host: Element,
@@ -90,7 +94,7 @@ export function resolveSkeletonTheme(
   return colorSchemeOf(ancestors[0]) ?? (prefersDark ? 'dark' : 'light');
 }
 
-/** Attribute of the nearest `<war-ui-config>` provider that sets it, lower-cased. */
+/** Attribute of the nearest `<war-ui-config>` provider that sets it, lower-cased. @exception default-path */
 export function providerValue(
   ancestors: readonly Element[],
   name: string,
@@ -103,7 +107,7 @@ export function providerValue(
   return undefined;
 }
 
-/** Density of the nearest page region (`data-war-density`), mapped onto the skeleton scale. */
+/** Density of the nearest page region (`data-war-density`), mapped onto the skeleton scale. @exception default-path */
 export function inheritedDensity(
   host: Element,
 ): WarSkeletonDensity | undefined {
@@ -135,7 +139,7 @@ const RADIUS_TOKENS: Record<WarSkeletonRadius, string> = {
 
 const RADIUS_LENGTH = /^\d*\.?\d+(px|rem|em|%|ch|vw|vh|vmin|vmax)$/;
 
-/** CSS value of a radius preset or custom length; `undefined` when invalid or empty. */
+/** CSS value of a radius preset or custom length; `undefined` when invalid or empty. @exception default-path */
 export function radiusValue(value: unknown): string | undefined {
   if (typeof value === 'number')
     return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
@@ -149,7 +153,7 @@ export function radiusValue(value: unknown): string | undefined {
 
 const COLOR_CHARS = /^[#a-z0-9(),.%\s/+-]+$/i;
 
-/** A safe CSS colour (no `url()`, images or declarations); `undefined` when empty or unsafe. */
+/** A safe CSS colour (no `url()`, images or declarations); `undefined` when empty or unsafe. @exception default-path */
 export function sanitizeColor(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();

@@ -7,6 +7,7 @@ import { WarStackBaseLayout } from './stack-base-layout.js';
 
 /** Template rendering of the stack. */
 export abstract class WarStackBaseRender extends WarStackBaseLayout {
+  /** Render, run by the default mount. @exception default-path */
   protected override render() {
     const host = getStackHost(this);
     const axis = this.getAxis();
@@ -58,7 +59,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
     </div>`;
   }
 
-  /** Flex container inline styles of the items area. */
+  /** Flex container inline styles of the items area. @exception default-path */
   private buildBaseStyles(
     axis: string,
     gaps: { row: string; column: string },
@@ -95,7 +96,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
     };
   }
 
-  /** Class list of the framed container. */
+  /** Class list of the framed container. @exception default-path */
   private containerClasses(): string {
     return [
       'container',
@@ -107,7 +108,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
       .join(' ');
   }
 
-  /** Padding, radius and divider custom properties of the framed container. */
+  /** Padding, radius and divider custom properties of the framed container. @exception default-path */
   private containerStyles(rowGap: string | undefined): Record<string, string> {
     const host = getStackHost(this);
     return {
@@ -120,7 +121,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
     };
   }
 
-  /** Decorative divider lines drawn over the gaps. */
+  /** Decorative divider lines drawn over the gaps. @exception default-path */
   private renderDividers(orientation: string) {
     const host = getStackHost(this);
     return html`
@@ -141,7 +142,7 @@ ${host.renderedDividers().map(
     `;
   }
 
-  /** Live item count status, only with `announce-count-changes`. */
+  /** Live item count status, only with `announce-count-changes`. @exception default-path */
   private renderStatus() {
     const host = getStackHost(this);
     return html`

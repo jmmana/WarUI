@@ -78,6 +78,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     return host.currentChecked;
   }
 
+  /** @exception sync-public-contract: property writes show in `checked` and the next render at once. */
   set checked(value: boolean) {
     const host = getCheckboxHost(this);
     const old = host.currentChecked;
@@ -92,6 +93,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     return host.currentIndeterminate;
   }
 
+  /** @exception sync-public-contract: property writes show in `indeterminate` and the next render at once. */
   set indeterminate(value: boolean) {
     const host = getCheckboxHost(this);
     const old = host.currentIndeterminate;
@@ -112,6 +114,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
     }
   }
 
+  /** @exception sync-public-contract: the browser calls this lifecycle callback synchronously. */
   override disconnectedCallback(): void {
     const host = getCheckboxHost(this);
     host.internals?.form?.removeEventListener('submit', host.onFormSubmit);

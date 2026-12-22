@@ -106,6 +106,7 @@ import { SkeletonBaseLoadingProperties } from './skeleton-base-loading-propertie
  * @cssprop --war-skel-font-family - Font stack of the skeleton and its content (default: `--war-font-family`, then a system multi-script stack without web fonts).
  */
 export class WarSkeleton extends SkeletonBaseLoadingProperties {
+  /** Initializes the instance, run by the default mount. @exception default-path */
   constructor() {
     super();
     getSkeletonHost(this).ready = true;
@@ -151,7 +152,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
-  /** Adopts one stylesheet per `Document`; engines without constructable sheets keep Lit's fallback. */
+  /** Adopts one stylesheet per `Document`; engines without constructable sheets keep Lit's fallback. @exception default-path */
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     const root = super.createRenderRoot();
     if (root instanceof ShadowRoot)
@@ -164,7 +165,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
-  /** Keeps the `data-war-*` hooks and `aria-busy` in step with every property change, synchronously. */
+  /** Keeps the `data-war-*` hooks and `aria-busy` in step with every property change, synchronously. @exception default-path */
   override requestUpdate(
     name?: PropertyKey,
     oldValue?: unknown,
@@ -176,6 +177,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Connected callback, run by the default mount. @exception default-path */
   override connectedCallback(): void {
     const host = getSkeletonHost(this);
     super.connectedCallback();
@@ -200,6 +202,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Disconnected callback, run by the default mount. @exception default-path */
   override disconnectedCallback(): void {
     const host = getSkeletonHost(this);
     host.unwatchTheme();
@@ -218,6 +221,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Will update, run by the default mount. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getSkeletonHost(this);
     if (changed.has('loading')) {
@@ -244,6 +248,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Updated, run by the default mount. @exception default-path */
   protected override updated(changed: PropertyValues<this>): void {
     const host = getSkeletonHost(this);
     super.updated(changed);

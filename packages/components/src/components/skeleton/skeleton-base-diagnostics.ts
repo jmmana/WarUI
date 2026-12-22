@@ -10,6 +10,7 @@ export abstract class SkeletonBaseDiagnostics extends SkeletonBaseTheme {
    * Looks for focusable elements inside custom placeholders and warns about them in
    * development; returns the problems found (empty while no placeholder is shown).
    * Never throws and does nothing in production builds.
+   * @exception default-path
    */
   checkAccessibility(): string[] {
     const host = getSkeletonHost(this);
@@ -30,6 +31,7 @@ export abstract class SkeletonBaseDiagnostics extends SkeletonBaseTheme {
   }
 
 
+  /** Prefers reduced motion, run by the default mount. @exception default-path */
   private prefersReducedMotion(): boolean {
     const host = getSkeletonHost(this);
     if (!host.respectReducedMotion) return false;

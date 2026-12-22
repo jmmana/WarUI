@@ -52,11 +52,12 @@ const FUNCTION = /^(?:calc|min|max|clamp)\([0-9a-z%.,+\-*/ ()]*\)$/i;
 const VAR = /^var\(--[a-z0-9-]+\)$/i;
 const RATIO = /^\d*\.?\d+(?:\s*\/\s*\d*\.?\d+)?$/;
 
+/** Is axis, run by the default mount. @exception default-path */
 export function isAxis(value: unknown): value is WarStackAxis {
   return (AXES as readonly unknown[]).includes(value);
 }
 
-/** Returns the axis, or `undefined` when the value is not one of the four axes. */
+/** Returns the axis, or `undefined` when the value is not one of the four axes. @exception default-path */
 export function normalizeAxis(value: unknown): WarStackAxis | undefined {
   const text = typeof value === 'string' ? value.trim().toLowerCase() : value;
   return isAxis(text) ? text : undefined;
@@ -65,6 +66,7 @@ export function normalizeAxis(value: unknown): WarStackAxis | undefined {
 /**
  * Normalises a gap: a preset name stays as is, a bare number means pixels,
  * and a safe CSS length (or `calc()`/`var()`) is kept. Anything else is `undefined`.
+ * @exception default-path
  */
 export function normalizeGap(value: unknown): string | undefined {
   if (typeof value === 'number')
@@ -78,7 +80,7 @@ export function normalizeGap(value: unknown): string | undefined {
     : undefined;
 }
 
-/** CSS value of a normalised gap. */
+/** CSS value of a normalised gap. @exception default-path */
 export function gapCss(gap: string): string {
   if (gap === 'none') return '0';
   return gap in PRESET_VALUES
@@ -86,7 +88,7 @@ export function gapCss(gap: string): string {
     : gap;
 }
 
-/** A CSS length for size constraints; empty, `null`, `undefined` and invalid values clear it. */
+/** A CSS length for size constraints; empty, `null`, `undefined` and invalid values clear it. @exception default-path */
 export function normalizeLength(value: unknown): string | undefined {
   if (typeof value === 'number')
     return Number.isFinite(value) && value >= 0 ? `${value}px` : undefined;
@@ -99,7 +101,7 @@ export function normalizeLength(value: unknown): string | undefined {
     : undefined;
 }
 
-/** `16/9`, `1 / 1` or `1.5`; `none`, empty and invalid values clear it. */
+/** `16/9`, `1 / 1` or `1.5`; `none`, empty and invalid values clear it. @exception default-path */
 export function normalizeRatio(value: unknown): string | undefined {
   if (typeof value === 'number')
     return Number.isFinite(value) && value > 0 ? String(value) : undefined;
@@ -113,6 +115,7 @@ export function normalizeRatio(value: unknown): string | undefined {
  * Parses a responsive map from an object, a JSON object or tokens such as
  * `base:column md:row`. Unknown keys are ignored; values are kept as text and
  * validated by the caller.
+ * @exception default-path
  */
 export function parseResponsive(value: unknown): WarStackResponsive {
   let source: unknown = value;
@@ -160,6 +163,7 @@ export function normalizeBoolean(value: string): boolean | undefined {
  * against the defaults. Invalid or negative entries are ignored. Thresholds
  * always ascend: custom values keep their order (a lower custom value after a
  * higher one is raised to it) and default values move to fit around them.
+ * @exception default-path
  */
 export function resolveBreakpoints(value: unknown): WarStackBreakpoints {
   const custom: Partial<Record<WarStackBreakpoint, number>> = {};
@@ -201,6 +205,7 @@ export function resolveBreakpoints(value: unknown): WarStackBreakpoints {
 /**
  * Picks the value of the widest breakpoint that fits `width` and passes
  * `accept`; omitted or invalid keys fall back to the nearest smaller one.
+ * @exception default-path
  */
 export function pickResponsive<T>(
   map: WarStackResponsive,

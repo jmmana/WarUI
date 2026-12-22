@@ -18,6 +18,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     if (host.validateOn === 'blur') host.runValidation();
   }
 
+  /** @exception sync-preventDefault: Enter and the group arrow keys are cancelled during the keydown dispatch. */
   private onControlKeyDown(event: KeyboardEvent): void {
     const host = getCheckboxHost(this);
     if (event.isComposing || event.key === 'Process') return;
@@ -53,16 +54,19 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     return computed === 'rtl' ? 'rtl' : host.localize.direction;
   }
 
+  /** @exception sync-public-contract: callers read the active element right after focus(). */
   focus(options?: FocusOptions): void {
     this.renderRoot
       .querySelector<HTMLButtonElement>('[part="control"]')
       ?.focus(options);
   }
 
+  /** @exception sync-public-contract: callers read `checked` and count events right after activate(). */
   activate(): void {
     this.activateWithCause('programmatic');
   }
 
+  /** @exception sync-public-contract: the body of check(), uncheck(), toggle(), setIndeterminate(), reset() and selectGroup(). */
   private setState(
     checked: boolean,
     indeterminate: boolean,
@@ -111,6 +115,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     if (host.name || host.parentId || host.childIds) host.emitGroupChange();
   }
 
+  /** @exception sync-public-contract: the body of activate(), which changes the state before returning. */
   private activateWithCause(
     cause: 'pointer' | 'keyboard' | 'programmatic',
   ): void {
@@ -192,6 +197,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     this.activateWithCause('pointer');
   }
 
+  /** @exception sync-preventDefault: the native menu can only be cancelled during the contextmenu dispatch. */
   private onContextMenu(event: MouseEvent): void {
     const host = getCheckboxHost(this);
     const allowed = this.emit(

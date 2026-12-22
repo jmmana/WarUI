@@ -1,4 +1,5 @@
 import type { PropertyValues } from 'lit';
+import type * as Container from './features/container.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { subscribeStackLocales } from './stack-i18n.js';
@@ -10,6 +11,7 @@ import { WarStackBaseObservers } from './stack-base-observers.js';
 
 /** Connection and update lifecycle of the stack. */
 export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
+  /** Updated, run by the default mount. @exception default-path */
   protected override updated(changed: PropertyValues<this>): void {
     const host = getStackHost(this);
     super.updated(changed);
@@ -23,10 +25,13 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
       host.refreshItems(false);
     if (this.isConnected && this.responsiveBasis !== host.observedBasis)
       host.observeContainer();
+    // Covers the first update after the feature loads.
+    else this.feature<typeof Container>('container')?.observe(host);
     host.markDividers();
     host.measureDividers();
     host.observeLayout();
   }
+  /** Connected callback, run by the default mount. @exception default-path */
   override connectedCallback(): void {
     const host = getStackHost(this);
     super.connectedCallback();
@@ -40,7 +45,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     this.watchContent();
     this.watchAncestors(view);
   }
-  /** Re-renders when the locale, `lang` or `dir` changes; wires the keyboard handler. */
+  /** Re-renders when the locale, `lang` or `dir` changes; wires the keyboard handler. @exception default-path */
   private watchLocaleChanges(): void {
     const host = getStackHost(this);
     // `lang` / `dir` changes on the host or an ancestor only render again:
@@ -57,7 +62,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
       this.removeEventListener('keydown', host.onKeydown),
     );
   }
-  /** Tracks the window width. */
+  /** Tracks the window width. @exception default-path */
   private watchViewport(view: Window): void {
     const host = getStackHost(this);
     host.windowWidth = view.innerWidth;
@@ -67,7 +72,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     view.addEventListener('resize', onResize);
     this.disposables.add(() => view.removeEventListener('resize', onResize));
   }
-  /** Refreshes the items when children or relevant attributes change. */
+  /** Refreshes the items when children or relevant attributes change. @exception default-path */
   private watchContent(): void {
     const host = getStackHost(this);
     const observer = new MutationObserver(() =>
@@ -82,7 +87,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
     });
     this.disposables.add(() => observer.disconnect());
   }
-  /** Follows theme, density and colour-scheme changes of the ancestors. */
+  /** Follows theme, density and colour-scheme changes of the ancestors. @exception default-path */
   private watchAncestors(view: Window): void {
     const host = getStackHost(this);
     // Theme and density follow the ancestors: watch the attributes that carry them.
@@ -113,6 +118,7 @@ export abstract class WarStackBaseLifecycle extends WarStackBaseObservers {
       host.layoutObserver = null;
     });
   }
+  /** Will update, run by the default mount. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getStackHost(this);
     if (changed.has('equalize'))

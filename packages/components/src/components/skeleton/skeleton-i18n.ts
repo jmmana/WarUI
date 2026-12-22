@@ -21,6 +21,7 @@ const en: WarSkeletonStrings = {
   completeLabel: 'Content loaded',
 };
 
+/** Pair, run by the default mount. @exception default-path */
 const pair = (
   loadingLabel: string,
   completeLabel: string,
@@ -80,6 +81,7 @@ function builtinKey(locale: string): string {
   return traditional ? 'zh-TW' : 'zh-CN';
 }
 
+/** Clean, run by the default mount. @exception default-path */
 function clean(
   source: Readonly<Record<string, unknown>> | undefined,
 ): Partial<WarSkeletonStrings> {
@@ -92,7 +94,7 @@ function clean(
   return out;
 }
 
-/** True when one of the overrides supplies `key`. */
+/** True when one of the overrides supplies `key`. @exception default-path */
 export function hasSkeletonOverride(
   key: keyof WarSkeletonStrings,
   ...overrides: readonly (Readonly<Record<string, unknown>> | undefined)[]
@@ -124,7 +126,7 @@ export function resetSkeletonLocales(): void {
   notify();
 }
 
-/** Calls `listener` after `registerSkeletonLocale()`; returns the function that stops it. */
+/** Calls `listener` after `registerSkeletonLocale()`; returns the function that stops it. @exception default-path */
 export function subscribeSkeletonLocales(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

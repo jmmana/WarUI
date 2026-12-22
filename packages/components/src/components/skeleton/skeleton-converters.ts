@@ -1,6 +1,6 @@
 import { parseLineWidths, parseResponsiveLines } from './skeleton-loading.js';
 
-/** Converter of a boolean attribute where only the text `false` is false. */
+/** Converter of a boolean attribute where only the text `false` is false. @exception default-path */
 export const BOOLEAN_TEXT = {
   fromAttribute: (value: string | null): boolean =>
     value !== null && value.trim().toLowerCase() !== 'false',

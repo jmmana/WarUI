@@ -14,6 +14,7 @@ import { MasonryBaseSchedule } from './masonry-base-schedule.js';
 
 /** Item styles, packing and positions applied by one layout run of the masonry. */
 export abstract class MasonryBaseApply extends MasonryBaseSchedule {
+  /** Apply item styles, run by the default mount. @exception default-path */
   private applyItemStyles(view: MasonryRunView, grid: MasonryRunGrid) {
     const host = getMasonryHost(this);
     const { horizontal, gaps, sequence } = view;
@@ -90,6 +91,7 @@ export abstract class MasonryBaseApply extends MasonryBaseSchedule {
     }
   }
 
+  /** Compute packing, run by the default mount. @exception default-path */
   private computePacking(
     view: MasonryRunView,
     grid: MasonryRunGrid,
@@ -125,6 +127,7 @@ export abstract class MasonryBaseApply extends MasonryBaseSchedule {
     return packed;
   }
 
+  /** Compute placements, run by the default mount. @exception default-path */
   private computePlacements(
     view: MasonryRunView,
     grid: MasonryRunGrid,
@@ -186,6 +189,7 @@ export abstract class MasonryBaseApply extends MasonryBaseSchedule {
     moves.push({ element, from, to });
   }
 
+  /** Apply container size, run by the default mount. @exception default-path */
   private applyContainerSize(view: MasonryRunView, packed: MasonryRunPacked) {
     const host = getMasonryHost(this);
     const { container, horizontal, width, total, sequence, full } = view;

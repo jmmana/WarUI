@@ -10,6 +10,7 @@ import { CountdownBaseState } from './countdown-base-state.js';
 
 /** Direction, interval, clock reading and anchor of the countdown. */
 export abstract class CountdownBaseClock extends CountdownBaseState {
+  /** Way, run by the default mount. @exception default-path */
   private way(): WarCountdownDirection {
     const host = getCountdownHost(this);
     return enumOr(host.countDirection, DIRECTIONS, 'down');
@@ -26,7 +27,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
     return Math.min(base, cap);
   }
 
-  /** Real or injected clock; a number or Date means the host drives time. */
+  /** Real or injected clock; a number or Date means the host drives time. @exception default-path */
   private rawClock(): number {
     const host = getCountdownHost(this);
     const clock = host.now;
@@ -44,6 +45,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
     return typeof host.now === 'number' || host.now instanceof Date;
   }
 
+  /** Clock now, run by the default mount. @exception default-path */
   private clockNow(): number {
     const host = getCountdownHost(this);
     return (
@@ -59,6 +61,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
       devWarn('war-countdown', 'server-time is not a valid date or timestamp.');
   }
 
+  /** Uses start, run by the default mount. @exception default-path */
   private usesStart(): boolean {
     const host = getCountdownHost(this);
     const hasTarget = host.targets?.length || host.target !== undefined;
@@ -92,7 +95,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
     host.fired.clear();
   }
 
-  /** The instant the schedule is anchored to, before pauses and `add()`. */
+  /** The instant the schedule is anchored to, before pauses and `add()`. @exception default-path */
   private anchor(now: number): number | undefined {
     const host = getCountdownHost(this);
     const zone = host.timeZone;

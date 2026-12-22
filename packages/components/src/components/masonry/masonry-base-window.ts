@@ -11,6 +11,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Active columns, run by the default mount. @exception default-path */
   private activeColumns(): number {
     const host = getMasonryHost(this);
     if (host.printing && host.printColumns > 0) return host.printColumns;
@@ -20,6 +21,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Pack rtl, run by the default mount. @exception default-path */
   private packRtl(): boolean {
     const host = getMasonryHost(this);
     if (host.packPreference === 'rtl') return true;
@@ -29,6 +31,7 @@ export abstract class MasonryBaseWindow extends MasonryBaseTokens {
   }
 
 
+  /** Apply window, run by the default mount. @exception default-path */
   private applyWindow(sequence: HTMLElement[]): void {
     const host = getMasonryHost(this);
     const container = this.renderRoot.querySelector<HTMLElement>('.container');

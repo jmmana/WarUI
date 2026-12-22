@@ -47,7 +47,7 @@ export abstract class WarStackBaseLocale extends WarStackBaseTheme {
   getCountText(count: number = this.getItemCount()): string {
     return stackCountText(count, this.resolvedLocale, this.getStrings());
   }
-  /** Role and accessible name applied to the inner container. */
+  /** Role and accessible name applied to the inner container. @exception default-path */
   getAccessibility(): { role: string | undefined; label: string | undefined } {
     const role = enumOr(
       String(this.ariaRole ?? '')

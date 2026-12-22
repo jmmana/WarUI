@@ -5,6 +5,7 @@ import type { WarStack } from './war-stack.js';
 /** Private members of WarStack that the split behavior classes reach through the host view. */
 export interface StackInternals {
   stopObserving: (() => void) | undefined;
+  readonly disposables: Set<() => void>;
   containerWidth: number | null;
   observedBasis: string;
   layoutObserver: ResizeObserver | null;

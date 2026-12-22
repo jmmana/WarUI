@@ -29,12 +29,16 @@ export abstract class MenuBarBaseState extends WarElement {
   private renders = 0;
 
 
+  /** @exception sync-public-contract: run by toCommands(), which returns the shortcut labels. */
   private get mac(): boolean {
     return /Mac|iPhone|iPad/.test(navigator.platform);
   }
 
 
-  /** Locale-aware helpers for the current language. */
+  /**
+   * Locale-aware helpers for the current language.
+   * @exception sync-public-contract: a getter must answer at once.
+   */
   get format(): WarPopoverFormatters {
     const host = getMenuBarHost(this);
     return popoverFormatters(this.localize.locale, {
@@ -51,6 +55,7 @@ export abstract class MenuBarBaseState extends WarElement {
   }
 
 
+  /** @exception sync-public-contract: run by execute(), which fires war-command before returning. */
   private fire(name: string, detail: unknown, cancelable = false): boolean {
     const host = getMenuBarHost(this);
     logEvent(this.eventLog, name, detail, host.clock ? host.clock() : Date.now());

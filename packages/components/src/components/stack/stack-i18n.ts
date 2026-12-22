@@ -182,7 +182,7 @@ export function registerStackLocale(
   for (const listener of [...listeners]) listener();
 }
 
-/** Calls `listener` after every `registerLocale()`; returns the function that stops it. */
+/** Calls `listener` after every `registerLocale()`; returns the function that stops it. @exception default-path */
 export function subscribeStackLocales(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
