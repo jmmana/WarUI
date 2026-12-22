@@ -153,7 +153,10 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       this.linksOf(item).some((l) => this.isCurrent(l.href))
     );
   }
-  /** Labels from the top item to the current page. */
+  /**
+   * Labels from the top item to the current page.
+   * @exception sync-public-contract The trail render and consumers use the returned array.
+   */
   getTrail(): string[] {
     for (const item of this.model) {
       if (this.isCurrent(item.href)) return [this.textFor(item.label)];
@@ -164,6 +167,10 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
   }
   // ---------------------------------------------------------- state
 
+  /**
+   * Snapshot of the menu.
+   * @exception sync-public-contract `megaTestUtils.state` and consumers use the returned object.
+   */
   getState(): WarMegaMenuState {
     const host = getMegaMenuHost(this);
     const model = this.model;
@@ -180,7 +187,10 @@ export abstract class WarMegaMenuBaseModel extends WarMegaMenuBaseState {
       version: host.version,
     };
   }
-  /** Open panel id, or an empty string. */
+  /**
+   * Open panel id, or an empty string.
+   * @exception sync-public-contract `megaApplyExternal` reads it synchronously.
+   */
   get value(): string {
     const host = getMegaMenuHost(this);
     return host.opened;

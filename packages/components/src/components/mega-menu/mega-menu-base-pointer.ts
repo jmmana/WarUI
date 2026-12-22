@@ -1,5 +1,7 @@
-import { type WarMegaMenuItem, megaInTriangle, type WarMegaMenuLink } from './mega-menu-model.js';
+import { type WarMegaMenuItem, type WarMegaMenuLink } from './mega-menu-model.js';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as PanelFeature from './features/panel.js';
 import { WarMegaMenuBaseActions } from './mega-menu-base-actions.js';
 
 /** Outside, scroll, focus and pointer handlers of the mega menu. */
@@ -51,53 +53,14 @@ export abstract class WarMegaMenuBasePointer extends WarMegaMenuBaseActions {
     return item.trigger ?? host.trigger;
   }
   private enter(item: WarMegaMenuItem, event: PointerEvent): void {
-    const host = getMegaMenuHost(this);
-    if (host.collapsedNow || event.pointerType === 'touch') return;
-    if (!host.hasPanel(item) || this.effectiveTrigger(item) === 'click') return;
-    clearTimeout(host.timer);
-    host.leavePoint = null;
-    host.timer = setTimeout(() => this.open(item.id, 'hover'), host.openDelay);
+    handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+      panel.enter(getMegaMenuHost(this), item, event),
+    );
   }
   private leave(event: PointerEvent, from: 'item' | 'panel'): void {
-    const host = getMegaMenuHost(this);
-    if (host.collapsedNow || event.pointerType === 'touch' || !host.opened)
-      return;
-    const item = this.model.find((i) => i.id === host.opened);
-    if (!item || this.effectiveTrigger(item) === 'click') {
-      clearTimeout(host.timer);
-      return;
-    }
-    clearTimeout(host.timer);
-    host.leavePoint = { x: event.clientX, y: event.clientY };
-    const attempt = (n: number) => {
-      const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
-      if (
-        host.safeTriangle &&
-        panel &&
-        host.leavePoint &&
-        n < 6 &&
-        from === 'item'
-      ) {
-        const r = panel.getBoundingClientRect();
-        const inside = megaInTriangle(
-          host.lastPointer,
-          host.leavePoint,
-          { x: r.left, y: r.top },
-          { x: r.right, y: r.top },
-        );
-        const overPanel =
-          host.lastPointer.x >= r.left &&
-          host.lastPointer.x <= r.right &&
-          host.lastPointer.y >= r.top &&
-          host.lastPointer.y <= r.bottom;
-        if (inside || overPanel) {
-          host.timer = setTimeout(() => attempt(n + 1), host.closeDelay);
-          return;
-        }
-      }
-      this.closePanel('hover');
-    };
-    host.timer = setTimeout(() => attempt(0), host.closeDelay);
+    handleFeatureCall<typeof PanelFeature>(this, 'panel', (panel) =>
+      panel.leave(getMegaMenuHost(this), event, from),
+    );
   }
   private activate(item: WarMegaMenuItem, event: Event): void {
     const host = getMegaMenuHost(this);

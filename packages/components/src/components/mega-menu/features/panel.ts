@@ -8,6 +8,10 @@ import {
 } from '../mega-menu-model.js';
 import type { MegaMenuHost } from '../mega-menu-host.js';
 import { linkEl } from './panel-links.js';
+import { plainList, searchBox } from './panel-extras.js';
+
+export * from './panel-keyboard.js';
+export * from './panel-hover.js';
 
 function sectionEl(
   host: MegaMenuHost,
@@ -193,7 +197,7 @@ function openPanel(host: MegaMenuHost, item: WarMegaMenuItem): TemplateResult {
 }
 
 /** The feature's parts, chosen by the core stubs. */
-const PARTS = { open: openPanel, body: panelBody, link: linkEl };
+const PARTS = { open: openPanel, body: panelBody, link: linkEl, plain: plainList, search: searchBox };
 
 /** Renders one part of the panel. */
 export function render(

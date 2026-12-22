@@ -7,6 +7,10 @@ export interface MegaMenuInternals {
   text: (key: string, values?: Record<string, string | number>) => string;
   isolate: (text: string) => TemplateResult | string;
   requestUpdate: () => void;
+  direction: string;
+  panelLinks: () => HTMLElement[];
+  typeahead: (key: string, nodes: HTMLElement[]) => void;
+  effectiveTrigger: (item: WarMegaMenuItem) => 'hover' | 'click' | 'both';
   hostW: number;
   collapsedNow: boolean;
   mobileOpen: boolean;
