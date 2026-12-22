@@ -24,7 +24,7 @@ export function getLuminance([r, g, b]: Rgb): number {
 }
 
 /** WCAG contrast ratio of two colours, from 1 to 21. */
-export function contrastRatio(a: Rgb, b: Rgb): number {
+export function getContrastRatio(a: Rgb, b: Rgb): number {
   const [light, dark] = [getLuminance(a), getLuminance(b)].sort((x, y) => y - x) as [
     number,
     number,
@@ -32,4 +32,5 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-export { ensureContrast } from './word-contrast-adjust.js';
+export { getReadableContrast as ensureContrast } from './word-contrast-adjust.js';
+export { getContrastRatio as contrastRatio };

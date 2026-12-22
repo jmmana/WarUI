@@ -1,6 +1,6 @@
 /** Readable word colours and contrast ratios; loaded when contrast is asked for. */
 import { parseCssColor } from '../word-contrast.js';
-import { ensureContrast } from '../word-contrast-adjust.js';
+import { getReadableContrast } from '../word-contrast-adjust.js';
 
 /** A literal colour moved until it reads on the background; variables are left as they are. */
 export function getReadableColor(
@@ -11,6 +11,6 @@ export function getReadableColor(
   const foreground = parseCssColor(color);
   const behind = parseCssColor(background);
   return foreground && behind
-    ? ensureContrast(foreground, behind, minimum)
+    ? getReadableContrast(foreground, behind, minimum)
     : color;
 }

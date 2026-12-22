@@ -1,3 +1,4 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
 import { cssomText } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -164,6 +165,23 @@ export class WarSunburst extends WarHierarchyElement {
   }
 
   protected override drawTree(
+    roots: WarHierarchyNode[],
+    marks: WarChartMark[],
+    box: ChartBox,
+  ): SVGTemplateResult[] {
+    const isShaping =
+      this.variant !== 'sunburst' ||
+      this.radialScale !== 'linear' ||
+      this.ringWeights ||
+      this.labelPlacement !== 'inside' ||
+      this.padAngle || this.cornerRadius;
+    return getSteadyPicture(this, isAwaitingChunk(this, isShaping), () =>
+      this.renderRings(roots, marks, box),
+    );
+  }
+
+  /** Draws every node of the tree. */
+  private renderRings(
     roots: WarHierarchyNode[],
     marks: WarChartMark[],
     box: ChartBox,

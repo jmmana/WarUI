@@ -1,3 +1,4 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { html, nothing, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
@@ -103,10 +104,17 @@ export class HeatmapBaseLifecycle extends WarChartElement {
 
   protected override hasNoData(): boolean {
     // Tiles arrive later: the empty grid is drawn so the visible range can be requested.
-    return getHeatmapHost(this).tileLoader ? false : super.hasNoData();
+    return getHeatmapHost(this).tileLoader || this.isAwaitingGrid() ? false : super.hasNoData();
   }
 
-  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult { return draw(getHeatmapHost(this), marks, box); }
+  protected override draw(marks: WarChartMark[], box: ChartBox,): SVGTemplateResult {
+    return getSteadyPicture(this, this.isAwaitingGrid(), () => draw(getHeatmapHost(this), marks, box));
+  }
+
+  /** True while the reader of this variant is on its way. */
+  private isAwaitingGrid(): boolean {
+    return isAwaitingChunk(this, getHeatmapHost(this).variant !== 'matrix');
+  }
 
   private renderScale() { return renderScale(getHeatmapHost(this)); }
 
@@ -137,7 +145,17 @@ export class HeatmapBaseLifecycle extends WarChartElement {
   /** Applies windowing, collapsed groups, ordering and clustering. */
   private arrange(grid: WarHeatmapGrid): WarHeatmapGrid { return arrange(getHeatmapHost(this), grid); }
 
-  protected override buildMarks(records: unknown[]): WarChartMark[] { return createGridMarks(getHeatmapHost(this), records); }
+  protected override willUpdate(changed: PropertyValues): void {
+    // New data is the moment to ask again for a chunk that failed to load.
+    if (changed.has('data')) this.requestUpdate();
+    super.willUpdate(changed);
+  }
+
+  protected override buildMarks(records: unknown[]): WarChartMark[] {
+    // The cells on screen stay until the reader of the new variant arrives.
+    if (this.marks.length && this.isAwaitingGrid()) return this.marks;
+    return createGridMarks(getHeatmapHost(this), records);
+  }
 
   /** Text of a categorical cell. */
   private category(row: string, column: string, source: unknown[],): { row: string; column: string; category: string } | undefined { return category(getHeatmapHost(this), row, column, source); }

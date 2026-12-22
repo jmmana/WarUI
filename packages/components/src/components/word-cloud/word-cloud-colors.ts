@@ -1,3 +1,4 @@
+/** A theme colour mixed with the surface, `share` percent of it. */
 export const getColorMix = (token: string, share: number) =>
   `color-mix(in srgb, var(--war-color-${token}) ${share}%, var(--war-color-surface))`;
 

@@ -57,7 +57,7 @@ export interface SankeyLayout {
 }
 
 /** Layered flow layout: columns by depth, heights by value, relaxed to cut crossings. */
-export function layoutSankey(
+export function getSankeyLayout(
   order: string[],
   links: SankeyLinkInput[],
   o: SankeyOptions,
@@ -123,3 +123,5 @@ export function backLinks(
   for (const key of order) if (!state.has(key)) visit(key);
   return back;
 }
+
+export { getSankeyLayout as layoutSankey };

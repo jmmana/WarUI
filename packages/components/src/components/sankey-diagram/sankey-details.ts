@@ -50,18 +50,19 @@ export function createLines(diagram: WarSankeyDiagram): (mark: WarChartMark) => 
 /** What a link gets from the options: paint, gradient, motion, unusual word and value. */
 export function getLinkDecoration(
   diagram: WarSankeyDiagram,
-  link: { value: number; width: number },
-  look: { id: string; from: [number, number]; to: [number, number]; at: [number, number]; colors: [string, string]; vertical: boolean; unusual: boolean },
+  link: { id: string; value: number; width: number },
+  look: { id: string; from: [number, number]; to: [number, number]; at: [number, number]; colors: [string, string]; vertical: boolean },
 ): { defs: SVGTemplateResult | ''; stroke: string; motion: string; effects: string; marks: unknown[] } {
+  const unusual = !!diagram.anomalies && diagram.getAnomalies().includes(link.id);
   const [x, y] = look.at;
   const hasValue = diagram.linkValues && (link.width > 6 || diagram.compact === false);
   return {
     defs: diagram.linkColor === 'gradient' ? renderLinkGradient(look) : '',
     stroke: getLinkStroke(diagram.linkColor, look.id, look.colors),
     motion: diagram.flow ? 'flow' : '',
-    effects: getLinkEffects(diagram.flow, look.unusual),
+    effects: getLinkEffects(diagram.flow, unusual),
     marks: [
-      look.unusual ? renderUnusualMark(x, y) : '',
+      unusual ? renderUnusualMark(x, y) : '',
       hasValue ? renderLinkValue(diagram, link.value, x, y) : '',
     ],
   };

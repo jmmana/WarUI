@@ -22,7 +22,6 @@ interface DrawContext {
   at: Map<string, DrawNode>;
   color: Map<string, { mark: WarChartMark; index: number }>;
   lit: readonly string[];
-  anomalies: Set<string>;
   /** Values, notes, gradients and comparison; absent until one is asked for. */
   details: typeof import('./features/options.js') | undefined;
   linesOf: (mark: WarChartMark) => string[];
@@ -77,7 +76,6 @@ export abstract class SankeyBaseDraw extends SankeyBaseGeometry {
       at: new Map(layout.nodes.map((n) => [n.key, n])),
       color: new Map(marks.map((m, i) => [m.key, { mark: m, index: i }])),
       lit: this.highlightKeys,
-      anomalies: new Set(host.anomalies ? this.getAnomalies() : []),
       uid: this.uid,
     };
   }
@@ -104,7 +102,7 @@ export abstract class SankeyBaseDraw extends SankeyBaseGeometry {
   /** Renders one link with its gradient, label and unusual-flow mark. */
   private renderLink(context: DrawContext, l: DrawLink, i: number) {
     const host = getSankeyHost(this);
-    const { at, color, px, nodeW, vertical, g, lit, anomalies, uid, details } = context;
+    const { at, color, px, nodeW, vertical, g, lit, uid, details } = context;
     const s = at.get(l.source)!;
     const t = at.get(l.target)!;
     const [x0, y0] = px(s.u + nodeW, l.v0);
@@ -127,7 +125,6 @@ export abstract class SankeyBaseDraw extends SankeyBaseGeometry {
     const [mx, my] = vertical
       ? [(x0 + x1) / 2, (y0 + y1) / 2]
       : [(x0 + x1) / 2, l.back ? g.top + g.breadth + 22 : (y0 + y1) / 2];
-    const unusual = anomalies.has(l.id);
     const extra = details?.getLinkDecoration(this as unknown as WarSankeyDiagram, l, {
       id: `${uid}-g${i}`,
       from: [x0, y0],
@@ -135,7 +132,6 @@ export abstract class SankeyBaseDraw extends SankeyBaseGeometry {
       at: [mx, my],
       colors: [src, tgt],
       vertical,
-      unusual,
     });
     return svg`
       ${extra?.defs ?? ''}

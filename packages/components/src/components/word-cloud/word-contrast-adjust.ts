@@ -1,4 +1,4 @@
-import { contrastRatio, getLuminance, type Rgb } from './word-contrast.js';
+import { getContrastRatio, getLuminance, type Rgb } from './word-contrast.js';
 
 /** A colour as hue, saturation and lightness. */
 function getHsl([r, g, b]: Rgb): [number, number, number] {
@@ -42,7 +42,7 @@ function getRgb([h, s, l]: [number, number, number]): Rgb {
  * Moves the lightness of `colour` away from `background` until the contrast
  * reaches `minimum`, keeping hue and saturation. Returns an `rgb()` string.
  */
-export function ensureContrast(
+export function getReadableContrast(
   colour: Rgb,
   background: Rgb,
   minimum = 4.5,
@@ -53,7 +53,7 @@ export function ensureContrast(
   let current = colour;
   for (
     let i = 0;
-    i < 100 && contrastRatio(current, background) < minimum;
+    i < 100 && getContrastRatio(current, background) < minimum;
     i += 1
   ) {
     lightness = Math.min(1, Math.max(0, lightness + (darker ? -0.01 : 0.01)));

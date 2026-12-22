@@ -91,7 +91,7 @@ const getTransforms = (host: CandlestickChartHost) =>
   host.feature<typeof import('./features/transforms.js')>('transforms');
 
 /** True while a requested transform has not arrived: nothing untransformed is drawn. */
-function isAwaitingTransforms(host: CandlestickChartHost, count: number): boolean {
+export function isAwaitingTransforms(host: CandlestickChartHost, count: number): boolean {
   return Boolean(
     host.adjustments ||
       host.session ||

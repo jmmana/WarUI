@@ -1,4 +1,5 @@
 import { type PropertyValues } from 'lit';
+import { isAwaitingChunk } from '../chart-kit/chart-pending.js';
 import { defineWarElement } from '../../base/registration.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { defineFeatures } from '../../base/features.js';
@@ -86,7 +87,8 @@ export class WarSankeyDiagram extends SankeyBaseDataProperties {
     const host = getSankeyHost(this);
     super.willUpdate(changed);
     host.setGeometry();
-    host.layout = host.getLayoutOf();
+    // No layout until the options that shape it have loaded: the old picture stays.
+    if (!isAwaitingChunk(this, 1)) host.layout = host.getLayoutOf();
   }
 }
 

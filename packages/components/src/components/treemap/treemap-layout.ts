@@ -54,7 +54,8 @@ function getPackedRects(values: number[], r: WarTreemapRect): WarTreemapRect[] {
   }));
 }
 
-export function treemapLayout(
+/** Rectangles of the tiles for one tiling, in the order of the values. */
+export function getTreemapLayout(
   values: number[],
   r: WarTreemapRect,
   tile: WarTreemapTile,
@@ -68,3 +69,5 @@ export function treemapLayout(
   if (tile === 'pack') return getPackedRects(values, r);
   return getSquarifiedRects(values, r, ratio);
 }
+
+export { getTreemapLayout as treemapLayout };

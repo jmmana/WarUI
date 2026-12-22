@@ -2,7 +2,7 @@ import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.j
 import type { WarWordCloudWord } from './word-cloud-types.js';
 import type * as Contrast from './features/contrast.js';
 import type * as Palette from './features/palette.js';
-import { parseCssColor, contrastRatio } from './word-contrast.js';
+import { parseCssColor, getContrastRatio } from './word-contrast.js';
 import { seriesColor, field, toNumber } from '../chart-kit/chart-element.js';
 import { getString } from './word-cloud-palettes.js';
 import { getWordCloudHost } from './word-cloud-host.js';
@@ -109,7 +109,7 @@ export abstract class WarWordCloudBaseMarks extends WarWordCloudBaseWords {
         text: mark.label,
         ratio:
           foreground && background
-            ? Math.round(contrastRatio(foreground, background) * 100) / 100
+            ? Math.round(getContrastRatio(foreground, background) * 100) / 100
             : undefined,
       };
     });

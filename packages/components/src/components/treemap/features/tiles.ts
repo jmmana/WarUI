@@ -2,11 +2,11 @@
 import { svg, type SVGTemplateResult } from 'lit';
 import { field } from '../../chart-kit/chart-element.js';
 import type { WarHierarchyNode } from '../../chart-kit/hierarchy.js';
-import { treemapLayout, type WarTreemapRect } from '../treemap-layout.js';
+import { getTreemapLayout, type WarTreemapRect } from '../treemap-layout.js';
 import { renderTileLabel, renderTileShape } from '../treemap-tile.js';
 import type { WarTreemap } from '../war-treemap.js';
 
-export { treemapLayout as layoutTiles };
+export { getTreemapLayout as layoutTiles };
 
 /** Keeps the tiles in the order in which they were first seen. */
 export function getFirstSeenOrder(list: WarHierarchyNode[], order: Map<string, number>): WarHierarchyNode[] {

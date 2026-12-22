@@ -1,7 +1,7 @@
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
 import { str } from './sankey-text.js';
 import { field } from '../chart-kit/chart-element.js';
-import { backLinks, type SankeyLayout, layoutSankey } from './sankey-layout.js';
+import { backLinks, type SankeyLayout, getSankeyLayout } from './sankey-layout.js';
 import type { WarSankeyDiagramMetric } from './sankey-types.js';
 import { getSankeyHost } from './sankey-host.js';
 import { SankeyBaseModel } from './sankey-base-model.js';
@@ -86,31 +86,29 @@ export abstract class SankeyBaseMarks extends SankeyBaseModel {
     return order;
   }
 
-  private getLayoutOf(filtered = true): SankeyLayout | undefined {
+  private getLayoutOf(): SankeyLayout | undefined {
     const host = getSankeyHost(this);
     const hidden = new Set(
-      filtered
-        ? this.marks
-            .filter(
-              (m) =>
-                this.hiddenKeys.includes(m.key) ||
-                this.hiddenKeys.includes(this.legendKey(m)),
-            )
-            .map((m) => m.key)
-        : [],
+      this.marks
+        .filter(
+          (m) =>
+            this.hiddenKeys.includes(m.key) ||
+            this.hiddenKeys.includes(this.legendKey(m)),
+        )
+        .map((m) => m.key),
     );
     const links = host.links.filter(
       (l) =>
         !hidden.has(l.source) &&
         !hidden.has(l.target) &&
-        l.value >= (filtered ? host.minValue : 0),
+        l.value >= host.minValue,
     );
     const keys = [...new Set(links.flatMap((l) => [l.source, l.target]))];
     const order = this.marks.map((m) => m.key).filter((k) => keys.includes(k));
     if (!order.length) return undefined;
     const g = host.geometry;
-    if (filtered) host.shown = links;
-    return layoutSankey(order, links, {
+    host.shown = links;
+    return getSankeyLayout(order, links, {
       length: g.length,
       breadth: g.breadth,
       nodeWidth: host.compact ? Math.min(8, host.nodeWidth) : host.nodeWidth,

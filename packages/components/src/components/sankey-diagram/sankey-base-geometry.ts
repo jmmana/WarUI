@@ -18,14 +18,8 @@ export abstract class SankeyBaseGeometry extends SankeyBaseInteraction {
       left: 12,
       top: 12,
       length: Math.max(60, box.width - 24),
-      breadth: Math.max(60, box.height - 24 - (this.cycleSpace() ? 30 : 0)),
+      breadth: Math.max(60, box.height - 24 - (host.issueList.some((i) => i.kind === 'cycle') ? 30 : 0)),
     };
-  }
-
-
-  private cycleSpace(): boolean {
-    const host = getSankeyHost(this);
-    return host.issueList.some((i) => i.kind === 'cycle');
   }
 
 

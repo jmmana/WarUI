@@ -130,7 +130,7 @@ export class WarWordCloud extends WarWordCloudBaseLayout {
     const host = getWordCloudHost(this);
     super.willUpdate(changed);
     if (changed.has('hrefField')) this.linked = !!this.hrefField;
-    host.plan();
+    host.setPlacements();
   }
 
   protected override updated(changed: PropertyValues): void {

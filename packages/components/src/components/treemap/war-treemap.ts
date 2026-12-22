@@ -1,3 +1,4 @@
+import { isAwaitingChunk, getSteadyPicture } from '../chart-kit/chart-pending.js';
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
 import { cssomText } from '../../base/cssom-style.js';
 import { defineFeatures } from '../../base/features.js';
@@ -119,6 +120,19 @@ export class WarTreemap extends WarHierarchyElement {
   }
 
   protected override drawTree(
+    roots: WarHierarchyNode[],
+    marks: WarChartMark[],
+    box: ChartBox,
+  ): SVGTemplateResult[] {
+    const isShaping =
+      this.tile !== 'squarify' || this.shape !== 'rect' || this.stable;
+    return getSteadyPicture(this, isAwaitingChunk(this, isShaping), () =>
+      this.renderTileTree(roots, marks, box),
+    );
+  }
+
+  /** Draws every node of the tree. */
+  private renderTileTree(
     roots: WarHierarchyNode[],
     marks: WarChartMark[],
     box: ChartBox,
