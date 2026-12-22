@@ -25,7 +25,7 @@ export const codeEditorCompleteStyles = css`
     border-radius: var(--war-radius-md, 0.375rem);
     background: var(--war-color-surface);
     color: var(--war-color-on-surface);
-    box-shadow: var(--war-shadow-md, 0 4px 12px rgb(0 0 0 / 0.2));
+    box-shadow: var(--war-shadow-md, none);
     font-size: var(--war-font-size-sm, 0.875rem);
   }
   .popup ul {
