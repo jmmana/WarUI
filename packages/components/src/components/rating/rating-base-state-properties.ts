@@ -1,4 +1,4 @@
-import { booleanAttribute, defaultOnAttribute } from './rating-value.js';
+import { parseBooleanAttribute, parseDefaultOnAttribute } from './rating-normalize.js';
 import type { WarRatingI18n } from './rating-locale.js';
 import type { PropertyDeclarations } from 'lit';
 import { RatingBaseRender } from './rating-base-render.js';
@@ -26,7 +26,7 @@ export abstract class RatingBaseStateProperties extends RatingBaseRender {
 
     announceChange: {
       attribute: 'announce-change',
-      converter: booleanAttribute,
+      converter: parseBooleanAttribute,
     },
 
     respectReducedMotion: {
@@ -37,7 +37,7 @@ export abstract class RatingBaseStateProperties extends RatingBaseRender {
       },
     },
 
-    animated: { converter: defaultOnAttribute },
+    animated: { converter: parseDefaultOnAttribute },
 
     hover: { state: true },
 

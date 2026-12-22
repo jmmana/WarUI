@@ -4,6 +4,10 @@ import { PasswordInputBaseForm } from './password-input-base-form.js';
 
 /** Visibility, input and key handling of the password input. */
 export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
+  /**
+   * Changes the visibility and announces it.
+   * @exception sync-public-contract: called by the public show(), hide(), clear() and generate(), which are synchronous; also by the key, toggle and hold handlers, formSubmitted, pageHidden and the template.
+   */
   private setVisibility(visible: boolean): void {
     const host = getPasswordInputHost(this);
     if (host.visible === visible || (visible && host.blocked)) return;
@@ -132,6 +136,10 @@ export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   }
 
 
+  /**
+   * Blocks pasting while paste is disabled.
+   * @exception sync-public-contract: the paste listener must call preventDefault in the dispatching tick.
+   */
   private readonly paste = (event: Event): void => {
     const host = getPasswordInputHost(this);
     if (!host.noPaste) return;
