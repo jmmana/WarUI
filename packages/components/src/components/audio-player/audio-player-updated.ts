@@ -1,6 +1,7 @@
 import type { PropertyValues } from 'lit';
 import type { AudioPlayerHost } from './audio-player-host.js';
 import type { AudioPlayerBaseBehavior2 } from './audio-player-base-behavior-2.js';
+import { hasNewValue } from '../../base/new-value.js';
 
 /** Writes the progress, buffered and volume custom properties on the root element. */
 export function updateProgressStyles(root: HTMLElement | undefined | null, host: AudioPlayerHost): void {
@@ -21,7 +22,7 @@ export function updateProgressStyles(root: HTMLElement | undefined | null, host:
 
 /** Runs the side effects of the properties that changed in the last update. */
 export function applyChangedProperties(host: AudioPlayerHost, changed: PropertyValues): void {
-  if (changed.has('transcriptSrc') && host.transcriptSrc)
+  if (hasNewValue(host, changed, 'transcriptSrc') && host.transcriptSrc)
     void host.fetchCues(host.transcriptSrc);
   if (changed.has('activeTrackLang') && host.activeTrackLang)
     void host.setCaptionTrack(host.activeTrackLang);
@@ -34,7 +35,7 @@ export function applyChangedProperties(host: AudioPlayerHost, changed: PropertyV
   if (changed.has('playbackGroup')) host.joinGroup();
   if (changed.has('crossTabSync') || changed.has('syncChannel'))
     host.openChannel();
-  if (changed.has('peaks') || changed.has('src')) host.maybePeaks();
+  if (hasNewValue(host, changed, 'peaks') || changed.has('src')) host.maybePeaks();
   if (
     changed.has('trackTitle') ||
     changed.has('artist') ||

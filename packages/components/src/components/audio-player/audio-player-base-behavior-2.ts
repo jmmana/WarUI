@@ -5,6 +5,7 @@ import { getAudioPlayerClamp, getAudioPlayerGain } from './audio-player-model.js
 import { resolveSrc, loadSource, applyLoaded } from './audio-player-source.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { applyChangedProperties, syncStateAttributes, updateProgressStyles } from './audio-player-updated.js';
+import { hasNewValue } from '../../base/new-value.js';
 import { AudioPlayerBaseBehavior1 } from './audio-player-base-behavior-1.js';
 
 /** Behavior group 2 of the audio-player. */
@@ -104,11 +105,7 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
     )
       getAudioPlayerHost(this).media.currentTime = getAudioPlayerHost(this).currentTime;
     if (changed.has('eqPreset') || changed.has('eqBands')) getAudioPlayerHost(this).applyEq();
-    if (
-      changed.has('cues') ||
-      changed.has('transcriptSrc') ||
-      changed.has('tracks')
-    )
+    if (hasNewValue(this, changed, 'cues', 'transcriptSrc', 'tracks'))
       getAudioPlayerHost(this).cueIndex = -1;
   }
 
