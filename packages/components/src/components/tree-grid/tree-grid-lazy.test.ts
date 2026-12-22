@@ -1,14 +1,18 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { holdTreeFeature, restoreTreeFeatures } from './tree-grid-lazy-kit.js';
+import {
+  createHeldTreeFeature,
+  setOriginalTreeFeatures,
+} from './tree-grid-lazy-kit.js';
 import './war-tree-grid.js';
 
 afterEach(() => {
   document.body.replaceChildren();
-  restoreTreeFeatures();
+  setOriginalTreeFeatures();
   vi.restoreAllMocks();
 });
 
 const columns = [{ field: 'name' }, { field: 'code' }];
+const editable = [{ field: 'name', editable: true }, { field: 'code' }];
 const data = () => [{ id: 'a', name: 'Alpha', code: 'A' }];
 /** Creates a grid and waits one task, not for the held feature. */
 async function make(props: Record<string, unknown>) {
@@ -20,7 +24,7 @@ async function make(props: Record<string, unknown>) {
 }
 
 test('a menu asked for before its code arrives opens when it does', async () => {
-  const held = holdTreeFeature('menu');
+  const held = createHeldTreeFeature('menu');
   const el = await make({ contextMenu: true });
   const shown = el.api.showContextMenu('a');
   expect(el.api.isContextMenuOpen()).toBe(false);
@@ -30,7 +34,7 @@ test('a menu asked for before its code arrives opens when it does', async () => 
 });
 
 test('hiding the menu while it loads cancels the opening', async () => {
-  const held = holdTreeFeature('menu');
+  const held = createHeldTreeFeature('menu');
   const el = await make({ contextMenu: true });
   const shown = el.api.showContextMenu('a');
   el.api.hideContextMenu();
@@ -41,7 +45,7 @@ test('hiding the menu while it loads cancels the opening', async () => {
 
 test('a failed menu load reports false and keeps the browser menu', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const held = holdTreeFeature('menu');
+  const held = createHeldTreeFeature('menu');
   const el = await make({ contextMenu: true });
   const shown = el.api.showContextMenu('a');
   await held.fail();
@@ -53,4 +57,40 @@ test('a failed menu load reports false and keeps the browser menu', async () => 
   });
   el.shadowRoot!.querySelector('.cell')!.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(false);
+});
+
+const editor = (el: Element) => el.shadowRoot!.querySelector('.cell input');
+
+test('an edit asked for before the editors arrive opens when they do', async () => {
+  const held = createHeldTreeFeature('editing');
+  const el = await make({ editMode: 'cell', columns: editable });
+  expect(el.startCellEdit('a', 'name')).toBe(true);
+  expect(editor(el)).toBeNull();
+  await held.release();
+  await el.updateComplete;
+  expect((editor(el) as HTMLInputElement).value).toBe('Alpha');
+});
+
+test('cancelling before the editors arrive drops the queued edit', async () => {
+  const held = createHeldTreeFeature('editing');
+  const el = await make({ editMode: 'cell', columns: editable });
+  el.startCellEdit('a', 'name');
+  el.cancelCellEdit();
+  await held.release();
+  await el.updateComplete;
+  expect(editor(el)).toBeNull();
+});
+
+test('a failed editor load opens nothing and keeps the value', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const held = createHeldTreeFeature('editing');
+  const el = await make({ editMode: 'cell', columns: editable });
+  el.shadowRoot!.querySelector('.cell[data-field="name"]')!.dispatchEvent(
+    new MouseEvent('dblclick', { bubbles: true, composed: true }),
+  );
+  await held.fail();
+  await el.updateComplete;
+  expect(editor(el)).toBeNull();
+  expect(el.shadowRoot!.textContent).toContain('Alpha');
+  expect(el.isDirty()).toBe(false);
 });

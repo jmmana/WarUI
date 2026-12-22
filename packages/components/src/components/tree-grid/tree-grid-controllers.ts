@@ -11,7 +11,7 @@ import { TreeQuery } from './tree-query.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import { TreeSelection } from './tree-selection.js';
 import { TreeEditing } from './tree-editing.js';
-import { TreeEditingUi } from './tree-editing-ui.js';
+import { TreeEditingUiGate } from './tree-editing-ui-gate.js';
 import { TreeClipboard } from './tree-clipboard.js';
 import { TreeDnd } from './tree-dnd.js';
 import { TreeRows } from './tree-rows.js';
@@ -99,7 +99,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly edit: TreeEditing;
 
-  readonly editUi: TreeEditingUi;
+  readonly editUi: TreeEditingUiGate;
 
   readonly clip: TreeClipboard;
 
@@ -234,7 +234,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
     this.queryUi = new TreeQueryUi(this.gridSelf, this.query);
     this.selection = new TreeSelection(this.gridSelf);
     this.edit = new TreeEditing(this.gridSelf);
-    this.editUi = new TreeEditingUi(this.gridSelf, this.edit);
+    this.editUi = new TreeEditingUiGate(this.gridSelf, this.edit);
     this.clip = new TreeClipboard(this.gridSelf, this.edit, this.editUi);
     this.dnd = new TreeDnd(this.gridSelf);
     this.rowx = new TreeRows(this.gridSelf);

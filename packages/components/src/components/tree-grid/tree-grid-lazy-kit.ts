@@ -3,7 +3,7 @@ import { WarTreeGrid } from './war-tree-grid.js';
 const original = WarTreeGrid.features;
 
 /** Puts a fresh, not yet loaded copy of a feature whose arrival the test controls. */
-export function holdTreeFeature(name: keyof typeof original): {
+export function createHeldTreeFeature(name: keyof typeof original): {
   release: () => Promise<void>;
   fail: () => Promise<void>;
 } {
@@ -39,6 +39,6 @@ export function holdTreeFeature(name: keyof typeof original): {
 }
 
 /** Restores the real feature table. */
-export function restoreTreeFeatures(): void {
+export function setOriginalTreeFeatures(): void {
   WarTreeGrid.features = original;
 }
