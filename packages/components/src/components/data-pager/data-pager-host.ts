@@ -9,6 +9,7 @@ import type { WarDataPager } from './war-data-pager.js';
 export interface WarDataPagerHostInternals {
   referenced: (ids: string | undefined) => string;
   num: (value: number) => string;
+  state: WarPagerState;
   pageText: (state: WarPagerState) => string;
   changes: { from: number; to: number; } | undefined;
   readonly i18n: LocalizeController;
@@ -55,7 +56,7 @@ export interface WarDataPagerHostInternals {
   isCompact: boolean;
   totalText: (total: number) => string;
   tipOpen: boolean;
-  renderNav: (state: WarPagerState, empty: boolean) => TemplateResult<1>;
+  renderNav: (state: WarPagerState, empty: boolean) => unknown;
   renderJumper: (state: WarPagerState) => unknown;
   onSize: (event: Event) => void;
   interact: (event: Event) => void;

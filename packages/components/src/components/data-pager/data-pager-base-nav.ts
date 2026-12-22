@@ -1,7 +1,6 @@
 import type { WarPagerState, WarPageReason } from './data-pager-types.js';
-import { html, type TemplateResult } from 'lit';
+import { html } from 'lit';
 import { wholeOr, pageTokens, gapTarget } from './paging.js';
-import { windowDataPages } from './data-pager-perf.js';
 import { getDataPagerHost } from './data-pager-host.js';
 import { DataPagerBaseChange } from './data-pager-base-change.js';
 
@@ -109,11 +108,13 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
       !state.hasNext,
       this.createPageHandler('next', host.index + 1),
     );
-    if (host.variant === 'simple') return this.renderSimpleNav(state, prev, next);
-    if (host.variant === 'select' && count !== undefined && count > 0)
-      return this.renderSelectNav(state, count, prev, next);
-    if (host.variant === 'loadMore' || host.variant === 'infinite')
-      return this.renderLoadMoreNav(state);
+    if (
+      host.variant === 'simple' ||
+      (host.variant === 'select' && count !== undefined && count > 0) ||
+      host.variant === 'loadMore' ||
+      host.variant === 'infinite'
+    )
+      return this.renderFeature('variants', state, prev, next);
     const edges = host.showEdges && count !== undefined;
     const first = edges
       ? this.button(
@@ -144,90 +145,8 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
     return () => host.change(reason, to, host.perPage, 'ui');
   }
 
-  /** The `simple` variant: previous, the current page number and next. */
-  private renderSimpleNav(state: WarPagerState, prev: TemplateResult, next: TemplateResult) {
-    const host = getDataPagerHost(this);
-    return html`<span part="nav" class="group"
-      >${prev}<span part="status"
-        >${host.text('pagerPageOnly', { page: state.page })}</span
-      >${next}</span
-    >`;
-  }
 
-  /** The `select` variant: a select of page numbers with an optional filter. */
-  private renderSelectNav(
-    state: WarPagerState,
-    count: number,
-    prev: TemplateResult,
-    next: TemplateResult,
-  ) {
-    const host = getDataPagerHost(this);
-    const needle = host.filter.trim();
-    const max = wholeOr(host.maxOptions, 0);
-    const pages = needle
-      ? Array.from({ length: count }, (_, i) => i + host.base)
-      : windowDataPages(count, state.page, max, host.base).pages;
-    const shown = pages.filter(
-      (n) => !needle || String(n).includes(needle) || n === state.page,
-    );
-    return html`<span part="nav" class="group"
-      >${prev}${
-        this.renderPageFilter(count)
-      }<select
-        part="page-select"
-        aria-label=${host.text('pagerSelectLabel')}
-        @change=${(e: Event) => {
-          const sel = e.target as HTMLSelectElement;
-          host.change(
-            'goto',
-            Number(sel.value) - host.base,
-            host.perPage,
-            'ui',
-          );
-          sel.value = String(this.state.page);
-        }}
-      >
-        ${shown.map(
-          (n) =>
-            html`<option value=${n} ?selected=${n === state.page}>
-              ${n}
-            </option>`,
-        )}</select
-      >${next}</span
-    >`;
-  }
 
-  /** The `loadMore` and `infinite` variants: one button that loads the next page. */
-  private renderLoadMoreNav(state: WarPagerState) {
-    const host = getDataPagerHost(this);
-    const loaded =
-      host.perPage === 0
-        ? (state.total ?? 0)
-        : Math.min(state.total ?? Infinity, (host.index + 1) * host.perPage);
-    const remaining =
-      state.total === undefined
-        ? undefined
-        : Math.max(0, state.total - loaded);
-    const label =
-      remaining === undefined
-        ? host.text('pagerLoadMore')
-        : host.text('pagerLoadMoreRemaining', { count: remaining });
-    return html`<span part="nav" class="group"
-      ><button
-        type="button"
-        part="load-more"
-        ?disabled=${!state.hasNext || host.loading}
-        aria-busy=${host.loading ? 'true' : 'false'}
-        @click=${() => host.loadMore()}
-      >
-        ${host.loading ? host.text('loading') : label}</button
-      >${
-        host.variant === 'infinite'
-          ? html`<span class="sentinel" aria-hidden="true"></span>`
-          : ''
-      }</span
-    >`;
-  }
 
   /** The middle of the default nav: compact status, numbered page buttons or the page status. */
   private renderPageList(state: WarPagerState, empty: boolean) {
@@ -280,20 +199,4 @@ export abstract class DataPagerBaseNav extends DataPagerBaseChange {
       </span>`;
   }
 
-  /** The search input that narrows the page select, shown for long page lists. */
-  private renderPageFilter(count: number) {
-    const host = getDataPagerHost(this);
-    return count > 50
-      ? html`<input
-              type="search"
-              part="filter"
-              aria-label=${host.text('pagerFilterPages')}
-              .value=${host.filter}
-              @input=${(e: Event) => {
-                host.filter = (e.target as HTMLInputElement).value;
-                this.requestUpdate();
-              }}
-            />`
-      : '';
-  }
 }

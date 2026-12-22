@@ -190,6 +190,10 @@ export class WarDataPager extends DataPagerBasePageProperties {
       props: { jumper: false },
       load: () => import('./features/jumper.js'),
     },
+    variants: {
+      props: { variant: 'default' },
+      load: () => import('./features/variants.js'),
+    },
   });
 
 
