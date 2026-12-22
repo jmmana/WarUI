@@ -3,7 +3,7 @@ import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
 import './numeric-lifecycle.js';
 import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
-import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, getValidationMessage as validationMessage, getWarningMessage as warningMessage, validate, validationText, formValue, count, getStats, resetStats, forget, formResetCallback, formDisabledCallback } from './numeric-validation.js';
+import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, getValidationMessage as validationMessage, getWarningMessage as warningMessage, validate, validationText, formValue, getStats, resetStats, forget, formResetCallback, formDisabledCallback } from './numeric-validation.js';
 import { guard, convertedValue, handleSeparators, limit, parse, handleEditText, formatDisplayValue } from './numeric-formula.js';
 import type * as Assist from './features/assist.js';
 import { change, handleCommit as commit, setValue, clear, reset, applyUndo, redo, applyStepCount, handlePaste, handleKey } from './numeric-editing.js';

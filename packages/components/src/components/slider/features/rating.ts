@@ -9,12 +9,6 @@ import { handleSelectRatingStop } from '../slider-modes.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarSlider } from '../war-slider.js';
 
-interface RatingStop {
-  value: number;
-  label: string;
-  emoji?: string;
-}
-
 /** Renders the rating stop buttons. */
 export function renderRating(
   host: WarSlider,

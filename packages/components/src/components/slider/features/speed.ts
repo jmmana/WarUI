@@ -16,12 +16,6 @@ interface SpeedPreset {
   value: number;
 }
 
-interface SpeedConfig {
-  presets: readonly SpeedPreset[];
-  allowPause: boolean;
-  respectReducedMotion: boolean;
-}
-
 /** Renders one speed preset button. */
 function renderSpeedPreset(self: SliderHost, p: SpeedPreset, isPaused: boolean): TemplateResult {
   const active = !isPaused && Math.abs(p.value - self.internalRaw) < 1e-6;
