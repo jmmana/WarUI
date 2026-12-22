@@ -2,7 +2,7 @@ import { startOfDay } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 import { swipeDirection } from './gestures.js';
-import { html, nothing } from 'lit';
+
 import { resolvePreset, sameRange, toPresets } from './presets.js';
 import type { WarDateTimePickerPreset } from './presets.js';
 import { rangeViolation } from './range-selection.js';
@@ -125,32 +125,9 @@ export function handlePreviewPreset(host: DateTimePickerHost, range: { start: st
   host.requestUpdate();
 }
 
-/** Executes renderPresetDropdown for WarDateTimePicker. */
-export function renderPresetDropdown(host: DateTimePickerHost) {
-  return host.renderFeature('presets', 'dropdown');
-}
-
 /** Executes renderPresets for WarDateTimePicker. */
 export function renderPresets(host: DateTimePickerHost) {
   return host.renderFeature('presets');
-}
-
-/** Executes withPresets for WarDateTimePicker. */
-export function handleWithPresets(host: DateTimePickerHost, body: unknown) {
-  const placement = host.presetPlacement ?? host.presetLayout ?? 'side';
-  const layout =
-    host.narrowPresets && host.presetBreakpoint ? 'dropdown' : placement;
-  if (!host.presets?.length || layout === 'hidden') return body;
-  if (layout === 'dropdown' || layout === 'top')
-    return html`<div class="with-presets" data-preset-layout=${layout}>
-      ${layout === 'dropdown' ? renderPresetDropdown(host) : host.renderPresets()}${body}
-    </div>`;
-  const calendar = host.presetCompact && !host.customOpen ? nothing : body;
-  return html`<div class="with-presets" data-preset-layout=${layout}>
-    ${layout === 'side' ? host.renderPresets() : nothing}${calendar}${
-      layout === 'footer' ? host.renderPresets() : nothing
-    }
-  </div>`;
 }
 
 /** Handles onPanelDown callback for WarDateTimePicker. */

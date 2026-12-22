@@ -2,13 +2,12 @@ import { periodBounds, representative, resolveViews, startOfDay, viewLadder, wee
 import type { PeriodOptions, PickerMode, ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
-import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
-import type { WarDateTimePickerSelectionSource } from './multi-selection.js';
-import { addIsoDays, customPeriod, periodsIn, retailPeriod } from './range-granularity.js';
+import { dayWall, isoDay } from './day-rules.js';
+
+import { addIsoDays, customPeriod, retailPeriod } from './range-granularity.js';
 import type { WarDateTimePickerPeriod } from './range-granularity.js';
-import { EMPTY_RANGE } from './range-selection.js';
-import type { WarDateTimePickerRange } from './range-selection.js';
-import { handleRules, handleViewConfig } from './date-time-picker-constraints.js';
+
+import { handleViewConfig } from './date-time-picker-constraints.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 import { handleApi, handleSystem } from './date-time-picker-api-events.js';
 import { syncRefresh } from './date-time-picker-form-state.js';
@@ -40,55 +39,6 @@ export function handlePeriodOfDay(host: DateTimePickerHost, day: string): WarDat
   }
   const b = periodBounds(g, dayWall(day) ?? 0, getPeriodOptions(host));
   return { start: isoDay(b.start), end: isoDay(startOfDay(b.end)) };
-}
-
-/** Executes pickPeriodDay for WarDateTimePicker. */
-export function handlePickPeriodDay(host: DateTimePickerHost, day: string, source: WarDateTimePickerSelectionSource,): boolean {
-  const p = handlePeriodOfDay(host, day);
-  if (!p) return false;
-  const current = host.rangeValue ?? EMPTY_RANGE;
-  const pending = !!current.start && !current.end && !host.singlePeriod;
-  const first = pending ? handlePeriodOfDay(host, current.start!) : undefined;
-  const range =
-    pending && first
-      ? {
-          start: p.start < first.start ? p.start : first.start,
-          end: p.end > first.end ? p.end : first.end,
-        }
-      : host.singlePeriod
-        ? { start: p.start, end: p.end }
-        : { start: p.start, end: null };
-  const count = periodsIn(range, (d) => handlePeriodOfDay(host, d)).length;
-  const limits = host.model?.limits;
-  const outside = (d: string): boolean => {
-    const w = dayWall(d) ?? 0;
-    return (
-      dayProblem(w, handleRules(host)) !== undefined ||
-      (limits?.min !== undefined &&
-        w < startOfDay(host.model!.toWall(limits.min))) ||
-      (limits?.max !== undefined && w > host.model!.toWall(limits.max))
-    );
-  };
-  const problem = [p.start, p.end].some(outside)
-    ? 'disabled-inside'
-    : host.minPeriods !== undefined && range.end && count < host.minPeriods
-      ? 'min-length'
-      : host.maxPeriods !== undefined && range.end && count > host.maxPeriods
-        ? 'max-length'
-        : undefined;
-  if (problem) {
-    host.rangeProblem = problem;
-    host.emit('range-invalid', { reason: problem, day });
-    host.requestUpdate();
-    return true;
-  }
-  const checked = host.handleVetted(range, source, 'range');
-  if (!checked) return true;
-  host.hoverWall = undefined;
-  host.activeEnd = undefined;
-  host.applyRange(checked.value as WarDateTimePickerRange);
-  if (range.end && (host.closeOnSelect || host.closeOnComplete)) host.hide();
-  return true;
 }
 
 /** Executes toggle for WarDateTimePicker. */
@@ -169,21 +119,6 @@ export function handleChangeView(host: DateTimePickerHost, view: ViewName, reaso
   host.emit('view-change', { view, previousView: previous, reason });
 }
 
-/** Executes unitMode for WarDateTimePicker. */
-export function handleUnitMode(host: DateTimePickerHost, view: ViewName): PickerMode {
-  return view === 'day' ? 'date' : view;
-}
-
-/** Executes sameUnit for WarDateTimePicker. */
-export function handleSameUnit(host: DateTimePickerHost, view: ViewName, a: number, b: number): boolean {
-  const unit =
-    host.mode === 'week' && view === 'day' ? 'week' : handleUnitMode(host, view);
-  return (
-    periodBounds(unit, a, getPeriodOptions(host)).start ===
-    periodBounds(unit, b, getPeriodOptions(host)).start
-  );
-}
-
 /** Computes multiplePeriods for WarDateTimePicker. */
 export function getMultiplePeriods(host: DateTimePickerHost): boolean {
   return getMultiple(host) && host.mode !== 'date';
@@ -192,23 +127,6 @@ export function getMultiplePeriods(host: DateTimePickerHost): boolean {
 /** Executes periodKey for WarDateTimePicker. */
 export function handlePeriodKey(host: DateTimePickerHost, wall: number): string {
   return isoDay(periodBounds(host.mode, wall, getPeriodOptions(host)).start);
-}
-
-/** Executes periodSpan for WarDateTimePicker. */
-export function handlePeriodSpan(host: DateTimePickerHost, from: string, to: string): string[] {
-  const [first, last] = [from, to].sort() as [string, string];
-  const keys: string[] = [];
-  let key = first;
-  while (key <= last) {
-    keys.push(key);
-    const end = periodBounds(
-      host.mode,
-      dayWall(key) ?? 0,
-      getPeriodOptions(host),
-    ).end;
-    key = handlePeriodKey(host, startOfDay(end) + DAY_MS);
-  }
-  return keys;
 }
 
 /** Executes periodText for WarDateTimePicker. */
