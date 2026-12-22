@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { loadFeature } from '../../base/features.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 import { fileSeparator } from './breadcrumb-data.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
@@ -103,6 +104,7 @@ export function renderGap(host: BreadcrumbHost, hidden: readonly { item: WarBrea
   const menu = host.overflowMode === 'menu';
   const button = renderGapButton(label, menu, host);
   const preview = hidden.map(({ item }) => item.label).join(' / ');
+  if (host.previewHidden && !menu) void loadFeature(host, 'tooltip');
   return html`<li part="item" data-gap>
     ${position > 0 ? renderSeparator(host) : nothing}
     ${

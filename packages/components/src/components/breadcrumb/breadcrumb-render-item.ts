@@ -1,4 +1,5 @@
 import { html, nothing } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 import { formatNumber } from './breadcrumb-extras.js';
 import type { BreadcrumbHost } from './breadcrumb-host.js';
@@ -15,6 +16,7 @@ export function renderItem(host: BreadcrumbHost, item: WarBreadcrumbItem, index:
   const { limit, label, currentPage, content } = resolveItemContent(current, host, item, index);
   const step = renderItemStep(href, item, limit, label, target, rel, currentPage, host, index, content, external);
   const tooltip = item.tooltip || item.title || (item.truncate ? label : '');
+  if (tooltip && !item.disabled) void loadFeature(host, 'tooltip');
   const kind = current && host.childrenMenu ? 'children' : 'siblings';
   const hasMenu =
     (kind === 'siblings' ? host.siblingsMenu : host.childrenMenu) &&

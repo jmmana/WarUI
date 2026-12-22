@@ -12,7 +12,6 @@ import { BreadcrumbNavigationPropertiesBase } from './breadcrumb-base-navigation
 import { BreadcrumbDataPropertiesBase } from './breadcrumb-base-data-properties.js';
 import { BreadcrumbThemePropertiesBase } from './breadcrumb-base-theme-properties.js';
 import { BreadcrumbPerformancePropertiesBase } from './breadcrumb-base-performance-properties.js';
-import '../tooltip/war-tooltip.js';
 
 export type { WarBreadcrumbTemplateResult, WarBreadcrumbNavigation, WarBreadcrumbItem } from './breadcrumb-types.js';
 
@@ -44,6 +43,8 @@ export class WarBreadcrumb extends BreadcrumbContentPropertiesBase {
       props: { siblingsMenu: false, childrenMenu: false, favorites: [] },
       load: () => import('./features/menu.js'),
     },
+    // No trigger property: the first render that draws a tooltip asks for it.
+    tooltip: { props: [], load: () => import('./features/tooltip.js') },
   });
 
   static override styles = [
@@ -61,8 +62,12 @@ export class WarBreadcrumb extends BreadcrumbContentPropertiesBase {
     });
   }
 
+  /** Also waits for a feature that a render asked for, such as the tooltip. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    const done = super.getUpdateComplete();
+    return customElements.get('war-tooltip') ? done : this.getFeaturesSettled(done);
+  }
 }
-
 
 defineWarElement('breadcrumb', WarBreadcrumb);
 
