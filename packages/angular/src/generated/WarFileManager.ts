@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarFileCreateDetail,
   WarFileErrorDetail,
@@ -43,6 +44,7 @@ type NativeElement = HTMLElement & {
   maxSize?: number;
   maxFiles?: number;
   hideTree?: boolean;
+  details?: boolean;
   rootLabel?: string;
   label?: string;
 };
@@ -73,6 +75,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='toolbar-start']"></ng-content>
       <ng-content select="[slot='toolbar-end']"></ng-content>
       <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='details']"></ng-content>
     </war-file-manager>
   `,
 })
@@ -92,6 +95,7 @@ export class WarFileManager {
   readonly maxSize = input<number>();
   readonly maxFiles = input<number>();
   readonly hideTree = input<boolean>();
+  readonly details = input<boolean>();
   readonly rootLabel = input<string>();
   readonly label = input<string>();
   readonly folderChange = output<CustomEvent<WarFileFolderDetail>>();
@@ -117,40 +121,24 @@ export class WarFileManager {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const provider = this.provider();
-      if (provider !== undefined) control.provider = provider;
-      const folderId = this.folderId();
-      if (folderId !== undefined) control.folderId = folderId;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const sortBy = this.sortBy();
-      if (sortBy !== undefined) control.sortBy = sortBy;
-      const sortDirection = this.sortDirection();
-      if (sortDirection !== undefined) control.sortDirection = sortDirection;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedIds = this.selectedIds();
-      if (selectedIds !== undefined) control.selectedIds = selectedIds;
-      const query = this.query();
-      if (query !== undefined) control.query = query;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const permissions = this.permissions();
-      if (permissions !== undefined) control.permissions = permissions;
-      const accept = this.accept();
-      if (accept !== undefined) control.accept = accept;
-      const maxSize = this.maxSize();
-      if (maxSize !== undefined) control.maxSize = maxSize;
-      const maxFiles = this.maxFiles();
-      if (maxFiles !== undefined) control.maxFiles = maxFiles;
-      const hideTree = this.hideTree();
-      if (hideTree !== undefined) control.hideTree = hideTree;
-      const rootLabel = this.rootLabel();
-      if (rootLabel !== undefined) control.rootLabel = rootLabel;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'provider', this.provider());
+      syncProp(control, 'folderId', this.folderId());
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'sortBy', this.sortBy());
+      syncProp(control, 'sortDirection', this.sortDirection());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'query', this.query());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'permissions', this.permissions());
+      syncProp(control, 'accept', this.accept());
+      syncProp(control, 'maxSize', this.maxSize());
+      syncProp(control, 'maxFiles', this.maxFiles());
+      syncProp(control, 'hideTree', this.hideTree());
+      syncProp(control, 'details', this.details());
+      syncProp(control, 'rootLabel', this.rootLabel());
+      syncProp(control, 'label', this.label());
     });
   }
 

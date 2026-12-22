@@ -11,6 +11,7 @@ import type {
   WarTreeSelectionDetail,
   WarTreeSelectionMode,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -127,48 +128,34 @@ export const WarTreeView = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.keyField !== undefined) node.keyField = props.keyField;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.parentField !== undefined)
-          node.parentField = props.parentField;
-        if (props.loadChildren !== undefined)
-          node.loadChildren = props.loadChildren;
-        if (props.renderNode !== undefined) node.renderNode = props.renderNode;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selectedKeys !== undefined)
-          node.selectedKeys = props.selectedKeys;
-        if (props.defaultSelectedKeys !== undefined)
-          node.defaultSelectedKeys = props.defaultSelectedKeys;
-        if (props.expandedKeys !== undefined)
-          node.expandedKeys = props.expandedKeys;
-        if (props.defaultExpandedKeys !== undefined)
-          node.defaultExpandedKeys = props.defaultExpandedKeys;
-        if (props.defaultExpandDepth !== undefined)
-          node.defaultExpandDepth = props.defaultExpandDepth;
-        if (props.expandOnClick !== undefined)
-          node.expandOnClick = props.expandOnClick;
-        if (props.checkboxes !== undefined) node.checkboxes = props.checkboxes;
-        if (props.checkMode !== undefined) node.checkMode = props.checkMode;
-        if (props.checkedKeys !== undefined)
-          node.checkedKeys = props.checkedKeys;
-        if (props.defaultCheckedKeys !== undefined)
-          node.defaultCheckedKeys = props.defaultCheckedKeys;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.virtual !== undefined) node.virtual = props.virtual;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.canDrop !== undefined) node.canDrop = props.canDrop;
-        if (props.folderIcons !== undefined)
-          node.folderIcons = props.folderIcons;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.value !== undefined) node.value = props.value;
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'keyField', props.keyField);
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'parentField', props.parentField);
+        syncProp(node, 'loadChildren', props.loadChildren);
+        syncProp(node, 'renderNode', props.renderNode);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selectedKeys', props.selectedKeys);
+        syncProp(node, 'defaultSelectedKeys', props.defaultSelectedKeys);
+        syncProp(node, 'expandedKeys', props.expandedKeys);
+        syncProp(node, 'defaultExpandedKeys', props.defaultExpandedKeys);
+        syncProp(node, 'defaultExpandDepth', props.defaultExpandDepth);
+        syncProp(node, 'expandOnClick', props.expandOnClick);
+        syncProp(node, 'checkboxes', props.checkboxes);
+        syncProp(node, 'checkMode', props.checkMode);
+        syncProp(node, 'checkedKeys', props.checkedKeys);
+        syncProp(node, 'defaultCheckedKeys', props.defaultCheckedKeys);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'virtual', props.virtual);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'canDrop', props.canDrop);
+        syncProp(node, 'folderIcons', props.folderIcons);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'value', props.value);
       },
       { flush: 'post' },
     );

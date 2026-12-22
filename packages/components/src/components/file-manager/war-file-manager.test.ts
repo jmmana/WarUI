@@ -33,7 +33,7 @@ const $ = <T extends HTMLElement = HTMLElement>(
   selector: string,
 ): T => {
   const found = host.shadowRoot!.querySelector<T>(selector);
-  return found;
+  return found!;
 };
 const names = (host: WarFileManager) =>
   [...host.shadowRoot!.querySelectorAll('.content [part="name"]')].map((n) =>

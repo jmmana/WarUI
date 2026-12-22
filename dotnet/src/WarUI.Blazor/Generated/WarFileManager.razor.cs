@@ -34,6 +34,7 @@ public partial class WarFileManager : IAsyncDisposable
     [Parameter] public double? MaxSize { get; set; }
     [Parameter] public double? MaxFiles { get; set; }
     [Parameter] public bool? HideTree { get; set; }
+    [Parameter] public bool? Details { get; set; }
     [Parameter] public string? RootLabel { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFolderChange { get; set; }
@@ -53,6 +54,7 @@ public partial class WarFileManager : IAsyncDisposable
     [Parameter] public RenderFragment? ToolbarStartContent { get; set; }
     [Parameter] public RenderFragment? ToolbarEndContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? DetailsContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -63,6 +65,7 @@ public partial class WarFileManager : IAsyncDisposable
         ["max-size"] = MaxSize,
         ["max-files"] = MaxFiles,
         ["hide-tree"] = HideTree,
+        ["details"] = Details,
         ["root-label"] = RootLabel,
         ["label"] = Label,
     };
@@ -110,6 +113,7 @@ public partial class WarFileManager : IAsyncDisposable
             ["maxSize"] = MaxSize,
             ["maxFiles"] = MaxFiles,
             ["hideTree"] = HideTree,
+            ["details"] = Details,
             ["rootLabel"] = RootLabel,
             ["label"] = Label,
         });

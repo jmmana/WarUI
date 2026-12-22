@@ -6,6 +6,7 @@ import type {
   WarQueryBeforeChangeDetail,
   WarQueryChangeDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -63,23 +64,20 @@ export const WarQueryBuilder = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.fields !== undefined) node.fields = props.fields;
-        if (props.operators !== undefined) node.operators = props.operators;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.maxDepth !== undefined) node.maxDepth = props.maxDepth;
-        if (props.maxRules !== undefined) node.maxRules = props.maxRules;
-        if (props.reorderable !== undefined)
-          node.reorderable = props.reorderable;
-        if (props.showSummary !== undefined)
-          node.showSummary = props.showSummary;
-        if (props.showErrors !== undefined) node.showErrors = props.showErrors;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
+        syncProp(node, 'fields', props.fields);
+        syncProp(node, 'operators', props.operators);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'maxDepth', props.maxDepth);
+        syncProp(node, 'maxRules', props.maxRules);
+        syncProp(node, 'reorderable', props.reorderable);
+        syncProp(node, 'showSummary', props.showSummary);
+        syncProp(node, 'showErrors', props.showErrors);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'value', props.modelValue);
       },
       { flush: 'post' },
     );

@@ -15,4 +15,8 @@
     {
         <span slot="empty">@EmptyContent</span>
     }
+    @if (DetailsContent is not null)
+    {
+        <span slot="details">@DetailsContent</span>
+    }
 </war-file-manager>

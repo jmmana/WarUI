@@ -17,6 +17,7 @@ import type {
   WarFileUploadDetail,
   WarFileView,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -41,6 +42,7 @@ type NativeElement = HTMLElement & {
   maxSize?: number;
   maxFiles?: number;
   hideTree?: boolean;
+  details?: boolean;
   rootLabel?: string;
   label?: string;
 };
@@ -68,6 +70,7 @@ export const WarFileManager = defineComponent({
     maxSize: Number,
     maxFiles: Number,
     hideTree: { type: Boolean, default: undefined },
+    details: { type: Boolean, default: undefined },
     rootLabel: String,
     label: String,
   },
@@ -109,27 +112,24 @@ export const WarFileManager = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.provider !== undefined) node.provider = props.provider;
-        if (props.folderId !== undefined) node.folderId = props.folderId;
-        if (props.view !== undefined) node.view = props.view;
-        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
-        if (props.sortDirection !== undefined)
-          node.sortDirection = props.sortDirection;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selectedIds !== undefined)
-          node.selectedIds = props.selectedIds;
-        if (props.query !== undefined) node.query = props.query;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.permissions !== undefined)
-          node.permissions = props.permissions;
-        if (props.accept !== undefined) node.accept = props.accept;
-        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
-        if (props.maxFiles !== undefined) node.maxFiles = props.maxFiles;
-        if (props.hideTree !== undefined) node.hideTree = props.hideTree;
-        if (props.rootLabel !== undefined) node.rootLabel = props.rootLabel;
-        if (props.label !== undefined) node.label = props.label;
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'provider', props.provider);
+        syncProp(node, 'folderId', props.folderId);
+        syncProp(node, 'view', props.view);
+        syncProp(node, 'sortBy', props.sortBy);
+        syncProp(node, 'sortDirection', props.sortDirection);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selectedIds', props.selectedIds);
+        syncProp(node, 'query', props.query);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'permissions', props.permissions);
+        syncProp(node, 'accept', props.accept);
+        syncProp(node, 'maxSize', props.maxSize);
+        syncProp(node, 'maxFiles', props.maxFiles);
+        syncProp(node, 'hideTree', props.hideTree);
+        syncProp(node, 'details', props.details);
+        syncProp(node, 'rootLabel', props.rootLabel);
+        syncProp(node, 'label', props.label);
       },
       { flush: 'post' },
     );
@@ -210,6 +210,13 @@ export const WarFileManager = defineComponent({
                 'span',
                 { slot: 'empty', style: 'display: contents' },
                 slots['empty']?.(),
+              )
+            : null,
+          slots['details']
+            ? h(
+                'span',
+                { slot: 'details', style: 'display: contents' },
+                slots['details']?.(),
               )
             : null,
         ],
