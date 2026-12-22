@@ -3,7 +3,12 @@
  * stand-in or a Retry notice instead of leaving a blank.
  * Used by pagination, data-pager, popover, mega-menu and empty-state.
  */
-import { featureModule, featuresLoading } from './features.js';
+import {
+  featureModule,
+  featuresLoading,
+  isFeatureDefault,
+  type WarFeatures,
+} from './features.js';
 
 type FeatureHost = HTMLElement & {
   requestUpdate(name?: PropertyKey, oldValue?: unknown): void;
@@ -30,6 +35,15 @@ export function hasFeatureFailed(host: FeatureHost, name: string): boolean {
   if (failures.get(host)?.has(name)) return true;
   void watchFeatureLoad(host, name);
   return false;
+}
+
+/** True when a property of the host differs from the feature's declared default. */
+export function isFeatureRequested(host: FeatureHost, name: string): boolean {
+  const { features } = host.constructor as unknown as { features: WarFeatures };
+  const values = host as unknown as Record<string, unknown>;
+  return Object.entries(features[name]!.props).some(
+    ([prop, initial]) => !isFeatureDefault(values[prop], initial),
+  );
 }
 
 /** Forgets the failures of a host and loads again what its properties ask for. */

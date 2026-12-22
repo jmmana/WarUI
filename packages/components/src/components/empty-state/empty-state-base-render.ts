@@ -1,4 +1,9 @@
-import { nothing } from 'lit';
+import { html, nothing } from 'lit';
+import {
+  hasFeatureFailed,
+  isFeatureRequested,
+  retryFeatures,
+} from '../../base/feature-failure.js';
 import type { WarEmptyState } from './war-empty-state.js';
 import { readConnection, resolvedOnline, updateSkeleton, clearFilters, resetDismissal, registerPreset, show, hide, canRender } from './empty-state-content.js';
 import { getEmptyStateHost } from './empty-state-host.js';
@@ -103,8 +108,20 @@ export class EmptyStateBaseRender extends EmptyStateBaseLifecycle {
 
   protected get formattedDate(): string { return formattedDate(getEmptyStateHost(this)); }
 
-  /** Renders the guidance feature, loaded when a guidance property is used. */
-  protected renderGuidance() { return this.feature<typeof Guidance>('guidance')?.renderGuidance(getEmptyStateHost(this)) ?? nothing; }
+  /** Renders the guidance feature, or a Retry notice if its chunk failed to load. */
+  protected renderGuidance() {
+    const host = getEmptyStateHost(this);
+    const guidance = this.feature<typeof Guidance>('guidance');
+    if (guidance) return guidance.renderGuidance(host);
+    if (!isFeatureRequested(this, 'guidance') || !hasFeatureFailed(this, 'guidance'))
+      return nothing;
+    return html`<p role="alert">
+      ${host.message('error')}
+      <button type="button" @click=${() => retryFeatures(this)}>
+        ${host.message('retry')}
+      </button>
+    </p>`;
+  }
 
   protected override render() { return render(getEmptyStateHost(this)); }
 
