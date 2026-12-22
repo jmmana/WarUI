@@ -198,23 +198,6 @@ export function getAudioPlayerMove<T>(list: readonly T[], from: number, to: numb
 }
 
 
-/** Reduces samples to a fixed number of 0..1 peaks. */
-export function getAudioPlayerPeaks(
-  samples: ArrayLike<number>,
-  count: number,
-): number[] {
-  const out: number[] = [];
-  const size = Math.max(1, Math.floor(samples.length / Math.max(1, count)));
-  for (let i = 0; i < count; i++) {
-    let max = 0;
-    for (let j = i * size; j < Math.min(samples.length, (i + 1) * size); j++)
-      max = Math.max(max, Math.abs(samples[j] ?? 0));
-    out.push(Math.min(1, max));
-  }
-  return out;
-}
-
-
 /** Peak and RMS level in dBFS. */
 export function getAudioPlayerLevel(samples: ArrayLike<number>): {
   peakDb: number;
@@ -242,3 +225,5 @@ export { parseAudioPlayerCues as audioPlayerParseCues };
 
 /** Keeps the original public name audioPlayerFindCue as an alias of getAudioPlayerCue. */
 export { getAudioPlayerCue as audioPlayerFindCue };
+
+export { getAudioPlayerPeaks } from './audio-player-file-data.js';

@@ -1,11 +1,12 @@
-import { type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import { resolveFunnelUpdate, syncFunnelExtras } from './funnel-extras.js';
+import { type PropertyDeclarations, type PropertyValues, type SVGTemplateResult } from 'lit';
 import { buildFunnelTableData } from './funnel-chart-table.js';
-import { drawFunnel } from './funnel-chart-draw.js';
+import { renderFunnel } from './funnel-chart-draw.js';
 import { getFunnelChartHost } from './funnel-chart-host.js';
 import { defineWarElement } from '../../base/registration.js';
 import { field, toNumber, WarChartElement, type ChartBox } from '../chart-kit/chart-element.js';
 import type { WarChartMark, WarChartTableData } from '../chart-kit/chart-types.js';
-import { funnelMetrics, type WarFunnelChartStageMetric } from './funnel-metrics.js';
+import { computeForecast, funnelMetrics, type WarFunnelChartStageMetric } from './funnel-metrics.js';
 
 export type WarFunnelChartVariant = 'funnel' | 'pyramid' | 'bars';
 
@@ -160,6 +161,16 @@ export class WarFunnelChart extends WarChartElement {
     this.height = 300;
   }
 
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    syncFunnelExtras(this);
+  }
+
+  protected override getUpdateComplete(): Promise<boolean> {
+    const next = () => super.getUpdateComplete();
+    return resolveFunnelUpdate(next(), next);
+  }
+
   /** Problems found in the current stages. */
   getWarnings(): string[] {
     return [...this.warnings];
@@ -175,13 +186,7 @@ export class WarFunnelChart extends WarChartElement {
     key: string,
     percent: number,
   ): { key: string; label: string; value: number }[] {
-    const at = this.metrics.findIndex((m) => m.key === key);
-    let previous = 0;
-    return this.metrics.map((m, i) => {
-      const rate = i === at ? percent : m.step;
-      previous = i === 0 || i < at ? m.value : (previous * rate) / 100;
-      return { key: m.key, label: m.label, value: Math.round(previous) };
-    });
+    return computeForecast(this.metrics, key, percent);
   }
 
   protected override buildMarks(records: unknown[]): WarChartMark[] {
@@ -279,7 +284,7 @@ export class WarFunnelChart extends WarChartElement {
     marks: WarChartMark[],
     box: ChartBox,
   ): SVGTemplateResult[] {
-    return drawFunnel(getFunnelChartHost(this), marks, box);
+    return renderFunnel(getFunnelChartHost(this), marks, box);
   }
 }
 

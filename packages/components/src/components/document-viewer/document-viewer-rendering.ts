@@ -164,13 +164,32 @@ export function renderViewer(host: DocumentViewerHost): WarDocumentViewerTemplat
     }
     ${state === 'loading' ? renderLoadingOverlay(host) : nothing}
     ${state === 'password' ? host.renderFeature('password') : nothing}
-    ${state === 'error' ? host.renderFeature('fallback') : nothing}
+    ${state === 'error' ? renderErrorState(host) : nothing}
     ${host.renderFeature('fileDrop')}
     <span class="visually-hidden" role="status" aria-live="polite"
       >${state}</span
     >
   </div>`;
 
+}
+
+/**
+ * Renders the error overlay. Its chunk may never arrive (the failed load is
+ * often a network failure), so the message and Retry stand in until it does.
+ */
+function renderErrorState(host: DocumentViewerHost): unknown {
+  const view = host.renderFeature('fallback');
+  if (view !== nothing || !host.lastError) return view;
+  return html`<div class="overlay error" part="error" role="alert">
+    <p>${formatErrorMessage(host, host.lastError)}</p>
+    <button
+      type="button"
+      data-action="retry"
+      @click=${() => void host.reload().catch(() => undefined)}
+    >
+      Retry
+    </button>
+  </div>`;
 }
 
 /** Executes formatAcceptAttribute for WarDocumentViewer. */

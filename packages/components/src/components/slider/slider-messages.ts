@@ -1,7 +1,7 @@
 import { getEffectiveBidi } from './slider-locale-props.js';
 import { html } from 'lit';
 import { detectDirection } from '@warlockcode/warui-core/i18n/locale';
-import { formatMessage } from '@warlockcode/warui-core';
+import { formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { abbreviateSliderLabel, convertSliderUnit, formatSliderMessage, getSliderWeekStart, pseudoLocalizeText, resolveUnitSystem, SLIDER_LOCALE_LOADERS, truncateBidiMiddle, validateSliderMessage, type WarSliderLocaleInfo, type WarSliderUnitConversion } from './slider-i18n.js';
 import { catalog } from './slider-constants.js';

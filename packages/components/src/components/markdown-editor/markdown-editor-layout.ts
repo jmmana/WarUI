@@ -1,3 +1,4 @@
+import { loadViews } from './markdown-editor-view-loading.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import type {
   WarMarkdownEditorLayout,
@@ -50,6 +51,7 @@ export function applyModeRequest(
   getViewCapture(editor);
   if (editor.mode === undefined) {
     internals.modeInternal = next;
+    if (next !== 'source') loadViews(editor);
     internals.restore = true;
     editor.requestUpdate();
   }

@@ -57,6 +57,27 @@ export class WarListBox extends ListBoxProperties4 {
       props: { size: 'md' },
       load: () => import('./features/size.js'),
     },
+    tools: {
+      props: {
+        searchable: false,
+        findMode: false,
+        facets: null,
+        selectAllControl: false,
+        showCount: false,
+        loadMore: null,
+        pageSize: 0,
+        preset: '',
+        creatable: false,
+        keyboardAlternatives: false,
+        transferTo: '',
+        actions: null,
+        showSummary: false,
+        groupField: '',
+        pinned: null,
+        recent: false,
+      },
+      load: () => import('./features/tools.js'),
+    },
   });
 
   static override styles = [

@@ -1,10 +1,10 @@
 import { defaultRegistration } from './file-uploader-constants.js';
-import { type WarFileUploaderItem, type WarFileUploaderReject } from './file-uploader-types.js';
-import { type WarFileUploaderProcessing, type WarFileUploaderImageRenderer } from './processing.js';
-import { type WarFileUploaderCaptureKind, type WarFileUploaderMediaDevices } from './capture.js';
-import { type WarFileUploaderBackgroundRegistration } from './background.js';
-import { type WarFileUploaderDialog } from './dialogs.js';
-import { type PropertyDeclarations } from 'lit';
+import type { WarFileUploaderItem, WarFileUploaderReject } from './file-uploader-types.js';
+import type { WarFileUploaderProcessing, WarFileUploaderImageRenderer } from './processing.js';
+import type { WarFileUploaderCaptureKind, WarFileUploaderMediaDevices } from './capture.js';
+import type { WarFileUploaderBackgroundRegistration } from './background.js';
+import type { WarFileUploaderDialog } from './dialogs.js';
+import type { PropertyDeclarations } from 'lit';
 import { FileUploaderProperties3 } from './file-uploader-properties-3.js';
 
 /** Reactive properties group 4 of the file-uploader. */

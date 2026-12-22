@@ -4,7 +4,7 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { renderControlButtons, renderFieldMessages, renderListbox, renderPanelFooter, renderSearchInput } from './multi-select-render-field.js';
 import { setOpen } from './multi-select-open-state.js';
-import { renderTagMenu, renderChips } from './multi-select-render-chips.js';
+import { renderChips } from './multi-select-render-chips.js';
 
 /** Executes renderFailed for WarMultiSelect. */
 export function renderFailed(host: MultiSelectHost) {
@@ -84,7 +84,7 @@ export function render(host: MultiSelectHost) {
     >
       ${host.label && host.labelPlacement !== 'top' ? html`<span part="label" data-placement=${host.labelPlacement}>${host.label}</span>` : nothing}
       ${host.prefixText ? html`<span part="prefix">${host.prefixText}</span>` : nothing}
-      ${renderTagMenu(host)}${host.renderFeature('toolbar')}${renderChips(host, values)}${renderFailed(host)}
+      ${host.renderFeature('chips', 'menu')}${host.renderFeature('toolbar')}${renderChips(host, values)}${renderFailed(host)}
       ${renderSearchInput(host, values, listId, active)}
       ${host.suffixText ? html`<span part="suffix">${host.suffixText}</span>` : nothing}
       ${renderControlButtons(host)}

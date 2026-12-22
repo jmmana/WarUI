@@ -366,11 +366,11 @@ export const moreSpecs: CodeViewSpec[] = [
       if (count() !== '1,500 lines') f.push(`en many: ${count()}`);
       el['locale'] = 'es';
       await tick(el);
-      if (count() !== '1.500 lineas' && count() !== '1500 lineas')
+      if (count() !== '1.500 líneas' && count() !== '1500 líneas')
         f.push(`es many: ${count()}`);
       el['code'] = 'select 1';
       await tick(el);
-      if (count() !== '1 linea') f.push(`es one: ${count()}`);
+      if (count() !== '1 línea') f.push(`es one: ${count()}`);
       return f;
     },
     { showCount: true },

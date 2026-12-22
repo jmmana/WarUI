@@ -8,7 +8,7 @@ import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { catalog } from './text-area-catalog.js';
 import type { WarTextAreaStrings } from './text-area-strings-type.js';
-import { type Message, validateMessage } from '@warlockcode/warui-core';
+import { type Message, validateMessage } from '@warlockcode/warui-core/i18n/catalog';
 import type { WarTextAreaHost } from './text-area-host.js';
 
 /** Active locale for the text area. */
