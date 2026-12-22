@@ -2,6 +2,7 @@ import { css } from 'lit';
 
 /** Styles (states) for WarToaster. */
 export const TOASTER_STATES_STYLES = css`
+      @layer warui.components {
         :host(:not([unstyled])) [data-type='error'] {
           --tone: var(--war-toast-error-accent, var(--war-color-danger));
         }
@@ -247,4 +248,6 @@ export const TOASTER_STATES_STYLES = css`
         }
         [part='close'] {
           border-color: transparent;
+        }
+      }
 `;

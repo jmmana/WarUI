@@ -247,4 +247,5 @@ export const TOASTER_LAYOUT_STYLES = css`
         :host(:not([unstyled])) [data-type='warning'] {
           --tone: var(--war-toast-warning-accent, var(--war-color-warning));
         }
+      }
 `;
