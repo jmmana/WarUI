@@ -19,6 +19,7 @@ export class DatePopupController implements ReactiveController {
       mode: 'modal',
       panel: () => this.dialog ?? undefined,
       anchor: () => host.renderRoot.querySelector<HTMLElement>('[part=toggle]') ?? undefined,
+      placement: 'bottom-end',
     });
     host.addController(this);
     host.addEventListener('war-close', this.handleClose);

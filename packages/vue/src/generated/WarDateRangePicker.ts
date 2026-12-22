@@ -3,6 +3,7 @@ import type {
   WarDateRangePickerPreset,
   WarDateRangePickerValue,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -78,31 +79,25 @@ export const WarDateRangePicker = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.singleField !== undefined)
-          node.singleField = props.singleField;
-        if (props.presets !== undefined) node.presets = props.presets;
-        if (props.minDays !== undefined) node.minDays = props.minDays;
-        if (props.maxDays !== undefined) node.maxDays = props.maxDays;
-        if (props.rangeValue !== undefined) node.rangeValue = props.rangeValue;
-        if (props.min !== undefined) node.min = props.min;
-        if (props.max !== undefined) node.max = props.max;
-        if (props.disabledDates !== undefined)
-          node.disabledDates = props.disabledDates;
-        if (props.isDateDisabled !== undefined)
-          node.isDateDisabled = props.isDateDisabled;
-        if (props.firstDayOfWeek !== undefined)
-          node.firstDayOfWeek = props.firstDayOfWeek;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.required !== undefined) node.required = props.required;
-        if (props.modelValue !== undefined) node.value = props.modelValue;
-        if (props.readonly !== undefined) node.readonly = props.readonly;
+        syncProp(node, 'singleField', props.singleField);
+        syncProp(node, 'presets', props.presets);
+        syncProp(node, 'minDays', props.minDays);
+        syncProp(node, 'maxDays', props.maxDays);
+        syncProp(node, 'rangeValue', props.rangeValue);
+        syncProp(node, 'min', props.min);
+        syncProp(node, 'max', props.max);
+        syncProp(node, 'disabledDates', props.disabledDates);
+        syncProp(node, 'isDateDisabled', props.isDateDisabled);
+        syncProp(node, 'firstDayOfWeek', props.firstDayOfWeek);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'readonly', props.readonly);
       },
       { flush: 'post' },
     );
@@ -122,6 +117,7 @@ export const WarDateRangePicker = defineComponent({
             if (value !== undefined) emit('update:modelValue', value);
           },
           'on:war-open-change': (event: CustomEvent<{ open: boolean }>) => {
+            if (event.target !== event.currentTarget) return;
             emit('open-change', event);
           },
         },

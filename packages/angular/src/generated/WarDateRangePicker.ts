@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarDateRangePickerPreset,
   WarDateRangePickerValue,
@@ -90,44 +91,25 @@ export class WarDateRangePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const singleField = this.singleField();
-      if (singleField !== undefined) control.singleField = singleField;
-      const presets = this.presets();
-      if (presets !== undefined) control.presets = presets;
-      const minDays = this.minDays();
-      if (minDays !== undefined) control.minDays = minDays;
-      const maxDays = this.maxDays();
-      if (maxDays !== undefined) control.maxDays = maxDays;
-      const rangeValue = this.rangeValue();
-      if (rangeValue !== undefined) control.rangeValue = rangeValue;
-      const min = this.min();
-      if (min !== undefined) control.min = min;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const disabledDates = this.disabledDates();
-      if (disabledDates !== undefined) control.disabledDates = disabledDates;
-      const isDateDisabled = this.isDateDisabled();
-      if (isDateDisabled !== undefined) control.isDateDisabled = isDateDisabled;
-      const firstDayOfWeek = this.firstDayOfWeek();
-      if (firstDayOfWeek !== undefined) control.firstDayOfWeek = firstDayOfWeek;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
+      syncProp(control, 'singleField', this.singleField());
+      syncProp(control, 'presets', this.presets());
+      syncProp(control, 'minDays', this.minDays());
+      syncProp(control, 'maxDays', this.maxDays());
+      syncProp(control, 'rangeValue', this.rangeValue());
+      syncProp(control, 'min', this.min());
+      syncProp(control, 'max', this.max());
+      syncProp(control, 'disabledDates', this.disabledDates());
+      syncProp(control, 'isDateDisabled', this.isDateDisabled());
+      syncProp(control, 'firstDayOfWeek', this.firstDayOfWeek());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'placeholder', this.placeholder());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'readonly', this.readonly());
     });
   }
 
@@ -165,6 +147,7 @@ export class WarDateRangePicker implements ControlValueAccessor {
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ open: boolean }>;
 
     this.openChange.emit(customEvent);

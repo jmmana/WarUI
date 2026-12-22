@@ -36,7 +36,9 @@ export const calendarStyles = css`
   caption {
     padding-block: var(--war-space-xs, 0.25rem);
     font-weight: 600;
-    text-transform: capitalize;
+  }
+  caption::first-letter {
+    text-transform: uppercase;
   }
   th {
     inline-size: 2.5rem;

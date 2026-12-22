@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -76,34 +77,20 @@ export class WarTimePicker implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const min = this.min();
-      if (min !== undefined) control.min = min;
-      const max = this.max();
-      if (max !== undefined) control.max = max;
-      const minuteStep = this.minuteStep();
-      if (minuteStep !== undefined) control.minuteStep = minuteStep;
-      const showSeconds = this.showSeconds();
-      if (showSeconds !== undefined) control.showSeconds = showSeconds;
-      const hourCycle = this.hourCycle();
-      if (hourCycle !== undefined) control.hourCycle = hourCycle;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const readonly = this.readonly();
-      if (readonly !== undefined) control.readonly = readonly;
+      syncProp(control, 'min', this.min());
+      syncProp(control, 'max', this.max());
+      syncProp(control, 'minuteStep', this.minuteStep());
+      syncProp(control, 'showSeconds', this.showSeconds());
+      syncProp(control, 'hourCycle', this.hourCycle());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'placeholder', this.placeholder());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'readonly', this.readonly());
     });
   }
 
@@ -141,6 +128,7 @@ export class WarTimePicker implements ControlValueAccessor {
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<{ open: boolean }>;
 
     this.openChange.emit(customEvent);
