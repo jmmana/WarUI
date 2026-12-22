@@ -1,10 +1,11 @@
+import { interpolate } from './spinner-i18n.js';
 import type { PropertyValues } from 'lit';
 import { WarUITestMode } from '../../base/dev-warn.js';
 import { enumOr } from '../../base/variants.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { spinnerProviderValues } from './spinner-config.js';
 import { ALIGNS,COLORS,VARIANTS } from './spinner-constants.js';
-import { clearPersisted,normalizeStages,pushSample,readPersisted,stageText,writePersisted } from './spinner-control.js';
+import { clearPersisted,normalizeStages,pushSample,readPersisted,writePersisted } from './spinner-control.js';
 import type { SpinnerHost } from './spinner-host.js';
 import { isAnchorVisible } from './spinner-overlay.js';
 import { normalizeSpinnerMode } from './spinner-reliability.js';
@@ -39,7 +40,7 @@ export function syncStage(host: SpinnerHost): void {
 }
 
 /** Computes stageInfo for WarSpinner. */
-export function stageInfo(host: SpinnerHost): | { stage: { name: string; label: string }; index: number; total: number; text: string } | undefined {
+export function getStageInfo(host: SpinnerHost): | { stage: { name: string; label: string }; index: number; total: number; text: string } | undefined {
   const stages = normalizeStages(host.stages);
   const index = stages.findIndex((stage) => stage.name === host.currentStage);
   const stage = stages[index];
@@ -48,7 +49,11 @@ export function stageInfo(host: SpinnerHost): | { stage: { name: string; label: 
     stage,
     index,
     total: stages.length,
-    text: stageText(stage.label, index, stages.length),
+    text: interpolate(host.strings.stageOfTotal ?? '', {
+      label: stage.label,
+      current: String(index + 1),
+      total: String(stages.length),
+    }),
   };
 }
 
