@@ -89,7 +89,8 @@ export class OverlayController implements ReactiveController {
     document.addEventListener('focusin', this.onFocus, true);
     if (this.options.zIndex !== undefined)
       panel.style.zIndex = String(this.options.zIndex);
-    if (this.options.autoReposition === false) {
+    if (this.options.position === false) this.active.cleanup = () => undefined;
+    else if (this.options.autoReposition === false) {
       this.updatePosition();
       this.active.cleanup = () => undefined;
     } else this.active.cleanup = syncWithAnchor(anchor, panel, this.updatePosition);
