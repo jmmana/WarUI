@@ -120,7 +120,6 @@ export class WarGeoMap extends GeoMapProps {
       load: () => import('./features/drill.js'),
     },
     layers: {
-      // Named with their defaults: the Retry notice reads them.
       props: { points: undefined, flows: undefined },
       load: () => import('./features/layers.js'),
     },
