@@ -1,11 +1,11 @@
 import {
   type WarChatItem,
   messageText,
-  type ChatPart,
   type ChatMessage,
+  type ChatPart,
 } from './chat-core.js';
-import { type TemplateResult, html, nothing } from 'lit';
-import { resolveChatMotion } from './war-chat-typing-indicator.js';
+import { html, nothing } from 'lit';
+import { resolveChatMotion } from './chat-motion.js';
 import { runRenderer } from './chat-renderers.js';
 import type { WarChatMessageHost } from './war-chat-message-internals.js';
 import { getWarChatMessageInternals } from './war-chat-message-internals.js';
@@ -15,13 +15,15 @@ import {
   canUseMarkdown,
   getMessageStrings,
 } from './message-text-render.js';
-import { renderTool } from './message-tool-render.js';
+import { renderMessagePart } from './message-part-loading.js';
+
+export { renderReasoning } from './message-reasoning-render.js';
 
 /** Renders every part of the message. */
 export function renderParts(
   element: WarChatMessageHost,
   m: WarChatItem,
-): (TemplateResult | typeof nothing)[] {
+): unknown[] {
   const typewriter =
     element.reveal === 'typewriter' &&
     m.status === 'streaming' &&
@@ -35,7 +37,7 @@ export function renderParts(
     switch (part.type) {
       case 'text': {
         if (canUseMarkdown(element, m))
-          return renderMarkdownPart(part, m, element);
+          return renderMarkdownOrText(element, m, part, index);
         const shown = Math.min(part.text.length, remaining);
         remaining -= shown;
         return html`<div part="content">
@@ -43,9 +45,9 @@ export function renderParts(
         </div>`;
       }
       case 'reasoning':
-        return renderReasoning(element, m, part, index);
+        return renderMarkdownOrText(element, m, part, index);
       case 'tool':
-        return renderTool(element, m, part, index);
+        return renderMessagePart(element, 'tool-call', m, part, index);
       case 'source':
         return nothing;
       case 'file':
@@ -56,39 +58,30 @@ export function renderParts(
       case 'step': {
         if (m.parts.findIndex((p) => p.type === 'step') !== index)
           return nothing;
-        return renderStepsPart(m, element);
+        return renderMessagePart(element, 'steps', m);
       }
     }
   });
 }
 
-/** Renders a text part through the markdown view. */
-function renderMarkdownPart(
-  part: { type: 'text'; text: string },
-  m: ChatMessage,
+/**
+ * Renders a part through the markdown view. Until that has loaded, or if it
+ * fails to, the text shows as plain (escaped) text instead of an empty bubble.
+ */
+function renderMarkdownOrText(
   element: WarChatMessageHost,
-): TemplateResult | typeof nothing {
-  return html`<war-chat-markdown
-    part="content"
-    .source=${part.text}
-    .streaming=${m.status === 'streaming'}
-    .linkBase=${element.markdownOptions.linkBase ?? ''}
-    .linkTarget=${element.markdownOptions.linkTarget ?? '_blank'}
-    .allowedProtocols=${element.markdownOptions.allowedProtocols}
-    .allowedImageOrigins=${element.markdownOptions.allowedImageOrigins ?? []}
-    .allowDataImages=${element.markdownOptions.allowDataImages ?? false}
-    .urlTransform=${element.markdownOptions.urlTransform}
-    .renderMarkdown=${element.markdownOptions.renderMarkdown}
-    .incompleteLinkMode=${element.markdownOptions.incompleteLinkMode ?? 'text'}
-    .headingOffset=${element.markdownOptions.headingOffset ?? 2}
-    .strings=${element.strings}
-    .locale=${element.locale}
-    .sources=${getWarChatMessageInternals(element).sources.sources}
-    .citationMap=${getWarChatMessageInternals(element).sources.map}
-    .citationStyle=${element.citationStyle}
-    .tableTools=${element.tableTools}
-    .blockRenderers=${element.blockRenderers}
-  ></war-chat-markdown>`;
+  m: WarChatItem,
+  part: Extract<ChatPart, { type: 'text' | 'reasoning' }>,
+  index: number,
+) {
+  const view = renderMessagePart(element, 'markdown', m, part, index);
+  if (view !== nothing) return view;
+  return part.type === 'text'
+    ? html`<div part="content">${part.text}</div>`
+    : html`<details part="reasoning">
+        <summary>${getMessageStrings(element).reasoning}</summary>
+        ${part.text}
+      </details>`;
 }
 
 /** Renders a custom part through its renderer or a named slot. */
@@ -112,54 +105,6 @@ function renderCustomPart(
   return custom
     ? html`<div part="custom" data-kind=${part.kind}>${custom}</div>`
     : html`<slot name=${`part-${part.kind}`}></slot>`;
-}
-
-/** Renders the steps list once, at the first step part. */
-function renderStepsPart(m: ChatMessage, element: WarChatMessageHost): TemplateResult | typeof nothing {
-  return html`<war-chat-steps
-    part="steps"
-    .steps=${m.parts.filter(
-      (p): p is Extract<ChatPart, { type: 'step' }> => p.type === 'step',
-    )}
-    .strings=${element.strings}
-    .locale=${element.locale}
-    .motion=${element.motion}
-  ></war-chat-steps>`;
-}
-
-/** Renders a reasoning part. */
-export function renderReasoning(
-  element: WarChatMessageHost,
-  m: WarChatItem,
-  part: Extract<ChatPart, { type: 'reasoning' }>,
-  index: number,
-) {
-  const t = getMessageStrings(element);
-  const auto =
-    element.reasoningDefault === 'auto'
-      ? !part.done
-      : element.reasoningDefault === 'open';
-  const open = element.manual[index] ?? auto;
-  const toggle = (event: Event) => {
-    event.preventDefault();
-    const next = !open;
-    element.manual = { ...element.manual, [index]: next };
-    element.emit('chat-reasoning-toggle', { id: m.id, index, open: next });
-  };
-  return html`<details part="reasoning" ?open=${open}>
-    <summary @click=${toggle}>${t.reasoning}</summary>
-    ${
-      open
-        ? html`<war-chat-markdown
-            part="reasoning-body"
-            .source=${part.text}
-            .streaming=${!part.done}
-            .strings=${element.strings}
-            .locale=${element.locale}
-          ></war-chat-markdown>`
-        : nothing
-    }
-  </details>`;
 }
 
 /** Renders the fallback for a custom renderer that threw. */
