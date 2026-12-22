@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { enumOr } from '../../base/variants.js';
-import { isValidColor } from '../badge/war-badge.js';
+import { isValidColor } from '../badge/badge-color.js';
 import { PLACEHOLDERS } from './avatar-constants.js';
 import type { WarAvatarFallbackKind } from './avatar-constants.js';
 import { colorFromName } from './avatar-helpers.js';
