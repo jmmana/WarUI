@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { warmUpExample } from './warm-up-example.js';
 
 HTMLElement.prototype.attachInternals = function () {
   const internals = {
@@ -23,6 +24,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   history.replaceState(null, '', location.pathname);
 });
+warmUpExample(() => open(Object.keys(checks)[0]!));
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
