@@ -12,6 +12,7 @@ import { WarDockManagerBaseModel } from './dock-manager-base-model.js';
 export abstract class WarDockManagerBaseInteraction extends WarDockManagerBaseModel {
   private drag: DragState | null = null;
   private dropMark: { paneId: string; side: 'before' | 'after' } | null = null;
+  /** @exception default-path */
   private measure(): void {
     const width = this.getBoundingClientRect().width;
     const compact =

@@ -68,6 +68,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     super();
   }
 
+  /** @exception default-path */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDockManagerHost(this);
     super.willUpdate(changed);
@@ -86,6 +87,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     this.floats = host.current ? getFloating(host.current).length > 0 : false;
   }
 
+  /** @exception default-path */
   override connectedCallback(): void {
     const host = getDockManagerHost(this);
     super.connectedCallback();
@@ -103,6 +105,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     super.disconnectedCallback();
   }
 
+  /** @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getDockManagerHost(this);
     super.updated(changed);
@@ -119,6 +122,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     }
   }
 
+  /** @exception default-path */
   protected override render(): TemplateResult {
     const host = getDockManagerHost(this);
     const body = html`<div
