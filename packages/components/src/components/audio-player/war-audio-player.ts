@@ -140,14 +140,6 @@ export class WarAudioPlayer extends AudioPlayerProperties4 {
     return [...super.observedAttributes, 'dir'];
   }
 
-  /** Adds the default `dir` on the first connection, unless the page set one. */
-  override connectedCallback(): void {
-    if (this.#initialDir && !this.hasAttribute('dir'))
-      this.dir = this.#initialDir;
-    this.#initialDir = '';
-    super.connectedCallback();
-  }
-
   /** Delay before automatic retry number n, in milliseconds. */
   static retryDelay(n: number): number {
     return 500 * 2 ** n;
@@ -162,17 +154,10 @@ export class WarAudioPlayer extends AudioPlayerProperties4 {
     for (const k of Object.keys(localStorage))
       if (k.startsWith('war-audio-peaks:')) localStorage.removeItem(k);
   }
-  #initialDir = '';
-
   constructor() {
     super();
-    // `dir` reflects to an attribute, which a constructor may not add.
-    const { dir, ...d } = {
-      ...createAudioPlayerDefaults(),
-      ...audioPlayerConfig,
-    };
-    this.#initialDir = String(dir);
-    Object.assign(this, d);
+    const d = createAudioPlayerDefaults();
+    Object.assign(this, d, audioPlayerConfig);
     this.media.preload = 'metadata';
     for (const type of [
       'play',
