@@ -174,10 +174,9 @@ export class WarAvatar extends AvatarContentPropertiesBase {
 
   static development = false;
 
-  /** Loaded on first use (`toImage()`, `ring-color`); `avatar/full` loads all at once. */
+  /** Loaded on first use (`toImage()`); `avatar/full` loads it at once. */
   static override features = defineFeatures({
     image: { props: [], load: () => import('./features/to-image.js') },
-    ringColor: { props: { ringColor: undefined }, load: () => import('./features/ring-color.js') },
   });
 
   /** Registers an isolated custom-element name for microfrontends. */

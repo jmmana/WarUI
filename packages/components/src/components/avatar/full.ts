@@ -5,8 +5,7 @@
 import { provideFeatures } from '../../base/features.js';
 import { WarAvatar } from './war-avatar.js';
 import * as image from './features/to-image.js';
-import * as ringColor from './features/ring-color.js';
 
-provideFeatures(WarAvatar, { image, ringColor });
+provideFeatures(WarAvatar, { image });
 
 export * from './war-avatar.js';

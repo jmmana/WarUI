@@ -6,7 +6,8 @@ import { closeTip } from './avatar-tooltip.js';
 
 /** Computes safeHref for WarAvatar. */
 export function getSafeHref(host: AvatarHost): string | undefined {
-  return safeUrl(host.href, host.ownerDocument);
+  // The server has no document: the URL then resolves against localhost.
+  return safeUrl(host.href, host.ownerDocument ?? ({ baseURI: '' } as Document));
 }
 
 /** Executes copyIdentity for WarAvatar. */
