@@ -26,7 +26,7 @@ export function handleWithDropdownKeys(task: (keys: DropdownKeys) => void): void
 }
 
 /** Downloads the code once. Never rejects; after a failure the next call tries again. */
-export function loadDropdownKeys(): Promise<DropdownKeys | undefined> {
+function loadDropdownKeys(): Promise<DropdownKeys | undefined> {
   if (keys) return Promise.resolve(keys);
   return (pending ??= import('./dropdown-keys.js')
     .then(

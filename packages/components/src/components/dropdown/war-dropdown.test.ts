@@ -1,13 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-dropdown.js';
 import type { WarDropdown } from './war-dropdown.js';
 import { sharedListenerCount } from './dropdown-shared.js';
 import { rankItem, shortcutLabel } from './dropdown-model.js';
-import { loadDropdownKeys } from './dropdown-keys-loader.js';
-import { loadPopoverSurface } from '../popover/popover-surface-loader.js';
 
-// The open-panel code downloads on first use; the timings below assume it is there.
-beforeAll(() => Promise.all([loadPopoverSurface(), loadDropdownKeys()]));
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
@@ -63,6 +59,8 @@ describe('war-dropdown', () => {
   it('moves with the keyboard and skips disabled items', async () => {
     const { drop, press, open } = await make();
     await open();
+    // The first open also waits for the keyboard code, then focuses an item.
+    await vi.waitFor(() => expect(drop.getState().active).toBe('a'));
     await press('ArrowDown');
     expect(drop.getState().active).toBe('b');
     await press('ArrowDown');

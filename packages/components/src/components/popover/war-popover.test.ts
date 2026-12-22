@@ -1,11 +1,8 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './war-popover.js';
 import type { WarPopover } from './war-popover.js';
 import { popoverFormatters, sanitizeHtml } from './popover-format.js';
-import { loadPopoverSurface } from './popover-surface-loader.js';
 
-// The open-panel code downloads on first use; the timings below assume it is there.
-beforeAll(() => loadPopoverSurface());
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
@@ -43,7 +40,10 @@ describe('war-popover', () => {
     await tick();
     expect(pop.open).toBe(true);
     expect(panel.hidden).toBe(false);
-    expect(anchor.getAttribute('aria-expanded')).toBe('true');
+    // The first open also waits for the panel code to download.
+    await vi.waitFor(() =>
+      expect(anchor.getAttribute('aria-expanded')).toBe('true'),
+    );
     anchor.click();
     await tick();
     expect(pop.open).toBe(false);
