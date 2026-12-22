@@ -18,7 +18,7 @@ export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
     host.unbindAnchor();
     const store = host.anchorCleanup;
     if (this.anchor === 'selection') {
-      this.bindSelection(store);
+      this.setSelectionBinding(store);
       return;
     }
     const el = host.resolveAnchor() as HTMLElement | null;
@@ -161,7 +161,7 @@ export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
       void this.hide('blur');
     });
   }
-  private bindSelection(store: (() => void)[]): void {
+  private setSelectionBinding(store: (() => void)[]): void {
     let isBound = true;
     store.push(() => (isBound = false));
     import('./popover-selection.js').then(
