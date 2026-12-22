@@ -126,11 +126,9 @@ export function computeLineAndLanguageItems(host: WarTextAreaHost, state: Return
   const activeLangItem = langItems.find((it) => it.code === activeLangCode);
   const hasTicketPrompts =
     box.isTicket || (Array.isArray(host.prompts) && host.prompts.length > 0);
-  // The pattern feature draws the display and the preview: keep the textarea until it has loaded.
-  const hasPatternView = Boolean(host.feature('pattern'));
   const showCommentPreviewPanel =
-    hasPatternView && box.isCommentPreview && host.previewMode === 'preview';
-  const isInlineDisplay = box.isInline && !host.editing && hasPatternView;
+    box.isCommentPreview && host.previewMode === 'preview';
+  const isInlineDisplay = box.isInline && !host.editing;
   const isInlineEdit = box.isInline && host.editing;
   return { windowedLineItems, activeLangItem, hasTicketPrompts, showCommentPreviewPanel, isInlineDisplay, isInlineEdit };
 }

@@ -15,7 +15,7 @@ import { syncFormValidity, syncHostFlags } from './text-area-form-integration.js
 import { computeValidationState } from './text-area-validation-state.js';
 import { emitValidationIfChanged, handleAnnounceValidationChanges } from './text-area-validation-events.js';
 import { syncBackdropScroll, syncScrollCues } from './text-area-layout-observation.js';
-import type * as Pattern from './features/pattern.js';
+import * as view from './text-area-patterns-view.js';
 import type { WarTextArea } from './war-text-area.js';
 import type { WarTextAreaHost } from './text-area-host.js';
 
@@ -92,9 +92,8 @@ function syncLayoutAfterUpdate(host: WarTextAreaHost, changed: PropertyValues, b
       ta.setSelectionRange(end, end);
     });
   }
-  const view = host.feature<typeof Pattern>('pattern');
-  view?.syncCommentPreviewDom(host, box.isCommentPreview);
-  view?.syncPatternChangeNotifications(host, changed);
+  view.syncCommentPreviewDom(host, box.isCommentPreview);
+  view.syncPatternChangeNotifications(host, changed);
 }
 
 /** Announce changes after update for updated. */

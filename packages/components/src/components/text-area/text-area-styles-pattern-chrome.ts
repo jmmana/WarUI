@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-/** Stylesheet of the composer patterns, adopted with the pattern feature. */
+/** Stylesheet of the composer patterns, adopted with the component. */
 export const textAreaPatternChromeStyles = css`
       .pattern-tabs {
         display: flex;

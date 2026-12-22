@@ -1,5 +1,5 @@
 import { renderSpeechStatus } from './text-area-render-speech.js';
-import type * as Pattern from './features/pattern.js';
+import * as view from './text-area-patterns-view.js';
 import type { TextAreaRenderState } from './text-area-render.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarTextAreaLineItem, WarTextAreaTextAlternativeMode } from './text-area-a11y-types.js';
@@ -89,29 +89,27 @@ export function renderLabelAndScreenReaderTexts(host: WarTextAreaHost, state: Te
 /** Render the container header section. */
 export function renderContainerHeader(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { box, isInlineDisplay } = state;
-  const view = host.feature<typeof Pattern>('pattern');
-  return html`          ${view?.renderLanguageTabs(host) ?? nothing}
-          ${view?.renderCommentTabs(host, box.isCommentPreview) ?? nothing}
-          ${view?.renderTicketPrompts(host, box.isTicket) ?? nothing}
-          ${view?.renderReviewControls(host) ?? nothing}
-          ${view?.renderNotePreview(host) ?? nothing}
+  return html`          ${view.renderLanguageTabs(host)}
+          ${view.renderCommentTabs(host, box.isCommentPreview)}
+          ${view.renderTicketPrompts(host, box.isTicket)}
+          ${view.renderReviewControls(host)}
+          ${view.renderNotePreview(host)}
           ${renderDraftBanner(host)}
           ${renderCollaboratorsStrip(host)}
           ${renderToolbar(host, 'header')}
           ${renderFindBar(host)}
           ${ renderSpeechStatus(host)}
-          ${view?.renderInlineDisplay(host, isInlineDisplay) ?? nothing}
-          ${view?.renderCommentPreview(host, box.isCommentPreview) ?? nothing}`;
+          ${view.renderInlineDisplay(host, isInlineDisplay)}
+          ${view.renderCommentPreview(host, box.isCommentPreview)}`;
 }
 
 /** Render the auxiliary panels section. */
 export function renderAuxiliaryPanels(host: WarTextAreaHost, state: TextAreaRenderState): TemplateResult<1> {
   const { isInlineEdit, dataSummary } = state;
-  const view = host.feature<typeof Pattern>('pattern');
-  return html`          ${view?.renderInlineActions(host, isInlineEdit) ?? nothing}
-          ${view?.renderSmsStatus(host) ?? nothing}
-          ${view?.renderEmailControls(host) ?? nothing}
-          ${view?.renderBioPreview(host) ?? nothing}
+  return html`          ${view.renderInlineActions(host, isInlineEdit)}
+          ${view.renderSmsStatus(host)}
+          ${view.renderEmailControls(host)}
+          ${view.renderBioPreview(host)}
           ${renderAttachments(host)}
           ${renderAnnotationsSection(host)}
           ${renderVersionsPanel(host)}

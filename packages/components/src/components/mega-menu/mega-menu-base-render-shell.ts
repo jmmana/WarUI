@@ -154,7 +154,13 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
   private renderOpenPanel(panelItem: WarMegaMenuItem | null | undefined): unknown {
     const host = getMegaMenuHost(this);
     if (!panelItem || host.collapsedNow) return nothing;
-    return this.renderFeature('panel', 'open', panelItem);
+    // Without the panel feature the user's slotted content still shows.
+    const drawn = this.renderFeature('panel', 'open', panelItem);
+    return drawn !== nothing
+      ? drawn
+      : html`<div data-fallback id="panel-${panelItem.id}">
+          <slot name="panel-${panelItem.id}"></slot>
+        </div>`;
   }
   /** Renders the mobile layer for the current mobile mode. */
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {

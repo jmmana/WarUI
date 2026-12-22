@@ -11,7 +11,11 @@ export function renderMore(host: PaginationHost, variant: WarPaginationVariant) 
 
 /** Draws the summary text with the `info` feature. */
 export function renderInfo(host: PaginationHost) {
-  return host.renderFeature('info');
+  // The slotted summary is the user's: it shows even if the feature never loads.
+  const drawn = host.renderFeature('info');
+  return drawn !== nothing
+    ? drawn
+    : html`<span part="info"><slot name="info">${host.infoText}</slot></span>`;
 }
 
 /** Executes renderSize for WarPagination. */

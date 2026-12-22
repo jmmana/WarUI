@@ -5,6 +5,7 @@ import { type Message } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { defineFeatures } from '../../base/features.js';
+import { textAreaPatternChromeStyles } from './text-area-styles-pattern-chrome.js';
 
 import { createTextAreaTheme, createTextAreaThemeProvider, getExportedTextAreaTokens, textAreaParts, textAreaStates, textAreaTokens, type WarTextAreaBrandInput, type WarTextAreaBrandTheme, type WarTextAreaExportTokensOptions } from './text-area-theming-helpers.js';
 import { type WarTextAreaLocaleChangeDetail } from './text-area-i18n-helpers.js';
@@ -89,10 +90,6 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       props: { recentValuesOpen: false },
       load: () => import('./features/recent-values.js'),
     },
-    pattern: {
-      props: { pattern: '', preview: undefined, prompts: [], languages: [], deriveTitle: undefined },
-      load: () => import('./features/pattern.js'),
-    },
     toolbar: {
       props: {
         toolbar: undefined, historyControls: false, emojiPicker: false, snippets: [], findEnabled: false,
@@ -115,6 +112,7 @@ export class WarTextArea extends TextAreaBaseContentProperties {
   static override styles = [
     WarElement.styles,
     ...TEXT_AREA_STYLES,
+    textAreaPatternChromeStyles,
   ];
 
   private static readonly instances = textAreaInstances;

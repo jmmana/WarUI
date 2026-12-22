@@ -108,7 +108,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   private focusedTop: string | undefined;
 
   /** Keeps the focus on an item whose button the loaded dropdown replaced. */
-  private restoreTopFocus(): void {
+  private handleTopFocus(): void {
     const top = this.focusedTop;
     if (!top || this.shadowRoot!.activeElement) return;
     const item = this.shadowRoot!.querySelector<HTMLElement>(`[data-top="${top}"]`);
@@ -119,7 +119,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   /** Syncs the position data attributes after each render. @exception default-path */
   protected override updated(changed: PropertyValues): void {
     const host = getMenuBarHost(this);
-    this.restoreTopFocus();
+    this.handleTopFocus();
     this.toggleAttribute('data-offscreen', host.offscreen);
     this.toggleAttribute('data-bottom', host.low);
     if (changed.has('items') && this.items) host.restore();

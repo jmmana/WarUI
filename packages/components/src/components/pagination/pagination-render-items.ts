@@ -41,7 +41,8 @@ export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   const from = item.fromPage ?? 1;
   const to = item.toPage ?? from;
   const label = host.text('paginationOmitted', { from, to });
-  if (host.ellipsisAction !== 'none')
+  // The plain mark, with its slot, stays until the menu or button has loaded.
+  if (host.ellipsisAction !== 'none' && host.feature('ellipsis'))
     return host.renderFeature('ellipsis', item, from, to, label);
   return html`<li>
     <span part="ellipsis" aria-hidden="true"><slot name=${item.type}>…</slot></span
