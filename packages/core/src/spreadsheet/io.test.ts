@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { csvRows, sheetToCsv } from './csv.js';
 import { createCalculationEngine } from './engine.js';
+import type { WarWorkbook } from './model.js';
 import { readWorkbook, writeSheet } from './workbook.js';
 import { workbookToXlsx } from './xlsx-export.js';
 import { xlsxToWorkbook } from './xlsx-import.js';
 
-const source = {
+const source: WarWorkbook = {
   sheets: [
     {
       name: 'One',
@@ -14,7 +15,7 @@ const source = {
         B1: 5,
         C1: '=B1*2',
         A2: '=not a formula',
-        B2: { v: 46000, s: { format: 'date' as const } },
+        B2: { v: 46000, s: { format: 'date' } },
       },
       merges: ['A3:B3'],
       frozenRows: 1,

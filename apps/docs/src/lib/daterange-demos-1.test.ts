@@ -25,7 +25,7 @@ test.each(Object.keys(modules))(
     const target = document.createElement('div');
     document.body.append(target);
     // Features shown on war-date-range-picker are covered by date-pickers-example.test.ts.
-    if (mod.default.element === 'war-date-range-picker') continue;
+    if (mod.default.element === 'war-date-range-picker') return;
     await mod.default.render(target, {});
     const el = target.querySelector<WarDateTimePicker>('war-date-time-picker');
     expect(el, path).not.toBeNull();

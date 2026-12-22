@@ -17,6 +17,6 @@ test('DIAG-A01 the zoom bar shows the level once', async () => {
     '200',
   );
   const live = toolbar.querySelector('[aria-live]')!;
-  expect(live.textContent!.trim()).toBe('200%');
+  expect(live.textContent.trim()).toBe('200%');
   expect(live.classList).toContain('sr-only');
 });
