@@ -120,8 +120,8 @@ export function handleAbort(host: CascadingSelectHost): void {
   internals.loading.clear();
   clearTimeout(internals.searchTimer);
   internals.aborts += 1;
-  // A search still waiting for its code is over now.
-  if (!featureModule(host, 'loadData')) internals.remoteLoading = false;
+  // A search in flight or waiting for its code is over now.
+  internals.remoteLoading = false;
   handleIdle(host);
 }
 

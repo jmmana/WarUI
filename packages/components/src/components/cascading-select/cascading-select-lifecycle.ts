@@ -4,6 +4,7 @@ import type { CascadingSelectHost } from './cascading-select-host.js';
 import { getCascadingSelectInternals } from './cascading-select-internals.js';
 import { getConfig, syncFromValue } from './cascading-select-state.js';
 import { syncForm } from './cascading-select-form.js';
+import { handleIdle } from './cascading-select-loading.js';
 import { featureModule } from '../../base/features.js';
 import type * as Popup from './features/popup.js';
 import { afterOpenChange } from './cascading-select-popup.js';
@@ -97,8 +98,7 @@ export function updated(host: CascadingSelectHost, changed: PropertyValues): voi
     });
   if (host.focusModel === 'roving' && host.open && target && !host.showSearch)
     target.focus?.();
-  if (internals.running === 0 && internals.loading.size === 0)
-    for (const done of internals.idle.splice(0)) done();
+  handleIdle(host);
   const style = host.style;
   for (const [name, value] of Object.entries(internals.tokens))
     style.setProperty(name, value);

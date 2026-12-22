@@ -3,6 +3,7 @@ import { cascadingSelectBuildTree, cascadingSelectFormatMessage, cascadingSelect
 import type { CascadingLoader } from '../cascading-select-types.js';
 import type { CascadingSelectHost } from '../cascading-select-host.js';
 import { getCascadingSelectInternals } from '../cascading-select-internals.js';
+import { handleIdle } from '../cascading-select-loading.js';
 import { getConfig, syncFromValue } from '../cascading-select-state.js';
 import { lang, say } from '../cascading-select-theme.js';
 
@@ -46,8 +47,7 @@ export function handleQueue<T>(host: CascadingSelectHost, job: () => Promise<T>)
         .finally(() => {
           internals.running -= 1;
           internals.queue.shift()?.();
-          if (internals.running === 0 && internals.loading.size === 0)
-            for (const done of internals.idle.splice(0)) done();
+          handleIdle(host);
         });
     };
     if (internals.running < Math.max(1, host.maxConcurrent)) run();
@@ -105,8 +105,10 @@ export async function handleRemote(host: CascadingSelectHost, text: string): Pro
       host.emit('loaderror', { node: undefined, error });
   } finally {
     internals.controllers.delete(controller);
-    internals.remoteLoading = false;
+    // An aborted search was replaced or cancelled; the flag is no longer its own.
+    if (!controller.signal.aborted) internals.remoteLoading = false;
     host.requestUpdate();
+    handleIdle(host);
   }
 }
 
