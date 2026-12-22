@@ -97,6 +97,10 @@
       "budget": 79.8,
       "enforce": false
     },
+    "code-editor/war-code-editor": {
+      "budget": 15.5,
+      "enforce": false
+    },
     "code-view/war-code-view": {
       "budget": 89.5,
       "enforce": false
