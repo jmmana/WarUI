@@ -7,15 +7,18 @@ import { CheckboxBaseValidation } from './checkbox-base-validation.js';
 
 /** Group selection, design tokens and summaries of the checkbox. */
 export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
+  /** @exception sync-public-contract: a getter must answer at once. */
   get selectedCount(): number {
     return this.getGroupMembers().filter((member) => member.checked).length;
   }
 
+  /** @exception sync-public-contract: returns the formatted count to the caller. */
   getFormattedSelectionCount(count = this.selectedCount): string {
     const host = getCheckboxHost(this);
     return new Intl.NumberFormat(host.localize.locale).format(count);
   }
 
+  /** @exception sync-public-contract: returns the tokens to the caller. */
   getDesignTokens(): Record<string, string> {
     const styles = getComputedStyle(this);
     const names = [
@@ -35,6 +38,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     );
   }
 
+  /** @exception sync-public-contract: a getter must answer at once; emitGroupChange() reads it. */
   get selectionSummary(): WarCheckboxSelectionSummary {
     const members = this.getGroupMembers();
     if (!members.length) return 'none';
@@ -45,16 +49,19 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     return 'partial';
   }
 
+  /** @exception sync-public-contract: returns the count to the caller. */
   getGroupCount(): number {
     return this.getGroupMembers().length;
   }
 
+  /** @exception sync-public-contract: returns the values to the caller. */
   getGroupSelectedValues(): string[] {
     return this.getGroupMembers()
       .filter((member) => member.checked)
       .map((member) => member.value);
   }
 
+  /** @exception sync-public-contract: callers read each member `checked` right after the call. */
   selectGroup(checked: boolean, visibleOnly = false): void {
     const members = this.getGroupMembers().filter(
       (member) => !visibleOnly || (member.groupVisible && !member.hidden),
@@ -69,14 +76,17 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     done?.();
   }
 
+  /** @exception sync-public-contract: callers read each member `checked` right after the call. */
   clearGroup(): void {
     this.selectGroup(false);
   }
 
+  /** @exception sync-public-contract: callers read each member `checked` right after the call. */
   resetGroup(): void {
     for (const member of this.getGroupMembers()) member.reset();
   }
 
+  /** @exception sync-public-contract: a rollback() on the next line must already see the confirmed state. */
   confirmSelection(): void {
     const host = getCheckboxHost(this);
     host.pendingGroupSnapshot = null;
@@ -100,6 +110,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     );
   }
 
+  /** @exception sync-public-contract: run inside setState() (check(), toggle(), selectGroup()), which fires war-checkbox-group-change before returning. */
   private emitGroupChange(): void {
     const host = getCheckboxHost(this);
     const members = this.getGroupMembers();
@@ -138,6 +149,7 @@ export abstract class CheckboxBaseGroup extends CheckboxBaseValidation {
     return !this.isDisabled() && host.checked ? host.value : null;
   }
 
+  /** @exception sync-public-contract: builds the war-input/war-change detail inside setState(), called by check(), toggle() and reset(). */
   private detail(
     checked: boolean,
     indeterminate: boolean,

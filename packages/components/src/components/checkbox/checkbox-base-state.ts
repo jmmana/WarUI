@@ -75,11 +75,13 @@ export abstract class CheckboxBaseState extends WarElement {
 
   private validationAttempted = false;
 
+  /** @exception sync-preventDefault: an invalid value must cancel the submit event while it is dispatched. */
   private readonly onFormSubmit = (event: Event): void => {
     const host = getCheckboxHost(this);
     if (host.validateOn !== 'submit') return;
     if (!host.checkValidity()) event.preventDefault();
   };
 
+  /** @exception sync-public-contract: form.reset() returns with the checkbox already reset. */
   private readonly onFormReset = (): void => getCheckboxHost(this).reset();
 }
