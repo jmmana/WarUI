@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import type { ChatMessage } from '../chat-types.js';
 import type { WarChatMessages } from '../chat-messages.js';
 import type { WarChatMessageHost } from '../war-chat-message-internals.js';
-import { handleRetry } from '../message-actions.js';
+import { handleRetry } from '../message-gestures.js';
 import { renderCutOff, renderFollowUps } from '../message-notices-render.js';
 
 /** Renders one of the reply notices. */
