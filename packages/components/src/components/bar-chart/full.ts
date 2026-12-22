@@ -9,7 +9,15 @@ import * as annotations from './features/annotations.js';
 import * as encoding from './features/encoding.js';
 import * as drill from './features/drill.js';
 import * as editing from './features/editing.js';
+import * as controls from './features/controls.js';
 
-provideFeatures(WarBarChart, { table, annotations, encoding, drill, editing });
+provideFeatures(WarBarChart, {
+  table,
+  annotations,
+  encoding,
+  drill,
+  editing,
+  controls,
+});
 
 export * from './war-bar-chart.js';

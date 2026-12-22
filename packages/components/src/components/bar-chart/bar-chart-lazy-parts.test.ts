@@ -46,6 +46,7 @@ describe.each([
   ['encoding', { encoding: { scale: {}, legend: true } }, '.scale-key'],
   ['drill', { drilldown: { levels: [{}] } }, '[part~="bar"].drillable, .drillable'],
   ['editing', { editing: { enabled: true } }, '.edit-layer'],
+  ['controls', { toolbar: true }, 'svg'],
 ])('lazy %s', (name, props, drawn) => {
   it('draws the chart without it after a failed load, then draws it on Retry', async () => {
     const { chart, gate } = mountGated(name, props);
