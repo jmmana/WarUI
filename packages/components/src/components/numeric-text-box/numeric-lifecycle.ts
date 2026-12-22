@@ -4,6 +4,13 @@ import { applyNumericTokens } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 import { getCustomStates } from '../../functions/form/get-custom-states.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
+import type * as Assist from './features/assist.js';
+
+/** Runs a task of the assist feature, loading it first when needed. */
+function handleAssist(host: NumericTextBoxHost, task: (assist: typeof Assist) => void): void {
+  handleFeatureCall<typeof Assist>(host, 'assist', task);
+}
 
 /** Executes willUpdate for WarNumericTextBox. */
 export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): void {
@@ -21,7 +28,8 @@ export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): v
     )
       host.exact = null;
   }
-  if (changed.has('value') && host.asyncValidator) host.runAsync();
+  if (changed.has('value') && host.asyncValidator)
+    handleAssist(host, (assist) => assist.applyAsyncCheck(host));
   host.sign =
     host.signColors && host.value !== null
       ? host.value > 0
@@ -42,7 +50,7 @@ export function willUpdate(host: NumericTextBoxHost, changed: PropertyValues): v
       ? 0
       : marks.filter((mark) => host.value! >= mark).length;
   if (changed.has('value') && host.animateChanges && host.draft === null)
-    host.animateTo(
+    host.updateShownValue(
       changed.get('value') as number | null | undefined,
       host.value,
     );
@@ -68,29 +76,6 @@ export function loadFeatures(host: NumericTextBoxHost): Promise<void> {
   return host.features;
 }
 
-/** Executes runAsync for WarNumericTextBox. */
-export function runAsync(host: NumericTextBoxHost): void {
-  clearTimeout(host.asyncTimer);
-  const validator = host.asyncValidator;
-  if (!validator) return;
-  host.pending = true;
-  host.asyncTimer = setTimeout(() => {
-    const id = ++host.asyncRun;
-    validator(host.value).then(
-      (message) => {
-        if (id !== host.asyncRun) return;
-        host.asyncError = message ?? '';
-        host.pending = false;
-      },
-      () => {
-        if (id !== host.asyncRun) return;
-        host.asyncError = '';
-        host.pending = false;
-      },
-    );
-  }, host.debounce);
-}
-
 /** Executes now for WarNumericTextBox. */
 export function now(host: NumericTextBoxHost): number {
   return host.clock ? host.clock() : Date.now();
@@ -111,58 +96,6 @@ export function reducedMotion(host: NumericTextBoxHost): boolean {
     host.motion === 'reduce' ||
     (host.motion === 'auto' && matches('(prefers-reduced-motion: reduce)'))
   );
-}
-
-/** Executes animateTo for WarNumericTextBox. */
-export function animateTo(host: NumericTextBoxHost, from: number | null | undefined, to: number | null): void {
-  cancelAnimationFrame(host.frame);
-  if (
-    typeof from !== 'number' ||
-    to === null ||
-    host.reducedMotion ||
-    host.duration <= 0
-  ) {
-    host.shown = null;
-    return;
-  }
-  const places = String(to).split('.')[1]?.length ?? 0;
-  const start = performance.now();
-  const tick = (): void => {
-    const done = Math.min(1, (performance.now() - start) / host.duration);
-    host.shown =
-      done >= 1 ? null : Number((from + (to - from) * done).toFixed(places));
-    if (done < 1) host.frame = requestAnimationFrame(tick);
-  };
-  host.frame = requestAnimationFrame(tick);
-  host.shown = from;
-}
-
-/** Executes suggestionList for WarNumericTextBox. */
-export function suggestionList(host: NumericTextBoxHost): number[] {
-  const limit = Math.max(1, host.maxPoints);
-  const range =
-    /^\s*(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)(?:\s*\.\.\s*(\d+(?:\.\d+)?))?\s*$/.exec(
-      host.suggestions,
-    );
-  let list: number[] = [];
-  if (range) {
-    const from = Number(range[1]);
-    const to = Number(range[2]);
-    const by = Number(range[3] ?? 1) || 1;
-    const count = Math.floor((to - from) / by) + 1;
-    const every = Math.max(1, Math.ceil(count / limit));
-    for (let n = 0; n < count && list.length < limit; n += every)
-      list.push(Number((from + n * by).toPrecision(15)));
-  } else {
-    list = host.suggestions
-      .split(',')
-      .map((item) => Number(item.trim()))
-      .filter((n) => Number.isFinite(n))
-      .slice(0, limit);
-  }
-  return host.history
-    ? [...new Set([...host.recent, ...list])].slice(0, limit)
-    : list;
 }
 
 /** Executes firstUpdated for WarNumericTextBox. */
@@ -211,9 +144,15 @@ export function updated(host: NumericTextBoxHost): void {
       }
     }
   }
-  host.watchLink();
-  host.watchFormula();
-  host.watchPair();
+  if (
+    host.link ||
+    host.formula ||
+    host.pairWith ||
+    host.unlink ||
+    host.unformula ||
+    host.unpair
+  )
+    handleAssist(host, (assist) => assist.syncFields(host));
   host.syncForm();
   setInternalsValidity(
     host.internals,
@@ -221,3 +160,9 @@ export function updated(host: NumericTextBoxHost): void {
     host.validationMessage() || undefined,
   );
 }
+
+export {
+  applyAsyncCheck as runAsync,
+  updateShownValue as animateTo,
+  getSuggestions as suggestionList,
+} from './features/assist.js';

@@ -35,7 +35,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
 
   // --------------------------------------------------------- render
 
-  private tile(item: DashboardItem): TemplateResult {
+  private renderTile(item: DashboardItem): TemplateResult {
     const host = getDashboardLayoutHost(this);
     const view = host.view;
     const title = item.title ?? item.id;
@@ -74,7 +74,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       ?data-locked=${Boolean(item.locked || item.static || host.locked)}
       ?data-derived=${item.derived}
       @focusin=${() => (host.focusId = item.id)}
-      @keydown=${(e: KeyboardEvent) => host.onKeyDown(e, item)}
+      @keydown=${(e: KeyboardEvent) => host.handleKeyDown(e, item)}
     >
       ${this.renderHeading(item, title, grabbed, parts)}
       ${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
@@ -194,7 +194,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
               (a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id),
             ),
             (item) => item.id,
-            (item) => this.tile(item),
+            (item) => this.renderTile(item),
           )}
           ${this.renderPlaceholder()}
           <slot @slotchange=${() => this.requestUpdate()}></slot>
