@@ -1,4 +1,4 @@
-import { GridConfigError } from './config-error.js';
+import { GridConfigError } from './create-grid.js';
 
 export type NumberParseType = 'number' | 'currency' | 'percent';
 

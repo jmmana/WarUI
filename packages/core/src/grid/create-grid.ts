@@ -1,4 +1,3 @@
-import { GridConfigError } from './config-error.js';
 import { createValueCache, type ValueCacheOptions } from './value-cache.js';
 import { createStorageApi, storeRemoteSource } from './storage-wiring.js';
 import {
@@ -486,7 +485,16 @@ export class GridDisposedError extends Error {
   }
 }
 
-export { GridConfigError };
+export class GridConfigError extends Error {
+  override name = 'GridConfigError';
+
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(`${path}: ${message}`);
+  }
+}
 
 export interface GridApi<TRow extends object> {
   readonly version: typeof VERSION;

@@ -1,4 +1,4 @@
-import { GridConfigError } from './config-error.js';
+import { GridConfigError } from './create-grid.js';
 
 export const defaultMaxFormulaLength = 2000;
 export const defaultMaxAstDepth = 32;
