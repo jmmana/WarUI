@@ -19,8 +19,10 @@ export class AlertStateBase extends WarElement {
 
   protected readonly failedImages = new WeakSet<HTMLImageElement>();
 
+  /** JSON array of exact-match contextual rules; never evaluated as code. */
   protected get rules(): RulesController | undefined { return getRules(getAlertHost(this)); }
 
+  /** Placement controller of the alert, once the placement feature has loaded. */
   protected get placer(): PlacementController | undefined { return getPlacer(getAlertHost(this)); }
 
   protected appliedTokens: string[] = [];

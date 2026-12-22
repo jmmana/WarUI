@@ -8,6 +8,7 @@ import type { WarDataPager } from './war-data-pager.js';
 import { getCustomStates } from '../../functions/form/get-custom-states.js';
 /** Keyboard, groups, jumping and DOM sync of the data pager. */
 export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
+  /** @exception default-path */
   private readonly onKey = (event: KeyboardEvent): void => {
     const host = getDataPagerHost(this);
     if (host.shortcuts === undefined || event.defaultPrevented) return;
@@ -56,6 +57,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** Whether the compact layout applies, by option or narrow width. */
   private get isCompact(): boolean {
     const host = getDataPagerHost(this);
     return host.compact || host.narrow;
@@ -88,6 +90,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** Mirrors loading, error, empty and layout facts onto host attributes and states. */
   private syncDom(): void {
     const host = getDataPagerHost(this);
     const facts: [string, boolean][] = [
@@ -99,10 +102,11 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
     ];
     const names = facts.filter(([, on]) => on).map(([name]) => name);
     this.dataset.state = names.join(' ') || 'ready';
+    const states = getCustomStates(host.internals);
     for (const [name, on] of facts) {
       try {
-        if (on) getCustomStates(host.internals)?.add(name);
-        else getCustomStates(host.internals)?.delete(name);
+        if (on) states?.add(name);
+        else states?.delete(name);
       } catch {
         /* older engines reject plain state names */
       }
@@ -123,6 +127,7 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   }
 
 
+  /** Records render time, syncs host state and warns about broken label references. */
   protected override updated(): void {
     const host = getDataPagerHost(this);
     host.renders++;

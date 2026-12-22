@@ -1,6 +1,6 @@
 import { shared } from './sparkline-shared.js';
 import { type Shape, type Scene, type WarSparklineThreshold, type Series, type WarSparklinePointDetail, type WarSparklineActiveDetail, type WarSparklineTheme, type WarSparklineThemeFile, type WarSparklineMetrics, type WarSparklineErrorDetail } from './sparkline-types.js';
-import { drawPie, drawBullet, thresholdList, trendDirection, trendColor, renderMarkers } from './sparkline-shapes.js';
+import { renderPie, renderBullet, thresholdList, trendDirection, trendColor, renderMarkers } from './sparkline-shapes.js';
 import { getSparklineHost } from './sparkline-host.js';
 import { renderCartesian } from './sparkline-cartesian.js';
 import { problem, detail, pointText, triggers, placeTip, fitTip, say, getPointAt } from './sparkline-tooltip.js';
@@ -19,9 +19,9 @@ import type { WarSparkline } from './war-sparkline.js';
 
 /** Behavior group 2 of the sparkline. */
 export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
-  protected drawPie(shapes: Shape[], positions: Scene['positions']): void { drawPie(getSparklineHost(this), shapes, positions); }
+  protected drawPie(shapes: Shape[], positions: Scene['positions']): void { renderPie(getSparklineHost(this), shapes, positions); }
 
-  protected drawBullet(shapes: Shape[], positions: Scene['positions']): void { drawBullet(getSparklineHost(this), shapes, positions); }
+  protected drawBullet(shapes: Shape[], positions: Scene['positions']): void { renderBullet(getSparklineHost(this), shapes, positions); }
 
   protected drawCartesian(shapes: Shape[], positions: Scene['positions'], width: number, height: number,): void { renderCartesian(getSparklineHost(this), shapes, positions, width, height); }
 

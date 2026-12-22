@@ -30,6 +30,7 @@ export abstract class SkeletonBaseDiagnostics extends SkeletonBaseTheme {
   }
 
 
+  /** Whether motion should be reduced and the element respects it. */
   private prefersReducedMotion(): boolean {
     const host = getSkeletonHost(this);
     if (!host.respectReducedMotion) return false;

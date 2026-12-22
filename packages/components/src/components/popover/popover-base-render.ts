@@ -3,6 +3,11 @@ import { pseudo, sanitizeHtml } from './popover-format.js';
 import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
 import { WarPopoverBaseItems } from './popover-base-items.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
+import {
+  renderPlainItems,
+  renderRetryNotice,
+} from './popover-failed-parts.js';
 
 /** Body, items, picker, footer and trigger rendering of the popover. */
 export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
@@ -55,83 +60,32 @@ export abstract class WarPopoverBaseRender extends WarPopoverBaseItems {
       ${this.renderItems()} ${this.renderPicker()}
       <slot @slotchange=${() => void this.reposition()}></slot>`;
   }
+  /** The item list, as plain buttons if its chunk failed. */
   private renderItems(): unknown {
-    return this.renderFeature('items');
+    return this.items && hasFeatureFailed(this, 'items')
+      ? renderPlainItems(getPopoverHost(this))
+      : this.renderFeature('items');
   }
+  /** The picker, or a Retry notice if its chunk failed. */
   private renderPicker(): unknown {
-    return this.renderFeature('picker');
+    return this.picker !== 'none' && hasFeatureFailed(this, 'picker')
+      ? renderRetryNotice(getPopoverHost(this))
+      : this.renderFeature('picker');
   }
+  /** Renders footer. */
   private renderFooter(): unknown {
-    const host = getPopoverHost(this);
-    const buttons: unknown[] = (this.actions ?? []).map(
-      (action) =>
-        html`<button
-          type="button"
-          data-severity-action=${action.severity ?? nothing}
-          @click=${() => host.runAction(action)}
-        >
-          ${action.label}
-        </button>`,
-    );
-    if (this.variant === 'confirm') buttons.push(this.renderConfirmButtons());
-    if (this.steps) buttons.push(this.renderStepControls());
+    const hasButtons =
+      !!this.actions?.length || this.variant === 'confirm' || !!this.steps;
+    const buttons =
+      hasButtons && hasFeatureFailed(this, 'footer')
+        ? renderRetryNotice(getPopoverHost(this))
+        : this.renderFeature('footer');
     const slotted = !!this.querySelector(':scope > [slot="footer"]');
     return html`<div
-      part=${buttons.length || slotted ? 'footer' : 'footer empty-region'}
+      part=${hasButtons || slotted ? 'footer' : 'footer empty-region'}
     >
       <slot name="footer"></slot>${buttons}
     </div>`;
-  }
-  private renderConfirmButtons(): unknown {
-    const host = getPopoverHost(this);
-    return html`<button
-        type="button"
-        data-cancel
-        @click=${() => {
-          host.fire('cancel', undefined);
-          void this.hide('cancel');
-        }}
-      >
-        ${host.text('popoverCancel')}
-      </button>
-      <button
-        type="button"
-        data-confirm
-        data-severity-action=${this.severity === 'danger' ? 'danger' : 'primary'}
-        @click=${() => {
-          host.fire('confirm', undefined);
-          void this.hide('confirm');
-        }}
-      >
-        ${host.text('popoverConfirm')}
-      </button>`;
-  }
-  private renderStepControls(): unknown {
-    const host = getPopoverHost(this);
-    const steps = this.steps!;
-    const last = this.stepIndex >= steps.length - 1;
-    return html`<span part="step">
-        ${host.text('popoverStep', {
-          current: this.format.number(this.stepIndex + 1),
-          total: this.format.number(steps.length),
-        })}
-      </span>
-      <button
-        type="button"
-        data-back
-        ?disabled=${this.stepIndex === 0}
-        @click=${() => this.goTo(this.stepIndex - 1)}
-      >
-        ${host.text('popoverBack')}
-      </button>
-      <button
-        type="button"
-        data-next
-        @click=${() =>
-          last ? void this.hide('action') : this.goTo(this.stepIndex + 1)}
-      >
-        ${host.text(last ? 'popoverDone' : 'popoverNext')}
-      </button>`;
   }
   /** The anchor area; subclasses can supply a built-in trigger. */
   protected renderTrigger(): unknown {

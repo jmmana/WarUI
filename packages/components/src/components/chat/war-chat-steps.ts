@@ -68,9 +68,14 @@ export class WarChatSteps extends WarElement {
     this.setAttribute('data-motion', resolveChatMotion(this.motion));
   }
 
+  /** The `locale` property, else the page language. */
+  #getLocale(): string {
+    return this.locale || this.ownerDocument.documentElement.lang || 'en';
+  }
+
   /** Text such as `5 steps · 1 warning · 1 error · 3 s`. */
   summaryText(): string {
-    const loc = this.locale || 'en';
+    const loc = this.#getLocale();
     const t = chatMessages(loc, this.strings);
     const s = summarizeSteps(this.steps);
     const bits = [formatChat(t.stepsCount, { count: s.total }, loc)];
@@ -91,7 +96,7 @@ export class WarChatSteps extends WarElement {
 
   protected override render() {
     if (this.steps.length === 0) return nothing;
-    const t = chatMessages(this.locale || 'en', this.strings);
+    const t = chatMessages(this.#getLocale(), this.strings);
     const label = {
       running: t.stepRunning,
       done: t.stepDone,

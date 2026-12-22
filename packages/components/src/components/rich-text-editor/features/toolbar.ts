@@ -13,19 +13,14 @@ import {
   type RichTextSizeConfig,
   richTextValueAttr,
 } from '../rte-marks.js';
+import { MARK_COMMANDS } from '../rte-editor-constants.js';
+import { getRichTextEditorHost } from '../rte-editor-host.js';
+import { createToolbarContext } from '../rte-toolbar-context.js';
 import type { WarRichTextEditorTemplateResult } from '../rte-public.js';
 import type { WarRichTextEditor } from '../war-rich-text-editor.js';
 
-/** Keymap entries that toggle the mark of the same name. */
-const MARK_COMMANDS = new Set([
-  'bold',
-  'italic',
-  'underline',
-  'strike',
-  'code',
-  'subscript',
-  'superscript',
-]);
+export { richTextToolbarStyles as styles } from '../rte-toolbar-styles.js';
+export { syncToolbarState } from '../rte-toolbar-context.js';
 
 /** What the editor shares with the toolbar: its state and private actions. */
 export interface ToolbarContext {
@@ -183,7 +178,16 @@ function renderValue(c: ToolbarContext, mark: string, editable: boolean): WarRic
   </span>`;
 }
 
-export function render(_host: unknown, c: ToolbarContext): WarRichTextEditorTemplateResult | typeof nothing {
+/** Renders the toolbar of an editor; the context defaults to the editor's own actions. */
+export function render(
+  host: WarRichTextEditor,
+  c: ToolbarContext = createToolbarContext(getRichTextEditorHost(host)),
+): WarRichTextEditorTemplateResult | typeof nothing {
+  return renderToolbarBar(c);
+}
+
+/** Renders one button or control per configured toolbar name. */
+function renderToolbarBar(c: ToolbarContext): WarRichTextEditorTemplateResult | typeof nothing {
   const items = c.host.toolbar;
   if (!items?.length) return nothing;
   const platform = c.host.platform ?? detectPlatform();

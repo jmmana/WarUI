@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const open = async (id: string) => {
@@ -19,10 +19,13 @@ const open = async (id: string) => {
 afterEach(() => document.body.replaceChildren());
 
 it('A05-F09 hydrates the server picture into the live ink', async () => {
-  const { press, log, wait } = await open('A05-F09');
+  const { press, log } = await open('A05-F09');
   press('Hydrate');
-  await wait();
-  expect(log()).toContain('static removed: true, strokes restored: 1');
+  await vi.waitFor(
+    () =>
+      expect(log()).toContain('static removed: true, strokes restored: 1'),
+    5000,
+  );
 });
 it('A10-F07 gives the same label on the server and the client in every locale', async () => {
   const { press, log, wait } = await open('A10-F07');

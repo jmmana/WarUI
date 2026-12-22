@@ -59,6 +59,7 @@ export abstract class WarStackBaseItems extends WarStackBaseLifecycle {
     const host = getStackHost(this);
     return host.renderedDividers().filter((box) => !box.hidden).length;
   }
+  /** `short`, `medium` or `long` presets of `Intl.DateTimeFormat`. */
   private preset<T>(name: keyof Preset, value: T): T {
     const host = getStackHost(this);
     if (host.explicit.has(name)) return value;

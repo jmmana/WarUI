@@ -5,36 +5,43 @@ import { setInternalsValidity } from '../../functions/form/set-internals-validit
 
 /** Programmatic state, form participation and validation of the checkbox. */
 export abstract class CheckboxBaseValidation extends CheckboxBaseState {
+  /** @exception sync-public-contract: the browser calls this form-associated callback synchronously. */
   formDisabledCallback(disabled: boolean): void {
     const host = getCheckboxHost(this);
     host.formDisabled = disabled;
     this.requestUpdate();
   }
 
+  /** @exception sync-public-contract: the browser calls this form-associated callback during form.reset(). */
   formResetCallback(): void {
     this.reset();
   }
 
+  /** @exception sync-public-contract: callers read `checked` and count war-change right after check(). */
   check(): void {
     const host = getCheckboxHost(this);
     host.setState(true, false, 'programmatic');
   }
 
+  /** @exception sync-public-contract: callers read `checked` and count war-change right after uncheck(). */
   uncheck(): void {
     const host = getCheckboxHost(this);
     host.setState(false, false, 'programmatic');
   }
 
+  /** @exception sync-public-contract: callers read `checked` and count war-change right after toggle(). */
   toggle(): void {
     const host = getCheckboxHost(this);
     host.setState(!host.checked, false, 'programmatic');
   }
 
+  /** @exception sync-public-contract: callers read `indeterminate` right after the call. */
   setIndeterminate(value = true): void {
     const host = getCheckboxHost(this);
     host.setState(host.checked, value, 'programmatic');
   }
 
+  /** @exception sync-public-contract: called by formResetCallback(), the form reset listener and resetGroup(); state is reset on return. */
   reset(): void {
     const host = getCheckboxHost(this);
     host.error = '';
@@ -50,6 +57,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     host.setState(host.defaultChecked, false, 'reset');
   }
 
+  /** @exception sync-public-contract: a getter must answer at once; forms and callers read it. */
   get validity():
     | ValidityState
     | { valid: boolean; valueMissing: boolean; customError: boolean } {
@@ -57,11 +65,13 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     return host.internals?.validity ?? this.computeValidity();
   }
 
+  /** @exception sync-public-contract: a getter must answer at once; forms and callers read it. */
   get validationMessage(): string {
     const host = getCheckboxHost(this);
     return host.internals?.validationMessage || this.currentErrorMessage();
   }
 
+  /** @exception sync-public-contract: returns the result to forms, reportValidity() and the submit listener. */
   checkValidity(): boolean {
     const host = getCheckboxHost(this);
     host.validationAttempted = true;
@@ -70,6 +80,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     return this.computeValidity().valid;
   }
 
+  /** @exception sync-public-contract: returns the result to the caller on the same call. */
   reportValidity(): boolean {
     const host = getCheckboxHost(this);
     const valid = this.checkValidity();
@@ -77,12 +88,14 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     return valid;
   }
 
+  /** @exception sync-public-contract: callers read `validity` and `validationMessage` right after the call. */
   setCustomValidity(message: string): void {
     const host = getCheckboxHost(this);
     host.customValidityMessage = message;
     this.runValidation();
   }
 
+  /** @exception sync-public-contract: callers count war-form-state-change right after the call. */
   setFormFieldState(state: { dirty?: boolean; touched?: boolean }): void {
     const host = getCheckboxHost(this);
     if (state.dirty !== undefined) host.dirty = state.dirty;
@@ -140,6 +153,7 @@ export abstract class CheckboxBaseValidation extends CheckboxBaseState {
     );
   }
 
+  /** @exception sync-public-contract: run inside checkValidity(), setCustomValidity() and setState(), which return the result. */
   private runValidation(): void {
     const host = getCheckboxHost(this);
     try {

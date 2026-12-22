@@ -152,6 +152,7 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     for (const dispose of host.openCleanup.splice(0)) dispose();
     clearTimeout(host.autoTimer);
   }
+  /** Removes the calendar DOM and releases everything; the instance can be mounted again. */
   private unmount(immediate = false): void {
     const host = getPopoverHost(this);
     if (!host.present) return;

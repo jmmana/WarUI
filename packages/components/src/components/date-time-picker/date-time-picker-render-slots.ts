@@ -239,25 +239,5 @@ export function renderActions(host: DateTimePickerHost) {
   </div>`;
 }
 
-/** Executes renderAsyncStatus for WarDateTimePicker. */
-export function renderAsyncStatus(host: DateTimePickerHost) {
-  const check = host.timeCheck;
-  if (check.pending)
-    return html`<span part="pending" role="status" aria-live="polite"
-      >${host.getUi('checking', 'Checking host time…')}</span
-    >`;
-  if (check.failed && check.message && host.asyncFailure === 'allow')
-    return html`<div part="async-note" role="status">
-      ${check.message}
-      <button
-        type="button"
-        part="retry"
-        @click=${() => {
-          host.retryValidation();
-        }}
-      >
-        ${host.getUi('retry', 'Retry')}
-      </button>
-    </div>`;
-  return nothing;
-}
+// Moved; kept public at this path.
+export { renderAsyncStatus } from './date-time-picker-render.js';

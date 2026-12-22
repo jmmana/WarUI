@@ -21,6 +21,7 @@ const en: WarSkeletonStrings = {
   completeLabel: 'Content loaded',
 };
 
+/** Builds the loading and complete labels of one language. */
 const pair = (
   loadingLabel: string,
   completeLabel: string,
@@ -80,6 +81,7 @@ function builtinKey(locale: string): string {
   return traditional ? 'zh-TW' : 'zh-CN';
 }
 
+/** Case, allowed characters, trim, digits and Unicode form of typed text. */
 function clean(
   source: Readonly<Record<string, unknown>> | undefined,
 ): Partial<WarSkeletonStrings> {

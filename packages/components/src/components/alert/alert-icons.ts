@@ -68,7 +68,7 @@ export function handleIconSlot(host: AlertHost): void {
   host.requestUpdate();
 }
 
-/** Executes renderIcon for WarAlert. */
+/** Renders the icon slot with the item image, icon or rail initial. */
 export function renderIcon(host: AlertHost, defaultIcon: string) {
   const custom = typeof host.icon === 'string' ? host.icon.trim() : '';
   const name = custom || defaultIcon;

@@ -16,7 +16,7 @@ export function describeChanges(host: EmptyStateHost): string {
   return host.changeSummary;
 }
 
-/** Executes describe for WarEmptyState. */
+/** Text summary of the shown state: title, message, illustration and actions. */
 export function describe(host: EmptyStateHost): string {
   if (!host.snapshot) return '';
   const { title, message, illustration, actions } = host.snapshot;

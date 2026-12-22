@@ -38,6 +38,7 @@ export abstract class SelectTree extends SelectBehaviour {
   private readonly fetched = new Map<unknown, readonly unknown[]>();
   private readonly fetching = new Set<unknown>();
 
+  /** Hook: turns nested options into a list. */
   protected override flatten(options: readonly unknown[]): readonly unknown[] {
     if (!this.tree) return options;
     const flat: unknown[] = [];
@@ -83,6 +84,7 @@ export abstract class SelectTree extends SelectBehaviour {
     return true;
   }
 
+  /** Hook: filters applied before the search. */
   protected override narrow(items: Item[]): Item[] {
     const listed = super.narrow(items);
     // A search looks through closed branches too.
@@ -90,6 +92,7 @@ export abstract class SelectTree extends SelectBehaviour {
     return listed.filter((item) => this.openTo(this.nodes.get(item.value)));
   }
 
+  /** Ranks search results, or lays out the sections of the full list. */
   protected override arrange(
     items: Item[],
     query: string,

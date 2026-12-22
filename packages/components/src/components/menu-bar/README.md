@@ -7,7 +7,7 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `text` (menu-bar-base-state.ts): runs on every default mount (proved by core-honest).
 - `split` (menu-bar-base-layout.ts): runs on every default mount (proved by core-honest).
 - `measure` (menu-bar-base-layout.ts): runs on every default mount (proved by core-honest).
-- `onKey` (menu-bar-base-keys.ts): runs on every default mount (proved by core-honest).
+- `handleKey` (menu-bar-base-keys.ts): runs on every default mount (proved by core-honest).
 - `render` (menu-bar-base-render.ts): runs on every default mount (proved by core-honest).
 - `constructor` (menu-bar-base-state-properties.ts): runs on every default mount (proved by core-honest).
 - `constructor` (menu-bar-base-theme-properties.ts): runs on every default mount (proved by core-honest).

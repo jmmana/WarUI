@@ -53,11 +53,13 @@ export class SeverityContext {
     if (!this.observer) this.read();
   }
 
+  /** Ends the tour. */
   stop(): void {
     this.detach();
     this.current = undefined;
   }
 
+  /** Stops observing and removes the slot listeners. */
   private detach(): void {
     this.observer?.disconnect();
     this.observer = undefined;

@@ -34,9 +34,14 @@ export function emitChangeAnnouncement(host: WarButton): void {
 
 /** Schedules an announcement when the badge or dot changes after the first render. */
 export function createController(host: WarButton): WarFeatureController {
+  let last: unknown[] | undefined;
   return {
     willUpdate(changed) {
+      // A late part marks its properties again: announce only new values.
+      const before = last;
+      last = [host.badge, host.dot, host.dotLabel];
       if (
+        last.some((value, at) => !before || !Object.is(before[at], value)) &&
         host.hasUpdated &&
         host.announceChanges &&
         (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))

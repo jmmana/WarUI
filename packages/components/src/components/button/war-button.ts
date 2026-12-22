@@ -234,6 +234,11 @@ export class WarButton extends ButtonBaseStyle {
     return typeof globalThis.navigator?.vibrate === 'function';
   }
 
+  /** Features such as `color` load while another one updates: wait for them too. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    return this.getFeaturesSettled(super.getUpdateComplete());
+  }
+
   constructor() {
     super();
     setFeatureDefaults(this);

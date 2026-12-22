@@ -222,7 +222,7 @@ ${host.describe()}</pre>`
   `;
 }
 
-/** Executes render for WarRadioGroup. */
+/** Renders the group with its visible options and validation messages. */
 export function render(host: RadioGroupHost) {
   const items = host.visible;
   const disabled = host.effectivelyDisabled;

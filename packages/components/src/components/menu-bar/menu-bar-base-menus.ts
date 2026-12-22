@@ -1,9 +1,12 @@
+import { loadFeature } from '../../base/features.js';
+import type * as Menus from './features/menus.js';
 import type { WarContextMenu } from '../context-menu/war-context-menu.js';
 import { getMenuBarHost } from './menu-bar-host.js';
 import { MenuBarBaseLayout } from './menu-bar-base-layout.js';
 
-/** Opening, closing and stepping through the menus. */
+/** Opening and closing the menus; the dropdown element is in the menus feature. */
 export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
+  /** @exception sync-public-contract: run by focus(), which focuses before returning. */
   private triggers(): HTMLElement[] {
     return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-top]')];
   }
@@ -16,7 +19,10 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
   }
 
 
-  /** Moves focus to the bar. */
+  /**
+   * Moves focus to the bar.
+   * @exception sync-public-contract: callers read the active element right after focus().
+   */
   override focus(): void {
     const host = getMenuBarHost(this);
     const triggers = this.triggers();
@@ -28,21 +34,14 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
 
   /** Opens the top-level menu with this id. */
   async openMenu(id: string): Promise<boolean> {
-    const host = getMenuBarHost(this);
-    if (host.lazyMenus && !host.armed.includes(id))
-      host.armed = [...host.armed, id];
-    await this.updateComplete;
-    const menu = this.menuOf(id);
-    if (!menu || host.disabled) return false;
-    for (const other of this.renderRoot.querySelectorAll<WarContextMenu>(
-      'war-context-menu',
-    ))
-      if (other !== menu && other.open) void other.hide('group');
-    return menu.show();
+    const menus = await loadFeature<typeof Menus>(this, 'menus');
+    return (await menus?.openMenu(getMenuBarHost(this), id)) ?? false;
   }
 
 
-  /** Closes any open menu. */
+  /**
+   * Closes any open menu.
+   */
   async close(): Promise<void> {
     const host = getMenuBarHost(this);
     await this.menuOf(host.opened)?.hide();
@@ -52,28 +51,5 @@ export abstract class MenuBarBaseMenus extends MenuBarBaseLayout {
   toggle(id: string): Promise<unknown> {
     const host = getMenuBarHost(this);
     return host.opened === id ? this.close() : this.openMenu(id);
-  }
-
-
-  private step(by: number, absolute?: number): void {
-    const host = getMenuBarHost(this);
-    const triggers = this.triggers();
-    if (!triggers.length) return;
-    const index = triggers.findIndex((t) => t.dataset.top === host.focused);
-    const next =
-      triggers[
-        absolute ??
-          (Math.max(0, index) + by + triggers.length) % triggers.length
-      ]!;
-    const wasOpen = !!host.opened;
-    host.focused = next.dataset.top!;
-    if (wasOpen) {
-      void this.menuOf(host.opened)?.hide('group');
-      if (this.menuOf(host.focused)) {
-        void this.openMenu(host.focused);
-        return;
-      }
-    }
-    next.focus();
   }
 }

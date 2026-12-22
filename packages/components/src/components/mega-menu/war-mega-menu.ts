@@ -45,12 +45,23 @@ export type { WarMegaMenuState };
 export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    panel: {
+      props: {
+        opened: '',
+        isMobileOpen: false,
+        query: '',
+        searchable: false,
+        fallback: false,
+        printLayout: false,
+      },
+      load: () => import('./features/panel.js'),
+    },
     bottom: {
       props: { mobileMode: 'accordion' },
       load: () => import('./features/bottom.js'),
     },
     mobile: {
-      props: { mobileMode: 'accordion' },
+      props: { mobileMode: 'accordion', isMobileOpen: false },
       load: () => import('./features/mobile.js'),
     },
   });
@@ -102,18 +113,19 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
 
   // ------------------------------------------------------- lifecycle
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.connectedCallback();
     MEGA_MENU_REGISTRY.add(this);
     host.usage = this.load(host.usage, ':usage');
-    this.addEventListener('keydown', host.onKey);
+    this.addEventListener('keydown', host.handleKey);
     this.addEventListener('focusout', host.onFocusOut);
     this.addEventListener('pointermove', host.onMove);
-    this.ownerDocument.addEventListener('pointerdown', host.onOutside, true);
+    this.ownerDocument.addEventListener('pointerdown', host.handleOutside, true);
     globalThis.addEventListener?.('scroll', host.onScroll, { passive: true });
     for (const name of ['popstate', 'hashchange', 'war-route-change'])
-      globalThis.addEventListener?.(name, host.onRoute);
+      globalThis.addEventListener?.(name, host.handleRoute);
     if (typeof ResizeObserver !== 'undefined') {
       host.observer = new ResizeObserver(() => host.measure());
       host.observer.observe(this);
@@ -131,22 +143,24 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
     host.measure();
   }
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getMegaMenuHost(this);
     super.disconnectedCallback();
     MEGA_MENU_REGISTRY.delete(this);
-    this.removeEventListener('keydown', host.onKey);
+    this.removeEventListener('keydown', host.handleKey);
     this.removeEventListener('focusout', host.onFocusOut);
     this.removeEventListener('pointermove', host.onMove);
-    this.ownerDocument.removeEventListener('pointerdown', host.onOutside, true);
+    this.ownerDocument.removeEventListener('pointerdown', host.handleOutside, true);
     globalThis.removeEventListener?.('scroll', host.onScroll);
     for (const name of ['popstate', 'hashchange', 'war-route-change'])
-      globalThis.removeEventListener?.(name, host.onRoute);
+      globalThis.removeEventListener?.(name, host.handleRoute);
     host.observer?.disconnect();
     host.mutations?.disconnect();
     clearTimeout(host.timer);
   }
 
+  /** Resets the overflow measurement when items or overflow change. */
   protected override willUpdate(changed?: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.willUpdate(changed);
@@ -154,6 +168,7 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       host.visibleCount = -1;
   }
 
+  /** Syncs sticky, collapse and overflow state after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getMegaMenuHost(this);
     super.updated(changed);
@@ -164,11 +179,12 @@ export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
       this.removeAttribute('data-hidden');
   }
 
+  /** Renders the menu, or a plain list in fallback mode. */
   protected override render(): TemplateResult {
     const host = getMegaMenuHost(this);
     const model = this.model;
     if (this.fallback)
-      return this.kit(html`${host.plainList(model, 'plain')}${this.renderExtras()}`);
+      return this.kit(html`${host.renderPlainList(model, 'plain')}${this.renderExtras()}`);
     return this.kit(host.renderNavigation(model));
   }
 }

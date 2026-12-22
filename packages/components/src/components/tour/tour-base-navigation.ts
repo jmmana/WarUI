@@ -4,7 +4,9 @@ import { WarTourBaseStepping } from './tour-base-stepping.js';
 
 /** Next, previous, skip, stop, pause and resume of the tour. */
 export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
-  /** Goes forward, or finishes on the last step. */
+  /**
+   * Goes forward, or finishes on the last step.
+   */
   next(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     const step = this.current;
@@ -36,7 +38,9 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     }
     return this.goTo(target, cause);
   }
-  /** Goes back along the path that was taken. */
+  /**
+   * Goes back along the path that was taken.
+   */
   previous(cause: WarTourCause = 'api'): boolean {
     const host = getTourHost(this);
     if (!this.opened) return false;
@@ -47,11 +51,15 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     void host.show(index, cause);
     return true;
   }
-  /** Ends the tour as skipped. */
+  /**
+   * Ends the tour as skipped.
+   */
   skip(cause: WarTourCause = 'api'): void {
     this.stop('skipped', cause);
   }
-  /** Ends the tour. */
+  /**
+   * Ends the tour.
+   */
   stop(
     reason: 'finished' | 'skipped' | 'closed' | 'error' = 'closed',
     cause: WarTourCause = 'api',
@@ -82,7 +90,9 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     this.requestUpdate();
     this.later('queue', () => host.drain(), 0);
   }
-  /** Collapses to a bubble; the step is kept. */
+  /**
+   * Collapses to a bubble; the step is kept.
+   */
   pause(): void {
     const host = getTourHost(this);
     if (!this.opened) return;
@@ -91,6 +101,7 @@ export abstract class WarTourBaseNavigation extends WarTourBaseStepping {
     this.cancelLater('follow');
     this.requestUpdate();
   }
+  /** Continues a paused tour, or the one saved to be resumed. */
   resume(): void {
     const host = getTourHost(this);
     if (host.paused) {

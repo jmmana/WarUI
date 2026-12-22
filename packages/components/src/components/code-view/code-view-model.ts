@@ -2,27 +2,24 @@ import type { CodeViewHost } from './code-view-host.js';
 import type { WarCodeViewFormatDetail } from './code-view-types.js';
 import {
   applyPluginHighlight,
+  getLineTokens,
   getSqlOptions,
   isWorkerWanted,
   loadWorkerTokens,
 } from './code-view-tokens.js';
 import { applyValidationSchedule } from './code-view-validation.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 import {
   dedent,
-  detectLanguage,
-  diffLines,
   findMatches,
   occurrenceCategory,
   getOccurrenceKey,
   parseLineRanges,
-  resolveLanguage,
   searchLines,
   splitLines,
-  tokenizeLines,
   trimBlankLines,
-  tryFormatSql,
 } from './code-view-constants.js';
+import { getEngine } from './code-view-engine.js';
 
 /** Rebuild marks for the code view. */
 export function updateMarks(host: CodeViewHost): void {
@@ -77,7 +74,7 @@ export function hasSameTokens(
 ): boolean {
   const opts = { language: host.langDef.id, dialect: host.dialect };
   const seq = (t: string): string[] =>
-    codeView
+    getEngine(host)!
       .tokenize(t, opts)
       .map((k) => t.slice(k.start, k.end).trim().toLowerCase())
       .filter((x) => x !== '');
@@ -133,19 +130,21 @@ function resolveModelText(host: CodeViewHost): string {
 
 /** Detects the language of the text when `language` is auto and lets the page cancel the result. */
 function applyLanguageDetect(host: CodeViewHost, text: string): void {
+  const engine = getEngine(host);
   if (
+    engine &&
     host.language === 'auto' &&
     !host.streaming &&
     text !== host.detectedFor
   ) {
     host.detectedFor = text;
-    const d = detectLanguage(text);
+    const d = engine.detectLanguage(text);
     const apply = host.emit(
       'code-view-language-detect',
       { language: d.language, dialect: d.dialect, confidence: d.confidence },
       { cancelable: true },
     );
-    if (apply) host.autoDef = resolveLanguage(d.language, d.dialect);
+    if (apply) host.autoDef = engine.resolveLanguage(d.language, d.dialect);
     host.langDef = host.autoDef;
   }
 }
@@ -158,14 +157,18 @@ function applyModelFormat(host: CodeViewHost, source: string): string {
   let result: WarCodeViewFormatDetail = { formatted: false, ok: true };
   applyLanguageDetect(host, text);
   const original = text;
+  const engine = getEngine(host);
   host.fmtDiffInfo = null;
+  // A server formatted this code before the engine failed to load here: keep its lines.
+  if (!engine)
+    return host.serverText?.code === host.code ? host.serverText.text : text;
   if (
     (host.formatted || host.formatDiff) &&
     !host.streaming &&
     !host.isAutoFormatOff &&
     host.langDef.family === 'sql'
   ) {
-    const r = tryFormatSql(text, getSqlOptions(host));
+    const r = engine.tryFormatSql(text, getSqlOptions(host));
     result = {
       formatted: true,
       ok: r.ok,
@@ -201,8 +204,9 @@ function resolveModelLines(host: CodeViewHost, text: string): string[] {
   let lines = splitLines(text);
   host.diffRows = undefined;
   const base = host.fmtDiffInfo ? host.fmtDiffInfo.original : host.compareTo;
-  if (typeof base === 'string') {
-    const rows = diffLines(base, text, {
+  const engine = getEngine(host);
+  if (engine && typeof base === 'string') {
+    const rows = engine.diffLines(base, text, {
       ignoreWhitespace: /whitespace/.test(host.diffIgnore),
       ignoreCase: /case/.test(host.diffIgnore),
     });
@@ -244,17 +248,18 @@ function applyModelTokens(
     else if (text[off] === '\n' || text[off] === '\r') off += 1;
   }
   if (host._vEnd > lines.length) host._vEnd = Math.max(200, lines.length);
-  if (isWorkerWanted(host, text)) {
+  if (getEngine(host) && isWorkerWanted(host, text)) {
     host.tokenCache = { lines: lines.map(() => []), states: [''] };
     loadWorkerTokens(host, text, ++host.workerRun);
   } else {
     host.workerRun++;
     host.tokenCache = host.highlighter
       ? applyPluginHighlight(host, text, lines)
-      : tokenizeLines(lines, host.langDef, host.tokenCache, from);
+      : getLineTokens(host, lines, from);
     // Long documents keep their tokens in typed arrays (CODEV-A20-F07).
-    if (lines.length >= 1000 && !host.streaming) {
-      const store = codeView.TokenStore.from(host.tokenCache.lines);
+    const engine = getEngine(host);
+    if (engine && lines.length >= 1000 && !host.streaming) {
+      const store = engine.TokenStore.from(host.tokenCache.lines);
       host.tokenCache = {
         lines: store.asArray(),
         states: host.tokenCache.states,

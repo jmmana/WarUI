@@ -106,6 +106,7 @@ import { SkeletonBaseLoadingProperties } from './skeleton-base-loading-propertie
  * @cssprop --war-skel-font-family - Font stack of the skeleton and its content (default: `--war-font-family`, then a system multi-script stack without web fonts).
  */
 export class WarSkeleton extends SkeletonBaseLoadingProperties {
+  /** Marks the private state ready once the element is constructed. */
   constructor() {
     super();
     getSkeletonHost(this).ready = true;
@@ -176,6 +177,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getSkeletonHost(this);
     super.connectedCallback();
@@ -200,6 +202,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getSkeletonHost(this);
     host.unwatchTheme();
@@ -218,6 +221,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Reconciles the delay and hold timers when `loading` changes. */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getSkeletonHost(this);
     if (changed.has('loading')) {
@@ -244,6 +248,7 @@ export class WarSkeleton extends SkeletonBaseLoadingProperties {
   }
 
 
+  /** Syncs responsive behaviour and announcements after an update. */
   protected override updated(changed: PropertyValues<this>): void {
     const host = getSkeletonHost(this);
     super.updated(changed);

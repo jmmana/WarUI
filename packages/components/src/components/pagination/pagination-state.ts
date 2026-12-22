@@ -81,7 +81,7 @@ export function getPrecisionWarning(host: PaginationHost): string | undefined {
     : precisionWarning(toBig(host.bigTotal));
 }
 
-/** Executes getState for WarPagination. */
+/** Current page, page size, page count and total. */
 export function getState(host: PaginationHost): WarPaginationState {
   return {
     page: host.clampPage(host.page),
@@ -111,7 +111,7 @@ export function canNext(host: PaginationHost): boolean {
   return !host.disabled && host.clampPage(host.page) < host.pageCount;
 }
 
-/** Computes isEmpty for WarPagination. */
+/** Whether the tooltip has no content of its own (the `empty` slot then shows). */
 export function isEmpty(host: PaginationHost): boolean {
   return host.totalItems !== undefined && !(host.totalItems > 0);
 }
@@ -130,7 +130,7 @@ export function pageCount(host: PaginationHost): number {
   return count > 0 ? count : 0;
 }
 
-/** Computes items for WarPagination. */
+/** A shallow holder: assigning replaces, nothing is made deeply reactive. */
 export function items(host: PaginationHost): WarPaginationItem[] {
   const count = host.pageCount;
   const page = host.clampPage(host.page);

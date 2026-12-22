@@ -45,7 +45,7 @@ export function getWords(value: string, fallback: string): Set<string> {
   );
 }
 
-/** Formats the shortcut. */
+/** Formats a shortcut for display: "⌘K" on macOS, "Ctrl+K" elsewhere. */
 export function formatShortcut(value: string): string {
   if (!value) return '';
   const platform = globalThis.navigator?.platform ?? '';

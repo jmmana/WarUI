@@ -10,6 +10,8 @@ import {
 } from './image-comparer-parts.js';
 import { getImageComparerHost } from './image-comparer-host.js';
 import { ImageComparerBaseInput } from './image-comparer-base-input.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
+import { renderPlainPanels } from './image-comparer-failed-panels.js';
 
 /** Panels, stage, buttons and template of the image comparer.
  *
@@ -233,8 +235,13 @@ export abstract class ImageComparerBaseRender extends ImageComparerBaseInput {
             </div>`
           : nothing
       }
-      ${this.renderFeature('panels', 'review')}
-      ${this.renderFeature('panels', 'thumbs')} ${this.renderPanels()}
+      ${(host.review || host.thumbnails) && hasFeatureFailed(this, 'panels')
+        ? renderPlainPanels(host)
+        : [
+            this.renderFeature('panels', 'review'),
+            this.renderFeature('panels', 'thumbs'),
+          ]}
+      ${this.renderPanels()}
       ${this.renderExtras()}
     `;
     return this.kit(host.open ? this.renderLightbox(inner) : inner);

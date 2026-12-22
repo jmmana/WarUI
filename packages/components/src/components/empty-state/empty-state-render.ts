@@ -9,7 +9,7 @@ import {
 } from './empty-state-render-view.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Executes render for WarEmptyState. */
+/** Renders the live region and the view when there is something to show. */
 export function render(host: EmptyStateHost) {
   const announcement = html`<span
 id="announcement"
