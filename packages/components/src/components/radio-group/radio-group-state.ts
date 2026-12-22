@@ -1,7 +1,8 @@
+import { radioGroupLayoutStyles } from './radio-group-styles-layout.js';
+import { radioGroupVariantStyles } from './radio-group-styles-variants.js';
 import type * as Remote from './features/remote.js';
 import type * as Persistence from './features/persistence.js';
 import { formatNumber } from './logic.js';
-import { radioGroupStyles } from './styles.js';
 import type { WarRadioGroupCause, WarRadioGroupChangeDetail, WarRadioGroupState } from './types.js';
 import { asRadioGroup, type RadioGroupHost } from './radio-group-host.js';
 
@@ -234,10 +235,10 @@ export function diagnostics(host: RadioGroupHost) {
 
 /** Executes exportTokens for WarRadioGroup. */
 export async function exportTokens(host: RadioGroupHost): Promise<Record<string, string>> {
-  const { tokenNames } = await import('./tools.js');
+  const { listGroupTokenNames } = await import('./tools.js');
   const computed = host.ownerDocument.defaultView?.getComputedStyle(host);
   return Object.fromEntries(
-    tokenNames(radioGroupStyles.cssText).map((name) => [
+    listGroupTokenNames(radioGroupLayoutStyles.cssText + radioGroupVariantStyles.cssText).map((name) => [
       name,
       computed?.getPropertyValue(name).trim() ?? '',
     ]),

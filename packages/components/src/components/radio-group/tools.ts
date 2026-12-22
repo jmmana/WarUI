@@ -1,4 +1,5 @@
 /** Theming and diagnostics helpers; loaded on demand by the element. */
+import { styles as appearanceStyles } from './features/appearance.js';
 
 function luminance(color: string): number | undefined {
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color.trim());
@@ -41,4 +42,9 @@ export function createRadioGroupTheme(brand: {
 /** Names of every token the group reads, found in its own style sheets. */
 export function tokenNames(css: string): string[] {
   return [...new Set(css.match(/--war-[\w-]+/g) ?? [])].sort();
+}
+
+/** Token names of the given core styles plus the variant and theme styles. */
+export function listGroupTokenNames(coreCss: string): string[] {
+  return tokenNames(coreCss + appearanceStyles.cssText);
 }

@@ -2,7 +2,8 @@ import { RADIO_GROUP_STATIC_DEFAULTS } from './radio-group-constants.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { radioGroupOtherValue } from './logic.js';
-import { radioGroupStyles } from './styles.js';
+import { radioGroupLayoutStyles } from './radio-group-styles-layout.js';
+import { radioGroupVariantStyles } from './radio-group-styles-variants.js';
 import type { WarRadioGroupCause, WarRadioGroupChangeDetail, WarRadioGroupOption, WarRadioGroupState, WarRadioGroupValidator } from './types.js';
 import { defineFeatures } from '../../base/features.js';
 import './radio-group-items.js';
@@ -54,6 +55,10 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
 
   /** Loaded when one of their properties is set; `radio-group/full` loads all. */
   static override features = defineFeatures({
+    appearance: {
+      props: { variant: 'radio', palette: '', theme: '', writingMode: 'horizontal-tb' },
+      load: () => import('./features/appearance.js'),
+    },
     persistence: {
       props: { persistKey: '' },
       load: () => import('./features/persistence.js'),
@@ -77,7 +82,7 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
     },
   });
 
-  static override styles = [WarElement.styles, radioGroupStyles];
+  static override styles = [WarElement.styles, radioGroupLayoutStyles, radioGroupVariantStyles];
 
   constructor() {
     super();
