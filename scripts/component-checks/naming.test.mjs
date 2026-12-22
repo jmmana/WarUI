@@ -61,3 +61,10 @@ test('suggestName maps synonyms to approved verbs', () => {
   assert.equal(suggestName('drawOk'), 'renderOk');
   assert.equal(suggestName('statusIcon'), 'getStatusIcon');
 });
+test('web-standard validity names and Mixin factories are accepted, similar names are not', () => {
+  const file = 'packages/components/src/components/a/x.ts';
+  const doc = '/** Does it. */\n';
+  assert.deepEqual(checkSource(`${doc}export function checkValidity() {}\n${doc}export function reportValidity() {}\n${doc}export function FormAssociatedMixin() {}\n`, file), []);
+  for (const name of ['checkValue', 'reportValue', 'checkValidityNow', 'MixinFactory'])
+    assert.match(checkSource(`${doc}export function ${name}() {}\n`, file).join(), /approved verb/);
+});

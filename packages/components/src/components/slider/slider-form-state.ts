@@ -7,6 +7,7 @@ import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleCancelAllInteractions } from './slider-hold.js';
 import { syncReconcileFromRaw } from './slider-change.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Computes the dirty value for the slider. */
 export function isDirtyState(host: SliderHost): boolean {
@@ -120,7 +121,7 @@ export function getFormValue(host: SliderHost): string | null {
 /** Executes syncFormValue for the slider. */
 export function syncFormValue(host: SliderHost): void {
   if (!host.internals) return;
-  host.internals.setFormValue(host.getFormValue());
+  setInternalsFormValue(host.internals, host.getFormValue());
 }
 
 /** Executes formResetCallback for the slider. */
