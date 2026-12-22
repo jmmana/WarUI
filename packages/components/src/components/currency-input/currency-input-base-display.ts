@@ -17,28 +17,6 @@ import { CurrencyInputBaseCalculator } from './currency-input-base-calculator.js
  * @fires war-calculator-result - The calculator closed. Detail: `{ expression, result, applied }`.
  */
 export abstract class CurrencyInputBaseDisplay extends CurrencyInputBaseCalculator {
-  private groupWhileTyping(event: Event): void {
-    const host = getCurrencyInputHost(this);
-    const input = event.target as HTMLInputElement;
-    if (!host.liveFormat || input.tagName !== 'INPUT') return;
-    if ((event as InputEvent).isComposing) return;
-    const { decimal, group } = this.separators();
-    const text = input.value.split(group).join('');
-    const match = /^(-?)(\d+)(.*)$/.exec(text);
-    if (!match || (match[3] && !match[3].startsWith(decimal))) return;
-    const [, sign = '', whole = '', rest = ''] = match;
-    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
-    const next = sign + grouped + rest;
-    if (next === input.value) return;
-    const caret = input.selectionStart ?? input.value.length;
-    let kept = input.value.slice(0, caret).split(group).join('').length;
-    let index = 0;
-    while (index < next.length && kept > 0) if (next[index++] !== group) kept--;
-    input.value = next;
-    input.setSelectionRange(index, index);
-    this.draft = next;
-  }
-
   /** Currencies of the selector: favourites first. */
   get currencies(): string[] {
     const host = getCurrencyInputHost(this);

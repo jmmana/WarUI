@@ -2,19 +2,6 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { readText } from './list-box-model.js';
 import type { ListBoxHost } from './list-box-host.js';
 
-/** Executes button for WarListBox. */
-export function button(host: ListBoxHost, label: string, run: () => unknown, pressed?: boolean,): TemplateResult {
-  return html`<button
-    type="button"
-    part="button"
-    aria-pressed=${pressed === undefined ? nothing : String(pressed)}
-    ?disabled=${host.disabled || host.disabledByForm}
-    @click=${() => void run()}
-  >
-    ${label}
-  </button>`;
-}
-
 /** Renders the search box with its history. */
 function renderSearch(host: ListBoxHost) {
   return html`
@@ -131,7 +118,7 @@ function renderBulkActions(host: ListBoxHost) {
   `;
 }
 
-/** Executes renderTools for WarListBox. */
+/** Search, find controls, facets and bulk actions above the list. */
 export function renderTools(host: ListBoxHost): TemplateResult {
   const matches = host.findMode ? host.matchedValues : [];
   return html`
@@ -142,4 +129,5 @@ export function renderTools(host: ListBoxHost): TemplateResult {
   `;
 }
 
+export { renderButton as button } from './list-box-button.js';
 export { renderFooter } from './list-box-render-footer.js';

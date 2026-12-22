@@ -163,3 +163,5 @@ function applyRenderOfRenderMain(host: WarMonthYearPicker, self: RangeHost) {
           `
     : nothing;
 }
+
+export * from '../month-year-picker-range-keyboard-input.js';

@@ -12,8 +12,6 @@ export abstract class CurrencyInputBaseState extends WarNumericTextBox {
 
   private autoDescription = false;
 
-  private scrubFrom: number | null = null;
-
   private rejected = false;
 
   private ownDecimals = false;
