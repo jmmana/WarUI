@@ -1,5 +1,5 @@
 import { parseShortcuts } from './paging.js';
-import { type MessageValues, formatMessage } from '@warlockcode/warui-core';
+import { type MessageValues, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { dataPagerMessage, pseudoLocalizeDataPager, formatDataPagerNumber } from './data-pager-i18n.js';
 import { getDataPagerHost } from './data-pager-host.js';
 import { DataPagerBaseState } from './data-pager-base-state.js';

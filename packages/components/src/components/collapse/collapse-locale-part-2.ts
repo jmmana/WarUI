@@ -3,7 +3,7 @@ import {
   formatNumber,
   formatRelativeTime,
 } from '@warlockcode/warui-core/i18n/formatters';
-import { Messages, type MessageValues } from '@warlockcode/warui-core';
+import { Messages, type MessageValues } from '@warlockcode/warui-core/i18n/catalog';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { ControllerHost } from '../../controllers/focus-utils.js';
 import { type WhenOptions, type WarCollapsePseudo, withNumbering, PLURAL_KEYS } from './collapse-locale-part-1.js';

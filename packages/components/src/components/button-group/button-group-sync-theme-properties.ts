@@ -20,7 +20,7 @@ import {
   BUTTON_GROUP_WRITING_MODES,
   BUTTON_GROUP_UNIT_SYSTEMS,
 } from './button-group-i18n.js';
-import { type Message, validateMessage } from '@warlockcode/warui-core';
+import { type Message, validateMessage } from '@warlockcode/warui-core/i18n/catalog';
 import {
   ANNOUNCE_LEVELS,
   TEXT_ALTERNATIVES,

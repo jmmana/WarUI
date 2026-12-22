@@ -16,7 +16,7 @@ import {
   resolveDirection,
 } from '@warlockcode/warui-core/i18n/locale';
 import { sameValue, serialize } from './group-selection.js';
-import { type MessageValues, formatMessage } from '@warlockcode/warui-core';
+import { type MessageValues, formatMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { buttonGroupMessages } from './button-group-constants.js';
 import { formatButtonContent } from './button-group-button-content.js';
 import { getVisibleButtons } from './button-group-layout-state.js';

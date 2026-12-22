@@ -1,4 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
+import { applySort } from '../bar-chart-data-window.js';
+import type { BarChartHost } from '../bar-chart-host.js';
+import {
+  getSeriesLabel,
+  getSeriesList,
+  isStacked,
+  formatValue,
+} from '../bar-chart-series-style.js';
+import { formatCategory, formatText } from '../bar-chart-series-text.js';
 import { html } from 'lit';
 import type { Encoded } from '../bar-chart-conditional.js';
 import { rowTotal } from '../bar-chart-data.js';
@@ -25,19 +34,21 @@ function computeEmphasis(host: Host, index: number): string[] {
 /** Computes the table header labels. */
 function computeHeads(host: Host, isEncoded: boolean): string[] {
   const heads = [
-    host.text('category'),
-    ...host.seriesList.map((_: unknown, i: number) => host.seriesLabel(i)),
+    formatText((host as BarChartHost), 'category'),
+    ...getSeriesList((host as BarChartHost)).map((_, i) =>
+      getSeriesLabel((host as BarChartHost), i),
+    ),
   ];
-  if (host.isStacked) heads.push(host.text('total'));
+  if (isStacked((host as BarChartHost))) heads.push(formatText((host as BarChartHost), 'total'));
   if (isEncoded) heads.push('Class', 'Emphasis');
   return heads;
 }
 
 /** Creates the sorted table rows. */
 function createTableBody(host: Host, isEncoded: boolean): TableRow[] {
-  const totals = host.isStacked;
+  const totals = isStacked((host as BarChartHost));
   const body: TableRow[] = host.rows.map((row: any, i: number) => ({
-    name: host.categoryText(i),
+    name: formatCategory((host as BarChartHost), i),
     cells: totals ? [...row.values, rowTotal(row)] : row.values,
     extra: isEncoded ? computeEmphasis(host, i) : [],
   }));
@@ -68,7 +79,7 @@ function renderHeads(host: Host, heads: string[]) {
             : 'none'
         }
       >
-        <button type="button" @click=${() => host.sortBy(i)}>${head}</button>
+        <button type="button" @click=${() => applySort((host as BarChartHost), i)}>${head}</button>
       </th>`,
   );
 }
@@ -80,7 +91,7 @@ function renderRows(host: Host, body: TableRow[]) {
       html`<tr>
         <th scope="row">${row.name}</th>
         ${row.cells.map(
-          (v: any) => html`<td>${v === null ? '–' : host.format(v)}</td>`,
+          (v: any) => html`<td>${v === null ? '–' : formatValue((host as BarChartHost), v)}</td>`,
         )}
         ${row.extra.map((text: any) => html`<td>${text}</td>`)}
       </tr>`,

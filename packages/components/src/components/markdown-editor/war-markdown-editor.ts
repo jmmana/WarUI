@@ -15,8 +15,7 @@ import { updateLayout } from './markdown-editor-layout.js';
 import { syncSource } from './markdown-editor-source.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import { renderPreview } from './markdown-editor-preview.js';
-import { renderRich } from './markdown-editor-rich.js';
+import type * as ViewsFeature from './features/views.js';
 import { mdStyles } from './md-styles.js';
 import { render as renderTemplate } from './markdown-editor-template.js';
 
@@ -101,11 +100,19 @@ export {
 export class WarMarkdownEditor extends MarkdownEditorContentPropertiesBase {
   static formAssociated = true;
   static override styles = [WarElement.styles, ...mdStyles];
-  /** Loaded when the shortcut help opens; `markdown-editor/full` loads it up front. */
+  /** Loaded when first needed; `markdown-editor/full` loads them up front. */
   static override features = defineFeatures({
     help: {
       props: { helpOpen: false },
       load: () => import('./features/help.js'),
+    },
+    highlighting: {
+      props: { sourceHighlighting: false },
+      load: () => import('./features/highlighting.js'),
+    },
+    views: {
+      props: { mode: undefined, defaultMode: 'source' },
+      load: () => import('./features/views.js'),
     },
   });
 
@@ -206,10 +213,12 @@ export class WarMarkdownEditor extends MarkdownEditorContentPropertiesBase {
     const internals = getMarkdownEditorInternals(this);
     syncSource(getMarkdownEditorHost(this));
     const mode = this.currentMode;
-    renderRich(getMarkdownEditorHost(this), mode);
-    renderPreview(getMarkdownEditorHost(this), changed);
+    const views = this.feature<typeof ViewsFeature>('views');
+    views?.renderRich(getMarkdownEditorHost(this), mode);
+    views?.renderPreview(getMarkdownEditorHost(this), changed);
     applyParseSchedule(getMarkdownEditorHost(this));
-    if (internals.restore) {
+    // A view that is still loading restores its scroll once it has rendered.
+    if (internals.restore && (mode === 'source' || views)) {
       internals.restore = false;
       applyViewRestore(getMarkdownEditorHost(this));
     }

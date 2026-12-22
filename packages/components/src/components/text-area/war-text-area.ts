@@ -1,6 +1,6 @@
 import { type PropertyValues } from 'lit';
 import { palettes } from '@warlockcode/warui-themes';
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';

@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { CollapseText } from '../collapse/collapse-locale.js';
 import { updateData, applyDestroy, getPosition, getStats, applyFeedback, loadContent, applyRetry, getDescription, getKeymap, getKeyboardAlternatives } from './tooltip-content-loading.js';
 import { type TooltipHost } from './tooltip-host.js';

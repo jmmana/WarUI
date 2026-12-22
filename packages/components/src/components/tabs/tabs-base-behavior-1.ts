@@ -9,7 +9,7 @@ import { type WarTabsItem, type WarTabsCause, type WarTabsChangeDetail } from '.
 import { detail, select, choose, commit, apply, reset, back, history, step, next, previous, reachable, complete, focusTab } from './tabs-selection.js';
 import { resolvedLocale, text, pseudo, setMessages, shortLabel, meta } from './tabs-locale.js';
 import './tabs-forms.js';
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 import { WarElement } from '../../base/war-element.js';
 
 /** Behavior group 1 of the tabs. */

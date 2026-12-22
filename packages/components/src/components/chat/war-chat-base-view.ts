@@ -2,7 +2,7 @@ import { getWarChatInternals, getWarChatHost } from './war-chat-internals.js';
 import { getComposer } from './chat-composer-access.js';
 import { getMessageElements } from './chat-keyboard.js';
 import { getLogElement } from './chat-scroll.js';
-import { resolveChatMotion } from './war-chat-typing-indicator.js';
+import { resolveChatMotion } from './chat-motion.js';
 import { WarChatBaseMessages } from './war-chat-base-messages.js';
 
 /** Scroll and live-region state, and focus helpers of the chat element. */

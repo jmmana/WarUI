@@ -10,6 +10,78 @@ import type { WindowInternals } from './internals.js';
 const internal = (host: WarWindow) => host as unknown as WindowInternals;
 
 export const styles = css`
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(
+      --war-window-backdrop,
+      color-mix(in srgb, var(--war-color-on-surface) 45%, transparent)
+    );
+    box-shadow: 0 0 0 100vmax
+      var(
+        --war-window-backdrop,
+        color-mix(in srgb, var(--war-color-on-surface) 45%, transparent)
+      );
+  }
+  .grip {
+    position: absolute;
+    touch-action: none;
+  }
+  .n,
+  .s {
+    inset-inline: 10px;
+    block-size: var(--war-window-grip, 8px);
+    cursor: ns-resize;
+  }
+  .e,
+  .w {
+    inset-block: 10px;
+    inline-size: var(--war-window-grip, 8px);
+    cursor: ew-resize;
+  }
+  .n,
+  .ne,
+  .nw {
+    top: -4px;
+  }
+  .s,
+  .se,
+  .sw {
+    bottom: -4px;
+  }
+  .e,
+  .ne,
+  .se {
+    right: -4px;
+  }
+  .w,
+  .nw,
+  .sw {
+    left: -4px;
+  }
+  .ne,
+  .nw,
+  .se,
+  .sw {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+  .ne,
+  .sw {
+    cursor: nesw-resize;
+  }
+  .nw,
+  .se {
+    cursor: nwse-resize;
+  }
+  :host([collapsed]) :is(.body, footer, .tabs) {
+    display: none;
+  }
+  :host([data-sheet]) {
+    position: fixed;
+    z-index: 9000 !important;
+  }
   :host([frameless]) {
     border: 0;
     background: transparent;

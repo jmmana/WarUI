@@ -1,5 +1,5 @@
 import { WarDocumentViewerError, type WarDocumentViewerDecoder, type WarDocumentViewerImageOptions, type WarDocumentViewerInfo } from './viewer-types.js';
-import { paintTiffPage, parseTiff, readImageFacts, sanitizeSvg, TIFF_COMPRESSION } from './viewer-media.js';
+import { readImageFacts, sanitizeSvg } from './viewer-media.js';
 
 const IMAGE_FORMATS = ['png', 'jpeg', 'gif', 'webp', 'avif'];
 
@@ -126,15 +126,16 @@ export function createTiffDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder
     name: 'tiff',
     formats: ['tiff'],
     capabilities: { zoom: true, rotate: true, thumbnails: true },
-    open({ bytes }) {
+    async open({ bytes }) {
+      // TIFF decoding downloads with the first TIFF opened.
+      const { paintTiffPage, parseTiff, TIFF_COMPRESSION } =
+        await import('./viewer-media-tiff.js');
       const pages = parseTiff(bytes);
       if (!pages.length)
-        return Promise.reject(
-          new WarDocumentViewerError('corrupt', 'The TIFF has no pages.'),
-        );
+        throw new WarDocumentViewerError('corrupt', 'The TIFF has no pages.');
       ctx.checkPages(pages.length);
       for (const p of pages) ctx.checkPixels(p.width * p.height);
-      return Promise.resolve({
+      return {
         pageCount: pages.length,
         metadata: {
           pages: pages.map((p) => ({
@@ -163,7 +164,7 @@ export function createTiffDecoder(ctx: BuiltInContext): WarDocumentViewerDecoder
           });
         },
         dispose: () => undefined,
-      });
+      };
     },
   };
 
