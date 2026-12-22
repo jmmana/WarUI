@@ -10,6 +10,7 @@ import type {
   WarGeoProjection,
   WarGeoScale,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -141,54 +142,46 @@ export const WarGeoMap = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.regions !== undefined) node.regions = props.regions;
-        if (props.objectName !== undefined) node.objectName = props.objectName;
-        if (props.featureKey !== undefined) node.featureKey = props.featureKey;
-        if (props.featureName !== undefined)
-          node.featureName = props.featureName;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.keyField !== undefined) node.keyField = props.keyField;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.projection !== undefined) node.projection = props.projection;
-        if (props.scale !== undefined) node.scale = props.scale;
-        if (props.steps !== undefined) node.steps = props.steps;
-        if (props.classMethod !== undefined)
-          node.classMethod = props.classMethod;
-        if (props.breaks !== undefined) node.breaks = props.breaks;
-        if (props.colors !== undefined) node.colors = props.colors;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.noTooltip !== undefined) node.noTooltip = props.noTooltip;
-        if (props.tooltipFormat !== undefined)
-          node.tooltipFormat = props.tooltipFormat;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.drill !== undefined) node.drill = props.drill;
-        if (props.path !== undefined) node.path = props.path;
-        if (props.points !== undefined) node.points = props.points;
-        if (props.noCluster !== undefined) node.noCluster = props.noCluster;
-        if (props.clusterRadius !== undefined)
-          node.clusterRadius = props.clusterRadius;
-        if (props.flows !== undefined) node.flows = props.flows;
-        if (props.tileUrl !== undefined) node.tileUrl = props.tileUrl;
-        if (props.attribution !== undefined)
-          node.attribution = props.attribution;
-        if (props.maxZoom !== undefined) node.maxZoom = props.maxZoom;
-        if (props.noZoom !== undefined) node.noZoom = props.noZoom;
-        if (props.noWheelZoom !== undefined)
-          node.noWheelZoom = props.noWheelZoom;
-        if (props.table !== undefined) node.table = props.table;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.locale !== undefined) node.locale = props.locale;
+        syncProp(node, 'regions', props.regions);
+        syncProp(node, 'objectName', props.objectName);
+        syncProp(node, 'featureKey', props.featureKey);
+        syncProp(node, 'featureName', props.featureName);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'keyField', props.keyField);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'projection', props.projection);
+        syncProp(node, 'scale', props.scale);
+        syncProp(node, 'steps', props.steps);
+        syncProp(node, 'classMethod', props.classMethod);
+        syncProp(node, 'breaks', props.breaks);
+        syncProp(node, 'colors', props.colors);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'formatter', props.formatter);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'noTooltip', props.noTooltip);
+        syncProp(node, 'tooltipFormat', props.tooltipFormat);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'drill', props.drill);
+        syncProp(node, 'path', props.path);
+        syncProp(node, 'points', props.points);
+        syncProp(node, 'noCluster', props.noCluster);
+        syncProp(node, 'clusterRadius', props.clusterRadius);
+        syncProp(node, 'flows', props.flows);
+        syncProp(node, 'tileUrl', props.tileUrl);
+        syncProp(node, 'attribution', props.attribution);
+        syncProp(node, 'maxZoom', props.maxZoom);
+        syncProp(node, 'noZoom', props.noZoom);
+        syncProp(node, 'noWheelZoom', props.noWheelZoom);
+        syncProp(node, 'table', props.table);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'locale', props.locale);
       },
       { flush: 'post' },
     );
