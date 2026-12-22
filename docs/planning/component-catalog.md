@@ -134,7 +134,7 @@
 | EPIC-CMP-112 | WarGauge | M10 | Pending |
 | EPIC-CMP-113 | WarSparkline | M10 | Pending |
 | EPIC-CMP-114 | WarCandlestickChart | M10 | Pending |
-| EPIC-CMP-115 | WarGeoMap | M10 | Pending |
+| EPIC-CMP-115 | WarGeoMap | M10 | #609 |
 | EPIC-CMP-116 | WarOrgChart | M10 | Pending |
 | EPIC-CMP-117 | WarWordCloud | M10 | Pending |
 | EPIC-CMP-118 | WarScheduler | M11 | #86 |

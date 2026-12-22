@@ -965,6 +965,15 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     box(102, 56, 20, 8),
     ink(28, 15, 24),
   ),
+  WarGeoMap: j(
+    box(22, 8, 44, 30),
+    hot(68, 8, 30, 22),
+    box(100, 8, 22, 40),
+    hot(22, 40, 30, 24),
+    box(54, 40, 44, 24),
+    pin(44, 24, 5),
+    pin(80, 50, 7),
+  ),
   WarSunburst: j(
     dot(72, 36, 30),
     dot(72, 36, 20),

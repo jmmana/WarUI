@@ -41,5 +41,9 @@ export const WarIcon = forwardRef<HTMLElement, WarIconProps>(function WarIcon(
     if (label !== undefined) node.label = label;
   });
 
-  return createElement('war-icon', { ...attributes, ref: element });
+  return createElement('war-icon', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });
