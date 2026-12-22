@@ -46,8 +46,9 @@ const wrappers = {
 };
 
 const forwards: Record<keyof typeof wrappers, (name: string) => RegExp> = {
-  react: (name) => new RegExp(`\\.${name} = `),
-  vue: (name) => new RegExp(`node\\.${name} = props\\.${name}\\b`),
+  react: (name) => new RegExp(`syncProp\\(\\s*node,\\s*'${name}',`),
+  vue: (name) =>
+    new RegExp(`syncProp\\(\\s*node,\\s*'${name}',\\s*props\\.${name}\\b`),
   angular: (name) => new RegExp(`readonly ${name} = input`),
   // `config`, `theme`, `rowHeight` and `selectionMode` merge with the defaults.
   angularComponent: (name) => new RegExp(`element\\.${name} =|e\\.${name} =`),

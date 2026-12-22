@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { DiagramTransformOptions } from '@warlockcode/warui';
 import type {
   DiagramAnimationConfig,
@@ -469,304 +470,154 @@ export class WarDiagram {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const a11yArrowNavigation = this.a11yArrowNavigation();
-      if (a11yArrowNavigation !== undefined)
-        control.a11yArrowNavigation = a11yArrowNavigation;
-      const a11yDirectionalCone = this.a11yDirectionalCone();
-      if (a11yDirectionalCone !== undefined)
-        control.a11yDirectionalCone = a11yDirectionalCone;
-      const a11yWrap = this.a11yWrap();
-      if (a11yWrap !== undefined) control.a11yWrap = a11yWrap;
-      const a11yContainerRole = this.a11yContainerRole();
-      if (a11yContainerRole !== undefined)
-        control.a11yContainerRole = a11yContainerRole;
-      const a11yNodeRoleDescription = this.a11yNodeRoleDescription();
-      if (a11yNodeRoleDescription !== undefined)
-        control.a11yNodeRoleDescription = a11yNodeRoleDescription;
-      const a11yEdgeRoleDescription = this.a11yEdgeRoleDescription();
-      if (a11yEdgeRoleDescription !== undefined)
-        control.a11yEdgeRoleDescription = a11yEdgeRoleDescription;
-      const a11yConnectionCounts = this.a11yConnectionCounts();
-      if (a11yConnectionCounts !== undefined)
-        control.a11yConnectionCounts = a11yConnectionCounts;
-      const a11yGetNodeLabel = this.a11yGetNodeLabel();
-      if (a11yGetNodeLabel !== undefined)
-        control.a11yGetNodeLabel = a11yGetNodeLabel;
-      const a11yGetEdgeLabel = this.a11yGetEdgeLabel();
-      if (a11yGetEdgeLabel !== undefined)
-        control.a11yGetEdgeLabel = a11yGetEdgeLabel;
-      const a11yGetItemDescription = this.a11yGetItemDescription();
-      if (a11yGetItemDescription !== undefined)
-        control.a11yGetItemDescription = a11yGetItemDescription;
-      const nodeFields = this.nodeFields();
-      if (nodeFields !== undefined) control.nodeFields = nodeFields;
-      const edgeFields = this.edgeFields();
-      if (edgeFields !== undefined) control.edgeFields = edgeFields;
-      const reconcile = this.reconcile();
-      if (reconcile !== undefined) control.reconcile = reconcile;
-      const preserveLayoutOnUpdate = this.preserveLayoutOnUpdate();
-      if (preserveLayoutOnUpdate !== undefined)
-        control.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
-      const showTypes = this.showTypes();
-      if (showTypes !== undefined) control.showTypes = showTypes;
-      const groupPadding = this.groupPadding();
-      if (groupPadding !== undefined) control.groupPadding = groupPadding;
-      const showGroupBorder = this.showGroupBorder();
-      if (showGroupBorder !== undefined)
-        control.showGroupBorder = showGroupBorder;
-      const collapsedSize = this.collapsedSize();
-      if (collapsedSize !== undefined) control.collapsedSize = collapsedSize;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const animatedEdges = this.animatedEdges();
-      if (animatedEdges !== undefined) control.animatedEdges = animatedEdges;
-      const relationshipRouting = this.relationshipRouting();
-      if (relationshipRouting !== undefined)
-        control.relationshipRouting = relationshipRouting;
-      const allowSelfReference = this.allowSelfReference();
-      if (allowSelfReference !== undefined)
-        control.allowSelfReference = allowSelfReference;
-      const connectorEditing = this.connectorEditing();
-      if (connectorEditing !== undefined)
-        control.connectorEditing = connectorEditing;
-      const tableOptions = this.tableOptions();
-      if (tableOptions !== undefined) control.tableOptions = tableOptions;
-      const searchEnabled = this.searchEnabled();
-      if (searchEnabled !== undefined) control.searchEnabled = searchEnabled;
-      const searchCaseSensitive = this.searchCaseSensitive();
-      if (searchCaseSensitive !== undefined)
-        control.searchCaseSensitive = searchCaseSensitive;
-      const searchWholeWord = this.searchWholeWord();
-      if (searchWholeWord !== undefined)
-        control.searchWholeWord = searchWholeWord;
-      const searchIncludeEdges = this.searchIncludeEdges();
-      if (searchIncludeEdges !== undefined)
-        control.searchIncludeEdges = searchIncludeEdges;
-      const searchDimNonMatches = this.searchDimNonMatches();
-      if (searchDimNonMatches !== undefined)
-        control.searchDimNonMatches = searchDimNonMatches;
-      const searchDimOpacity = this.searchDimOpacity();
-      if (searchDimOpacity !== undefined)
-        control.searchDimOpacity = searchDimOpacity;
-      const searchWrapAround = this.searchWrapAround();
-      if (searchWrapAround !== undefined)
-        control.searchWrapAround = searchWrapAround;
-      const searchAutoFocusMatch = this.searchAutoFocusMatch();
-      if (searchAutoFocusMatch !== undefined)
-        control.searchAutoFocusMatch = searchAutoFocusMatch;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const themeTransition = this.themeTransition();
-      if (themeTransition !== undefined)
-        control.themeTransition = themeTransition;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const fallbackLocales = this.fallbackLocales();
-      if (fallbackLocales !== undefined)
-        control.fallbackLocales = fallbackLocales;
-      const showMessageKeys = this.showMessageKeys();
-      if (showMessageKeys !== undefined)
-        control.showMessageKeys = showMessageKeys;
-      const textDirection = this.textDirection();
-      if (textDirection !== undefined) control.textDirection = textDirection;
-      const a11yEnabled = this.a11yEnabled();
-      if (a11yEnabled !== undefined) control.a11yEnabled = a11yEnabled;
-      const a11yEntryNode = this.a11yEntryNode();
-      if (a11yEntryNode !== undefined) control.a11yEntryNode = a11yEntryNode;
-      const a11yRememberLastFocus = this.a11yRememberLastFocus();
-      if (a11yRememberLastFocus !== undefined)
-        control.a11yRememberLastFocus = a11yRememberLastFocus;
-      const adaptiveGrid = this.adaptiveGrid();
-      if (adaptiveGrid !== undefined) control.adaptiveGrid = adaptiveGrid;
-      const zoomStep = this.zoomStep();
-      if (zoomStep !== undefined) control.zoomStep = zoomStep;
-      const zoomPresets = this.zoomPresets();
-      if (zoomPresets !== undefined) control.zoomPresets = zoomPresets;
-      const pageWidth = this.pageWidth();
-      if (pageWidth !== undefined) control.pageWidth = pageWidth;
-      const pageHeight = this.pageHeight();
-      if (pageHeight !== undefined) control.pageHeight = pageHeight;
-      const autoExpandPages = this.autoExpandPages();
-      if (autoExpandPages !== undefined)
-        control.autoExpandPages = autoExpandPages;
-      const clampNodesToCanvas = this.clampNodesToCanvas();
-      if (clampNodesToCanvas !== undefined)
-        control.clampNodesToCanvas = clampNodesToCanvas;
-      const showMinimap = this.showMinimap();
-      if (showMinimap !== undefined) control.showMinimap = showMinimap;
-      const autoPanEnabled = this.autoPanEnabled();
-      if (autoPanEnabled !== undefined) control.autoPanEnabled = autoPanEnabled;
-      const autoPanEdgeSize = this.autoPanEdgeSize();
-      if (autoPanEdgeSize !== undefined)
-        control.autoPanEdgeSize = autoPanEdgeSize;
-      const autoPanMaxSpeed = this.autoPanMaxSpeed();
-      if (autoPanMaxSpeed !== undefined)
-        control.autoPanMaxSpeed = autoPanMaxSpeed;
-      const touchOneFingerAction = this.touchOneFingerAction();
-      if (touchOneFingerAction !== undefined)
-        control.touchOneFingerAction = touchOneFingerAction;
-      const touchInertia = this.touchInertia();
-      if (touchInertia !== undefined) control.touchInertia = touchInertia;
-      const touchInertiaFriction = this.touchInertiaFriction();
-      if (touchInertiaFriction !== undefined)
-        control.touchInertiaFriction = touchInertiaFriction;
-      const motionPolicy = this.motionPolicy();
-      if (motionPolicy !== undefined) control.motionPolicy = motionPolicy;
-      const motionDuration = this.motionDuration();
-      if (motionDuration !== undefined) control.motionDuration = motionDuration;
-      const motionEasing = this.motionEasing();
-      if (motionEasing !== undefined) control.motionEasing = motionEasing;
-      const showAnchors = this.showAnchors();
-      if (showAnchors !== undefined) control.showAnchors = showAnchors;
-      const styleClasses = this.styleClasses();
-      if (styleClasses !== undefined) control.styleClasses = styleClasses;
-      const shapeDefaults = this.shapeDefaults();
-      if (shapeDefaults !== undefined) control.shapeDefaults = shapeDefaults;
-      const highlightedIds = this.highlightedIds();
-      if (highlightedIds !== undefined) control.highlightedIds = highlightedIds;
-      const renderShadows = this.renderShadows();
-      if (renderShadows !== undefined) control.renderShadows = renderShadows;
-      const highContrast = this.highContrast();
-      if (highContrast !== undefined) control.highContrast = highContrast;
-      const connectorDefaults = this.connectorDefaults();
-      if (connectorDefaults !== undefined)
-        control.connectorDefaults = connectorDefaults;
-      const selectedConnectorIds = this.selectedConnectorIds();
-      if (selectedConnectorIds !== undefined)
-        control.selectedConnectorIds = selectedConnectorIds;
-      const connectorHitWidth = this.connectorHitWidth();
-      if (connectorHitWidth !== undefined)
-        control.connectorHitWidth = connectorHitWidth;
-      const connectorsSelectable = this.connectorsSelectable();
-      if (connectorsSelectable !== undefined)
-        control.connectorsSelectable = connectorsSelectable;
-      const parallelSpacing = this.parallelSpacing();
-      if (parallelSpacing !== undefined)
-        control.parallelSpacing = parallelSpacing;
-      const decoratorScaleWithStroke = this.decoratorScaleWithStroke();
-      if (decoratorScaleWithStroke !== undefined)
-        control.decoratorScaleWithStroke = decoratorScaleWithStroke;
-      const dashScaleWithStroke = this.dashScaleWithStroke();
-      if (dashScaleWithStroke !== undefined)
-        control.dashScaleWithStroke = dashScaleWithStroke;
-      const snapToGrid = this.snapToGrid();
-      if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
-      const htmlOverlay = this.htmlOverlay();
-      if (htmlOverlay !== undefined) control.htmlOverlay = htmlOverlay;
-      const fitOnLoad = this.fitOnLoad();
-      if (fitOnLoad !== undefined) control.fitOnLoad = fitOnLoad;
-      const wheelAction = this.wheelAction();
-      if (wheelAction !== undefined) control.wheelAction = wheelAction;
-      const toolbar = this.toolbar();
-      if (toolbar !== undefined) control.toolbar = toolbar;
-      const model = this.model();
-      if (model !== undefined) control.model = model;
-      const viewport = this.viewport();
-      if (viewport !== undefined) control.viewport = viewport;
-      const selectedIds = this.selectedIds();
-      if (selectedIds !== undefined) control.selectedIds = selectedIds;
-      const transformOptions = this.transformOptions();
-      if (transformOptions !== undefined)
-        control.transformOptions = transformOptions;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const clearOnBackgroundClick = this.clearOnBackgroundClick();
-      if (clearOnBackgroundClick !== undefined)
-        control.clearOnBackgroundClick = clearOnBackgroundClick;
-      const selectionAnnouncement = this.selectionAnnouncement();
-      if (selectionAnnouncement !== undefined)
-        control.selectionAnnouncement = selectionAnnouncement;
-      const pointerBubbling = this.pointerBubbling();
-      if (pointerBubbling !== undefined)
-        control.pointerBubbling = pointerBubbling;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const activeLayer = this.activeLayer();
-      if (activeLayer !== undefined) control.activeLayer = activeLayer;
-      const nudgeStep = this.nudgeStep();
-      if (nudgeStep !== undefined) control.nudgeStep = nudgeStep;
-      const soloLayer = this.soloLayer();
-      if (soloLayer !== undefined) control.soloLayer = soloLayer;
-      const lockIndicators = this.lockIndicators();
-      if (lockIndicators !== undefined) control.lockIndicators = lockIndicators;
-      const editPolicy = this.editPolicy();
-      if (editPolicy !== undefined) control.editPolicy = editPolicy;
-      const dragAxis = this.dragAxis();
-      if (dragAxis !== undefined) control.dragAxis = dragAxis;
-      const selectableTypes = this.selectableTypes();
-      if (selectableTypes !== undefined)
-        control.selectableTypes = selectableTypes;
-      const connectorLayer = this.connectorLayer();
-      if (connectorLayer !== undefined) control.connectorLayer = connectorLayer;
-      const readOnlyExceptions = this.readOnlyExceptions();
-      if (readOnlyExceptions !== undefined)
-        control.readOnlyExceptions = readOnlyExceptions;
-      const strictLock = this.strictLock();
-      if (strictLock !== undefined) control.strictLock = strictLock;
-      const tooltipEnabled = this.tooltipEnabled();
-      if (tooltipEnabled !== undefined) control.tooltipEnabled = tooltipEnabled;
-      const tooltipTargets = this.tooltipTargets();
-      if (tooltipTargets !== undefined) control.tooltipTargets = tooltipTargets;
-      const tooltipTextField = this.tooltipTextField();
-      if (tooltipTextField !== undefined)
-        control.tooltipTextField = tooltipTextField;
-      const tooltipShowDelay = this.tooltipShowDelay();
-      if (tooltipShowDelay !== undefined)
-        control.tooltipShowDelay = tooltipShowDelay;
-      const tooltipHideDelay = this.tooltipHideDelay();
-      if (tooltipHideDelay !== undefined)
-        control.tooltipHideDelay = tooltipHideDelay;
-      const tooltip = this.tooltip();
-      if (tooltip !== undefined) control.tooltip = tooltip;
-      const minZoom = this.minZoom();
-      if (minZoom !== undefined) control.minZoom = minZoom;
-      const maxZoom = this.maxZoom();
-      if (maxZoom !== undefined) control.maxZoom = maxZoom;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const background = this.background();
-      if (background !== undefined) control.background = background;
-      const canvasMode = this.canvasMode();
-      if (canvasMode !== undefined) control.canvasMode = canvasMode;
-      const canvasWidth = this.canvasWidth();
-      if (canvasWidth !== undefined) control.canvasWidth = canvasWidth;
-      const canvasHeight = this.canvasHeight();
-      if (canvasHeight !== undefined) control.canvasHeight = canvasHeight;
-      const panEnabled = this.panEnabled();
-      if (panEnabled !== undefined) control.panEnabled = panEnabled;
-      const panTriggers = this.panTriggers();
-      if (panTriggers !== undefined) control.panTriggers = panTriggers;
-      const panBoundsMode = this.panBoundsMode();
-      if (panBoundsMode !== undefined) control.panBoundsMode = panBoundsMode;
-      const panBoundsSlack = this.panBoundsSlack();
-      if (panBoundsSlack !== undefined) control.panBoundsSlack = panBoundsSlack;
-      const showScrollbars = this.showScrollbars();
-      if (showScrollbars !== undefined) control.showScrollbars = showScrollbars;
-      const virtualizationEnabled = this.virtualizationEnabled();
-      if (virtualizationEnabled !== undefined)
-        control.virtualizationEnabled = virtualizationEnabled;
-      const virtualizationBuffer = this.virtualizationBuffer();
-      if (virtualizationBuffer !== undefined)
-        control.virtualizationBuffer = virtualizationBuffer;
-      const wheelZoomSensitivity = this.wheelZoomSensitivity();
-      if (wheelZoomSensitivity !== undefined)
-        control.wheelZoomSensitivity = wheelZoomSensitivity;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const nodes = this.nodes();
-      if (nodes !== undefined) control.nodes = nodes;
-      const connectors = this.connectors();
-      if (connectors !== undefined) control.connectors = connectors;
-      const edges = this.edges();
-      if (edges !== undefined) control.edges = edges;
-      const options = this.options();
-      if (options !== undefined) control.options = options;
-      const layers = this.layers();
-      if (layers !== undefined) control.layers = layers;
+      syncProp(control, 'a11yArrowNavigation', this.a11yArrowNavigation());
+      syncProp(control, 'a11yDirectionalCone', this.a11yDirectionalCone());
+      syncProp(control, 'a11yWrap', this.a11yWrap());
+      syncProp(control, 'a11yContainerRole', this.a11yContainerRole());
+      syncProp(
+        control,
+        'a11yNodeRoleDescription',
+        this.a11yNodeRoleDescription(),
+      );
+      syncProp(
+        control,
+        'a11yEdgeRoleDescription',
+        this.a11yEdgeRoleDescription(),
+      );
+      syncProp(control, 'a11yConnectionCounts', this.a11yConnectionCounts());
+      syncProp(control, 'a11yGetNodeLabel', this.a11yGetNodeLabel());
+      syncProp(control, 'a11yGetEdgeLabel', this.a11yGetEdgeLabel());
+      syncProp(
+        control,
+        'a11yGetItemDescription',
+        this.a11yGetItemDescription(),
+      );
+      syncProp(control, 'nodeFields', this.nodeFields());
+      syncProp(control, 'edgeFields', this.edgeFields());
+      syncProp(control, 'reconcile', this.reconcile());
+      syncProp(
+        control,
+        'preserveLayoutOnUpdate',
+        this.preserveLayoutOnUpdate(),
+      );
+      syncProp(control, 'showTypes', this.showTypes());
+      syncProp(control, 'groupPadding', this.groupPadding());
+      syncProp(control, 'showGroupBorder', this.showGroupBorder());
+      syncProp(control, 'collapsedSize', this.collapsedSize());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'animatedEdges', this.animatedEdges());
+      syncProp(control, 'relationshipRouting', this.relationshipRouting());
+      syncProp(control, 'allowSelfReference', this.allowSelfReference());
+      syncProp(control, 'connectorEditing', this.connectorEditing());
+      syncProp(control, 'tableOptions', this.tableOptions());
+      syncProp(control, 'searchEnabled', this.searchEnabled());
+      syncProp(control, 'searchCaseSensitive', this.searchCaseSensitive());
+      syncProp(control, 'searchWholeWord', this.searchWholeWord());
+      syncProp(control, 'searchIncludeEdges', this.searchIncludeEdges());
+      syncProp(control, 'searchDimNonMatches', this.searchDimNonMatches());
+      syncProp(control, 'searchDimOpacity', this.searchDimOpacity());
+      syncProp(control, 'searchWrapAround', this.searchWrapAround());
+      syncProp(control, 'searchAutoFocusMatch', this.searchAutoFocusMatch());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'themeTransition', this.themeTransition());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'fallbackLocales', this.fallbackLocales());
+      syncProp(control, 'showMessageKeys', this.showMessageKeys());
+      syncProp(control, 'textDirection', this.textDirection());
+      syncProp(control, 'a11yEnabled', this.a11yEnabled());
+      syncProp(control, 'a11yEntryNode', this.a11yEntryNode());
+      syncProp(control, 'a11yRememberLastFocus', this.a11yRememberLastFocus());
+      syncProp(control, 'adaptiveGrid', this.adaptiveGrid());
+      syncProp(control, 'zoomStep', this.zoomStep());
+      syncProp(control, 'zoomPresets', this.zoomPresets());
+      syncProp(control, 'pageWidth', this.pageWidth());
+      syncProp(control, 'pageHeight', this.pageHeight());
+      syncProp(control, 'autoExpandPages', this.autoExpandPages());
+      syncProp(control, 'clampNodesToCanvas', this.clampNodesToCanvas());
+      syncProp(control, 'showMinimap', this.showMinimap());
+      syncProp(control, 'autoPanEnabled', this.autoPanEnabled());
+      syncProp(control, 'autoPanEdgeSize', this.autoPanEdgeSize());
+      syncProp(control, 'autoPanMaxSpeed', this.autoPanMaxSpeed());
+      syncProp(control, 'touchOneFingerAction', this.touchOneFingerAction());
+      syncProp(control, 'touchInertia', this.touchInertia());
+      syncProp(control, 'touchInertiaFriction', this.touchInertiaFriction());
+      syncProp(control, 'motionPolicy', this.motionPolicy());
+      syncProp(control, 'motionDuration', this.motionDuration());
+      syncProp(control, 'motionEasing', this.motionEasing());
+      syncProp(control, 'showAnchors', this.showAnchors());
+      syncProp(control, 'styleClasses', this.styleClasses());
+      syncProp(control, 'shapeDefaults', this.shapeDefaults());
+      syncProp(control, 'highlightedIds', this.highlightedIds());
+      syncProp(control, 'renderShadows', this.renderShadows());
+      syncProp(control, 'highContrast', this.highContrast());
+      syncProp(control, 'connectorDefaults', this.connectorDefaults());
+      syncProp(control, 'selectedConnectorIds', this.selectedConnectorIds());
+      syncProp(control, 'connectorHitWidth', this.connectorHitWidth());
+      syncProp(control, 'connectorsSelectable', this.connectorsSelectable());
+      syncProp(control, 'parallelSpacing', this.parallelSpacing());
+      syncProp(
+        control,
+        'decoratorScaleWithStroke',
+        this.decoratorScaleWithStroke(),
+      );
+      syncProp(control, 'dashScaleWithStroke', this.dashScaleWithStroke());
+      syncProp(control, 'snapToGrid', this.snapToGrid());
+      syncProp(control, 'htmlOverlay', this.htmlOverlay());
+      syncProp(control, 'fitOnLoad', this.fitOnLoad());
+      syncProp(control, 'wheelAction', this.wheelAction());
+      syncProp(control, 'toolbar', this.toolbar());
+      syncProp(control, 'model', this.model());
+      syncProp(control, 'viewport', this.viewport());
+      syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'transformOptions', this.transformOptions());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(
+        control,
+        'clearOnBackgroundClick',
+        this.clearOnBackgroundClick(),
+      );
+      syncProp(control, 'selectionAnnouncement', this.selectionAnnouncement());
+      syncProp(control, 'pointerBubbling', this.pointerBubbling());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'activeLayer', this.activeLayer());
+      syncProp(control, 'nudgeStep', this.nudgeStep());
+      syncProp(control, 'soloLayer', this.soloLayer());
+      syncProp(control, 'lockIndicators', this.lockIndicators());
+      syncProp(control, 'editPolicy', this.editPolicy());
+      syncProp(control, 'dragAxis', this.dragAxis());
+      syncProp(control, 'selectableTypes', this.selectableTypes());
+      syncProp(control, 'connectorLayer', this.connectorLayer());
+      syncProp(control, 'readOnlyExceptions', this.readOnlyExceptions());
+      syncProp(control, 'strictLock', this.strictLock());
+      syncProp(control, 'tooltipEnabled', this.tooltipEnabled());
+      syncProp(control, 'tooltipTargets', this.tooltipTargets());
+      syncProp(control, 'tooltipTextField', this.tooltipTextField());
+      syncProp(control, 'tooltipShowDelay', this.tooltipShowDelay());
+      syncProp(control, 'tooltipHideDelay', this.tooltipHideDelay());
+      syncProp(control, 'tooltip', this.tooltip());
+      syncProp(control, 'minZoom', this.minZoom());
+      syncProp(control, 'maxZoom', this.maxZoom());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'background', this.background());
+      syncProp(control, 'canvasMode', this.canvasMode());
+      syncProp(control, 'canvasWidth', this.canvasWidth());
+      syncProp(control, 'canvasHeight', this.canvasHeight());
+      syncProp(control, 'panEnabled', this.panEnabled());
+      syncProp(control, 'panTriggers', this.panTriggers());
+      syncProp(control, 'panBoundsMode', this.panBoundsMode());
+      syncProp(control, 'panBoundsSlack', this.panBoundsSlack());
+      syncProp(control, 'showScrollbars', this.showScrollbars());
+      syncProp(control, 'virtualizationEnabled', this.virtualizationEnabled());
+      syncProp(control, 'virtualizationBuffer', this.virtualizationBuffer());
+      syncProp(control, 'wheelZoomSensitivity', this.wheelZoomSensitivity());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'nodes', this.nodes());
+      syncProp(control, 'connectors', this.connectors());
+      syncProp(control, 'edges', this.edges());
+      syncProp(control, 'options', this.options());
+      syncProp(control, 'layers', this.layers());
     });
   }
 

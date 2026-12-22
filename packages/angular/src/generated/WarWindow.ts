@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarWindowArea,
   WarWindowBoundsDetail,
@@ -289,193 +290,98 @@ export class WarWindow {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const dock = this.dock();
-      if (dock !== undefined) control.dock = dock;
-      const src = this.src();
-      if (src !== undefined) control.src = src;
-      const sandbox = this.sandbox();
-      if (sandbox !== undefined) control.sandbox = sandbox;
-      const allowedOrigins = this.allowedOrigins();
-      if (allowedOrigins !== undefined) control.allowedOrigins = allowedOrigins;
-      const syncUrl = this.syncUrl();
-      if (syncUrl !== undefined) control.syncUrl = syncUrl;
-      const sheetBelow = this.sheetBelow();
-      if (sheetBelow !== undefined) control.sheetBelow = sheetBelow;
-      const shortcuts = this.shortcuts();
-      if (shortcuts !== undefined) control.shortcuts = shortcuts;
-      const history = this.history();
-      if (history !== undefined) control.history = history;
-      const historyLimit = this.historyLimit();
-      if (historyLimit !== undefined) control.historyLimit = historyLimit;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const announceLevel = this.announceLevel();
-      if (announceLevel !== undefined) control.announceLevel = announceLevel;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberFormat = this.numberFormat();
-      if (numberFormat !== undefined) control.numberFormat = numberFormat;
-      const dateFormat = this.dateFormat();
-      if (dateFormat !== undefined) control.dateFormat = dateFormat;
-      const calendar = this.calendar();
-      if (calendar !== undefined) control.calendar = calendar;
-      const timeZone = this.timeZone();
-      if (timeZone !== undefined) control.timeZone = timeZone;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const unit = this.unit();
-      if (unit !== undefined) control.unit = unit;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const renderBudget = this.renderBudget();
-      if (renderBudget !== undefined) control.renderBudget = renderBudget;
-      const testHooks = this.testHooks();
-      if (testHooks !== undefined) control.testHooks = testHooks;
-      const diagnosticsPanel = this.diagnosticsPanel();
-      if (diagnosticsPanel !== undefined)
-        control.diagnosticsPanel = diagnosticsPanel;
-      const scheduleFrame = this.scheduleFrame();
-      if (scheduleFrame !== undefined) control.scheduleFrame = scheduleFrame;
-      const smooth = this.smooth();
-      if (smooth !== undefined) control.smooth = smooth;
-      const sizePresets = this.sizePresets();
-      if (sizePresets !== undefined) control.sizePresets = sizePresets;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const layer = this.layer();
-      if (layer !== undefined) control.layer = layer;
-      const alwaysOnTop = this.alwaysOnTop();
-      if (alwaysOnTop !== undefined) control.alwaysOnTop = alwaysOnTop;
-      const parentId = this.parentId();
-      if (parentId !== undefined) control.parentId = parentId;
-      const singleton = this.singleton();
-      if (singleton !== undefined) control.singleton = singleton;
-      const group = this.group();
-      if (group !== undefined) control.group = group;
-      const pinned = this.pinned();
-      if (pinned !== undefined) control.pinned = pinned;
-      const lazy = this.lazy();
-      if (lazy !== undefined) control.lazy = lazy;
-      const unload = this.unload();
-      if (unload !== undefined) control.unload = unload;
-      const dropTarget = this.dropTarget();
-      if (dropTarget !== undefined) control.dropTarget = dropTarget;
-      const buttons = this.buttons();
-      if (buttons !== undefined) control.buttons = buttons;
-      const closeOnEscape = this.closeOnEscape();
-      if (closeOnEscape !== undefined) control.closeOnEscape = closeOnEscape;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const frameless = this.frameless();
-      if (frameless !== undefined) control.frameless = frameless;
-      const opacity = this.opacity();
-      if (opacity !== undefined) control.opacity = opacity;
-      const backgroundBlur = this.backgroundBlur();
-      if (backgroundBlur !== undefined) control.backgroundBlur = backgroundBlur;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const grips = this.grips();
-      if (grips !== undefined) control.grips = grips;
-      const animation = this.animation();
-      if (animation !== undefined) control.animation = animation;
-      const busy = this.busy();
-      if (busy !== undefined) control.busy = busy;
-      const busyMessage = this.busyMessage();
-      if (busyMessage !== undefined) control.busyMessage = busyMessage;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const dirty = this.dirty();
-      if (dirty !== undefined) control.dirty = dirty;
-      const dirtyMessage = this.dirtyMessage();
-      if (dirtyMessage !== undefined) control.dirtyMessage = dirtyMessage;
-      const timeout = this.timeout();
-      if (timeout !== undefined) control.timeout = timeout;
-      const collapsed = this.collapsed();
-      if (collapsed !== undefined) control.collapsed = collapsed;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const subtitle = this.subtitle();
-      if (subtitle !== undefined) control.subtitle = subtitle;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const x = this.x();
-      if (x !== undefined) control.x = x;
-      const y = this.y();
-      if (y !== undefined) control.y = y;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const maxWidth = this.maxWidth();
-      if (maxWidth !== undefined) control.maxWidth = maxWidth;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const modal = this.modal();
-      if (modal !== undefined) control.modal = modal;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const windowState = this.windowState();
-      if (windowState !== undefined) control.windowState = windowState;
-      const boundary = this.boundary();
-      if (boundary !== undefined) control.boundary = boundary;
-      const keepVisible = this.keepVisible();
-      if (keepVisible !== undefined) control.keepVisible = keepVisible;
-      const noDrag = this.noDrag();
-      if (noDrag !== undefined) control.noDrag = noDrag;
-      const limitArea = this.limitArea();
-      if (limitArea !== undefined) control.limitArea = limitArea;
-      const transferTo = this.transferTo();
-      if (transferTo !== undefined) control.transferTo = transferTo;
-      const handle = this.handle();
-      if (handle !== undefined) control.handle = handle;
-      const cancel = this.cancel();
-      if (cancel !== undefined) control.cancel = cancel;
-      const resizable = this.resizable();
-      if (resizable !== undefined) control.resizable = resizable;
-      const aspectRatio = this.aspectRatio();
-      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
-      const keyboardMove = this.keyboardMove();
-      if (keyboardMove !== undefined) control.keyboardMove = keyboardMove;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const snap = this.snap();
-      if (snap !== undefined) control.snap = snap;
-      const zones = this.zones();
-      if (zones !== undefined) control.zones = zones;
-      const snapToWindows = this.snapToWindows();
-      if (snapToWindows !== undefined) control.snapToWindows = snapToWindows;
-      const grid = this.grid();
-      if (grid !== undefined) control.grid = grid;
-      const snapDistance = this.snapDistance();
-      if (snapDistance !== undefined) control.snapDistance = snapDistance;
-      const inertia = this.inertia();
-      if (inertia !== undefined) control.inertia = inertia;
-      const friction = this.friction();
-      if (friction !== undefined) control.friction = friction;
-      const openedAt = this.openedAt();
-      if (openedAt !== undefined) control.openedAt = openedAt;
-      const beforeClose = this.beforeClose();
-      if (beforeClose !== undefined) control.beforeClose = beforeClose;
+      syncProp(control, 'dock', this.dock());
+      syncProp(control, 'src', this.src());
+      syncProp(control, 'sandbox', this.sandbox());
+      syncProp(control, 'allowedOrigins', this.allowedOrigins());
+      syncProp(control, 'syncUrl', this.syncUrl());
+      syncProp(control, 'sheetBelow', this.sheetBelow());
+      syncProp(control, 'shortcuts', this.shortcuts());
+      syncProp(control, 'history', this.history());
+      syncProp(control, 'historyLimit', this.historyLimit());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'announceLevel', this.announceLevel());
+      syncProp(control, 'textAlternative', this.textAlternative());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'numberFormat', this.numberFormat());
+      syncProp(control, 'dateFormat', this.dateFormat());
+      syncProp(control, 'calendar', this.calendar());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'unit', this.unit());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'clock', this.clock());
+      syncProp(control, 'renderBudget', this.renderBudget());
+      syncProp(control, 'testHooks', this.testHooks());
+      syncProp(control, 'diagnosticsPanel', this.diagnosticsPanel());
+      syncProp(control, 'scheduleFrame', this.scheduleFrame());
+      syncProp(control, 'smooth', this.smooth());
+      syncProp(control, 'sizePresets', this.sizePresets());
+      syncProp(control, 'persistKey', this.persistKey());
+      syncProp(control, 'layer', this.layer());
+      syncProp(control, 'alwaysOnTop', this.alwaysOnTop());
+      syncProp(control, 'parentId', this.parentId());
+      syncProp(control, 'singleton', this.singleton());
+      syncProp(control, 'group', this.group());
+      syncProp(control, 'pinned', this.pinned());
+      syncProp(control, 'lazy', this.lazy());
+      syncProp(control, 'unload', this.unload());
+      syncProp(control, 'dropTarget', this.dropTarget());
+      syncProp(control, 'buttons', this.buttons());
+      syncProp(control, 'closeOnEscape', this.closeOnEscape());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'frameless', this.frameless());
+      syncProp(control, 'opacity', this.opacity());
+      syncProp(control, 'backgroundBlur', this.backgroundBlur());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'grips', this.grips());
+      syncProp(control, 'animation', this.animation());
+      syncProp(control, 'busy', this.busy());
+      syncProp(control, 'busyMessage', this.busyMessage());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'dirty', this.dirty());
+      syncProp(control, 'dirtyMessage', this.dirtyMessage());
+      syncProp(control, 'timeout', this.timeout());
+      syncProp(control, 'collapsed', this.collapsed());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'subtitle', this.subtitle());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'x', this.x());
+      syncProp(control, 'y', this.y());
+      syncProp(control, 'width', this.width());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'minWidth', this.minWidth());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxWidth', this.maxWidth());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'modal', this.modal());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'windowState', this.windowState());
+      syncProp(control, 'boundary', this.boundary());
+      syncProp(control, 'keepVisible', this.keepVisible());
+      syncProp(control, 'noDrag', this.noDrag());
+      syncProp(control, 'limitArea', this.limitArea());
+      syncProp(control, 'transferTo', this.transferTo());
+      syncProp(control, 'handle', this.handle());
+      syncProp(control, 'cancel', this.cancel());
+      syncProp(control, 'resizable', this.resizable());
+      syncProp(control, 'aspectRatio', this.aspectRatio());
+      syncProp(control, 'keyboardMove', this.keyboardMove());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'snap', this.snap());
+      syncProp(control, 'zones', this.zones());
+      syncProp(control, 'snapToWindows', this.snapToWindows());
+      syncProp(control, 'grid', this.grid());
+      syncProp(control, 'snapDistance', this.snapDistance());
+      syncProp(control, 'inertia', this.inertia());
+      syncProp(control, 'friction', this.friction());
+      syncProp(control, 'openedAt', this.openedAt());
+      syncProp(control, 'beforeClose', this.beforeClose());
     });
   }
 
@@ -486,30 +392,35 @@ export class WarWindow {
   }
 
   protected handleonBeforeOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
     this.beforeOpen.emit(customEvent);
   }
 
   protected handleonBeforeClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
     this.beforeCloseEvent.emit(customEvent);
   }
 
   protected handleonOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
     this.openEvent.emit(customEvent);
   }
 
   protected handleonClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
     this.close.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarWindowOpenChangeDetail>;
 
     this.openChangeEvent.emit(customEvent);

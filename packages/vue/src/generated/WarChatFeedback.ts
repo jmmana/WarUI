@@ -3,6 +3,7 @@ import type {
   ChatFeedbackValue,
   WarChatExtraMessages,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -49,14 +50,14 @@ export const WarChatFeedback = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
-        if (props.messageId !== undefined) node.messageId = props.messageId;
-        if (props.askReason !== undefined) node.askReason = props.askReason;
-        if (props.reasons !== undefined) node.reasons = props.reasons;
-        if (props.sent !== undefined) node.sent = props.sent;
-        if (props.choosing !== undefined) node.choosing = props.choosing;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.labels !== undefined) node.labels = props.labels;
+        syncProp(node, 'value', props.value);
+        syncProp(node, 'messageId', props.messageId);
+        syncProp(node, 'askReason', props.askReason);
+        syncProp(node, 'reasons', props.reasons);
+        syncProp(node, 'sent', props.sent);
+        syncProp(node, 'choosing', props.choosing);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'labels', props.labels);
       },
       { flush: 'post' },
     );

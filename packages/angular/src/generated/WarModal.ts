@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarModalButton,
   WarModalMedia,
@@ -303,243 +304,123 @@ export class WarModal {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const confirmText = this.confirmText();
-      if (confirmText !== undefined) control.confirmText = confirmText;
-      const dirty = this.dirty();
-      if (dirty !== undefined) control.dirty = dirty;
-      const guard = this.guard();
-      if (guard !== undefined) control.guard = guard;
-      const steps = this.steps();
-      if (steps !== undefined) control.steps = steps;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const media = this.media();
-      if (media !== undefined) control.media = media;
-      const mediaIndex = this.mediaIndex();
-      if (mediaIndex !== undefined) control.mediaIndex = mediaIndex;
-      const template = this.template();
-      if (template !== undefined) control.template = template;
-      const data = this.data();
-      if (data !== undefined) control.data = data;
-      const loader = this.loader();
-      if (loader !== undefined) control.loader = loader;
-      const keepAlive = this.keepAlive();
-      if (keepAlive !== undefined) control.keepAlive = keepAlive;
-      const onConfirm = this.onConfirm();
-      if (onConfirm !== undefined) control.onConfirm = onConfirm;
-      const resetOnClose = this.resetOnClose();
-      if (resetOnClose !== undefined) control.resetOnClose = resetOnClose;
-      const frameSrc = this.frameSrc();
-      if (frameSrc !== undefined) control.frameSrc = frameSrc;
-      const frameSandbox = this.frameSandbox();
-      if (frameSandbox !== undefined) control.frameSandbox = frameSandbox;
-      const frameOrigin = this.frameOrigin();
-      if (frameOrigin !== undefined) control.frameOrigin = frameOrigin;
-      const printLayout = this.printLayout();
-      if (printLayout !== undefined) control.printLayout = printLayout;
-      const dontShowAgain = this.dontShowAgain();
-      if (dontShowAgain !== undefined) control.dontShowAgain = dontShowAgain;
-      const dismissDays = this.dismissDays();
-      if (dismissDays !== undefined) control.dismissDays = dismissDays;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const brand = this.brand();
-      if (brand !== undefined) control.brand = brand;
-      const palette = this.palette();
-      if (palette !== undefined) control.palette = palette;
-      const fontScale = this.fontScale();
-      if (fontScale !== undefined) control.fontScale = fontScale;
-      const writingMode = this.writingMode();
-      if (writingMode !== undefined) control.writingMode = writingMode;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const pseudoLocale = this.pseudoLocale();
-      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const lazyParts = this.lazyParts();
-      if (lazyParts !== undefined) control.lazyParts = lazyParts;
-      const empty = this.empty();
-      if (empty !== undefined) control.empty = empty;
-      const emptyContent = this.emptyContent();
-      if (emptyContent !== undefined) control.emptyContent = emptyContent;
-      const invalid = this.invalid();
-      if (invalid !== undefined) control.invalid = invalid;
-      const compactBelow = this.compactBelow();
-      if (compactBelow !== undefined) control.compactBelow = compactBelow;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const clock = this.clock();
-      if (clock !== undefined) control.clock = clock;
-      const resizable = this.resizable();
-      if (resizable !== undefined) control.resizable = resizable;
-      const minWidth = this.minWidth();
-      if (minWidth !== undefined) control.minWidth = minWidth;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const movable = this.movable();
-      if (movable !== undefined) control.movable = movable;
-      const maximizable = this.maximizable();
-      if (maximizable !== undefined) control.maximizable = maximizable;
-      const minimizable = this.minimizable();
-      if (minimizable !== undefined) control.minimizable = minimizable;
-      const view = this.view();
-      if (view !== undefined) control.view = view;
-      const padding = this.padding();
-      if (padding !== undefined) control.padding = padding;
-      const flush = this.flush();
-      if (flush !== undefined) control.flush = flush;
-      const noSafeAreas = this.noSafeAreas();
-      if (noSafeAreas !== undefined) control.noSafeAreas = noSafeAreas;
-      const noKeyboardAware = this.noKeyboardAware();
-      if (noKeyboardAware !== undefined)
-        control.noKeyboardAware = noKeyboardAware;
-      const persistKey = this.persistKey();
-      if (persistKey !== undefined) control.persistKey = persistKey;
-      const noTrap = this.noTrap();
-      if (noTrap !== undefined) control.noTrap = noTrap;
-      const noRestoreFocus = this.noRestoreFocus();
-      if (noRestoreFocus !== undefined) control.noRestoreFocus = noRestoreFocus;
-      const shortcuts = this.shortcuts();
-      if (shortcuts !== undefined) control.shortcuts = shortcuts;
-      const announcements = this.announcements();
-      if (announcements !== undefined) control.announcements = announcements;
-      const noFocusOnError = this.noFocusOnError();
-      if (noFocusOnError !== undefined) control.noFocusOnError = noFocusOnError;
-      const showKeys = this.showKeys();
-      if (showKeys !== undefined) control.showKeys = showKeys;
-      const severity = this.severity();
-      if (severity !== undefined) control.severity = severity;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const buttons = this.buttons();
-      if (buttons !== undefined) control.buttons = buttons;
-      const defaultAction = this.defaultAction();
-      if (defaultAction !== undefined) control.defaultAction = defaultAction;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const loadingText = this.loadingText();
-      if (loadingText !== undefined) control.loadingText = loadingText;
-      const heroHeight = this.heroHeight();
-      if (heroHeight !== undefined) control.heroHeight = heroHeight;
-      const elevation = this.elevation();
-      if (elevation !== undefined) control.elevation = elevation;
-      const dividers = this.dividers();
-      if (dividers !== undefined) control.dividers = dividers;
-      const spotlight = this.spotlight();
-      if (spotlight !== undefined) control.spotlight = spotlight;
-      const spotlightPadding = this.spotlightPadding();
-      if (spotlightPadding !== undefined)
-        control.spotlightPadding = spotlightPadding;
-      const headerBadge = this.headerBadge();
-      if (headerBadge !== undefined) control.headerBadge = headerBadge;
-      const noSticky = this.noSticky();
-      if (noSticky !== undefined) control.noSticky = noSticky;
-      const attentionEffect = this.attentionEffect();
-      if (attentionEffect !== undefined)
-        control.attentionEffect = attentionEffect;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const textAlternative = this.textAlternative();
-      if (textAlternative !== undefined)
-        control.textAlternative = textAlternative;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const mode = this.mode();
-      if (mode !== undefined) control.mode = mode;
-      const layout = this.layout();
-      if (layout !== undefined) control.layout = layout;
-      const dangerLevel = this.dangerLevel();
-      if (dangerLevel !== undefined) control.dangerLevel = dangerLevel;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const controlled = this.controlled();
-      if (controlled !== undefined) control.controlled = controlled;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const subtitle = this.subtitle();
-      if (subtitle !== undefined) control.subtitle = subtitle;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const kind = this.kind();
-      if (kind !== undefined) control.kind = kind;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const footerLayout = this.footerLayout();
-      if (footerLayout !== undefined) control.footerLayout = footerLayout;
-      const noEscape = this.noEscape();
-      if (noEscape !== undefined) control.noEscape = noEscape;
-      const noBackdropClose = this.noBackdropClose();
-      if (noBackdropClose !== undefined)
-        control.noBackdropClose = noBackdropClose;
-      const hideClose = this.hideClose();
-      if (hideClose !== undefined) control.hideClose = hideClose;
-      const closeLabel = this.closeLabel();
-      if (closeLabel !== undefined) control.closeLabel = closeLabel;
-      const initialFocus = this.initialFocus();
-      if (initialFocus !== undefined) control.initialFocus = initialFocus;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const nonModal = this.nonModal();
-      if (nonModal !== undefined) control.nonModal = nonModal;
-      const busy = this.busy();
-      if (busy !== undefined) control.busy = busy;
-      const backdropVariant = this.backdropVariant();
-      if (backdropVariant !== undefined)
-        control.backdropVariant = backdropVariant;
-      const backdropOpacity = this.backdropOpacity();
-      if (backdropOpacity !== undefined)
-        control.backdropOpacity = backdropOpacity;
-      const noScrollLock = this.noScrollLock();
-      if (noScrollLock !== undefined) control.noScrollLock = noScrollLock;
-      const maxDepth = this.maxDepth();
-      if (maxDepth !== undefined) control.maxDepth = maxDepth;
-      const transition = this.transition();
-      if (transition !== undefined) control.transition = transition;
-      const duration = this.duration();
-      if (duration !== undefined) control.duration = duration;
-      const originElement = this.originElement();
-      if (originElement !== undefined) control.originElement = originElement;
-      const container = this.container();
-      if (container !== undefined) control.container = container;
-      const returnTo = this.returnTo();
-      if (returnTo !== undefined) control.returnTo = returnTo;
-      const autoClose = this.autoClose();
-      if (autoClose !== undefined) control.autoClose = autoClose;
-      const noPauseOnHover = this.noPauseOnHover();
-      if (noPauseOnHover !== undefined) control.noPauseOnHover = noPauseOnHover;
-      const route = this.route();
-      if (route !== undefined) control.route = route;
-      const closeOnBack = this.closeOnBack();
-      if (closeOnBack !== undefined) control.closeOnBack = closeOnBack;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const offset = this.offset();
-      if (offset !== undefined) control.offset = offset;
-      const width = this.width();
-      if (width !== undefined) control.width = width;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const fullscreen = this.fullscreen();
-      if (fullscreen !== undefined) control.fullscreen = fullscreen;
-      const fullscreenBelow = this.fullscreenBelow();
-      if (fullscreenBelow !== undefined)
-        control.fullscreenBelow = fullscreenBelow;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const edge = this.edge();
-      if (edge !== undefined) control.edge = edge;
-      const noResponsive = this.noResponsive();
-      if (noResponsive !== undefined) control.noResponsive = noResponsive;
+      syncProp(control, 'confirmText', this.confirmText());
+      syncProp(control, 'dirty', this.dirty());
+      syncProp(control, 'guard', this.guard());
+      syncProp(control, 'steps', this.steps());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'media', this.media());
+      syncProp(control, 'mediaIndex', this.mediaIndex());
+      syncProp(control, 'template', this.template());
+      syncProp(control, 'data', this.data());
+      syncProp(control, 'loader', this.loader());
+      syncProp(control, 'keepAlive', this.keepAlive());
+      syncProp(control, 'onConfirm', this.onConfirm());
+      syncProp(control, 'resetOnClose', this.resetOnClose());
+      syncProp(control, 'frameSrc', this.frameSrc());
+      syncProp(control, 'frameSandbox', this.frameSandbox());
+      syncProp(control, 'frameOrigin', this.frameOrigin());
+      syncProp(control, 'printLayout', this.printLayout());
+      syncProp(control, 'dontShowAgain', this.dontShowAgain());
+      syncProp(control, 'dismissDays', this.dismissDays());
+      syncProp(control, 'storage', this.storage());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'brand', this.brand());
+      syncProp(control, 'palette', this.palette());
+      syncProp(control, 'fontScale', this.fontScale());
+      syncProp(control, 'writingMode', this.writingMode());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'pseudoLocale', this.pseudoLocale());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'lazyParts', this.lazyParts());
+      syncProp(control, 'empty', this.empty());
+      syncProp(control, 'emptyContent', this.emptyContent());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'compactBelow', this.compactBelow());
+      syncProp(control, 'testId', this.testId());
+      syncProp(control, 'clock', this.clock());
+      syncProp(control, 'resizable', this.resizable());
+      syncProp(control, 'minWidth', this.minWidth());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'movable', this.movable());
+      syncProp(control, 'maximizable', this.maximizable());
+      syncProp(control, 'minimizable', this.minimizable());
+      syncProp(control, 'view', this.view());
+      syncProp(control, 'padding', this.padding());
+      syncProp(control, 'flush', this.flush());
+      syncProp(control, 'noSafeAreas', this.noSafeAreas());
+      syncProp(control, 'noKeyboardAware', this.noKeyboardAware());
+      syncProp(control, 'persistKey', this.persistKey());
+      syncProp(control, 'noTrap', this.noTrap());
+      syncProp(control, 'noRestoreFocus', this.noRestoreFocus());
+      syncProp(control, 'shortcuts', this.shortcuts());
+      syncProp(control, 'announcements', this.announcements());
+      syncProp(control, 'noFocusOnError', this.noFocusOnError());
+      syncProp(control, 'showKeys', this.showKeys());
+      syncProp(control, 'severity', this.severity());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'buttons', this.buttons());
+      syncProp(control, 'defaultAction', this.defaultAction());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'loadingText', this.loadingText());
+      syncProp(control, 'heroHeight', this.heroHeight());
+      syncProp(control, 'elevation', this.elevation());
+      syncProp(control, 'dividers', this.dividers());
+      syncProp(control, 'spotlight', this.spotlight());
+      syncProp(control, 'spotlightPadding', this.spotlightPadding());
+      syncProp(control, 'headerBadge', this.headerBadge());
+      syncProp(control, 'noSticky', this.noSticky());
+      syncProp(control, 'attentionEffect', this.attentionEffect());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'textAlternative', this.textAlternative());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'mode', this.mode());
+      syncProp(control, 'layout', this.layout());
+      syncProp(control, 'dangerLevel', this.dangerLevel());
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'controlled', this.controlled());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'subtitle', this.subtitle());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'kind', this.kind());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'footerLayout', this.footerLayout());
+      syncProp(control, 'noEscape', this.noEscape());
+      syncProp(control, 'noBackdropClose', this.noBackdropClose());
+      syncProp(control, 'hideClose', this.hideClose());
+      syncProp(control, 'closeLabel', this.closeLabel());
+      syncProp(control, 'initialFocus', this.initialFocus());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'nonModal', this.nonModal());
+      syncProp(control, 'busy', this.busy());
+      syncProp(control, 'backdropVariant', this.backdropVariant());
+      syncProp(control, 'backdropOpacity', this.backdropOpacity());
+      syncProp(control, 'noScrollLock', this.noScrollLock());
+      syncProp(control, 'maxDepth', this.maxDepth());
+      syncProp(control, 'transition', this.transition());
+      syncProp(control, 'duration', this.duration());
+      syncProp(control, 'originElement', this.originElement());
+      syncProp(control, 'container', this.container());
+      syncProp(control, 'returnTo', this.returnTo());
+      syncProp(control, 'autoClose', this.autoClose());
+      syncProp(control, 'noPauseOnHover', this.noPauseOnHover());
+      syncProp(control, 'route', this.route());
+      syncProp(control, 'closeOnBack', this.closeOnBack());
+      syncProp(control, 'placement', this.placement());
+      syncProp(control, 'offset', this.offset());
+      syncProp(control, 'width', this.width());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'fullscreen', this.fullscreen());
+      syncProp(control, 'fullscreenBelow', this.fullscreenBelow());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'edge', this.edge());
+      syncProp(control, 'noResponsive', this.noResponsive());
     });
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarModalOpenChangeDetail>;
 
     this.openChangeEvent.emit(customEvent);
@@ -556,18 +437,21 @@ export class WarModal {
   }
 
   protected handleonBeforeOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<object>;
 
     this.beforeOpen.emit(customEvent);
   }
 
   protected handleonAfterOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<object>;
 
     this.afterOpen.emit(customEvent);
   }
 
   protected handleonAfterClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<object>;
 
     this.afterClose.emit(customEvent);
@@ -598,6 +482,7 @@ export class WarModal {
   }
 
   protected handleonCloseRequest(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<WarModalOpenChangeDetail>;
 
     this.closeRequest.emit(customEvent);

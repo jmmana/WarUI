@@ -1,5 +1,5 @@
 import { button, buttonExample, buttonSource, check } from '../../lib/button-example.js';
-import { warButtonRunAxe, type WarButtonAxeEngine } from '../../../../../packages/components/src/components/button/button-verification.js';
+import { warButtonRunAxe, type WarButtonAxeEngine } from '@warlockcode/warui/components/button/button-verification';
 
 export default buttonExample({
   featureId: 'BUTT-A13-F16', title: 'Local axe accessibility scan',

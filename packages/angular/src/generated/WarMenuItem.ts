@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   itemId?: string;
@@ -48,24 +49,15 @@ export class WarMenuItem {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const itemId = this.itemId();
-      if (itemId !== undefined) control.itemId = itemId;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const icon = this.icon();
-      if (icon !== undefined) control.icon = icon;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const badge = this.badge();
-      if (badge !== undefined) control.badge = badge;
-      const disabled = this.disabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const destructive = this.destructive();
-      if (destructive !== undefined) control.destructive = destructive;
-      const confirmMessage = this.confirmMessage();
-      if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
+      syncProp(control, 'itemId', this.itemId());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'icon', this.icon());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'badge', this.badge());
+      syncProp(control, 'disabled', this.disabled());
+      syncProp(control, 'destructive', this.destructive());
+      syncProp(control, 'confirmMessage', this.confirmMessage());
     });
   }
 }
