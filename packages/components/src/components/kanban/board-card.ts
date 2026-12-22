@@ -117,7 +117,7 @@ function renderCardActions(
       data-action="edit-card"
       aria-label=${text('kanbanEditCard', { title: card.title })}
     >
-      &#9998;
+      ✎
     </button>
     <button
       type="button"
@@ -126,7 +126,7 @@ function renderCardActions(
       data-action="delete-card"
       aria-label=${text('kanbanDeleteCard', { title: card.title })}
     >
-      &#10005;
+      ✕
     </button>
   </span>`;
 }

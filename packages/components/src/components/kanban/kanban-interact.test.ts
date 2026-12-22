@@ -213,7 +213,7 @@ it('groups cards in lanes and shows loading, error and empty states', async () =
   const board = await mount({
     swimlaneField: 'team',
     cards: [
-      { id: 'a', title: 'A', columnId: 'todo', team: 'Red' },
+      { id: 'a', title: 'A', columnId: 'todo', team: 'North' },
       { id: 'b', title: 'B', columnId: 'todo' },
     ],
   });
@@ -222,7 +222,7 @@ it('groups cards in lanes and shows loading, error and empty states', async () =
     Array.from(root.querySelectorAll('[part="lane"]'), (lane) =>
       lane.getAttribute('aria-label'),
     ),
-  ).toEqual(['Red', 'Unassigned']);
+  ).toEqual(['North', 'Unassigned']);
   board.loading = true;
   await board.updateComplete;
   expect(root.querySelector('[aria-busy="true"]')).not.toBeNull();

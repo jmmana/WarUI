@@ -47,3 +47,86 @@ export function scrollPanel(target: HTMLElement): HTMLElement {
   target.append(panel);
   return panel;
 }
+
+/** Cards with labels, assignees, due dates and progress. */
+export const workCards = [
+  {
+    id: 'a',
+    title: 'Draft the release notes',
+    columnId: 'todo',
+    priority: 'Low',
+    labels: [{ text: 'Docs', color: 'royalblue' }],
+    assignees: ['Ada Lovelace'],
+    dueDate: '2030-03-02',
+  },
+  {
+    id: 'b',
+    title: 'Fix the login redirect',
+    columnId: 'todo',
+    priority: 'High',
+    labels: [{ text: 'Bug', color: 'crimson' }],
+    assignees: ['Grace Hopper', 'Alan Turing'],
+    dueDate: '2020-01-15',
+  },
+  {
+    id: 'c',
+    title: 'Plan the onboarding flow',
+    columnId: 'todo',
+    priority: 'Low',
+    labels: ['Design'],
+  },
+  {
+    id: 'd',
+    title: 'Migrate the billing job',
+    columnId: 'doing',
+    priority: 'High',
+    labels: [{ text: 'Backend', color: 'seagreen' }],
+    assignees: ['Alan Turing'],
+    progress: 60,
+  },
+  {
+    id: 'e',
+    title: 'Review the audit log',
+    columnId: 'doing',
+    priority: 'Low',
+    progress: 25,
+  },
+  {
+    id: 'f',
+    title: 'Ship the dark theme',
+    columnId: 'done',
+    priority: 'High',
+    labels: ['Design'],
+    assignees: ['Ada Lovelace'],
+    progress: 100,
+    completed: true,
+  },
+];
+
+/** Creates a board of work cards and applies the options an example shows. */
+export function createWorkBoard(
+  target: HTMLElement,
+  options: Partial<WarKanban> = {},
+): WarKanban {
+  const board = new WarKanban();
+  Object.assign(board, { columns, cards: workCards, ...options });
+  target.append(board);
+  return board;
+}
+
+/** Appends a line that reports the board events an example listens to. */
+export function createLog(target: HTMLElement): (message: string) => void {
+  const log = target.ownerDocument.createElement('p');
+  log.setAttribute('role', 'log');
+  target.append(log);
+  return (message) => {
+    log.textContent = message;
+  };
+}
+
+/** Source tabs of a work-board example. */
+export function workSources(options: string): Example['sources'] {
+  return kanbanSources(
+    `board.cards = ${JSON.stringify(workCards.slice(0, 3))};\n${options}`,
+  );
+}

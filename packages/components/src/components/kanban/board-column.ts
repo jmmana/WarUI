@@ -114,7 +114,7 @@ function renderColumnActions(
   const values = { column: column.title };
   if (!host.reorderable && !host.editable) return nothing;
   return html`<span class="war-kanban-column-actions"
-    >${host.reorderable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>&#8942;&#8942;</button>` : nothing}${
+    >${host.reorderable ? html`<button type="button" class="war-kanban-icon war-kanban-handle" data-handle aria-label=${text('kanbanMoveColumn', values)}>⋮⋮</button>` : nothing}${
       host.editable
         ? html`<button
               type="button"
@@ -122,14 +122,14 @@ function renderColumnActions(
               data-action="edit-column"
               aria-label=${text('kanbanEditColumn', values)}
             >
-              &#9998;</button
+              ✎</button
             ><button
               type="button"
               class="war-kanban-icon"
               data-action="delete-column"
               aria-label=${text('kanbanDeleteColumn', values)}
             >
-              &#10005;
+              ✕
             </button>`
         : nothing
     }</span
@@ -155,7 +155,7 @@ function renderColumnHeader(
           >
         </h2>`);
   return html`<header class="war-kanban-column-header" part="column-header">
-    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">&#9662;</span></button>` : nothing}
+    ${host.collapsible ? html`<button type="button" class="war-kanban-icon" data-action="toggle-column" aria-expanded=${String(!collapsed)} aria-label=${text(collapsed ? 'kanbanExpand' : 'kanbanCollapse', { column: column.title })}><span class="war-kanban-chevron" aria-hidden="true">▾</span></button>` : nothing}
     ${title}${renderCount(context, column)}${collapsed ? nothing : renderColumnActions(context, column)}
   </header>`;
 }

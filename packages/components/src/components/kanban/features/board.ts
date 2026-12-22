@@ -6,7 +6,11 @@ import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
 import { renderTitleInput } from '../board-card.js';
 import { renderColumn, type ColumnContext } from '../board-column.js';
 import { createBoardController } from '../board-controller.js';
-import { createBoardModel, getCellKey, type BoardModel } from '../board-model.js';
+import {
+  createBoardModel,
+  getCellKey,
+  type BoardModel,
+} from '../board-model.js';
 import { getBoardUi } from '../board-state.js';
 import { getBoardText, type KanbanText } from '../kanban-text.js';
 import { renderToolbar } from '../board-toolbar.js';
@@ -84,7 +88,7 @@ function renderLane(
         data-lane-id=${lane.id}
         aria-expanded=${String(!collapsed)}
       >
-        <span class="war-kanban-chevron" aria-hidden="true">&#9662;</span
+        <span class="war-kanban-chevron" aria-hidden="true">▾</span
         >${lane.title}<span class="war-kanban-count">${count}</span>
       </button>
     </h3>
