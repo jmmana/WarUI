@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing } from 'lit';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { renderFeature } from '../../base/features.js';
-import { getGridSystemHost } from './grid-system-host.js';
+import { getGridSystemHost, type GridSystemHost } from './grid-system-host.js';
 import { GridSystemBaseInteraction } from './grid-system-base-interaction.js';
 
 /** Text export, default keys and template of the grid system.
@@ -76,6 +76,46 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   }
 
 
+  /** The badge with the breakpoint, width and column count shown by `debug`. @exception default-path */
+  private renderDebugBadge(host: GridSystemHost, columns: number) {
+    return host.debug
+      ? html`<span class="badge" part="badge"
+          >${host.current} · ${Math.round(host.width)}px · ${columns}
+          cols</span
+        >`
+      : nothing;
+  }
+
+  /** The column guides shown by `overlay`. @exception default-path */
+  private renderColumnOverlay(host: GridSystemHost, columns: number) {
+    return host.overlay
+      ? html`<div
+          class="overlay"
+          part="overlay"
+          aria-hidden="true"
+          style="grid-template-columns:repeat(${columns},1fr);column-gap:${host.columnGap || host.gap || 'var(--war-grid-system-gap)'}"
+        >
+          ${Array.from({ length: columns }, () => html`<span></span>`)}
+        </div>`
+      : nothing;
+  }
+
+  /** The print-only rule that sets `printColumns`. @exception default-path */
+  private renderPrintStyle(host: GridSystemHost) {
+    return host.printColumns > 0
+      ? html`<style nonce=${this.nonce || nothing}>
+          @media print {
+            .grid {
+              grid-template-columns: repeat(
+                ${host.printColumns},
+                1fr
+              ) !important;
+            }
+          }
+        </style>`
+      : nothing;
+  }
+
   /** Renders the grid with its cells and the empty slot. @exception default-path */
   protected override render(): TemplateResult {
     const host = getGridSystemHost(this);
@@ -87,7 +127,8 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
     return this.kit(
       html`${staticHtml`<style nonce=${this.nonce || nothing}>${unsafeStatic(`.grid { grid-template-columns: repeat(${Number.isFinite(host.columns) ? Math.max(1, Math.round(host.columns)) : 1}, minmax(0, 1fr)); gap: var(--war-grid-system-gap); }`)}</style>`}
         <div class="frame" part="container">
-          ${renderFeature(this, 'guides', [columns])}
+          ${this.renderDebugBadge(host, columns)}
+          ${this.renderColumnOverlay(host, columns)}
           ${status ?? nothing}
           <div
             class="grid"
@@ -104,7 +145,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
           </div>
           ${renderFeature(this, 'interaction', [])}
         </div>
-        ${renderFeature(this, 'print', [])} ${this.renderExtras()}`,
+        ${this.renderPrintStyle(host)} ${this.renderExtras()}`,
     );
   }
 }

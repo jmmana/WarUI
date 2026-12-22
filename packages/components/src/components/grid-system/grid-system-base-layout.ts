@@ -63,7 +63,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
     }
     this.labelVisibleCells(host);
     this.pack(grid);
-    this.feature<Animate>('animate')?.flip(this, host);
+    this.feature<Animate>('animate')?.handleFlip(this, host);
     host.requestStats();
   }
 

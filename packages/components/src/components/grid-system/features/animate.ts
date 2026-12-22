@@ -1,7 +1,8 @@
 /** `animated`: cells glide from their previous position to the new one. */
 import type { GridSystemHost } from '../grid-system-host.js';
 
-export function flip(element: HTMLElement, host: GridSystemHost): void {
+/** Animates each cell from its previous position to the new one. */
+export function handleFlip(element: HTMLElement, host: GridSystemHost): void {
   const { motion } = element as unknown as { motion: string };
   if (!host.animated || motion === 'reduce') return;
   if (
