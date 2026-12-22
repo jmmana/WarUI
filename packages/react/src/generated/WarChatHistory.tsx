@@ -129,6 +129,10 @@ export const WarChatHistory = forwardRef<HTMLElement, WarChatHistoryProps>(
       };
     });
 
-    return createElement('war-chat-history', { ...attributes, ref: element });
+    return createElement('war-chat-history', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

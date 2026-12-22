@@ -1185,7 +1185,7 @@ export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
 
     return createElement(
       'war-copy-button',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       startContent !== undefined
         ? createElement(

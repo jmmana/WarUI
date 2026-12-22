@@ -452,7 +452,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
 
     return createElement(
       'war-accordion-item',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

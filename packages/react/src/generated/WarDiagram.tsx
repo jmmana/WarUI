@@ -1173,6 +1173,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       };
     });
 
-    return createElement('war-diagram', { ...attributes, ref: element });
+    return createElement('war-diagram', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

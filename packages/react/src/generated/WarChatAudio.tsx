@@ -54,6 +54,10 @@ export const WarChatAudio = forwardRef<HTMLElement, WarChatAudioProps>(
       if (labels !== undefined) node.labels = labels;
     });
 
-    return createElement('war-chat-audio', { ...attributes, ref: element });
+    return createElement('war-chat-audio', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

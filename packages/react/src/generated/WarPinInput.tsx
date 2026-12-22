@@ -608,7 +608,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
 
     return createElement(
       'war-pin-input',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       labelContent !== undefined
         ? createElement(

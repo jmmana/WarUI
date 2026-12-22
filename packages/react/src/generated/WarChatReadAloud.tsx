@@ -83,6 +83,7 @@ export const WarChatReadAloud = forwardRef<HTMLElement, WarChatReadAloudProps>(
     });
 
     return createElement('war-chat-read-aloud', {
+      suppressHydrationWarning: true,
       ...attributes,
       ref: element,
     });

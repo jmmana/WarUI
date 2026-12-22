@@ -896,7 +896,7 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
 
     return createElement(
       'war-heatmap',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

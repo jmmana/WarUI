@@ -567,7 +567,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
 
     return createElement(
       'war-avatar',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       iconContent !== undefined
         ? createElement(

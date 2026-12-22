@@ -958,7 +958,7 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
 
     return createElement(
       'war-tooltip',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       contentContent !== undefined
         ? createElement(

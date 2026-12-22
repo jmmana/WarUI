@@ -8,12 +8,10 @@ React 19 wrappers for the WarUI web components.
 npm install @warlockcode/warui-react @warlockcode/warui @warlockcode/warui-themes
 ```
 
-The wrappers do not register the custom elements. Import each element you use once, at the app entry (or `import '@warlockcode/warui'` to register all of them, at the cost of bundle size):
+Each generated wrapper registers the element it renders, so there is nothing else to import than the theme:
 
 ```ts
 import '@warlockcode/warui-themes/tokens.css';
-import '@warlockcode/warui/components/button/war-button';
-import '@warlockcode/warui/components/switch/war-switch';
 ```
 
 ```tsx
@@ -22,7 +20,9 @@ import { WarButton, WarSwitch } from '@warlockcode/warui-react';
 <WarButton variant="solid">Save</WarButton>;
 ```
 
-Named slots are filled with children: `<WarCard><h3 slot="header">Title</h3></WarCard>`.
+Named slots are filled with children (`<WarCard><h3 slot="header">Title</h3></WarCard>`) or with the matching `*Content` prop (`headerContent`, `footerContent`).
+
+Form wrappers are controlled with `value` (`values` for a multiple `WarComboBox`) and `onChange`, or uncontrolled with `defaultValue`; overlays with `open`, `controlled` and `onOpenChange`, or `defaultOpen`. On the server the wrappers render the bare element and its slots; the other props are applied in the browser. To test, see [Testing WarUI elements in your app](../../docs/product/testing-consumers.md).
 
 ## Optional features load on demand (2.0)
 

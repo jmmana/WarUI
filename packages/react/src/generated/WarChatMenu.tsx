@@ -82,6 +82,10 @@ export const WarChatMenu = forwardRef<HTMLElement, WarChatMenuProps>(
       };
     });
 
-    return createElement('war-chat-menu', { ...attributes, ref: element });
+    return createElement('war-chat-menu', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

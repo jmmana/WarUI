@@ -88,6 +88,10 @@ export const WarToggleGroup = forwardRef<HTMLElement, WarToggleGroupProps>(
       };
     });
 
-    return createElement('war-toggle-group', { ...attributes, ref: element });
+    return createElement('war-toggle-group', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

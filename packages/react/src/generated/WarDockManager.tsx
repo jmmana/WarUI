@@ -401,6 +401,10 @@ export const WarDockManager = forwardRef<HTMLElement, WarDockManagerProps>(
       };
     });
 
-    return createElement('war-dock-manager', { ...attributes, ref: element });
+    return createElement('war-dock-manager', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

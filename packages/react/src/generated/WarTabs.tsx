@@ -720,7 +720,7 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
 
   return createElement(
     'war-tabs',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     extraContent !== undefined
       ? createElement(

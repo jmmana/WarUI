@@ -743,7 +743,7 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
 
     return createElement(
       'war-popover',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       triggerContent !== undefined
         ? createElement(
