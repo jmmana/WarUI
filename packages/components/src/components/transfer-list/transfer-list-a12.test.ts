@@ -1,3 +1,4 @@
+import { REGISTERING_FILES } from '../../__fixtures__/side-effects.js';
 import { afterEach, expect, expectTypeOf, test, vi } from 'vitest';
 import { transferListMake as make } from './transfer-test-kit.js';
 import { transferTokenInventory } from './transfer-theme.js';
@@ -252,11 +253,8 @@ test('TRAN-A12-F09 every subpath exposes its conditions and the gaps are reporte
 });
 
 test('TRAN-A12-F10 side effects are limited, budgets are enforced and modules register', async () => {
-  expect(
-    transferSideEffectsCheck(
-      await readJson('packages/components/package.json'),
-    ),
-  ).toBe(true);
+  const pkg = await readJson('packages/components/package.json');
+  expect(transferSideEffectsCheck(pkg, REGISTERING_FILES)).toBe(true);
   expect(transferSideEffectsCheck({ sideEffects: ['./dist/leak.js'] })).toBe(
     false,
   );

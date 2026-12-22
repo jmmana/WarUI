@@ -57,26 +57,54 @@ function startWorker(workerUrl: string | undefined): Worker | undefined {
   }
 }
 
+/** Sends one chunk of rows to the worker and resolves to its CSV text. */
+function handleWorkerChunk(
+  worker: Worker,
+  signal: AbortSignal,
+  message: {
+    id: number;
+    rows: unknown[][];
+    delimiter: string;
+    escapeFormulas: boolean | undefined;
+  },
+): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const done = (event: MessageEvent<{ text: string }>) =>
+      resolve(event.data.text);
+    worker.addEventListener('message', done, { once: true });
+    worker.addEventListener(
+      'error',
+      () => reject(new Error('Export worker failed')),
+      { once: true },
+    );
+    signal.addEventListener('abort', () => reject(aborted()), {
+      once: true,
+    });
+    worker.postMessage(message);
+  });
+}
+
+/** Creates a throttled progress reporter for one export. */
+function createReporter(input: BigExportInput, total: number) {
+  let lastReport = 0;
+  return (loaded: number, phase: ExportProgress['phase'], force = false) => {
+    const now = performance.now();
+    if (!force && now - lastReport < EVERY / 2) return;
+    lastReport = now;
+    input.onProgress({ exportId: input.exportId, loaded, total, phase });
+  };
+}
+
 /** Serialises rows to CSV in chunks. Resolves to a Blob assembled from parts. */
-export async function exportCsvLarge(
+export async function createCsvLarge(
   input: BigExportInput,
 ): Promise<{ blob: Blob; worker: boolean }> {
-  const { rows, options, signal, exportId } = input;
+  const { rows, options, signal } = input;
   const size = Math.max(1, options.chunkSize ?? 5000);
   const delimiter = options.delimiter ?? ',';
   const total = rows.length;
   const parts: BlobPart[] = [];
-  let lastReport = 0;
-  const report = (
-    loaded: number,
-    phase: ExportProgress['phase'],
-    force = false,
-  ) => {
-    const now = performance.now();
-    if (!force && now - lastReport < EVERY / 2) return;
-    lastReport = now;
-    input.onProgress({ exportId, loaded, total, phase });
-  };
+  const report = createReporter(input, total);
   const worker = options.useWorker
     ? startWorker(input.workerUrl ?? options.workerUrl)
     : undefined;
@@ -91,24 +119,11 @@ export async function exportCsvLarge(
       const chunk = rows.slice(at, at + size);
       let text: string;
       if (worker) {
-        text = await new Promise<string>((resolve, reject) => {
-          const done = (event: MessageEvent<{ text: string }>) =>
-            resolve(event.data.text);
-          worker.addEventListener('message', done, { once: true });
-          worker.addEventListener(
-            'error',
-            () => reject(new Error('Export worker failed')),
-            { once: true },
-          );
-          signal.addEventListener('abort', () => reject(aborted()), {
-            once: true,
-          });
-          worker.postMessage({
-            id: at,
-            rows: chunk.map((r) => [r.category, ...r.values]),
-            delimiter,
-            escapeFormulas: options.escapeFormulas,
-          });
+        text = await handleWorkerChunk(worker, signal, {
+          id: at,
+          rows: chunk.map((r) => [r.category, ...r.values]),
+          delimiter,
+          escapeFormulas: options.escapeFormulas,
         });
       } else text = toCsv([], chunk, plain).slice(2);
       parts.push(`\r\n${text}`);
@@ -126,3 +141,5 @@ export async function exportCsvLarge(
     worker?.terminate();
   }
 }
+
+export { createCsvLarge as exportCsvLarge };
