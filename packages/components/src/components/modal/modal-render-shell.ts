@@ -9,7 +9,7 @@ function renderDialogInner(host: ModalHost, full: true | undefined): unknown {
     ${host.renderFeature('chrome', 'spotlight')}`;
 }
 
-/** Resolves dialog state, ARIA role, and aria-describedby target. */
+/** Resolves dialog state, ARIA role, and aria-describedby target. @exception default-path */
 function resolveDialogAttributes(host: ModalHost): { state: string; role: string; describedBy: string | typeof nothing; ariaLabel: string | typeof nothing; labelledBy: string | typeof nothing; busy: string | typeof nothing } {
   const state = !host.open
     ? 'closed'
@@ -41,7 +41,7 @@ function resolveDialogAttributes(host: ModalHost): { state: string; role: string
   };
 }
 
-/** Executes render for WarModal. */
+/** Executes render for WarModal. @exception default-path */
 export function render(host: ModalHost) {
   const full =
     host.fullscreen || host.narrow || host.view === 'maximized' || undefined;

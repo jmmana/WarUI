@@ -42,26 +42,9 @@ export function renderSwitcher(host: DateTimePickerHost) {
   </div>`;
 }
 
-/** Executes renderPanel for WarDateTimePicker. */
-export function renderPanel(host: DateTimePickerHost) {
-  const hasDate = host.mode !== 'time';
-  const hasTime = host.mode === 'time' || host.mode === 'datetime';
-  const layout = host.datetimeLayout;
-  const both = hasDate && hasTime;
-  return html`<div
-    class="panel"
-    part="panel"
-    data-mode=${host.mode}
-    data-layout=${both ? layout : 'single'}
-    data-variant=${host.resolvedVariant}
-    dir=${ifDefined(getTranslated(host) && host.i18n.direction === 'rtl' ? 'rtl' : undefined)}
-    @pointerdown=${host.handlePanelDown}
-    @pointerup=${(event: PointerEvent) => {
-      host.handlePanelUp(event);
-      handleDragEnd(host, event);
-    }}
-  >
-    ${
+/** Renders the grabber and the date or time tabs above the panel body. */
+function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
+  return html`${
       host.swipeDismiss && host.resolvedVariant === 'mobile'
         ? html`<button
             type="button"
@@ -77,7 +60,7 @@ export function renderPanel(host: DateTimePickerHost) {
     }
     ${renderSwitcher(host)}
     ${
-      both && layout === 'tabs'
+      both && host.datetimeLayout === 'tabs'
         ? html`<div role="tablist" class="tabs" aria-label="Date or time">
             ${(['date', 'time'] as const).map(
               (name) =>
@@ -94,38 +77,39 @@ export function renderPanel(host: DateTimePickerHost) {
             )}
           </div>`
         : nothing
+    }`;
+}
+
+/** Renders the calendar and time panels in their configured order. */
+function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: boolean, both: boolean) {
+  const layout = host.datetimeLayout;
+  return html`<div class="body" data-time-position=${host.timePanelPosition}>
+    ${
+      hasTime &&
+      host.timePanelPosition === 'start' &&
+      (!both || layout !== 'tabs' || host.tab === 'time')
+        ? renderTime(host)
+        : nothing
     }
-    ${renderAvailability(host)}
-    ${handleWithPresets(host, html`<div class="body" data-time-position=${host.timePanelPosition}>
-        ${
-          hasTime &&
-          host.timePanelPosition === 'start' &&
-          (!both || layout !== 'tabs' || host.tab === 'time')
-            ? renderTime(host)
-            : nothing
-        }
-        ${
-          hasDate && (!both || layout !== 'tabs' || host.tab === 'date')
-            ? renderCalendar(host)
-            : nothing
-        }
-        ${
-          hasTime &&
-          host.timePanelPosition !== 'start' &&
-          (!both || layout !== 'tabs' || host.tab === 'time')
-            ? renderTime(host)
-            : nothing
-        }
-      </div>`)}
-    ${renderRangeExtras(host)} ${renderRangeTime(host)}
-    ${renderCompare(host)} ${renderLegend(host)}
-    ${(() => {
-      const error =
-        host.selection === 'range' ? host.getRangeError() : undefined;
-      return error
-        ? html`<div part="range-error" role="alert">${error}</div>`
-        : nothing;
-    })()}
+    ${
+      hasDate && (!both || layout !== 'tabs' || host.tab === 'date')
+        ? renderCalendar(host)
+        : nothing
+    }
+    ${
+      hasTime &&
+      host.timePanelPosition !== 'start' &&
+      (!both || layout !== 'tabs' || host.tab === 'time')
+        ? renderTime(host)
+        : nothing
+    }
+  </div>`;
+}
+
+/** Renders the range error, footer template, reason and confirm footer. */
+function renderPanelFooter(host: DateTimePickerHost) {
+  const error = host.selection === 'range' ? host.getRangeError() : undefined;
+  return html`${error ? html`<div part="range-error" role="alert">${error}</div>` : nothing}
     ${host.footerTemplate ? html`<div part="footer-template">${host.footerTemplate()}</div>` : nothing}
     ${
       host.showDisabledReason
@@ -145,7 +129,33 @@ export function renderPanel(host: DateTimePickerHost) {
             </button>
           </div>`
         : nothing
-    }
+    }`;
+}
+
+/** Executes renderPanel for WarDateTimePicker. */
+export function renderPanel(host: DateTimePickerHost) {
+  const hasDate = host.mode !== 'time';
+  const hasTime = host.mode === 'time' || host.mode === 'datetime';
+  const both = hasDate && hasTime;
+  return html`<div
+    class="panel"
+    part="panel"
+    data-mode=${host.mode}
+    data-layout=${both ? host.datetimeLayout : 'single'}
+    data-variant=${host.resolvedVariant}
+    dir=${ifDefined(getTranslated(host) && host.i18n.direction === 'rtl' ? 'rtl' : undefined)}
+    @pointerdown=${host.handlePanelDown}
+    @pointerup=${(event: PointerEvent) => {
+      host.handlePanelUp(event);
+      handleDragEnd(host, event);
+    }}
+  >
+    ${renderPanelTabs(host, both)}
+    ${renderAvailability(host)}
+    ${handleWithPresets(host, renderPanelBody(host, hasDate, hasTime, both))}
+    ${renderRangeExtras(host)} ${renderRangeTime(host)}
+    ${renderCompare(host)} ${renderLegend(host)}
+    ${renderPanelFooter(host)}
   </div>`;
 }
 

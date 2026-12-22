@@ -1710,7 +1710,7 @@ var bt = { setGlobalMessages(e) {
 				escapeClears: !1,
 				statusIcons: !1
 			},
-			load: () => import("./warui-actions6.mjs")
+			load: () => import("./warui-actions7.mjs")
 		},
 		suggestions: {
 			props: {

@@ -1,5 +1,4 @@
 /** Selection, clipboard, menus, tooltips and drill-through of the pivot grid. */
-import { html, nothing, type TemplateResult } from 'lit';
 import type { WarPivotGridRecord } from './pivot-schema.js';
 
 export type WarPivotGridCellArea =
@@ -222,69 +221,5 @@ export function defaultMenuItems(
   }
 }
 
-const evalFlag = (
-  v: boolean | ((t: WarPivotGridCellTarget) => boolean) | undefined,
-  t: WarPivotGridCellTarget,
-  d: boolean,
-): boolean => (typeof v === 'function' ? v(t) : (v ?? d));
-
-export interface MenuState {
-  target: WarPivotGridCellTarget;
-  items: readonly WarPivotGridMenuItem[];
-  x: number;
-  y: number;
-  open: readonly string[];
-}
-
-export function renderMenu(
-  m: MenuState,
-  onPick: (item: WarPivotGridMenuItem) => void,
-  onOpen: (path: readonly string[]) => void,
-  onClose: () => void,
-): TemplateResult {
-  const list = (
-    items: readonly WarPivotGridMenuItem[],
-    path: readonly string[],
-  ): TemplateResult =>
-    html`<ul role="menu" class="menu" data-level=${path.length}>
-      ${items
-        .filter((i) => evalFlag(i.visible, m.target, true))
-        .map((i) =>
-          i.separator
-            ? html`<li role="separator"></li>`
-            : html`<li role="none">
-                <button
-                  role="menuitem"
-                  type="button"
-                  data-item=${i.id}
-                  aria-haspopup=${i.children ? 'menu' : nothing}
-                  aria-expanded=${i.children ? String(m.open.join('/') === [...path, i.id].join('/')) : nothing}
-                  ?disabled=${evalFlag(i.disabled, m.target, false)}
-                  @click=${() => (i.children ? onOpen([...path, i.id]) : onPick(i))}
-                >
-                  ${i.label ?? i.id}
-                </button>
-                ${
-                  i.children &&
-                  m.open.slice(0, path.length + 1).join('/') ===
-                    [...path, i.id].join('/')
-                    ? list(i.children, [...path, i.id])
-                    : nothing
-                }
-              </li>`,
-        )}
-    </ul>`;
-  return html`<div
-    class="context-menu"
-    data-x=${m.x}
-    data-y=${m.y}
-    @keydown=${(e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    }}
-  >
-    ${list(m.items, [])}
-  </div>`;
-}
+export { renderMenu } from './pivot-menu-render.js';
+export type { MenuState } from './pivot-menu-render.js';

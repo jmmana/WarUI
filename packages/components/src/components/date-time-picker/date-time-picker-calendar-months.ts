@@ -85,18 +85,70 @@ export function renderMonths(host: DateTimePickerHost) {
   </div>`;
 }
 
+const NAV_UNIT_LABELS: Record<ViewName, string> = {
+  day: 'month',
+  month: 'year',
+  quarter: 'year',
+  year: 'decade',
+  decade: 'century',
+};
+
+/** Renders the previous or next navigation button. */
+function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  const unit = NAV_UNIT_LABELS[host.view];
+  const isPrevious = direction === 'previous';
+  const custom = isPrevious ? host.prevLabel : host.nextLabel;
+  const fallback = isPrevious ? `Previous ${unit}` : `Next ${unit}`;
+  return html`<button
+    type="button"
+    part=${direction}
+    data-mirror=${ifDefined(host.iconMirror?.[direction])}
+    @pointerenter=${() => {
+      handleAutoNavigate(host, direction, true);
+    }}
+    @pointerleave=${() => {
+      handleAutoNavigate(host, direction, false);
+    }}
+    aria-label=${custom ?? host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) })}
+    @click=${() => {
+      host.navigate(direction);
+    }}
+  >
+    ${isPrevious ? '‹' : '›'}
+  </button>`;
+}
+
+/** Renders the title button, or the month and year dropdowns. */
+function renderHeaderTitle(host: DateTimePickerHost, ladder: readonly ViewName[], canUp: boolean) {
+  if (host.view === 'day' && (host.monthDropdown || host.yearDropdown))
+    return html`<div class="dropdowns" part="dropdowns">
+      ${renderDropdowns(host)}
+    </div>`;
+  return html`<button
+    type="button"
+    part="title"
+    class="title"
+    aria-live="polite"
+    ?disabled=${!canUp && !host.headerWheel}
+    @click=${() => {
+      if (host.headerWheel) {
+        host.wheelOpen = !host.wheelOpen;
+        return;
+      }
+      const up = ladder[ladder.indexOf(host.view) + 1];
+      host.emit('header-title-click', { view: host.view });
+      if (up && canUp) handleChangeView(host, up, 'drill-up');
+    }}
+  >
+    ${host.getDigits(handleHeaderText(host, handleFirstMonth(host)))}
+  </button>`;
+}
+
 /** Executes renderCalendar for WarDateTimePicker. */
 export function renderCalendar(host: DateTimePickerHost) {
   const views = resolveViews(host.mode, handleViewConfig(host));
   const ladder = viewLadder(host.mode);
   const canUp = ladder.indexOf(host.view) < ladder.indexOf(views.maxView);
-  const labels: Record<ViewName, string> = {
-    day: 'month',
-    month: 'year',
-    quarter: 'year',
-    year: 'decade',
-    decade: 'century',
-  };
   return html`<div
     class="calendar"
     part="calendar"
@@ -107,64 +159,9 @@ export function renderCalendar(host: DateTimePickerHost) {
     <slot name="navigation"
       ><div class="header">
         ${renderFastJump(host, -1)}
-        <button
-          type="button"
-          part="previous"
-          data-mirror=${ifDefined(host.iconMirror?.previous)}
-          @pointerenter=${() => {
-            handleAutoNavigate(host, 'previous', true);
-          }}
-          @pointerleave=${() => {
-            handleAutoNavigate(host, 'previous', false);
-          }}
-          aria-label=${host.prevLabel ?? host.ariaLabels?.previous ?? host.getUi('previous', `Previous ${labels[host.view]}`, { unit: host.text(labels[host.view]) })}
-          @click=${() => {
-            host.navigate('previous');
-          }}
-        >
-          ‹
-        </button>
-        ${
-          host.view === 'day' && (host.monthDropdown || host.yearDropdown)
-            ? html`<div class="dropdowns" part="dropdowns">
-                ${renderDropdowns(host)}
-              </div>`
-            : html`<button
-                type="button"
-                part="title"
-                class="title"
-                aria-live="polite"
-                ?disabled=${!canUp && !host.headerWheel}
-                @click=${() => {
-                  if (host.headerWheel) {
-                    host.wheelOpen = !host.wheelOpen;
-                    return;
-                  }
-                  const up = ladder[ladder.indexOf(host.view) + 1];
-                  host.emit('header-title-click', { view: host.view });
-                  if (up && canUp) handleChangeView(host, up, 'drill-up');
-                }}
-              >
-                ${host.getDigits(handleHeaderText(host, handleFirstMonth(host)))}
-              </button>`
-        }
-        <button
-          type="button"
-          part="next"
-          data-mirror=${ifDefined(host.iconMirror?.next)}
-          @pointerenter=${() => {
-            handleAutoNavigate(host, 'next', true);
-          }}
-          @pointerleave=${() => {
-            handleAutoNavigate(host, 'next', false);
-          }}
-          aria-label=${host.nextLabel ?? host.ariaLabels?.next ?? host.getUi('next', `Next ${labels[host.view]}`, { unit: host.text(labels[host.view]) })}
-          @click=${() => {
-            host.navigate('next');
-          }}
-        >
-          ›
-        </button>
+        ${renderNavButton(host, 'previous')}
+        ${renderHeaderTitle(host, ladder, canUp)}
+        ${renderNavButton(host, 'next')}
         ${renderFastJump(host, 1)}
       </div></slot
     >

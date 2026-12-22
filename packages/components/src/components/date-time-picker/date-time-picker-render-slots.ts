@@ -15,11 +15,83 @@ import { handleChooseToday } from './date-time-picker-month-navigation.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
 
+/** Builds the render context of one time slot. */
+function createSlotContext(
+  host: DateTimePickerHost,
+  slot: ReturnType<typeof timeSlots>[number],
+  t: ReturnType<typeof wallParts> | undefined,
+): WarDateTimePickerSlotContext {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const text = `${pad(slot.hour)}:${pad(slot.minute)}`;
+  const selected = host.timeMultiple
+    ? !!host.timeSelections?.includes(text)
+    : t?.hour === slot.hour && t.minute === slot.minute;
+  const disabled =
+    host.locked || handleSlotBlocked(host, slot.hour, slot.minute);
+  const context: WarDateTimePickerSlotContext = {
+    time: text,
+    hour: slot.hour,
+    minute: slot.minute,
+    selected,
+    disabled,
+    active: handleActiveSlot(host) === text,
+    meta: host.slotMeta?.[text],
+  };
+  return context;
+}
+
+/** Renders one time slot option with its duration hint. */
+function renderSlotButton(
+  host: DateTimePickerHost,
+  slot: ReturnType<typeof timeSlots>[number],
+  t: ReturnType<typeof wallParts> | undefined,
+  from: number | undefined,
+) {
+  const context = createSlotContext(host, slot, t);
+  const text = context.time;
+  const selected = context.selected;
+  const disabled = context.disabled;
+  const custom = host.renderSlot?.(context);
+  return html`<button
+    type="button"
+    role="option"
+    data-slot=${text}
+    data-range=${ifDefined(host.slotRange?.(text))}
+    ?data-current=${!!host.showCurrentTimeMarker && isCurrentSlot(host, text)}
+    class=${host.slotClassName?.(context) ?? ''}
+    aria-label=${ifDefined(host.getOptionLabel?.(context))}
+    aria-selected=${selected ? 'true' : 'false'}
+    ?data-selected=${selected}
+    ?disabled=${disabled}
+    @click=${() => {
+      if (host.timeMultiple) host.emit('time-toggle', { time: text });
+      else handlePickSlot(host, slot.hour, slot.minute);
+    }}
+    @pointerenter=${() => {
+      host.emit('slot-hover', { time: text });
+    }}
+    @focus=${() => {
+      host.emit('slot-hover', { time: text });
+    }}
+  >
+    ${
+      custom !== undefined
+        ? custom
+        : html`${text}${
+            from === undefined
+              ? nothing
+              : html` <span part="slot-duration"
+                  >(${durationLabel(slot.minutes - from, getFormatLocale(host))})</span
+                >`
+          }`
+    }
+  </button>`;
+}
+
 /** Executes renderSlots for WarDateTimePicker. */
 export function renderSlots(host: DateTimePickerHost, t: ReturnType<typeof wallParts> | undefined) {
   const slots = timeSlots(host.listInterval, host.listStart, host.listEnd);
   const from = minutesOf(host.durationFrom);
-  const pad = (n: number): string => String(n).padStart(2, '0');
   return html`<div
     class="time"
     part="time"
@@ -33,58 +105,7 @@ export function renderSlots(host: DateTimePickerHost, t: ReturnType<typeof wallP
       aria-multiselectable=${ifDefined(host.timeMultiple ? 'true' : undefined)}
       aria-label=${host.getUi('timeSlots', 'Time slots')}
     >
-      ${slots.map((slot) => {
-        const text = `${pad(slot.hour)}:${pad(slot.minute)}`;
-        const selected = host.timeMultiple
-          ? !!host.timeSelections?.includes(text)
-          : t?.hour === slot.hour && t.minute === slot.minute;
-        const disabled =
-          host.locked || handleSlotBlocked(host, slot.hour, slot.minute);
-        const context: WarDateTimePickerSlotContext = {
-          time: text,
-          hour: slot.hour,
-          minute: slot.minute,
-          selected,
-          disabled,
-          active: handleActiveSlot(host) === text,
-          meta: host.slotMeta?.[text],
-        };
-        const custom = host.renderSlot?.(context);
-        return html`<button
-          type="button"
-          role="option"
-          data-slot=${text}
-          data-range=${ifDefined(host.slotRange?.(text))}
-          ?data-current=${!!host.showCurrentTimeMarker && isCurrentSlot(host, text)}
-          class=${host.slotClassName?.(context) ?? ''}
-          aria-label=${ifDefined(host.getOptionLabel?.(context))}
-          aria-selected=${selected ? 'true' : 'false'}
-          ?data-selected=${selected}
-          ?disabled=${disabled}
-          @click=${() => {
-            if (host.timeMultiple) host.emit('time-toggle', { time: text });
-            else handlePickSlot(host, slot.hour, slot.minute);
-          }}
-          @pointerenter=${() => {
-            host.emit('slot-hover', { time: text });
-          }}
-          @focus=${() => {
-            host.emit('slot-hover', { time: text });
-          }}
-        >
-          ${
-            custom !== undefined
-              ? custom
-              : html`${text}${
-                  from === undefined
-                    ? nothing
-                    : html` <span part="slot-duration"
-                        >(${durationLabel(slot.minutes - from, getFormatLocale(host))})</span
-                      >`
-                }`
-          }
-        </button>`;
-      })}
+      ${slots.map((slot) => renderSlotButton(host, slot, t, from))}
     </div>
   </div>`;
 }
@@ -133,6 +154,63 @@ export function renderChips(host: DateTimePickerHost) {
   </ul>`;
 }
 
+/** Renders the Today button. */
+function renderTodayButton(host: DateTimePickerHost) {
+  const wall = formatTodayWall(host);
+  return html`<button
+    type="button"
+    part="today-button"
+    ?disabled=${host.locked || host.blocked(wall, wall + DAY_MS - 1) || !!dayProblem(wall, handleRules(host))}
+    @click=${() => {
+      handleChooseToday(host);
+    }}
+  >
+    ${host.todayLabel ?? host.getUi('today', host.i18n.message('dtpToday'))}
+  </button>`;
+}
+
+/** Renders the Now button. */
+function renderNowButton(host: DateTimePickerHost) {
+  return html`<button
+    type="button"
+    part="now-button"
+    ?disabled=${host.locked || handleNowTarget(host) === undefined}
+    @click=${() => {
+      handleChooseNow(host);
+    }}
+  >
+    ${host.nowLabel ?? host.getUi('now', 'Now')}
+  </button>`;
+}
+
+/** Renders the Clear button. */
+function renderClearButton(host: DateTimePickerHost) {
+  return html`<button
+    type="button"
+    part="clear-button"
+    ?disabled=${host.locked}
+    @click=${() => {
+      handleClearFromPanel(host);
+    }}
+  >
+    ${host.clearButtonLabel ?? host.getUi('clear', 'Clear')}
+  </button>`;
+}
+
+/** Renders the keyboard shortcuts help. */
+function renderShortcutHelp(host: DateTimePickerHost) {
+  return html`<details part="shortcuts">
+    <summary>Keyboard shortcuts</summary>
+    <dl>
+      ${host.getShortcuts().map(
+        (s) =>
+          html`<dt>${s.command}</dt>
+            <dd>${s.keys.join(', ')}</dd>`,
+      )}
+    </dl>
+  </details>`;
+}
+
 /** Executes renderActions for WarDateTimePicker. */
 export function renderActions(host: DateTimePickerHost) {
   if (host.renderActionBar)
@@ -153,64 +231,11 @@ export function renderActions(host: DateTimePickerHost) {
   const help = host.shortcutHelp;
   const now = host.showNowButton && host.mode !== 'date';
   if (!today && !clear && !help && !now) return nothing;
-  const wall = formatTodayWall(host);
   return html`<div class="actions" part="actions">
-    ${
-      today
-        ? html`<button
-            type="button"
-            part="today-button"
-            ?disabled=${host.locked || host.blocked(wall, wall + DAY_MS - 1) || !!dayProblem(wall, handleRules(host))}
-            @click=${() => {
-              handleChooseToday(host);
-            }}
-          >
-            ${host.todayLabel ?? host.getUi('today', host.i18n.message('dtpToday'))}
-          </button>`
-        : nothing
-    }
-    ${
-      now
-        ? html`<button
-            type="button"
-            part="now-button"
-            ?disabled=${host.locked || handleNowTarget(host) === undefined}
-            @click=${() => {
-              handleChooseNow(host);
-            }}
-          >
-            ${host.nowLabel ?? host.getUi('now', 'Now')}
-          </button>`
-        : nothing
-    }
-    ${
-      clear
-        ? html`<button
-            type="button"
-            part="clear-button"
-            ?disabled=${host.locked}
-            @click=${() => {
-              handleClearFromPanel(host);
-            }}
-          >
-            ${host.clearButtonLabel ?? host.getUi('clear', 'Clear')}
-          </button>`
-        : nothing
-    }
-    ${
-      help
-        ? html`<details part="shortcuts">
-            <summary>Keyboard shortcuts</summary>
-            <dl>
-              ${host.getShortcuts().map(
-                (s) =>
-                  html`<dt>${s.command}</dt>
-                    <dd>${s.keys.join(', ')}</dd>`,
-              )}
-            </dl>
-          </details>`
-        : nothing
-    }
+    ${today ? renderTodayButton(host) : nothing}
+    ${now ? renderNowButton(host) : nothing}
+    ${clear ? renderClearButton(host) : nothing}
+    ${help ? renderShortcutHelp(host) : nothing}
   </div>`;
 }
 

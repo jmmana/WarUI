@@ -84,7 +84,7 @@ const registry = new Map<string, ModalMessages>([
   ['es', es],
 ]);
 
-/** Adds or overrides the texts of one locale for every modal. */
+/** Adds or overrides the texts of one locale for every modal. @exception default-path */
 export function setModalMessages(
   locale: string,
   messages: ModalMessages,
@@ -92,7 +92,7 @@ export function setModalMessages(
   registry.set(locale, { ...registry.get(locale), ...messages });
 }
 
-/** Returns a safe BCP 47 locale; unknown or invalid input falls back to `en`. */
+/** Returns a safe BCP 47 locale; unknown or invalid input falls back to `en`. @exception default-path */
 export function modalLocale(locale: string): string {
   try {
     return Intl.NumberFormat.supportedLocalesOf(locale || 'en')[0] ?? 'en';
@@ -101,6 +101,7 @@ export function modalLocale(locale: string): string {
   }
 }
 
+/** Replaces letters with accented ones to build pseudo-localized text. @exception default-path */
 function pseudo(text: string): string {
   const accents: Record<string, string> = {
     a: 'á',
@@ -120,7 +121,7 @@ export interface ModalTextOptions {
   numberingSystem?: string;
 }
 
-/** Resolves one message with plural rules, placeholders and fallbacks. */
+/** Resolves one message with plural rules, placeholders and fallbacks. @exception default-path */
 export function modalText(
   key: string,
   values: Record<string, string | number> = {},
@@ -155,7 +156,7 @@ export type ModalFormat =
   | ({ type: 'number' } & Intl.NumberFormatOptions)
   | ({ type: 'date' } & Intl.DateTimeFormatOptions);
 
-/** Formats numbers, currencies, units and dates for a locale and calendar. */
+/** Formats numbers, currencies, units and dates for a locale and calendar. @exception default-path */
 export function modalFormat(
   value: number | Date,
   format: ModalFormat,
@@ -169,14 +170,14 @@ export function modalFormat(
   return new Intl.NumberFormat(full, options).format(Number(value));
 }
 
-/** Sorts labels with the collation rules of a locale. */
+/** Sorts labels with the collation rules of a locale. @exception default-path */
 export function modalSort(items: readonly string[], locale = 'en'): string[] {
   return [...items].sort(
     new Intl.Collator(modalLocale(locale), { numeric: true }).compare,
   );
 }
 
-/** Converts native digits (Arabic, Persian, Devanagari) to ASCII digits. */
+/** Converts native digits (Arabic, Persian, Devanagari) to ASCII digits. @exception default-path */
 export function modalNormalizeDigits(text: string): string {
   return text.replace(/[٠-٩۰-۹०-९]/g, (digit) => {
     const code = digit.charCodeAt(0);
