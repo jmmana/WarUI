@@ -20,11 +20,15 @@ export function internalClassesPlugin() {
   const classesByName = new Map();
   const loadedModules = [];
   let analyzedModules = [];
+  let sourceFileCount = 0;
 
   return {
     name: 'warui-internal-classes',
     initialize({ customElementsManifest }) {
       analyzedModules = customElementsManifest.modules;
+    },
+    collectPhase({ ts, node }) {
+      if (node.kind === ts.SyntaxKind.SourceFile) sourceFileCount++;
     },
     moduleLinkPhase({ moduleDoc }) {
       loadedModules.push(moduleDoc);
@@ -39,6 +43,8 @@ export function internalClassesPlugin() {
           ),
         );
       }
+      // The order only matters once every module is loaded.
+      if (loadedModules.length < sourceFileCount) return;
       // Descendants first: ancestors then hold only their own items when a descendant copies them.
       // Modules with anonymous classes go last in original order: the analyzer resolves repeated names to the last one.
       const depthOf = (moduleDoc) =>
