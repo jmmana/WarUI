@@ -305,6 +305,10 @@
       "budget": 68.5,
       "enforce": false
     },
+    "pdf-viewer/war-pdf-viewer": {
+      "budget": 16.3,
+      "enforce": false
+    },
     "pie-chart/war-pie-chart": {
       "budget": 30.2,
       "enforce": false

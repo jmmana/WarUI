@@ -39,7 +39,7 @@ export type * from './pdf-viewer-types.js';
  * @csspart password - Password form.
  * @cssprop --war-pdf-viewer-block-size - Height of the viewer (default 36rem).
  * @cssprop --war-pdf-viewer-stage-bg - Behind the pages.
- * @cssprop --war-pdf-viewer-page-bg - Paper colour (default white).
+ * @cssprop --war-pdf-viewer-page-bg - A page before it is drawn (default white).
  * @cssprop --war-pdf-viewer-accent - Current page, focus and buttons.
  * @cssprop --war-pdf-viewer-highlight - Search matches.
  * @cssprop --war-pdf-viewer-highlight-current - The match in view.

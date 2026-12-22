@@ -19,9 +19,10 @@ export const pagesStyles = css`
   .page {
     position: absolute;
     overflow: hidden;
-    background: var(--war-pdf-viewer-page-bg, #fff);
-    color: #1a1a1a;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+    color-scheme: light;
+    background: var(--war-pdf-viewer-page-bg, Canvas);
+    color: CanvasText;
+    box-shadow: 0 1px 4px color-mix(in srgb, CanvasText 30%, transparent);
   }
   .page:not(.is-drawn)::after {
     content: '';
@@ -29,8 +30,8 @@ export const pagesStyles = css`
     inset: 40% auto auto calc(50% - 1rem);
     inline-size: 2rem;
     block-size: 2rem;
-    border: 3px solid #ccc;
-    border-block-start-color: #555;
+    border: 3px solid color-mix(in srgb, CanvasText 20%, transparent);
+    border-block-start-color: GrayText;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }
@@ -63,17 +64,23 @@ export const pagesStyles = css`
     cursor: text;
   }
   .text ::selection {
-    background: rgb(0 90 220 / 30%);
+    background: color-mix(in srgb, Highlight 35%, transparent);
     color: transparent;
   }
   mark {
     color: transparent;
     border-radius: 2px;
-    background: var(--war-pdf-viewer-highlight, rgb(255 200 0 / 40%));
+    background: var(
+      --war-pdf-viewer-highlight,
+      color-mix(in srgb, Mark 45%, transparent)
+    );
   }
   mark.is-current {
-    background: var(--war-pdf-viewer-highlight-current, rgb(255 90 0 / 50%));
-    outline: 2px solid rgb(200 60 0);
+    background: var(
+      --war-pdf-viewer-highlight-current,
+      color-mix(in srgb, Mark 75%, transparent)
+    );
+    outline: 2px solid var(--war-color-danger);
   }
   .links {
     pointer-events: none;
@@ -88,7 +95,7 @@ export const pagesStyles = css`
     pointer-events: auto;
   }
   .links > :hover {
-    background: rgb(0 90 220 / 12%);
+    background: color-mix(in srgb, Highlight 15%, transparent);
   }
   .failed {
     display: grid;

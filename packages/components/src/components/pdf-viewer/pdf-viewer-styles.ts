@@ -64,7 +64,8 @@ export const pdfViewerStyles = css`
       z-index: 1;
       inset-block: 0;
       inset-inline-start: 0;
-      box-shadow: 0 0 12px rgb(0 0 0 / 30%);
+      box-shadow: 0 0 12px
+        color-mix(in srgb, var(--war-color-on-surface) 30%, transparent);
     }
   }
   @container (max-width: 38rem) {

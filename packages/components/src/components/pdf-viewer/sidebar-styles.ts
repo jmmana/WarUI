@@ -68,8 +68,9 @@ export const sidebarStyles = css`
     overflow: hidden;
     inline-size: 120px;
     aspect-ratio: 0.707;
-    background: var(--war-pdf-viewer-page-bg, #fff);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    color-scheme: light;
+    background: var(--war-pdf-viewer-page-bg, Canvas);
+    box-shadow: 0 1px 3px color-mix(in srgb, CanvasText 30%, transparent);
   }
   .paper canvas {
     position: absolute;
