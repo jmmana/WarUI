@@ -7,7 +7,7 @@ import { multiSelectWithTimeout } from '../ms-safety.js';
 import type { MultiSelectHost } from '../multi-select-host.js';
 
 /** Creates the async source of the field and runs its first fetch. */
-export function setupSource(host: MultiSelectHost): void {
+export function syncNewSource(host: MultiSelectHost): void {
   const user = host.dataSource;
   if (!user) return;
   const note = (phase: MultiSelectRequestPhase, query: string): void => {

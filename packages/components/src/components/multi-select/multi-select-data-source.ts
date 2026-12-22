@@ -87,7 +87,7 @@ export function syncSetupSource(host: MultiSelectHost): void {
   teardownSource(host);
   if (!host.dataSource) return;
   const module = featureModule<SourceModule>(host, 'source');
-  if (module) module.setupSource(host);
+  if (module) module.syncNewSource(host);
   else host.source = createPendingSource(host) as unknown as AsyncSource<unknown>;
 }
 
@@ -114,7 +114,7 @@ function createPendingSource(host: MultiSelectHost) {
     // Replaced or removed meanwhile: nothing to take over.
     if ((host.source as unknown) !== pending) return;
     if (module) {
-      module.setupSource(host);
+      module.syncNewSource(host);
       if (query !== undefined) (host.source as AsyncSource<unknown> | undefined)?.input(query);
     } else pending.state = 'error';
     host.requestUpdate();
