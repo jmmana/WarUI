@@ -2,11 +2,14 @@ import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarPaginationVariant } from './pagination-types.js';
 import './pagination-constants.js';
+import { hasFeatureFailed, retryFeatures } from '../../base/feature-failure.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Draws the load-more button with the `more` feature. */
+/** Draws the load-more button with the `more` feature, or a Retry notice if it failed to load. */
 export function renderMore(host: PaginationHost, variant: WarPaginationVariant) {
-  return host.renderFeature('more', variant);
+  return hasFeatureFailed(host, 'more')
+    ? renderLoadError(host, true)
+    : host.renderFeature('more', variant);
 }
 
 /** Draws the summary text with the `info` feature. */
@@ -47,12 +50,15 @@ function renderItemList(host: PaginationHost, items: PaginationHost['items']) {
       </ul>`;
 }
 
-/** Renders the load error message with its retry button. */
-function renderLoadError(host: PaginationHost) {
-  return host.error
+/** Renders the message of a failed page or control load with its retry button. */
+function renderLoadError(host: PaginationHost, isBroken: boolean) {
+  return host.error || isBroken
     ? html`<span part="error" role="alert"
         >${host.text('paginationLoadError')}
-        <button type="button" @click=${() => void host.retry()}>
+        <button
+          type="button"
+          @click=${() => (isBroken ? retryFeatures(host) : void host.retry())}
+        >
           ${host.text('paginationRetry')}
         </button></span
       >`
@@ -78,7 +84,11 @@ export function render(host: PaginationHost) {
         ${list}
       </nav>`
     : html`<div part="nav" aria-busy=${busy}>${list}</div>`;
-  const error = renderLoadError(host);
+  const error = renderLoadError(
+    host,
+    (host.showPageSizeSelector && hasFeatureFailed(host, 'size')) ||
+      (host.showQuickJumper && hasFeatureFailed(host, 'jumper')),
+  );
   const layout = rule?.layout ?? host.layout;
   if (
     !host.showInfo &&
