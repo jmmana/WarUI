@@ -9,7 +9,7 @@ import './cascading-select-loading.js';
 import { searchOptions } from './cascading-select-search.js';
 import { getOptionId } from './cascading-select-render-value.js';
 import './cascading-select-form.js';
-import { onOptionClick, onHover } from './cascading-select-interaction.js';
+import { onOptionClick, onHover } from './cascading-select-pointer.js';
 
 /** Executes renderLabel for WarCascadingSelect. */
 export function renderLabel(host: CascadingSelectHost, node: CascadingNode): TemplateResult | string {
