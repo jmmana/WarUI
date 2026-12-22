@@ -1,4 +1,4 @@
-import { ratingProviderValues } from '../rating/rating-config.js';
+import { getRatingProviderValues } from '../../base/ui-config-providers.js';
 import { PROVIDED } from './resizable-box-values.js';
 import type { WarResizableBoxDiagnostic } from './resizable-box-types.js';
 import { getResizableBoxHost } from './resizable-box-host.js';
@@ -9,7 +9,7 @@ export abstract class ResizableBoxBaseProvider extends ResizableBoxBaseState {
   /** Copies the provider defaults into the properties the page did not set. @exception default-path */
   private readonly applyProvider = (): void => {
     const host = getResizableBoxHost(this);
-    const values = ratingProviderValues(this) as unknown as Record<
+    const values = getRatingProviderValues(this) as unknown as Record<
       string,
       unknown
     >;
