@@ -227,6 +227,7 @@ describe('WarTabs forms and steps', () => {
 describe('WarTabs content and text', () => {
   it('shows badges, states, empty and retry', async () => {
     const tabs = await mount({
+      emptyState: true,
       items: [
         { value: 'a', label: 'Alpha', badge: 500, error: 'Boom' },
         { value: 'b', label: 'Beta' },

@@ -20,6 +20,7 @@ import {
   type DiagramMessages,
 } from '@warlockcode/warui-core/diagram/i18n';
 import { sanitizeTokens } from '@warlockcode/warui-core/diagram/theming';
+import { closestAttribute } from '../../base/locale-watch.js';
 
 /** The pieces of the diagram the extras read and write. */
 export interface DiagramExtrasHost extends ReactiveControllerHost, HTMLElement {
@@ -102,20 +103,21 @@ export class DiagramExtras implements ReactiveController {
     const host = this.host;
     const dir = this.getDirection();
     if (host.getAttribute('dir') !== dir) host.setAttribute('dir', dir);
-    const lang = host.locale || 'en';
-    if (host.getAttribute('lang') !== lang) host.setAttribute('lang', lang);
+    // Without its own `locale` the diagram follows the page, so `lang` is left alone.
+    if (host.locale && host.getAttribute('lang') !== host.locale)
+      host.setAttribute('lang', host.locale);
     const cfg = this.animator.resolve();
     host.style.setProperty('--war-diagram-motion-duration', `${cfg.duration}ms`);
     host.style.setProperty('--war-diagram-motion-easing', easingToCss(this.host.animation?.easing));
-    if (this.lastLocale && this.lastLocale !== host.locale)
+    if (this.lastLocale && this.lastLocale !== this.localeTag)
       host.dispatchEvent(
         new CustomEvent('war-locale-change', {
-          detail: { previous: this.lastLocale, next: host.locale },
+          detail: { previous: this.lastLocale, next: this.localeTag },
           bubbles: true,
           composed: true,
         }),
       );
-    this.lastLocale = host.locale;
+    this.lastLocale = this.localeTag;
   }
 
   // Animation API
@@ -224,11 +226,11 @@ export class DiagramExtras implements ReactiveController {
 
   private resolverFor(): DiagramMessageResolver {
     const h = this.host;
-    const key = JSON.stringify([h.locale, h.messages, h.fallbackLocales, h.showMessageKeys]);
+    const key = JSON.stringify([this.localeTag, h.messages, h.fallbackLocales, h.showMessageKeys]);
     if (!this.resolver || key !== this.resolverKey) {
       this.resolverKey = key;
       this.resolver = createMessageResolver({
-        locale: h.locale || 'en',
+        locale: this.localeTag,
         overrides: h.messages,
         fallbackLocales: h.fallbackLocales,
         showKeys: h.showMessageKeys,
@@ -248,11 +250,16 @@ export class DiagramExtras implements ReactiveController {
     return this.resolverFor().t(key, params);
   }
 
+  /** The `locale` property, or the `lang` around the element. */
+  private get localeTag(): string {
+    return this.host.locale || closestAttribute(this.host, 'lang') || 'en';
+  }
+
   setLocale(locale: string): void {
     this.host.locale = locale;
   }
 
   getDirection(): DiagramTextDirection {
-    return resolveDiagramDirection(this.host.textDirection, this.host.locale || 'en');
+    return resolveDiagramDirection(this.host.textDirection, this.localeTag);
   }
 }

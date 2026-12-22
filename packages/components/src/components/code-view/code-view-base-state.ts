@@ -1,6 +1,7 @@
 import { getCodeViewHost } from './code-view-host.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { resolveLanguage } from './code-view-constants.js';
+import { closestAttribute } from '../../base/locale-watch.js';
 import { codeViewMessages } from './code-view-messages.js';
 import type { WarCodeViewMessages } from './code-view-messages.js';
 import type {
@@ -66,7 +67,7 @@ export class CodeViewStateBase extends WarElement {
   private get msg(): WarCodeViewMessages {
     const host = getCodeViewHost(this);
     return codeViewMessages(
-      host.locale || this.ownerDocument.documentElement.lang || 'en',
+      host.locale || closestAttribute(this as unknown as Element, 'lang') || 'en',
     );
   }
 

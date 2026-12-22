@@ -32,7 +32,9 @@ function renderZoomControls(host: DiagramHost) {
       ${
         host.zoomPresets.includes(host.viewport.zoom)
           ? nothing
-          : html`<option value="">Custom</option>`
+          : html`<option value="">
+              ${host.extras.t('toolbar.text.custom')}
+            </option>`
       }
       ${host.zoomPresets.map((zoom) => html`<option value=${zoom}>${Math.round(zoom * 100)}%</option>`)}
     </select>
@@ -54,14 +56,14 @@ function renderFitButtons(host: DiagramHost) {
       aria-label=${host.extras.t('toolbar.fit')}
       @click=${() => host.fitToContent()}
     >
-      Fit
+      ${host.extras.t('toolbar.text.fit')}
     </button>
     <button
       type="button"
       aria-label=${host.extras.t('toolbar.fitSelection')}
       @click=${() => host.fitToSelection()}
     >
-      Selection
+      ${host.extras.t('toolbar.text.fitSelection')}
     </button>
   `;
 }
@@ -76,7 +78,7 @@ function renderEditControls(host: DiagramHost) {
       aria-disabled=${host.readOnly ? 'true' : nothing}
       @click=${() => host.addTable()}
     >
-      + Table
+      ${host.extras.t('toolbar.text.addTable')}
     </button>
     <button
       type="button"
@@ -85,7 +87,7 @@ function renderEditControls(host: DiagramHost) {
       aria-disabled=${host.readOnly ? 'true' : nothing}
       @click=${() => host.autoLayout()}
     >
-      Layout
+      ${host.extras.t('toolbar.text.autoLayout')}
     </button>
     <label class="tool-check"
       ><input
@@ -98,7 +100,7 @@ function renderEditControls(host: DiagramHost) {
             : 0;
         }}
       />
-      Snap</label
+      ${host.extras.t('toolbar.text.snap')}</label
     >
   `;
 }
@@ -115,14 +117,14 @@ function renderExportImport(host: DiagramHost) {
         el.value = '';
       }}
     >
-      <option value="">Export</option>
+      <option value="">${host.extras.t('toolbar.text.export')}</option>
       <option value="json">JSON</option>
       <option value="svg">SVG</option>
       <option value="png">PNG</option>
       <option value="sql">SQL (CREATE TABLE)</option>
     </select>
     <label class="tool-check import"
-      >Import<input
+      >${host.extras.t('toolbar.text.import')}<input
         type="file"
         accept="application/json,.json"
         aria-label=${host.extras.t('toolbar.import')}
@@ -141,7 +143,7 @@ function renderHistoryButtons(host: DiagramHost) {
       ?disabled=${!host.canUndo || host.readOnly}
       @click=${() => host.undo()}
     >
-      Undo
+      ${host.extras.t('toolbar.text.undo')}
     </button>
     <button
       type="button"
@@ -149,7 +151,7 @@ function renderHistoryButtons(host: DiagramHost) {
       ?disabled=${!host.canRedo || host.readOnly}
       @click=${() => host.redo()}
     >
-      Redo
+      ${host.extras.t('toolbar.text.redo')}
     </button>
     <button
       type="button"
@@ -157,7 +159,7 @@ function renderHistoryButtons(host: DiagramHost) {
       ?disabled=${!host.canNavigateBack}
       @click=${() => host.navigateBack()}
     >
-      Back
+      ${host.extras.t('toolbar.text.back')}
     </button>
     <button
       type="button"
@@ -165,7 +167,7 @@ function renderHistoryButtons(host: DiagramHost) {
       ?disabled=${!host.canNavigateForward}
       @click=${() => host.navigateForward()}
     >
-      Forward
+      ${host.extras.t('toolbar.text.forward')}
     </button>
   `;
 }

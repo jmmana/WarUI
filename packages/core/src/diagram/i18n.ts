@@ -4,11 +4,14 @@
  * direction handling and bidi-safe text helpers. No DOM access.
  */
 
+import { DIAGRAM_TOOLBAR_TEXTS } from './i18n-toolbar.js';
+
 export type DiagramMessages = Record<string, string>;
 export type DiagramTextDirection = 'ltr' | 'rtl';
 export type DiagramTextDirectionOption = DiagramTextDirection | 'auto';
 
 export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
+  ...DIAGRAM_TOOLBAR_TEXTS.en,
   'toolbar.label': 'Diagram viewport controls',
   'toolbar.zoomOut': 'Zoom out',
   'toolbar.zoomIn': 'Zoom in',
@@ -39,6 +42,7 @@ export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
 
 /** Spanish chrome strings bundled with the component. */
 export const SPANISH_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
+  ...DIAGRAM_TOOLBAR_TEXTS.es,
   'toolbar.label': 'Controles de vista del diagrama',
   'toolbar.zoomOut': 'Alejar',
   'toolbar.zoomIn': 'Acercar',
