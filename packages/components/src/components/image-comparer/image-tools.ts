@@ -98,11 +98,7 @@ export function averageHash(rgba: ArrayLike<number>): string {
   return grey.map((g) => (g >= mean ? '1' : '0')).join('');
 }
 
-export const similarity = (a: string, b: string): number => {
-  let same = 0;
-  for (let i = 0; i < a.length; i++) if (a[i] === b[i]) same++;
-  return same / (a.length || 1);
-};
+export { computeSimilarity as similarity } from './image-similarity.js';
 
 export interface WarTileSource {
   /** Full size of the picture in pixels at the sharpest level. */
@@ -198,15 +194,4 @@ export class TileCache<T> {
   }
 }
 
-/** Colour of a pixel as `#rrggbb` and `rgba()` text. */
-export function pixelText(rgba: ArrayLike<number>): {
-  hex: string;
-  css: string;
-} {
-  const [r = 0, g = 0, b = 0, a = 255] = Array.from(rgba);
-  const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-  return {
-    hex,
-    css: `${'rgb'}a(${r}, ${g}, ${b}, ${Math.round((a / 255) * 100) / 100})`,
-  };
-}
+export { formatPixelText as pixelText } from './image-pixel.js';

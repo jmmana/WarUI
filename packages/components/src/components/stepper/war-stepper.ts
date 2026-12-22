@@ -48,6 +48,10 @@ registerMessages('stepper', 'en', stepperMessages);
 export class WarStepper extends WarStepperBaseLifecycle {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    persistence: {
+      props: { persistKey: '' },
+      load: () => import('./features/persistence.js'),
+    },
     mobile: {
       props: { variant: 'default', mobileBelow: 0 },
       load: () => import('./features/mobile.js'),

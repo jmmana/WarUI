@@ -1,10 +1,10 @@
 import type { WarToggleSource, WarToggleHistoryEntry } from './toggle-button-types.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import { LocaleController } from '../../controllers/locale-controller.js';
 import type { WarToggleButton } from './war-toggle-button.js';
 
 /** Private members of WarToggleButton that the split behavior classes reach through the host view. */
 export interface ToggleButtonInternals {
-  readonly localizer: LocalizeController;
+  readonly localizer: LocaleController;
   pressedState: boolean;
   writing: boolean;
   controlled: boolean;

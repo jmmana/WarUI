@@ -322,7 +322,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 353 | **45.4 %** |
 | 🟡 WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 388 | **50.5 %** |
 | 🟡 WarMonthYearPicker | Date & Time | [#1053](https://github.com/jmmana/warui/issues/1053) | 745 | 147 | **19.7 %** |
-| ⚪ WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 0 | **0.0 %** |
+| 🟡 WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 7 | **0.9 %** |
 | 🟢 WarCountdown | Date & Time | [#2549](https://github.com/jmmana/warui/issues/2549) | 108 | 108 | **100.0 %** |
 | 🟢 WarAppBar | Navigation | [#1756](https://github.com/jmmana/warui/issues/1756) | 132 | 132 | **100.0 %** |
 | 🟢 WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 132 | **100.0 %** |
@@ -395,7 +395,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 10 | **1.3 %** |
 | 🟡 WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 39 | **8.9 %** |
 | 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 44 | **8.5 %** |
-| ⚪ WarCodeEditor | Enterprise Productivity | [#1190](https://github.com/jmmana/warui/issues/1190) | 728 | 0 | **0.0 %** |
+| 🟡 WarCodeEditor | Enterprise Productivity | [#1190](https://github.com/jmmana/warui/issues/1190) | 728 | 8 | **1.1 %** |
 | 🟢 WarFileUploader | Media & Documents | [#73](https://github.com/jmmana/warui/issues/73) | 132 | 132 | **100.0 %** |
 | 🟡 WarFileManager | Media & Documents | [#87](https://github.com/jmmana/warui/issues/87) | 748 | 11 | **1.5 %** |
 | 🟢 WarImageViewer | Media & Documents | [#14](https://github.com/jmmana/warui/issues/14) | 132 | 132 | **100.0 %** |
