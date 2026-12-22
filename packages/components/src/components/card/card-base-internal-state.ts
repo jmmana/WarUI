@@ -3,12 +3,15 @@ import type { WarCard } from './war-card.js';
 import { nextDeterministicId } from './card-reliability.js';
 import { getCardHost } from './card-host.js';
 import { CardLocalize } from './card-i18n.js';
-import { CompositionGuard, resolveActionOrder } from './card-format.js';
-import { CardActions } from './card-actions.js';
+import { CompositionGuard } from './card-format.js';
+import type { CardActions } from './card-actions.js';
+import { featureModule } from '../../base/features.js';
+import type { getActions } from './features/actions.js';
 import { CardValidation } from './card-integration.js';
 import { CardSurfacePropertiesBase } from './card-base-surface-properties.js';
-import { renderName } from './card-announce-format-menu.js';
-import { getWorking, resolveCardId, syncValidationMessages } from './card-input-events.js';
+import { resolveCardId, syncValidationMessages } from './card-input-events.js';
+
+type CardActionsFeature = { getActions: typeof getActions };
 
 let counter = 0;
 
@@ -57,23 +60,15 @@ export class CardInternalStateBase extends CardSurfacePropertiesBase {
 
   protected warnedName = false;
 
-  protected readonly actions = new CardActions(this, {
-    emit: (name, detail, options) => this.emit(name, detail, options),
-    message: (key, values) => this.i18n.message(key, values),
-    navigate: (url, newTab) => getCardHost(this).navigate(url, newTab),
-    rtl: () => getCardHost(this).rtl(),
-    primaryLast: () =>
-      resolveActionOrder(this.actionOrder, this.i18n.locale) === 'primary-last',
-    announce: (text) => {
-      this.announcement = text;
-    },
-    name: () => renderName(getCardHost(this)),
-    blocked: () => getWorking(getCardHost(this)),
-    uid: () => this.uid,
-  });
+  /** The declarative actions, once their feature has loaded. */
+  protected get actions(): CardActions | undefined {
+    return featureModule<CardActionsFeature>(this, 'actions')?.getActions(
+      getCardHost(this),
+    );
+  }
 
   protected readonly onActionKey = (event: KeyboardEvent): void =>
-    this.actions.onShortcut(event);
+    this.actions?.onShortcut(event);
 
   protected observer?: MutationObserver;
 

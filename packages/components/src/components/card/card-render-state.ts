@@ -188,7 +188,7 @@ function computeLoading(host: CardHost, has: (name: CardSlotName) => boolean) {
   const metaInFooter = metaPosition === 'footer' && host.meta;
   const hasBodyContent = has('body') || has('default') || host.body.trim() !== '';
   const hasFooterContent = has('footer') || host.footer.trim() !== '' || !!metaInFooter;
-  const declared = host.actions.list().length > 0;
+  const declared = !!host.actions?.list().length;
   const hasActions = has('actions') || declared;
   const responsive = getResponsive(host);
   const mediaUrl = safeMediaUrl(host.mediaSrc);

@@ -152,7 +152,7 @@ function computeEmptyState(isEmpty: boolean, dividers: Set<string>, host: CardHo
     ? host.region(
       'actions',
       dividers,
-      html`${declared ? host.actions.renderRegion() : nothing}
+      html`${declared ? host.actions?.renderRegion() : nothing}
             <div class="slotted" ?inert=${host.busy || host.actionsDisabled}>
               <slot name="actions"></slot>
             </div>`
