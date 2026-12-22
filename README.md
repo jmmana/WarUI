@@ -383,7 +383,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 111 | **100.0 %** |
 | 🟢 WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 108 | **100.0 %** |
 | 🟢 WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 132 | **100.0 %** |
-| ⚪ WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 0 | **0.0 %** |
+| 🟡 WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 11 | **1.4 %** |
 | 🟢 WarOrgChart | Charts & Data Viz | [#2172](https://github.com/jmmana/warui/issues/2172) | 132 | 132 | **100.0 %** |
 | 🟢 WarWordCloud | Charts & Data Viz | [#2045](https://github.com/jmmana/warui/issues/2045) | 108 | 108 | **100.0 %** |
 | ⚪ WarScheduler | Enterprise Productivity | [#86](https://github.com/jmmana/warui/issues/86) | 787 | 0 | **0.0 %** |

@@ -11,7 +11,7 @@ import type { WarGeoMapExportKind } from './geo-map-types.js';
 const NS = 'http://www.w3.org/2000/svg';
 
 /** A colour as the page computes it. */
-function readStyle(element: Element | null, name: string): string {
+function getStyleValue(element: Element | null, name: string): string {
   return element ? getComputedStyle(element).getPropertyValue(name).trim() : '';
 }
 
@@ -20,13 +20,13 @@ function resolveColor(host: GeoMapHost, value: string): string {
   const probe = host.ownerDocument.createElement('span');
   probe.style.setProperty('background-color', value);
   host.renderRoot.append(probe);
-  const color = readStyle(probe, 'background-color');
+  const color = getStyleValue(probe, 'background-color');
   probe.remove();
   return color;
 }
 
 /** The label and colour of every legend row on screen. */
-function listLegend(host: GeoMapHost): { label: string; fill: string }[] {
+function getLegendRows(host: GeoMapHost): { label: string; fill: string }[] {
   const root = host.renderRoot;
   const ends = [...root.querySelectorAll('.scale .end')].map((node, i) => ({
     label: node.textContent.trim(),
@@ -40,7 +40,7 @@ function listLegend(host: GeoMapHost): { label: string; fill: string }[] {
   const rows = [...root.querySelectorAll('.legend li, .no-data')].map(
     (node) => ({
       label: node.textContent.trim(),
-      fill: readStyle(node.querySelector('.swatch'), 'background-color'),
+      fill: getStyleValue(node.querySelector('.swatch'), 'background-color'),
     }),
   );
   return [...ends, ...rows];
@@ -68,14 +68,14 @@ function createEntry(
 }
 
 /** Draws the legend under the map and returns the added height. */
-function appendLegend(
+function renderLegendRows(
   host: GeoMapHost,
   target: Element,
   top: number,
   width: number,
 ): number {
-  const color = readStyle(host, 'color');
-  const items = listLegend(host);
+  const color = getStyleValue(host, 'color');
+  const items = getLegendRows(host);
   let x = 8;
   let y = top + 16;
   for (const item of items) {
@@ -91,19 +91,19 @@ function appendLegend(
 }
 
 /** The map and its legend as standalone SVG text, without tiles. */
-export function toSvg(host: GeoMapHost): string {
+export function getSvgText(host: GeoMapHost): string {
   const source = host.renderRoot.querySelector<SVGSVGElement>('.map svg');
   if (!source) throw new Error('The map has nothing to export');
   const text = toSvgText(source, {
     title: host.heading || undefined,
-    background: readStyle(host, '--war-color-surface') || 'transparent',
+    background: getStyleValue(host, '--war-color-surface') || 'transparent',
     includeAnnotations: false,
   });
   const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
   const svg = parsed.documentElement;
   const width = Number(svg.getAttribute('width'));
   const top = Number(svg.getAttribute('height'));
-  const height = top + appendLegend(host, svg, top, width);
+  const height = top + renderLegendRows(host, svg, top, width);
   svg.setAttribute('height', String(height));
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('aria-label', host.label || host.heading || '');
@@ -111,12 +111,12 @@ export function toSvg(host: GeoMapHost): string {
 }
 
 /** The table behind the map as CSV text, safe against spreadsheet formulas. */
-export function toCsvText(host: GeoMapHost): string {
+export function getCsvText(host: GeoMapHost): string {
   return toCsv(
     [
-      host.text('geoMapName'),
-      host.text('geoMapKind'),
-      host.text('geoMapValue'),
+      host.formatText('geoMapName'),
+      host.formatText('geoMapKind'),
+      host.formatText('geoMapValue'),
     ],
     getRows(host).map((row) => ({
       key: row.name,
@@ -128,19 +128,19 @@ export function toCsvText(host: GeoMapHost): string {
 }
 
 /** The drawing as a PNG. */
-export function toPng(host: GeoMapHost, scale = 2): Promise<Blob> {
-  return createPng(toSvg(host), scale);
+export function createPngBlob(host: GeoMapHost, scale = 2): Promise<Blob> {
+  return createPng(getSvgText(host), scale);
 }
 
 /** Builds one kind of file and saves it. */
-export async function downloadFile(
+export async function emitDownload(
   host: GeoMapHost,
   kind: WarGeoMapExportKind,
 ): Promise<void> {
   const blob =
     kind === 'png'
-      ? await toPng(host)
-      : new Blob([kind === 'svg' ? toSvg(host) : toCsvText(host)], {
+      ? await createPngBlob(host)
+      : new Blob([kind === 'svg' ? getSvgText(host) : getCsvText(host)], {
           type: kind === 'svg' ? 'image/svg+xml' : 'text/csv',
         });
   const name = (host.heading || host.label || 'map')

@@ -11,11 +11,11 @@ import {
 } from '@warlockcode/warui-core/geo/view';
 import { cssomStyle } from '../../../base/cssom-style.js';
 import { formatGeoValue } from '../geo-map-data.js';
-import { toScreen, zoomToBounds } from '../geo-map-actions.js';
-import { createLocator, listPoints } from '../geo-map-places.js';
+import { getScreenPoint, applyBoundsZoom } from '../geo-map-actions.js';
+import { createLocator, getPoints } from '../geo-map-places.js';
 import type { GeoMapHost } from '../geo-map-host.js';
 import type { WarGeoMapFlow, WarGeoMapPoint } from '../geo-map-types.js';
-export { layerStyles as styles } from './layers-styles.js';
+export { layerStyles as styles } from '../geo-map-layer-styles.js';
 
 interface Marker extends GeoCluster {
   radius: number;
@@ -31,8 +31,8 @@ interface Layout {
 const layouts = new WeakMap<object, Layout>();
 
 /** Points in world units, projected once per model. */
-function locatePoints(host: GeoMapHost): Layout['located'] {
-  return listPoints(host.points).map((p) => {
+function getLocatedPoints(host: GeoMapHost): Layout['located'] {
+  return getPoints(host.points).map((p) => {
     const [x, y] = host.model.project(p.lon, p.lat);
     return { x, y, value: Number(p.value) || 0 };
   });
@@ -47,8 +47,8 @@ function getLayout(host: GeoMapHost): Layout {
   const key = `${step}|${host.model.unit}|${host.model.central}`;
   const held = layouts.get(host);
   if (held?.key === key && held.points === host.points) return held;
-  const points = listPoints(host.points);
-  const located = locatePoints(host);
+  const points = getPoints(host.points);
+  const located = getLocatedPoints(host);
   const groups = clusterPoints(located, step);
   const largest = located.reduce((m, p) => Math.max(m, p.value), 0);
   const markers = groups.map((group) => ({
@@ -70,12 +70,12 @@ function getRadius(group: GeoCluster, largest: number): number {
 }
 
 /** The text of a marker: the point and its value, or how many it groups. */
-export function describeMarker(
+export function formatMarker(
   host: GeoMapHost,
   index: number,
 ): { title: string; lines: string[] } {
   const marker = getLayout(host).markers[index]!;
-  const points = listPoints(host.points);
+  const points = getPoints(host.points);
   const first = points[marker.members[0]!]!;
   const value = marker.members.some((i) => points[i]!.value !== undefined)
     ? [formatGeoValue(host, marker.value)]
@@ -83,8 +83,8 @@ export function describeMarker(
   return {
     title:
       marker.members.length > 1
-        ? host.text('geoMapCluster', { count: marker.members.length })
-        : (first.label ?? first.id ?? host.text('geoMapKindPlace')),
+        ? host.formatText('geoMapCluster', { count: marker.members.length })
+        : (first.label ?? first.id ?? host.formatText('geoMapKindPlace')),
     lines: value,
   };
 }
@@ -99,11 +99,11 @@ export function getMarkerCenter(
 }
 
 /** A click or Enter on a marker: zooms into a cluster or reports a point. */
-export function activateMarker(host: GeoMapHost, index: number): void {
+export function handleMarker(host: GeoMapHost, index: number): void {
   const layout = getLayout(host);
   const marker = layout.markers[index];
   if (!marker) return;
-  const all = listPoints(host.points);
+  const all = getPoints(host.points);
   const points = marker.members.map((i) => all[i]!);
   if (!host.emit('point-click', { points }, { cancelable: true })) return;
   if (points.length < 2) return;
@@ -111,11 +111,11 @@ export function activateMarker(host: GeoMapHost, index: number): void {
   for (const i of marker.members)
     extendBounds(bounds, layout.located[i]!.x, layout.located[i]!.y);
   host.markerFocus = 0;
-  zoomToBounds(host, bounds);
+  applyBoundsZoom(host, bounds);
 }
 
 /** The marker an arrow key leads to. */
-export function findMarker(
+export function getNeighbourMarker(
   host: GeoMapHost,
   from: number,
   key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight',
@@ -150,7 +150,7 @@ function renderFlows(host: GeoMapHost, unit: number): SVGTemplateResult[] {
     ? host.flows
     : [];
   const locate = createLocator(
-    listPoints(host.points),
+    getPoints(host.points),
     host.model.regions,
     host.model.project,
   );
@@ -173,10 +173,10 @@ function renderMarker(
   index: number,
   unit: number,
 ): SVGTemplateResult {
-  const points = listPoints(host.points);
+  const points = getPoints(host.points);
   const isCluster = marker.members.length > 1;
   const color = isCluster ? undefined : points[marker.members[0]!]!.color;
-  const { title, lines } = describeMarker(host, index);
+  const { title, lines } = formatMarker(host, index);
   return svg`<g class="marker ${isCluster ? 'cluster' : ''}" role="button"
     part=${isCluster ? 'cluster' : 'point'} data-marker=${index}
     tabindex=${index === host.markerFocus ? 0 : -1}
@@ -194,7 +194,7 @@ export function render(host: GeoMapHost): SVGTemplateResult {
   const { width, height } = host.getSize();
   return svg`<g class="flows">${renderFlows(host, unit)}</g>
     <g class="markers">${markers.map((marker, i) => {
-      const [x, y] = toScreen(host, [marker.x, marker.y]);
+      const [x, y] = getScreenPoint(host, [marker.x, marker.y]);
       const isShown = x > -30 && x < width + 30 && y > -30 && y < height + 30;
       return isShown || i === host.markerFocus
         ? renderMarker(host, marker, i, unit)

@@ -18,7 +18,7 @@ function renderNoData(host: GeoMapHost) {
             background: 'var(--war-geo-no-data, var(--_no-data))',
           })}
         ></span
-        >${host.text('geoMapNoData')}</span
+        >${host.formatText('geoMapNoData')}</span
       >`
     : nothing;
 }

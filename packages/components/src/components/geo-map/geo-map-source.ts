@@ -14,7 +14,7 @@ function applyShapes(host: GeoMapHost, input: WarGeoMapSource): void {
 }
 
 /** Reports a source that could not be read. */
-function failSource(host: GeoMapHost, error: unknown): void {
+function handleSourceError(host: GeoMapHost, error: unknown): void {
   host.shapes = [];
   host.sourceState = 'error';
   host.emit('data-error', { message: String(error) });
@@ -39,12 +39,12 @@ async function loadSource(host: GeoMapHost): Promise<void> {
     applyShapes(host, input);
     host.emit('load', { count: host.shapes.length, path: [...host.path] });
   } catch (error) {
-    if (!abort.signal.aborted) failSource(host, error);
+    if (!abort.signal.aborted) handleSourceError(host, error);
   }
 }
 
 /** Reads the current `regions`. A provider is never called on the server. */
-export function readSource(host: GeoMapHost): void {
+export function loadRegions(host: GeoMapHost): void {
   host.abort?.abort();
   const source = host.regions;
   if (!source) {
@@ -61,6 +61,6 @@ export function readSource(host: GeoMapHost): void {
   try {
     applyShapes(host, source);
   } catch (error) {
-    failSource(host, error);
+    handleSourceError(host, error);
   }
 }

@@ -13,9 +13,9 @@ export function renderState(
   state: 'loading' | 'error' | 'empty',
 ): TemplateResult {
   const text = {
-    loading: host.text('geoMapLoading'),
-    error: host.error || host.text('geoMapError'),
-    empty: host.emptyText || host.text('geoMapEmpty'),
+    loading: host.formatText('geoMapLoading'),
+    error: host.error || host.formatText('geoMapError'),
+    empty: host.emptyText || host.formatText('geoMapEmpty'),
   }[state];
   return html`<div
     class="state"
@@ -27,7 +27,7 @@ export function renderState(
     ${
       state === 'error' && typeof host.regions === 'function'
         ? html`<button type="button" @click=${() => host.reload()}>
-            ${host.text('geoMapRetry')}
+            ${host.formatText('geoMapRetry')}
           </button>`
         : nothing
     }
@@ -44,9 +44,9 @@ export function renderFeatureError(host: GeoMapHost) {
   );
   return failed
     ? html`<div class="feature" part="feature" role="alert">
-        ${host.text('geoMapFeatureError')}
+        ${host.formatText('geoMapFeatureError')}
         <button type="button" @click=${() => loadFailedFeatures(host)}>
-          ${host.text('geoMapRetry')}
+          ${host.formatText('geoMapRetry')}
         </button>
       </div>`
     : nothing;
@@ -65,7 +65,7 @@ export function renderTableArea(host: GeoMapHost) {
             aria-expanded=${isOpen}
             @click=${() => host.toggleTable()}
           >
-            ${host.text(isOpen ? 'geoMapHideTable' : 'geoMapShowTable')}
+            ${host.formatText(isOpen ? 'geoMapHideTable' : 'geoMapShowTable')}
           </button>`
         : nothing
     }

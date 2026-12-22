@@ -38,7 +38,7 @@ export interface GeoMapInternals {
   readonly disposables: Set<() => void>;
   getSize(): { width: number; height: number };
   getFit(): GeoFit;
-  text(key: string, values?: Record<string, string | number>): string;
+  formatText(key: string, values?: Record<string, string | number>): string;
   formatValue(value: unknown): string;
   feature<T>(name: string): T | undefined;
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;

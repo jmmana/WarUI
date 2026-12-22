@@ -5,7 +5,7 @@ import type { WarGeoMapRegion } from './geo-map-types.js';
 import type { GeoMapHost } from './geo-map-host.js';
 
 /** The records of `data` by their region key. */
-export function indexRecords(
+export function getRecordIndex(
   data: readonly unknown[] | undefined,
   keyField: string,
 ): Map<string, unknown> {
@@ -66,7 +66,7 @@ function getFormat(host: GeoMapHost): Intl.NumberFormat {
 }
 
 /** A category as text; objects have none. */
-function toText(value: unknown): string {
+function formatCategory(value: unknown): string {
   return typeof value === 'string' || typeof value === 'boolean'
     ? String(value)
     : '';
@@ -75,9 +75,9 @@ function toText(value: unknown): string {
 /** A value as text: the number format and unit, a category, or "No data". */
 export function formatGeoValue(host: GeoMapHost, value: unknown): string {
   if (value === undefined || value === null || value === '')
-    return host.text('geoMapNoData');
+    return host.formatText('geoMapNoData');
   const number = Number(value);
-  if (!Number.isFinite(number)) return toText(value);
+  if (!Number.isFinite(number)) return formatCategory(value);
   if (host.formatter) return host.formatter(number);
   const text = getFormat(host).format(number);
   return host.unit ? `${text} ${host.unit}` : text;

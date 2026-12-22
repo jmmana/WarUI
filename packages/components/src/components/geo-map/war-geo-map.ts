@@ -16,10 +16,10 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { chartStyles } from '../chart-kit/chart-styles.js';
 import type { GeoColors } from './geo-map-colors.js';
 import { getRegionDetail } from './geo-map-data.js';
-import { resizeMap, updateMap } from './geo-map-update.js';
-import { setMapView, zoomMap, zoomToBounds } from './geo-map-actions.js';
+import { applyWidth, updateMap } from './geo-map-update.js';
+import { setMapView, applyZoom, applyBoundsZoom } from './geo-map-actions.js';
 import type { GeoModel } from './geo-map-model.js';
-import { readSource } from './geo-map-source.js';
+import { loadRegions } from './geo-map-source.js';
 import { renderGeoMap } from './geo-map-render.js';
 import { geoMapStyles } from './geo-map-styles.js';
 import { GeoMapProps } from './geo-map-props.js';
@@ -160,12 +160,12 @@ export class WarGeoMap extends GeoMapProps {
         this.requestUpdate();
       }),
     );
-    this.disposables.add(watchWidth(this, (width) => this.resize(width)));
+    this.disposables.add(watchWidth(this, (width) => this.handleResize(width)));
     this.disposables.add(() => getGeoMapHost(this).abort?.abort());
   }
 
-  private resize(width: number): void {
-    resizeMap(getGeoMapHost(this), width);
+  private handleResize(width: number): void {
+    applyWidth(getGeoMapHost(this), width);
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -182,7 +182,10 @@ export class WarGeoMap extends GeoMapProps {
     return fitBounds(this.model.bounds, width, height);
   }
 
-  private text(key: string, values?: Record<string, string | number>): string {
+  private formatText(
+    key: string,
+    values?: Record<string, string | number>,
+  ): string {
     return lookupMessage(key, this.resolvedLocale, values);
   }
 
@@ -200,12 +203,12 @@ export class WarGeoMap extends GeoMapProps {
 
   /** Zooms in one step. */
   zoomIn(): void {
-    zoomMap(getGeoMapHost(this), 1.5);
+    applyZoom(getGeoMapHost(this), 1.5);
   }
 
   /** Zooms out one step. */
   zoomOut(): void {
-    zoomMap(getGeoMapHost(this), 1 / 1.5);
+    applyZoom(getGeoMapHost(this), 1 / 1.5);
   }
 
   /** Shows the whole map. */
@@ -227,7 +230,7 @@ export class WarGeoMap extends GeoMapProps {
   /** Zooms to one region; false when there is no region with that key. */
   zoomToRegion(key: string): boolean {
     const region = this.model?.regions.find((r) => r.id === key);
-    if (region) zoomToBounds(getGeoMapHost(this), region.bounds);
+    if (region) applyBoundsZoom(getGeoMapHost(this), region.bounds);
     return !!region;
   }
 
@@ -239,31 +242,31 @@ export class WarGeoMap extends GeoMapProps {
 
   /** Asks the provider for the regions again, or reads `regions` again. */
   reload(): void {
-    readSource(getGeoMapHost(this));
+    loadRegions(getGeoMapHost(this));
   }
 
   /** The map and its legend as SVG text, without tiles. */
   async toSVG(): Promise<string> {
     const code = await import('./geo-map-export.js');
-    return code.toSvg(getGeoMapHost(this));
+    return code.getSvgText(getGeoMapHost(this));
   }
 
   /** The map and its legend as a PNG, without tiles. */
   async toPNG(scale = 2): Promise<Blob> {
     const code = await import('./geo-map-export.js');
-    return code.toPng(getGeoMapHost(this), scale);
+    return code.createPngBlob(getGeoMapHost(this), scale);
   }
 
   /** The figures of regions, places and flows as CSV text. */
   async toCSV(): Promise<string> {
     const code = await import('./geo-map-export.js');
-    return code.toCsvText(getGeoMapHost(this));
+    return code.getCsvText(getGeoMapHost(this));
   }
 
   /** Saves the map as a file. */
   async download(kind: WarGeoMapExportKind = 'png'): Promise<void> {
     const code = await import('./geo-map-export.js');
-    await code.downloadFile(getGeoMapHost(this), kind);
+    await code.emitDownload(getGeoMapHost(this), kind);
   }
 }
 

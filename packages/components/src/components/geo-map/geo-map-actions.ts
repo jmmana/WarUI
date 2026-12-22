@@ -23,7 +23,7 @@ export function setMapView(host: GeoMapHost, next: GeoView): boolean {
 }
 
 /** Zooms about a shown point, by default the middle of the map. */
-export function zoomMap(
+export function applyZoom(
   host: GeoMapHost,
   factor: number,
   px?: number,
@@ -36,7 +36,7 @@ export function zoomMap(
     zoomAt(host.view, factor, px ?? width / 2, py ?? height / 2),
   );
   if (moved)
-    host.announcement = host.text('geoMapZoomLevel', {
+    host.announcement = host.formatText('geoMapZoomLevel', {
       zoom: new Intl.NumberFormat(host.resolvedLocale, {
         maximumFractionDigits: 1,
       }).format(host.view.k),
@@ -45,7 +45,7 @@ export function zoomMap(
 }
 
 /** Shows world-unit bounds as large as the zoom limit allows. */
-export function zoomToBounds(host: GeoMapHost, bounds: GeoBounds): void {
+export function applyBoundsZoom(host: GeoMapHost, bounds: GeoBounds): void {
   if (host.noZoom) return;
   const { width, height } = host.getSize();
   const fit = host.getFit();
@@ -59,7 +59,7 @@ export function zoomToBounds(host: GeoMapHost, bounds: GeoBounds): void {
 }
 
 /** Where a world point is shown, in drawing pixels. */
-export function toScreen(
+export function getScreenPoint(
   host: GeoMapHost,
   [x, y]: readonly [number, number],
 ): [number, number] {
@@ -69,12 +69,12 @@ export function toScreen(
 }
 
 /** Pans so that a world point is inside the shown area. */
-export function revealPoint(
+export function syncViewToPoint(
   host: GeoMapHost,
   point: readonly [number, number],
 ): void {
   const { width, height } = host.getSize();
-  const [x, y] = toScreen(host, point);
+  const [x, y] = getScreenPoint(host, point);
   if (x >= 0 && x <= width && y >= 0 && y <= height) return;
   const { view } = host;
   setMapView(host, {
@@ -110,7 +110,7 @@ function toggleSelected(host: GeoMapHost, key: string): void {
 }
 
 /** Moves to another drill level unless the application cancels it. */
-export function drillTo(
+export function applyDrill(
   host: GeoMapHost,
   path: string[],
   region?: ModelRegion,
@@ -129,11 +129,11 @@ export function drillTo(
 }
 
 /** A click or Enter on a region: drills or selects. */
-export function activateRegion(host: GeoMapHost, key: string): void {
+export function handleRegion(host: GeoMapHost, key: string): void {
   const region = host.model.regions.find((r) => r.id === key);
   if (!region) return;
   const detail = getRegionDetail(host, region);
   if (!host.emit('region-click', detail, { cancelable: true })) return;
-  if (host.drill) drillTo(host, [...host.path, key], region);
+  if (host.drill) applyDrill(host, [...host.path, key], region);
   else toggleSelected(host, key);
 }

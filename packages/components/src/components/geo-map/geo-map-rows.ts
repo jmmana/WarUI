@@ -1,6 +1,6 @@
 /* The rows of the text alternative: regions, places and flows. */
 import { getRegionName, getRegionValue } from './geo-map-data.js';
-import { listPoints } from './geo-map-places.js';
+import { getPoints } from './geo-map-places.js';
 import type { GeoMapHost } from './geo-map-host.js';
 import type { WarGeoMapFlow } from './geo-map-types.js';
 
@@ -25,14 +25,18 @@ export function getRows(host: GeoMapHost): GeoRow[] {
     names.set(region.id, name);
     return {
       name,
-      kind: host.text('geoMapKindRegion'),
+      kind: host.formatText('geoMapKindRegion'),
       value: getRegionValue(host, region.id),
     };
   });
-  for (const point of listPoints(host.points)) {
+  for (const point of getPoints(host.points)) {
     const name = point.label ?? point.id ?? `${point.lat}, ${point.lon}`;
     if (point.id) names.set(point.id, name);
-    rows.push({ name, kind: host.text('geoMapKindPlace'), value: point.value });
+    rows.push({
+      name,
+      kind: host.formatText('geoMapKindPlace'),
+      value: point.value,
+    });
   }
   const flows: readonly WarGeoMapFlow[] = Array.isArray(host.flows)
     ? host.flows
@@ -42,7 +46,7 @@ export function getRows(host: GeoMapHost): GeoRow[] {
       name:
         flow.label ??
         `${getEndName(names, flow.from)} → ${getEndName(names, flow.to)}`,
-      kind: host.text('geoMapKindFlow'),
+      kind: host.formatText('geoMapKindFlow'),
       value: flow.value,
     });
   return rows;

@@ -49,7 +49,7 @@ interface Projected {
 }
 
 /** Projects the rings of one shape, without ranking them yet. */
-function projectShape(
+function getProjectedShape(
   shape: GeoShape,
   central: number,
   project: (lon: number, lat: number) => [number, number],
@@ -97,7 +97,7 @@ function getCentroid(line: Float64Array): [number, number, number] {
 }
 
 /** Moves a region to world units, ranks its vertices and finds its middle. */
-function finishRegion(
+function updateRegion(
   { region, isOuter }: Projected,
   scale: number,
 ): ModelRegion {
@@ -117,14 +117,16 @@ function finishRegion(
 }
 
 /** Projects shapes and places so that the data spans `WORLD` units. */
-export function buildModel(
+export function createModel(
   shapes: readonly GeoShape[],
   places: readonly (readonly [number, number])[],
   projection: WarGeoProjection,
 ): GeoModel {
   const central = findCentralMeridian(shapes, places);
   const raw = createProjection(projection, central);
-  const projected = shapes.map((shape) => projectShape(shape, central, raw));
+  const projected = shapes.map((shape) =>
+    getProjectedShape(shape, central, raw),
+  );
   const bounds = createBounds();
   for (const { region } of projected) {
     extendBounds(bounds, region.bounds[0], region.bounds[1]);
@@ -135,7 +137,7 @@ export function buildModel(
   const span = Math.max(bounds[2] - bounds[0], bounds[3] - bounds[1]);
   const scale = WORLD / (span > 0 ? span : 1);
   return {
-    regions: projected.map((item) => finishRegion(item, scale)),
+    regions: projected.map((item) => updateRegion(item, scale)),
     bounds: bounds.map((v) => v * scale) as GeoBounds,
     central,
     unit: scale,
@@ -147,7 +149,7 @@ export function buildModel(
 }
 
 /** The path of every region at a tolerance in world units. */
-export function writePaths(
+export function formatPaths(
   regions: readonly ModelRegion[],
   tolerance: number,
 ): string[] {

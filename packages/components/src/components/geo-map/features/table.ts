@@ -3,7 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { formatGeoValue } from '../geo-map-data.js';
 import { getRows, type GeoRow } from '../geo-map-rows.js';
 import type { GeoMapHost } from '../geo-map-host.js';
-export { tableStyles as styles } from './table-styles.js';
+export { tableStyles as styles } from '../geo-map-table-styles.js';
 
 type Column = keyof GeoRow;
 
@@ -25,7 +25,7 @@ function getState(host: GeoMapHost): TableState {
 }
 
 /** Rows in the chosen order; rows without a value go last. */
-function sortRows(host: GeoMapHost, rows: GeoRow[]): GeoRow[] {
+function getSortedRows(host: GeoMapHost, rows: GeoRow[]): GeoRow[] {
   const { column, direction } = getState(host);
   if (!column) return rows;
   const collator = new Intl.Collator(host.resolvedLocale, { numeric: true });
@@ -72,17 +72,17 @@ function renderHeader(
 /** The table and the button that shows more rows. */
 export function render(host: GeoMapHost): TemplateResult {
   const state = getState(host);
-  const rows = sortRows(host, getRows(host));
+  const rows = getSortedRows(host, getRows(host));
   return html`<div class="table-box" tabindex="0">
     <table part="table">
       <caption class="sr-only">
-        ${host.label || host.heading || host.text('geoMapLabel')}
+        ${host.label || host.heading || host.formatText('geoMapLabel')}
       </caption>
       <thead>
         <tr>
-          ${renderHeader(host, 'name', host.text('geoMapName'))}
-          ${renderHeader(host, 'kind', host.text('geoMapKind'))}
-          ${renderHeader(host, 'value', host.text('geoMapValue'))}
+          ${renderHeader(host, 'name', host.formatText('geoMapName'))}
+          ${renderHeader(host, 'kind', host.formatText('geoMapKind'))}
+          ${renderHeader(host, 'value', host.formatText('geoMapValue'))}
         </tr>
       </thead>
       <tbody>
@@ -105,7 +105,7 @@ export function render(host: GeoMapHost): TemplateResult {
               host.requestUpdate();
             }}
           >
-            ${host.text('geoMapMore')}
+            ${host.formatText('geoMapMore')}
           </button>`
         : nothing
     }

@@ -31,13 +31,13 @@ export interface GeoColors {
 export const NO_DATA_FILL = 'var(--war-geo-no-data, var(--_no-data))';
 
 /** A colour between the low and high tokens; `t` from 0 to 1. */
-export function mixColor(t: number): string {
+export function getMixedColor(t: number): string {
   const share = Math.round(Math.max(0, Math.min(1, t)) * 100);
   return `color-mix(in oklab, var(--war-geo-high, var(--_high)) ${share}%, var(--war-geo-low, var(--_low)))`;
 }
 
 /** A number when the value is one, otherwise undefined. */
-function readNumber(value: unknown): number | undefined {
+function getNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   const number = Number(value);
   return Number.isFinite(number) ? number : undefined;
@@ -96,10 +96,11 @@ function createSteppedColors(
     key: String(i),
     // Isolated left to right, so that ranges keep their order in RTL.
     label: `\u2066${options.format(breaks[i]!)} – ${options.format(breaks[i + 1]!)}\u2069`,
-    color: list?.[i % list.length] ?? mixColor(count > 1 ? i / (count - 1) : 1),
+    color:
+      list?.[i % list.length] ?? getMixedColor(count > 1 ? i / (count - 1) : 1),
   }));
   const classOf = (value: unknown) => {
-    const number = readNumber(value);
+    const number = getNumber(value);
     return number === undefined || !count
       ? undefined
       : String(getClass(number, breaks));
@@ -121,7 +122,7 @@ export function createColors(
   if (options.scale === 'categorical')
     return createCategoricalColors(values, options);
   const numbers = values
-    .map(readNumber)
+    .map(getNumber)
     .filter((v): v is number => v !== undefined);
   if (options.scale === 'stepped') return createSteppedColors(numbers, options);
   const min =
@@ -137,9 +138,9 @@ export function createColors(
     domain,
     classOf: () => undefined,
     fillOf: (value) => {
-      const number = readNumber(value);
+      const number = getNumber(value);
       if (number === undefined) return NO_DATA_FILL;
-      return mixColor(span ? (number - domain[0]) / span : 1);
+      return getMixedColor(span ? (number - domain[0]) / span : 1);
     },
   };
 }

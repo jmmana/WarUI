@@ -7,7 +7,7 @@ import {
   getRegionName,
   getRegionValue,
 } from './geo-map-data.js';
-import { drillTo, zoomMap } from './geo-map-actions.js';
+import { applyDrill, applyZoom } from './geo-map-actions.js';
 import * as input from './geo-map-interaction.js';
 import { renderLegend } from './geo-map-legend.js';
 import {
@@ -15,7 +15,7 @@ import {
   renderState,
   renderTableArea,
 } from './geo-map-panels.js';
-import { writePaths, type GeoModel } from './geo-map-model.js';
+import { formatPaths, type GeoModel } from './geo-map-model.js';
 import type { GeoMapHost } from './geo-map-host.js';
 
 const pathCache = new WeakMap<GeoModel, Map<number, string[]>>();
@@ -26,7 +26,7 @@ function getPaths(model: GeoModel, level: number): string[] {
   if (!levels) pathCache.set(model, (levels = new Map<number, string[]>()));
   let paths = levels.get(level);
   if (!paths) {
-    paths = writePaths(model.regions, 0.5 / 2 ** level);
+    paths = formatPaths(model.regions, 0.5 / 2 ** level);
     levels.set(level, paths);
   }
   return paths;
@@ -75,20 +75,20 @@ function renderDrawing(host: GeoMapHost): TemplateResult {
     viewBox="0 0 ${width} ${height}"
     role="group"
     tabindex="0"
-    aria-label=${host.label || host.heading || host.text('geoMapLabel')}
+    aria-label=${host.label || host.heading || host.formatText('geoMapLabel')}
     aria-describedby="help"
-    @pointerdown=${listen(input.pointerDown)}
-    @pointermove=${listen(input.pointerMove)}
-    @pointerup=${listen(input.pointerUp)}
-    @pointercancel=${listen(input.pointerUp)}
-    @pointerover=${listen(input.hover)}
+    @pointerdown=${listen(input.handlePointerDown)}
+    @pointermove=${listen(input.handlePointerMove)}
+    @pointerup=${listen(input.handlePointerUp)}
+    @pointercancel=${listen(input.handlePointerUp)}
+    @pointerover=${listen(input.handleHover)}
     @pointerleave=${() => (host.tip = null)}
-    @wheel=${listen(input.wheel)}
-    @focusin=${listen(input.focusIn)}
+    @wheel=${listen(input.handleWheel)}
+    @focusin=${listen(input.handleFocusIn)}
     @focusout=${() => (host.tip = null)}
-    @click=${listen(input.click)}
-    @dblclick=${listen(input.doubleClick)}
-    @keydown=${listen(input.keyDown)}
+    @click=${listen(input.handleClick)}
+    @dblclick=${listen(input.handleDoubleClick)}
+    @keydown=${listen(input.handleKeyDown)}
   >
     <clipPath id=${host.clipId}>
       <rect width=${width} height=${height}></rect>
@@ -137,8 +137,8 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
     html`<button
       type="button"
       part=${part}
-      aria-label=${host.text(text)}
-      title=${host.text(text)}
+      aria-label=${host.formatText(text)}
+      title=${host.formatText(text)}
       ?disabled=${isOff}
       @click=${run}
     >
@@ -151,9 +151,9 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
         ? html`<button
             type="button"
             part="back"
-            @click=${() => drillTo(host, host.path.slice(0, -1))}
+            @click=${() => applyDrill(host, host.path.slice(0, -1))}
           >
-            ${host.text('geoMapBack')}
+            ${host.formatText('geoMapBack')}
           </button>`
         : nothing
     }
@@ -161,8 +161,8 @@ function renderToolbar(host: GeoMapHost): TemplateResult {
     ${
       host.noZoom
         ? nothing
-        : html`${button('zoom-in', 'geoMapZoomIn', '+', () => zoomMap(host, 1.5), k >= host.maxZoom)}
-          ${button('zoom-out', 'geoMapZoomOut', '−', () => zoomMap(host, 1 / 1.5), k <= 1)}
+        : html`${button('zoom-in', 'geoMapZoomIn', '+', () => applyZoom(host, 1.5), k >= host.maxZoom)}
+          ${button('zoom-out', 'geoMapZoomOut', '−', () => applyZoom(host, 1 / 1.5), k <= 1)}
           ${button('reset', 'geoMapReset', '⤢', () => host.resetView(), k <= 1)}`
     }
   </div>`;
@@ -198,7 +198,7 @@ export function renderGeoMap(host: GeoMapHost): TemplateResult {
             ${renderLegend(host)} ${renderFeatureError(host)}
             ${renderTableArea(host)}`
     }
-    <p class="help" id="help">${host.text('geoMapHelp')}</p>
+    <p class="help" id="help">${host.formatText('geoMapHelp')}</p>
     <p class="sr-only" role="status" aria-live="polite">${host.announcement}</p>
   </div>`;
 }

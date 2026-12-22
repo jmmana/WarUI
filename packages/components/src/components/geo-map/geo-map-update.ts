@@ -5,12 +5,12 @@ import { createColors } from './geo-map-colors.js';
 import {
   formatGeoValue,
   getRegionValue,
-  indexRecords,
+  getRecordIndex,
 } from './geo-map-data.js';
 import type { GeoMapHost } from './geo-map-host.js';
-import { buildModel } from './geo-map-model.js';
-import { listPlaces } from './geo-map-places.js';
-import { readSource } from './geo-map-source.js';
+import { createModel } from './geo-map-model.js';
+import { getPlaces } from './geo-map-places.js';
+import { loadRegions } from './geo-map-source.js';
 
 /** Properties that only move what is drawn: the region paths stay as they are. */
 const LIGHT = new Set<PropertyKey>([
@@ -40,7 +40,7 @@ const COLORS = [
 
 /** Joins the values to the regions and builds their colour scale. */
 function updateColors(host: GeoMapHost): void {
-  host.records = indexRecords(host.data, host.keyField);
+  host.records = getRecordIndex(host.data, host.keyField);
   host.colorScale = createColors(
     host.model.regions.map((r) => getRegionValue(host, r.id)),
     {
@@ -61,12 +61,12 @@ export function updateMap(host: GeoMapHost, changed: PropertyValues): void {
     has(['regions', 'featureKey', 'objectName']) ||
     (typeof host.regions === 'function' && changed.has('path'))
   )
-    readSource(host);
+    loadRegions(host);
   // Reading a source sets `shapes`, which `changed` then includes.
   if (!host.model || has(MODEL))
-    host.model = buildModel(
+    host.model = createModel(
       host.shapes,
-      listPlaces(host.points, host.flows),
+      getPlaces(host.points, host.flows),
       host.projection || (host.tileUrl ? 'mercator' : 'equal-area'),
     );
   if (!host.colorScale || has(COLORS)) updateColors(host);
@@ -74,7 +74,7 @@ export function updateMap(host: GeoMapHost, changed: PropertyValues): void {
 }
 
 /** Keeps the same part of the map in view when the width changes. */
-export function resizeMap(host: GeoMapHost, width: number): void {
+export function applyWidth(host: GeoMapHost, width: number): void {
   const next = Math.round(width);
   if (!next || next === host.measured) return;
   const ratio = next / host.getSize().width;
