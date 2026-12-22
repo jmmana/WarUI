@@ -64,7 +64,7 @@ export abstract class DropdownBaseNavigation extends DropdownBaseActivation {
 
 
   /** Brings a row of a virtual list into view. */
-  private scrollToItem(id: string): void {
+  private updateScrollToItem(id: string): void {
     this.feature<typeof Virtual>('virtual')?.scrollTo(this, id);
   }
 
@@ -79,7 +79,7 @@ export abstract class DropdownBaseNavigation extends DropdownBaseActivation {
   }
 
 
-  private readonly onListKey = (event: KeyboardEvent): void =>
+  private readonly handleListKeydown = (event: KeyboardEvent): void =>
     handleWithDropdownKeys((keys) =>
       keys.handleListKey(getDropdownHost(this), event),
     );

@@ -12,7 +12,7 @@ type Reference = Parameters<FloatingLibrary['computePosition']>[0];
 type Position = Awaited<ReturnType<FloatingLibrary['computePosition']>>;
 
 /** Recomputes the position of the open panel of `host`. */
-export async function positionPanel(host: PopoverHost): Promise<void> {
+export async function updatePanelPosition(host: PopoverHost): Promise<void> {
   const panel = host.panel;
   const reference = host.reference();
   // A panel that stops being positioned (inline, no anchor) must not stay hidden.

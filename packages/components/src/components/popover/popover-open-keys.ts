@@ -61,7 +61,7 @@ export function handleFocusIn(host: PopoverHost, event: FocusEvent): void {
   const path = event.composedPath();
   if (
     !path.includes(host.panel!) &&
-    !path.includes(host as unknown as EventTarget)
+    !path.includes(host)
   )
     host.focusPanel();
 }

@@ -126,7 +126,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
           () => void this.show('load'),
           this.openDelay,
         );
-      if (this.open && !host.present) host.mount();
+      if (this.open && !host.present) host.applyMount();
     });
   }
 
@@ -179,7 +179,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
     if (changed.has('open')) {
       if (this.open) {
         if (!host.anchorElement) host.bindAnchor();
-        host.mount();
+        host.applyMount();
       } else host.unmount();
     } else if (host.present && this.open) {
       if (
@@ -188,7 +188,7 @@ export class WarPopover extends WarPopoverBaseRenderPanel {
         )
       ) {
         host.teardownOpen();
-        void this.updateComplete.then(() => host.activate());
+        void this.updateComplete.then(() => host.openPanel());
       } else if (
         [
           'placement',

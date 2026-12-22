@@ -37,9 +37,9 @@ export interface PopoverInternals {
   openCleanup: (() => void)[];
   describeAnchor: () => void;
   readonly layer: { suspendTrap: () => void; resumeTrap: () => void; };
-  readonly onKey: (event: KeyboardEvent) => void;
-  readonly onOutside: (event: PointerEvent) => void;
-  readonly onFocusIn: (event: FocusEvent) => void;
+  readonly handleKeydown: (event: KeyboardEvent) => void;
+  readonly handleOutsidePointer: (event: PointerEvent) => void;
+  readonly handlePanelFocus: (event: FocusEvent) => void;
   loaded: boolean;
   say: (message: string) => void;
   text: (key: string, values?: Record<string, string | number>  ) => string;
@@ -57,11 +57,11 @@ export interface PopoverInternals {
   bound: boolean;
   request: (open: boolean, reason: WarPopoverReason) => void;
   dismissedBefore: () => boolean;
-  mount: () => void;
+  applyMount: () => void;
   clearTimers: () => void;
   unmount: (immediate?: boolean) => void;
   teardownOpen: () => void;
-  activate: () => void;
+  openPanel: () => void;
   renderTrigger: () => unknown;
   readonly uid: string;
   effectiveDensity: () => "compact" | "comfortable" | "spacious";

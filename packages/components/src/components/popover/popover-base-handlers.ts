@@ -5,11 +5,11 @@ import { WarPopoverBaseOverlay } from './popover-base-overlay.js';
 /** Listeners of the open panel and announcements of the popover. */
 export abstract class WarPopoverBaseHandlers extends WarPopoverBaseOverlay {
   // Listeners are only added once the panel code has arrived.
-  private readonly onKey = (event: KeyboardEvent): void =>
+  private readonly handleKeydown = (event: KeyboardEvent): void =>
     getPopoverSurface()?.handlePanelKey(getPopoverHost(this), event);
-  private readonly onOutside = (event: PointerEvent): void =>
+  private readonly handleOutsidePointer = (event: PointerEvent): void =>
     getPopoverSurface()?.handleOutsidePress(getPopoverHost(this), event);
-  private readonly onFocusIn = (event: FocusEvent): void =>
+  private readonly handlePanelFocus = (event: FocusEvent): void =>
     getPopoverSurface()?.handleFocusIn(getPopoverHost(this), event);
   private say(message: string): void {
     const host = getPopoverHost(this);

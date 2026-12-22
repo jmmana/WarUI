@@ -6,22 +6,22 @@ import type { PopoverHost } from './popover-host.js';
 import type { WarPopover } from './war-popover.js';
 
 /** Activates the open panel of `host`. */
-export function activatePanel(host: PopoverHost): void {
+export function openPanelOnScreen(host: PopoverHost): void {
   const panel = host.panel;
   if (!panel || !host.present || !host.open) return;
   const store = host.openCleanup;
   const doc = host.ownerDocument;
   const view = doc.defaultView!;
-  showTopLayer(host, panel);
+  openTopLayer(host, panel);
   host.anchorElement?.setAttribute('aria-expanded', 'true');
   host.describeAnchor();
   closeGroupPeers(host);
   stackFor(doc).push(host.layer);
   store.push(() => stackFor(doc).remove(host.layer));
-  bindDismissListeners(host, view, panel);
-  bindOpenPosition(host, view, panel);
+  setDismissListeners(host, view, panel);
+  setOpenPosition(host, view, panel);
   if (host.lockScroll || host.modal) store.push(lockScroll(doc));
-  settleOpenPhase(host, view);
+  setOpenPhase(host, view);
   if (host.autoFocus || host.modal || host.pattern !== 'none')
     queueMicrotask(() => host.focusPanel());
   host.startAutoClose();
@@ -33,7 +33,7 @@ export function activatePanel(host: PopoverHost): void {
   );
 }
 
-function showTopLayer(host: PopoverHost, panel: HTMLElement): void {
+function openTopLayer(host: PopoverHost, panel: HTMLElement): void {
   if (host.inline) return;
   try {
     if (!panel.matches(':popover-open')) panel.showPopover?.();
@@ -51,21 +51,21 @@ function closeGroupPeers(host: PopoverHost): void {
       (other as unknown) !== host &&
       other.group === host.group &&
       other.open &&
-      !other.contains(host as unknown as Node)
+      !other.contains(host)
     )
       void other.hide('group');
 }
 
-function bindDismissListeners(
+function setDismissListeners(
   host: PopoverHost,
   view: Window,
   panel: HTMLElement,
 ): void {
   const store = host.openCleanup;
   const doc = host.ownerDocument;
-  host.listen<KeyboardEvent>(store, doc, 'keydown', host.onKey);
-  host.listen<PointerEvent>(store, doc, 'pointerdown', host.onOutside, true);
-  host.listen<FocusEvent>(store, doc, 'focusin', host.onFocusIn, true);
+  host.listen<KeyboardEvent>(store, doc, 'keydown', host.handleKeydown);
+  host.listen<PointerEvent>(store, doc, 'pointerdown', host.handleOutsidePointer, true);
+  host.listen<FocusEvent>(store, doc, 'focusin', host.handlePanelFocus, true);
   if (host.closeOnScroll)
     host.listen(
       store,
@@ -78,7 +78,7 @@ function bindDismissListeners(
     );
 }
 
-function bindOpenPosition(
+function setOpenPosition(
   host: PopoverHost,
   view: Window,
   panel: HTMLElement,
@@ -87,16 +87,16 @@ function bindOpenPosition(
   if (!reference) return;
   if (host.followScroll && !host.inline)
     host.openCleanup.push(
-      autoUpdate(reference, panel, () => queueReposition(host), {
+      autoUpdate(reference, panel, () => updateOnNextFrame(host), {
         animationFrame: false,
       }),
     );
   else void host.reposition();
-  host.listen(host.openCleanup, view, 'resize', () => queueReposition(host));
+  host.listen(host.openCleanup, view, 'resize', () => updateOnNextFrame(host));
 }
 
 /** Coalesces resize and scroll updates into one position calculation per frame. */
-function queueReposition(host: PopoverHost): void {
+function updateOnNextFrame(host: PopoverHost): void {
   if (host.frame) return;
   const view = host.ownerDocument.defaultView;
   if (!view?.requestAnimationFrame) {
@@ -110,7 +110,7 @@ function queueReposition(host: PopoverHost): void {
   });
 }
 
-function settleOpenPhase(host: PopoverHost, view: Window): void {
+function setOpenPhase(host: PopoverHost, view: Window): void {
   if (host.phase === 'opening')
     view.requestAnimationFrame(() => {
       if (host.phase === 'opening') host.phase = 'open';
@@ -119,5 +119,5 @@ function settleOpenPhase(host: PopoverHost, view: Window): void {
     if (!host.open) return;
     host.phase = 'open';
     host.fire('after-open', { open: true, reason: host.reason });
-  }, host.effectiveDuration()) as unknown as number;
+  }, host.effectiveDuration());
 }

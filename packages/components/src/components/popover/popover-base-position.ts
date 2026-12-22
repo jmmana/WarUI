@@ -57,7 +57,7 @@ export abstract class WarPopoverBasePosition extends WarPopoverBaseBinding {
     // Nothing to place (closed or inline): do not download the panel code for it.
     if (!host.present || this.inline) return applyPanelRelease(host.panel);
     const surface = getPopoverSurface() ?? (await loadPopoverSurface());
-    await surface?.positionPanel(host);
+    await surface?.updatePanelPosition(host);
   }
   private focusables(): HTMLElement[] {
     const host = getPopoverHost(this);

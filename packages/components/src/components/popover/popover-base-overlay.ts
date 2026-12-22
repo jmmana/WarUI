@@ -10,7 +10,7 @@ import { WarPopoverBasePosition } from './popover-base-position.js';
 export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
   /** The open that waits for the panel code. */
   private pendingOpen?: Promise<void> | undefined;
-  private mount(): void {
+  private applyMount(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.phaseTimer);
     if (host.present && host.phase !== 'closing') return;
@@ -21,16 +21,16 @@ export abstract class WarPopoverBaseOverlay extends WarPopoverBasePosition {
     host.stats.opens++;
     host.stats.reasons[host.reason] =
       (host.stats.reasons[host.reason] ?? 0) + 1;
-    void this.updateComplete.then(() => this.activate());
+    void this.updateComplete.then(() => this.openPanel());
   }
   /** Activates the panel now, or as soon as its code arrives. */
-  private activate(): void {
+  private openPanel(): void {
     const surface = getPopoverSurface();
-    if (surface) return surface.activatePanel(getPopoverHost(this));
+    if (surface) return surface.openPanelOnScreen(getPopoverHost(this));
     if (this.pendingOpen) return;
     this.pendingOpen = loadPopoverSurface().then((loaded) => {
       this.pendingOpen = undefined;
-      if (loaded) loaded.activatePanel(getPopoverHost(this));
+      if (loaded) loaded.openPanelOnScreen(getPopoverHost(this));
       // Without its code the panel cannot be dismissed: close it, so the next use retries.
       else if (this.open) void this.hide('api');
     });

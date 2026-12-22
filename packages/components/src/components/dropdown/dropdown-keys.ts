@@ -3,7 +3,7 @@ import { findItem } from './dropdown-model.js';
 import type { WarDropdownHost } from './dropdown-host.js';
 
 /** Moves the highlight within the level of `from`, by a step or to one end. */
-function move(
+function updateHighlight(
   host: WarDropdownHost,
   by: number,
   from: string,
@@ -21,7 +21,7 @@ function move(
   if (absolute) next = absolute === 'first' ? 0 : list.length - 1;
   else if (host.loop) next = (next + list.length) % list.length;
   else next = Math.min(list.length - 1, Math.max(0, next));
-  if (host.virtual) host.scrollToItem(list[next]!.id);
+  if (host.virtual) host.updateScrollToItem(list[next]!.id);
   host.activate_(list[next]!.id);
 }
 
@@ -32,7 +32,7 @@ function handleTypeAhead(host: WarDropdownHost, key: string): void {
   host.typeTimer = setTimeout(
     () => (host.typed = ''),
     600,
-  ) as unknown as number;
+  );
   const found = host
     .visibleItems()
     .find(
@@ -51,7 +51,7 @@ function handleTab(
   if (host.tabBehaviour === 'close') void host.hide('blur');
   else if (host.tabBehaviour === 'trap') {
     event.preventDefault();
-    move(host, event.shiftKey ? -1 : 1, id);
+    updateHighlight(host, event.shiftKey ? -1 : 1, id);
   }
 }
 
@@ -67,15 +67,15 @@ function handleArrow(
   const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
   const back = rtl ? 'ArrowRight' : 'ArrowLeft';
   const columns = host.columns > 1 ? host.columns : 1;
-  if (event.key === 'ArrowDown') move(host, columns, id);
-  else if (event.key === 'ArrowUp') move(host, -columns, id);
-  else if (event.key === 'Home' && !search) move(host, 0, id, 'first');
-  else if (event.key === 'End' && !search) move(host, 0, id, 'last');
+  if (event.key === 'ArrowDown') updateHighlight(host, columns, id);
+  else if (event.key === 'ArrowUp') updateHighlight(host, -columns, id);
+  else if (event.key === 'Home' && !search) updateHighlight(host, 0, id, 'first');
+  else if (event.key === 'End' && !search) updateHighlight(host, 0, id, 'last');
   else if (event.key === forward && item?.children)
     host.openSubmenu(id, true);
-  else if (event.key === forward && columns > 1) move(host, 1, id);
+  else if (event.key === forward && columns > 1) updateHighlight(host, 1, id);
   else if (event.key === back && columns > 1 && !host.path.length)
-    move(host, -1, id);
+    updateHighlight(host, -1, id);
   else if (event.key === back && host.path.length) host.closeLevel();
   else return false;
   return true;
