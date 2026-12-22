@@ -1,6 +1,6 @@
 import type { MultiChange } from '@warlockcode/warui-core/listbox/multi-value-model';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
-import { autoCompleteFeature } from './autocomplete-features.js';
+import { autoCompleteFeature, hasAutoCompleteFeature } from './autocomplete-features.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
 import { computeAddAliasMatches, applyResultsGrouping, parseResultsQuery } from './autocomplete-results-query.js';
 import type { AutoCompleteValidationError } from './autocomplete-validation.js';
@@ -108,7 +108,15 @@ export function getVisibleErrors(host: AutocompleteHost): readonly AutoCompleteV
       : host.errorTiming === 'submit'
         ? host.isSubmitAttempted
         : host.model.touched || host.isSubmitAttempted;
-  return show ? host.errors : [];
+  if (!show) return [];
+  // Without the feature only custom rules are worth its "not loaded" warning.
+  const wanted =
+    hasAutoCompleteFeature('validation') ||
+    host.validators ||
+    host.asyncValidators ||
+    host.schema ||
+    host.externalErrors;
+  return wanted ? host.errors : [];
 }
 
 /** Executes setExternalErrors for WarAutocomplete. */
