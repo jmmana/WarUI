@@ -1,4 +1,5 @@
-/** Performance and reliability helpers for WarDataPager. */
+
+export { getDataPageWindow as windowDataPages } from './data-pager-window.js';/** Performance and reliability helpers for WarDataPager. */
 
 type Watcher = () => void;
 
@@ -28,37 +29,6 @@ export function observeDataPagerSize(
 
 export function observedDataPagerCount(): number {
   return watched.size;
-}
-
-/**
- * At most `max` page numbers out of `count`: a window around `current` that
- * always keeps the first and last page, and says how many were left out.
- */
-export function windowDataPages(
-  count: number,
-  current: number,
-  max: number,
-  base = 1,
-): { pages: number[]; omitted: number } {
-  const last = count - 1 + base;
-  if (max <= 0 || count <= max)
-    return {
-      pages: Array.from({ length: count }, (_, i) => i + base),
-      omitted: 0,
-    };
-  const inner = Math.max(1, max - 2);
-  const start = Math.max(
-    base + 1,
-    Math.min(current - Math.floor(inner / 2), last - inner),
-  );
-  const pages = [
-    base,
-    ...Array.from({ length: inner }, (_, i) => start + i).filter(
-      (page) => page > base && page < last,
-    ),
-    last,
-  ];
-  return { pages, omitted: count - pages.length };
 }
 
 /** Mounts and removes pagers `cycles` times and reports what stayed behind. */
