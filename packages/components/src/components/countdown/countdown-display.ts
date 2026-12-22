@@ -32,6 +32,7 @@ export function parseUnits(value: unknown): CountdownUnit[] {
   return units.length ? units : [...ORDER];
 }
 
+/** Parse fraction, run by the default mount. @exception default-path */
 export function parseFraction(value: unknown): 0 | 1 | 2 | 3 {
   const n = Math.floor(Number(value));
   return n === 1 || n === 2 || n === 3 ? n : 0;

@@ -9,7 +9,7 @@ import { CountdownBasePhase } from './countdown-base-phase.js';
 export abstract class CountdownBaseScheduling extends CountdownBasePhase {
   private observer: IntersectionObserver | undefined;
 
-  /** Starts per the explicit rule: `start-at` instant first, then `start-when="visible"`; otherwise manual or `autostart`. */
+  /** Starts per the explicit rule: `start-at` instant first, then `start-when="visible"`; otherwise manual or `autostart`. @exception default-path */
   private scheduleStart(): void {
     const host = getCountdownHost(this);
     clearTimeout(host.startTimer);
@@ -40,7 +40,7 @@ export abstract class CountdownBaseScheduling extends CountdownBasePhase {
     } else if (host.startWhen === 'load') host.start();
   }
 
-  /** Persist and cross-tab sync live in a lazily loaded feature. */
+  /** Persist and cross-tab sync live in a lazily loaded feature. @exception default-path */
   private syncPersist(): void {
     const persist =
       this.feature<typeof import('./features/persist.js')>('persist');
@@ -75,7 +75,7 @@ export abstract class CountdownBaseScheduling extends CountdownBasePhase {
     host.refresh();
   }
 
-  /** Fires `war-milestone`, `war-reminder` and `war-cue` once per threshold, even when time jumped past several. */
+  /** Fires `war-milestone`, `war-reminder` and `war-cue` once per threshold, even when time jumped past several. @exception default-path */
   private fireThresholds(
     before: number | undefined,
     seconds: number,

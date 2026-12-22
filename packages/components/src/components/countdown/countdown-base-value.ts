@@ -21,6 +21,7 @@ interface CellContext {
 
 /** Value templates of the countdown: text, plain clock and unit cells. */
 export abstract class CountdownBaseValue extends CountdownBaseAnnounce {
+  /** Render value, run by the default mount. @exception default-path */
   protected renderValue(ms: number, direction: WarCountdownDirection) {
     const host = getCountdownHost(this);
     const template = (host.template ?? '').trim();

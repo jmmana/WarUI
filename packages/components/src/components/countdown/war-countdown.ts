@@ -62,6 +62,7 @@ export class WarCountdown extends CountdownBaseTargetProperties {
 
   static override styles: CSSResultGroup = [WarElement.styles, countdownStyles];
 
+  /** Connected callback, run by the default mount. @exception default-path */
   override connectedCallback(): void {
     const host = getCountdownHost(this);
     super.connectedCallback();
@@ -76,6 +77,7 @@ export class WarCountdown extends CountdownBaseTargetProperties {
     }
   }
 
+  /** Updated, run by the default mount. @exception default-path */
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('keys')) {
       if (this.keys) this.setAttribute('tabindex', '0');
@@ -84,6 +86,7 @@ export class WarCountdown extends CountdownBaseTargetProperties {
     }
   }
 
+  /** Will update, run by the default mount. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getCountdownHost(this);
     const keys = [...changed.keys()].filter((key) => key !== 'announcement');
