@@ -1,10 +1,9 @@
 import { selectAll, removeSelected, retrySelected, bulkEdit, updateItem, removeItem, undo, finishRemove, retry, clear } from './file-uploader-items.js';
 import { getFileUploaderHost } from './file-uploader-host.js';
 import { missingGroups } from './file-uploader-validation.js';
-import { type WarFileUploaderItem } from './file-uploader-types.js';
+import type { WarFileUploaderItem } from './file-uploader-types.js';
 import { onChange, onDragOver, onDragLeave, onDrop, onDialogKey } from './file-uploader-interaction.js';
 import { renderItem, renderName, renderThumb } from './file-uploader-render-item.js';
-import { renderDialog } from './file-uploader-render-dialog.js';
 import { renderQuota, renderSummary, renderLists, render } from './file-uploader-render.js';
 import { FileUploaderBaseBehavior2 } from './file-uploader-base-behavior-2.js';
 
@@ -54,7 +53,7 @@ export class FileUploaderBaseBehavior3 extends FileUploaderBaseBehavior2 {
 
   protected renderThumb(item: WarFileUploaderItem) { return renderThumb(getFileUploaderHost(this), item); }
 
-  protected renderDialog() { return renderDialog(getFileUploaderHost(this)); }
+  protected renderDialog() { return this.renderFeature('dialogs'); }
 
   protected readonly onDialogKey = (event: KeyboardEvent): void => onDialogKey(getFileUploaderHost(this), event);
 

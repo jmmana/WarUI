@@ -5,14 +5,14 @@ import { GridSystemBaseCells } from './grid-system-base-cells.js';
 
 /** Column resolution and layout application of the grid system. */
 export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
-  /** Columns in use at the moment. */
+  /** Columns in use at the moment. @exception sync-public-contract */
   get columnCount(): number {
     const host = getGridSystemHost(this);
     return host.trackCount;
   }
 
 
-  /** Name of the current breakpoint. */
+  /** Name of the current breakpoint. @exception sync-public-contract */
   get breakpoint(): string {
     const host = getGridSystemHost(this);
     return host.current;
@@ -203,6 +203,7 @@ export abstract class GridSystemBaseLayout extends GridSystemBaseCells {
   }
 
 
+  /** Animates cells from their previous position to the new one. */
   private flip(): void {
     const host = getGridSystemHost(this);
     if (this.motion === 'reduce') return;

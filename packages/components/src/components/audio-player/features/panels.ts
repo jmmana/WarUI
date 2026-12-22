@@ -3,10 +3,20 @@
  * and developer diagnostics inspector.
  * Roadmap IDs: AUDI-A03-F02, AUDI-A05-F09, AUDI-A06-F12, AUDI-A07-F11, AUDI-A09-F11, AUDI-A11-F12.
  */
-import { html, nothing, type TemplateResult } from 'lit';
-import { audioPlayerShortcuts } from '../audio-player-model.js';
+import { css, html, nothing } from 'lit';
+import type { AudioPlayerHost } from '../audio-player-host.js';
+import { audioPlayerShortcuts } from '../audio-player-shortcuts.js';
 import type { WarAudioPlayer } from '../war-audio-player.js';
 import type { AudioPlayerInternals } from './internals.js';
+
+export const styles = css`
+  .tick {
+    position: absolute;
+    inset-block: -2px;
+    inline-size: 2px;
+    background: var(--war-audio-fg);
+  }
+`;
 
 /** Renders the keyboard shortcuts help dialog. */
 function renderHelp(host: WarAudioPlayer, self: AudioPlayerInternals) {
@@ -33,8 +43,24 @@ ${audioPlayerShortcuts.map(
       : nothing;
 }
 
+/** Renders the chapter ticks on the timeline. */
+function renderTicks(host: WarAudioPlayer) {
+  return host.showChapterTicks
+    ? host.chapters.map((c) => html`<span class="tick" part="chapter-tick" data-time=${c.startTime} title=${c.title}></span>`)
+    : nothing;
+}
+
+/** Renders the button that opens the chapter menu. */
+function renderChapterButton(host: WarAudioPlayer) {
+  const self = host as unknown as AudioPlayerHost;
+  return host.chapters.length && host.showChapterList
+    ? self.btn('chapters-button', self.lbl('chapters'), () => ((self.menu = self.menu === 'chapters' ? '' : 'chapters'), self.requestUpdate()), 'Ch', self.menu === 'chapters', 'opener')
+    : nothing;
+}
+
 /** Renders the chapter list, shortcuts help and inspector panels. */
-export function render(host: WarAudioPlayer): TemplateResult {
+export function render(host: WarAudioPlayer, part?: 'ticks' | 'button'): unknown {
+  if (part) return part === 'ticks' ? renderTicks(host) : renderChapterButton(host);
   const self = host as unknown as AudioPlayerInternals;
   return html`${
     self.menu === 'chapters'

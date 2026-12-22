@@ -1,6 +1,6 @@
 import { ashared } from './audio-player-shared.js';
 import { type WarAudioPlayerGraph } from './audio-player-types.js';
-import { getAudioContext, applyCustomGraph, applyEq, applyFrames, updateFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, getGeneratePeaks, getMetadata, setZoom, getVisiblePeaks } from './audio-player-graph.js';
+import { getAudioContext, applyCustomGraph, applyEq, applyFrames, updateFrames, isFrameRunning, applyAnalyse, setLevelSamples, isClipping, applyReportLevel, getPeakList, getPeaks, applyMaybePeaks, getCachedFromStorage, setZoom, getVisiblePeaks } from './audio-player-graph.js';
 import { getAudioPlayerHost } from './audio-player-host.js';
 import { syncChapter, applyGoToChapter, applyNextChapter, applyPrevChapter, loadCues, setCaptionTrack, getSpeakers, setSpeakerFilter, getVisibleCues, getSearchTranscript, applyJumpToHit, createTranscript, applyTranscript, getActiveWord, getCaption, toggleAudioDescription } from './audio-player-transcript.js';
 import { type WarAudioPlayerCue, type WarAudioPlayerTrack } from './audio-player-model.js';
@@ -85,9 +85,23 @@ export class AudioPlayerBaseBehavior4 extends AudioPlayerBaseBehavior3 {
 
   protected cachedFromStorage(): number[] | undefined { return getCachedFromStorage(getAudioPlayerHost(this)); }
 
-  async generatePeaks(): Promise<number[]> { return getGeneratePeaks(getAudioPlayerHost(this)); }
+  async generatePeaks(): Promise<number[]> {
+    try {
+      const { getGeneratePeaks } = await import('./audio-player-peaks.js');
+      return await getGeneratePeaks(getAudioPlayerHost(this));
+    } catch {
+      return [];
+    }
+  }
 
-  protected async readMetadata(url: string): Promise<void> { return getMetadata(getAudioPlayerHost(this), url); }
+  protected async readMetadata(url: string): Promise<void> {
+    try {
+      const { getMetadata } = await import('./audio-player-peaks.js');
+      await getMetadata(getAudioPlayerHost(this), url);
+    } catch {
+      /* no tags */
+    }
+  }
 
   protected syncChapter(): void { syncChapter(getAudioPlayerHost(this)); }
 

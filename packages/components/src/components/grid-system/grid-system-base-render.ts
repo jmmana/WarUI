@@ -17,6 +17,7 @@ import { GridSystemBaseInteraction } from './grid-system-base-interaction.js';
 export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   // ------------------------------------------------------------- render
 
+  /** Stays in the core because the public API reads asText synchronously. @exception sync-public-contract */
   override asText(): string[] {
     const host = getGridSystemHost(this);
     return host.cells()
@@ -28,6 +29,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   }
 
 
+  /** Stays in the core because the public API reads defaultKeys synchronously. @exception sync-public-contract */
   protected override get defaultKeys(): Record<string, string> {
     const host = getGridSystemHost(this);
     return {
@@ -57,6 +59,7 @@ export abstract class GridSystemBaseRender extends GridSystemBaseInteraction {
   }
 
 
+  /** Renders one data driven cell. */
   private cell(item: WarGridSystemCell): TemplateResult {
     return html`<div
       class="cell"
