@@ -1,8 +1,7 @@
-import { createTheme, themes } from '@warlockcode/warui-themes';
 import type { PropertyValues } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { TimelineHost } from './timeline-host.js';
+import type * as Theming from './features/theming.js';
 
 /** Executes willUpdate for WarTimeline. */
 export function willUpdate(host: TimelineHost, changed: PropertyValues): void {
@@ -78,42 +77,6 @@ function applyPositions(host: TimelineHost): void {
   }
 }
 
-/** Colour tokens of the chosen theme and of the `brand` colour. */
-function getThemeTokens(host: TimelineHost): Record<string, string> {
-  const dark = host.ownerDocument.defaultView?.matchMedia?.(
-    '(prefers-color-scheme: dark)',
-  ).matches;
-  const theme =
-    host.theme === 'auto'
-      ? undefined
-      : host.theme === 'system'
-        ? dark
-          ? 'dark'
-          : 'light'
-        : host.theme;
-  const tokens: Record<string, string> = {};
-  if (theme) {
-    const colors = (themes as Record<string, Record<string, string>>)[theme];
-    for (const [key, value] of Object.entries(colors ?? {}))
-      tokens[`--war-color-${key}`] = value;
-    tokens['background'] = 'var(--war-color-surface)';
-  }
-  if (host.brand) {
-    try {
-      Object.assign(
-        tokens,
-        createTheme({
-          color: host.brand,
-          scheme: theme === 'dark' ? 'dark' : 'light',
-        }).tokens,
-      );
-    } catch {
-      devWarn('war-timeline', `invalid brand colour "${host.brand}".`);
-    }
-  }
-  return tokens;
-}
-
 /** Executes applyStyles for WarTimeline. */
 export function applyStyles(host: TimelineHost): void {
   host.setAttribute('data-variant', host.variant);
@@ -126,7 +89,8 @@ export function applyStyles(host: TimelineHost): void {
   applyPositions(host);
   for (const name of host.themed) host.style.removeProperty(name);
   host.themed = [];
-  for (const [name, value] of Object.entries(getThemeTokens(host))) {
+  const tokens = host.feature<typeof Theming>('theming')?.getThemeTokens(host) ?? {};
+  for (const [name, value] of Object.entries(tokens)) {
     host.style.setProperty(name, value);
     host.themed.push(name);
   }

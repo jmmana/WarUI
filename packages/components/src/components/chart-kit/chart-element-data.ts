@@ -8,22 +8,12 @@ import { seriesColor } from './chart-element-constants.js';
 import type { ChartElementHost } from './chart-element-host.js';
 
 /** Executes reload for WarChartElement. */
-export async function reload(host: ChartElementHost): Promise<void> {
+export async function handleReload(host: ChartElementHost): Promise<void> {
   if (!host.source) return;
   host.abort?.abort();
   const abort = (host.abort = new AbortController());
   host.sourceState = 'loading';
-  try {
-    const records = await host.source(abort.signal);
-    if (abort.signal.aborted) return;
-    host.sourceData = records;
-    host.sourceState = '';
-    host.emit('load', { count: records.length });
-  } catch (error) {
-    if (abort.signal.aborted) return;
-    host.sourceState = 'error';
-    host.emit('data-error', { message: String(error) });
-  }
+  return (await import('./source-request.js')).handleSource(host, abort);
 }
 
 /** Executes records for WarChartElement. */

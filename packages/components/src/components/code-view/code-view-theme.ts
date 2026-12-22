@@ -45,3 +45,17 @@ export const tokenStyles: Record<TokenCategory, TokenStyle> = {
   constant: { role: 'warning', weight: '600' },
   error: { role: 'danger', decoration: 'underline dotted' },
 };
+
+/** Builds the `.t-{category}` colour rules, overridable through `{base}{category}` custom properties. */
+export function getTokenRules(base: string): string {
+  return Object.entries(tokenStyles)
+    .map(([category, s]) => {
+      const prefix = `${base}${category}`;
+      return `.t-${category}{color:var(${prefix},var(--war-color-${s.role}));${
+        s.weight ? `font-weight:var(${prefix}-weight,${s.weight});` : ''
+      }${s.style ? `font-style:var(${prefix}-style,${s.style});` : ''}${
+        s.decoration ? `text-decoration:${s.decoration};` : ''
+      }}`;
+    })
+    .join('\n');
+}

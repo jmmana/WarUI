@@ -65,6 +65,14 @@ export class WarScrollArea extends ScrollAreaBaseBehaviorProperties {
 
   /** Loaded when one of their properties is set; `scroll-area/full` loads all. */
   static override features = defineFeatures({
+    links: {
+      props: { hashScroll: false },
+      load: () => import('./features/links.js'),
+    },
+    settle: {
+      props: { persistKey: '', snap: 'none', announceBoundaries: false },
+      load: () => import('./features/settle.js'),
+    },
     gesture: {
       props: {
         dragToScroll: false,

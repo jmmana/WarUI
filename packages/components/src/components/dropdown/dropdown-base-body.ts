@@ -17,7 +17,7 @@ export abstract class DropdownBaseBody extends DropdownBaseList {
     const inner = this.renderPanelContent(items, role, total);
     const active = findItem(host.source, host.active);
     return html`<div
-      @keydown=${host.onListKey}
+      @keydown=${host.handleListKeydown}
       ?data-sticky=${host.stickyHeadings}
       ?data-columns=${host.columns > 1}
       style=${cssomStyle({ '--_columns': `${host.columns}` })}

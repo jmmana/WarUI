@@ -4,6 +4,7 @@ import { renderDivider, renderPreviewPane } from '../markdown-editor-view-previe
 import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
 
 export { renderPreview, renderPreviewNow } from '../markdown-editor-view-preview-update.js';
+export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
 
 /** Renders one of the panes of these views. */

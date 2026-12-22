@@ -4,7 +4,7 @@ import { LAYER_ORDER, isLayerName, initRendererInternals, type PageFrame, type R
 import { dispose, clear, enabled, start, getPageElement, inWindow, restyle, getRenderScale } from './viewer-render-frames.js';
 import { diagnostics, pixelRatio, refresh } from './viewer-render-offload.js';
 import { tilingActive, updateTiles, getVisibleTiles } from './viewer-render-tiles.js';
-import { syncLayers, rebuild } from './viewer-render-layers.js';
+import { syncLayers, updatePageLayers } from './viewer-render-layers.js';
 
 export { LAYER_ORDER, isLayerName, type PageFrame, type RenderSettings, type RendererHost };
 
@@ -33,5 +33,5 @@ export class WarDocumentViewerRenderer {
   updateTiles(frame: PageFrame, signal: AbortSignal, ratio = this.pixelRatio(), page = frame.page): Promise<void> { return updateTiles(this, frame, signal, ratio, page); }
   getVisibleTiles(page: number): { col: number; row: number; x: number; y: number; width: number; height: number; order: number }[] { return getVisibleTiles(this, page); }
   syncLayers(): void { return syncLayers(this); }
-  rebuild(frame: PageFrame, only: readonly string[]): Promise<void> { return rebuild(this, frame, only); }
+  rebuild(frame: PageFrame, only: readonly string[]): Promise<void> { return updatePageLayers(this, frame, only); }
 }

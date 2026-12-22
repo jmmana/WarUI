@@ -2,7 +2,11 @@
  * BottomSheet pointer/touch drag gestures, scroll handoff, velocity settle and rubber-band resistance.
  * Roadmap IDs: BSHT-A03-F01, BSHT-A03-F02, BSHT-A03-F03, BSHT-A03-F04, BSHT-A03-F05.
  */
-import { resist, settleDetent, velocityOf } from '../sheet-geometry.js';
+import {
+  computeResistance as resist,
+  computeSettleDetent as settleDetent,
+  computeVelocity as velocityOf,
+} from '../sheet-drag-math.js';
 import type {
   WarBottomSheet,
   WarBottomSheetDragDetail,

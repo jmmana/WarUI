@@ -2,6 +2,7 @@ import { buildOrgTree, type WarOrgChartNode } from './org-tree.js';
 import { connectorPath, layoutOrgChart } from './org-layout.js';
 import { field } from '../chart-kit/chart-element.js';
 import type { WarOrgChart } from './war-org-chart.js';
+import { str as warOrgChartText } from './org-constants.js';
 
 /* ------------------------------ Angular ------------------------------ */
 
@@ -263,10 +264,4 @@ export function warOrgChartLazyFeature<T>(
   };
 }
 
-export function warOrgChartText(value: unknown): string {
-  return typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-    ? String(value)
-    : '';
-}
+export { warOrgChartText };

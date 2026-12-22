@@ -36,17 +36,25 @@ export class EditingController implements ReactiveController {
 
   hostConnected(): void {}
 
+  /** False once the application set a different map. */
+  get #isOwnValue(): boolean {
+    const { appliedValue: own, value, root } = this.host;
+    if (!own) return false;
+    // A wrapper may hand the same map back as another object, such as a proxy.
+    return value === own || JSON.stringify(root) === JSON.stringify(own);
+  }
+
   /** A value set by the application starts a new history. */
   #syncHistory(): void {
-    if (!this.host.isOwnValue) this.#history.clear();
+    if (!this.#isOwnValue) this.#history.clear();
   }
 
   get canUndo(): boolean {
-    return this.host.isOwnValue && this.#history.canUndo;
+    return this.#isOwnValue && this.#history.canUndo;
   }
 
   get canRedo(): boolean {
-    return this.host.isOwnValue && this.#history.canRedo;
+    return this.#isOwnValue && this.#history.canRedo;
   }
 
   /** Applies a new tree and records how to take it back. */

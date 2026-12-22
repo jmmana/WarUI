@@ -9,12 +9,13 @@ import './app-bar-config.js';
 import type { WarAppBarEntry, WarAppBarState } from './app-bar-types.js';
 import { PROVIDED } from './app-bar-constants.js';
 import { getAppBarHost } from './app-bar-host.js';
-import { applyProvider, isMac, format, computeText, computeCount, emitFire, computeScroller, updateWatchScroll, handleScroll, updateSpy, syncPadding, updatePadding, willUpdate, updated } from './app-bar-lifecycle.js';
+import { applyProvider, isMac, format, computeText, computeCount, emitFire, computeScroller, updateWatchScroll, handleScroll, willUpdate, updated } from './app-bar-lifecycle.js';
 import './app-bar-state.js';
 import { renderNav, computeDrawerList, computeDropdown, computeHeading, renderStart } from './app-bar-render-start.js';
 import { renderSearch } from './app-bar-render-search.js';
 import { renderEnd } from './app-bar-render-end.js';
 import { renderCrumbs, render } from './app-bar-render.js';
+import type * as Aids from './features/aids.js';
 
 /** Campos privados, ciclo de vida de Lit, scroll, localización y renderizado de `WarAppBar`. */
 export class AppBarBaseLifecycle extends WarElement {
@@ -90,11 +91,11 @@ export class AppBarBaseLifecycle extends WarElement {
   /** Recomputes the scroll dependent state. */
   onScroll(): void { handleScroll(getAppBarHost(this)); }
 
-  private applySpy(): void { updateSpy(getAppBarHost(this)); }
+  private applySpy(): void { this.feature<typeof Aids>('aids')?.updateSpy(getAppBarHost(this)); }
 
-  private syncPadding(): void { syncPadding(getAppBarHost(this)); }
+  private syncPadding(): void { this.feature<typeof Aids>('aids')?.syncPadding(getAppBarHost(this)); }
 
-  private applyPadding(): void { updatePadding(getAppBarHost(this)); }
+  private applyPadding(): void { this.feature<typeof Aids>('aids')?.updatePadding(getAppBarHost(this)); }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getAppBarHost(this), changed); }
 

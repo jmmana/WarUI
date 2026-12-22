@@ -155,7 +155,7 @@ export function renderAngular(element: ElementModel): string {
         ? `
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<${model.event === 'war-open-change' ? '{ open: boolean }' : formType}>).detail${model.event === 'war-open-change' ? '.open' : ''};
+    const next = (event as CustomEvent<${model.event === 'war-open-change' ? '{ open: boolean }' : model.detailKey ? `{ ${model.detailKey}: ${formType} }` : formType}>).detail${model.event === 'war-open-change' ? '.open' : model.detailKey ? `.${model.detailKey}` : ''};
 ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange(next);\n' : ''}    this.${model.property}Change.emit(next);`
         : ''
     }

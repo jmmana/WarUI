@@ -7,6 +7,10 @@ import { loadFeature } from '../../base/features.js';
 import type { PopoverPaletteReport } from './popover-theme.js';
 import { resolveDataAdapter } from './popover-adapter-resolve.js';
 import { getPopoverHost } from './popover-host.js';
+import {
+  getPopoverSurface,
+  loadPopoverSurface,
+} from './popover-surface-loader.js';
 import { WarPopoverBaseHandlers } from './popover-base-handlers.js';
 
 /** Description, state, diagnostics, token export and actions on the popover. */
@@ -144,28 +148,15 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
     return (await this.copy(text)) ? 'copied' : 'failed';
   }
   /** Loads lazy content again. */
-  async refresh(): Promise<void> {
+  refresh(): Promise<void> {
+    if (!this.loadContent) return Promise.resolve();
     const host = getPopoverHost(this);
-    if (!this.loadContent) return;
-    host.abort?.abort();
-    const abort = (host.abort = new AbortController());
-    this.loading = true;
-    this.error = '';
-    host.loaded = false;
-    try {
-      const content = await this.loadContent(abort.signal, this.format);
-      if (abort.signal.aborted) return;
-      host.busyContent = content;
-      host.loaded = true;
-    } catch (error) {
-      if (abort.signal.aborted) return;
-      this.error = host.text('popoverError');
-      host.fire('error', { error: String(error) });
-    } finally {
-      if (host.abort === abort) this.loading = false;
-    }
-    await this.updateComplete;
-    void this.reposition();
+    const surface = getPopoverSurface();
+    if (surface) return surface.updatePanelContent(host);
+    // A failed download leaves the popover as it was, so a later call tries again.
+    return loadPopoverSurface().then((loaded) =>
+      loaded?.updatePanelContent(host),
+    );
   }
   /**
    * Retries after an error.

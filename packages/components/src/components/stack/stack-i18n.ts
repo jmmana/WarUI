@@ -1,4 +1,3 @@
-import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 
 /** Built-in text of the stack: count announcements, the empty message and the optional group label. */
@@ -223,9 +222,9 @@ function category(locale: string, count: number): string {
 export function formatStackCount(count: number, locale: string): string {
   const value = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
   try {
-    return formatNumber(value, resolveLocale(locale));
+    return new Intl.NumberFormat(resolveLocale(locale)).format(value);
   } catch {
-    return formatNumber(value, 'en');
+    return new Intl.NumberFormat('en').format(value);
   }
 }
 

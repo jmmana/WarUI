@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { enumOr } from '../../base/variants.js';
-import { isValidColor } from '../badge/war-badge.js';
+import { isValidColor } from '../badge/badge-color.js';
 import { PLACEHOLDERS } from './avatar-constants.js';
 import type { WarAvatarFallbackKind } from './avatar-constants.js';
 import { colorFromName } from './avatar-helpers.js';
@@ -86,7 +86,7 @@ function resolveRenderState(host: AvatarHost) {
   const frameStyle = { '--war-avatar-ring-custom': ringColor };
   const face = renderFace(host, kind);
   const tipText = host.tipText;
-  const hasTooltipSlot = host.isSlottedTooltip || Boolean(host.querySelector('[slot="tooltip"]'));
+  const hasTooltipSlot = host.isSlottedTooltip || Boolean(host.querySelector?.('[slot="tooltip"]'));
   const detailTip = Boolean(host.tooltipText?.trim() || hasTooltipSlot);
   return { tipText, hasTooltipSlot, detailTip, interaction, style, sprite, padding, label, face, row, ring, frameStyle, staticRow, alt };
 }

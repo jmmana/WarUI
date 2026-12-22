@@ -4,17 +4,18 @@ import { getBreadcrumbElement, getBreadcrumbGroups, getBreadcrumbHost } from './
 import { applyVisit, getHistoryState, canGoUp, isExternal, applyNavigation, openParent, handlePopState } from './breadcrumb-navigation.js';
 import { loadPersistedTrail } from './breadcrumb-persistence.js';
 import { saveTrail } from './breadcrumb-data.js';
-import { getPathText, handleCopyPath, applyFavorite } from './breadcrumb-tools.js';
-import { openEditor } from './breadcrumb-editor.js';
-import { handleEntryChoice, handleMenuKeydown, getMenuWindow } from './breadcrumb-menu-actions.js';
+import { getPathText, handleCopyPath, applyFavorite } from './breadcrumb-tool-actions.js';
+import { openEditor } from './breadcrumb-editor-open.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
-import { applySectionScroll } from './breadcrumb-sections.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { applyPush, applyReplaceLast, getTrail, applyHydration, getItems, computeTrail } from './breadcrumb-trail.js';
 import { staticTrailHtml } from './breadcrumb-extras.js';
 import { setExpanded, handleCollapseTrail } from './breadcrumb-collapse.js';
-import { handleListKeydown } from './breadcrumb-keyboard.js';
+import { handleListKeydown } from './breadcrumb-list-keys.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarBreadcrumb } from './war-breadcrumb.js';
+
+type SectionsFeature = typeof import('./features/sections.js');
 
 /** Holds the trail model, navigation, history, persistence, collapsed menu, editor and keyboard handling of the breadcrumb. */
 export class BreadcrumbTrailBase extends WarElement {
@@ -140,10 +141,6 @@ export class BreadcrumbTrailBase extends WarElement {
   /** Switches the trail to a text field with the path. */
   startEdit(): void { openEditor(getBreadcrumbHost(this)); }
 
-  private handleEntryChoice(event: MouseEvent, entry: WarBreadcrumbItem, index: number,): void { handleEntryChoice(getBreadcrumbHost(this), event, entry, index); }
-
-  private handleMenuKeydown(event: KeyboardEvent): void { handleMenuKeydown(getBreadcrumbHost(this), event); }
-
   private readonly prefetched = new Set<string>();
 
   private sectionCleanup: (() => void) | undefined;
@@ -192,7 +189,8 @@ export class BreadcrumbTrailBase extends WarElement {
         /* history can be unavailable */
       }
     }
-    if (host.sectionTrail) applySectionScroll(getBreadcrumbHost(this), item);
+    if (host.sectionTrail)
+      handleFeatureCall<SectionsFeature>(host, 'sections', (sections) => sections.applySectionScroll(host, item));
     host.router?.(href, item);
     this.emit('breadcrumb-navigate', detail);
     return true;
@@ -212,8 +210,6 @@ export class BreadcrumbTrailBase extends WarElement {
 
   /** A copy of the steps now shown. */
   getTrail(): WarBreadcrumbItem[] { return getTrail(getBreadcrumbHost(this)); }
-
-  private getMenuWindow(total: number): { start: number; end: number } { return getMenuWindow(getBreadcrumbHost(this), total); }
 
   /** Reads server-rendered children into items. */
   hydrate(): void { applyHydration(getBreadcrumbHost(this)); }

@@ -149,7 +149,7 @@ function emitMissingInteractiveNameWarning(changed: PropertyValues, host: Avatar
 
 /** Executes now for WarAvatar. */
 export function getNow(host: AvatarHost): number {
-  return host.testClock?.() ?? host.ownerDocument.defaultView?.performance.now() ?? 0;
+  return host.testClock?.() ?? host.ownerDocument?.defaultView?.performance.now() ?? 0;
 }
 
 /** Executes willUpdate for WarAvatar. */

@@ -32,3 +32,6 @@ export const CONTAINERS: Record<string, string> = {
 };
 
 export type Masonry = typeof import('./features/masonry.js');
+
+/** What the lazily loaded animation feature exports. */
+export type Animate = typeof import('./features/animate.js');

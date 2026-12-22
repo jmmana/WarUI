@@ -3,6 +3,7 @@ import { applyAppBarPageMeta, type WarAppBarPageMeta } from './app-bar-context.j
 import type { WarAppBarState } from './app-bar-types.js';
 import { getFold } from './app-bar-constants.js';
 import type { AppBarHost } from './app-bar-host.js';
+import type * as Aids from './features/aids.js';
 import type { WarAppBar } from './war-app-bar.js';
 
 /** Executes getSnapshot for WarAppBar. */
@@ -131,23 +132,6 @@ export function computeSelectionText(host: AppBarHost): string {
   ).replace('{count}', host.format.number(host.selectedCount));
 }
 
-/** Executes toolbarItems for WarAppBar. */
-export function computeToolbarItems(host: AppBarHost): HTMLElement[] {
-  return [
-    ...host.renderRoot.querySelectorAll<HTMLElement>(
-      '[part="inner"] :is(button, a[href], input)',
-    ),
-  ];
-}
-
-/** Executes rove for WarAppBar. */
-export function updateRove(host: AppBarHost, from?: HTMLElement): void {
-  const items = host.getToolbarItems();
-  const current =
-    from ?? items.find((item) => item.tabIndex === 0) ?? items[0];
-  for (const item of items) item.tabIndex = item === current ? 0 : -1;
-}
-
 /** Handles onKey callback for WarAppBar. */
 export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
   if (event.key === 'Escape') {
@@ -155,23 +139,7 @@ export function applyKey(host: AppBarHost, event: KeyboardEvent): void {
     host.isSearching = false;
     return;
   }
-  if (!host.toolbarNavigation) return;
-  const items = host.getToolbarItems();
-  const index = items.indexOf(event.composedPath()[0] as HTMLElement);
-  if (index < 0 || (event.composedPath()[0] as Element).matches('input'))
-    return;
-  const forward = host.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const back = host.direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-  let next = index;
-  if (event.key === forward) next = (index + 1) % items.length;
-  else if (event.key === back)
-    next = (index - 1 + items.length) % items.length;
-  else if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = items.length - 1;
-  else return;
-  event.preventDefault();
-  host.applyRove(items[next]);
-  items[next]!.focus();
+  host.feature<typeof Aids>('aids')?.handleToolbarKey(host, event);
 }
 
 /** Executes navigate for WarAppBar. */

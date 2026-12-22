@@ -1,6 +1,12 @@
 import { html, nothing } from 'lit';
 import { safeHref } from '../../icon-button/icon-sanitizer.js';
+import {
+  getMenuWindow,
+  handleEntryChoice,
+  handleMenuKeydown,
+} from '../breadcrumb-menu-actions.js';
 import { filterEntries, highlight } from '../breadcrumb-menu.js';
+import type { BreadcrumbHost } from '../breadcrumb-host.js';
 import { sortEntries } from '../breadcrumb-extras.js';
 import type { WarBreadcrumb, WarBreadcrumbItem } from '../war-breadcrumb.js';
 
@@ -18,10 +24,9 @@ interface Internals {
   effectiveLocale: string;
   requestUpdate(): void;
   getMessage(key: string): string;
-  getMenuWindow(total: number): { start: number; end: number };
-  handleEntryChoice(event: MouseEvent, entry: WarBreadcrumbItem, index: number): void;
-  handleMenuKeydown(event: KeyboardEvent): void;
 }
+
+export { openItemMenu } from '../breadcrumb-menu-actions.js';
 
 /** Renders the breadcrumb overflow menu. */
 export function render(
@@ -39,7 +44,7 @@ export function render(
     host.collation,
   );
   const windowed = host.virtualizeMenu
-    ? h.getMenuWindow(sorted.length)
+    ? getMenuWindow(host as unknown as BreadcrumbHost, sorted.length)
     : { start: 0, end: sorted.length };
   const shown = sorted.slice(windowed.start, windowed.end);
   const rowHeight = Math.max(1, host.menuItemHeight);
@@ -60,13 +65,13 @@ export function render(
           }
         : nothing
     }
-    @keydown=${(event: KeyboardEvent) => h.handleMenuKeydown(event)}
+    @keydown=${(event: KeyboardEvent) => handleMenuKeydown(host as unknown as BreadcrumbHost, event)}
   >
     ${
       renderMenuSearch(host, h, state)
     }
     ${
-      renderMenuEntries(state, h, shown, index)
+      renderMenuEntries(host, state, h, shown, index)
     }
   </div>`;
 }
@@ -92,7 +97,7 @@ function renderMenuSearch(host: WarBreadcrumb, h: Internals, state: Menu): unkno
 }
 
 /** Renders the menu entries, or the loading, error and empty status. */
-function renderMenuEntries(state: Menu, h: Internals, shown: WarBreadcrumbItem[], index: number): unknown {
+function renderMenuEntries(host: WarBreadcrumb, state: Menu, h: Internals, shown: WarBreadcrumbItem[], index: number): unknown {
   return state.loading
     ? html`<div part="menu-status" role="status">
             ${h.getMessage('breadcrumbLoading')}
@@ -107,11 +112,41 @@ function renderMenuEntries(state: Menu, h: Internals, shown: WarBreadcrumbItem[]
                     part="menu-item"
                     role="menuitem"
                     href=${safeHref(entry.href) ?? '#'}
-                    @click=${(event: MouseEvent) => h.handleEntryChoice(event, entry, index)}
+                    @click=${(event: MouseEvent) => handleEntryChoice(host as unknown as BreadcrumbHost, event, entry, index)}
                     >${highlight(entry.label, state.query)}</a
                   >`
         )
         : html`<div part="menu-status">
                 ${h.getMessage('breadcrumbNoResults')}
               </div>`;
+}
+
+/** Renders the context menu of a breadcrumb item. */
+export function renderContextMenu(host: BreadcrumbHost, index: number, item: WarBreadcrumbItem): unknown {
+  return host.contextFor === index
+    ? html`<div
+            part="menu"
+            role="menu"
+            @keydown=${(event: KeyboardEvent) => handleMenuKeydown(host, event)}
+          >
+            ${host.menuItems.map(
+      (action) => html`<button
+                  type="button"
+                  part="menu-item"
+                  role="menuitem"
+                  @click=${() => {
+          host.contextFor = -1;
+          host.requestUpdate();
+          host.emit('breadcrumb-menu-action', {
+            action: action.id,
+            item,
+            index,
+          });
+        } }
+                >
+                  ${action.label}
+                </button>`
+    )}
+          </div>`
+    : nothing;
 }

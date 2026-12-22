@@ -38,45 +38,14 @@ export function openOriginal(host: LightboxHost): string {
   return url;
 }
 
-/** Executes print for WarLightbox. */
-export function print(host: LightboxHost): void {
+/** Prints the current slide, or all of them as a sheet. */
+export function handlePrint(host: LightboxHost): void {
   host.printing = true;
   host.requestUpdate();
   host.count('print');
-  void host.updateComplete.then(() => {
-    const view = host.ownerDocument.defaultView;
-    const frame = host.ownerDocument.createElement('iframe');
-    frame.style.cssText =
-      'position:fixed;inline-size:0;block-size:0;border:0';
-    host.ownerDocument.body.append(frame);
-    const doc = frame.contentDocument;
-    if (!doc || !view) {
-      frame.remove();
-      return;
-    }
-    const indexes =
-      host.printLayout === 'sheet'
-        ? host.slides.map((_, i) => i)
-        : [host.index];
-    for (const i of indexes) {
-      const figure = doc.createElement('figure');
-      const image = doc.createElement('img');
-      image.src = host.source(i);
-      image.alt = host.name(i);
-      image.style.maxWidth = host.printLayout === 'sheet' ? '30%' : '100%';
-      const caption = doc.createElement('figcaption');
-      caption.textContent = host.name(i);
-      figure.append(image, caption);
-      doc.body.append(figure);
-    }
-    host.later(
-      'print',
-      () => {
-        frame.contentWindow?.print?.();
-        frame.remove();
-      },
-      300,
-    );
+  void host.updateComplete.then(async () => {
+    const { renderPrintFrame } = await import('./lightbox-print.js');
+    renderPrintFrame(host);
   });
 }
 
