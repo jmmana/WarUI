@@ -83,7 +83,7 @@ export abstract class ChartElementBaseLifecycle extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getChartElementHost(this), changed); }
 
-  private applyTheme(): void { applyTheme(getChartElementHost(this)); }
+  private applyTheme(isChange: boolean): void { applyTheme(getChartElementHost(this), isChange); }
 
   override render() { return render(getChartElementHost(this)); }
 

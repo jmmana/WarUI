@@ -2,6 +2,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 
 const loaders = {
+  theme: () => import('./theme-apply.js'),
   tooltip: () => import('./tooltip-render.js'),
 };
 
