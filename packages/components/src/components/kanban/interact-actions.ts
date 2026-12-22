@@ -1,0 +1,149 @@
+import type { KanbanHost } from './kanban-host.js';
+import { createBoardModel } from './board-model.js';
+import { getBoardUi } from './board-state.js';
+import { getBoardText } from './kanban-text.js';
+import {
+  applyCardDelete,
+  applyColumnDelete,
+  closeEditor,
+  openEditor,
+} from './interact-edit.js';
+import { focusCard } from './interact-focus.js';
+import { applyCardMove } from './interact-move.js';
+import { setAnnouncement } from './interact-session.js';
+import { setSelection, toggleSelection } from './interact-selection.js';
+
+interface Origin {
+  readonly button: HTMLElement;
+  readonly cardId: string;
+  readonly columnId: string;
+  readonly laneId: string | undefined;
+}
+
+/** Collapses or expands a column, unless the app cancels. */
+function toggleColumn(host: KanbanHost, columnId: string): void {
+  const current = host.collapsedColumnIds ?? [];
+  const collapsed = !current.includes(columnId);
+  if (
+    !host.emit('column-toggle', { columnId, collapsed }, { cancelable: true })
+  )
+    return;
+  host.collapsedColumnIds = collapsed
+    ? [...current, columnId]
+    : current.filter((id) => id !== columnId);
+}
+
+/** Announces how many cards the search and filters now show. */
+function emitMatchCount(host: KanbanHost): void {
+  const model = createBoardModel(host);
+  const sum = (counts: ReadonlyMap<string, number>): number =>
+    [...counts.values()].reduce((a, b) => a + b, 0);
+  setAnnouncement(
+    host,
+    getBoardText(host)('kanbanMatches', {
+      shown: sum(model.shown),
+      total: sum(model.totals),
+    }),
+  );
+}
+
+/** Sets the search text and tells the app. */
+export function setSearch(host: KanbanHost, searchText: string): void {
+  host.searchText = searchText;
+  host.emit('search-change', { searchText });
+  emitMatchCount(host);
+}
+
+/** Switches a label filter, or clears every filter when no label is given. */
+function toggleLabel(host: KanbanHost, label: string | undefined): void {
+  const { labels } = getBoardUi(host);
+  if (label === undefined) {
+    labels.clear();
+    setSearch(host, '');
+  } else {
+    if (!labels.delete(label)) labels.add(label);
+    emitMatchCount(host);
+  }
+  host.requestUpdate();
+}
+
+const actions: Record<string, (host: KanbanHost, origin: Origin) => void> = {
+  'add-card': (host, { columnId, laneId }) =>
+    void openEditor(host, { kind: 'new-card', id: columnId, laneId }),
+  'add-column': (host) => void openEditor(host, { kind: 'new-column', id: '' }),
+  'edit-card': (host, { cardId }) =>
+    void openEditor(host, { kind: 'card', id: cardId }),
+  'edit-column': (host, { columnId }) =>
+    void openEditor(host, { kind: 'column', id: columnId }),
+  'delete-card': (host, { cardId }) => applyCardDelete(host, [cardId]),
+  'delete-column': (host, { columnId }) => applyColumnDelete(host, columnId),
+  'delete-selected': (host) => applyCardDelete(host, host.selectedIds ?? []),
+  'clear-selection': (host) => setSelection(host, []),
+  'toggle-column': (host, { columnId }) => toggleColumn(host, columnId),
+  'toggle-label': (host, { button }) =>
+    toggleLabel(host, button.dataset['label']),
+  'clear-filters': (host) => toggleLabel(host, undefined),
+};
+
+/** Runs a button of the board, or opens or selects the clicked card. */
+export function handleClick(host: KanbanHost, event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  const card = target.closest<HTMLElement>('.war-kanban-card');
+  const button = target.closest<HTMLElement>('[data-action]');
+  const cardId = card?.dataset['cardId'] ?? '';
+  if (button?.dataset['action'] === 'select-card')
+    return toggleSelection(host, cardId, event.shiftKey);
+  if (button) {
+    const column = button.closest<HTMLElement>('.war-kanban-column');
+    const cell = column?.querySelector<HTMLElement>('[data-cell]');
+    actions[button.dataset['action']!]?.(host, {
+      button,
+      cardId,
+      columnId: column?.dataset['columnId'] ?? '',
+      laneId: cell?.dataset['lane'],
+    });
+    return;
+  }
+  if (!card || target.closest('input, button, a, select, textarea')) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey)
+    return toggleSelection(host, cardId, event.shiftKey);
+  getBoardUi(host).activeId = cardId;
+  openCard(host, cardId);
+}
+
+/** Tells the app that a card was opened. */
+export function openCard(host: KanbanHost, cardId: string): void {
+  const card = host.cards.find((item) => item.id === cardId);
+  if (card) host.emit('card-open', { card });
+}
+
+/** Handles typing in the search box and the choice of the move-to list. */
+export function handleInput(host: KanbanHost, event: Event): void {
+  const target = event.target as HTMLInputElement;
+  if (event.type === 'input' && target.matches('[data-search]'))
+    setSearch(host, target.value);
+  if (
+    event.type !== 'change' ||
+    !target.matches('[data-move-to]') ||
+    !target.value
+  )
+    return;
+  const ids = host.selectedIds ?? [];
+  if (
+    applyCardMove(host, ids, {
+      columnId: target.value,
+      laneId: undefined,
+      beforeId: null,
+    }) &&
+    ids[0]
+  )
+    void focusCard(host, ids[0]);
+  target.value = '';
+}
+
+/** Saves the open editor when focus leaves it. */
+export function handleFocusOut(host: KanbanHost, event: FocusEvent): void {
+  const target = event.target as HTMLInputElement;
+  if (target.matches('[data-editor]') && target.isConnected)
+    closeEditor(host, target, true);
+}

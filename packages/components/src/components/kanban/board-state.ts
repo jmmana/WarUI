@@ -1,0 +1,50 @@
+import type { KanbanHost } from './kanban-host.js';
+
+/** Where dragged cards will land: before a card, or at the end of a column (and lane). */
+export interface DropTarget {
+  columnId: string;
+  laneId: string | undefined;
+  beforeId: string | null;
+}
+
+export interface EditingState {
+  kind: 'card' | 'column' | 'new-card' | 'new-column';
+  id: string;
+  laneId?: string | undefined;
+}
+
+/** Transient view state of one board, shared by the render and the interaction features. */
+export interface BoardUi {
+  dragIds: readonly string[];
+  target: DropTarget | undefined;
+  editing: EditingState | undefined;
+  /** Card that holds the single tab stop. */
+  activeId: string | undefined;
+  readonly collapsedLanes: Set<string>;
+  readonly pending: Set<string>;
+  readonly labels: Set<string>;
+  readonly scroll: Map<string, number>;
+  readonly heights: Map<string, number>;
+}
+
+const states = new WeakMap<KanbanHost, BoardUi>();
+
+/** Returns the transient state of a board, creating it on first use. */
+export function getBoardUi(host: KanbanHost): BoardUi {
+  let ui = states.get(host);
+  if (!ui) {
+    ui = {
+      dragIds: [],
+      target: undefined,
+      editing: undefined,
+      activeId: undefined,
+      collapsedLanes: new Set(),
+      pending: new Set(),
+      labels: new Set(),
+      scroll: new Map(),
+      heights: new Map(),
+    };
+    states.set(host, ui);
+  }
+  return ui;
+}

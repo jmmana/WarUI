@@ -9,6 +9,8 @@ export interface KanbanColumn {
   readonly maxWidth?: number;
   readonly headerTemplate?: KanbanColumnTemplate;
   readonly footerTemplate?: KanbanColumnTemplate;
+  /** Work-in-progress limit; `wipMode` says whether it warns or blocks. */
+  readonly limit?: number;
 }
 
 export interface KanbanColumnContext {
@@ -41,3 +43,82 @@ export type BoardTemplate = (
 export type KanbanHeightMode = 'auto' | 'fixed' | 'fill-parent';
 
 export type KanbanWidthMode = 'fixed' | 'fluid';
+
+/** Optional card fields the default card draws; extra fields are kept as they are. */
+export interface KanbanCardDetails {
+  readonly labels?: readonly (string | KanbanLabel)[];
+  readonly assignees?: readonly (string | KanbanAssignee)[];
+  /** ISO date such as `2026-03-31`. */
+  readonly dueDate?: string;
+  /** Percentage from 0 to 100. */
+  readonly progress?: number;
+  /** A finished card is never drawn as overdue. */
+  readonly completed?: boolean;
+}
+
+export interface KanbanLabel {
+  readonly text: string;
+  /** Any CSS colour, drawn as a stripe beside the text. */
+  readonly color?: string;
+}
+
+export interface KanbanAssignee {
+  readonly name: string;
+  readonly src?: string;
+}
+
+export interface KanbanSwimlane {
+  readonly id: string;
+  readonly title: string;
+}
+
+export type KanbanSelectionMode = 'none' | 'multiple';
+
+export type KanbanWipMode = 'warn' | 'block';
+
+export type KanbanCardFilter = (card: KanbanCard) => boolean;
+
+/** Lets a listener accept a change later: a rejected or `false` result rolls it back. */
+export interface KanbanAsyncDetail {
+  waitUntil(result: PromiseLike<unknown>): void;
+}
+
+/** Detail of `war-card-move`. */
+export interface KanbanCardMoveDetail extends KanbanAsyncDetail {
+  readonly cardIds: readonly string[];
+  readonly fromColumnId: string;
+  readonly toColumnId: string;
+  readonly toLaneId?: string;
+  /** Position of the first moved card inside the destination column (or lane cell). */
+  readonly index: number;
+}
+
+/** Detail of `war-card-add`; the listener may replace `card` to set its own id. */
+export interface KanbanCardAddDetail extends KanbanAsyncDetail {
+  card: KanbanCard;
+  readonly columnId: string;
+}
+
+/** Detail of `war-card-edit`. */
+export interface KanbanCardEditDetail extends KanbanAsyncDetail {
+  readonly card: KanbanCard;
+  readonly previous: KanbanCard;
+}
+
+/** Detail of `war-card-delete`. */
+export interface KanbanCardDeleteDetail extends KanbanAsyncDetail {
+  readonly cards: readonly KanbanCard[];
+}
+
+/** Detail of `war-column-add`, `-edit`, `-move` and `-delete`; `war-column-add` may replace `column`. */
+export interface KanbanColumnChangeDetail extends KanbanAsyncDetail {
+  column: KanbanColumn;
+  readonly index: number;
+}
+
+/** Detail of `war-history-change` (undo and redo). */
+export interface KanbanHistoryDetail extends KanbanAsyncDetail {
+  readonly action: 'undo' | 'redo';
+  readonly cards: readonly KanbanCard[];
+  readonly columns: readonly KanbanColumn[];
+}

@@ -1,0 +1,38 @@
+import { DiagramHistory } from '@warlockcode/warui-core/diagram/history';
+import type { LiveRegionController } from '../../controllers/live-region.js';
+import type { KanbanHost } from './kanban-host.js';
+
+/** What the interaction feature keeps for one board. */
+export interface Session {
+  readonly live: LiveRegionController;
+  history: DiagramHistory | undefined;
+  /** Start of a shift range selection. */
+  anchorId: string | undefined;
+  /** True while cards are being moved with the keyboard. */
+  lifted: boolean;
+}
+
+const sessions = new WeakMap<KanbanHost, Session>();
+
+/** Stores the live region of a board when its interaction starts. */
+export function createSession(
+  host: KanbanHost,
+  live: LiveRegionController,
+): void {
+  sessions.set(host, {
+    live,
+    history: undefined,
+    anchorId: undefined,
+    lifted: false,
+  });
+}
+
+/** Returns the interaction state of a board. */
+export function getSession(host: KanbanHost): Session {
+  return sessions.get(host)!;
+}
+
+/** Tells a screen reader what happened. */
+export function setAnnouncement(host: KanbanHost, message: string): void {
+  sessions.get(host)?.live.announce(message);
+}

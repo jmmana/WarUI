@@ -1,154 +1,144 @@
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import type { WarFeatureController } from '../../../base/features.js';
 import type { KanbanHost } from '../kanban-host.js';
-import { getPositiveNumber } from '../kanban-layout.js';
-import type {
-  KanbanBoardContext,
-  KanbanCard,
-  KanbanColumn,
-  KanbanColumnContext,
-  KanbanColumnTemplate,
-} from '../kanban-types.js';
-import type { WarKanban } from '../war-kanban.js';
+import type { KanbanBoardContext, KanbanSwimlane } from '../kanban-types.js';
+import { renderTitleInput } from '../board-card.js';
+import { renderColumn, type ColumnContext } from '../board-column.js';
+import { createBoardController } from '../board-controller.js';
+import { createBoardModel, getCellKey, type BoardModel } from '../board-model.js';
+import { getBoardUi } from '../board-state.js';
+import { getBoardText, type KanbanText } from '../kanban-text.js';
+import { renderToolbar } from '../board-toolbar.js';
 
-type ColumnGroup = { column: KanbanColumn; cards: KanbanCard[] };
-
-/** Tells whether the board warns about misuse (the static development flag). */
-function isDevelopment(host: KanbanHost): boolean {
-  return (host.constructor as typeof WarKanban).development;
-}
-
-/** Renders a column header or footer template, logging and skipping a failure. */
-function renderColumnTemplate(
-  template: KanbanColumnTemplate | undefined,
-  context: KanbanColumnContext,
-  part: 'header' | 'footer',
-): TemplateResult | HTMLElement | null {
-  try {
-    return template?.(context) ?? null;
-  } catch (error) {
-    console.error(
-      `WarKanban: column ${part} template failed`,
-      context.column.id,
-      error,
-    );
-    return null;
-  }
-}
-
-/** Groups the cards under their columns by the column key field. */
-function resolveColumnGroups(host: KanbanHost): Map<string, ColumnGroup> {
-  const columns = new Map<string, ColumnGroup>();
-  for (const column of host.columns) {
-    if (!columns.has(column.id)) columns.set(column.id, { column, cards: [] });
-  }
-
-  for (const card of host.cards) {
-    const key = Object.hasOwn(card, host.columnKeyField)
-      ? card[host.columnKeyField]
-      : undefined;
-    const group = typeof key === 'string' ? columns.get(key) : undefined;
-    if (group) group.cards.push(card);
-    else if (isDevelopment(host))
-      console.warn('WarKanban: card has no matching column', card.id);
-  }
-  return columns;
-}
+export { boardStyles as styles } from '../board-styles.js';
 
 /** Counts the cards per column for the header and footer templates. */
-function computeBoardContext(
-  columns: Map<string, ColumnGroup>,
-): KanbanBoardContext {
-  const perColumn = new Map<string, number>();
+function computeBoardContext(model: BoardModel): KanbanBoardContext {
   let totalCards = 0;
-  for (const [id, group] of columns) {
-    perColumn.set(id, group.cards.length);
-    totalCards += group.cards.length;
-  }
-  return { totals: { perColumn, totalCards } };
+  for (const count of model.totals.values()) totalCards += count;
+  return { totals: { perColumn: model.totals, totalCards } };
 }
 
-/** Computes the flex and inline-size limits of one column. */
-function resolveColumnSizing(
+/** Renders the loading or error state, or nothing when the board can be shown. */
+function renderStatus(
   host: KanbanHost,
-  column: KanbanColumn,
-  isFluid: boolean,
-  defaultWidth: number,
-): Record<string, string | undefined> {
-  const override = isFluid ? getPositiveNumber(column.width, 0) : 0;
-  const min = getPositiveNumber(
-    column.minWidth,
-    getPositiveNumber(host.columnMinWidth, 0),
-  );
-  const max = getPositiveNumber(
-    column.maxWidth,
-    getPositiveNumber(host.columnMaxWidth, Infinity),
-  );
-  const constrained = isFluid && !override;
-  if (constrained && min > max && isDevelopment(host)) {
-    console.warn('WarKanban: minimum width exceeds maximum width', column.id);
-  }
-  const flex = constrained
-    ? `${getPositiveNumber(column.flex, 1)} 1 0px`
-    : `0 0 ${override || getPositiveNumber(host.columnWidth, defaultWidth)}px`;
-  return {
-    flex,
-    minInlineSize: constrained && min ? `${min}px` : undefined,
-    maxInlineSize:
-      constrained && Number.isFinite(max)
-        ? `${Math.max(min, max)}px`
-        : undefined,
-  };
+  text: KanbanText,
+): TemplateResult | undefined {
+  if (host.errorText)
+    return html`<div class="war-kanban-state" role="alert">
+      <p>${host.errorText}</p>
+      <button type="button" class="war-kanban-button" data-action="retry">
+        ${text('kanbanRetry')}
+      </button>
+    </div>`;
+  if (!host.loading) return undefined;
+  return html`<div class="war-kanban-skeletons" role="status" aria-busy="true">
+    <span class="war-kanban-sr">${text('kanbanLoading')}</span>${[3, 2, 4].map(
+      (count) =>
+        html`<div class="war-kanban-skeleton" aria-hidden="true">
+          ${Array.from({ length: count }, () => html`<i></i>`)}
+        </div>`,
+    )}
+  </div>`;
 }
 
-/** Renders one column with its header, cards and footer. */
-function renderKanbanColumn(
-  host: KanbanHost,
-  { column, cards }: ColumnGroup,
+/** Renders the control that adds a column. */
+function renderAddColumn(host: KanbanHost, text: KanbanText): unknown {
+  if (!host.editable || host.readOnly) return nothing;
+  return getBoardUi(host).editing?.kind === 'new-column'
+    ? html`<div class="war-kanban-add-column">
+        ${renderTitleInput('', text('kanbanColumnTitle'))}
+      </div>`
+    : html`<button
+        type="button"
+        class="war-kanban-add-column war-kanban-add"
+        data-action="add-column"
+      >
+        + ${text('kanbanAddColumn')}
+      </button>`;
+}
+
+/** Renders one swimlane: its heading and, when open, a cell per column. */
+function renderLane(
+  context: ColumnContext,
+  lane: KanbanSwimlane,
   index: number,
-  isFluid: boolean,
-  defaultWidth: number,
 ): TemplateResult {
-  const headingId = `column-heading-${index}`;
-  const columnContext: KanbanColumnContext = {
-    column,
-    cardCount: cards.length,
-    isCollapsed: false,
-  };
-  const columnHeader = renderColumnTemplate(
-    column.headerTemplate ?? host.columnHeaderTemplate,
-    columnContext,
-    'header',
+  const { host, model } = context;
+  const collapsed = getBoardUi(host).collapsedLanes.has(lane.id);
+  const count = model.columns.reduce(
+    (sum, column) =>
+      sum + (model.cells.get(getCellKey(column.id, lane.id))?.length ?? 0),
+    0,
   );
-  const columnFooter = renderColumnTemplate(
-    column.footerTemplate ?? host.columnFooterTemplate,
-    columnContext,
-    'footer',
-  );
-  const name = host.showColumnCount
-    ? `${column.title}, ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`
-    : column.title;
-  return html`
-    <section
-      class="war-kanban-column"
-      part="column"
-      role="group"
-      aria-labelledby=${headingId}
-      tabindex=${index === 0 ? '0' : '-1'}
-      style=${styleMap(resolveColumnSizing(host, column, isFluid, defaultWidth))}
-    >
-      <span id=${headingId} hidden>${name}</span>
-      <header class="war-kanban-column-header" part="column-header">
-        ${columnHeader ?? html`<h2>${name}</h2>`}
-      </header>
-      <ul class="war-kanban-cards">
-        ${cards.map((card) => html`<li part="card">${host.cardTemplate ? host.cardTemplate(card) : card.title}</li>`)}
-      </ul>
-      ${columnFooter === null ? null : html`<footer class="war-kanban-column-footer" part="column-footer">${columnFooter}</footer>`}
-    </section>
-  `;
+  return html`<section
+    class="war-kanban-lane"
+    part="lane"
+    aria-label=${lane.title}
+  >
+    <h3 class="war-kanban-lane-title">
+      <button
+        type="button"
+        data-action="toggle-lane"
+        data-lane-id=${lane.id}
+        aria-expanded=${String(!collapsed)}
+      >
+        <span class="war-kanban-chevron" aria-hidden="true">&#9662;</span
+        >${lane.title}<span class="war-kanban-count">${count}</span>
+      </button>
+    </h3>
+    <div class="war-kanban-row" ?hidden=${collapsed && index > 0}>
+      ${repeat(
+        model.columns,
+        (column) => column.id,
+        (column, at) =>
+          renderColumn(context, column, at, { id: lane.id, index }),
+      )}
+    </div>
+  </section>`;
+}
+
+/** Renders the columns (or lanes), or the loading, error or empty state. */
+function renderColumns(context: ColumnContext): unknown {
+  const { host, text, model } = context;
+  const status = renderStatus(host, text);
+  if (status) return status;
+  const help = host.reorderable
+    ? html`<span id="war-kanban-help" hidden>${text('kanbanHelpMove')}</span>`
+    : nothing;
+  if (!model.columns.length)
+    return html`<div class="war-kanban-state">
+      <p>${host.emptyText || text('kanbanNoColumns')}</p>
+      ${renderAddColumn(host, text)}
+    </div>`;
+  if (model.lanes)
+    return html`${help}
+      <div class="war-kanban-lanes">
+        ${repeat(
+          model.lanes,
+          (lane) => lane.id,
+          (lane, index) => renderLane(context, lane, index),
+        )}
+      </div>
+      ${renderAddColumn(host, text)}`;
+  return html`${help}${repeat(
+    model.columns,
+    (column) => column.id,
+    (column, index) => renderColumn(context, column, index),
+  )}${renderAddColumn(host, text)}`;
+}
+
+/** Renders the board header: the toolbar and the app header template. */
+function renderHeader(
+  host: KanbanHost,
+  text: KanbanText,
+  model: BoardModel,
+): unknown {
+  const header = host.showHeader
+    ? host.headerTemplate?.(computeBoardContext(model))
+    : null;
+  return html`${renderToolbar(host, text)}${header == null ? nothing : html`<header class=${host.headerSticky ? 'war-kanban-header sticky' : 'war-kanban-header'} part="header">${header}</header>`}`;
 }
 
 /** Renders the board header, the columns or the board footer. */
@@ -157,44 +147,26 @@ export function render(
   part: 'header' | 'columns' | 'footer',
   defaultWidth: number,
 ): unknown {
-  const columns = resolveColumnGroups(host);
-  if (part === 'columns') {
-    const isFluid = host.columnWidthMode === 'fluid';
-    return repeat(
-      columns.values(),
-      (group) => group.column.id,
-      (group, index) => renderKanbanColumn(host, group, index, isFluid, defaultWidth),
-    );
-  }
-  const context = computeBoardContext(columns);
-  if (part === 'header') {
-    const header = host.showHeader ? host.headerTemplate?.(context) : null;
-    return header == null ? null : html`<header class=${host.headerSticky ? 'war-kanban-header sticky' : 'war-kanban-header'} part="header">${header}</header>`;
-  }
-  const footer = host.showFooter ? host.footerTemplate?.(context) : null;
-  return footer == null ? null : html`<footer class=${host.footerSticky ? 'war-kanban-footer sticky' : 'war-kanban-footer'} part="footer" aria-live=${host.announceFooter ? 'polite' : 'off'}>${footer}</footer>`;
+  const text = getBoardText(host);
+  const model = createBoardModel(host, text('kanbanUnassigned'));
+  if (part === 'header') return renderHeader(host, text, model);
+  if (part === 'columns')
+    return renderColumns({ host, text, model, defaultWidth });
+  const footer = host.showFooter
+    ? host.footerTemplate?.(computeBoardContext(model))
+    : null;
+  return footer == null
+    ? null
+    : html`<footer
+        class=${host.footerSticky ? 'war-kanban-footer sticky' : 'war-kanban-footer'}
+        part="footer"
+        aria-live=${host.announceFooter ? 'polite' : 'off'}
+      >
+        ${footer}
+      </footer>`;
 }
 
-/** Moves focus between columns with the arrow keys, honoring the text direction. */
-function handleColumnFocus(host: KanbanHost, event: KeyboardEvent): void {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-  const columns = Array.from(
-    host.renderRoot.querySelectorAll<HTMLElement>('.war-kanban-column'),
-  );
-  const current = columns.findIndex((column) => column === event.target);
-  if (current < 0) return;
-  const forward = host.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const next = columns[current + (event.key === forward ? 1 : -1)];
-  if (!next) return;
-  event.preventDefault();
-  next.focus();
-}
-
-/** Listens for arrow keys on the board once its columns are loaded. */
+/** Watches the board size, long-column scrolling and column focus once the board is loaded. */
 export function createController(host: KanbanHost): WarFeatureController {
-  const onKeydown = (event: Event): void => handleColumnFocus(host, event as KeyboardEvent);
-  return {
-    hostConnected: () => host.renderRoot.addEventListener('keydown', onKeydown),
-    hostDisconnected: () => host.renderRoot.removeEventListener('keydown', onKeydown),
-  };
+  return createBoardController(host);
 }
