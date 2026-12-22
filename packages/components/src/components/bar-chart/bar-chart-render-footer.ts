@@ -1,11 +1,12 @@
 // Controls, tables and summaries around the plot.
-import { renderPartFailure } from './bar-chart-feature-gate.js';
+import { getChartPart, renderPartFailure } from './bar-chart-feature-gate.js';
+type EncodingPart = typeof import('./features/encoding.js');
 import { html, nothing } from 'lit';
 import { rowTotal } from './bar-chart-data.js';
 import { type DataIssue } from './bar-chart-pipeline.js';
 import { isRtl } from './bar-chart-i18n.js';
 import { renderTooltip } from './bar-chart-render-tooltip.js';
-import { renderSeriesLegend, renderEncodingLegend } from './bar-chart-render-legend.js';
+import { renderSeriesLegend } from './bar-chart-render-legend.js';
 import { formatValue } from './bar-chart-series-style.js';
 import { formatSummary, getTongue, isMirrored, formatText, formatAxisSummary } from './bar-chart-series-text.js';
 import type { BarChartView } from './bar-chart-view-types.js';
@@ -62,7 +63,7 @@ export function renderControlsBelow(chart: BarChartHost) {
       ),
       (key) => formatText(chart, key),
     )}
-    ${renderTooltip(chart)} ${renderEncodingLegend(chart)}
+    ${renderTooltip(chart)} ${getChartPart<EncodingPart>(chart, 'encoding')?.renderEncodingLegend(chart) ?? nothing}
     ${
       chart.legend && !chart.adapt?.hides('legend')
         ? renderSeriesLegend(chart)

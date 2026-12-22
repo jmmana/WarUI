@@ -43,6 +43,7 @@ afterEach(() => document.body.replaceChildren());
 // A failed load is tried first: a module that loaded once stays registered.
 describe.each([
   ['annotations', { referenceLines: [{ id: 'l', value: 2 }] }, '[data-annotation]'],
+  ['encoding', { encoding: { scale: {}, legend: true } }, '.scale-key'],
 ])('lazy %s', (name, props, drawn) => {
   it('draws the chart without it after a failed load, then draws it on Retry', async () => {
     const { chart, gate } = mountGated(name, props);

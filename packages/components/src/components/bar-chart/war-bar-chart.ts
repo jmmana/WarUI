@@ -142,6 +142,10 @@ export class WarBarChart extends BarChartLifecycle {
       },
       load: () => import('./features/annotations.js'),
     },
+    encoding: {
+      props: { encoding: undefined },
+      load: () => import('./features/encoding.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {

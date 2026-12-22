@@ -6,7 +6,8 @@ import { provideFeatures } from '../../base/features.js';
 import { WarBarChart } from './war-bar-chart.js';
 import * as table from './features/table.js';
 import * as annotations from './features/annotations.js';
+import * as encoding from './features/encoding.js';
 
-provideFeatures(WarBarChart, { table, annotations });
+provideFeatures(WarBarChart, { table, annotations, encoding });
 
 export * from './war-bar-chart.js';
