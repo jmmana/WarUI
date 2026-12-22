@@ -20,7 +20,7 @@ import { TreeServer } from './tree-server.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
-import { TreeMenu } from './tree-menu.js';
+import { TreeMenuGate } from './tree-menu-gate.js';
 import { TreeCommands } from './tree-commands.js';
 import { TreePlugins } from './tree-plugins.js';
 import { TreePlatform } from './tree-platform.js';
@@ -117,7 +117,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly apiState: TreeApiState;
 
-  readonly menu: TreeMenu;
+  readonly menu: TreeMenuGate;
 
   readonly commandRegistry: TreeCommands;
 
@@ -244,7 +244,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
     this.intl = new TreeIntl(this.gridSelf);
     this.apiState = new TreeApiState(this.gridSelf);
     this.commandRegistry = new TreeCommands(this.gridSelf);
-    this.menu = new TreeMenu(this.gridSelf);
+    this.menu = new TreeMenuGate(this.gridSelf);
     this.pluginHost = new TreePlugins(this.gridSelf);
     this.platform = new TreePlatform(this.gridSelf);
     this.aliases = new TreeAliases(this.gridSelf);

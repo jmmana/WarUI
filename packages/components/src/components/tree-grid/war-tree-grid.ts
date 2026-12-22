@@ -46,6 +46,15 @@ export class WarTreeGrid extends TreeGridCells {
       props: { importOptions: undefined },
       load: () => import('./features/importing.js'),
     },
+    menu: {
+      props: {
+        contextMenu: undefined,
+        getContextMenuItems: undefined,
+        getColumnMenuItems: undefined,
+        columnMenu: undefined,
+      },
+      load: () => import('./features/menu.js'),
+    },
     print: {
       props: { printOptions: undefined },
       load: () => import('./features/print.js'),

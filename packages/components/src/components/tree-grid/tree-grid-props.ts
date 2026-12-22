@@ -38,7 +38,7 @@ import { TreeServer } from './tree-server.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
-import { TreeMenu } from './tree-menu.js';
+import { TREE_MENU_PROPERTIES } from './tree-menu-properties.js';
 import { TreeCommands } from './tree-commands.js';
 import { TreePlugins } from './tree-plugins.js';
 import { TreePlatform } from './tree-platform.js';
@@ -108,7 +108,7 @@ export abstract class TreeGridProps extends WarElement {
     ...TreeA11y.properties,
     ...TreeIntl.properties,
     ...TreeApiState.properties,
-    ...TreeMenu.properties,
+    ...TREE_MENU_PROPERTIES,
     ...TreeCommands.properties,
     toolbar: { attribute: false },
     toolbarRender: { attribute: false },
