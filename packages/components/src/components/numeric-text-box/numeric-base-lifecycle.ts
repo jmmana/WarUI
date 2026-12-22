@@ -8,7 +8,7 @@ import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
 import { willUpdate, featuresReady, loadFeatures, now, valueText, reducedMotion, firstUpdated, focus, updated } from './numeric-lifecycle.js';
 import type * as Assist from './features/assist.js';
-import { formatChanges as describeChanges, changeSummary, formatDescription as describe, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
+import { formatChanges as describeChanges, changeSummary, formatDescription as describe, getLinkMessage as linkMessage, errors, focusFirstError, effectiveTheme, activeTokens, stateName } from './numeric-tokens.js';
 import './numeric-state.js';
 import './numeric-validation.js';
 import './numeric-formula.js';
@@ -173,10 +173,7 @@ export class NumericBaseLifecycle extends WarElement {
     this.feature<typeof Assist>('assist')?.updateShownValue(getNumericTextBoxHost(this), from, to);
   }
 
-  private linkMessage(): string {
-    // A field is only linked once the feature has run, so its code is there.
-    return this.feature<typeof Assist>('assist')?.getLinkMessage(getNumericTextBoxHost(this)) ?? '';
-  }
+  private linkMessage(): string { return linkMessage(getNumericTextBoxHost(this)); }
 
   /** Every failing check of this field, for form-level summaries. */
   get errors(): { name: string; message: string }[] { return errors(getNumericTextBoxHost(this)); }

@@ -1,5 +1,6 @@
 import { createNumericTheme, exportNumericTokens, scaleRatio } from './numeric-theme.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
+import type * as Assist from './features/assist.js';
 
 /** Executes describeChanges for WarNumericTextBox. */
 export function formatChanges(host: NumericTextBoxHost, limit = 3): string {
@@ -26,6 +27,11 @@ export function formatDescription(host: NumericTextBoxHost): string {
     typeof host.max === 'number' ? host.getText('maximum', { value: host.display(host.max) }) : '',
   ].filter(Boolean);
   return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
+}
+
+/** The message for a broken link; a field is only linked once the feature has run. */
+export function getLinkMessage(host: NumericTextBoxHost): string {
+  return host.feature<typeof Assist>('assist')?.getLinkMessage(host) ?? '';
 }
 
 /** Computes errors for WarNumericTextBox. */
@@ -101,8 +107,7 @@ export function stateName(host: NumericTextBoxHost): string {
 
 export {
   syncLink as watchLink,
-  getLinkMessage as linkMessage,
 } from './features/assist.js';
 
 // Former names, kept for deep imports.
-export { formatChanges as describeChanges, formatDescription as describe };
+export { formatChanges as describeChanges, formatDescription as describe, getLinkMessage as linkMessage };
