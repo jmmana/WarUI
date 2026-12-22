@@ -134,7 +134,9 @@ describe('war-video-player playback', () => {
     const player = await createPlayer();
     const handleError = vi.fn();
     player.addEventListener('war-error', (event) =>
-      handleError((event as CustomEvent<{ kind: string }>).detail.kind),
+      handleError(
+        (event as unknown as CustomEvent<{ kind: string }>).detail.kind,
+      ),
     );
     const all = player.media!.querySelectorAll('source');
     all[0]!.dispatchEvent(new Event('error'));
@@ -155,16 +157,17 @@ describe('war-video-player playback', () => {
 describe('war-video-player adapter', () => {
   it('lets the adapter take its sources and detaches it on a new source', async () => {
     const detach = vi.fn();
+    const attach = vi.fn(() => detach);
     const adapter: WarVideoAdapter = {
       canPlay: (source) => source.src.endsWith('.m3u8'),
-      attach: vi.fn(() => detach),
+      attach,
     };
     const player = await createPlayer({
       adapter,
       sources: [],
       src: 'live.m3u8',
     });
-    await vi.waitFor(() => expect(adapter.attach).toHaveBeenCalled());
+    await vi.waitFor(() => expect(attach).toHaveBeenCalled());
     expect(getSourceUrls(player)).toEqual([]);
     player.src = 'plain.mp4';
     await player.updateComplete;
