@@ -1,10 +1,8 @@
 import type { DiagramConnector } from '@warlockcode/warui-core/diagram/model';
+import { erTableTokens } from '@warlockcode/warui-themes';
 
-/** Table header colours; white text on each has a contrast of at least 4.5. */
-export const TABLE_PALETTE = [
-  '#1d4ed8', '#b91c1c', '#047857', '#6d28d9', '#a16207',
-  '#be185d', '#0e7490', '#4d7c0f', '#c2410c', '#475569',
-] as const;
+/** The palette tables are coloured from when the app gives them no colour. */
+export const TABLE_PALETTE = erTableTokens.headers;
 
 /** The tables each table is connected to, ignoring self-references. */
 function getNeighbours(connectors: readonly DiagramConnector[]): Map<string, Set<string>> {
@@ -53,15 +51,35 @@ export function getColorConflicts(colors: ReadonlyMap<string, string>, connector
   return result;
 }
 
-/** Black or white, whichever reads better on a `#rgb` or `#rrggbb` colour. */
-export function getTextColor(color: string): string | undefined {
+/** Red, green and blue of a hex colour or of the `rgb()` text a browser computes. */
+function parseColorChannels(color: string): number[] | undefined {
+  const computed = /^rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(color);
+  if (computed) return computed.slice(1).map(Number);
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(color)?.[1];
   if (!hex) return undefined;
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
-  const [r, g, b] = [0, 2, 4].map((at) => {
-    const value = parseInt(full.slice(at, at + 2), 16) / 255;
+  return [0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16));
+}
+
+/** The readable ink for any CSS colour, asking the browser to resolve names and functions. */
+export function resolveTextColor(element: Element & ElementCSSInlineStyle, color: string): string | undefined {
+  const known = getTextColor(color);
+  if (known) return known;
+  const before = element.style.color;
+  element.style.color = color;
+  const computed = element.ownerDocument.defaultView?.getComputedStyle(element).color ?? '';
+  element.style.color = before;
+  return getTextColor(computed);
+}
+
+/** Black or white, whichever reads better on a `#rgb`, `#rrggbb` or computed `rgb()` colour. */
+export function getTextColor(color: string): string | undefined {
+  const channels = parseColorChannels(color);
+  if (!channels) return undefined;
+  const [r, g, b] = channels.map((channel) => {
+    const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   const luminance = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? erTableTokens.ink.dark : erTableTokens.ink.light;
 }

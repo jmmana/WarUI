@@ -19,5 +19,12 @@ test('a failed export chunk rejects exportPng, reports the import and downloads 
   Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve('{}') }] });
   input.dispatchEvent(new Event('change'));
   await vi.waitFor(() => expect(errors).toEqual([{ message: 'Could not load the import code.' }]));
+  const select = el.shadowRoot!.querySelector<HTMLSelectElement>('[aria-label="Export"]')!;
+  select.value = 'json';
+  select.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => expect(errors).toHaveLength(2));
+  expect(errors[1]).toEqual({ message: 'Could not load the export code.' });
+  await el.updateComplete;
+  expect(el.shadowRoot!.textContent).toContain('Could not load the export code.');
   expect(click).not.toHaveBeenCalled();
 });

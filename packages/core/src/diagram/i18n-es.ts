@@ -31,6 +31,8 @@ export const SPANISH_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'selection.count': '{count, plural, =0 {Nada seleccionado} one {# elemento seleccionado} other {# elementos seleccionados}}',
   'selection.selected': '{count, plural, one {# seleccionado} other {# seleccionados}}',
   'selection.cleared': 'Selección borrada',
+  'export.loadFailed': 'No se pudo cargar el código de exportación.',
+  'import.loadFailed': 'No se pudo cargar el código de importación.',
   'nodes.count': '{count, plural, one {# nodo} other {# nodos}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'El diagrama está vacío',

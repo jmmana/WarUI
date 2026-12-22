@@ -1,4 +1,5 @@
-import { css } from 'lit';
+import { erTableTokens } from '@warlockcode/warui-themes';
+import { css, unsafeCSS } from 'lit';
 
 export const styles = css`
   .er-node[data-table-color] .er-header {
@@ -25,7 +26,7 @@ export const styles = css`
     stroke-width: 2px;
   }
   .war-er-note {
-    fill: var(--war-diagram-note, #f59e0b);
+    fill: var(--war-diagram-note, ${unsafeCSS(erTableTokens.note)});
     stroke: var(--war-diagram-color-surface, Canvas);
     stroke-width: 1.5px;
   }

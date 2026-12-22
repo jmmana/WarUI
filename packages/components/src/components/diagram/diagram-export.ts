@@ -1,6 +1,5 @@
 import { DiagramExportError,escapeDiagramXml,namespaceDiagramSvgIds } from '@warlockcode/warui-core/diagram/export';
 import { sanitizeDiagramPaint } from '@warlockcode/warui-core/diagram/style';
-import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { loadFeature } from '../../base/features.js';
 import type { DiagramHost } from './diagram-host.js';
 import type { DiagramPngOptions,DiagramSvgOptions } from './diagram-types.js';
@@ -120,9 +119,20 @@ export async function createPngExport(host: DiagramHost, options: number | Diagr
   return feature.createPngFromSvg(host, svgText, bounds.width + padding * 2, bounds.height + padding * 2, opts);
 }
 
+/** Tells the user, and the app through `war-import-error`, that a toolbar file action could not load. */
+function handleLoadFailure(host: DiagramHost, key: 'export.loadFailed' | 'import.loadFailed'): void {
+  const message = host.extras.t(key);
+  host.announce(message);
+  host.requestUpdate();
+  host.emit('import-error', { message });
+}
+
 /** Downloads the diagram in the format picked in the toolbar, loading the code on demand. */
 export function handleToolbarExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
-  handleFeatureCall<ExportFiles>(host, 'exportFiles', (feature) => feature.handleExport(host, kind));
+  void loadFeature<ExportFiles>(host, 'exportFiles').then((feature) => {
+    if (feature) return feature.handleExport(host, kind);
+    handleLoadFailure(host, 'export.loadFailed');
+  });
 }
 
 /** Imports the file picked in the toolbar; reports `war-import-error` when the code cannot load. */
@@ -134,6 +144,6 @@ export function handleToolbarImport(host: DiagramHost, event: Event): void {
   void loadFeature<ExportFiles>(host, 'exportFiles').then((feature) => {
     if (feature) return feature.loadImportFile(host, input, file);
     input.value = '';
-    host.emit('import-error', { message: 'Could not load the import code.' });
+    handleLoadFailure(host, 'import.loadFailed');
   });
 }

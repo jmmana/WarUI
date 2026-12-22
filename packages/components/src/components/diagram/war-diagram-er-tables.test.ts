@@ -1,4 +1,5 @@
 import { createDiagramModel, createErRelationship, createErTableNode } from '@warlockcode/warui-core';
+import { erTableTokens, themes } from '@warlockcode/warui-themes';
 import { erTableHeight } from '@warlockcode/warui-core/diagram/er';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getColorConflicts, getTextColor, resolveTableColors, TABLE_PALETTE } from './er-colors.js';
@@ -27,14 +28,14 @@ describe('table functions', () => {
     const connectors = ids.slice(1).map((id, i) => link(`r${i}`, ids[i]!, id));
     const colors = resolveTableColors(ids, connectors);
     expect(getColorConflicts(colors, connectors)).toEqual([]);
-    const fixed = resolveTableColors(ids, connectors, { t0: '#1d4ed8', t1: '#1d4ed8' });
+    const fixed = resolveTableColors(ids, connectors, { t0: TABLE_PALETTE[0], t1: TABLE_PALETTE[0] });
     expect(getColorConflicts(fixed, connectors)).toEqual([['t0', 't1']]);
   });
 
   it('keeps the header text readable on every colour', () => {
-    for (const color of TABLE_PALETTE) expect(getTextColor(color)).toBe('#ffffff');
-    expect(getTextColor('#ffee00')).toBe('#000000');
-    expect(getTextColor('rebeccapurple')).toBeUndefined();
+    for (const color of TABLE_PALETTE) expect(getTextColor(color)).toBe(erTableTokens.ink.light);
+    expect(getTextColor(themes['high-contrast'].primary)).toBe(erTableTokens.ink.dark);
+    expect(getTextColor('var(--brand)')).toBeUndefined();
   });
 });
 

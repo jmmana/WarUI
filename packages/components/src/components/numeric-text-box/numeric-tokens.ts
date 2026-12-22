@@ -29,19 +29,6 @@ export function describe(host: NumericTextBoxHost): string {
   return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
 }
 
-/** Executes watchLink for WarNumericTextBox. */
-export function watchLink(host: NumericTextBoxHost): void {
-  const root = host.getRootNode() as Document | ShadowRoot;
-  const other = host.link ? (root.getElementById?.(host.link) ?? null) : null;
-  if (other === host.linked) return;
-  host.unlink?.();
-  host.linked = other;
-  if (!other) return;
-  const refresh = () => host.requestUpdate();
-  other.addEventListener('war-change', refresh);
-  host.unlink = () => other.removeEventListener('war-change', refresh);
-}
-
 /** Executes linkMessage for WarNumericTextBox. */
 export function linkMessage(host: NumericTextBoxHost): string {
   const other = host.linked as WarNumericTextBox | null;
@@ -134,3 +121,7 @@ export function stateName(host: NumericTextBoxHost): string {
             ? 'focused'
             : 'idle';
 }
+
+export {
+  syncLink as watchLink,
+} from './features/assist.js';

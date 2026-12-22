@@ -42,6 +42,8 @@ export const DEFAULT_DIAGRAM_MESSAGES: Readonly<DiagramMessages> = {
   'selection.count': '{count, plural, =0 {Nothing selected} one {# item selected} other {# items selected}}',
   'selection.selected': '{count} selected',
   'selection.cleared': 'Selection cleared',
+  'export.loadFailed': 'Could not load the export code.',
+  'import.loadFailed': 'Could not load the import code.',
   'nodes.count': '{count, plural, one {# node} other {# nodes}}',
   'zoom.value': 'Zoom {zoom}',
   'canvas.empty': 'The diagram is empty',

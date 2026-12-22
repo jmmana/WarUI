@@ -8,7 +8,7 @@ import { html, render, svg } from 'lit';
 import type { WarFeatureController } from '../../base/features.js';
 import type { DiagramHost } from './diagram-host.js';
 import { computeShifts, getShownColumns, isCollapsible, measureTable } from './er-collapse.js';
-import { getColorConflicts, getTextColor, resolveTableColors } from './er-colors.js';
+import { getColorConflicts, resolveTableColors, resolveTextColor } from './er-colors.js';
 
 const isTable = (node: DiagramNode) => node.type === ER_NODE_TYPE;
 
@@ -81,7 +81,7 @@ export class TableExtras implements WarFeatureController {
     const color = wanted && globalThis.CSS?.supports?.('color', wanted) !== false && !/url|var\(/i.test(wanted) ? wanted : undefined;
     element.toggleAttribute('data-table-color', Boolean(color));
     element.style.setProperty('--war-er-table-color', color ?? null);
-    element.style.setProperty('--war-er-table-text', (color && getTextColor(color)) || null);
+    element.style.setProperty('--war-er-table-text', (color && resolveTextColor(element, color)) || null);
     let layer = element.querySelector<SVGGElement>(':scope > .war-er-extras');
     if (!layer) {
       layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');

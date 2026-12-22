@@ -5,7 +5,8 @@ import { getNumericTextBoxHost } from './numeric-host.js';
 import './numeric-lifecycle.js';
 import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, text, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
 import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, validationMessage, warningMessage, validate, validationText, formValue, count, getStats, resetStats, save, restore, forget, syncForm, formResetCallback, formDisabledCallback } from './numeric-validation.js';
-import { guard, watchFormula, watchPair, pushPair, convertedValue, convertedText, handleSeparators, limit, hooks, parse, handleEditText, display } from './numeric-formula.js';
+import { guard, convertedValue, handleSeparators, limit, hooks, parse, handleEditText, display } from './numeric-formula.js';
+import type * as Assist from './features/assist.js';
 import { change, commit, setValue, clear, reset, undo, redo, stepBy, liveInput, handlePaste, handleKey } from './numeric-editing.js';
 
 /** Validación, fórmulas, conversión, edición, historial y API de estado de `WarNumericTextBox`. */
@@ -120,16 +121,16 @@ export class NumericBaseEditing extends NumericBaseLifecycle {
   /** Forgets the saved value and draft. */
   forget(): void { forget(getNumericTextBoxHost(this)); }
 
-  private watchFormula(): void { watchFormula(getNumericTextBoxHost(this)); }
-
-  private watchPair(): void { watchPair(getNumericTextBoxHost(this)); }
-
-  private pushPair(): void { pushPair(getNumericTextBoxHost(this)); }
+  private applyPairValue(): void {
+    this.feature<typeof Assist>('assist')?.applyPairValue(getNumericTextBoxHost(this));
+  }
 
   /** The value in another currency or unit, using the given rates; null when it cannot be converted. */
   get convertedValue(): number | null { return convertedValue(getNumericTextBoxHost(this)); }
 
-  private convertedText(): string { return convertedText(getNumericTextBoxHost(this)); }
+  private formatConverted(): string {
+    return this.feature<typeof Assist>('assist')?.formatConverted(getNumericTextBoxHost(this)) ?? '';
+  }
 
   /** Snapshot of the field for tests and bug reports. */
   getDiagnostics() { return getDiagnostics(getNumericTextBoxHost(this)); }
