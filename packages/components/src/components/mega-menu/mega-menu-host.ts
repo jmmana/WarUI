@@ -4,6 +4,9 @@ import type { WarMegaMenu } from './war-mega-menu.js';
 
 /** Private members of WarMegaMenu that the split behavior classes reach through the host view. */
 export interface MegaMenuInternals {
+  text: (key: string, values?: Record<string, string | number>) => string;
+  isolate: (text: string) => TemplateResult | string;
+  requestUpdate: () => void;
   hostW: number;
   collapsedNow: boolean;
   mobileOpen: boolean;

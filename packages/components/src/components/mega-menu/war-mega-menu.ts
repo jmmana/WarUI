@@ -45,6 +45,10 @@ export type { WarMegaMenuState };
 export class WarMegaMenu extends WarMegaMenuBaseRenderShell {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    panel: {
+      props: { opened: '', mobileOpen: false, query: '' },
+      load: () => import('./features/panel.js'),
+    },
     bottom: {
       props: { mobileMode: 'accordion' },
       load: () => import('./features/bottom.js'),

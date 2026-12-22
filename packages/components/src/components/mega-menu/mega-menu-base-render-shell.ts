@@ -149,21 +149,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
   private renderOpenPanel(panelItem: WarMegaMenuItem | null | undefined): unknown {
     const host = getMegaMenuHost(this);
     if (!panelItem || host.collapsedNow) return nothing;
-    const menu = host.pattern === 'menu';
-    return html`${host.backdrop ? html`<div class="backdrop" part="backdrop" @click=${() => this.closePanel('outside')}></div>` : nothing}
-      <div
-        class="panel"
-        part="panel"
-        id="panel-${panelItem.id}"
-        role=${menu ? 'menu' : 'region'}
-        aria-label=${host.textFor(panelItem.label)}
-        data-width=${panelItem.width ?? this.width}
-        data-animation=${host.animation}
-        @pointerenter=${() => clearTimeout(host.timer)}
-        @pointerleave=${(e: PointerEvent) => host.leave(e, 'panel')}
-      >
-        ${host.panelBody(panelItem)}
-      </div>`;
+    return this.renderFeature('panel', 'open', panelItem);
   }
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {
     const host = getMegaMenuHost(this);
