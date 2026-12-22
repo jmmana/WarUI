@@ -14,6 +14,10 @@ export interface WarRatingProviderValues {
 
 const listeners = new Set<() => void>();
 
+/**
+ * Tells the subscribers that a setting changed.
+ * @exception sync-public-contract: called only by the WarUIConfigElement i18n setter, attributeChangedCallback, connectedCallback and disconnectedCallback, which the browser and apps run synchronously.
+ */
 function notify(): void {
   for (const listener of [...listeners]) listener();
 }
@@ -42,7 +46,10 @@ export class WarUIConfigElement extends Base {
 
   private dictionary: Readonly<Record<string, string>> | undefined;
 
-  /** Message overrides; the `i18n` attribute accepts the same shape as JSON. */
+  /**
+   * Message overrides; the `i18n` attribute accepts the same shape as JSON.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is read synchronously by ratings.
+   */
   get i18n(): Readonly<Record<string, string>> {
     if (this.dictionary) return this.dictionary;
     try {
@@ -55,19 +62,35 @@ export class WarUIConfigElement extends Base {
     }
   }
 
+  /**
+   * Sets the message overrides of the config element.
+   * @exception sync-public-contract: public property WarUIConfigElement.i18n is set by apps before ratings render.
+   */
   set i18n(value: Readonly<Record<string, string>> | null | undefined) {
     this.dictionary = value ?? undefined;
     notify();
   }
 
+  /**
+   * Tells the subscribers that an attribute changed.
+   * @exception sync-public-contract: browser custom element callback attributeChangedCallback runs on the attribute change.
+   */
   attributeChangedCallback(): void {
     notify();
   }
 
+  /**
+   * Tells the subscribers that the element connected.
+   * @exception sync-public-contract: browser custom element callback connectedCallback runs on connect.
+   */
   connectedCallback(): void {
     notify();
   }
 
+  /**
+   * Tells the subscribers that the element disconnected.
+   * @exception sync-public-contract: browser custom element callback disconnectedCallback runs on disconnect.
+   */
   disconnectedCallback(): void {
     notify();
   }
@@ -79,12 +102,8 @@ if (
 )
   globalThis.customElements.define('war-ui-config', WarUIConfigElement);
 
-function text(element: Element, name: string): string | undefined {
-  return element.getAttribute(name)?.trim() || undefined;
-}
-
 /** Merges the `<war-ui-config>` ancestors of `host`, the nearest one winning key by key. @exception default-path */
-export function ratingProviderValues(host: Element): WarRatingProviderValues {
+export function getRatingProviderValues(host: Element): WarRatingProviderValues {
   const found: Element[] = [];
   let node: Node | null = host;
   while (node) {
@@ -95,10 +114,11 @@ export function ratingProviderValues(host: Element): WarRatingProviderValues {
   const merged: WarRatingProviderValues = { i18n: {} };
   const i18n: Record<string, string> = {};
   for (const element of [...found].reverse()) {
-    merged.theme = text(element, 'theme') ?? merged.theme;
-    merged.density = text(element, 'density') ?? merged.density;
-    merged.locale = text(element, 'locale') ?? merged.locale;
-    const motion = text(element, 'respect-reduced-motion');
+    merged.theme = element.getAttribute('theme')?.trim() || merged.theme;
+    merged.density = element.getAttribute('density')?.trim() || merged.density;
+    merged.locale = element.getAttribute('locale')?.trim() || merged.locale;
+    const motion =
+      element.getAttribute('respect-reduced-motion')?.trim() || undefined;
     if (motion !== undefined) merged.respectReducedMotion = motion !== 'false';
     const own = (element as WarUIConfigElement).i18n;
     if (own && typeof own === 'object')
@@ -107,3 +127,5 @@ export function ratingProviderValues(host: Element): WarRatingProviderValues {
   }
   return { ...merged, i18n };
 }
+
+export { getRatingProviderValues as ratingProviderValues };

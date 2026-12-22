@@ -103,6 +103,7 @@ export function candidateTags(locale: string): string[] {
  * Adds or replaces strings for a language (`fr`, `es-MX`, `pt-BR`); missing
  * keys keep the built-in text. Mounted ratings re-render. Invalid codes and
  * non-string entries are ignored.
+ * @exception sync-public-contract: exported function registerRatingLocale is public API; apps call it before the first render.
  */
 export function registerLocale(
   code: string,

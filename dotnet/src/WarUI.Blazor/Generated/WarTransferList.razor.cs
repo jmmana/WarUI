@@ -17,6 +17,12 @@ public partial class WarTransferList : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? OnStaleItems { get; set; }
+    [Parameter] public JsonElement? OnLocaleChange { get; set; }
+    [Parameter] public JsonElement? OnKeyAction { get; set; }
+    [Parameter] public JsonElement? OnThemeChange { get; set; }
+    [Parameter] public JsonElement? OnTransferAnimationEnd { get; set; }
+    [Parameter] public double? FilterCalls { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public JsonElement? FieldNames { get; set; }
     [Parameter] public JsonElement? GetItemKey { get; set; }
@@ -149,6 +155,7 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? TreeMode { get; set; }
     [Parameter] public string? ChildrenField { get; set; }
     [Parameter] public string? ParentField { get; set; }
+    [Parameter] public double? PageSize { get; set; }
     [Parameter] public JsonElement? ExpandedKeys { get; set; }
     [Parameter] public string? TargetTreeDisplay { get; set; }
     [Parameter] public string? CascadeCheck { get; set; }
@@ -239,7 +246,6 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? DefaultFilterState { get; set; }
     [Parameter] public string? FilterMode { get; set; }
     [Parameter] public JsonElement? DataProvider { get; set; }
-    [Parameter] public double? PageSize { get; set; }
     [Parameter] public JsonElement? NoResultsTemplate { get; set; }
     [Parameter] public JsonElement? EmptyTemplate { get; set; }
     [Parameter] public JsonElement? NoResultsActions { get; set; }
@@ -304,7 +310,6 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public double? StateVersion { get; set; }
     [Parameter] public JsonElement? Migrate { get; set; }
     [Parameter] public string? Reconcile { get; set; }
-    [Parameter] public JsonElement? OnStaleItems { get; set; }
     [Parameter] public bool? RestoreValidation { get; set; }
     [Parameter] public JsonElement? StateTtl { get; set; }
     [Parameter] public bool? StoreKeysOnly { get; set; }
@@ -345,8 +350,6 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public bool? ReorderShortcuts { get; set; }
     [Parameter] public JsonElement? GroupLabel { get; set; }
     [Parameter] public string? Locale { get; set; }
-    [Parameter] public JsonElement? OnLocaleChange { get; set; }
-    [Parameter] public JsonElement? OnKeyAction { get; set; }
     [Parameter] public bool? ShowMessageKeys { get; set; }
     [Parameter] public JsonElement? OnMissingMessage { get; set; }
     [Parameter] public JsonElement? PluralRules { get; set; }
@@ -399,8 +402,6 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? Plugins { get; set; }
     [Parameter] public JsonElement? Middleware { get; set; }
     [Parameter] public double? TransferTimeout { get; set; }
-    [Parameter] public JsonElement? OnThemeChange { get; set; }
-    [Parameter] public JsonElement? OnTransferAnimationEnd { get; set; }
     [Parameter] public string? OverflowPolicy { get; set; }
     [Parameter] public bool? ShowCapacity { get; set; }
     [Parameter] public bool? TransferPending { get; set; }
@@ -423,7 +424,6 @@ public partial class WarTransferList : IAsyncDisposable
     [Parameter] public JsonElement? OnTransferRejected { get; set; }
     [Parameter] public JsonElement? OnKeyboardTransfer { get; set; }
     [Parameter] public JsonElement? OnDisabledItemClick { get; set; }
-    [Parameter] public double? FilterCalls { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforetransfer { get; set; }
@@ -514,6 +514,7 @@ public partial class WarTransferList : IAsyncDisposable
         ["tree-mode"] = TreeMode,
         ["children-field"] = ChildrenField,
         ["parent-field"] = ParentField,
+        ["page-size"] = PageSize,
         ["target-tree-display"] = TargetTreeDisplay,
         ["cascade-check"] = CascadeCheck,
         ["tree-transfer-mode"] = TreeTransferMode,
@@ -552,7 +553,6 @@ public partial class WarTransferList : IAsyncDisposable
         ["on-transfer-into-filtered"] = OnTransferIntoFiltered,
         ["pinned-duration"] = PinnedDuration,
         ["filter-mode"] = FilterMode,
-        ["page-size"] = PageSize,
         ["transfer-on-double-click"] = TransferOnDoubleClick,
         ["double-click-scope"] = DoubleClickScope,
         ["keyboard-shortcuts"] = KeyboardShortcuts,
@@ -679,6 +679,12 @@ public partial class WarTransferList : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["onStaleItems"] = OnStaleItems,
+            ["onLocaleChange"] = OnLocaleChange,
+            ["onKeyAction"] = OnKeyAction,
+            ["onThemeChange"] = OnThemeChange,
+            ["onTransferAnimationEnd"] = OnTransferAnimationEnd,
+            ["filterCalls"] = FilterCalls,
             ["items"] = Items,
             ["fieldNames"] = FieldNames,
             ["getItemKey"] = GetItemKey,
@@ -811,6 +817,7 @@ public partial class WarTransferList : IAsyncDisposable
             ["treeMode"] = TreeMode,
             ["childrenField"] = ChildrenField,
             ["parentField"] = ParentField,
+            ["pageSize"] = PageSize,
             ["expandedKeys"] = ExpandedKeys,
             ["targetTreeDisplay"] = TargetTreeDisplay,
             ["cascadeCheck"] = CascadeCheck,
@@ -901,7 +908,6 @@ public partial class WarTransferList : IAsyncDisposable
             ["defaultFilterState"] = DefaultFilterState,
             ["filterMode"] = FilterMode,
             ["dataProvider"] = DataProvider,
-            ["pageSize"] = PageSize,
             ["noResultsTemplate"] = NoResultsTemplate,
             ["emptyTemplate"] = EmptyTemplate,
             ["noResultsActions"] = NoResultsActions,
@@ -966,7 +972,6 @@ public partial class WarTransferList : IAsyncDisposable
             ["stateVersion"] = StateVersion,
             ["migrate"] = Migrate,
             ["reconcile"] = Reconcile,
-            ["onStaleItems"] = OnStaleItems,
             ["restoreValidation"] = RestoreValidation,
             ["stateTtl"] = StateTtl,
             ["storeKeysOnly"] = StoreKeysOnly,
@@ -1007,8 +1012,6 @@ public partial class WarTransferList : IAsyncDisposable
             ["reorderShortcuts"] = ReorderShortcuts,
             ["groupLabel"] = GroupLabel,
             ["locale"] = Locale,
-            ["onLocaleChange"] = OnLocaleChange,
-            ["onKeyAction"] = OnKeyAction,
             ["showMessageKeys"] = ShowMessageKeys,
             ["onMissingMessage"] = OnMissingMessage,
             ["pluralRules"] = PluralRules,
@@ -1061,8 +1064,6 @@ public partial class WarTransferList : IAsyncDisposable
             ["plugins"] = Plugins,
             ["middleware"] = Middleware,
             ["transferTimeout"] = TransferTimeout,
-            ["onThemeChange"] = OnThemeChange,
-            ["onTransferAnimationEnd"] = OnTransferAnimationEnd,
             ["overflowPolicy"] = OverflowPolicy,
             ["showCapacity"] = ShowCapacity,
             ["transferPending"] = TransferPending,
@@ -1085,7 +1086,6 @@ public partial class WarTransferList : IAsyncDisposable
             ["onTransferRejected"] = OnTransferRejected,
             ["onKeyboardTransfer"] = OnKeyboardTransfer,
             ["onDisabledItemClick"] = OnDisabledItemClick,
-            ["filterCalls"] = FilterCalls,
         });
     }
 

@@ -44,6 +44,8 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
   showItemCount?: boolean;
   sortBy?: string;
   sortDirection?: WarAccordionSortDirection;
@@ -99,7 +101,6 @@ type NativeElement = HTMLElement & {
   announceDebounce?: number;
   showBulkControls?: boolean;
   bulkLabels?: { expand?: string; collapse?: string };
-  hiddenUntilFound?: boolean;
   groups?: readonly WarAccordionGroupConfig[];
   groupBy?: WarAccordionGroupBy | undefined;
   groupField?: string;
@@ -113,8 +114,6 @@ type NativeElement = HTMLElement & {
   autoExpandSections?: boolean;
   sectionMatchCount?: boolean;
   restoreSectionsOnClear?: boolean;
-  collapseDescendants?: boolean;
-  reentrancyLimit?: number;
   stickyHeaders?: boolean;
   scrollIntoViewOnOpen?: 'never' | 'ifNeeded' | 'always';
   scrollBehavior?: 'auto' | 'smooth';
@@ -124,6 +123,8 @@ type NativeElement = HTMLElement & {
   stickyStacking?: 'stack' | 'replace';
   stickyOffset?: number;
   stickyContainer?: string;
+  hiddenUntilFound?: boolean;
+  reentrancyLimit?: number;
   selectionMode?: 'none' | 'single' | 'multiple';
   selectedIds?: string[];
   printMode?: 'expandAll' | 'asIs' | 'none';
@@ -203,20 +204,19 @@ type NativeElement = HTMLElement & {
   deferMountTimeout?: number;
   prefetchOn?: ('hover' | 'focus' | 'touchstart')[];
   prefetchDelay?: number;
-  hashSync?: boolean;
   animationStrategy?: 'height' | 'compositor';
   scrollAnchoring?: boolean;
   scrollIntoViewOnExpand?: boolean;
   measureStrategy?: 'resize-observer' | 'once';
   heightTransition?: 'auto-animate' | 'instant';
+  collapseDescendants?: boolean;
+  hashSync?: boolean;
   hashLinking?: boolean;
   closeChildrenOnCollapse?: boolean;
   staggerDelay?: number;
   maxStaggerTotal?: number;
   persistKey?: string;
   persistStorage?: 'local' | 'session';
-  persistence?: WarAccordionPersistence | undefined;
-  guard?: WarAccordionGuard | undefined;
   loading?: boolean;
   skeletonCount?: number;
   searchable?: boolean;
@@ -262,6 +262,10 @@ export const WarAccordionList = defineComponent({
   name: 'WarAccordionList',
   inheritAttrs: false,
   props: {
+    persistence: {
+      type: null as unknown as PropType<WarAccordionPersistence | undefined>,
+    },
+    guard: { type: null as unknown as PropType<WarAccordionGuard | undefined> },
     showItemCount: { type: Boolean, default: undefined },
     sortBy: String,
     sortDirection: {
@@ -357,7 +361,6 @@ export const WarAccordionList = defineComponent({
     bulkLabels: {
       type: null as unknown as PropType<{ expand?: string; collapse?: string }>,
     },
-    hiddenUntilFound: { type: Boolean, default: undefined },
     groups: {
       type: null as unknown as PropType<readonly WarAccordionGroupConfig[]>,
     },
@@ -375,8 +378,6 @@ export const WarAccordionList = defineComponent({
     autoExpandSections: { type: Boolean, default: undefined },
     sectionMatchCount: { type: Boolean, default: undefined },
     restoreSectionsOnClear: { type: Boolean, default: undefined },
-    collapseDescendants: { type: Boolean, default: undefined },
-    reentrancyLimit: Number,
     stickyHeaders: { type: Boolean, default: undefined },
     scrollIntoViewOnOpen: {
       type: null as unknown as PropType<'never' | 'ifNeeded' | 'always'>,
@@ -390,6 +391,8 @@ export const WarAccordionList = defineComponent({
     stickyStacking: { type: null as unknown as PropType<'stack' | 'replace'> },
     stickyOffset: Number,
     stickyContainer: String,
+    hiddenUntilFound: { type: Boolean, default: undefined },
+    reentrancyLimit: Number,
     selectionMode: {
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
     },
@@ -530,7 +533,6 @@ export const WarAccordionList = defineComponent({
       type: null as unknown as PropType<('hover' | 'focus' | 'touchstart')[]>,
     },
     prefetchDelay: Number,
-    hashSync: { type: Boolean, default: undefined },
     animationStrategy: {
       type: null as unknown as PropType<'height' | 'compositor'>,
     },
@@ -542,16 +544,14 @@ export const WarAccordionList = defineComponent({
     heightTransition: {
       type: null as unknown as PropType<'auto-animate' | 'instant'>,
     },
+    collapseDescendants: { type: Boolean, default: undefined },
+    hashSync: { type: Boolean, default: undefined },
     hashLinking: { type: Boolean, default: undefined },
     closeChildrenOnCollapse: { type: Boolean, default: undefined },
     staggerDelay: Number,
     maxStaggerTotal: Number,
     persistKey: String,
     persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
-    persistence: {
-      type: null as unknown as PropType<WarAccordionPersistence | undefined>,
-    },
-    guard: { type: null as unknown as PropType<WarAccordionGuard | undefined> },
     loading: { type: Boolean, default: undefined },
     skeletonCount: Number,
     searchable: { type: Boolean, default: undefined },
@@ -628,6 +628,9 @@ export const WarAccordionList = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.persistence !== undefined)
+          node.persistence = props.persistence;
+        if (props.guard !== undefined) node.guard = props.guard;
         if (props.showItemCount !== undefined)
           node.showItemCount = props.showItemCount;
         if (props.sortBy !== undefined) node.sortBy = props.sortBy;
@@ -709,8 +712,6 @@ export const WarAccordionList = defineComponent({
         if (props.showBulkControls !== undefined)
           node.showBulkControls = props.showBulkControls;
         if (props.bulkLabels !== undefined) node.bulkLabels = props.bulkLabels;
-        if (props.hiddenUntilFound !== undefined)
-          node.hiddenUntilFound = props.hiddenUntilFound;
         if (props.groups !== undefined) node.groups = props.groups;
         if (props.groupBy !== undefined) node.groupBy = props.groupBy;
         if (props.groupField !== undefined) node.groupField = props.groupField;
@@ -733,10 +734,6 @@ export const WarAccordionList = defineComponent({
           node.sectionMatchCount = props.sectionMatchCount;
         if (props.restoreSectionsOnClear !== undefined)
           node.restoreSectionsOnClear = props.restoreSectionsOnClear;
-        if (props.collapseDescendants !== undefined)
-          node.collapseDescendants = props.collapseDescendants;
-        if (props.reentrancyLimit !== undefined)
-          node.reentrancyLimit = props.reentrancyLimit;
         if (props.stickyHeaders !== undefined)
           node.stickyHeaders = props.stickyHeaders;
         if (props.scrollIntoViewOnOpen !== undefined)
@@ -755,6 +752,10 @@ export const WarAccordionList = defineComponent({
           node.stickyOffset = props.stickyOffset;
         if (props.stickyContainer !== undefined)
           node.stickyContainer = props.stickyContainer;
+        if (props.hiddenUntilFound !== undefined)
+          node.hiddenUntilFound = props.hiddenUntilFound;
+        if (props.reentrancyLimit !== undefined)
+          node.reentrancyLimit = props.reentrancyLimit;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
         if (props.selectedIds !== undefined)
@@ -878,7 +879,6 @@ export const WarAccordionList = defineComponent({
         if (props.prefetchOn !== undefined) node.prefetchOn = props.prefetchOn;
         if (props.prefetchDelay !== undefined)
           node.prefetchDelay = props.prefetchDelay;
-        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
         if (props.animationStrategy !== undefined)
           node.animationStrategy = props.animationStrategy;
         if (props.scrollAnchoring !== undefined)
@@ -889,6 +889,9 @@ export const WarAccordionList = defineComponent({
           node.measureStrategy = props.measureStrategy;
         if (props.heightTransition !== undefined)
           node.heightTransition = props.heightTransition;
+        if (props.collapseDescendants !== undefined)
+          node.collapseDescendants = props.collapseDescendants;
+        if (props.hashSync !== undefined) node.hashSync = props.hashSync;
         if (props.hashLinking !== undefined)
           node.hashLinking = props.hashLinking;
         if (props.closeChildrenOnCollapse !== undefined)
@@ -900,9 +903,6 @@ export const WarAccordionList = defineComponent({
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
         if (props.persistStorage !== undefined)
           node.persistStorage = props.persistStorage;
-        if (props.persistence !== undefined)
-          node.persistence = props.persistence;
-        if (props.guard !== undefined) node.guard = props.guard;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.skeletonCount !== undefined)
           node.skeletonCount = props.skeletonCount;

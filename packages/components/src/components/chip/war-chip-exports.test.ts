@@ -1,3 +1,4 @@
+import { EXPECTED_SIDE_EFFECTS } from '../../__fixtures__/side-effects.js';
 import { afterEach, describe, expect, expectTypeOf, test } from 'vitest';
 import * as pkg from '../../index.js';
 import {
@@ -410,16 +411,7 @@ describe('CHIP-A08-F11 lazy loading and tree-shaking', () => {
       sideEffects: string[];
     };
     expect(pkgJson.exports['./components/*']).toBeDefined();
-    expect(pkgJson.sideEffects).toEqual([
-      './dist/index.js',
-      './dist/components/**/war-*.js',
-      './dist/ssr.js',
-      './dist/autocomplete.js',
-      './dist/components/autocomplete/autocomplete-feature-*.js',
-      './dist/features/*.js',
-      './dist/locales/*.js',
-      './dist/components/*/locales/*.js',
-    ]);
+    expect(pkgJson.sideEffects).toEqual(EXPECTED_SIDE_EFFECTS);
     const warChipSource = readRepoFile('./war-chip.ts');
     expect(warChipSource).not.toContain('./war-chip-group');
     expect(warChipSource).not.toContain('./war-chip-input');
