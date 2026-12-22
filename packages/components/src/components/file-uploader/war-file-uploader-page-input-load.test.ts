@@ -18,7 +18,7 @@ afterEach(() => {
 
 it('holds the drag and the drop when the load fails', async () => {
   vi.spyOn(WarFileUploader.features['pageInput'], 'load').mockRejectedValue(new Error('offline'));
-  const element = document.createElement('war-file-uploader');
+  const element = document.createElement('war-file-uploader') as WarFileUploader;
   element.pageDrop = true;
   document.body.append(element);
   await element.updateComplete;

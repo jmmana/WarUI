@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { WarFileUploader } from './war-file-uploader.js';
 
 async function mount(props: Record<string, unknown> = {}): Promise<WarFileUploader> {
-  const element = document.createElement('war-file-uploader');
+  const element = document.createElement('war-file-uploader') as WarFileUploader;
   Object.assign(element, props);
   document.body.append(element);
   await element.updateComplete;
@@ -56,11 +56,15 @@ it('opens the preview on the first call and reads the text of the file', async (
   expect(element.shadowRoot!.querySelector('dialog')?.textContent).toContain('hello');
 });
 
+/** The refused files, which the element keeps as protected state. */
+const refused = (element: WarFileUploader) =>
+  (element as unknown as { rejected: { message: string }[] }).rejected;
+
 const pdf = () => new File(['/Type /Page /Encrypt '], 'a.pdf', { type: 'application/pdf' });
 
 it('rejects a file by a rule set at creation, before the checks have loaded', async () => {
   const element = await mount({ initialFiles: [pdf()], documentRules: { blockProtected: true } });
-  await vi.waitFor(() => expect(element.rejected).toHaveLength(1));
+  await vi.waitFor(() => expect(refused(element)).toHaveLength(1));
   expect(element.items).toHaveLength(0);
 });
 
@@ -68,5 +72,5 @@ it('runs a validator set later', async () => {
   const element = await mount();
   element.validators = [() => 'no'];
   element.addFiles([file()]);
-  await vi.waitFor(() => expect(element.rejected[0]?.message).toBe('no'));
+  await vi.waitFor(() => expect(refused(element)[0]?.message).toBe('no'));
 });
