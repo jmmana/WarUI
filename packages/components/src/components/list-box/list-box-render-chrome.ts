@@ -128,3 +128,6 @@ export function renderTools(host: ListBoxHost): TemplateResult {
     ${renderBulkActions(host)}
   `;
 }
+
+export { renderButton as button } from './list-box-button.js';
+export { renderFooter } from './list-box-render-footer.js';

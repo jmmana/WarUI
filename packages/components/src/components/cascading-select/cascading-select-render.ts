@@ -86,3 +86,5 @@ export function render(host: CascadingSelectHost): TemplateResult {
   internals.renderMs = performance.now() - start;
   return result;
 }
+
+export { renderResults, renderPopup } from './cascading-select-render-popup.js';

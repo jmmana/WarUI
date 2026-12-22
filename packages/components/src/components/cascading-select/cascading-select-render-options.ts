@@ -160,3 +160,5 @@ export function isCompact(host: CascadingSelectHost): boolean {
     (host.ownerDocument.defaultView?.innerWidth ?? Infinity) < host.breakpoint
   );
 }
+
+export { renderValue, getOptionId as optionId } from './cascading-select-render-value.js';
