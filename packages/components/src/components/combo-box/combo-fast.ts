@@ -2,8 +2,8 @@ import {
   FilterCache,
   FilterWorkerClient,
   IncrementalIndex,
-  filterLabels,
-  foldText,
+  getFilteredLabels,
+  formatFoldedText,
   type FastMode,
   type FilterOutcome,
   type WorkerLike,
@@ -111,33 +111,42 @@ export class FastFilter {
       ignoreDiacritics: config.ignoreDiacritics,
     };
     if (config.incremental) {
-      const index = new IncrementalIndex(labels);
-      this.index = index;
-      this.indexing = true;
-      void index
-        .build({
-          ...fold,
-          chunkSize: config.chunkSize,
-          frameBudgetMs: config.frameBudgetMs,
-          onProgress: (done, total) => {
-            this.cache.clear();
-            this.hooks.progress(done, total);
-            this.hooks.changed();
-          },
-        })
-        .then(() => {
-          if (this.index !== index || !index.ready) return;
-          this.indexing = false;
-          this.hooks.ready();
-          this.hooks.changed();
-        });
-      this.folded = index.labels;
+      this.createIncrementalIndex(labels, fold, config);
     } else {
       const started = performance.now();
-      this.folded = labels.map((label) => foldText(label, fold));
+      this.folded = labels.map((label) => formatFoldedText(label, fold));
       this.mainBusyMs += performance.now() - started;
     }
     if (config.worker) this.startWorker(config);
+  }
+
+  /** Builds the incremental index in slices and reports progress. */
+  private createIncrementalIndex(
+    labels: readonly string[],
+    fold: { caseSensitive: boolean; ignoreDiacritics: boolean },
+    config: FastConfig,
+  ): void {
+    const index = new IncrementalIndex(labels);
+    this.index = index;
+    this.indexing = true;
+    void index
+      .build({
+        ...fold,
+        chunkSize: config.chunkSize,
+        frameBudgetMs: config.frameBudgetMs,
+        onProgress: (done, total) => {
+          this.cache.clear();
+          this.hooks.progress(done, total);
+          this.hooks.changed();
+        },
+      })
+      .then(() => {
+        if (this.index !== index || !index.ready) return;
+        this.indexing = false;
+        this.hooks.ready();
+        this.hooks.changed();
+      });
+    this.folded = index.labels;
   }
 
   private startWorker(config: FastConfig): void {
@@ -166,7 +175,7 @@ export class FastFilter {
   }
 
   search(text: string, config: FastConfig): FastAnswer {
-    const needle = foldText(text, config);
+    const needle = formatFoldedText(text, config);
     if (needle === '')
       return { indices: undefined, outcome: undefined, viaWorker: false };
     const client = this.client;
@@ -193,16 +202,16 @@ export class FastFilter {
     }
     const started = performance.now();
     const outcome = this.indexing
-      ? this.partial(needle, config.mode)
+      ? this.getPartialResult(needle, config.mode)
       : this.cache.search(this.folded, needle, config.mode, config.memoize);
     this.mainBusyMs += performance.now() - started;
     return { indices: outcome.indices, outcome, viaWorker: false };
   }
 
   /** While the index is still being built, search the part that is ready. */
-  private partial(needle: string, mode: FastMode): FilterOutcome {
+  private getPartialResult(needle: string, mode: FastMode): FilterOutcome {
     const started = performance.now();
-    const indices = filterLabels(this.folded, needle, mode);
+    const indices = getFilteredLabels(this.folded, needle, mode);
     return {
       indices,
       cached: false,
