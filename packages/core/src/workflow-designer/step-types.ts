@@ -8,14 +8,14 @@ import type {
 
 export const WORKFLOW_BUILT_IN_TYPES: readonly WorkflowStepType[] = [
   { id: 'start', kind: 'start', inputs: 0 },
-  { id: 'action', kind: 'action', icon: '⚙' },
+  { id: 'action', kind: 'action' },
   {
     id: 'decision',
     kind: 'decision',
     outputs: [{ id: 'yes' }, { id: 'no' }],
   },
-  { id: 'split', kind: 'split', icon: '⑂' },
-  { id: 'join', kind: 'join', icon: '⑃' },
+  { id: 'split', kind: 'split' },
+  { id: 'join', kind: 'join' },
   {
     id: 'loop',
     kind: 'loop',
