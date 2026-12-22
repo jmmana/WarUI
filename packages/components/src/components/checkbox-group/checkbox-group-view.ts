@@ -1,6 +1,6 @@
+import type * as Panels from './features/panels.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { formatOptionValue } from './checkbox-group-options.js';
 import type { CheckboxGroupHost } from './checkbox-group-host.js';
 import type { WarCheckboxGroupOption } from './checkbox-group-types.js';
 
@@ -70,21 +70,9 @@ export function renderGroupHeader(ctx: RenderContext): TemplateResult {
 
 /** Renders select all, search, loading, messages and actions. */
 export function renderToolbar(ctx: RenderContext): TemplateResult {
-  const { host, options, hasOptions } = ctx;
+  const { host } = ctx;
   return html`
-    ${(host.showSelectAll || host.keyboardAlternatives) && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${host.selectionState === 'all'} .indeterminate=${host.selectionState === 'partial'} .disabled=${host.disabled || !host.flatten(options).some((option) => !host.isDisabled(option))} @change=${(event: Event) => ((event.currentTarget as HTMLInputElement).checked ? host.selectAll() : host.clear())} />${host.text('checkboxGroupSelectAll')}</label>` : nothing}
-    ${
-      host.filterable
-        ? html`<label part="search-label"
-            >${host.text('checkboxGroupSearch')}<input
-              type="search"
-              .value=${host.query}
-              @input=${(event: Event) => {
-                host.query = (event.currentTarget as HTMLInputElement).value;
-              }}
-          /></label>`
-        : nothing
-    }
+    ${host.feature<typeof Panels>('panels')?.renderFilters(ctx)}
     ${host.loading ? html`<div part="loading" role="status">${host.text('checkboxGroupLoading')}</div>` : nothing}
     ${host.limitError || !host.valid ? html`<div part="error" role="alert">${host.limitError ?? host.limitMessage()}</div>` : nothing}
     ${host.error ? html`<div id=${`${host.id || 'checkbox-group'}-error`} part="validation-error" role="alert">${host.error}</div>` : nothing}
@@ -159,44 +147,22 @@ export function renderMoreControls(ctx: RenderContext): TemplateResult {
   `;
 }
 
-/** Renders the selection summary and its chips. */
-export function renderSummary(ctx: RenderContext): TemplateResult {
-  const { host, allOptions } = ctx;
-  return html`
-    ${
-      host.showSummary
-        ? html`<div
-            part="summary"
-            aria-live=${host.announce ? 'off' : 'polite'}
-          >
-            ${host.text('checkboxGroupSummary', { count: host.selectedCount, total: host.flatten(allOptions).length })}<span
-              part="selected-chips"
-              >${host.selectedValues.map((value) => {
-                const option = host
-                  .flatten(allOptions)
-                  .find((item) => Object.is(item.value, value));
-                return html`<span part="selected-chip"
-                  >${option?.label ?? formatOptionValue(value)}</span
-                >`;
-              })}</span
-            >
-          </div>`
-        : nothing
-    }
-  `;
+/** Renders the selection summary once its feature has loaded. */
+export function renderSummary(ctx: RenderContext) {
+  return ctx.host.feature<typeof Panels>('panels')?.renderSummary(ctx);
 }
 
 /** Renders the text alternative, announcements, pager, failures and diagnostics. */
 export function renderStatusAreas(ctx: RenderContext): TemplateResult {
-  const { host, flatOptions, size, pages, page } = ctx;
+  const { host } = ctx;
   return html`
     ${host.textAlternative !== 'off' ? html`<p id=${`${host.id || 'checkbox-group'}-text-alternative`} part="${host.textAlternative === 'sr-only' ? 'visually-hidden' : 'text-alternative'}">${host.describe()}</p>` : nothing}
     ${host.changeSummary ? html`<output part="change-summary">${host.describeChanges()}</output>` : nothing}
     ${host.announce ? html`<div part="announcement" aria-live=${host.announceLevel} aria-atomic="true">${host.pendingAnnouncement}</div>` : nothing}
-    ${size && pages > 1 ? html`<div part="pager"><button type="button" part="previous-page" ?disabled=${page === 0} @click=${() => host.showPage(page - 1)}>${host.text('checkboxGroupPrevious')}</button><span role="status">${host.text('checkboxGroupRange', { start: page * size + 1, end: Math.min(flatOptions.length, (page + 1) * size), total: flatOptions.length })}</span><button type="button" part="next-page" ?disabled=${page >= pages - 1} @click=${() => host.showPage(page + 1)}>${host.text('checkboxGroupNext')}</button></div>` : nothing}
+    ${host.feature<typeof Panels>('panels')?.renderPager(ctx)}
     ${host.renderFailure ? html`<div part="render-error" role="alert">${host.text('checkboxGroupRenderError')}<button type="button" @click=${() => host.retry()}>${host.text('checkboxGroupRetry')}</button></div>` : nothing}
     ${host.invalidOptionCount ? html`<div part="invalid" role="status">${host.text('checkboxGroupInvalid', { count: host.invalidOptionCount })}</div>` : nothing}
     ${[...host.features].map(([name, state]) => (state === 'ready' ? nothing : html`<div part="feature" data-state=${state} role="status">${host.text(state === 'loading' ? 'checkboxGroupLoading' : 'checkboxGroupFeatureFailed', { name })}</div>`))}
-    ${host.diagnostics ? html`<output part="diagnostics">renders: ${host.renderCount + 1} · previous: ${host.lastRenderMs.toFixed(1)} ms · options: ${flatOptions.length} · invalid: ${host.invalidOptionCount} · events: ${host.log.slice(-3).join(', ')}</output>` : nothing}
+    ${host.feature<typeof Panels>('panels')?.renderDiagnostics(ctx)}
   `;
 }

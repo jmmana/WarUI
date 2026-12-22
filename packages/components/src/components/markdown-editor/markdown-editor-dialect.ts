@@ -1,3 +1,5 @@
+import { getMessage } from './markdown-editor-messages.js';
+import { formatDialectLabels } from './markdown-editor-dialect-texts.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import {
   type MdDialect,
@@ -80,6 +82,7 @@ export function resolveDialectValue(editor: MarkdownEditorHost): MdDialect {
         },
       },
     };
+  d.options = formatDialectLabels(editor, d.options);
   return d;
 }
 
@@ -137,7 +140,11 @@ export function syncDialect(editor: MarkdownEditorHost): void {
   const previous = internals.announcedDialect.split('|')[0]!;
   internals.announcedDialect = key;
   const detail = getDialect(editor);
-  internals.dialectAnnouncement = `Dialect changed to ${detail.preset === 'gfm' ? 'GFM' : detail.preset}`;
+  internals.dialectAnnouncement = getMessage(
+    editor,
+    'dialectChanged',
+    'Dialect changed to {name}',
+  ).replace('{name}', detail.preset === 'gfm' ? 'GFM' : detail.preset);
   editor.emit('dialectchange', { ...detail, previous });
 }
 

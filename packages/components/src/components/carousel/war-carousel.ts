@@ -54,6 +54,15 @@ export class WarCarousel extends CarouselControlsPropertiesBase {
 
   /** Loaded when one of their properties is set; `carousel/full` loads all. */
   static override features = defineFeatures({
+    controls: {
+      props: {
+        pagination: 'bullets',
+        autoplay: false,
+        autoplayIndicator: 'none',
+        mousewheel: false,
+      },
+      load: () => import('./features/controls.js'),
+    },
     zoom: {
       props: { zoomable: false },
       load: () => import('./features/zoom.js'),

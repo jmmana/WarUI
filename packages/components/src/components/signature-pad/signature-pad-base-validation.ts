@@ -4,7 +4,10 @@ import { SignaturePadBaseStrokes } from './signature-pad-base-strokes.js';
 
 /** Quality, expiry and acceptance of the signature pad. */
 export abstract class SignaturePadBaseValidation extends SignaturePadBaseStrokes {
-  /** Local hints about a weak signature; empty when it looks fine. */
+  /**
+   * Local hints about a weak signature; empty when it looks fine.
+   * @exception sync-public-contract: public synchronous method of war-signature-pad with a returned result.
+   */
   quality(): string[] {
     const host = getSignaturePadHost(this);
     const bounds = strokeBounds(host.strokes);
@@ -45,7 +48,10 @@ export abstract class SignaturePadBaseValidation extends SignaturePadBaseStrokes
   }
 
 
-  /** Accepts the reviewed signature and stamps the time. */
+  /**
+   * Accepts the reviewed signature and stamps the time.
+   * @exception sync-public-contract: public synchronous method of war-signature-pad with a returned result.
+   */
   accept(): boolean {
     const host = getSignaturePadHost(this);
     if (this.isEmpty() || this.validationText) {

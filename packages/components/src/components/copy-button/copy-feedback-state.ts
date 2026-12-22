@@ -18,6 +18,7 @@ import { emitRecordedEvent } from './copy-feature-diagnostics.js';
 import { isEmpty } from './copy-accessibility-announce.js';
 import { emitInteraction, applyClearTimerCancel } from './copy-shortcut-clear.js';
 import { handleConfirmDismiss } from './copy-confirm-dialog.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Resets the button to its idle state. */
 export function applyReset(
@@ -72,7 +73,7 @@ export function syncThemeAndDensity(host: CopyButtonHost): void {
     host.themeApplied = false;
   }
   const resolved = host.resolvedTheme;
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   try {
     for (const name of ['theme-light', 'theme-dark', 'theme-high-contrast'])
       states?.delete(name);
@@ -100,7 +101,7 @@ export function syncStates(host: CopyButtonHost): void {
   if (host.loading || host.working) modifiers.push('loading');
   if (host.isEmpty) modifiers.push('empty');
 
-  const states = host.internals?.states;
+  const states = getCustomStates(host.internals);
   try {
     for (const name of COPY_STATES) {
       if (name === 'idle') continue;

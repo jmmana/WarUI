@@ -48,6 +48,21 @@ export class WarCheckboxGroup extends CheckboxGroupBaseOptionProperties {
       props: { persistKey: '' },
       load: () => import('./features/persistence.js'),
     },
+    appearance: {
+      props: { theme: '', density: '', palette: '', writing: 'horizontal' },
+      load: () => import('./features/appearance.js'),
+    },
+    panels: {
+      props: {
+        showSummary: false,
+        pageSize: 0,
+        diagnostics: false,
+        filterable: false,
+        showSelectAll: false,
+        keyboardAlternatives: false,
+      },
+      load: () => import('./features/panels.js'),
+    },
     announce: {
       props: { announce: false, announceLevel: 'polite' },
       load: () => import('./features/announce.js'),

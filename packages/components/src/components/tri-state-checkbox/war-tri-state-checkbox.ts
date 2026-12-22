@@ -10,6 +10,8 @@ registerMessages('tri-state-checkbox', 'en', triStateCheckboxEnglish);
 
 import { getTriStateHost } from './tri-state-host.js';
 import { TriStateBaseStateProperties } from './tri-state-base-state-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /**
  * A keyboard-operable, form-associated checkbox with three distinct states.
@@ -65,9 +67,10 @@ export class WarTriStateCheckbox extends TriStateBaseStateProperties {
   protected override updated(): void {
     const host = getTriStateHost(this);
     host.syncTestHooks();
-    host.internals?.setFormValue?.(host.formValue());
+    setInternalsFormValue(host.internals, host.formValue());
     const v = this.validity;
-    host.internals?.setValidity?.(
+    setInternalsValidity(
+      host.internals,
       v.valid ? {} : { valueMissing: v.valueMissing, customError: v.customError },
       v.valid ? undefined : this.validationMessage,
     );

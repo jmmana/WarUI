@@ -1,22 +1,26 @@
+import { getMessage } from './markdown-editor-messages.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 import { applyCommit } from './markdown-editor-source.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { mdNormalizeEol } from './md-parse.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Update form for the markdown editor. */
 export function updateForm(editor: MarkdownEditorHost): void {
   const internals = editor.internals;
   if (!internals?.setFormValue) return;
-  if (editor.name) internals.setFormValue(editor.text);
-  else internals.setFormValue(null);
+  if (editor.name) setInternalsFormValue(internals, editor.text);
+  else setInternalsFormValue(internals, null);
   if (editor.required && editor.text.trim() === '') {
     const anchor = editor.sourceElement ?? editor.richElement ?? undefined;
-    internals.setValidity(
+    setInternalsValidity(
+      internals,
       { valueMissing: true },
-      'Please fill out this field.',
+      getMessage(editor, 'required'),
       anchor,
     );
-  } else internals.setValidity({});
+  } else setInternalsValidity(internals, {});
 }
 
 /** Check validity for the markdown editor. */

@@ -9,6 +9,8 @@ import type {
 } from './input-group-types.js';
 import { getInputGroupHost } from './input-group-host.js';
 import { WarInputGroupBaseEditing } from './input-group-base-editing.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
+import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
 /** Form association, validation, state and diagnostics of the input group. */
 export abstract class WarInputGroupBaseForm extends WarInputGroupBaseEditing {
@@ -20,9 +22,10 @@ export abstract class WarInputGroupBaseForm extends WarInputGroupBaseEditing {
     const host = getInputGroupHost(this);
     const internals = this.internals;
     if (!internals?.setFormValue) return;
-    internals.setFormValue(this.disabled ? null : this.formValue());
+    setInternalsFormValue(internals, this.disabled ? null : this.formValue());
     const error = Object.values(this.errors())[0];
-    internals.setValidity?.(
+    setInternalsValidity(
+      internals,
       error ? { customError: true } : {},
       error ?? '',
       host.control() ?? undefined,

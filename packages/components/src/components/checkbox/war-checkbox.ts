@@ -15,6 +15,7 @@ registerMessages('checkbox', 'en', checkboxEnglish);
 
 import { getCheckboxHost } from './checkbox-host.js';
 import { CheckboxBaseLabelProperties } from './checkbox-base-label-properties.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /**
  * Accessible binary checkbox with an optional mixed state and native form participation.
@@ -122,7 +123,7 @@ export class WarCheckbox extends CheckboxBaseLabelProperties {
   /** Syncs the form value and validity after each render, then runs feedback, persistence and autofocus. @exception default-path */
   protected override updated(): void {
     const host = getCheckboxHost(this);
-    host.internals?.setFormValue?.(host.currentFormValue());
+    setInternalsFormValue(host.internals, host.currentFormValue());
     host.syncValidity();
     this.feature<typeof Feedback>('feedback')?.summary(this);
     if (this.persist)

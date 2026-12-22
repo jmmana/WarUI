@@ -121,27 +121,8 @@ export function onZoomValue(host: DiagramHost, event: Event): void {
   if (Number.isFinite(value) && value > 0) host.zoomAt(value);
 }
 
-/** Executes onMinimapPointer for WarDiagram. */
-export function onMinimapPointer(host: DiagramHost, event: PointerEvent, begin = false): void {
-  if (begin) host.minimapPointer = true;
-  event.preventDefault();
-  const svg = event.currentTarget as SVGSVGElement;
-  const rect = svg.getBoundingClientRect();
-  const bounds = host.getContentBounds();
-  if (!bounds || rect.width <= 0 || rect.height <= 0) return;
-  const x =
-    bounds.x + ((event.clientX - rect.left) / rect.width) * bounds.width;
-  const y =
-    bounds.y + ((event.clientY - rect.top) / rect.height) * bounds.height;
-  host.setViewport(
-    {
-      ...host.viewport,
-      x: host.viewport.width / 2 - x * host.viewport.zoom,
-      y: host.viewport.height / 2 - y * host.viewport.zoom,
-    },
-    { recordHistory: begin },
-  );
-}
+// Defined apart so the minimap feature does not import this first-load module.
+export { handleMinimapPointer as onMinimapPointer } from './diagram-minimap-pointer.js';
 
 /** Executes renderTransform for WarDiagram. */
 export function renderTransform(host: DiagramHost) {

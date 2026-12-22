@@ -13,7 +13,7 @@ function renderFooter(editor: MarkdownEditorHost, internals: ReturnType<typeof g
 ${
       editor.showStatus
         ? html`<div class="status" role="status">
-${editor.text.length} ${getMessage(editor, 'characters')}
+${editor.text.length} ${getMessage(editor, editor.text.length === 1 ? 'character' : 'characters')}
 </div>`
         : nothing
     }

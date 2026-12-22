@@ -16,17 +16,19 @@ import { handleRangeRules } from './date-time-picker-range-validation.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleLinkedStart } from './date-time-picker-linked-ranges.js';
 import { handleTimeErrors } from './date-time-picker-time-limits.js';
+import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
+import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 
 /** Executes checkValidity for WarDateTimePicker. */
 export function handleCheckValidity(host: DateTimePickerHost): boolean {
   syncForm(host);
-  return host.internals?.checkValidity() ?? true;
+  return isInternalsValid(host.internals) ?? true;
 }
 
 /** Executes reportValidity for WarDateTimePicker. */
 export function handleReportValidity(host: DateTimePickerHost): boolean {
   syncForm(host);
-  return host.internals?.reportValidity() ?? true;
+  return handleInternalsReport(host.internals) ?? true;
 }
 
 /** Executes warnOnce for WarDateTimePicker. */
@@ -292,7 +294,6 @@ export function setCustomValidity(host: DateTimePickerHost, message: string): vo
 export function getValidationMessage(host: DateTimePickerHost): string {
   return host.internals?.validationMessage ?? '';
 }
-
 /** Computes willValidate for WarDateTimePicker. */
 export function getWillValidate(host: DateTimePickerHost): boolean {
   return host.internals?.willValidate ?? false;
