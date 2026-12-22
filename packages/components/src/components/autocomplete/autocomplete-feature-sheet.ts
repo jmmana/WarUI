@@ -22,6 +22,8 @@ function applySheetStyles(h: WarAutocomplete): void {
 
 /** Applies sheet opened for the autocomplete. */
 export function applySheetOpened(h: WarAutocomplete): void {
+  // Also here: a subclass with its own template never renders the sheet header.
+  applySheetStyles(h);
   h['isSheetOpen'] = true;
   h['sheetReturnFocus'] = h['input'] ?? null;
   if (h.sheetDetents?.length)
