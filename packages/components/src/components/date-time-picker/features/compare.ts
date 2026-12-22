@@ -22,120 +22,138 @@ interface CompareHost {
 
 const internal = (host: WarDateTimePicker) => host as unknown as CompareHost;
 
+const COMPARE_MODES: WarDateTimePickerCompareMode[] = [
+  'previous-period',
+  'previous-year',
+  'weekday-aligned',
+  'week-aligned-year',
+  'custom',
+];
+
+/** Renders the comparison text shown in the comparison slot. */
+function renderComparisonText(host: WarDateTimePicker) {
+  const c = internal(host).comparisonRange;
+  if (!c || host.comparisonInputLayout === 'hidden') return nothing;
+  return html`<div
+    part="comparison-text"
+    data-layout=${host.comparisonInputLayout ?? 'inline'}
+  >
+    <span part="comparison-label"
+      >${host.comparisonLabel ?? 'Compared with'}</span
+    >
+    ${c.start}${host.comparisonSeparator ?? ' – '}${c.end}
+  </div>`;
+}
+
+/** Renders the compare mode select, custom input, legend and summary. */
+function renderCompareControls(host: WarDateTimePicker) {
+  const self = internal(host);
+  const c = self.getComparisonRange();
+  const mode = host.compareMode ?? 'previous-period';
+  return html`<select
+        part="compare-mode"
+        aria-label="Comparison mode"
+        @change=${(e: Event) => {
+          host.compareMode = (e.target as HTMLSelectElement)
+            .value as WarDateTimePickerCompareMode;
+          self.emitCombined('mode');
+        }}
+      >
+        ${COMPARE_MODES.map(
+          (m) =>
+            html`<option value=${m} ?selected=${m === mode}>
+              ${m}
+            </option>`,
+        )}
+      </select>
+      ${
+        mode === 'custom'
+          ? html`<input
+              part="compare-input"
+              aria-label="Comparison range"
+              .value=${host.compareValue ? `${self.formatDay(host.compareValue.start)}${host.rangeSeparator ?? ' – '}${self.formatDay(host.compareValue.end)}` : ''}
+              @change=${(e: Event) => {
+                self.handleCommitCompareText(
+                  (e.target as HTMLInputElement).value,
+                );
+              }}
+            />`
+          : nothing
+      }
+      <span part="compare-legend">
+        <i part="legend-primary"></i> Selected
+        <i part="legend-comparison"></i>
+        ${c ? `${self.formatDay(c.start)} – ${self.formatDay(c.end)}` : 'Comparison'}
+      </span>
+      <span part="compare-summary"
+        >${self.getComparisonSummary() ?? ''}</span
+      >`;
+}
+
+/** Renders the compare toggle with its mode, input, legend and summary. */
+function renderCompareToggle(host: WarDateTimePicker) {
+  const self = internal(host);
+  return html`<div part="compare">
+    <label
+      ><input
+        type="checkbox"
+        part="compare-toggle"
+        .checked=${!!host.compareEnabled}
+        @change=${(e: Event) => {
+          host.compareEnabled = (e.target as HTMLInputElement).checked;
+          self.emitCombined('toggle');
+        }}
+      />
+      Compare</label
+    >
+    ${host.compareEnabled ? renderCompareControls(host) : nothing}
+  </div>`;
+}
+
+/** Renders the named ranges list. */
+function renderRangeList(host: WarDateTimePicker) {
+  const self = internal(host);
+  return html`<ul part="range-list" aria-label="Ranges">
+    ${(host.ranges ?? []).map(
+      (r, i) =>
+        html`<li part="range-item" data-index=${i}>
+          <span
+            >${r.label ?? `${self.formatDay(r.start)} – ${self.formatDay(r.end)}`}</span
+          >
+          <button
+            type="button"
+            part="range-up"
+            aria-label="Move up"
+            ?disabled=${i === 0}
+            @click=${() => self.moveRange(i, i - 1)}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            part="range-remove"
+            aria-label=${`Remove range ${i + 1}`}
+            @click=${() => self.removeRange(i)}
+          >
+            ×
+          </button>
+        </li>`,
+    )}
+  </ul>`;
+}
+
 /** Renders the comparison range inputs and summary. */
 export function render(host: WarDateTimePicker, slot?: string) {
   const self = internal(host);
-  if (slot === 'comparison') {
-    const c = self.comparisonRange;
-    if (!c || host.comparisonInputLayout === 'hidden') return nothing;
-    return html`<div
-      part="comparison-text"
-      data-layout=${host.comparisonInputLayout ?? 'inline'}
-    >
-      <span part="comparison-label"
-        >${host.comparisonLabel ?? 'Compared with'}</span
-      >
-      ${c.start}${host.comparisonSeparator ?? ' – '}${c.end}
-    </div>`;
-  }
+  if (slot === 'comparison') return renderComparisonText(host);
   if (host.selection !== 'range') return nothing;
-  const c = self.getComparisonRange();
-  const mode = host.compareMode ?? 'previous-period';
-  const modes: WarDateTimePickerCompareMode[] = [
-    'previous-period',
-    'previous-year',
-    'weekday-aligned',
-    'week-aligned-year',
-    'custom',
-  ];
   return html`${
     host.showCompareToggle || host.compareEnabled
-      ? html`<div part="compare">
-          <label
-            ><input
-              type="checkbox"
-              part="compare-toggle"
-              .checked=${!!host.compareEnabled}
-              @change=${(e: Event) => {
-                host.compareEnabled = (e.target as HTMLInputElement).checked;
-                self.emitCombined('toggle');
-              }}
-            />
-            Compare</label
-          >
-          ${
-            host.compareEnabled
-              ? html`<select
-                    part="compare-mode"
-                    aria-label="Comparison mode"
-                    @change=${(e: Event) => {
-                      host.compareMode = (e.target as HTMLSelectElement)
-                        .value as WarDateTimePickerCompareMode;
-                      self.emitCombined('mode');
-                    }}
-                  >
-                    ${modes.map(
-                      (m) =>
-                        html`<option value=${m} ?selected=${m === mode}>
-                          ${m}
-                        </option>`,
-                    )}
-                  </select>
-                  ${
-                    mode === 'custom'
-                      ? html`<input
-                          part="compare-input"
-                          aria-label="Comparison range"
-                          .value=${host.compareValue ? `${self.formatDay(host.compareValue.start)}${host.rangeSeparator ?? ' – '}${self.formatDay(host.compareValue.end)}` : ''}
-                          @change=${(e: Event) => {
-                            self.handleCommitCompareText(
-                              (e.target as HTMLInputElement).value,
-                            );
-                          }}
-                        />`
-                      : nothing
-                  }
-                  <span part="compare-legend">
-                    <i part="legend-primary"></i> Selected
-                    <i part="legend-comparison"></i>
-                    ${c ? `${self.formatDay(c.start)} – ${self.formatDay(c.end)}` : 'Comparison'}
-                  </span>
-                  <span part="compare-summary"
-                    >${self.getComparisonSummary() ?? ''}</span
-                  >`
-              : nothing
-          }
-        </div>`
+      ? renderCompareToggle(host)
       : nothing
   }${
     host.multipleRanges || host.ranges?.length
-      ? html`<ul part="range-list" aria-label="Ranges">
-          ${(host.ranges ?? []).map(
-            (r, i) =>
-              html`<li part="range-item" data-index=${i}>
-                <span
-                  >${r.label ?? `${self.formatDay(r.start)} – ${self.formatDay(r.end)}`}</span
-                >
-                <button
-                  type="button"
-                  part="range-up"
-                  aria-label="Move up"
-                  ?disabled=${i === 0}
-                  @click=${() => self.moveRange(i, i - 1)}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  part="range-remove"
-                  aria-label=${`Remove range ${i + 1}`}
-                  @click=${() => self.removeRange(i)}
-                >
-                  ×
-                </button>
-              </li>`,
-          )}
-        </ul>`
+      ? renderRangeList(host)
       : nothing
   }${
     host.combinedApply
