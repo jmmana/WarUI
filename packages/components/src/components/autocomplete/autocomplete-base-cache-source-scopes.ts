@@ -1,12 +1,10 @@
 import type { GroupHeaderRow } from '@warlockcode/warui-core/listbox/group-model';
 import { type OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { WarElement } from '../../base/war-element.js';
-import { applyClearCache, computeInvalidateCache, isOfflineFallback, getOptionParts, isPartialLoading, applyPrefetch, computeRefineLocally, applyRefresh, renderEmpty, renderGroupHeader, renderListEnd, renderListStart, isRevalidating, setScope, getSourceOptionsOverride } from './autocomplete-cache-source-scopes.js';
+import { applyClearCache, computeInvalidateCache, isOfflineFallback, getOptionParts, isPartialLoading, applyPrefetch, applyRefresh, renderEmpty, renderGroupHeader, renderListEnd, renderListStart, isRevalidating, setScope, getSourceOptionsOverride } from './autocomplete-cache-source-scopes.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
 
 export class AutocompleteBaseCacheSourceScopes extends WarElement {
-  private readonly computeRefineLocally = (items: readonly unknown[], query: string,): readonly unknown[] => computeRefineLocally(getAutocompleteHost(this), items, query);
-
   /** Invalidates cached queries by key or predicate; returns how many were dropped. */
   invalidateCache(match: string | ((key: string) => boolean)): number { return computeInvalidateCache(getAutocompleteHost(this), match); }
 

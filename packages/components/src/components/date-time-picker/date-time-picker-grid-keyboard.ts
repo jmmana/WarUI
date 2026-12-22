@@ -3,23 +3,25 @@ import { addUnits, periodBounds, startOfDay } from '@warlockcode/warui-core/date
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
-import { commandFor } from './keymap.js';
+import { getCommandFor } from './keymap-chords.js';
 import { addIsoDays } from './range-granularity.js';
-import { rangeFromWalls, rangeViolation } from './range-selection.js';
+import { rangeViolation } from './range-selection.js';
+import { getRangeFromWalls } from './range-picking.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
-import { handlePreviewRange } from './date-time-picker-range-render.js';
+import { handlePreviewRange } from './date-time-picker-range-preview.js';
 import { getPeriodOptions, handlePeriodOfDay } from './date-time-picker-periods.js';
 import { handleRtlSign } from './date-time-picker-popup-position.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleRangeRules } from './date-time-picker-range-validation.js';
-import { handleModifierKey } from './date-time-picker-day-selection.js';
-import { handleChooseToday, handleJumpTo } from './date-time-picker-month-navigation.js';
+import { handleModifierKey } from './date-time-picker-pick-gestures.js';
+import { handleChooseToday } from './date-time-picker-month-navigation.js';
+import { handleJumpTo } from './date-time-picker-month-jumps.js';
 import { handleClearFromPanel } from './date-time-picker-range-values.js';
 import { getFormatOptions } from './date-time-picker-formatting.js';
 
 type StepUnit = 'day' | 'month' | 'year';
 type GridStep = [number, StepUnit, number, StepUnit, number, 'month' | 'year'];
-type GridCommand = NonNullable<ReturnType<typeof commandFor>>;
+type GridCommand = NonNullable<ReturnType<typeof getCommandFor>>;
 
 const GRID_STEPS: Record<ViewName, GridStep> = {
   day: [1, 'day', 7, 'day', 1, 'month'],
@@ -140,7 +142,7 @@ function handleShiftExtend(host: DateTimePickerHost, event: KeyboardEvent): bool
   resolveShiftAnchor(host);
   host.cursor = handleClampWall(host, addUnits(host.cursor, delta * sign, 'day'));
   host.pendingFocus = true;
-  const range = rangeFromWalls(host.shiftAnchor as number, host.cursor);
+  const range = getRangeFromWalls(host.shiftAnchor as number, host.cursor);
   if (!rangeViolation(range, handleRangeRules(host))) host.applyRange(range);
   else host.requestUpdate();
   return true;
@@ -237,7 +239,7 @@ export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): v
   if (handleLayeredEscape(host, event)) return;
   if (handlePeriodArrow(host, event) || handleSkipDisabledArrow(host, event)) return;
   if (handleShiftExtend(host, event)) return;
-  const command = commandFor(event, host.keyBindings);
+  const command = getCommandFor(event, host.keyBindings);
   if (handleModifierKey(host, command, event)) return;
   if (!command) return handleTypeToJump(host, event);
   const view = host.view;

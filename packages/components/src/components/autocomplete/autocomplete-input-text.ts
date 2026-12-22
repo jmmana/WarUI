@@ -32,45 +32,6 @@ export function handleBrowserAutofill(
   return false;
 }
 
-/** Splits typed text at token separators; returns the remaining text. */
-export function computeSplitTokenSeparators(
-  host: AutocompleteHost,
-  event: Event,
-  textIn: string,
-): string {
-  let text = textIn;
-  if (
-    host.multiple &&
-    host.freeText &&
-    !(event as InputEvent).isComposing &&
-    !host.model.isComposing
-  ) {
-    const isSep = (c: string): boolean =>
-      host.tokenSeparatorPattern
-        ? new RegExp(host.tokenSeparatorPattern.source).test(c)
-        : host.tokenSeparators.includes(c) ||
-          host.tokenSeparators.includes(
-            (
-              { '，': ',', '；': ';', '、': ',', '　': ' ' } as Record<
-                string,
-                string
-              >
-            )[c] ?? '\u0000',
-          );
-    const chars = [...text];
-    const last = chars
-      .map((c, i) => (isSep(c) ? i : -1))
-      .reduce((a, b) => Math.max(a, b), -1);
-    if (last >= 0) {
-      const head = chars.slice(0, last + 1).join('');
-      text = chars.slice(last + 1).join('');
-      host.tokenize(head);
-      (event.target as HTMLInputElement).value = text;
-    }
-  }
-  return text;
-}
-
 /** Recomputes the results now or after the filter delay. */
 export function applyScheduleResultsFilter(
   host: AutocompleteHost,

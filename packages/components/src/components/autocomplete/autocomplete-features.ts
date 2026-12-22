@@ -7,6 +7,11 @@
  */
 import type * as core from '@warlockcode/warui-core';
 import { devWarn } from '../../base/dev-warn.js';
+import type * as asyncOptions from './autocomplete-async-options.js';
+import type * as cleanPaste from './autocomplete-clean-paste.js';
+import type * as groupRows from './autocomplete-group-rows.js';
+import type * as multiModel from './autocomplete-multi-model.js';
+import type * as renderSource from './autocomplete-render-source.js';
 import type * as devtools from './autocomplete-devtools.js';
 import type * as scope from './autocomplete-scope.js';
 import type * as security from './autocomplete-security.js';
@@ -24,7 +29,9 @@ import type * as tags from './autocomplete-feature-tags.js';
 
 export interface AutoCompleteFeatureMap {
   /** Server data sources: paging, retries, caching and adapters. */
-  async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'>;
+  async: Pick<typeof core, 'AsyncSource' | 'adapterDataSource' | 'withHooks'> &
+    Pick<typeof asyncOptions, 'computeMapGroups' | 'getAsyncOptions'> &
+    Pick<typeof renderSource, 'renderSourceState'>;
   /** Recent searches, pinned items and the empty-query sections. */
   history: Pick<
     typeof core,
@@ -32,10 +39,12 @@ export interface AutoCompleteFeatureMap {
   >;
   /** Group headers, group counts and collapsing. */
   groups: Pick<typeof core, 'GroupModel'> &
-    Pick<typeof groups, 'getGroupConfig' | 'getGroupStorage'>;
+    Pick<typeof groups, 'getGroupConfig' | 'getGroupStorage'> &
+    Pick<typeof groupRows, 'applyGroupRows'>;
   /** Multiple selection (tags). */
   multi: Pick<typeof core, 'MultiValueModel'> &
-    Pick<typeof multi, 'renderSelectAll' | 'applyMultiChoose'>;
+    Pick<typeof multi, 'renderSelectAll' | 'applyMultiChoose'> &
+    typeof multiModel;
   /** Windowing of long lists. */
   virtual: Pick<typeof core, 'VirtualAxis'>;
   devtools: typeof devtools;
@@ -46,7 +55,8 @@ export interface AutoCompleteFeatureMap {
     | 'getAutoCompleteDetectPii'
     | 'getAutoCompleteSanitizePaste'
     | 'getAutoCompleteSecurityReport'
-  >;
+  > &
+    Pick<typeof cleanPaste, 'computeCleanPaste'>;
   theme: typeof theme;
   tree: typeof tree;
   /** Tag chips, paste preview, token entry and inline editing of multi mode. */

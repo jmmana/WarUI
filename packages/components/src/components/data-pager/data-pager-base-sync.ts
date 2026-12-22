@@ -3,6 +3,8 @@ import { groups } from './data-pager-groups.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getDataPagerHost } from './data-pager-host.js';
 import { DataPagerBaseConfig } from './data-pager-base-config.js';
+import type * as Prefetch from './features/prefetch.js';
+import type * as Target from './features/target.js';
 
 import type { WarDataPager } from './war-data-pager.js';
 import { getCustomStates } from '../../functions/form/get-custom-states.js';
@@ -142,8 +144,8 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
         HTMLButtonElement | null | undefined;
       if (!active || active.disabled) this.focus();
     }
-    host.bindTarget();
-    host.schedulePrefetch();
+    this.feature<typeof Target>('target')?.syncPageTarget(host);
+    this.feature<typeof Prefetch>('prefetch')?.syncPrefetch(host);
     host.sentinel?.disconnect();
     host.sentinel = undefined;
     const mark = this.renderRoot.querySelector('.sentinel');

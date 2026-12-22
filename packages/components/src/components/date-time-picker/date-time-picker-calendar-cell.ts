@@ -6,13 +6,14 @@ import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { EMPTY_RANGE } from './range-selection.js';
 import { otherCalendarDay } from './strings.js';
-import { getMultiplePeriods, handlePeriodKey, handleSameUnit } from './date-time-picker-periods.js';
+import { getMultiplePeriods, handlePeriodKey } from './date-time-picker-periods.js';
+import { handleSameUnit } from './date-time-picker-period-picking.js';
 import { handleSelectedWall } from './date-time-picker-formatting.js';
-import { handleAnnotations, handleShowReason, handleShowTip } from './date-time-picker-day-meta.js';
-import { handleComparisonPart } from './date-time-picker-comparison.js';
+import { handleAnnotations, handleShowReason, handleShowTip } from './date-time-picker-day-marks.js';
+import { handleComparisonPart } from './date-time-picker-compare-render.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { getTextLocale } from './date-time-picker-locale.js';
-import { handlePreviewRange } from './date-time-picker-range-render.js';
+import { handlePreviewRange } from './date-time-picker-range-preview.js';
 import { computeCellAnnotations, computeCellDescription, computeCellName, computeCellStatus, isWeekendCell } from './date-time-picker-cell-facts.js';
 import { handleWarnOnce } from './date-time-picker-validation.js';
 

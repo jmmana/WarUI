@@ -1,3 +1,4 @@
+import type * as Prefetch from './features/prefetch.js';
 import { totalOf } from './paging.js';
 import type { WarPagerState } from './data-pager-types.js';
 import { getDataPagerHost } from './data-pager-host.js';
@@ -102,7 +103,7 @@ export abstract class DataPagerBaseApi extends DataPagerBaseDescription {
   /** Cancels prefetching, clears the cache and event log, and removes the element. */
   destroy(): void {
     const host = getDataPagerHost(this);
-    host.cancelPrefetch();
+    this.feature<typeof Prefetch>('prefetch')?.closePrefetch(host);
     host.clearCache();
     this.eventLog.length = 0;
     this.remove();

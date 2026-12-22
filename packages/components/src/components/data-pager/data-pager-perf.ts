@@ -1,30 +1,5 @@
 /** Performance and reliability helpers for WarDataPager. */
-
-type Watcher = () => void;
-
-const watched = new Map<Element, Watcher>();
-let shared: ResizeObserver | undefined;
-
-/** Watches an element's size through one observer shared by every pager. */
-export function observeDataPagerSize(
-  element: Element,
-  watcher: Watcher,
-): () => void {
-  if (typeof ResizeObserver === 'undefined') return () => {};
-  shared ??= new ResizeObserver((entries) => {
-    for (const entry of entries) watched.get(entry.target)?.();
-  });
-  watched.set(element, watcher);
-  shared.observe(element);
-  return () => {
-    watched.delete(element);
-    shared?.unobserve(element);
-    if (!watched.size) {
-      shared?.disconnect();
-      shared = undefined;
-    }
-  };
-}
+import { watched } from './data-pager-size.js';
 
 export function observedDataPagerCount(): number {
   return watched.size;

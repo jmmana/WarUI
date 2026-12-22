@@ -7,8 +7,6 @@ import {
   formatRangePointInput,
   type WarMonthYearPickerRangePoint,
   computeInclusiveSpanLength,
-  rangePointsEqual,
-  compareRangePoints,
 } from './month-year-picker-range.js';
 import { _computePageStart } from './month-year-picker-mode-storage.js';
 import { _isControlledRange, _validateRangeCandidate, _announceRange, _syncRangeInputsFromValue } from './month-year-picker-range-state.js';
@@ -140,53 +138,4 @@ export function applyPeriodRange(
     ...(disabledInSpan && disabledInSpan.length > 0 ? { disabledInSpan } : {}),
   });
   _announceRange(host, 'commit', range);
-}
-/** Executes _setHoverPoint for WarMonthYearPicker. */
-export function _setHoverPoint(
-  host: MonthYearPickerHost,
-  pt: WarMonthYearPickerRangePoint | null,
-): void {
-  if (!host.rangeHoverPreview) return;
-  const prev = host._hoverPoint;
-  if (
-    (prev === null && pt === null) ||
-    (prev && pt && rangePointsEqual(prev, pt, host.granularity))
-  ) {
-    return;
-  }
-  host._hoverPoint = pt;
-  const draft = host._draftRange;
-  if (!pt || !draft?.start || draft.end !== null) {
-    host._emit('war-hover-range-change', { range: null });
-    return;
-  }
-  const preview = host._computePreviewRange(draft.start, pt);
-  host._emit('war-hover-range-change', { range: preview });
-}
-/** Executes _computePreviewRange for WarMonthYearPicker. */
-export function _computePreviewRange(
-  host: MonthYearPickerHost,
-  anchor: WarMonthYearPickerRangePoint,
-  cursor: WarMonthYearPickerRangePoint,
-): WarMonthYearPickerRangeValue | null {
-  const cmp = compareRangePoints(cursor, anchor, host.granularity);
-  if (cmp < 0 && host.reverseSelection === 'reject') {
-    return null;
-  }
-  const raw: WarMonthYearPickerRangeValue =
-    cmp < 0
-      ? {
-          start: normalizePointForGranularity(cursor, host.granularity, false),
-          end: normalizePointForGranularity(anchor, host.granularity, true),
-        }
-      : {
-          start: normalizePointForGranularity(anchor, host.granularity, false),
-          end: normalizePointForGranularity(cursor, host.granularity, true),
-        };
-  return snapRangeToStep(
-    raw,
-    host.spanStep,
-    host.stepAnchorMonth,
-    host.granularity,
-  );
 }

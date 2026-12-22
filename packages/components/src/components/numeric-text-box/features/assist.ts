@@ -171,6 +171,25 @@ export function formatConverted(host: NumericTextBoxHost): string {
   }
 }
 
+/** The message for a broken `dependsOn` relation with the field named by `link`, or ''. */
+export function getLinkMessage(host: NumericTextBoxHost): string {
+  const other = host.linked as WarNumericTextBox | null;
+  const mine = host.value;
+  if (!host.dependsOn || !other || mine === null || other.value === null)
+    return '';
+  const theirs = other.value;
+  const ok = {
+    gt: mine > theirs,
+    gte: mine >= theirs,
+    lt: mine < theirs,
+    lte: mine <= theirs,
+    eq: mine === theirs,
+  }[host.dependsOn];
+  return ok
+    ? ''
+    : host.getText('link', { relation: host.dependsOn, name: other.label || host.link });
+}
+
 /** Connects the linked, formula and paired fields after an update. */
 export function syncFields(host: NumericTextBoxHost): void {
   syncLink(host);

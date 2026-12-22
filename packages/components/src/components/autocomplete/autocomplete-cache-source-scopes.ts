@@ -5,23 +5,6 @@ import type { AutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteDisplayName } from './autocomplete-i18n.js';
 import type { AutoCompleteScope } from './autocomplete-scope.js';
 
-/** Handles computeRefineLocally callback for WarAutocomplete. */
-export function computeRefineLocally(host: AutocompleteHost, items: readonly unknown[], query: string,): readonly unknown[] {
-  const needle = query.trim().toLowerCase();
-  return items.filter((item) =>
-    (host.itemToString
-      ? host.itemToString(item)
-      : String(
-          typeof item === 'object' && item && host.textField
-            ? (item as Record<string, unknown>)[host.textField]
-            : item,
-        )
-    )
-      .toLowerCase()
-      .includes(needle),
-  );
-}
-
 /** Executes computeInvalidateCache for WarAutocomplete. */
 export function computeInvalidateCache(host: AutocompleteHost, match: string | ((key: string) => boolean)): number {
   return host.cacheStore?.invalidate(match) ?? 0;

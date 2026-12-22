@@ -1,7 +1,8 @@
 import type { MonthYearPickerHost } from './month-year-picker-host.js';
 import { mypMatchesKeyBinding } from './month-year-picker-nav.js';
 import { _resolvedDir } from './month-year-picker-nav-announce.js';
-import { _focusCell, _handleCellClick } from './month-year-picker-cell-focus.js';
+import { _focusCell } from './month-year-picker-cell-focus.js';
+import { _handleCellClick } from './month-year-picker-cell-pick.js';
 import { _stepViewYear, _stepYearPage, _stepDecadePage } from './month-year-picker-view-stepping.js';
 
 type GridCells = ReturnType<MonthYearPickerHost['_buildCells']>;

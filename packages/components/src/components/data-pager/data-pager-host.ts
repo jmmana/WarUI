@@ -17,7 +17,6 @@ export interface WarDataPagerHostInternals {
   renders: number;
   lastRenderMs: number;
   paused: boolean;
-  cancelPrefetch: () => void;
   pageCache: PageCache<unknown>;
   perPage: number;
   emit: <T>(name: string, detail: T, options?: { cancelable?: boolean | undefined; }) => boolean;
@@ -33,8 +32,6 @@ export interface WarDataPagerHostInternals {
   internals: ElementInternals | undefined;
   renderStart: number;
   refocus: boolean;
-  bindTarget: () => void;
-  schedulePrefetch: () => void;
   sentinel: IntersectionObserver | undefined;
   pending: number | undefined;
   confirmed: { page: number; pageSize: number; cursor: string | undefined; } | undefined;
