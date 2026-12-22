@@ -37,7 +37,7 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
       style=${styleMap(this.containerStyles(styles['row-gap']))}
     >
       <div part="header" class="header" ?hidden=${!host.hasSlotted('header')}>
-        <slot name="header" @slotchange=${() => host.refreshItems()}></slot>
+        <slot name="header" @slotchange=${() => host.updateItems()}></slot>
       </div>
       <div
         part="base"
@@ -49,11 +49,11 @@ export abstract class WarStackBaseRender extends WarStackBaseLayout {
         aria-label=${label ?? nothing}
         lang=${this.locale?.trim() || nothing}
       >
-        <slot @slotchange=${() => host.refreshItems()}></slot>
+        <slot @slotchange=${() => host.updateItems()}></slot>
         ${this.renderDividers(horizontal ? 'v' : 'h')}
       </div>
       <div part="footer" class="footer" ?hidden=${!host.hasSlotted('footer')}>
-        <slot name="footer" @slotchange=${() => host.refreshItems()}></slot>
+        <slot name="footer" @slotchange=${() => host.updateItems()}></slot>
       </div>
       ${this.renderStatus()}
     </div>`;
