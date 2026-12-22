@@ -1,11 +1,16 @@
 import { css } from 'lit';
 
-/** States styles for WarAvatar. */
+/** States styles for WarAvatar; small avatars keep a 12px dot flush, so it covers no more of the initials. */
 export const AVATAR_STATES_STYLES = css`
       @keyframes war-avatar-status-pulse {
         0%,
         100% {
           opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
       .frame {
         --war-avatar-gap: var(--war-space-2xs);
         --war-avatar-ring-w: var(
@@ -13,11 +18,15 @@ export const AVATAR_STATES_STYLES = css`
           calc(var(--war-border-width) * 2)
         );
         --war-avatar-dot: max(
-          var(--war-indicator-size-xs),
+          0.75rem,
           calc(var(--war-avatar-size, var(--war-control-block-size)) * 0.28)
         );
-        --war-avatar-corner: calc(
-          var(--war-avatar-size, var(--war-control-block-size)) * 0.02
+        --war-avatar-corner: min(
+          var(--war-avatar-size, var(--war-control-block-size)) * 0.02,
+          max(
+            0px,
+            var(--war-avatar-size, var(--war-control-block-size)) * 0.28 - 0.75rem
+          )
         );
         border-radius: var(--war-avatar-radius, var(--war-radius-full));
         box-shadow: var(--war-avatar-elevation-shadow, none);
@@ -247,4 +256,5 @@ export const AVATAR_STATES_STYLES = css`
         [part='image'] {
           transition: none;
         }
+      }
 `;

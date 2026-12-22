@@ -153,6 +153,14 @@
       "budget": 46.7,
       "enforce": false
     },
+    "date-picker/war-date-picker": {
+      "budget": 16.7,
+      "enforce": false
+    },
+    "date-range-picker/war-date-range-picker": {
+      "budget": 17.3,
+      "enforce": false
+    },
     "date-time-picker/war-date-time-picker": {
       "budget": 164.3,
       "enforce": false
@@ -329,6 +337,10 @@
       "budget": 67.9,
       "enforce": false
     },
+    "query-builder/war-query-builder": {
+      "budget": 23.9,
+      "enforce": false
+    },
     "radar-chart/war-radar-chart": {
       "budget": 33,
       "enforce": false
@@ -445,6 +457,10 @@
       "budget": 74.8,
       "enforce": false
     },
+    "time-picker/war-time-picker": {
+      "budget": 15.9,
+      "enforce": false
+    },
     "timeline/war-timeline": {
       "budget": 30.2,
       "enforce": false
@@ -471,6 +487,10 @@
     },
     "tree-grid/war-tree-grid": {
       "budget": 175.2,
+      "enforce": false
+    },
+    "tree-view/war-tree-view": {
+      "budget": 30.8,
       "enforce": false
     },
     "treemap/war-treemap": {

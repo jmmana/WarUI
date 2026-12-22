@@ -1,6 +1,10 @@
 import type { WarPopoverReason } from './popover-types.js';
-import '@floating-ui/dom';
 import { getPopoverHost } from './popover-host.js';
+import {
+  getFloatingLibrary,
+  loadFloatingLibrary,
+} from '../../controllers/overlay/floating-loader.js';
+import type { WarPopover } from './war-popover.js';
 import { WarPopoverBaseText } from './popover-base-text.js';
 
 /** Showing, hiding, toggling and persistence of the popover. */
@@ -44,6 +48,11 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
     }
     this.request(true, reason);
     await this.settled();
+    // Resolve with the panel in place, also when this is the first download.
+    if (this.open && !this.inline && !getFloatingLibrary()) {
+      await loadFloatingLibrary();
+      await (this as unknown as WarPopover).reposition();
+    }
     return this.open;
   }
   /** Closes the popover. Resolves `false` when a listener or guard refuses. */

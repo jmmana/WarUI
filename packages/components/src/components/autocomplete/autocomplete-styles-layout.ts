@@ -2,6 +2,8 @@ import { css } from 'lit';
 
 /** Layout styles for WarAutocomplete. */
 export const AUTOCOMPLETE_LAYOUT_STYLES = css`
+      @layer war.components {
+        [part='icon'] {
           margin-inline-end: var(--war-space-xs);
         }
         [part='meta'] {
@@ -246,5 +248,5 @@ export const AUTOCOMPLETE_LAYOUT_STYLES = css`
           padding: var(--war-space-xs) var(--war-control-padding-inline);
           font-style: italic;
         }
-        [part='status'] {
+      }
 `;

@@ -1,12 +1,11 @@
 import type { Placement } from '@floating-ui/dom';
 import { createLayerHandle, resolvePlacement, getBoundary, parseFiniteNumber, computeAvoidance, createMiddleware, opposite } from './tooltip-placement.js';
-import { computePosition, autoUpdate, type VirtualElement, type Boundary } from '@floating-ui/dom';
+import type { VirtualElement, Boundary } from '@floating-ui/dom';
+import { syncWithAnchor, getFloatingLibrary, handleWithFloating } from '../../controllers/overlay/floating-loader.js';
 import { composedParent } from './tooltip-geometry.js';
-import { type Bindings, physicalPlatform } from './tooltip-position-base-state.js';
+import { type Bindings, applyPhysicalPlatform } from './tooltip-position-base-state.js';
 import { TooltipPositionSurfaceBase } from './tooltip-position-base-surface.js';
 import type { WarTooltip } from './war-tooltip.js';
-
-
 
 export class TooltipPosition extends TooltipPositionSurfaceBase {
   start(bindings: Bindings, enter = false): void {
@@ -35,6 +34,8 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     this.syncLayer(panel, doc, bindings);
     const arrow = panel.querySelector<HTMLElement>('[part=arrow]');
     const update = () => {
+      // Still downloading: the panel keeps `data-positioning`, and this runs again on arrival.
+      if (!getFloatingLibrary()) return;
       const latest = ++progress.request;
       if ((context && !context.isConnected) || !bindings.anchor()) {
         bindings.missing();
@@ -48,13 +49,13 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     this.syncAutoUpdate(host, update, context, bindings, reference, panel);
   }
 
-
   /** Computes the floating position and applies it, the arrow and the entrance motion to the panel. */
   private computeAndApplyPosition(reference: HTMLElement | VirtualElement, panel: HTMLElement, preferred: Placement, middleware: ReturnType<typeof createMiddleware>, revision: number, progress: { request: number; entrance: boolean; }, latest: number, bindings: Bindings, follow: boolean, arrow: HTMLElement | null, size: number) {
-    void computePosition(reference, panel, {
+    const floating = getFloatingLibrary()!;
+    void floating.computePosition(reference, panel, {
       strategy: 'fixed',
       placement: preferred,
-      platform: physicalPlatform,
+      platform: applyPhysicalPlatform(floating.platform),
       middleware,
     }).then(
       (result) => {
@@ -185,9 +186,9 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     }
     this.update = update;
     const untrack = host.autoUpdate
-      ? autoUpdate(reference, panel, update, { animationFrame: true })
+      ? syncWithAnchor(reference, panel, update, { animationFrame: true })
       : undefined;
-    if (!host.autoUpdate) update();
+    if (!host.autoUpdate) handleWithFloating(() => this.update === update && update());
     this.cleanup = () => {
       scroll.abort();
       direction?.disconnect();
@@ -239,7 +240,6 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     }
   }
 
-
   stop(hide = true, animate = false): void {
     this.revision++;
     this.cleanup?.();
@@ -266,8 +266,6 @@ export class TooltipPosition extends TooltipPositionSurfaceBase {
     else finish();
   }
 }
-
-
 
 /** Sets the offset, arrow, width and max-width custom properties of the panel. */
 function applyPanelGeometry(panel: HTMLElement, gap: number, arrow: HTMLElement | null, host: WarTooltip, size: number, anchor: HTMLElement | VirtualElement, view: (Window & typeof globalThis) | null) {
