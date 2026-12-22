@@ -1,4 +1,5 @@
 /** Runs a data source or provider request: loaded with `dataSource` or `dataProvider`. */
+import { WarDataListCache } from '../cache.js';
 import type { DataListHost } from '../data-list-host.js';
 import type { RequestRun } from '../data-list-types.js';
 import type { WarDataListProvider,WarDataListRequest,WarDataListResponse,WarDataListSource } from '../types.js';
@@ -111,6 +112,7 @@ function loadResult(host: DataListHost, run: RequestRun): unknown {
   let result: unknown;
   if (run.provider) {
     const provider = source as WarDataListProvider;
+    if (host.cache) host.cacheStore ??= new WarDataListCache(host.cache);
     result = host.cacheStore
       ? loadCachedResponse(host, run, provider, request)
       : typeof provider === 'function'

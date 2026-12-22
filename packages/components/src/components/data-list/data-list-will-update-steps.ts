@@ -1,5 +1,4 @@
 import type { PropertyValues } from 'lit';
-import { WarDataListCache } from './cache.js';
 import type { DataListHost } from './data-list-host.js';
 import { applyGrouping } from './data-list-group-headers.js';
 import { loadRange, handleScheduleRange, updateCaptureState } from './data-list-range-snapshot.js';
@@ -72,15 +71,13 @@ export function applyModelChanges(host: DataListHost, changes: PropertyValues): 
     host.anchorKey ??= host.selectedKeys[0];
 }
 
-/** Applies mode and cache store changes. */
+/** Applies mode changes and drops the cache store when its inputs change. */
 export function applyModeChanges(host: DataListHost, changes: PropertyValues): void {
   if (changes.has('mode') && host.hasUpdated) applySwitchMode(host);
   else if (changes.has('mode'))
     host.activeMode = host.mode === 'client' ? 'client' : 'server';
   if (changes.has('cache') || changes.has('dataProvider'))
-    host.cacheStore = host.cache
-      ? new WarDataListCache(host.cache)
-      : undefined;
+    host.cacheStore = undefined;
 }
 
 /** Resets fetched data when a server query changes. */
