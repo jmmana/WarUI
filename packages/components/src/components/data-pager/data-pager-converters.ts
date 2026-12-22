@@ -1,6 +1,5 @@
 import { DEFAULT_PAGE_SIZES, parseSizes } from './paging.js';
 
-/** @exception default-path */
 export const bool = {
   fromAttribute: (value: string | null) => value !== 'false',
   toAttribute: (value: unknown) => (value ? '' : 'false'),
