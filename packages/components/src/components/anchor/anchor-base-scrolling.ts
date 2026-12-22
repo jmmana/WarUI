@@ -1,6 +1,8 @@
-import { EASINGS } from './anchor-constants.js';
+import { loadFeature } from '../../base/features.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseDiscovery } from './anchor-base-discovery.js';
+
+type ScrollFeature = typeof import('./features/scroll.js');
 
 /** Measuring, activation, scrolling and hash navigation of the anchor. */
 export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
@@ -54,6 +56,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     this.applyActivate(current.id, visible);
   }
 
+  /** Activates a section for the public `goTo()` method. @exception sync-public-contract */
   private applyActivate(id: string, values = [id]): void {
     const host = getAnchorHost(this);
     if (id === host.value && values.join() === host.values.join()) return;
@@ -79,80 +82,12 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
       });
   }
 
-  private get reduced(): boolean {
-    const host = getAnchorHost(this);
-    if (host.motion === 'reduce' || host.behavior === 'instant') return true;
-    return (
-      host.motion !== 'full' &&
-      !!host.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    );
+  /** Glides the scroller to a position, loading the scroll feature on first use. */
+  private async applyGlide(box: HTMLElement | null, to: number): Promise<void> {
+    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyGlide(this as never, box, to);
   }
 
-  private getScrollingAncestors(target: HTMLElement): HTMLElement[] {
-    const out: HTMLElement[] = [];
-    let node = target.parentElement;
-    while (node && node !== this.ownerDocument.documentElement) {
-      if (
-        node.scrollHeight > node.clientHeight &&
-        /auto|scroll/.test(getComputedStyle(node).overflowY)
-      )
-        out.push(node);
-      node = node.parentElement;
-    }
-    return out;
-  }
-
-  private getPosition(target: HTMLElement, box: HTMLElement | null): number {
-    const host = getAnchorHost(this);
-    const height = box?.clientHeight ?? host.view?.innerHeight ?? 0;
-    const rect = target.getBoundingClientRect();
-    const current = box?.scrollTop ?? host.view?.scrollY ?? 0;
-    const relative = rect.top - (box?.getBoundingClientRect().top ?? 0);
-    const offset = host.scrollOffset + host.fixedOffset;
-    if (host.block === 'center')
-      return current + relative - (height - rect.height) / 2;
-    if (host.block === 'end')
-      return current + relative - (height - rect.height);
-    return current + relative - offset;
-  }
-
-  private applyGlide(box: HTMLElement | null, to: number): Promise<void> {
-    const host = getAnchorHost(this);
-    const view = host.view;
-    const write = (top: number) => {
-      if (box) box.scrollTop = top;
-      else view?.scrollTo?.(view.scrollX, top);
-    };
-    const from = box?.scrollTop ?? view?.scrollY ?? 0;
-    view?.cancelAnimationFrame?.(host.frame);
-    if (this.reduced || !host.duration || !view?.requestAnimationFrame) {
-      write(to);
-      return Promise.resolve();
-    }
-    return new Promise((done) => {
-      const start = performance.now();
-      const target = box ?? view;
-      let isStopped = false;
-      const stop = () => {
-        if (host.interruptible) isStopped = true;
-      };
-      target.addEventListener('wheel', stop, { passive: true });
-      target.addEventListener('touchstart', stop, { passive: true });
-      const step = (now: number) => {
-        const t = Math.min(1, Math.max(0, (now - start) / host.duration));
-        if (!isStopped) write(from + (to - from) * EASINGS[host.easing](t));
-        if (t < 1 && !isStopped) host.frame = view.requestAnimationFrame(step);
-        else {
-          target.removeEventListener('wheel', stop);
-          target.removeEventListener('touchstart', stop);
-          done();
-        }
-      };
-      host.frame = view.requestAnimationFrame(step);
-    });
-  }
-
-  /** Scrolls to a section; resolves `false` when there is none. */
+  /** Scrolls to a section; resolves `false` when there is none. @exception sync-public-contract */
   async goTo(id: string): Promise<boolean> {
     const host = getAnchorHost(this);
     const target = this.targetOf(id);
@@ -162,18 +97,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     }
     host.lockedUntil = host.lockOnClick ? id : '';
     this.applyActivate(id);
-    const box = host.scroller;
-    if (host.scrollAncestors)
-      for (const inner of this.getScrollingAncestors(target).reverse())
-        if (inner !== box)
-          inner.scrollTop +=
-            target.getBoundingClientRect().top -
-            inner.getBoundingClientRect().top;
-    await this.applyGlide(box, this.getPosition(target, box));
-    clearTimeout(host.lockTimer);
-    host.lockTimer = setTimeout(() => {
-      host.lockedUntil = '';
-    }, host.throttle + 100);
+    await (await loadFeature<ScrollFeature>(this, 'scroll'))!.applyTargetScroll(host, target);
     return true;
   }
 
@@ -200,7 +124,7 @@ export abstract class AnchorBaseScrolling extends AnchorBaseDiscovery {
     setTimeout(() => host.waiting?.disconnect(), host.waitForTarget);
   }
 
-  /** Address of a section on this page. */
+  /** Address of a section on this page. @exception sync-public-contract */
   hrefOf(id: string): string {
     const host = getAnchorHost(this);
     const base = host.view?.location.href.replace(/#.*$/, '') ?? '';

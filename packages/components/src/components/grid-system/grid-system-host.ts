@@ -21,12 +21,7 @@ export interface GridSystemHostInternals {
   schedule: () => void;
   tip: HTMLElement | null;
   tipText: string;
-  readonly onKey: (event: KeyboardEvent) => void;
-  readonly onPointerDown: (event: PointerEvent) => void;
-  readonly onHover: (event: PointerEvent) => void;
-  readonly onFocusIn: (event: FocusEvent) => void;
-  readonly onFocusOut: () => void;
-  readonly onOver: (event: MouseEvent) => void;
+  readonly handleInteraction: (event: Event) => void;
   sizes: ResizeObserver | undefined;
   mutations: MutationObserver | undefined;
   frame: number;
@@ -37,7 +32,7 @@ export interface GridSystemHostInternals {
 /** The element with its private members visible to the base classes. */
 export type GridSystemHost = Pick<WarGridSystem, keyof WarGridSystem> & GridSystemHostInternals;
 
-/** Returns the element typed with its private members, for the base classes only. */
+/** Returns the element typed with its private members, for the base classes only. @exception default-path */
 export function getGridSystemHost(element: WarElement): GridSystemHost {
   return element as unknown as GridSystemHost;
 }

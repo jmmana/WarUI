@@ -1,3 +1,4 @@
+import { defineFeatures } from '../../base/features.js';
 import { type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -33,7 +34,14 @@ import { AnchorBaseSourceProperties } from './anchor-base-source-properties.js';
 export class WarAnchor extends AnchorBaseSourceProperties {
   static override styles: CSSResultGroup = [WarElement.styles, anchorStyles];
 
-  /** Registers the element under another prefix, for micro frontends. */
+  /** Loaded on the first scroll to a section; `anchor/full` loads all. */
+  static override features = defineFeatures({
+    copy: { props: [], load: () => import('./features/copy.js') },
+    list: { props: [], load: () => import('./features/list.js') },
+    scroll: { props: [], load: () => import('./features/scroll.js') },
+  });
+
+  /** Registers the element under another prefix, for micro frontends. @exception sync-public-contract */
   static registerAs(prefix: string, registry?: CustomElementRegistry): string {
     return defineWarElement('anchor', class extends WarAnchor {}, {
       prefix,
@@ -80,6 +88,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
 
   override scrollTo(id: string): void;
 
+  /** Stays in the core because the public API reads scrollTo synchronously. @exception sync-public-contract */
   override scrollTo(first?: unknown, y?: number): void {
     if (typeof first === 'string') void this.goTo(first);
     else if (typeof first === 'number') super.scrollTo(first, y ?? 0);
@@ -128,6 +137,7 @@ export class WarAnchor extends AnchorBaseSourceProperties {
     }
   }
 
+  /** Reports an unknown value for the `updated` lifecycle callback in strict mode. @exception sync-public-contract */
   private isValue(): void {
     const host = getAnchorHost(this);
     const seen = new Set<string>();
