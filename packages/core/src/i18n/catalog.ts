@@ -1,7 +1,13 @@
-import { formatNumber, pluralRules } from './formatters.js';
 import { resolveLocale } from './locale.js';
+import { getOwn, renderMessage } from './message-render.js';
+import { validateMessage } from './message-validate.js';
 import { en as base } from './messages/common.js';
 import { messageLanguage, registeredMessage } from './registry.js';
+
+// The pure functions live in their own modules: a component that only formats
+// or validates a template does not load the `Messages` class.
+export { formatMessage } from './message-render.js';
+export { validateMessage } from './message-validate.js';
 
 type Variants = Readonly<Record<string, Message> & { other: Message }>;
 export type Message =
@@ -13,92 +19,6 @@ export type Message =
     };
 export type MessageCatalog = Readonly<Record<string, Message>>;
 export type MessageValues = Readonly<Record<string, string | number>>;
-
-function own<T>(
-  values: Readonly<Record<string, T>>,
-  key: string,
-): T | undefined {
-  return Object.hasOwn(values, key) ? values[key] : undefined;
-}
-
-function render(
-  message: Message,
-  values: MessageValues,
-  locale: string,
-  plural?: number,
-): string {
-  if (typeof message === 'string') {
-    return message.replace(
-      /\{([\w-]+)\}|#/g,
-      (match, key: string | undefined) => {
-        if (key) return String(own(values, key) ?? match);
-        return plural === undefined ? match : formatNumber(plural, locale);
-      },
-    );
-  }
-  const argument = own(values, message.argument);
-  if (message.type === 'select') {
-    return render(
-      own(message.variants, String(argument)) ?? message.variants.other,
-      values,
-      locale,
-      plural,
-    );
-  }
-  const count = typeof argument === 'number' ? argument : 0;
-  const selected =
-    own(message.variants, `=${count}`) ??
-    own(message.variants, pluralRules(locale, {}).select(count)) ??
-    message.variants.other;
-  return render(selected, values, locale, count);
-}
-
-/** Formats one message template (string, plural or select) for a locale. */
-export function formatMessage(
-  message: Message,
-  locale: string,
-  values: MessageValues = {},
-): string {
-  return render(message, values, resolveLocale(locale));
-}
-
-const pluralCategories = new Set([
-  'zero',
-  'one',
-  'two',
-  'few',
-  'many',
-  'other',
-]);
-
-/** Returns the problems of a message template; an empty list means it is valid. */
-export function validateMessage(message: unknown): string[] {
-  if (typeof message === 'string') {
-    const open = message.split('{').length - 1;
-    const close = message.split('}').length - 1;
-    return open === close ? [] : ['Unbalanced braces'];
-  }
-  if (typeof message !== 'object' || message === null)
-    return ['A message must be a string or a plural/select object'];
-  const { type, argument, variants } = message as Record<string, unknown>;
-  if (type !== 'plural' && type !== 'select') return ['Unknown message type'];
-  const issues: string[] = [];
-  if (typeof argument !== 'string' || !argument)
-    issues.push('Missing argument name');
-  if (typeof variants !== 'object' || variants === null)
-    return [...issues, 'Missing variants'];
-  if (!Object.hasOwn(variants, 'other')) issues.push('Missing "other" variant');
-  for (const [name, variant] of Object.entries(variants)) {
-    if (
-      type === 'plural' &&
-      !pluralCategories.has(name) &&
-      !/^=\d+$/.test(name)
-    )
-      issues.push(`Unknown plural category "${name}"`);
-    issues.push(...validateMessage(variant));
-  }
-  return issues;
-}
 
 export type LocaleLoader = () => Promise<MessageCatalog>;
 
@@ -123,7 +43,7 @@ export class Messages {
   async load(locale: string): Promise<void> {
     const key = messageLanguage(locale);
     if (this.loaded.has(key)) return;
-    const loader = own(this.loaders, key);
+    const loader = getOwn(this.loaders, key);
     if (!loader) return;
     let task = this.pending.get(key);
     if (!task) {
@@ -167,21 +87,21 @@ export class Messages {
   format(key: string, locale: string, values: MessageValues = {}): string {
     const normalized = resolveLocale(locale);
     const message = this.find(key, messageLanguage(normalized));
-    if (message !== undefined) return render(message, values, normalized);
+    if (message !== undefined) return renderMessage(message, values, normalized);
     if (this.development)
       console.warn(`Missing WarUI message "${key}" for ${normalized}`);
     const fallback = this.find(key, 'en');
-    return fallback === undefined ? key : render(fallback, values, 'en');
+    return fallback === undefined ? key : renderMessage(fallback, values, 'en');
   }
 
   private find(key: string, code: string): Message | undefined {
     const overrides = this.overrides.get(code);
     const catalog = this.loaded.get(code);
     return (
-      (overrides && own(overrides, key)) ??
-      (catalog && own(catalog, key)) ??
+      (overrides && getOwn(overrides, key)) ??
+      (catalog && getOwn(catalog, key)) ??
       registeredMessage(key, code) ??
-      (code === 'en' ? own(baseEnglish, key) : undefined)
+      (code === 'en' ? getOwn(baseEnglish, key) : undefined)
     );
   }
 }
