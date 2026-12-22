@@ -29,12 +29,11 @@ interface ExportTarget {
 const XLSX_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/** The rows the scope (or `loadRows`) selects, in the order the grid shows. */
-async function loadExportRows(
+/** The rows the scope selects, in the order the grid shows. */
+function getScopeRows(
   api: Api,
   options: WarGridExportOptions,
-): Promise<readonly Row[]> {
-  if (options.loadRows) return (await options.loadRows()) as readonly Row[];
+): readonly Row[] {
   const scope = options.scope ?? 'filtered';
   if (scope === 'all') return api.getState().rows;
   if (scope !== 'selected') return api.getVisibleRows();
@@ -212,7 +211,10 @@ export async function createGridExport(
   options: WarGridExportOptions,
 ): Promise<boolean> {
   const { element, api } = target;
-  const source = await loadExportRows(api, options);
+  // No await without `loadRows`: the clipboard needs the user gesture.
+  const source = options.loadRows
+    ? ((await options.loadRows()) as readonly Row[])
+    : getScopeRows(api, options);
   const shown = (api.getColumns() as readonly Column[]).filter(
     (column) =>
       column.exportable !== false &&

@@ -140,7 +140,15 @@ export interface WarGridExportOptions {
 
 /** The export methods of `<war-grid>`. */
 export interface WarGridExportMethods {
-  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  /**
+   * Writes the rows as a file or to the clipboard; false when cancelled.
+   *
+   * The export code downloads on the first call, and Safari refuses a
+   * clipboard write that waited for it. The toolbar menu downloads it when it
+   * opens; before calling `exportData('clipboard')` from your own button,
+   * preload it once, writing nothing:
+   * `grid.exportData('clipboard', { loadRows: async () => [], onBeforeExport: () => false })`
+   */
   exportData(
     format: WarGridExportFormat,
     options?: WarGridExportOptions,

@@ -78,6 +78,16 @@ describe('exportCsv and exportXlsx (#3795)', () => {
     expect(await blobs[0]!.text()).toBe('2024-01-02T00:00:00.000Z');
   });
 
+  it('preloads for the clipboard without writing', async () => {
+    const element = mount(rows);
+    expect(
+      await element.exportData('clipboard', {
+        loadRows: () => Promise.resolve([]),
+        onBeforeExport: () => false,
+      }),
+    ).toBe(false);
+  });
+
   it('exports 10,000 rows', async () => {
     const many = Array.from({ length: 10_000 }, (_, id) => ({
       id,
