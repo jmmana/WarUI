@@ -1,7 +1,6 @@
 /** Slice layouts of the rings, sunburst, rose and multi series charts. */
 import { computeShownSum, resolveArcSlices, type LayoutContext } from '../pie-chart-slices.js';
 import type { Slice } from '../pie-chart-types.js';
-import type { PieChartHost } from '../pie-chart-host.js';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
 
 /** Layout of the rings type: one ring per mark. */
@@ -103,23 +102,4 @@ export function resolveSpecialLayout(context: LayoutContext): Slice[] {
       chart.series.map((s) => s.name),
     );
   return resolveRoseLayout(context);
-}
-
-type Prepare = (chart: PieChartHost, records: unknown[]) => WarChartMark[];
-
-/** Marks of several series, or of every level of a sunburst. */
-export function getNestedMarks(chart: PieChartHost, records: unknown[], prepare: Prepare): WarChartMark[] {
-  if (chart.series?.length)
-    return chart.series.flatMap((s) =>
-      prepare(chart, s.data).map((m) => ({ ...m, series: s.name, key: `${s.name}/${m.label}` })),
-    );
-  const walk = (list: WarChartMark[], parent: string): WarChartMark[] =>
-    list.flatMap((m) => {
-      const key = parent ? `${parent}/${m.label}` : m.label;
-      const children = m.children
-        ? prepare(chart, m.children).map((c) => ({ ...c, color: m.color }))
-        : [];
-      return [{ ...m, key }, ...walk(children, key)];
-    });
-  return walk(prepare(chart, records), '');
 }

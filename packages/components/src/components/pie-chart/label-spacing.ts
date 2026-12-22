@@ -1,7 +1,7 @@
 /* Vertical spacing of the outside labels of a pie chart. */
 
 /** Moves label rows apart so none overlap, keeping them inside `[top, bottom]`. */
-export function spread(
+export function getSpread(
   wanted: readonly number[],
   gap: number,
   top: number,

@@ -67,6 +67,7 @@ function setListeners(host: WarPieChart): void {
     host.renderRoot.addEventListener(name, (event) => run(host, event as never), true);
 }
 
+/** Sets up the listeners and the touch behaviour of a rotatable chart. */
 export function apply(host: WarPieChart, node: SVGSVGElement): void {
   setListeners(host);
   node.style.touchAction = host.rotatable ? 'none' : '';

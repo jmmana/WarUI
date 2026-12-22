@@ -1,7 +1,7 @@
+import { themes } from '@warlockcode/warui-themes';
 import type { PropertyValues } from 'lit';
 import type { WarChartMark, WarChartState } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
-import { getChartPart } from './chart-parts.js';
 
 /** Executes say for WarChartElement. */
 export function say(host: ChartElementHost, message: string): void {
@@ -192,8 +192,7 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
   if (changed.has('source') && !host.source) host.sourceData = undefined;
   if (changed.has('data') && changed.get('data') !== undefined)
     host.drillPath = [];
-  if (changed.has('theme') && (host.theme || host.appliedTheme.length))
-    getChartPart(host, 'theme')?.setTheme(host);
+  if (changed.has('theme')) host.applyTheme();
   if (changed.has('lineHeight')) {
     if (host.lineHeight)
       host.style.setProperty(
@@ -224,3 +223,18 @@ export function willUpdate(host: ChartElementHost, changed: PropertyValues): voi
   host.target = values;
 }
 
+/** Executes applyTheme for WarChartElement. */
+export function applyTheme(host: ChartElementHost): void {
+  for (const name of host.appliedTheme) host.style.removeProperty(name);
+  host.appliedTheme = [];
+  const dark = host.ownerDocument.defaultView?.matchMedia?.(
+    '(prefers-color-scheme: dark)',
+  ).matches;
+  const name = host.theme === 'auto' ? (dark ? 'dark' : 'light') : host.theme;
+  const palette = (themes as Record<string, Record<string, string>>)[name];
+  for (const [key, value] of Object.entries(palette ?? {})) {
+    host.style.setProperty(`--war-color-${key}`, value);
+    host.appliedTheme.push(`--war-color-${key}`);
+  }
+  if (host.hasUpdated) host.emit('theme-change', { theme: name });
+}

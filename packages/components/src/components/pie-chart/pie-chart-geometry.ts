@@ -82,4 +82,4 @@ export function shares(
   return floors.map((v) => v / unit);
 }
 
-export { spread } from './label-spacing.js';
+export { getSpread as spread } from './label-spacing.js';

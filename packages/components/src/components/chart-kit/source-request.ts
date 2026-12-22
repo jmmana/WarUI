@@ -1,5 +1,5 @@
 /* `source` of the chart base: asks for the records and reports the result. */
-import type { ChartElementHost } from '../chart-element-host.js';
+import type { ChartElementHost } from './chart-element-host.js';
 
 /** Waits for the records of one request; a newer request wins. */
 export async function handleSource(host: ChartElementHost, abort: AbortController): Promise<void> {

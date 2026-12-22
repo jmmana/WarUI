@@ -1,4 +1,3 @@
-import type * as Layouts from './features/layouts.js';
 import { type ChartBox, seriesColor } from '../chart-kit/chart-element.js';
 import type { PieChartHost } from './pie-chart-host.js';
 import { type SVGTemplateResult, svg } from 'lit';
@@ -17,12 +16,28 @@ export function getMarks(
 ): WarChartMark[] {
   chart.warnings = [];
   let marks: WarChartMark[];
-  if (chart.series?.length || chart.type === 'sunburst')
-    marks =
-      chart
-        .feature<typeof Layouts>('layouts')
-        ?.getNestedMarks(chart, records, applyPreparation) ?? [];
-  else marks = applyPreparation(chart, records);
+  if (chart.series?.length)
+    marks = chart.series.flatMap((s) =>
+      applyPreparation(chart, s.data).map((m) => ({
+        ...m,
+        series: s.name,
+        key: `${s.name}/${m.label}`,
+      })),
+    );
+  else if (chart.type === 'sunburst') {
+    const walk = (list: WarChartMark[], parent: string): WarChartMark[] =>
+      list.flatMap((m) => {
+        const key = parent ? `${parent}/${m.label}` : m.label;
+        const children = m.children
+          ? applyPreparation(chart, m.children).map((c) => ({
+              ...c,
+              color: m.color,
+            }))
+          : [];
+        return [{ ...m, key }, ...walk(children, key)];
+      });
+    marks = walk(applyPreparation(chart, records), '');
+  } else marks = applyPreparation(chart, records);
   const report = chart.warnings.join('\n');
   if (report && report !== chart.reported)
     chart.emit('data-warning', { warnings: getWarnings(chart) });

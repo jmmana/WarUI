@@ -1,8 +1,8 @@
 /* The tooltip of the chart base, loaded on the first pointer or focus. */
 import { html, nothing } from 'lit';
-import { cssomStyle } from '../../../base/cssom-style.js';
-import type { WarChartMark } from '../chart-types.js';
-import type { ChartElementHost } from '../chart-element-host.js';
+import { cssomStyle } from '../../base/cssom-style.js';
+import type { WarChartMark } from './chart-types.js';
+import type { ChartElementHost } from './chart-element-host.js';
 
 /** The default content of the tooltip of a mark. */
 export function renderTooltipContent(host: ChartElementHost, mark: WarChartMark): unknown {

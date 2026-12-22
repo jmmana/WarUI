@@ -8,7 +8,7 @@ import type { ChartBox } from './chart-element-types.js';
 import { getChartElementHost } from './chart-element-host.js';
 import { getChartPart, getPendingParts } from './chart-parts.js';
 import './chart-element-data.js';
-import { willUpdate } from './chart-element-state.js';
+import { willUpdate, applyTheme } from './chart-element-state.js';
 import { markNode, mark as markMethod, fill, defs, markFrom, tipAt, showTooltip, hideTooltip, over, out, activate, press, menu, key, focused } from './chart-element-interaction.js';
 import { renderTable, renderState, plotBox, hasNoData, render } from './chart-element-render.js';
 
@@ -82,6 +82,8 @@ export abstract class ChartElementBaseLifecycle extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void { willUpdate(getChartElementHost(this), changed); }
+
+  private applyTheme(): void { applyTheme(getChartElementHost(this)); }
 
   override render() { return render(getChartElementHost(this)); }
 

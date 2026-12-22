@@ -2,12 +2,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 
 const loaders = {
-  aggregate: () => import('./features/aggregate.js'),
-  breadcrumb: () => import('./features/breadcrumb.js'),
-  defs: () => import('./features/defs.js'),
-  player: () => import('./features/player.js'),
-  theme: () => import('./features/theme.js'),
-  tooltip: () => import('./features/tooltip.js'),
+  tooltip: () => import('./tooltip-render.js'),
 };
 
 export type ChartPartName = keyof typeof loaders;

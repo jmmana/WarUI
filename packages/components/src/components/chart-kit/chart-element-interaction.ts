@@ -1,6 +1,5 @@
 import { nothing, svg, type SVGTemplateResult } from 'lit';
 import { cssomStyle } from '../../base/cssom-style.js';
-import { getChartPart } from './chart-parts.js';
 import type { WarChartMark } from './chart-types.js';
 import type { ChartElementHost } from './chart-element-host.js';
 
@@ -44,15 +43,39 @@ export function mark(host: ChartElementHost, mark: WarChartMark, index: number, 
 
 /** Executes fill for WarChartElement. */
 export function fill(host: ChartElementHost, mark: WarChartMark, index: number): string {
-  return (host.patterns || host.gradient) && getChartPart(host, 'defs')
+  return host.patterns || host.gradient
     ? `url(#${host.uid}-${index})`
     : mark.color;
 }
 
 /** Executes defs for WarChartElement. */
 export function defs(host: ChartElementHost, marks: WarChartMark[]) {
-  if (!host.gradient && !host.patterns) return nothing;
-  return getChartPart(host, 'defs')?.renderDefs(host, marks) ?? nothing;
+  if (host.gradient)
+    return svg`<defs>${marks.map(
+      (
+        m,
+        i,
+      ) => svg`<linearGradient id="${host.uid}-${i}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="color-mix(in srgb, ${m.color} 65%, var(--war-color-surface))"></stop>
+        <stop offset="1" stop-color=${m.color}></stop></linearGradient>`,
+    )}</defs>`;
+  if (!host.patterns) return nothing;
+  const motifs = [
+    'M0 8L8 0',
+    'M0 0L8 8',
+    'M0 4H8',
+    'M4 0V8',
+    'M0 4H8M4 0V8',
+    'M3 3h2v2h-2Z',
+  ];
+  return svg`<defs>${marks.map(
+    (
+      m,
+      i,
+    ) => svg`<pattern id="${host.uid}-${i}" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill=${m.color}></rect>
+      <path d=${motifs[i % motifs.length]!} stroke="var(--war-color-surface)" stroke-width="1.5" fill="none"></path></pattern>`,
+  )}</defs>`;
 }
 
 /** Executes markFrom for WarChartElement. */

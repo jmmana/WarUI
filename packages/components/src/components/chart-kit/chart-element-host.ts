@@ -34,6 +34,7 @@ export interface ChartElementInternals {
   loadedFeatureSet: Set<"export">;
   uid: string;
   records(): unknown[];
+  grouped(records: unknown[]): unknown[];
   readRecords(records: unknown[]): WarChartMark[];
   sortMarks(marks: WarChartMark[]): WarChartMark[];
   colorFor(mark: Partial<WarChartMark>, index: number): string;
@@ -56,6 +57,7 @@ export interface ChartElementInternals {
   tween(): void;
   shownValue(mark: WarChartMark): number;
   willUpdate(changed: PropertyValues): void;
+  applyTheme(): void;
   markNode(key: string): SVGGElement | undefined;
   mark(mark: WarChartMark, index: number, content: SVGTemplateResult | SVGTemplateResult[], transform?: string): SVGTemplateResult;
   fill(mark: WarChartMark, index: number): string;

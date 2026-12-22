@@ -1,7 +1,6 @@
 import { closestAttribute } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import type { LegendEntry } from '../bar-chart/bar-chart-legend.js';
-import { getChartPart } from './chart-parts.js';
 import { chartMessages } from './chart-messages.js';
 import type { WarChartItemDetail, WarChartMark, WarChartMessages, WarChartTableData } from './chart-types.js';
 import { field, toNumber } from './chart-fields.js';
@@ -9,12 +8,12 @@ import { seriesColor } from './chart-element-constants.js';
 import type { ChartElementHost } from './chart-element-host.js';
 
 /** Executes reload for WarChartElement. */
-export async function reload(host: ChartElementHost): Promise<void> {
+export async function handleReload(host: ChartElementHost): Promise<void> {
   if (!host.source) return;
   host.abort?.abort();
   const abort = (host.abort = new AbortController());
   host.sourceState = 'loading';
-  return (await import('./features/source.js')).handleSource(host, abort);
+  return (await import('./source-request.js')).handleSource(host, abort);
 }
 
 /** Executes records for WarChartElement. */
@@ -33,8 +32,28 @@ export function records(host: ChartElementHost): unknown[] {
       host.opened.get(host.drillPath.slice(0, depth + 1).join('\n')) ??
       [];
   }
-  if (host.aggregate === 'none') return records;
-  return getChartPart(host, 'aggregate')?.getGroupedRecords(host, records) ?? [];
+  return host.aggregate === 'none' ? records : host.grouped(records);
+}
+
+/** Executes grouped for WarChartElement. */
+export function grouped(host: ChartElementHost, records: unknown[]): unknown[] {
+  const groups = new Map<string, number[]>();
+  for (const mark of host.readRecords(records)) {
+    const values = groups.get(mark.label) ?? [];
+    if (host.aggregate === 'count' || Number.isFinite(mark.value))
+      values.push(mark.value);
+    groups.set(mark.label, values);
+  }
+  return [...groups].map(([label, values]) => {
+    const sum = values.reduce((a, b) => a + b, 0);
+    const value =
+      host.aggregate === 'count'
+        ? values.length
+        : host.aggregate === 'average'
+          ? sum / values.length
+          : sum;
+    return [label, value];
+  });
 }
 
 /** Executes readRecords for WarChartElement. */
