@@ -1,5 +1,5 @@
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import type { WarPopoverReason, WarPopoverStats, WarPopoverAction } from './popover-types.js';
+import type { WarPopoverReason, WarPopoverStats } from './popover-types.js';
 import type { VirtualElement } from '@floating-ui/dom';
 import type { WarPopover } from './war-popover.js';
 
@@ -53,7 +53,6 @@ export interface PopoverInternals {
   lastSummary: string;
   renders: number;
   busyContent: unknown;
-  runAction: (action: WarPopoverAction) => void;
   bindAnchor: () => void;
   unsubscribeConfig: (() => void) | undefined;
   bound: boolean;

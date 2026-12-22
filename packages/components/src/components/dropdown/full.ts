@@ -1,6 +1,8 @@
 /** WarDropdown with every feature loaded synchronously. */
 import { provideFeatures } from '../../base/features.js';
 import { WarDropdown } from './war-dropdown.js';
+import * as drag from '../popover/features/drag.js';
+import * as footer from '../popover/features/footer.js';
 import * as items from '../popover/features/items.js';
 import * as picker from '../popover/features/picker.js';
 import * as theme from '../popover/features/theme.js';
@@ -11,6 +13,18 @@ import * as storage from './features/storage.js';
 import * as theming from './features/theming.js';
 import * as virtual from './features/virtual.js';
 
-provideFeatures(WarDropdown, { items, picker, theme, remote, reorder, search, storage, theming, virtual });
+provideFeatures(WarDropdown, {
+  drag,
+  footer,
+  items,
+  picker,
+  theme,
+  remote,
+  reorder,
+  search,
+  storage,
+  theming,
+  virtual,
+});
 
 export * from './war-dropdown.js';

@@ -5,7 +5,7 @@ import {
 } from './popover-adapters.js';
 import type { WarPopover } from './war-popover.js';
 
-/** Resolves the data adapter of a popover, by registered name or as the given object. */
+/** Resolves the data adapter of a popover, by registered name or as the given object. @exception default-path */
 export function resolveDataAdapter(
   element: Pick<WarPopover, 'dataAdapter'>,
 ): PopoverAdapter | undefined {

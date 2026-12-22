@@ -11,7 +11,10 @@ import { WarPopoverBaseHandlers } from './popover-base-handlers.js';
 
 /** Description, state, diagnostics, token export and actions on the popover. */
 export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
-  /** Plain-text alternative of what the popover shows. */
+  /**
+   * Plain-text alternative of what the popover shows.
+   * @exception sync-public-contract Synchronous element member; callers: popover-base-handlers.ts, popover-base-reporting.ts.
+   */
   describe(): string {
     const parts = [
       this.heading,
@@ -32,7 +35,10 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       .join('. ')
       .replace(/\s+/g, ' ');
   }
-  /** Describes what changed in the text since the previous call. */
+  /**
+   * Describes what changed in the text since the previous call.
+   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts.
+   */
   describeChanges(): string {
     const host = getPopoverHost(this);
     const next = this.describe();
@@ -43,7 +49,10 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
     host.say(summary);
     return summary;
   }
-  /** Snapshot for tests and debugging. */
+  /**
+   * Snapshot for tests and debugging.
+   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts, popover-testing.ts.
+   */
   getState(): WarPopoverState {
     const host = getPopoverHost(this);
     return {
@@ -55,12 +64,18 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       pinned: host.pinned,
     };
   }
-  /** Local interaction counts. Nothing is sent anywhere. */
+  /**
+   * Local interaction counts. Nothing is sent anywhere.
+   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts, war-popover.test.ts.
+   */
   getStats(): WarPopoverStats {
     const host = getPopoverHost(this);
     return { ...host.stats, reasons: { ...host.stats.reasons } };
   }
-  /** Render and positioning timings of this instance. */
+  /**
+   * Render and positioning timings of this instance.
+   * @exception sync-public-contract Synchronous element member; callers: popover-extras.test.ts, war-popover.test.ts.
+   */
   diagnostics(): {
     renders: number;
     positionMs: number;
@@ -77,7 +92,10 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       listeners: host.anchorCleanup.length + host.openCleanup.length,
     };
   }
-  /** The current value of every public style token. */
+  /**
+   * The current value of every public style token.
+   * @exception sync-public-contract Synchronous element member; callers: popover-items-and-sharing.test.ts.
+   */
   exportTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     const names = [
@@ -155,12 +173,18 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
     await this.updateComplete;
     void this.reposition();
   }
-  /** Retries after an error. */
+  /**
+   * Retries after an error.
+   * @exception sync-public-contract Synchronous element member; callers: popover-base-render.ts, war-popover.test.ts.
+   */
   retry(): Promise<void> {
     this.error = '';
     return this.refresh();
   }
-  /** Moves the tour to a step. */
+  /**
+   * Moves the tour to a step.
+   * @exception sync-public-contract Synchronous element member; callers: features/footer.ts.
+   */
   goTo(step: number): void {
     const host = getPopoverHost(this);
     const total = this.steps?.length ?? 0;
@@ -190,7 +214,10 @@ export abstract class WarPopoverBaseReporting extends WarPopoverBaseHandlers {
       ) ?? ''
     );
   }
-  /** The model the popover shows converted back to the shape of `rawData`. */
+  /**
+   * The model the popover shows converted back to the shape of `rawData`.
+   * @exception sync-public-contract Synchronous element member; callers: popover-extras.test.ts.
+   */
   toSource(): unknown {
     const adapter = resolveDataAdapter(this);
     return adapter?.fromModel({

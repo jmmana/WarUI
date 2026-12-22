@@ -11,6 +11,7 @@ interface AnchorPointerState {
 
 /** Binding the popover to its anchor or to the text selection. */
 export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
+  /** @exception default-path */
   private bindAnchor(): void {
     const host = getPopoverHost(this);
     host.unbindAnchor();
@@ -183,10 +184,12 @@ export abstract class WarPopoverBaseBinding extends WarPopoverBaseAnchor {
     });
     store.push(() => clearTimeout(timer));
   }
+  /** @exception default-path */
   protected containsNode(node: Node | null): boolean {
     if (!node) return false;
     return this.contains(node) || !!this.shadowRoot?.contains(node);
   }
+  /** @exception default-path */
   private reference(): Element | VirtualElement | null {
     const host = getPopoverHost(this);
     const rect =

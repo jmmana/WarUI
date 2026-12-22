@@ -9,6 +9,7 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
   destroy(): void {
     this.remove();
   }
+  /** @exception default-path */
   private clearTimers(): void {
     const host = getPopoverHost(this);
     clearTimeout(host.openTimer);
@@ -56,7 +57,10 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
     await this.settled();
     return !this.open;
   }
-  /** Opens when closed, closes when open. */
+  /**
+   * Opens when closed, closes when open.
+   * @exception sync-public-contract Synchronous element member; callers: popover-base-binding.ts, popover-testing.ts.
+   */
   toggle(reason: WarPopoverReason = 'api'): Promise<boolean> {
     return this.open ? this.hide(reason) : this.show(reason);
   }
@@ -73,6 +77,7 @@ export abstract class WarPopoverBaseOpening extends WarPopoverBaseText {
         setTimeout(done, this.effectiveDuration() + 20),
       );
   }
+  /** @exception default-path */
   private effectiveDuration(): number {
     if (this.transition === 'none' || this.motion === 'reduce') return 0;
     const reduced = this.ownerDocument.defaultView?.matchMedia?.(
