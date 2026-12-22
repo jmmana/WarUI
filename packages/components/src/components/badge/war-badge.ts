@@ -212,6 +212,10 @@ export class WarBadge extends BadgePropertiesLocale {
       props: { clearOn: 'none' },
       load: () => import('./features/clear.js'),
     },
+    contrast: {
+      props: { color: undefined },
+      load: () => import('./features/contrast.js'),
+    },
     flip: {
       props: { autoFlip: false },
       load: () => import('./features/flip.js'),
