@@ -1,7 +1,7 @@
 /** The keys of the content: a grid of rows, or a list box of tiles. */
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import { getNextSelection } from '../tree-view/tree-view-selection.js';
-import { runCommand } from './file-manager-commands.js';
+import { handleCommand } from './file-manager-commands.js';
 import type { FileManagerState } from './file-manager-state.js';
 
 const TYPEAHEAD_MS = 600;
@@ -13,7 +13,7 @@ const getRows = (host: FileManagerState) =>
   host.getVisibleItems().map((item) => ({ key: item.id }));
 
 /** A selection gesture on one item: plain, Ctrl or Cmd, or Shift. */
-export function selectItem(
+export function setItemSelection(
   host: FileManagerState,
   id: string,
   gesture: { toggle?: boolean; range?: boolean },
@@ -29,7 +29,8 @@ export function selectItem(
   if (next) host.select(next);
 }
 
-export function focusItem(host: FileManagerState, id: string): void {
+/** Gives an item the tab stop and the focus. */
+export function setItemFocus(host: FileManagerState, id: string): void {
   host.focusedId = id;
   host.wantsFocus = true;
   const at = host.getVisibleItems().findIndex((item) => item.id === id);
@@ -82,9 +83,9 @@ function handleMovement(
   const id = items[to]!.id;
   if (event.shiftKey && host.selectionMode === 'multiple') {
     host.anchorId ??= items[index]!.id;
-    selectItem(host, id, { range: true });
-  } else if (!(event.ctrlKey || event.metaKey)) selectItem(host, id, {});
-  focusItem(host, id);
+    setItemSelection(host, id, { range: true });
+  } else if (!(event.ctrlKey || event.metaKey)) setItemSelection(host, id, {});
+  setItemFocus(host, id);
   return true;
 }
 
@@ -106,8 +107,8 @@ function handleTypeahead(
   for (let step = 0; step < items.length; step++) {
     const item = items[(start + step) % items.length]!;
     if (item.name.toLocaleLowerCase().startsWith(entry.text)) {
-      selectItem(host, item.id, {});
-      focusItem(host, item.id);
+      setItemSelection(host, item.id, {});
+      setItemFocus(host, item.id);
       break;
     }
   }
@@ -154,10 +155,10 @@ export function handleItemKey(
   else if (command) {
     const ids = host.selectedIds.includes(id) ? host.selectedIds : [id];
     const own = command === 'rename' || command === 'open';
-    runCommand(host, command, host.getItems(own ? [id] : ids));
+    handleCommand(host, command, host.getItems(own ? [id] : ids));
     if (command === 'up') host.wantsFocus = true;
   } else if (event.key === ' ')
-    selectItem(host, id, {
+    setItemSelection(host, id, {
       toggle: host.selectionMode === 'multiple',
       range: event.shiftKey,
     });

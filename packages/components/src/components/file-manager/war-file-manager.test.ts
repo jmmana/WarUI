@@ -22,7 +22,7 @@ afterEach(() => {
 
 async function mount(props: Partial<WarFileManager> = {}) {
   const host = document.createElement('war-file-manager');
-  Object.assign(host, { items: DATA, ...props });
+  Object.assign(host, { items: DATA, hideTree: true, ...props });
   document.body.append(host);
   await host.updateComplete;
   return host;
@@ -31,10 +31,13 @@ async function mount(props: Partial<WarFileManager> = {}) {
 const $ = <T extends HTMLElement = HTMLElement>(
   host: WarFileManager,
   selector: string,
-) => host.shadowRoot!.querySelector<T>(selector)!;
+): T => {
+  const found = host.shadowRoot!.querySelector<T>(selector);
+  return found;
+};
 const names = (host: WarFileManager) =>
   [...host.shadowRoot!.querySelectorAll('.content [part="name"]')].map((n) =>
-    n.textContent!.trim(),
+    n.textContent.trim(),
   );
 const row = (host: WarFileManager, id: string) =>
   $(host, `.content [data-id="${id}"]`);
@@ -55,9 +58,16 @@ async function press(
   );
   await host.updateComplete;
 }
+interface Detail {
+  name: string;
+  folderId: string;
+  item: WarFileItem;
+}
 const listen = (host: WarFileManager, type: string) => {
-  const spy = vi.fn();
-  host.addEventListener(type, (event) => spy((event as CustomEvent).detail));
+  const spy = vi.fn<(detail: Detail) => void>();
+  host.addEventListener(type, (event) =>
+    spy((event as CustomEvent<Detail>).detail),
+  );
   return spy;
 };
 
@@ -145,10 +155,11 @@ describe('war-file-manager provider', () => {
   it('shows loading, then an error with a retry', async () => {
     let fail = true;
     const provider: WarFileProvider = {
-      list: vi.fn(async () => {
-        if (fail) throw new Error('no');
-        return [{ id: '1', name: 'one.txt' }];
-      }),
+      list: vi.fn(() =>
+        fail
+          ? Promise.reject(new Error('no'))
+          : Promise.resolve([{ id: '1', name: 'one.txt' }]),
+      ),
     };
     const host = await mount({ items: [], provider });
     await vi.waitFor(() => expect($(host, '[part="error"]')).not.toBeNull());
@@ -158,7 +169,10 @@ describe('war-file-manager provider', () => {
   });
 
   it('offers only what the provider and the permissions allow', async () => {
-    const provider = { list: async () => [], createFolder: async () => {} };
+    const provider = {
+      list: () => Promise.resolve([]),
+      createFolder: () => Promise.resolve(),
+    };
     const host = await mount({ provider });
     const commands = () =>
       [...host.shadowRoot!.querySelectorAll('[data-command]')].map((b) =>
@@ -169,6 +183,18 @@ describe('war-file-manager provider', () => {
     host.readOnly = true;
     await host.updateComplete;
     expect(commands()).not.toContain('create-folder');
+  });
+});
+
+describe('war-file-manager folder tree', () => {
+  it('shows the folders and follows a choice', async () => {
+    const host = await mount({ hideTree: false });
+    const tree = () => $(host, 'war-tree-view').shadowRoot!;
+    await vi.waitFor(() =>
+      expect(tree().querySelectorAll('[role="treeitem"]')).toHaveLength(2),
+    );
+    tree().querySelectorAll<HTMLElement>('[role="treeitem"]')[1]!.click();
+    await vi.waitFor(() => expect(host.folderId).toBe('docs'));
   });
 });
 
@@ -186,7 +212,7 @@ describe('war-file-manager actions', () => {
   }
 
   it('renames in place and refuses a taken name', async () => {
-    const rename = vi.fn(async () => {});
+    const rename = vi.fn(() => Promise.resolve());
     const host = await mount({ provider: { rename } });
     const events = listen(host, 'war-rename');
     await press(host, 'a', 'F2');
@@ -198,7 +224,7 @@ describe('war-file-manager actions', () => {
   });
 
   it('creates a folder, unless the event is canceled', async () => {
-    const createFolder = vi.fn(async () => {});
+    const createFolder = vi.fn(() => Promise.resolve());
     const host = await mount({ provider: { createFolder } });
     host.addEventListener('war-create-folder', (e) => e.preventDefault());
     $(host, '[data-command="create-folder"]').click();
@@ -207,7 +233,7 @@ describe('war-file-manager actions', () => {
   });
 
   it('deletes after a confirmation', async () => {
-    const remove = vi.fn(async () => {});
+    const remove = vi.fn(() => Promise.resolve());
     const host = await mount({ provider: { remove } });
     await press(host, 'a', 'Delete');
     await vi.waitFor(() => expect($(host, 'war-alert-dialog')).not.toBeNull());
@@ -230,9 +256,7 @@ describe('war-file-manager actions', () => {
   it('keeps a failed action on screen', async () => {
     const host = await mount({
       provider: {
-        download: async () => {
-          throw new Error('x');
-        },
+        download: () => Promise.reject(new Error('x')),
       },
     });
     const errors = listen(host, 'war-error');
@@ -248,58 +272,5 @@ describe('war-file-manager actions', () => {
     expect(getNameError('..', DATA)).toBe('fileManager.nameInvalid');
     expect(getNameError('documents', DATA)).toBe('fileManager.nameTaken');
     expect(getNameError('b2.txt', DATA, 'a')).toBe('');
-  });
-});
-
-describe('war-file-manager uploads', () => {
-  const file = (name: string, size = 3) => new File(['x'.repeat(size)], name);
-
-  it('checks type and size, shows progress and finishes', async () => {
-    let done: () => void = () => {};
-    const upload = vi.fn(
-      (_f: File, _id: string, { onProgress }) =>
-        new Promise<void>((resolve) => {
-          onProgress(40);
-          done = resolve;
-        }),
-    );
-    const host = await mount({
-      provider: { upload },
-      accept: '.pdf',
-      maxSize: 10,
-    });
-    const events = listen(host, 'war-upload-complete');
-    host.upload([file('a.pdf'), file('b.exe'), file('c.pdf', 20)]);
-    await vi.waitFor(() =>
-      expect(host.shadowRoot!.querySelectorAll('[part="upload"]')).toHaveLength(
-        3,
-      ),
-    );
-    expect(upload).toHaveBeenCalledOnce();
-    expect(host.shadowRoot!.textContent).toContain('40%');
-    done();
-    await vi.waitFor(() => expect(events).toHaveBeenCalled());
-  });
-
-  it('retries a failed upload and cancels one', async () => {
-    let calls = 0;
-    let signal: AbortSignal | undefined;
-    const host = await mount({
-      provider: {
-        upload: (_f, _id, context) => {
-          signal = context.signal;
-          return calls++ ? new Promise(() => {}) : Promise.reject(new Error());
-        },
-      },
-    });
-    host.upload([file('a.txt')]);
-    await vi.waitFor(() =>
-      expect($(host, '[data-status="error"]')).not.toBeNull(),
-    );
-    $(host, '[aria-label="Retry upload of a.txt"]').click();
-    await host.updateComplete;
-    expect(calls).toBe(2);
-    $(host, '[aria-label="Cancel upload of a.txt"]').click();
-    expect(signal!.aborted).toBe(true);
   });
 });

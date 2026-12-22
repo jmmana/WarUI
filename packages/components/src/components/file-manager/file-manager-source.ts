@@ -6,6 +6,7 @@ export interface FolderState {
   items: readonly WarFileItem[];
 }
 
+/** True for folders. */
 export const isFolder = (item: WarFileItem): boolean => item.kind === 'folder';
 
 /**
@@ -54,7 +55,7 @@ export class FileSource {
     this.#byId.clear();
     this.#parents.clear();
     this.#subfolders.clear();
-    if (!this.isRemote) this.#index('', this.#items ?? []);
+    if (!this.isRemote) this.#setFolder('', this.#items ?? []);
     this.version++;
     this.foldersVersion++;
   }
@@ -66,7 +67,8 @@ export class FileSource {
       if (state.status === 'loading') this.#folders.delete(id);
   }
 
-  #index(folderId: string, items: readonly WarFileItem[]): void {
+  /** Keeps what a folder holds. */
+  #setFolder(folderId: string, items: readonly WarFileItem[]): void {
     this.#folders.set(folderId, { status: 'ready', items });
     const names = JSON.stringify(
       items.filter(isFolder).map((item) => [item.id, item.name]),
@@ -78,7 +80,7 @@ export class FileSource {
       this.#byId.set(item.id, item);
       this.#parents.set(item.id, folderId);
       if (isFolder(item) && !this.isRemote)
-        this.#index(item.id, item.children ?? []);
+        this.#setFolder(item.id, item.children ?? []);
     }
   }
 
@@ -133,7 +135,7 @@ export class FileSource {
     try {
       const items = await provider.list(folderId, { signal: load.signal });
       if (load.signal.aborted) return old;
-      this.#index(folderId, items);
+      this.#setFolder(folderId, items);
     } catch (error) {
       if (load.signal.aborted) return old;
       this.#folders.set(folderId, { status: 'error', items: [] });

@@ -31,11 +31,13 @@ const PATHS = {
 
 export type FileIconName = keyof typeof PATHS;
 
+/** An icon drawn as an inline SVG. */
 export const renderIcon = (name: FileIconName) =>
   html`<svg class="icon icon-${name}" viewBox="0 0 24 24" aria-hidden="true">
     ${svg`<path d=${PATHS[name]} />`}
   </svg>`;
 
+/** The icon that stands for an item. */
 export function getItemIcon(item: WarFileItem): FileIconName {
   if (isFolder(item)) return 'folder';
   const kind = item.type?.split('/')[0];

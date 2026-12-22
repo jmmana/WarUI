@@ -26,6 +26,7 @@ function renderDraft(host: FileManagerState) {
 const renderMessage = (text: unknown, part: string) =>
   html`<div part=${part} class="message">${text}</div>`;
 
+/** The content of the folder on screen. */
 export function renderContent(host: FileManagerState) {
   const folder = host.source.folder(host.folderId);
   const items = host.getVisibleItems();

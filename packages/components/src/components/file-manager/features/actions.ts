@@ -4,12 +4,13 @@
  */
 import { html, nothing } from 'lit';
 import type * as Dialogs from './dialogs.js';
+import { handleInnerEvent } from '../file-manager-events.js';
 import type { FileManagerState } from '../file-manager-state.js';
 import { isFolder } from '../file-manager-source.js';
 import type { WarFileAction, WarFileItem } from '../file-manager-types.js';
 
 /** Announces an action and runs it; the folders are read again afterwards. */
-async function perform(
+async function handleOperation(
   host: FileManagerState,
   action: WarFileAction,
   detail: unknown,
@@ -62,7 +63,7 @@ function handleEditEnd(host: FileManagerState, shouldFocus: boolean): void {
   host.requestUpdate();
 }
 
-async function commitName(
+async function handleNameCommit(
   host: FileManagerState,
   input: HTMLInputElement,
   isLeaving: boolean,
@@ -84,7 +85,7 @@ async function commitName(
   handleEditEnd(host, !isLeaving);
   const provider = host.provider;
   if (item)
-    await perform(
+    await handleOperation(
       host,
       'rename',
       { item, name },
@@ -92,7 +93,7 @@ async function commitName(
       [folderId],
     );
   else
-    await perform(
+    await handleOperation(
       host,
       'create-folder',
       { folderId, name },
@@ -106,14 +107,12 @@ function handleKeydown(host: FileManagerState, event: KeyboardEvent): void {
   if (event.isComposing) return;
   if (event.key === 'Enter') {
     event.preventDefault();
-    void commitName(host, event.target as HTMLInputElement, false);
+    void handleNameCommit(host, event.target as HTMLInputElement, false);
   } else if (event.key === 'Escape') {
     event.preventDefault();
     handleEditEnd(host, true);
   }
 }
-
-const stop = (event: Event) => event.stopPropagation();
 
 /** The box where a name is typed, in place of the name of the item. */
 export function renderEditor(host: FileManagerState, name: string) {
@@ -125,12 +124,12 @@ export function renderEditor(host: FileManagerState, name: string) {
       aria-label=${host.message('fileManager.newName')}
       aria-invalid=${error ? 'true' : nothing}
       aria-describedby=${error ? 'name-error' : nothing}
-      @click=${stop}
-      @dblclick=${stop}
-      @pointerdown=${stop}
+      @click=${handleInnerEvent}
+      @dblclick=${handleInnerEvent}
+      @pointerdown=${handleInnerEvent}
       @keydown=${(event: KeyboardEvent) => handleKeydown(host, event)}
       @blur=${(event: FocusEvent) =>
-        void commitName(host, event.target as HTMLInputElement, true)}
+        void handleNameCommit(host, event.target as HTMLInputElement, true)}
     />
     ${
       error
@@ -143,7 +142,7 @@ export function renderEditor(host: FileManagerState, name: string) {
 }
 
 /** Opens the name box, then selects the name without its extension. */
-async function startEdit(
+async function setEditing(
   host: FileManagerState,
   item: WarFileItem | undefined,
 ): Promise<void> {
@@ -160,7 +159,7 @@ async function startEdit(
 }
 
 /** Moves or copies items into a folder, leaving out what cannot go there. */
-export async function transfer(
+export async function handleTransfer(
   host: FileManagerState,
   mode: 'move' | 'copy',
   items: readonly WarFileItem[],
@@ -176,7 +175,7 @@ export async function transfer(
   if (target?.permissions?.upload === false) return false;
   const provider = host.provider;
   const from = list.map((item) => host.source.parentOf(item.id) ?? '');
-  const done = await perform(
+  const done = await handleOperation(
     host,
     mode,
     { items: list, folderId },
@@ -188,12 +187,12 @@ export async function transfer(
 }
 
 /** Deletes items, once the user has confirmed. */
-export async function remove(
+export async function handleDelete(
   host: FileManagerState,
   items: readonly WarFileItem[],
 ): Promise<void> {
   const provider = host.provider;
-  const done = await perform(
+  const done = await handleOperation(
     host,
     'delete',
     { items },
@@ -205,10 +204,10 @@ export async function remove(
   host.requestUpdate();
 }
 
-async function paste(host: FileManagerState): Promise<void> {
+async function handlePaste(host: FileManagerState): Promise<void> {
   const clipboard = host.clipboard;
   if (!clipboard) return;
-  const done = await transfer(
+  const done = await handleTransfer(
     host,
     clipboard.mode,
     clipboard.items,
@@ -228,22 +227,22 @@ function openDialog(
 }
 
 /** Runs a command that changes files. */
-export async function runAction(
+export async function handleAction(
   host: FileManagerState,
   id: string,
   items: WarFileItem[],
 ): Promise<void> {
-  if (id === 'paste') return paste(host);
+  if (id === 'paste') return handlePaste(host);
   if (id === 'create-folder') {
-    if (host.isAllowed('create-folder')) await startEdit(host, undefined);
+    if (host.isAllowed('create-folder')) await setEditing(host, undefined);
     return;
   }
   const action = id as 'rename' | 'delete' | 'move' | 'copy' | 'download';
   if (!items.length || !host.isAllowed(action, items)) return;
-  if (action === 'rename') return startEdit(host, items[0]);
+  if (action === 'rename') return setEditing(host, items[0]);
   if (action === 'download') {
     const provider = host.provider;
-    await perform(
+    await handleOperation(
       host,
       'download',
       { items },

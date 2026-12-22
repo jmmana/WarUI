@@ -29,7 +29,8 @@ const LABELS: Partial<Record<FileIconName, string>> = {
   grid: 'gridView',
 };
 
-const command = (
+/** A command with its translated label. */
+const getCommand = (
   host: FileManagerState,
   id: FileIconName,
   enabled = true,
@@ -49,7 +50,7 @@ export function getItemCommands(
   return actions
     .filter((action) => host.isOffered(action))
     .map((action) =>
-      command(
+      getCommand(
         host,
         action,
         some &&
@@ -61,11 +62,11 @@ export function getItemCommands(
 
 /** Commands that act on the folder on screen. */
 export function getFolderCommands(host: FileManagerState): FileCommand[] {
-  const list: FileCommand[] = [command(host, 'up', !!host.folderId)];
+  const list: FileCommand[] = [getCommand(host, 'up', !!host.folderId)];
   for (const action of ['create-folder', 'upload'] as const)
     if (host.isOffered(action))
-      list.push(command(host, action, host.isAllowed(action)));
-  list.push(command(host, 'refresh'));
+      list.push(getCommand(host, action, host.isAllowed(action)));
+  list.push(getCommand(host, 'refresh'));
   return list;
 }
 
@@ -76,16 +77,16 @@ export function getMenuCommands(
 ): FileCommand[] {
   const paste =
     host.clipboard && host.isOffered(host.clipboard.mode)
-      ? [command(host, 'paste')]
+      ? [getCommand(host, 'paste')]
       : [];
   if (!items.length) return [...getFolderCommands(host).slice(1), ...paste];
-  const open = items.length === 1 ? [command(host, 'open')] : [];
+  const open = items.length === 1 ? [getCommand(host, 'open')] : [];
   const clip = [
     ...(host.isOffered('move')
-      ? [command(host, 'cut', host.isAllowed('move', items))]
+      ? [getCommand(host, 'cut', host.isAllowed('move', items))]
       : []),
     ...(host.isOffered('copy')
-      ? [command(host, 'copy-items', host.isAllowed('copy', items))]
+      ? [getCommand(host, 'copy-items', host.isAllowed('copy', items))]
       : []),
   ];
   const folder = items.length === 1 && isFolder(items[0]!);
@@ -110,7 +111,7 @@ function handleClipboard(
 }
 
 /** Runs a command on some items. */
-export function runCommand(
+export function handleCommand(
   host: FileManagerState,
   id: string,
   items: WarFileItem[],
@@ -130,6 +131,6 @@ export function runCommand(
       ?.click();
   else
     void host.withPart<typeof Actions>('actions', (part) =>
-      part.runAction(host, id, items),
+      part.handleAction(host, id, items),
     );
 }

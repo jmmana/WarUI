@@ -15,7 +15,7 @@ const LOOSE: NormalizeOptions = { ignoreDiacritics: true };
 type Translate = (key: string, values?: Record<string, string>) => string;
 
 /** The text of the type column: folder, or the extension of the name. */
-export function typeLabel(item: WarFileItem, message: Translate): string {
+export function getTypeLabel(item: WarFileItem, message: Translate): string {
   if (isFolder(item)) return message('fileManager.folder');
   const dot = item.name.lastIndexOf('.');
   const extension = dot > 0 ? item.name.slice(dot + 1) : '';
@@ -24,7 +24,8 @@ export function typeLabel(item: WarFileItem, message: Translate): string {
     : message('fileManager.file');
 }
 
-export function sizeLabel(item: WarFileItem, locale: string): string {
+/** The text of the size column; folders have none. */
+export function getSizeLabel(item: WarFileItem, locale: string): string {
   if (isFolder(item) || item.size === undefined) return '';
   return formatBytes(item.size, { locale });
 }
@@ -34,7 +35,8 @@ const getTime = (value: WarFileItem['modified']): number => {
   return Number.isNaN(time) ? 0 : time;
 };
 
-export function dateLabel(item: WarFileItem, locale: string): string {
+/** The day of the last change, in the given language. */
+export function getDateLabel(item: WarFileItem, locale: string): string {
   const time = getTime(item.modified);
   // A day without a time is that day everywhere, not midnight in London.
   const isDay = /^\d{4}-\d{2}-\d{2}$/.test(String(item.modified));
@@ -54,7 +56,8 @@ export interface ViewOptions {
   message: Translate;
 }
 
-const matches = (name: string, query: string, locale: string): boolean =>
+/** True when a name holds the normalized query. */
+const isMatch = (name: string, query: string, locale: string): boolean =>
   normalizeText(name, LOOSE, locale).text.includes(query);
 
 /** The items on screen: filtered by the query, folders first, then sorted. */
@@ -65,7 +68,7 @@ export function getVisibleItems(
   const { locale, sortBy, message } = options;
   const query = normalizeText(options.query.trim(), LOOSE, locale).text;
   const list = query
-    ? items.filter((item) => matches(item.name, query, locale))
+    ? items.filter((item) => isMatch(item.name, query, locale))
     : [...items];
   const sign = options.sortDirection === 'desc' ? -1 : 1;
   const collator = new Intl.Collator(locale, {
@@ -76,7 +79,10 @@ export function getVisibleItems(
     if (sortBy === 'size') return (a.size ?? 0) - (b.size ?? 0);
     if (sortBy === 'modified') return getTime(a.modified) - getTime(b.modified);
     if (sortBy === 'type')
-      return collator.compare(typeLabel(a, message), typeLabel(b, message));
+      return collator.compare(
+        getTypeLabel(a, message),
+        getTypeLabel(b, message),
+      );
     return 0;
   };
   return list.sort(

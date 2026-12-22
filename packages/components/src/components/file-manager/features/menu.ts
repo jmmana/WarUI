@@ -2,13 +2,12 @@
 import { html, nothing } from 'lit';
 import '../../context-menu/war-context-menu.js';
 import type { WarContextMenu } from '../../context-menu/war-context-menu.js';
-import { getMenuCommands, runCommand } from '../file-manager-commands.js';
+import { handleInnerEvent } from '../file-manager-events.js';
+import { getMenuCommands, handleCommand } from '../file-manager-commands.js';
 import type { FileManagerState } from '../file-manager-state.js';
 
 /** The ids the menu of each manager acts on. */
 const targets = new WeakMap<FileManagerState, readonly string[]>();
-
-const stop = (event: Event) => event.stopPropagation();
 
 function handleSelect(
   host: FileManagerState,
@@ -17,7 +16,7 @@ function handleSelect(
   event.stopPropagation();
   const items = host.getItems(targets.get(host) ?? []);
   // After the menu has closed and given the focus back.
-  setTimeout(() => runCommand(host, event.detail.id, items));
+  setTimeout(() => handleCommand(host, event.detail.id, items));
 }
 
 /** A menu opened with the pointer leaves no focus behind: give it to the item. */
@@ -31,6 +30,7 @@ function handleClose(host: FileManagerState, event: Event): void {
   });
 }
 
+/** The menu, once it has been asked for. */
 export function render(host: FileManagerState) {
   // Nothing before it is asked for: a popover cannot be drawn on the server.
   if (!targets.has(host)) return nothing;
@@ -38,22 +38,22 @@ export function render(host: FileManagerState) {
     part="menu"
     @war-select=${(event: CustomEvent<{ id: string }>) =>
       handleSelect(host, event)}
-    @war-before-select=${stop}
-    @war-before-open=${stop}
-    @war-open=${stop}
-    @war-after-open=${stop}
-    @war-before-close=${stop}
+    @war-before-select=${handleInnerEvent}
+    @war-before-open=${handleInnerEvent}
+    @war-open=${handleInnerEvent}
+    @war-after-open=${handleInnerEvent}
+    @war-before-close=${handleInnerEvent}
     @war-after-close=${(event: Event) => handleClose(host, event)}
-    @war-close=${stop}
-    @war-highlight=${stop}
-    @war-announce=${stop}
-    @war-navigate=${stop}
-    @war-change=${stop}
-    @war-before-change=${stop}
-    @war-item-action=${stop}
-    @war-error=${stop}
-    @war-open-change=${stop}
-    @war-action-error=${stop}
+    @war-close=${handleInnerEvent}
+    @war-highlight=${handleInnerEvent}
+    @war-announce=${handleInnerEvent}
+    @war-navigate=${handleInnerEvent}
+    @war-change=${handleInnerEvent}
+    @war-before-change=${handleInnerEvent}
+    @war-item-action=${handleInnerEvent}
+    @war-error=${handleInnerEvent}
+    @war-open-change=${handleInnerEvent}
+    @war-action-error=${handleInnerEvent}
   ></war-context-menu>`;
 }
 

@@ -42,13 +42,14 @@ function getTarget(
   return undefined;
 }
 
-function mark(drag: Drag, element: Element | undefined): void {
+function setDropMark(drag: Drag, element: Element | undefined): void {
   if (drag.over === element) return;
   drag.over?.removeAttribute('data-drop');
   element?.setAttribute('data-drop', '');
   drag.over = element;
 }
 
+/** Puts the dragged items in the transfer. */
 export function handleDragStart(
   host: FileManagerState,
   event: DragEvent,
@@ -70,6 +71,7 @@ export function handleDragStart(
 const getMode = (event: DragEvent): 'move' | 'copy' =>
   event.ctrlKey || event.altKey ? 'copy' : 'move';
 
+/** Says whether the place under the pointer takes a drop. */
 export function handleDragOver(host: FileManagerState, event: DragEvent): void {
   const data = event.dataTransfer;
   if (!data) return;
@@ -84,30 +86,34 @@ export function handleDragOver(host: FileManagerState, event: DragEvent): void {
       !drag.ids.some((id) => host.source.contains(id, target.folderId));
   if (isFiles) event.preventDefault();
   if (!accepts) {
-    mark(drag, undefined);
+    setDropMark(drag, undefined);
     if (isFiles) data.dropEffect = 'none';
     return;
   }
   event.preventDefault();
   data.dropEffect = isFiles ? 'copy' : getMode(event);
   const content = host.renderRoot.querySelector('.content') ?? undefined;
-  mark(drag, target?.element ?? content);
+  setDropMark(drag, target?.element ?? content);
 }
 
+/** Removes the marks of a drag. */
 export function handleDragEnd(host: FileManagerState): void {
   const drag = getDrag(host);
-  mark(drag, undefined);
+  setDropMark(drag, undefined);
   drag.ids = [];
 }
 
+/** Removes the mark when the pointer leaves the manager. */
 export function handleDragLeave(
   host: FileManagerState,
   event: DragEvent,
 ): void {
   const next = event.relatedTarget as Node | null;
-  if (!next || !host.renderRoot.contains(next)) mark(getDrag(host), undefined);
+  if (!next || !host.renderRoot.contains(next))
+    setDropMark(getDrag(host), undefined);
 }
 
+/** Moves or copies the dragged items, or uploads the dropped files. */
 export function handleDrop(host: FileManagerState, event: DragEvent): void {
   const data = event.dataTransfer;
   if (!data) return;
@@ -121,14 +127,14 @@ export function handleDrop(host: FileManagerState, event: DragEvent): void {
     const folderId = target?.folderId ?? host.folderId;
     if (files.length)
       void host.withPart<typeof Upload>('upload', (part) =>
-        part.addFiles(host, files, folderId),
+        part.handleFiles(host, files, folderId),
       );
   } else if (data.types.includes(TYPE) && target) {
     event.preventDefault();
     const items = host.getItems(ids);
     const mode = getMode(event);
     void host.withPart<typeof Actions>('actions', (part) =>
-      part.transfer(host, mode, items, target.folderId),
+      part.handleTransfer(host, mode, items, target.folderId),
     );
   }
 }

@@ -1,4 +1,4 @@
-import { html, isServer, nothing } from 'lit';
+import { html, nothing } from 'lit';
 import { defineFeatures } from '../../base/features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -112,7 +112,8 @@ export class WarFileManager extends FileManagerInteraction {
     super.willUpdate(changed);
     this.source.sync(this.items, this.provider);
     if (changed.has('folderId') || changed.has('query')) this.limit = PAGE;
-    if (!isServer && this.isConnected) {
+    // The server never connects an element, so it never asks the provider.
+    if (this.isConnected) {
       this.source.ensure(this.folderId);
       if (changed.has('folderId') || changed.has('provider'))
         void this.source.loadPath(this.folderId);

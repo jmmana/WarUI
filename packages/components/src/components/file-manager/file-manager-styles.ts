@@ -3,13 +3,13 @@ import { fileManagerViewStyles } from './file-manager-styles-views.js';
 
 const layout = css`
   :host {
-    --fm-border: var(--war-color-border, #d0d5dd);
+    --fm-border: var(--war-color-border);
     --fm-muted: color-mix(
       in srgb,
-      var(--war-color-on-surface, #1f2937) 72%,
+      var(--war-color-on-surface) 72%,
       transparent
     );
-    --fm-accent: var(--war-color-primary, #2563eb);
+    --fm-accent: var(--war-color-primary);
     --fm-hover: color-mix(in srgb, currentColor 6%, transparent);
     --fm-selected: var(
       --war-file-manager-selected,
@@ -18,7 +18,7 @@ const layout = css`
     display: block;
     block-size: var(--war-file-manager-height, 28rem);
     container-type: inline-size;
-    color: var(--war-color-on-surface, #1f2937);
+    color: var(--war-color-on-surface);
   }
   :host([hidden]) {
     display: none;
@@ -28,7 +28,7 @@ const layout = css`
     flex-direction: column;
     block-size: 100%;
     min-block-size: 0;
-    background: var(--war-color-surface, #fff);
+    background: var(--war-color-surface);
     border: 1px solid var(--fm-border);
     border-radius: var(--war-radius-md, 0.5rem);
     overflow: hidden;
@@ -56,7 +56,7 @@ const layout = css`
     stroke-linejoin: round;
   }
   .icon-folder {
-    color: var(--war-color-warning, #b7791f);
+    color: var(--war-color-warning);
     fill: color-mix(in srgb, currentColor 25%, transparent);
   }
   .icon-more {
@@ -178,11 +178,7 @@ const layout = css`
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    background: color-mix(
-      in srgb,
-      var(--war-color-danger, #b42318) 12%,
-      transparent
-    );
+    background: color-mix(in srgb, var(--war-color-danger) 12%, transparent);
   }
   .message {
     display: flex;
@@ -201,7 +197,7 @@ const layout = css`
     background: transparent;
     border: 1px solid var(--fm-border);
     border-radius: var(--war-radius-sm, 0.25rem);
-    color: var(--war-color-on-surface, #1f2937);
+    color: var(--war-color-on-surface);
   }
   @container (max-width: 75rem) {
     .toolbar .item .text {

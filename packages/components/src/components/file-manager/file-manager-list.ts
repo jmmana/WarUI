@@ -5,7 +5,11 @@ import type * as Actions from './features/actions.js';
 import { getItemIcon, renderIcon } from './file-manager-icons.js';
 import { PAGE, type FileManagerState } from './file-manager-state.js';
 import type { WarFileItem, WarFileSortKey } from './file-manager-types.js';
-import { dateLabel, sizeLabel, typeLabel } from './file-manager-view.js';
+import {
+  getDateLabel,
+  getSizeLabel,
+  getTypeLabel,
+} from './file-manager-view.js';
 
 const COLUMNS: readonly WarFileSortKey[] = ['name', 'type', 'size', 'modified'];
 
@@ -71,13 +75,13 @@ function renderRow(
       }
     </div>
     <div role="gridcell" class="cell type">
-      <bdi>${typeLabel(item, host.message)}</bdi>
+      <bdi>${getTypeLabel(item, host.message)}</bdi>
     </div>
     <div role="gridcell" class="cell size">
-      <bdi>${sizeLabel(item, locale)}</bdi>
+      <bdi>${getSizeLabel(item, locale)}</bdi>
     </div>
     <div role="gridcell" class="cell modified">
-      <bdi>${dateLabel(item, locale)}</bdi>
+      <bdi>${getDateLabel(item, locale)}</bdi>
     </div>
     <div role="gridcell" class="cell actions">
       ${host.renderMoreButton(item)}
@@ -85,6 +89,7 @@ function renderRow(
   </div>`;
 }
 
+/** The whole list view. */
 export function renderList(
   host: FileManagerState,
   items: readonly WarFileItem[],

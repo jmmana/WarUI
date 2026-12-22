@@ -5,7 +5,7 @@ import { getItemIcon, renderIcon } from '../file-manager-icons.js';
 import { renderMore } from '../file-manager-list.js';
 import type { FileManagerState } from '../file-manager-state.js';
 import type { WarFileItem } from '../file-manager-types.js';
-import { sizeLabel } from '../file-manager-view.js';
+import { getSizeLabel } from '../file-manager-view.js';
 import type * as Actions from './actions.js';
 
 export const styles = css`
@@ -121,11 +121,12 @@ function renderTile(
         ? actions.renderEditor(host, item.name)
         : html`<bdi class="label" part="name">${item.name}</bdi>`
     }
-    <span class="meta">${sizeLabel(item, host.i18n.locale)}</span>
+    <span class="meta">${getSizeLabel(item, host.i18n.locale)}</span>
     ${host.renderCheck(item, isSelected)}${host.renderMoreButton(item)}
   </div>`;
 }
 
+/** The whole grid view. */
 export function render(
   host: FileManagerState,
   items: readonly WarFileItem[],

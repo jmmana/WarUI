@@ -1,6 +1,7 @@
 /** The folder tree: a `war-tree-view` over the same source as the content. */
 import { css, html } from 'lit';
 import '../../tree-view/war-tree-view.js';
+import { handleInnerEvent } from '../file-manager-events.js';
 import { getFolderTree, ROOT_KEY } from '../file-manager-folders.js';
 import type { FileManagerState } from '../file-manager-state.js';
 
@@ -13,8 +14,6 @@ export const styles = css`
 
 /** The open folders of each manager. */
 const opened = new WeakMap<FileManagerState, Set<string>>();
-
-const stop = (event: Event) => event.stopPropagation();
 
 function handleExpanded(
   host: FileManagerState,
@@ -41,6 +40,7 @@ function handleSelection(
 /** The folders above the current one stay open the first time it is shown. */
 const shown = new WeakMap<FileManagerState, string>();
 
+/** The folder tree, with the current folder selected. */
 export function render(host: FileManagerState) {
   let keys = opened.get(host);
   if (!keys) opened.set(host, (keys = new Set([ROOT_KEY])));
@@ -65,8 +65,8 @@ export function render(host: FileManagerState) {
     ) => handleExpanded(host, event)}
     @war-selection-change=${(event: CustomEvent<{ selectedKeys: string[] }>) =>
       handleSelection(host, event)}
-    @war-activate=${stop}
-    @war-load=${stop}
-    @war-load-error=${stop}
+    @war-activate=${handleInnerEvent}
+    @war-load=${handleInnerEvent}
+    @war-load-error=${handleInnerEvent}
   ></war-tree-view>`;
 }

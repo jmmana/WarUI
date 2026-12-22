@@ -22,7 +22,7 @@ export const fileManagerViewStyles = css`
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    background: var(--war-color-surface, #fff);
+    background: var(--war-color-surface);
     font-size: 0.85em;
     color: var(--fm-muted);
   }
@@ -81,12 +81,12 @@ export const fileManagerViewStyles = css`
   .editor input {
     min-inline-size: 0;
     padding: 0.15rem 0.35rem;
-    background: var(--war-color-surface, #fff);
+    background: var(--war-color-surface);
     border: 1px solid var(--fm-accent);
     border-radius: var(--war-radius-sm, 0.25rem);
   }
   [part='name-error'] {
-    color: var(--war-color-danger, #b42318);
+    color: var(--war-color-danger);
     font-size: 0.8em;
   }
   [data-drop] {

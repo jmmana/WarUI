@@ -4,7 +4,7 @@ import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import {
   getFolderCommands,
   getItemCommands,
-  runCommand,
+  handleCommand,
   type FileCommand,
 } from './file-manager-commands.js';
 import { renderIcon } from './file-manager-icons.js';
@@ -43,7 +43,7 @@ function renderCommand(
     tabindex=${command.id === 'up' ? '0' : '-1'}
     @click=${() => {
       if (!command.disabled)
-        runCommand(host, command.id, host.getSelectedItems());
+        handleCommand(host, command.id, host.getSelectedItems());
     }}
   >
     ${renderIcon(command.id)}<span class="text">${command.label}</span>
@@ -61,12 +61,13 @@ function renderViewButton(host: FileManagerState, view: 'list' | 'grid') {
     aria-label=${label}
     aria-pressed=${String(host.view === view)}
     tabindex="-1"
-    @click=${() => runCommand(host, view, [])}
+    @click=${() => handleCommand(host, view, [])}
   >
     ${renderIcon(view)}
   </button>`;
 }
 
+/** The toolbar and the search box. */
 export function renderToolbar(host: FileManagerState) {
   const selected = host.getSelectedItems();
   return html`<div class="bar">
@@ -102,6 +103,7 @@ export function renderToolbar(host: FileManagerState) {
   </div>`;
 }
 
+/** The folders from the root to the one on screen. */
 export function renderPath(host: FileManagerState) {
   const root = host.rootLabel || host.message('fileManager.root');
   const steps = [{ id: '', name: root }, ...host.source.path(host.folderId)];
@@ -131,6 +133,7 @@ export function renderPath(host: FileManagerState) {
   </nav>`;
 }
 
+/** A problem, with Retry or Dismiss. */
 export function renderNotice(host: FileManagerState) {
   const notice = host.notice;
   if (!notice) return nothing;
@@ -155,6 +158,7 @@ export function renderNotice(host: FileManagerState) {
   </div>`;
 }
 
+/** How many items there are and are selected. */
 export function renderStatus(host: FileManagerState, count: number) {
   const selected = host.getSelectedItems().length;
   return html`<div part="status" class="status">

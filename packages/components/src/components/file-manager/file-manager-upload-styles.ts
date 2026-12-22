@@ -38,7 +38,7 @@ export const styles = css`
   }
   li[data-status='error'] .upload-state,
   li[data-status='rejected'] .upload-state {
-    color: var(--war-color-danger, #b42318);
+    color: var(--war-color-danger);
   }
   .uploads war-progress-bar {
     flex-basis: 100%;

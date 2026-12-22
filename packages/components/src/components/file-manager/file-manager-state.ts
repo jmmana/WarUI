@@ -1,5 +1,6 @@
 import { en } from '@warlockcode/warui-core/i18n/messages/file-manager';
 import { html, nothing } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { loadFeature } from '../../base/features.js';
 import { registerMessages } from '../../base/messages.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
@@ -201,7 +202,7 @@ export class FileManagerState extends FileManagerProperties {
       part="checkbox"
       tabindex="-1"
       aria-label=${this.message('fileManager.select', { name: item.name })}
-      .checked=${isSelected}
+      .checked=${live(isSelected)}
     />`;
   }
 

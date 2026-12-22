@@ -4,9 +4,10 @@ import { repeat } from 'lit/directives/repeat.js';
 import '../../progress-bar/war-progress-bar.js';
 import { formatBytes } from '../../file-uploader/format.js';
 import { accepts } from '../../file-uploader/logic.js';
+import { handleInnerEvent } from '../file-manager-events.js';
 import { renderIcon } from '../file-manager-icons.js';
 import type { FileManagerState } from '../file-manager-state.js';
-import { styles as uploadStyles } from './upload-styles.js';
+import { styles as uploadStyles } from '../file-manager-upload-styles.js';
 
 export const styles = uploadStyles;
 
@@ -46,7 +47,7 @@ function getRejection(host: FileManagerState, file: File, at: number): string {
 }
 
 /** Takes files for a folder: checks them, announces them and sends them. */
-export function addFiles(
+export function handleFiles(
   host: FileManagerState,
   files: readonly File[],
   folderId: string,
@@ -74,21 +75,24 @@ export function addFiles(
   );
   for (const entry of entries)
     if (entry.error) host.announce(`${entry.file.name}: ${entry.error}`);
-  sendNext(host);
+  handleQueue(host);
 }
 
-function sendNext(host: FileManagerState): void {
+function handleQueue(host: FileManagerState): void {
   const queue = getUploads(host);
   let free = PARALLEL - queue.filter((u) => u.status === 'uploading').length;
   for (const entry of queue)
     if (free > 0 && entry.status === 'waiting') {
       free--;
-      void send(host, entry);
+      void handleSend(host, entry);
     }
   host.requestUpdate();
 }
 
-async function send(host: FileManagerState, entry: Upload): Promise<void> {
+async function handleSend(
+  host: FileManagerState,
+  entry: Upload,
+): Promise<void> {
   const provider = host.provider;
   if (!provider?.upload) return;
   const abort = (entry.abort = new AbortController());
@@ -115,33 +119,34 @@ async function send(host: FileManagerState, entry: Upload): Promise<void> {
     host.fire('error', { action: 'upload', error });
     host.announce(`${file.name}: ${entry.error}`);
   }
-  sendNext(host);
+  handleQueue(host);
 }
 
 /** Stops an upload and takes it off the list. */
-export function cancelUpload(host: FileManagerState, entry: Upload): void {
+export function handleUploadCancel(
+  host: FileManagerState,
+  entry: Upload,
+): void {
   entry.abort?.abort();
   const queue = getUploads(host);
   const at = queue.indexOf(entry);
   if (at >= 0) queue.splice(at, 1);
-  sendNext(host);
+  handleQueue(host);
 }
 
-function retryUpload(host: FileManagerState, entry: Upload): void {
+function handleUploadRetry(host: FileManagerState, entry: Upload): void {
   entry.status = 'waiting';
   entry.error = '';
-  sendNext(host);
+  handleQueue(host);
 }
 
-function clearFinished(host: FileManagerState): void {
+function handleClearFinished(host: FileManagerState): void {
   const open = getUploads(host).filter(
     (entry) => entry.status === 'waiting' || entry.status === 'uploading',
   );
   queues.set(host, open);
   host.requestUpdate();
 }
-
-const stop = (event: Event) => event.stopPropagation();
 
 function renderUpload(host: FileManagerState, entry: Upload) {
   const { file, status } = entry;
@@ -162,7 +167,7 @@ function renderUpload(host: FileManagerState, entry: Upload) {
             type="button"
             class="small"
             aria-label=${host.message('fileManager.retryUpload', name)}
-            @click=${() => retryUpload(host, entry)}
+            @click=${() => handleUploadRetry(host, entry)}
           >
             ${renderIcon('refresh')}
           </button>`
@@ -172,7 +177,7 @@ function renderUpload(host: FileManagerState, entry: Upload) {
       type="button"
       class="small"
       aria-label=${host.message('fileManager.cancelUpload', name)}
-      @click=${() => cancelUpload(host, entry)}
+      @click=${() => handleUploadCancel(host, entry)}
     >
       ${renderIcon('close')}
     </button>
@@ -182,13 +187,14 @@ function renderUpload(host: FileManagerState, entry: Upload) {
             .value=${entry.progress}
             label=${host.message('fileManager.uploading', name)}
             aria-label=${host.message('fileManager.uploading', name)}
-            @war-change=${stop}
+            @war-change=${handleInnerEvent}
           ></war-progress-bar>`
         : nothing
     }
   </li>`;
 }
 
+/** The panel of uploads, while there is any. */
 export function render(host: FileManagerState) {
   const queue = queues.get(host);
   if (!queue?.length) return nothing;
@@ -199,7 +205,11 @@ export function render(host: FileManagerState) {
   >
     <header>
       <strong>${host.message('fileManager.uploads')}</strong>
-      <button type="button" class="link" @click=${() => clearFinished(host)}>
+      <button
+        type="button"
+        class="link"
+        @click=${() => handleClearFinished(host)}
+      >
         ${host.message('fileManager.clearUploads')}
       </button>
     </header>

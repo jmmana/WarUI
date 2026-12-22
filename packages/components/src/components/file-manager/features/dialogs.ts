@@ -3,11 +3,12 @@ import { html, nothing } from 'lit';
 import '../../alert-dialog/war-alert-dialog.js';
 import '../../modal/war-modal.js';
 import '../../tree-view/war-tree-view.js';
-import { remove, transfer } from './actions.js';
+import { handleDelete, handleTransfer } from './actions.js';
 import type { WarTreeLoader } from '../../tree-view/tree-view-types.js';
+import { handleInnerEvent } from '../file-manager-events.js';
 import { getFolderTree, ROOT_KEY } from '../file-manager-folders.js';
 import type { FileDialog, FileManagerState } from '../file-manager-state.js';
-import { styles as dialogStyles } from './dialogs-styles.js';
+import { styles as dialogStyles } from '../file-manager-dialog-styles.js';
 
 export const styles = dialogStyles;
 
@@ -15,9 +16,6 @@ export const styles = dialogStyles;
 const chosen = new WeakMap<FileDialog, string>();
 /** One loader per dialog: a new one would make the tree start again. */
 const loaders = new WeakMap<FileDialog, WarTreeLoader>();
-
-/** Events of the dialog and its content that stay inside the manager. */
-const stop = (event: Event) => event.stopPropagation();
 
 function handleClose(host: FileManagerState, event: Event): void {
   event.stopPropagation();
@@ -42,16 +40,16 @@ function renderDelete(host: FileManagerState, dialog: FileDialog) {
     cancel-label=${host.message('fileManager.cancel')}
     @war-confirm=${(event: Event) => {
       event.stopPropagation();
-      void remove(host, items);
+      void handleDelete(host, items);
     }}
     @war-after-close=${(event: Event) => handleClose(host, event)}
-    @war-before-open=${stop}
-    @war-after-open=${stop}
-    @war-open-change=${stop}
-    @war-after-confirm=${stop}
-    @war-cancel=${stop}
-    @war-open=${stop}
-    @war-close=${stop}
+    @war-before-open=${handleInnerEvent}
+    @war-after-open=${handleInnerEvent}
+    @war-open-change=${handleInnerEvent}
+    @war-after-confirm=${handleInnerEvent}
+    @war-cancel=${handleInnerEvent}
+    @war-open=${handleInnerEvent}
+    @war-close=${handleInnerEvent}
   ></war-alert-dialog>`;
 }
 
@@ -67,57 +65,71 @@ function handleChoose(
   host.requestUpdate();
 }
 
+/** True when the chosen folder can receive the items. */
+function isTarget(
+  host: FileManagerState,
+  dialog: FileDialog & { kind: 'move' | 'copy' },
+  target: string | undefined,
+): target is string {
+  const { items, kind } = dialog;
+  return (
+    target !== undefined &&
+    !items.some((item) => host.source.contains(item.id, target)) &&
+    (kind === 'copy' ||
+      items.some((item) => (host.source.parentOf(item.id) ?? '') !== target))
+  );
+}
+
+function renderFolders(host: FileManagerState, dialog: FileDialog) {
+  const tree = getFolderTree(host);
+  let load = loaders.get(dialog);
+  if (!load) {
+    load = tree.load(new Set(dialog.items.map((item) => item.id)));
+    loaders.set(dialog, load);
+  }
+  return html`<war-tree-view
+    part="picker"
+    selection-mode="single"
+    folder-icons
+    label=${host.message('fileManager.folders')}
+    .items=${tree.items}
+    .loadChildren=${load}
+    .defaultExpandedKeys=${[ROOT_KEY]}
+    @war-selection-change=${(event: CustomEvent<{ selectedKeys: string[] }>) =>
+      handleChoose(host, dialog, event)}
+    @war-expanded-change=${handleInnerEvent}
+    @war-activate=${handleInnerEvent}
+    @war-load=${handleInnerEvent}
+    @war-load-error=${handleInnerEvent}
+  ></war-tree-view>`;
+}
+
 function renderPicker(
   host: FileManagerState,
   dialog: FileDialog & { kind: 'move' | 'copy' },
 ) {
   const { items, kind } = dialog;
   const target = chosen.get(dialog);
-  const tree = getFolderTree(host);
-  let load = loaders.get(dialog);
-  if (!load) {
-    load = tree.load(new Set(items.map((item) => item.id)));
-    loaders.set(dialog, load);
-  }
-  const isValid =
-    target !== undefined &&
-    !items.some((item) => host.source.contains(item.id, target)) &&
-    (kind === 'copy' ||
-      items.some((item) => (host.source.parentOf(item.id) ?? '') !== target));
+  const isValid = isTarget(host, dialog, target);
   const confirm = (event: Event) => {
-    if (!isValid) return;
+    if (!isTarget(host, dialog, target)) return;
     const modal = (event.currentTarget as HTMLElement).closest('war-modal')!;
     modal.open = false;
-    void transfer(host, kind, items, target);
+    void handleTransfer(host, kind, items, target);
   };
   return html`<war-modal
     open
     heading=${host.message(`fileManager.${kind}Title`)}
     @war-after-close=${(event: Event) => handleClose(host, event)}
-    @war-before-open=${stop}
-    @war-after-open=${stop}
-    @war-open-change=${stop}
-    @war-before-close=${stop}
-    @war-open=${stop}
-    @war-close=${stop}
-    @war-change=${stop}
+    @war-before-open=${handleInnerEvent}
+    @war-after-open=${handleInnerEvent}
+    @war-open-change=${handleInnerEvent}
+    @war-before-close=${handleInnerEvent}
+    @war-open=${handleInnerEvent}
+    @war-close=${handleInnerEvent}
+    @war-change=${handleInnerEvent}
   >
-    <war-tree-view
-      part="picker"
-      selection-mode="single"
-      folder-icons
-      label=${host.message('fileManager.folders')}
-      .items=${tree.items}
-      .loadChildren=${load}
-      .defaultExpandedKeys=${[ROOT_KEY]}
-      @war-selection-change=${(
-        event: CustomEvent<{ selectedKeys: string[] }>,
-      ) => handleChoose(host, dialog, event)}
-      @war-expanded-change=${stop}
-      @war-activate=${stop}
-      @war-load=${stop}
-      @war-load-error=${stop}
-    ></war-tree-view>
+    ${renderFolders(host, dialog)}
     <button slot="footer" part="button" type="button" data-war-close>
       ${host.message('fileManager.cancel')}
     </button>
@@ -133,10 +145,11 @@ function renderPicker(
   </war-modal>`;
 }
 
+/** The open dialog, if there is one. */
 export function render(host: FileManagerState) {
   const dialog = host.dialog;
   if (!dialog) return nothing;
   return dialog.kind === 'delete'
     ? renderDelete(host, dialog)
-    : renderPicker(host, dialog as FileDialog & { kind: 'move' | 'copy' });
+    : renderPicker(host, dialog);
 }
