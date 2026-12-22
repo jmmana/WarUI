@@ -29,7 +29,7 @@ export interface InputGroupInternals {
   save: () => void;
   partValue: (part: WarInputGroupPart) => string;
   move: (step: number) => void;
-  suggest: (query: string) => Promise<void>;
+  updateSuggestions: (query: string) => Promise<void>;
   control: (part?: string  ) => HTMLInputElement | null;
   queued: string[];
   announcement: string;
@@ -42,7 +42,7 @@ export interface InputGroupInternals {
   recentValues: string[];
   hint: (action: string, label: string) => string;
   combo: (action: string) => string | undefined;
-  onPartInput: (part: WarInputGroupPart, target: HTMLInputElement) => void;
+  handlePartInput: (part: WarInputGroupPart, target: HTMLInputElement) => void;
   onPartChange: (part: WarInputGroupPart) => void;
   revealed: boolean;
   button: (

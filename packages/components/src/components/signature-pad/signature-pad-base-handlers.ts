@@ -5,7 +5,7 @@ import {
   stylusSlot,
   type WarSignaturePadStylusAction,
   isDoubleTap,
-} from './signature-stylus.js';
+} from './signature-extras.js';
 import { strokeLength } from './signature-model.js';
 import { getSignaturePadHost } from './signature-pad-host.js';
 import { SignaturePadBaseAssist } from './signature-pad-base-assist.js';
@@ -113,7 +113,7 @@ export abstract class SignaturePadBaseHandlers extends SignaturePadBaseAssist {
   /** Uses a picture of a signature; it stays in the browser. */
   useImage(file: Blob): void {
     handleFeatureCall<typeof Modes>(this, 'modes', (feature) =>
-      feature.useImage(getSignaturePadHost(this), file),
+      feature.applyImage(getSignaturePadHost(this), file),
     );
   }
 

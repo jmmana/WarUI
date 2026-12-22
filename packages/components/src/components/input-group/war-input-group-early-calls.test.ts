@@ -19,3 +19,17 @@ describe('input-group actions called right after creation', () => {
     await expect(group.retry()).resolves.toBeUndefined();
   });
 });
+
+describe('input-group copy button', () => {
+  it('reaches writeClipboard within the click once the control has settled', async () => {
+    const group = document.createElement('war-input-group') as WarInputGroup;
+    const write = vi.fn().mockResolvedValue(undefined);
+    group.copyable = true;
+    group.writeClipboard = write;
+    document.body.append(group);
+    await group.updateComplete;
+    group.shadowRoot!.querySelector<HTMLButtonElement>('[data-action="copy"]')!.click();
+    // No await between the click and this check: Safari needs the user gesture.
+    expect(write).toHaveBeenCalledOnce();
+  });
+});

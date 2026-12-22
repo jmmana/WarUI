@@ -24,7 +24,7 @@ export function arrow(host: CarouselHost, dir: 'prev' | 'next'): TemplateResult 
 }
 
 /** Executes playButton for WarCarousel. */
-export function playButton(host: CarouselHost): TemplateResult | typeof nothing {
+export function getPlayButton(host: CarouselHost): TemplateResult | typeof nothing {
   if (!host.autoplay) return nothing;
   return host.feature<typeof Controls>('controls')?.renderPlayButton(host) ?? nothing;
 }
@@ -45,12 +45,12 @@ export function renderPagesView(host: CarouselHost): TemplateResult | typeof not
 }
 
 /** Moves between tab pages with the arrow keys. */
-export function tabKey(host: CarouselHost, event: KeyboardEvent, i: number, snaps: number[]): void {
-  host.feature<typeof Controls>('controls')?.tabKey(host, event, i, snaps);
+export function handleTabKey(host: CarouselHost, event: KeyboardEvent, i: number, snaps: number[]): void {
+  host.feature<typeof Controls>('controls')?.handleTabKey(host, event, i, snaps);
 }
 
 /** Executes indicator for WarCarousel. */
-export function indicator(host: CarouselHost): TemplateResult | typeof nothing {
+export function getIndicator(host: CarouselHost): TemplateResult | typeof nothing {
   if (host.autoplayIndicator === 'none' || !host.autoplay) return nothing;
   return host.feature<typeof Controls>('controls')?.renderIndicator(host) ?? nothing;
 }

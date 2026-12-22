@@ -95,7 +95,7 @@ export function renderPlayButton(host: CarouselHost) {
 }
 
 /** Moves between tab pages with the arrow keys. */
-export function tabKey(host: CarouselHost, event: KeyboardEvent, i: number, snaps: number[]): void {
+export function handleTabKey(host: CarouselHost, event: KeyboardEvent, i: number, snaps: number[]): void {
   const rtl = host.rtl ? -1 : 1;
   let to = i;
   if (event.key === 'ArrowRight') to = i + rtl;
@@ -135,7 +135,7 @@ export function renderIndicator(host: CarouselHost) {
 }
 
 /** Turns a wheel or trackpad swipe into one page. */
-export function onWheel(host: CarouselHost, event: WheelEvent): void {
+export function handleWheel(host: CarouselHost, event: WheelEvent): void {
   if (!host.owns(event)) return;
   const delta = host.vertical
     ? event.deltaY

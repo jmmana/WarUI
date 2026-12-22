@@ -66,6 +66,6 @@ export abstract class PinInputBaseText extends PinInputBaseDescribe {
 
   private get expiryText(): string {
     const host = getPinInputHost(this);
-    return this.feature<typeof Options>('options')?.expiryText(host) ?? '';
+    return this.feature<typeof Options>('options')?.formatExpiry(host) ?? '';
   }
 }

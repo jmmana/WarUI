@@ -71,7 +71,7 @@ export abstract class WarInputGroupBaseKeyboard extends WarInputGroupBaseForm {
     }
     if (event.key === 'Enter' && host.active >= 0) {
       event.preventDefault();
-      this.feature<typeof Suggest>('suggest')?.pick(host, host.options_[host.active]!);
+      this.feature<typeof Suggest>('suggest')?.applySuggestion(host, host.options_[host.active]!);
       return true;
     }
     return false;

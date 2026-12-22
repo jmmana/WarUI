@@ -8,12 +8,12 @@ import { WarInputGroupBaseActions } from './input-group-base-actions.js';
 export abstract class WarInputGroupBaseSuggestions extends WarInputGroupBaseActions {
   private lastMenu = '';
   private matches_ = 0;
-  private suggest(query: string): Promise<void> {
+  private updateSuggestions(query: string): Promise<void> {
     const feature = this.feature<typeof Suggest>('suggest');
     return feature
-      ? feature.suggest(getInputGroupHost(this), query)
+      ? feature.updateSuggestions(getInputGroupHost(this), query)
       : loadFeature<typeof Suggest>(this, 'suggest').then((loaded) =>
-          loaded!.suggest(getInputGroupHost(this), query),
+          loaded?.updateSuggestions(getInputGroupHost(this), query),
         );
   }
   addTag(text: string): void {

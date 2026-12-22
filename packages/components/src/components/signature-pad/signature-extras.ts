@@ -9,13 +9,43 @@ import {
   type WarSignaturePadInk,
 } from './signature-model.js';
 
-export {
-  defaultStylusButtons,
-  stylusSlot,
-  isDoubleTap,
-  type WarSignaturePadStylusAction,
-  type WarSignaturePadStylusButtons,
-} from './signature-stylus.js';
+/** What a stylus button or a double tap does. */
+export type WarSignaturePadStylusAction =
+  'erase' | 'undo' | 'redo' | 'clear' | 'none';
+
+export interface WarSignaturePadStylusButtons {
+  /** The side (barrel) button; button 2. */
+  barrel: WarSignaturePadStylusAction;
+  /** The eraser end of the pen; button 5. */
+  eraser: WarSignaturePadStylusAction;
+  /** Two quick taps of the pen in nearly the same place. */
+  double: WarSignaturePadStylusAction;
+}
+
+export const defaultStylusButtons: WarSignaturePadStylusButtons = {
+  barrel: 'erase',
+  eraser: 'erase',
+  double: 'none',
+};
+
+/** Which mapped slot a pointer button belongs to, if any. */
+export function stylusSlot(button: number): 'barrel' | 'eraser' | null {
+  return button === 2 ? 'barrel' : button === 5 ? 'eraser' : null;
+}
+
+/** Two taps count as a double tap when close in time and place. */
+export function isDoubleTap(
+  last: { x: number; y: number; at: number } | null,
+  now: { x: number; y: number; at: number },
+  windowMs = 350,
+  distance = 24,
+): boolean {
+  return (
+    last !== null &&
+    now.at - last.at <= windowMs &&
+    Math.hypot(now.x - last.x, now.y - last.y) <= distance
+  );
+}
 
 export type WarSignaturePadHandoffState =
   'idle' | 'waiting' | 'done' | 'timeout' | 'cancelled' | 'error';
@@ -92,4 +122,15 @@ export function signaturePadStaticMarkup(
   return `<war-signature-pad label="${escapeHtml(label)}" pad-width="${width}" pad-height="${height}" value="${escapeHtml(options.value)}" style="display:block">${picture}</war-signature-pad>`;
 }
 
-export { signaturePadReferenceStates } from './signature-reference-states.js';
+/** Attribute sets that cover the visual states, for screenshot tests. */
+export const signaturePadReferenceStates: readonly Record<string, string>[] = [
+  {},
+  { 'signature-line': '' },
+  { ruling: 'ruled' },
+  { disabled: '' },
+  { readonly: '', signer: 'Ada Lovelace', 'signed-at': '2026-01-15' },
+  { required: '', 'min-strokes': '2' },
+  { mode: 'type', 'typed-name': 'Ada Lovelace' },
+  { 'low-vision': '' },
+  { loading: '' },
+];

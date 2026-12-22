@@ -77,7 +77,7 @@ export function renderExtras(host: Host) {
 }
 
 /** The remaining time, as a clock time, a short unit or a sentence. */
-export function expiryText(host: Host): string {
+export function formatExpiry(host: Host): string {
   if (host.expiryFormat === 'time') {
     return formatPinInputTime(
       new Date(Date.now() + host.expiresLeft * 1000),

@@ -97,7 +97,7 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
       background: options.background ?? type === 'image/jpeg',
     });
     const feature = await loadFeature<typeof Export>(this, 'export');
-    return feature!.toDataURL(this, markup, type, options.quality);
+    return (await feature?.formatDataUrl(this, markup, type, options.quality)) ?? '';
   }
 
 
@@ -107,7 +107,7 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   ): Promise<Blob> {
     const url = this.toDataURL(type, options);
     const feature = await loadFeature<typeof Export>(this, 'export');
-    return feature!.toBlob(await url, type);
+    return feature?.parseBlob(await url, type) ?? new Blob([], { type });
   }
 
 
@@ -120,7 +120,10 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
   }> {
     const { strokes, pointerType } = getSignaturePadHost(this);
     const feature = await loadFeature<typeof Export>(this, 'export');
-    return feature!.metadata(strokes, pointerType);
+    return (
+      (await feature?.computeMetadata(strokes, pointerType)) ??
+      { strokes: strokes.length, duration: 0, pointerType, hash: '' }
+    );
   }
 
 
@@ -128,6 +131,6 @@ export abstract class SignaturePadBaseExport extends SignaturePadBaseValidation 
     const type = name.endsWith('.png') ? 'image/png' : 'image/svg+xml';
     const url = this.toDataURL(type, { trim: true });
     const feature = await loadFeature<typeof Export>(this, 'export');
-    feature!.download(this.ownerDocument, await url, name);
+    feature?.handleDownload(this.ownerDocument, await url, name);
   }
 }

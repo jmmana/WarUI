@@ -56,7 +56,7 @@ export function renderTexts(host: BackdropHost) {
 }
 
 /** Closes the backdrop `hover-dismiss` ms after the pointer leaves the content. */
-export function dismissOnLeave(host: BackdropHost, event: PointerEvent): void {
+export function handleContentDismiss(host: BackdropHost, event: PointerEvent): void {
   const internals = getBackdropInternals(host);
   if (
     event.relatedTarget instanceof Node &&

@@ -3,7 +3,7 @@ import type { WarInputGroupSuggestion } from '../input-group-model.js';
 import type { InputGroupHost as Host } from '../input-group-host.js';
 
 /** Looks up suggestions for the typed text and opens the list. */
-export async function suggest(host: Host, query: string): Promise<void> {
+export async function updateSuggestions(host: Host, query: string): Promise<void> {
   if (!host.suggestions && !host.provider) return;
   const id = ++host.requestId;
   let found: readonly WarInputGroupSuggestion[] = [];
@@ -37,7 +37,7 @@ export async function suggest(host: Host, query: string): Promise<void> {
 }
 
 /** Writes a chosen suggestion into its parts. */
-export function pick(host: Host, item: WarInputGroupSuggestion): void {
+export function applySuggestion(host: Host, item: WarInputGroupSuggestion): void {
   for (const [part, value] of Object.entries(
     item.values ?? { [host.parts[0]!.name]: item.label },
   ))
@@ -58,7 +58,7 @@ export function renderList(host: Host) {
           aria-setsize=${host.options_.length}
           @pointerdown=${(event: Event) => {
             event.preventDefault();
-            pick(host, item);
+            applySuggestion(host, item);
           }}
         >
           ${item.label}

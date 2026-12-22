@@ -99,8 +99,8 @@ export function onLeave(host: CarouselHost): void {
 }
 
 /** Handles onWheel callback for WarCarousel. */
-export function onWheel(host: CarouselHost, event: WheelEvent): void {
-  if (host.mousewheel) host.feature<typeof Controls>('controls')?.onWheel(host, event);
+export function handleWheel(host: CarouselHost, event: WheelEvent): void {
+  if (host.mousewheel) host.feature<typeof Controls>('controls')?.handleWheel(host, event);
 }
 
 /** Handles onPointerDown callback for WarCarousel. */

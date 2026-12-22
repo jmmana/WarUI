@@ -50,7 +50,7 @@ export function render(host: Host) {
 }
 
 /** Reads a picture of a signature and takes it as the value. */
-export function useImage(host: Host, file: Blob): void {
+export function applyImage(host: Host, file: Blob): void {
   const reader = new FileReader();
   reader.onload = () => {
     host.uploaded = reader.result as string;

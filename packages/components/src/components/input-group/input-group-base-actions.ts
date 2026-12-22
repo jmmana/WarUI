@@ -18,44 +18,44 @@ export abstract class WarInputGroupBaseActions extends WarInputGroupBaseKeyboard
   run(action: string, confirmed = false): Promise<void> {
     const feature = this.feature<typeof Actions>('actions');
     return feature
-      ? feature.run(getInputGroupHost(this), action, confirmed)
+      ? feature.handleAction(getInputGroupHost(this), action, confirmed)
       : loadFeature<typeof Actions>(this, 'actions').then((loaded) =>
-          loaded!.run(getInputGroupHost(this), action, confirmed),
+          loaded?.handleAction(getInputGroupHost(this), action, confirmed),
         );
   }
   /** Runs the failed action again. */
   retry(): Promise<void> {
     const feature = this.feature<typeof Actions>('actions');
     return feature
-      ? feature.retry(getInputGroupHost(this))
+      ? feature.handleRetry(getInputGroupHost(this))
       : loadFeature<typeof Actions>(this, 'actions').then((loaded) =>
-          loaded!.retry(getInputGroupHost(this)),
+          loaded?.handleRetry(getInputGroupHost(this)),
         );
   }
   /** Validates and calls `onSubmit`, or submits the owning form. */
   submit(): Promise<void> {
     const feature = this.feature<typeof Actions>('actions');
     return feature
-      ? feature.submit(getInputGroupHost(this))
+      ? feature.handleSubmit(getInputGroupHost(this))
       : loadFeature<typeof Actions>(this, 'actions').then((loaded) =>
-          loaded!.submit(getInputGroupHost(this)),
+          loaded?.handleSubmit(getInputGroupHost(this)),
         );
   }
   copy(): Promise<void> {
     const feature = this.feature<typeof Actions>('actions');
     return feature
-      ? feature.copy(getInputGroupHost(this))
+      ? feature.handleCopy(getInputGroupHost(this))
       : loadFeature<typeof Actions>(this, 'actions').then((loaded) =>
-          loaded!.copy(getInputGroupHost(this)),
+          loaded?.handleCopy(getInputGroupHost(this)),
         );
   }
   /** Fills the first part with `generator()`. */
   generate(): Promise<void> {
     const feature = this.feature<typeof Actions>('actions');
     return feature
-      ? feature.generate(getInputGroupHost(this))
+      ? feature.applyGenerated(getInputGroupHost(this))
       : loadFeature<typeof Actions>(this, 'actions').then((loaded) =>
-          loaded!.generate(getInputGroupHost(this)),
+          loaded?.applyGenerated(getInputGroupHost(this)),
         );
   }
   stepBy(direction: number): void {

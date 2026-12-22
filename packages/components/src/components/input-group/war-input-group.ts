@@ -64,6 +64,8 @@ export class WarInputGroup extends WarInputGroupBaseRenderView {
         clearable: false,
         steppers: false,
         shortcuts: undefined,
+        writeClipboard: undefined,
+        onSubmit: null,
       },
       load: () => import('./features/actions.js'),
     },

@@ -3,7 +3,7 @@ import type { WarSignaturePadStroke } from '../signature-model.js';
 type ImageType = 'image/png' | 'image/jpeg' | 'image/svg+xml';
 
 /** Turns SVG markup into a data URL, rasterized for PNG and JPEG. */
-export async function toDataURL(
+export async function formatDataUrl(
   pad: HTMLElement,
   markup: string,
   type: ImageType,
@@ -23,7 +23,7 @@ export async function toDataURL(
 }
 
 /** The picture of a data URL as a blob. */
-export function toBlob(url: string, type: ImageType): Blob {
+export function parseBlob(url: string, type: ImageType): Blob {
   const comma = url.indexOf(',');
   const data = url.slice(comma + 1);
   const bytes = url.slice(0, comma).includes('base64')
@@ -33,7 +33,7 @@ export function toBlob(url: string, type: ImageType): Blob {
 }
 
 /** Timing, device and a SHA-256 of the strokes. */
-export async function metadata(
+export async function computeMetadata(
   strokes: readonly WarSignaturePadStroke[],
   pointerType: string,
 ) {
@@ -50,7 +50,7 @@ export async function metadata(
 }
 
 /** Saves a data URL as a file. */
-export function download(doc: Document, url: string, name: string): void {
+export function handleDownload(doc: Document, url: string, name: string): void {
   const link = doc.createElement('a');
   link.href = url;
   link.download = name;

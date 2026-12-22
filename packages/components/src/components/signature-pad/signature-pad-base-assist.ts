@@ -42,7 +42,6 @@ export abstract class SignaturePadBaseAssist extends SignaturePadBaseDrawing {
 
   /**
    * Listens for a spoken name with the browser's own speech recognition.
-   * @exception sync-public-contract: public listen() must call recognition.start() inside the caller's user gesture.
    */
   listen(): Promise<string> {
     const scope = globalThis as Record<string, unknown>;

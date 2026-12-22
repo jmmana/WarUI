@@ -3,7 +3,7 @@ import type { WarInputGroupActionDetail } from '../input-group-types.js';
 import type { InputGroupHost as Host } from '../input-group-host.js';
 
 /** Runs a named action, asking first when it is in `confirmActions`. */
-export async function run(
+export async function handleAction(
   host: Host,
   action: string,
   confirmed: boolean,
@@ -30,9 +30,9 @@ export async function run(
     else if (action === 'increase') host.stepBy(1);
     else if (action === 'decrease') host.stepBy(-1);
     else if (action === 'voice' && host.voiceInput)
-      receive(host, await host.voiceInput());
+      setFirstValue(host, await host.voiceInput());
     else if (action === 'scan' && host.scanner)
-      receive(host, await host.scanner());
+      setFirstValue(host, await host.scanner());
     else if (action === 'submit') await host.submit();
     host.fire('action', detail);
   } catch (error) {
@@ -45,7 +45,7 @@ export async function run(
 }
 
 /** Runs the failed action again. */
-export async function retry(host: Host): Promise<void> {
+export async function handleRetry(host: Host): Promise<void> {
   const action = host.retried;
   host.errorState = '';
   host.outcome = '';
@@ -53,7 +53,7 @@ export async function retry(host: Host): Promise<void> {
 }
 
 /** Validates and calls `onSubmit`, or submits the owning form. */
-export async function submit(host: Host): Promise<void> {
+export async function handleSubmit(host: Host): Promise<void> {
   if (!host.validate()) return;
   if (host.recent && host.value)
     host.recentValues = [
@@ -75,13 +75,13 @@ export async function submit(host: Host): Promise<void> {
   }
 }
 
-function receive(host: Host, value: string): void {
+function setFirstValue(host: Host, value: string): void {
   host.write(host.parts[0]!.name, value);
   host.fire('change', host.detail(host.parts[0]!.name, 'user'));
 }
 
 /** Writes the value to the clipboard. */
-export async function copy(host: Host): Promise<void> {
+export async function handleCopy(host: Host): Promise<void> {
   const text = host.copyFormat.split('{value}').join(host.value);
   await (host.writeClipboard ?? ((t) => navigator.clipboard.writeText(t)))(text);
   host.outcome = 'copied';
@@ -89,8 +89,8 @@ export async function copy(host: Host): Promise<void> {
 }
 
 /** Fills the first part with `generator()`. */
-export async function generate(host: Host): Promise<void> {
-  if (host.generator && !host.readOnly) receive(host, host.generator());
+export async function applyGenerated(host: Host): Promise<void> {
+  if (host.generator && !host.readOnly) setFirstValue(host, host.generator());
   await host.updateComplete;
 }
 

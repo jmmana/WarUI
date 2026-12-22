@@ -209,7 +209,7 @@ export function handlePointerUp(host: BackdropHost, event: PointerEvent): void {
 
 /** Forwards a pointer leaving the content to the extras feature (hover-dismiss). */
 export function handleContentLeave(host: BackdropHost, event: PointerEvent): void {
-  host.feature<typeof Extras>('extras')?.dismissOnLeave(host, event);
+  host.feature<typeof Extras>('extras')?.handleContentDismiss(host, event);
 }
 
 /** Handles onContentEnter callback for WarBackdrop. */
