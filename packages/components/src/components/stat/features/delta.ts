@@ -15,14 +15,15 @@ import {
 export const styles = css`
   [part~='delta'] {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.25rem;
     font-size: 0.875rem;
   }
   [part~='delta'] svg {
+    flex: none;
     inline-size: 1rem;
     block-size: 1rem;
+    margin-block-start: 0.125rem;
   }
   [data-tone='good'] {
     color: var(
