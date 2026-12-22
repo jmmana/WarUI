@@ -10,7 +10,7 @@ import {
 } from './sheet-functions.js';
 
 /** Numbers of a call: ranges contribute only real numbers (text, booleans and blanks are skipped); direct arguments are coerced. */
-function numbersOf(args: readonly SheetArg[]): number[] {
+export function numbersOf(args: readonly SheetArg[]): number[] {
   const out: number[] = [];
   for (const arg of args) {
     if (isRange(arg)) {
@@ -105,11 +105,13 @@ export function registerMathFunctions(registry: FunctionRegistry): void {
         : new SheetError('#DIV/0!');
     },
   );
+  const extreme = (values: number[], pick: (a: number, b: number) => number) =>
+    values.length ? values.reduce((a, b) => pick(a, b)) : 0;
   reg('MIN', 1, undefined, 'Smallest number, 0 when there are none.', (a) =>
-    Math.min(...numbersOf(a), ...(numbersOf(a).length ? [] : [0])),
+    extreme(numbersOf(a), Math.min),
   );
   reg('MAX', 1, undefined, 'Largest number, 0 when there are none.', (a) =>
-    Math.max(...numbersOf(a), ...(numbersOf(a).length ? [] : [0])),
+    extreme(numbersOf(a), Math.max),
   );
   reg(
     'COUNT',

@@ -122,7 +122,7 @@ export function parseClipboardTsv(text: string): string[][] {
 const clean = (text: string): string => text.replace(controlChars, '');
 const bytes = (text: string): number => new TextEncoder().encode(text).length;
 
-function htmlCells(html: string, doc: Document): string[][] {
+export function htmlCells(html: string, doc: Document): string[][] {
   const sanitize = createGridHtmlSanitizer({
     allowedTags: ['br', 'p', 'span', 'b', 'i', 'strong', 'em', 'code'],
   });
