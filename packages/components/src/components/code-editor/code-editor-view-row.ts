@@ -67,7 +67,7 @@ export function createRow(document: Document): EditorRow {
   row.className = 'row';
   const number = document.createElement('span');
   number.className = 'num';
-  number.part.add('line-number');
+  number.setAttribute('part', 'line-number');
   const text = document.createElement('span');
   text.className = 'text';
   row.append(number, text);
@@ -85,7 +85,7 @@ export function updateRow(
   else delete number.dataset.severity;
   if (isSameRow(row.data, data)) return;
   row.data = data;
-  row.part.value = data.isActive ? 'line active' : 'line';
+  row.setAttribute('part', data.isActive ? 'line active' : 'line');
   row.toggleAttribute('data-active', data.isActive);
   number.textContent = String(data.number);
   row.lastElementChild!.replaceChildren(

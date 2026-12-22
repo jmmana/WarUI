@@ -1148,6 +1148,16 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     bar(44, 48, 36),
     ink(36, 56, 10),
   ),
+  WarCodeEditor: j(
+    head,
+    times(5, (i) => bar(23, 24 + i * 8, 5)),
+    ink(32, 24, 24),
+    bar(60, 24, 20),
+    bar(40, 32, 30),
+    ink(32, 40, 14),
+    bar(50, 40, 32),
+    ink(84, 40, 2),
+  ),
   WarCodeView: j(
     head,
     pin(25, 12, 2),

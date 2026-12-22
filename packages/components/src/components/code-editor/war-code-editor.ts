@@ -8,7 +8,7 @@ import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { CodeEditorCommandsBase } from './code-editor-base-commands.js';
-import type { CodeEditorHost, EditorBridge } from './code-editor-bridge.js';
+import type { EditorBridge } from './code-editor-bridge.js';
 import { createBridge } from './code-editor-core-bridge.js';
 import { codeEditorFeatures } from './code-editor-features.js';
 import { handleEditorKey } from './code-editor-keys.js';

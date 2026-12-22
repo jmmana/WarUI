@@ -105,5 +105,5 @@ export const codeEditorViewStyles = css`
   .d-info {
     text-decoration-color: var(--war-color-info);
   }
-  ${unsafeCSS(getTokenRules('code-editor'))}
+  ${unsafeCSS(getTokenRules('--war-code-editor-token-'))}
 `;

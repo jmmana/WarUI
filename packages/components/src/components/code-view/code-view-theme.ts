@@ -46,11 +46,11 @@ export const tokenStyles: Record<TokenCategory, TokenStyle> = {
   error: { role: 'danger', decoration: 'underline dotted' },
 };
 
-/** Builds the `.t-{category}` colour rules, overridable through `--war-{component}-token-*` properties. */
-export function getTokenRules(component: string): string {
+/** Builds the `.t-{category}` colour rules, overridable through `{base}{category}` custom properties. */
+export function getTokenRules(base: string): string {
   return Object.entries(tokenStyles)
     .map(([category, s]) => {
-      const prefix = `--war-${component}-token-${category}`;
+      const prefix = `${base}${category}`;
       return `.t-${category}{color:var(${prefix},var(--war-color-${s.role}));${
         s.weight ? `font-weight:var(${prefix}-weight,${s.weight});` : ''
       }${s.style ? `font-style:var(${prefix}-style,${s.style});` : ''}${

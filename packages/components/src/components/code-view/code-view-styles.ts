@@ -6,7 +6,7 @@ import { codeViewFooterStyles } from './code-view-styles-footer.js';
 import { codeViewAnnotationsStyles } from './code-view-styles-annotations.js';
 import { codeViewDiffStyles } from './code-view-styles-diff.js';
 
-const tokenRules = getTokenRules('code-view');
+const tokenRules = getTokenRules('--war-code-view-token-');
 
 /** Styles of the code view: the purpose files, then density, theme, inline, media query, focus and token color rules. */
 export const codeViewStyles = css`

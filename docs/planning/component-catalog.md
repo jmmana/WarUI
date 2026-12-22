@@ -146,7 +146,7 @@
 | EPIC-CMP-124 | WarMindMap | M11 | Pending |
 | EPIC-CMP-125 | WarRichTextEditor | M11 | Pending |
 | EPIC-CMP-126 | WarMarkdownEditor | M11 | Pending |
-| EPIC-CMP-127 | WarCodeEditor | M11 | Pending |
+| EPIC-CMP-127 | WarCodeEditor | M11 | #1190 |
 | EPIC-CMP-128 | WarFileUploader | M12 | #73 |
 | EPIC-CMP-129 | WarFileManager | M12 | #87 |
 | EPIC-CMP-130 | WarImageViewer | M12 | #14 |
