@@ -3,7 +3,7 @@ import { track, vertical, rtl, layered, layout, perView, slides, slideTotal, get
 import { getCarouselHost } from './carousel-host.js';
 import { type WarCarouselState, type WarCarouselIssue } from './carousel-types.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
-import { type MessageValues } from '@warlockcode/warui-core';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import type { WarCarousel } from './war-carousel.js';
 

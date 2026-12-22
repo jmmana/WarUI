@@ -1,7 +1,7 @@
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { type WarDividerItem } from './divider-types.js';
 import { FrameMeter, LazyFeature, observeVisible, type WarDividerFrameReport, type WarDividerDiagnostics } from './reliability.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { perf, diagnostics, getState, eventLog, destroy } from './divider-diagnostics.js';
 import { getDividerHost } from './divider-host.js';

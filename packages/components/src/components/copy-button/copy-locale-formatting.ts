@@ -18,7 +18,7 @@ import {
   type MessageValues,
   type Message,
   formatMessage,
-} from '@warlockcode/warui-core';
+} from '@warlockcode/warui-core/i18n/catalog';
 import { resolveDirection } from '@warlockcode/warui-core/i18n/locale';
 import { getErrorMessage } from './copy-outcome.js';
 

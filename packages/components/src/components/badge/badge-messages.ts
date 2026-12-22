@@ -1,5 +1,5 @@
 import { nothing } from 'lit';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { pseudoText, type WarBadgePseudo } from './badge-locale.js';
 
 /** Message catalog shared by every badge. */

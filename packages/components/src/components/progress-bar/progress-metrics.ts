@@ -1,4 +1,4 @@
-import { formatMessage, type MessageValues } from '@warlockcode/warui-core';
+import { formatMessage, type MessageValues } from '@warlockcode/warui-core/i18n/catalog';
 import { getProgressPercent as progressPercent } from './progress-percent.js';
 import type { ProgressPart, ProgressZone } from './progress-model.js';
 import { finite, list } from './progress-util.js';
