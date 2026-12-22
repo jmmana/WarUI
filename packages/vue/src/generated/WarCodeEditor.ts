@@ -5,6 +5,7 @@ import type {
   WarCodeEditorFormatDetail,
   WarCodeEditorRunDetail,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -90,36 +91,27 @@ export const WarCodeEditor = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.defaultValue !== undefined)
-          node.defaultValue = props.defaultValue;
-        if (props.name !== undefined) node.name = props.name;
-        if (props.disabled !== undefined) node.disabled = props.disabled;
-        if (props.required !== undefined) node.required = props.required;
-        if ((props.modelValue ?? props.value) !== undefined)
-          node.value = props.modelValue ?? props.value;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.placeholder !== undefined)
-          node.placeholder = props.placeholder;
-        if (props.language !== undefined) node.language = props.language;
-        if (props.dialect !== undefined) node.dialect = props.dialect;
-        if (props.lineNumbers !== undefined)
-          node.lineNumbers = props.lineNumbers;
-        if (props.wrap !== undefined) node.wrap = props.wrap;
-        if (props.tabSize !== undefined) node.tabSize = props.tabSize;
-        if (props.highlightActiveLine !== undefined)
-          node.highlightActiveLine = props.highlightActiveLine;
-        if (props.tabMovesFocus !== undefined)
-          node.tabMovesFocus = props.tabMovesFocus;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
-        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
-        if (props.completions !== undefined)
-          node.completions = props.completions;
-        if (props.diagnostics !== undefined)
-          node.diagnostics = props.diagnostics;
-        if (props.formatOptions !== undefined)
-          node.formatOptions = props.formatOptions;
+        syncProp(node, 'defaultValue', props.defaultValue);
+        syncProp(node, 'name', props.name);
+        syncProp(node, 'disabled', props.disabled);
+        syncProp(node, 'required', props.required);
+        syncProp(node, 'value', props.modelValue ?? props.value);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'placeholder', props.placeholder);
+        syncProp(node, 'language', props.language);
+        syncProp(node, 'dialect', props.dialect);
+        syncProp(node, 'lineNumbers', props.lineNumbers);
+        syncProp(node, 'wrap', props.wrap);
+        syncProp(node, 'tabSize', props.tabSize);
+        syncProp(node, 'highlightActiveLine', props.highlightActiveLine);
+        syncProp(node, 'tabMovesFocus', props.tabMovesFocus);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'minHeight', props.minHeight);
+        syncProp(node, 'maxHeight', props.maxHeight);
+        syncProp(node, 'completions', props.completions);
+        syncProp(node, 'diagnostics', props.diagnostics);
+        syncProp(node, 'formatOptions', props.formatOptions);
       },
       { flush: 'post' },
     );
@@ -135,7 +127,7 @@ export const WarCodeEditor = defineComponent({
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
               return;
-            emit('update:modelValue', event.detail);
+            emit('update:modelValue', event.detail.value);
           },
           'on:war-change': (event: CustomEvent<{ value: string }>) => {
             emit('change', event);

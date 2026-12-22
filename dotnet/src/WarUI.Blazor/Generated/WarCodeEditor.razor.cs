@@ -147,7 +147,7 @@ public partial class WarCodeEditor : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveModelValue(JsonElement detail)
     {
-        Value = detail.GetString();
+        Value = detail.GetProperty("value").GetString();
         await ValueChanged.InvokeAsync(Value);
         if (EditContext is not null && ValueExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));

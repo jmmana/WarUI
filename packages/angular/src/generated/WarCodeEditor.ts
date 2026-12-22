@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarCodeCompletions,
   WarCodeEditorDiagnostic,
@@ -103,49 +104,27 @@ export class WarCodeEditor implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaultValue = this.defaultValue();
-      if (defaultValue !== undefined) control.defaultValue = defaultValue;
-      const name = this.name();
-      if (name !== undefined) control.name = name;
-      const disabled = this.disabled() || this.formDisabled();
-      if (disabled !== undefined) control.disabled = disabled;
-      const required = this.required();
-      if (required !== undefined) control.required = required;
-      const value = this.value() ?? this.formValue();
-      if (value !== undefined) control.value = value;
-      const readOnly = this.readOnly();
-      if (readOnly !== undefined) control.readOnly = readOnly;
-      const placeholder = this.placeholder();
-      if (placeholder !== undefined) control.placeholder = placeholder;
-      const language = this.language();
-      if (language !== undefined) control.language = language;
-      const dialect = this.dialect();
-      if (dialect !== undefined) control.dialect = dialect;
-      const lineNumbers = this.lineNumbers();
-      if (lineNumbers !== undefined) control.lineNumbers = lineNumbers;
-      const wrap = this.wrap();
-      if (wrap !== undefined) control.wrap = wrap;
-      const tabSize = this.tabSize();
-      if (tabSize !== undefined) control.tabSize = tabSize;
-      const highlightActiveLine = this.highlightActiveLine();
-      if (highlightActiveLine !== undefined)
-        control.highlightActiveLine = highlightActiveLine;
-      const tabMovesFocus = this.tabMovesFocus();
-      if (tabMovesFocus !== undefined) control.tabMovesFocus = tabMovesFocus;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const height = this.height();
-      if (height !== undefined) control.height = height;
-      const minHeight = this.minHeight();
-      if (minHeight !== undefined) control.minHeight = minHeight;
-      const maxHeight = this.maxHeight();
-      if (maxHeight !== undefined) control.maxHeight = maxHeight;
-      const completions = this.completions();
-      if (completions !== undefined) control.completions = completions;
-      const diagnostics = this.diagnostics();
-      if (diagnostics !== undefined) control.diagnostics = diagnostics;
-      const formatOptions = this.formatOptions();
-      if (formatOptions !== undefined) control.formatOptions = formatOptions;
+      syncProp(control, 'defaultValue', this.defaultValue());
+      syncProp(control, 'name', this.name());
+      syncProp(control, 'disabled', this.disabled() || this.formDisabled());
+      syncProp(control, 'required', this.required());
+      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'readOnly', this.readOnly());
+      syncProp(control, 'placeholder', this.placeholder());
+      syncProp(control, 'language', this.language());
+      syncProp(control, 'dialect', this.dialect());
+      syncProp(control, 'lineNumbers', this.lineNumbers());
+      syncProp(control, 'wrap', this.wrap());
+      syncProp(control, 'tabSize', this.tabSize());
+      syncProp(control, 'highlightActiveLine', this.highlightActiveLine());
+      syncProp(control, 'tabMovesFocus', this.tabMovesFocus());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'height', this.height());
+      syncProp(control, 'minHeight', this.minHeight());
+      syncProp(control, 'maxHeight', this.maxHeight());
+      syncProp(control, 'completions', this.completions());
+      syncProp(control, 'diagnostics', this.diagnostics());
+      syncProp(control, 'formatOptions', this.formatOptions());
     });
   }
 
@@ -175,7 +154,7 @@ export class WarCodeEditor implements ControlValueAccessor {
     this.input.emit(customEvent);
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<string>).detail;
+    const next = (event as CustomEvent<{ value: string }>).detail.value;
     this.formValue.set(next);
     this.onChange(next);
     this.valueChange.emit(next);

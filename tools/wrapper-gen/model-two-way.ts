@@ -6,7 +6,11 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-alert-dialog': openModel,
   'war-anchor': { property: 'value', event: 'war-value-change' },
   'war-bottom-sheet': openModel,
-  'war-code-editor': { property: 'value', event: 'war-input' },
+  'war-code-editor': {
+    property: 'value',
+    event: 'war-input',
+    detailKey: 'value',
+  },
   'war-command-palette': openModel,
   'war-context-menu': openModel,
   'war-drawer': openModel,

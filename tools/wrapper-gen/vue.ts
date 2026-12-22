@@ -49,7 +49,7 @@ function renderListeners(element: ElementModel, modelsValue: boolean): string[] 
         ? `
         // Ignore events of nested elements and cancelled changes.
         if (event.target !== event.currentTarget || event.defaultPrevented) return;
-        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
+        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : model.detailKey ? `event.detail.${model.detailKey}` : 'event.detail'});`
         : '';
     const update =
       modelsValue && name === 'war-change'
