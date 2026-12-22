@@ -20,7 +20,7 @@ function renderDaysOff(view: GanttView) {
 }
 
 /** Behind the rows: days off, period lines and the line of today. */
-export function renderBackdrop(view: GanttView, height: number) {
+export function renderBackdrop(view: GanttView, top: number, height: number) {
   const { host, days } = view;
   const today = getToday(host);
   const { x } = computePlace(view, today, today + 1);
@@ -29,7 +29,7 @@ export function renderBackdrop(view: GanttView, height: number) {
     aria-hidden="true"
     style="inset-inline-start:${view.tableWidth}px;width:${
       view.layout.width
-    }px;height:${height}px"
+    }px;inset-block-start:${top}px;height:${height}px"
   >
     ${renderDaysOff(view)}
     ${ticks(host.scale, days.start, days.end, host.firstDayOfWeek).map(

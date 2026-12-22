@@ -139,7 +139,7 @@ export const ganttStyles = css`
   .tick {
     position: absolute;
     inset-block: 0;
-    overflow: hidden;
+    overflow: clip;
     border-inline-start: 1px solid var(--war-color-border);
     padding-inline-start: 4px;
     line-height: 24px;
@@ -147,7 +147,6 @@ export const ganttStyles = css`
     font-weight: 400;
   }
   .upper .tick {
-    overflow: visible;
     font-weight: 600;
   }
   .upper .tick span {
@@ -156,7 +155,7 @@ export const ganttStyles = css`
   }
   .backdrop {
     position: absolute;
-    inset-block-start: 48px;
+    inset-block-start: 0;
     overflow: hidden;
     pointer-events: none;
   }

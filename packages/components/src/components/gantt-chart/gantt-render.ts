@@ -82,7 +82,15 @@ function renderGrid(view: GanttView) {
     <div class="canvas" role="presentation" style="width:${width}px">
       ${renderHeader(view)}
       <div class="body" role="rowgroup" style="height:${height}px">
-        ${view.showLane ? renderBackdrop(view, height) : nothing}
+        ${
+          view.showLane
+            ? renderBackdrop(
+                view,
+                start * host.rowHeight,
+                (end - start) * host.rowHeight,
+              )
+            : nothing
+        }
         ${renderRows(view, start, end)}
         ${view.showLane ? host.renderLinks(view, start, end) : nothing}
       </div>

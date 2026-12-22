@@ -56,7 +56,7 @@ export function renderBar(view: GanttView, node: GanttNode) {
       data-drag=${isEditable && shown.type !== 'summary' ? 'move' : nothing}
       style="inset-inline-start:${x}px;width:${
         shown.type === 'milestone' ? 0 : Math.max(2, width)
-      }px;${color ? `--bar:${color}` : ''}"
+      }px;${color ? `--own:${color}` : ''}"
     >
       ${
         shown.type === 'milestone'
@@ -74,10 +74,10 @@ export function renderBar(view: GanttView, node: GanttNode) {
       part="bar-label"
       style="inset-inline-start:${x + Math.max(width, 0) + 14}px"
     >
-      ${draft ? host.draftText(view) : node.task.name}
+      <bdi>${draft ? host.draftText(view) : node.task.name}</bdi>
       ${
         node.task.assignees?.length && !draft
-          ? html`<small>${node.task.assignees.join(', ')}</small>`
+          ? html`<small><bdi>${node.task.assignees.join(', ')}</bdi></small>`
           : nothing
       }
     </span>`;

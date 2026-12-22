@@ -30,7 +30,7 @@ export const ganttBarStyles = css`
     );
   }
   .bar {
-    --bar: var(--war-gantt-bar-color, var(--war-color-primary));
+    --bar: var(--own, var(--war-gantt-bar-color, var(--war-color-primary)));
     position: absolute;
     inset-block-start: calc(var(--row) / 2 - 9px);
     block-size: 18px;
@@ -55,7 +55,10 @@ export const ganttBarStyles = css`
     pointer-events: none;
   }
   .bar.summary {
-    --bar: var(--war-gantt-summary-color, var(--war-color-on-surface));
+    --bar: var(
+      --own,
+      var(--war-gantt-summary-color, var(--war-color-on-surface))
+    );
     inset-block-start: calc(var(--row) / 2 - 7px);
     block-size: 9px;
     border-radius: 2px;

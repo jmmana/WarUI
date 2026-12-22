@@ -1,5 +1,6 @@
 /** Dependency lines (loaded when there are dependencies). */
 import { css, html, nothing, svg } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import {
   getDiagramPolylinePath,
   routeDiagramOrthogonal,
@@ -110,33 +111,50 @@ function computeRoute(
   };
 }
 
-/** One dependency, drawn and clickable. */
-function renderLink(
+interface ShownLink {
+  link: GanttLink;
+  from: { node: GanttNode; at: number };
+  to: { node: GanttNode; at: number };
+}
+
+/** The links whose lines cross the rows `first` to `last`. */
+function getShownLinks(
   view: GanttView,
-  link: GanttLink,
   first: number,
   last: number,
-) {
-  const from = getShownRow(view, link.from);
-  const to = getShownRow(view, link.to);
-  if (!from || !to || from.node === to.node) return nothing;
-  if (Math.max(from.at, to.at) < first || Math.min(from.at, to.at) >= last)
-    return nothing;
-  if (!link.from.dated || !link.to.dated) return nothing;
+): ShownLink[] {
+  const shown: ShownLink[] = [];
+  for (const link of getGraph(view.host).links) {
+    if (!link.from.dated || !link.to.dated) continue;
+    const from = getShownRow(view, link.from);
+    const to = getShownRow(view, link.to);
+    if (!from || !to || from.node === to.node) continue;
+    if (Math.max(from.at, to.at) < first || Math.min(from.at, to.at) >= last)
+      continue;
+    shown.push({ link, from, to });
+  }
+  return shown;
+}
+
+/** One dependency, drawn and clickable. */
+function renderLink(view: GanttView, { link, from, to }: ShownLink) {
   const { host } = view;
   const { path, head } = computeRoute(view, link, from, to);
   const critical = host.critical?.critical;
   const isCritical = critical?.has(link.from.id) && critical.has(link.to.id);
   const isSelected = host.getEditor()?.isSelected(link.dependency);
   const name = `link ${isCritical ? 'critical' : ''} ${isSelected ? 'selected' : ''}`;
-  const key = `${link.from.id}\u0000${link.to.id}`;
-  return svg`${
+  return svg`<g>${
     host.readonly
       ? nothing
-      : svg`<path class="hit" d=${path} data-link=${key} tabindex="-1"></path>`
+      : svg`<path class="hit" d=${path} data-link=${getLinkKey(link)} tabindex="-1"></path>`
   }<path class=${name} part=${name} d=${path}></path>
-    <polygon class="arrow" points=${head}></polygon>`;
+    <polygon class="arrow" points=${head}></polygon></g>`;
 }
+
+/** What identifies a link among the others. */
+const getLinkKey = (link: GanttLink): string =>
+  `${link.from.id}\u0000${link.to.id}`;
 
 /** The lines of the links that cross the rows in view. */
 export function render(
@@ -145,14 +163,22 @@ export function render(
   first: number,
   last: number,
 ) {
-  const height = getRows(host).rows.length * host.rowHeight;
+  // Only the band of the rows in view: a plan of thousands of rows would
+  // otherwise make one enormous drawing.
+  const top = first * host.rowHeight;
+  const height = (last - first) * host.rowHeight;
   return html`<svg
     class="links ${view.rtl ? 'rtl' : ''}"
     aria-hidden="true"
     width=${view.layout.width}
     height=${height}
-    style="inset-inline-start:${view.tableWidth}px"
+    viewBox="0 ${top} ${view.layout.width} ${height}"
+    style="inset-inline-start:${view.tableWidth}px;inset-block-start:${top}px"
   >
-    ${getGraph(host).links.map((link) => renderLink(view, link, first, last))}
+    ${repeat(
+      getShownLinks(view, first, last),
+      (item) => getLinkKey(item.link),
+      (item) => renderLink(view, item),
+    )}
   </svg>`;
 }
