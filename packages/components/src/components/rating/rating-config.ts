@@ -33,6 +33,20 @@ export class WarUIConfigElement extends Base {
   private dictionary: Readonly<Record<string, string>> | undefined;
 
   /**
+   * Takes over an `i18n` assigned before the element was defined: left as an
+   * own property it would hide the accessor from every later assignment.
+   * @exception sync-public-contract: runs at the upgrade, before any other assignment.
+   */
+  constructor() {
+    super();
+    if (!Object.prototype.hasOwnProperty.call(this, 'i18n')) return;
+    const early = this as { i18n?: Readonly<Record<string, string>> };
+    const value = early.i18n;
+    delete early.i18n;
+    this.i18n = value;
+  }
+
+  /**
    * Message overrides; the `i18n` attribute accepts the same shape as JSON.
    * @exception sync-public-contract: public property WarUIConfigElement.i18n is read synchronously by ratings.
    */
