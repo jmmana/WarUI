@@ -5,9 +5,13 @@ export {
   toJsonText,
   formatSvgText as toSvgText,
 } from './bar-chart-serialize.js';
-export { toPng, download, printSvg } from './bar-chart-export-save.js';
 export {
-  familiesIn,
+  createPng as toPng,
+  createDownload as download,
+  openSvgPrint as printSvg,
+} from './bar-chart-export-save.js';
+export {
+  getFamilies as familiesIn,
   applyAssets as embedAssets,
   applyAssets,
 } from './bar-chart-export-assets.js';

@@ -145,7 +145,7 @@ export function resolveLabels(chart: BarChartHost, view: BarChartView): void {
   const groups = levels.length ? axisGroups(chart.rows, levels) : [];
   const levelRoom =
     levels.filter((l) => l.visible !== false).length * (horizontal ? 70 : 20);
-  let plan = planAxis(
+  const plan = planAxis(
     texts,
     categoryOptions,
     (width - 56) / Math.max(1, chart.rows.length),

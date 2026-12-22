@@ -1,6 +1,7 @@
 /** The value field configuration dialog. */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { WarPivotGridValue } from './pivot-engine.js';
+import type { PivotShowAsMode } from './pivot-show-as-types.js';
 
 export interface ValueDialogProps {
   id: string;
@@ -31,41 +32,33 @@ const MODE_LABELS: Record<string, string> = {
   index: 'Index',
 };
 
-export function renderValueDialog(p: ValueDialogProps): TemplateResult {
-  const mode = p.config.showValuesAs?.mode ?? 'none';
-  const trap = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      p.onCancel();
-    } else if (e.key === 'Tab') {
-      const root = (
-        e.currentTarget as HTMLElement
-      ).querySelectorAll<HTMLElement>('select,input,button');
-      const first = root[0];
-      const last = root[root.length - 1];
-      const active = (
-        e.currentTarget as HTMLElement
-      ).getRootNode() as ShadowRoot;
-      if (e.shiftKey && active.activeElement === first) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && active.activeElement === last) {
-        e.preventDefault();
-        first?.focus();
-      }
+/** Handles Escape and the Tab focus trap of the value dialog. */
+function handleValueDialogKeydown(p: ValueDialogProps, e: KeyboardEvent): void {
+  if (e.key === 'Escape') {
+    e.stopPropagation();
+    p.onCancel();
+  } else if (e.key === 'Tab') {
+    const root = (
+      e.currentTarget as HTMLElement
+    ).querySelectorAll<HTMLElement>('select,input,button');
+    const first = root[0];
+    const last = root[root.length - 1];
+    const active = (
+      e.currentTarget as HTMLElement
+    ).getRootNode() as ShadowRoot;
+    if (e.shiftKey && active.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && active.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
     }
-  };
-  return html`<div
-    class="value-dialog"
-    part="value-dialog"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="vd-title"
-    data-id=${p.id}
-    @keydown=${trap}
-  >
-    <h2 id="vd-title">${p.title}</h2>
-    <label
+  }
+}
+
+/** Renders the aggregate and show-values-as selects. */
+function renderValueSelects(p: ValueDialogProps, mode: PivotShowAsMode): TemplateResult {
+  return html`<label
       >Aggregate
       <select
         data-field="aggregate"
@@ -102,8 +95,12 @@ export function renderValueDialog(p: ValueDialogProps): TemplateResult {
             </option>`,
         )}
       </select></label
-    >
-    <label
+    >`;
+}
+
+/** Renders the caption and decimals inputs. */
+function renderValueInputs(p: ValueDialogProps, mode: PivotShowAsMode): TemplateResult {
+  return html`<label
       >Caption
       <input
         data-field="caption"
@@ -130,7 +127,24 @@ export function renderValueDialog(p: ValueDialogProps): TemplateResult {
               },
             },
           })}
-    /></label>
+    /></label>`;
+}
+
+/** Renders the value field configuration dialog. */
+export function renderValueDialog(p: ValueDialogProps): TemplateResult {
+  const mode = p.config.showValuesAs?.mode ?? 'none';
+  return html`<div
+    class="value-dialog"
+    part="value-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vd-title"
+    data-id=${p.id}
+    @keydown=${(e: KeyboardEvent) => handleValueDialogKeydown(p, e)}
+  >
+    <h2 id="vd-title">${p.title}</h2>
+    ${renderValueSelects(p, mode)}
+    ${renderValueInputs(p, mode)}
     ${
       p.error
         ? html`<p class="error" role="alert" aria-live="assertive">

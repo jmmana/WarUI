@@ -7,7 +7,7 @@ import { getDirection } from './bar-chart-series-style.js';
 import { isMirrored } from './bar-chart-series-text.js';
 import { getBoxHeight } from './bar-chart-data-window.js';
 import type { BarChartHost } from './bar-chart-host.js';
-import { flatStyles } from './bar-chart-element-data.js';
+import { getFlatStyles } from './bar-chart-element-data.js';
 import { WarBarChart } from './war-bar-chart.js';
 
 /** Reports the tooltip state of the chart. */
@@ -120,7 +120,7 @@ export function syncPortal(chart: BarChartHost): void {
     host.style.setProperty('height', '0');
     adoptStyles(
       host.attachShadow({ mode: 'open' }),
-      flatStyles(WarBarChart.styles),
+      getFlatStyles(WarBarChart.styles),
     );
     parent.append(host);
     chart.portalHost = host;

@@ -1,13 +1,6 @@
 // Lazy modules loaded when a property needs them.
-import type { PluginRunner } from './bar-chart-plugins.js';
 import { barPlugins } from './bar-chart-registry.js';
-import type { ComboController, WarBarChartCombo } from './bar-chart-combo.js';
-import type { renderSparkline } from './bar-chart-sparkline.js';
-import type { AccessController } from './bar-chart-access.js';
-import type { AdaptController } from './bar-chart-adapt.js';
-import type { LookController } from './bar-chart-look.js';
-import type { StateController } from './bar-chart-state-control.js';
-import type { ToolbarController } from './bar-chart-toolbar.js';
+import type { WarBarChartCombo } from './bar-chart-combo.js';
 import type { WarBarChartState, WarBarChartRow } from './bar-chart-types.js';
 import { getSeriesList, getSeriesLabel } from './bar-chart-series-style.js';
 import type { BarChartHost } from './bar-chart-host.js';
@@ -111,7 +104,7 @@ export function loadExperienceModules(chart: BarChartHost, waits: Promise<unknow
     chart.appearance,
     () =>
       import('./bar-chart-look.js').then(({ LookController }) => {
-        chart.look = new LookController(chart as never);
+        chart.look = new LookController(chart);
         chart.look.apply();
       }),
     waits,
@@ -120,7 +113,7 @@ export function loadExperienceModules(chart: BarChartHost, waits: Promise<unknow
     chart.accessibility,
     () =>
       import('./bar-chart-access.js').then(({ AccessController }) => {
-        chart.access = new AccessController(chart as never);
+        chart.access = new AccessController(chart);
       }),
     waits,
   );
@@ -128,7 +121,7 @@ export function loadExperienceModules(chart: BarChartHost, waits: Promise<unknow
     chart.responsive,
     () =>
       import('./bar-chart-adapt.js').then(({ AdaptController }) => {
-        chart.adapt = new AdaptController(chart as never);
+        chart.adapt = new AdaptController(chart);
       }),
     waits,
   );
@@ -144,7 +137,7 @@ export function loadToolModules(chart: BarChartHost, waits: Promise<unknown>[]):
     chart.loadingTools = true;
     waits.push(
       import('./bar-chart-toolbar.js').then(({ ToolbarController }) => {
-        chart.tools = new ToolbarController(chart as never);
+        chart.tools = new ToolbarController(chart);
         chart.requestUpdate();
       }),
     );

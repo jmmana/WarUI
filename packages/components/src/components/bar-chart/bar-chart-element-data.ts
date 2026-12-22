@@ -21,8 +21,8 @@ export function createInstanceId(): string {
 }
 
 /** CSS results of a (nested) style group as one list. */
-export function flatStyles(group: CSSResultGroup): CSSResultOrNative[] {
+export function getFlatStyles(group: CSSResultGroup): CSSResultOrNative[] {
   return Array.isArray(group)
-    ? group.flatMap((item) => flatStyles(item))
+    ? group.flatMap((item) => getFlatStyles(item))
     : [group];
 }

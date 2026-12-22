@@ -1,6 +1,6 @@
 // Printing from a hidden frame; loaded on the first print.
 /** Prints an HTML document from a hidden frame. */
-export function printDocument(html: string): void {
+export function openPrintDocument(html: string): void {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
@@ -14,7 +14,7 @@ export function printDocument(html: string): void {
 }
 
 /** Prints page frames from a hidden frame; each page breaks after itself and never inside. */
-export function printPages(
+export function openPrintPages(
   pages: { svg: string; caption: string }[],
   title: string,
 ): void {

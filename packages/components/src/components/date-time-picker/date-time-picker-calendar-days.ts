@@ -49,12 +49,11 @@ export function renderDays(host: DateTimePickerHost, month: number, multiple: bo
   }`;
 }
 
-/** Executes renderDaysGrid for WarDateTimePicker. */
-export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple: boolean) {
+/** Returns the week rows of a month, reduced to one row in week-strip mode. */
+function getDaysGridWeeks(host: DateTimePickerHost, month: number, multiple: boolean, weekStartsOn: number) {
   const p = wallParts(month);
-  const system = handleSystem(host);
   const grid = monthGrid(p.year, p.month, {
-    weekStartsOn: system.weekStartsOn,
+    weekStartsOn,
     fixedWeeks: host.fixedWeeks,
   });
   if (host.weekStrip && !multiple) {
@@ -62,21 +61,101 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
     const row = grid.findIndex((w) => w.some((c) => c.wall === at));
     if (row >= 0) grid.splice(0, grid.length, grid[row]!);
   }
+  return grid;
+}
+
+/** Returns the weekday header cells in display order. */
+function getWeekdayOrder(host: DateTimePickerHost, weekStartsOn: number) {
   const width = ['narrow', 'short', 'long'].includes(host.weekdayFormat)
     ? host.weekdayFormat
     : 'short';
   const names = weekdayNames(getFormatLocale(host), width);
   const full = weekdayNames(getFormatLocale(host), 'long');
-  const order = Array.from({ length: 7 }, (_, i) => {
-    const d = (system.weekStartsOn + i) % 7;
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = (weekStartsOn + i) % 7;
     return {
       label: host.weekdayFormatter?.(d, getFormatLocale(host)) ?? names[d] ?? '',
       full: full[d] ?? '',
     };
   });
-  const interactive = host.selectWeekOnWeekNumberClick;
+}
+
+/** Renders the weekday header row. */
+function renderWeekdayHeader(host: DateTimePickerHost, weekStartsOn: number) {
   const weekHeader =
     host.weekNumberHeaderLabel ?? host.i18n.message('dtpWeekShort');
+  return html`<div
+    role="row"
+    class="row head"
+    ?data-hidden-header=${!host.showWeekdayHeader}
+  >
+    ${
+      host.showWeekNumbers
+        ? html`<span role="columnheader" class="week-number"
+            >${weekHeader}</span
+          >`
+        : nothing
+    }
+    ${getWeekdayOrder(host, weekStartsOn).map(
+      (n, i) =>
+        html`<span role="columnheader" abbr=${n.full} aria-label=${n.full}
+          ><span aria-hidden="true"
+            >${
+              host.weekdayHeaderTemplate
+                ? host.weekdayHeaderTemplate({
+                    weekday: (weekStartsOn + i) % 7,
+                    label: n.label,
+                  })
+                : n.label
+            }</span
+          ></span
+        >`,
+    )}
+  </div>`;
+}
+
+/** Renders one week row with its optional week-number cell. */
+function renderWeekRow(host: DateTimePickerHost, week: ReturnType<typeof monthGrid>[number], multiple: boolean) {
+  const n = host.showWeekNumbers ? handleWeekLabel(host, week) : undefined;
+  return html`<div role="row" class="row">
+    ${
+      n
+        ? host.selectWeekOnWeekNumberClick
+          ? html`<button
+              type="button"
+              class="week-number"
+              data-week-number
+              aria-label=${host.i18n.message('dtpWeek', { value: n.text })}
+              @click=${() => {
+                handleWeekNumber(host, week, n);
+              }}
+            >
+              ${n.text}
+            </button>`
+          : html`<span
+              class="week-number"
+              data-week-number
+              aria-label=${host.i18n.message('dtpWeek', { value: n.text })}
+              >${n.text}</span
+            >`
+        : nothing
+    }
+    ${week.map((c) =>
+      c.outside && (multiple || !host.showAdjacentDays)
+        ? html`<span
+            role="gridcell"
+            class="cell placeholder"
+            aria-hidden="true"
+          ></span>`
+        : host.cell('day', c.wall, String(c.day), c.outside),
+    )}
+  </div>`;
+}
+
+/** Executes renderDaysGrid for WarDateTimePicker. */
+export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple: boolean) {
+  const weekStartsOn = handleSystem(host).weekStartsOn;
+  const grid = getDaysGridWeeks(host, month, multiple, weekStartsOn);
   return html`<div
     role="grid"
     aria-label=${handleHeaderText(host, month)}
@@ -84,70 +163,8 @@ export function renderDaysGrid(host: DateTimePickerHost, month: number, multiple
     aria-keyshortcuts=${ifDefined(getMultiple(host) && host.modifierSelection ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Control+Space' : undefined)}
     @keydown=${host.onGridKey}
   >
-    <div
-      role="row"
-      class="row head"
-      ?data-hidden-header=${!host.showWeekdayHeader}
-    >
-      ${
-        host.showWeekNumbers
-          ? html`<span role="columnheader" class="week-number"
-              >${weekHeader}</span
-            >`
-          : nothing
-      }
-      ${order.map(
-        (n, i) =>
-          html`<span role="columnheader" abbr=${n.full} aria-label=${n.full}
-            ><span aria-hidden="true"
-              >${
-                host.weekdayHeaderTemplate
-                  ? host.weekdayHeaderTemplate({
-                      weekday: (system.weekStartsOn + i) % 7,
-                      label: n.label,
-                    })
-                  : n.label
-              }</span
-            ></span
-          >`,
-      )}
-    </div>
-    ${grid.map((week) => {
-      const n = host.showWeekNumbers ? handleWeekLabel(host, week) : undefined;
-      return html`<div role="row" class="row">
-        ${
-          n
-            ? interactive
-              ? html`<button
-                  type="button"
-                  class="week-number"
-                  data-week-number
-                  aria-label=${host.i18n.message('dtpWeek', { value: n.text })}
-                  @click=${() => {
-                    handleWeekNumber(host, week, n);
-                  }}
-                >
-                  ${n.text}
-                </button>`
-              : html`<span
-                  class="week-number"
-                  data-week-number
-                  aria-label=${host.i18n.message('dtpWeek', { value: n.text })}
-                  >${n.text}</span
-                >`
-            : nothing
-        }
-        ${week.map((c) =>
-          c.outside && (multiple || !host.showAdjacentDays)
-            ? html`<span
-                role="gridcell"
-                class="cell placeholder"
-                aria-hidden="true"
-              ></span>`
-            : host.cell('day', c.wall, String(c.day), c.outside),
-        )}
-      </div>`;
-    })}
+    ${renderWeekdayHeader(host, weekStartsOn)}
+    ${grid.map((week) => renderWeekRow(host, week, multiple))}
   </div>`;
 }
 

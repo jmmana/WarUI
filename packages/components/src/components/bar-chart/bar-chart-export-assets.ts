@@ -3,22 +3,22 @@ import type { WarBarChartExport } from './bar-chart-types.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-const toBase64 = (bytes: Uint8Array): string => {
+const formatBase64 = (bytes: Uint8Array): string => {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000)
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
 };
 
-const sameOrigin = (url: string): boolean =>
+const isSameOrigin = (url: string): boolean =>
   new URL(url, document.baseURI).origin === location.origin;
 
-async function fetchData(
+async function loadData(
   url: string,
   options: WarBarChartExport,
   what: string,
 ): Promise<{ bytes: Uint8Array; type: string }> {
-  const crossed = !sameOrigin(url);
+  const crossed = !isSameOrigin(url);
   try {
     const response = await fetch(url, {
       mode: 'cors',
@@ -40,7 +40,7 @@ async function fetchData(
 }
 
 /** Families named by `font-family` declarations of the SVG text. */
-export function familiesIn(svgText: string): string[] {
+export function getFamilies(svgText: string): string[] {
   const found = new Set<string>();
   for (const [, list] of svgText.matchAll(
     /font-family:([^;"]+(?:&quot;[^;]*&quot;)?[^;"]*)/g,
@@ -60,7 +60,7 @@ function createGivenFontRules(
     if (!used.includes(family)) continue;
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     rules.push(
-      `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${toBase64(bytes)}) format("truetype")}`,
+      `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${formatBase64(bytes)}) format("truetype")}`,
     );
   }
   return rules;
@@ -91,11 +91,11 @@ async function createPageFontRules(
       );
       if (!source) continue;
       const url = new URL(source[2]!, sheet.href ?? document.baseURI).href;
-      const { bytes, type } = await fetchData(url, options, 'font');
+      const { bytes, type } = await loadData(url, options, 'font');
       rules.push(
         rule.cssText.replace(
           /src:[^;]*;/,
-          `src:url(data:${type};base64,${toBase64(bytes)});`,
+          `src:url(data:${type};base64,${formatBase64(bytes)});`,
         ),
       );
     }
@@ -109,7 +109,7 @@ async function applyFonts(
   svgText: string,
   options: WarBarChartExport,
 ): Promise<void> {
-  const used = familiesIn(svgText);
+  const used = getFamilies(svgText);
   const rules = [
     ...createGivenFontRules(used, options),
     ...(await createPageFontRules(used, options)),
@@ -131,12 +131,12 @@ async function applyImages(
       image.getAttribute('href') ??
       image.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
     if (!url || url.startsWith('data:')) continue;
-    const { bytes, type } = await fetchData(
+    const { bytes, type } = await loadData(
       new URL(url, document.baseURI).href,
       options,
       'image',
     );
-    image.setAttribute('href', `data:${type};base64,${toBase64(bytes)}`);
+    image.setAttribute('href', `data:${type};base64,${formatBase64(bytes)}`);
   }
 }
 

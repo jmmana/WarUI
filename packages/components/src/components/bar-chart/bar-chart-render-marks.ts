@@ -2,7 +2,6 @@
 import { nothing, svg } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { renderPattern } from './bar-chart-encoding.js';
-import { color } from './bar-chart-conditional.js';
 import { renderGrid } from './bar-chart-annotations.js';
 import { type BarShape } from './bar-chart-layout.js';
 import { handleBarPress } from './bar-chart-bar-events.js';

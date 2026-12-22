@@ -17,25 +17,15 @@ var r = {
 	rankDescending: "Rank, largest to smallest",
 	index: "Index"
 };
-function i(e) {
-	let i = e.config.showValuesAs?.mode ?? "none";
-	return t`<div
-    class="value-dialog"
-    part="value-dialog"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="vd-title"
-    data-id=${e.id}
-    @keydown=${(t) => {
-		if (t.key === "Escape") t.stopPropagation(), e.onCancel();
-		else if (t.key === "Tab") {
-			let e = t.currentTarget.querySelectorAll("select,input,button"), n = e[0], r = e[e.length - 1], i = t.currentTarget.getRootNode();
-			t.shiftKey && i.activeElement === n ? (t.preventDefault(), r?.focus()) : !t.shiftKey && i.activeElement === r && (t.preventDefault(), n?.focus());
-		}
-	}}
-  >
-    <h2 id="vd-title">${e.title}</h2>
-    <label
+function i(e, t) {
+	if (t.key === "Escape") t.stopPropagation(), e.onCancel();
+	else if (t.key === "Tab") {
+		let e = t.currentTarget.querySelectorAll("select,input,button"), n = e[0], r = e[e.length - 1], i = t.currentTarget.getRootNode();
+		t.shiftKey && i.activeElement === n ? (t.preventDefault(), r?.focus()) : !t.shiftKey && i.activeElement === r && (t.preventDefault(), n?.focus());
+	}
+}
+function a(e, n) {
+	return t`<label
       >Aggregate
       <select
         data-field="aggregate"
@@ -58,12 +48,14 @@ function i(e) {
 		mode: t.target.value
 	} })}
       >
-        ${e.modes.map((e) => t`<option value=${e} ?selected=${e === i}>
+        ${e.modes.map((e) => t`<option value=${e} ?selected=${e === n}>
               ${r[e] ?? e}
             </option>`)}
       </select></label
-    >
-    <label
+    >`;
+}
+function o(e, n) {
+	return t`<label
       >Caption
       <input
         data-field="caption"
@@ -80,11 +72,26 @@ function i(e) {
         max="10"
         .value=${String(e.config.showValuesAs?.format?.decimals ?? "")}
         @input=${(t) => e.onChange({ showValuesAs: {
-		mode: i,
+		mode: n,
 		...e.config.showValuesAs,
 		format: { decimals: Number(t.target.value) }
 	} })}
-    /></label>
+    /></label>`;
+}
+function s(e) {
+	let r = e.config.showValuesAs?.mode ?? "none";
+	return t`<div
+    class="value-dialog"
+    part="value-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="vd-title"
+    data-id=${e.id}
+    @keydown=${(t) => i(e, t)}
+  >
+    <h2 id="vd-title">${e.title}</h2>
+    ${a(e, r)}
+    ${o(e, r)}
     ${e.error ? t`<p class="error" role="alert" aria-live="assertive">
             ${e.error}
           </p>` : n}
@@ -99,19 +106,19 @@ function i(e) {
   </div>`;
 }
 // packages/components/dist/components/pivot-grid/features/value-dialog.js
-function a(e, t) {
+function c(e, t) {
 	let r = e.dialog;
 	if (!r) return n;
-	let a = e.getValueField(r.id);
-	if (!a) return n;
-	let o = {
-		...a,
+	let i = e.getValueField(r.id);
+	if (!i) return n;
+	let a = {
+		...i,
 		...r.draft
 	};
-	return i({
+	return s({
 		id: r.id,
-		title: `Value field settings: ${a.caption ?? a.field}`,
-		config: o,
+		title: `Value field settings: ${i.caption ?? i.field}`,
+		config: a,
 		aggregates: t,
 		modes: [
 			"none",
@@ -148,7 +155,7 @@ function a(e, t) {
 		onCancel: () => e.closeValueFieldDialog()
 	});
 }
-var o = e`
+var l = e`
   .value-dialog {
     position: fixed;
     inset-block-start: 20%;
@@ -171,4 +178,4 @@ var o = e`
     gap: 0.125rem;
   }
 `;
-export { a as render, o as styles };
+export { c as render, l as styles };

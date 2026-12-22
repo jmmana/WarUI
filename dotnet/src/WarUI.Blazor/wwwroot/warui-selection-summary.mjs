@@ -1,6 +1,6 @@
 import { r as e } from "./warui-lit.mjs";
 import { a as t, t as n } from "./warui-lit-html.mjs";
-import { i as r } from "./warui-pivot-interact.mjs";
+import { r } from "./warui-pivot-interact.mjs";
 // packages/components/dist/components/pivot-grid/features/selection-summary.js
 function i(e) {
 	let i = e.selection;

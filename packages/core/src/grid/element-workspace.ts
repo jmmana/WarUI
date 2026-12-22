@@ -6,9 +6,7 @@
 import type { ColumnDef } from './create-grid.js';
 import type { WarGridElement } from './element.js';
 import type { WarGridTexts } from './element-texts.js';
-import { formatCellText } from './local-data.js';
 import type { PopupMenuItem, PopupMenuOptions } from './popup-menu.js';
-import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 
 type Row = Record<string, unknown>;
 type Grid = WarGridElement<Row>;
@@ -131,11 +129,55 @@ export interface WarGridExportOptions {
    * Numbers and dates are never changed. Defaults to true.
    */
   readonly formulaGuard?: boolean;
+  /** CSV and TSV: starts the file with a UTF-8 BOM so Excel reads accents. */
+  readonly bom?: boolean;
   /** Return false to cancel, or other `rows` to change what is written. */
   readonly onBeforeExport?: (
     data: WarGridExportData,
   ) => boolean | void | { readonly rows: readonly (readonly unknown[])[] };
   readonly onAfterExport?: (data: WarGridExportData) => void;
+}
+
+/** The export methods of `<war-grid>`. */
+export interface WarGridExportMethods {
+  /**
+   * Writes the rows as a file or to the clipboard; false when cancelled.
+   *
+   * The export code downloads on the first call, and Safari refuses a
+   * clipboard write that waited for it. The toolbar menu downloads it when it
+   * opens; before calling `exportData('clipboard')` from your own button,
+   * preload it once, writing nothing:
+   * `grid.exportData('clipboard', { loadRows: async () => [], onBeforeExport: () => false })`
+   */
+  exportData(
+    format: WarGridExportFormat,
+    options?: WarGridExportOptions,
+  ): Promise<boolean>;
+  /** Downloads the rows as CSV; false when cancelled. */
+  exportCsv(options?: WarGridExportOptions): Promise<boolean>;
+  /** Downloads the rows as an Excel workbook; false when cancelled. */
+  exportXlsx(options?: WarGridExportOptions): Promise<boolean>;
+}
+
+/** Adds the export methods to the element; the writers load on first use. */
+export function applyExportMethods(prototype: object): void {
+  type Host = { readonly space: Pick<Workspace, 'exportData'> };
+  const methods: Record<string, unknown> = {
+    exportData(
+      this: Host,
+      format: WarGridExportFormat,
+      options?: WarGridExportOptions,
+    ) {
+      return this.space.exportData(format, options);
+    },
+    exportCsv(this: Host, options?: WarGridExportOptions) {
+      return this.space.exportData('csv', options);
+    },
+    exportXlsx(this: Host, options?: WarGridExportOptions) {
+      return this.space.exportData('xlsx', options);
+    },
+  };
+  Object.assign(prototype, methods);
 }
 
 export interface WarGridChromeState {
@@ -253,43 +295,10 @@ export function commandScore(query: string, text: string): number {
   return score;
 }
 
-/** RFC 4180: quotes a field that holds the delimiter, a quote or a line break. */
-const delimited = (
-  lines: readonly (readonly unknown[])[],
-  delimiter: string,
-): string =>
-  lines
-    .map((line) =>
-      line
-        .map((value) => {
-          const text =
-            typeof value === 'string'
-              ? value
-              : typeof value === 'number' ||
-                  typeof value === 'boolean' ||
-                  typeof value === 'bigint'
-                ? String(value)
-                : value instanceof Date
-                  ? value.toISOString()
-                  : value === null || value === undefined
-                    ? ''
-                    : JSON.stringify(value);
-          return text.includes(delimiter) || /["\r\n]/u.test(text)
-            ? `"${text.replaceAll('"', '""')}"`
-            : text;
-        })
-        .join(delimiter),
-    )
-    .join('\r\n');
-
-const save = (doc: Document, blob: Blob, fileName: string) => {
-  const link = doc.createElement('a');
-  const url = URL.createObjectURL(blob);
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+let exporter: typeof import('./element-export.js') | undefined;
+/** Downloads the export code the first time it is needed. */
+const loadExporter = async () =>
+  (exporter ??= await import('./element-export.js'));
 
 export function createWorkspace(
   element: Grid,
@@ -436,119 +445,14 @@ export function createWorkspace(
   ): Promise<boolean> => {
     const api = element.api;
     if (!api) return false;
-    const options = { ...config().exporting, ...overrides };
-    const scope = options.scope ?? 'filtered';
-    const source = options.loadRows
-      ? ((await options.loadRows()) as ReturnType<typeof api.getVisibleRows>)
-      : scope === 'all'
-        ? api.getState().rows
-        : scope === 'selected'
-          ? api.getState().selection.rowIds.flatMap((id) => {
-              const row = api.getRowNode(id)?.data;
-              return row ? [row] : [];
-            })
-          : api.getVisibleRows();
-    const shown = columns().filter((column) =>
-      options.columns ? options.columns.includes(column.id) : !column.hidden,
-    );
-    const raw = options.useRawValues || format === 'json' || format === 'xlsx';
-    // JSON is data and the workbook writer types its own cells; the text
-    // formats are opened by spreadsheets, which run what looks like a formula.
-    const guard =
-      options.formulaGuard !== false && format !== 'json' && format !== 'xlsx';
-    const matrix = source.map((row) =>
-      shown.map((column) => {
-        const value = api.getCellValue(row, column.id);
-        const written = raw
-          ? value
-          : column.valueFormatter
-            ? column.valueFormatter(value, row)
-            : formatCellText(value);
-        return guard && typeof value === 'string'
-          ? protectSpreadsheetValue(written, { formulaGuard: 'prefix' })
-          : written;
-      }),
-    );
-    const base = (options.fileName ?? 'export').replace(/\.[a-z]+$/iu, '');
-    let data: WarGridExportData = {
-      format,
-      fileName: format === 'clipboard' ? base : `${base}.${format}`,
-      columns: shown.map((column) => ({
-        id: column.id,
-        header: headerOf(column),
-      })),
-      rows: matrix,
-    };
-    const answer = options.onBeforeExport?.(data);
-    if (answer === false) return false;
-    if (answer && typeof answer === 'object')
-      data = { ...data, rows: answer.rows };
-    const headers = data.columns.map((column) => column.header);
-    const lines =
-      options.includeHeaders === false ? data.rows : [headers, ...data.rows];
-    const doc = element.ownerDocument;
-    if (format === 'clipboard')
-      await doc.defaultView?.navigator.clipboard?.writeText(
-        delimited(lines, '\t'),
-      );
-    else if (format === 'json')
-      save(
-        doc,
-        new Blob(
-          [
-            JSON.stringify(
-              data.rows.map((row) =>
-                Object.fromEntries(
-                  data.columns.map((column, index) => [column.id, row[index]]),
-                ),
-              ),
-              null,
-              2,
-            ),
-          ],
-          { type: 'application/json' },
-        ),
-        data.fileName,
-      );
-    else if (format === 'xlsx') {
-      // The workbook writer is loaded only when a workbook is asked for. It
-      // reads the rows itself, so `onBeforeExport` can cancel it but not
-      // change its values.
-      const { createXlsxExport } = await import('./xlsx-export.js');
-      const file = createXlsxExport(
-        api,
-        {
-          format: 'xlsx',
-          fileName: base,
-          columns: shown.map((column) => column.id),
-          includeHeader: options.includeHeaders !== false,
-        },
-        () => undefined,
-        () => undefined,
-        source,
-      );
-      save(
-        doc,
-        new Blob([file.bytes], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        }),
-        file.fileName,
-      );
-    } else
-      save(
-        doc,
-        new Blob([delimited(lines, format === 'tsv' ? '\t' : ',')], {
-          type: format === 'tsv' ? 'text/tab-separated-values' : 'text/csv',
-        }),
-        data.fileName,
-      );
-    options.onAfterExport?.(data);
-    emit('war-export', {
-      format,
-      fileName: data.fileName,
-      rows: data.rows.length,
+    // Once loaded it is called at once: the clipboard needs the user gesture.
+    const code = exporter ?? (await loadExporter());
+    // The grid may be gone or rebuilt while the code was downloading.
+    if (element.api !== api) return false;
+    return code.createGridExport({ element, api, emit }, format, {
+      ...config().exporting,
+      ...overrides,
     });
-    return true;
   };
   const formats = () => config().exporting?.formats ?? allFormats;
   const formatLabel = (format: WarGridExportFormat) =>
@@ -556,6 +460,7 @@ export function createWorkspace(
 
   /** Items of the export menu: formats, then the scope as radio-like checks. */
   const exportItems = (redraw: () => void): PopupMenuItem[] => {
+    void loadExporter().catch(() => undefined);
     const text = words();
     const selected = element.api?.getState().selection.rowIds.length ?? 0;
     let scope = scopeChoice ?? config().exporting?.scope ?? 'filtered';

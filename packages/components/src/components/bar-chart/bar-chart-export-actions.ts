@@ -1,7 +1,7 @@
 // Print, share and download actions of the export; loaded on the first one.
-import { download, printSvg } from './bar-chart-export-save.js';
+import { createDownload, openSvgPrint } from './bar-chart-export-save.js';
 import type { BarChartHost } from './bar-chart-host.js';
-import { printDocument, printPages } from './bar-chart-print-window.js';
+import { openPrintDocument, openPrintPages } from './bar-chart-print-window.js';
 
 /** Offers the chart image to the system share sheet, or downloads it. */
 async function applyExportShare(
@@ -13,7 +13,7 @@ async function applyExportShare(
   });
   if (navigator.canShare?.({ files: [file] }))
     await navigator.share({ files: [file], title: chart.label });
-  else download(file, file.name);
+  else createDownload(file, file.name);
 }
 
 /** Prints, shares or downloads the chart. */
@@ -23,10 +23,10 @@ export async function applyExportFormat(
   name: (extension: string) => string,
 ): Promise<void> {
   if (format === 'print' && chart.print?.paginate)
-    printPages(await chart.getPrintPages(), chart.label);
+    openPrintPages(await chart.getPrintPages(), chart.label);
   else if (format === 'print' && chart.print)
-    printDocument(chart.printMarkup());
-  else if (format === 'print') printSvg(chart.toSVG(), chart.label);
+    openPrintDocument(chart.printMarkup());
+  else if (format === 'print') openSvgPrint(chart.toSVG(), chart.label);
   else if (format === 'share') await applyExportShare(chart, name('png'));
-  else download(await chart.toBlob(format), name(format));
+  else createDownload(await chart.toBlob(format), name(format));
 }

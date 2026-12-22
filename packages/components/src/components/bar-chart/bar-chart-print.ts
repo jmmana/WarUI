@@ -94,4 +94,7 @@ export function pageCaption(
     .replaceAll('{total}', String(total));
 }
 
-export { printDocument, printPages } from './bar-chart-print-window.js';
+export {
+  openPrintDocument as printDocument,
+  openPrintPages as printPages,
+} from './bar-chart-print-window.js';

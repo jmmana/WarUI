@@ -9,6 +9,7 @@ import { formatValue } from './bar-chart-series-style.js';
 import { formatSummary, getTongue, formatText, emitAnnouncement } from './bar-chart-series-text.js';
 import { getExportHeader, getExportRows } from './bar-chart-feature-load.js';
 import type { BarChartHost } from './bar-chart-host.js';
+import type { WarTableExportOptions } from '../../base/war-table-export-element.js';
 
 /** Public methods: export. */
 export class BarChartApiExport extends BarChartApiOverlay {
@@ -44,6 +45,20 @@ export class BarChartApiExport extends BarChartApiOverlay {
     );
   }
 
+  /** Downloads the data table as CSV, safe against spreadsheet formulas. */
+  async exportCsv(options?: WarTableExportOptions): Promise<boolean> {
+    const chart = this as unknown as BarChartHost;
+    const code = await import('../chart-kit/chart-table-export.js');
+    return code.createBarDownload(chart, 'csv', options);
+  }
+
+  /** Downloads the data table as an Excel workbook. */
+  async exportXlsx(options?: WarTableExportOptions): Promise<boolean> {
+    const chart = this as unknown as BarChartHost;
+    const code = await import('../chart-kit/chart-table-export.js');
+    return code.createBarDownload(chart, 'xlsx', options);
+  }
+
   /** JSON of the processed data. */
   toJSONText(): string {
     const chart = this as unknown as BarChartHost;
@@ -59,8 +74,8 @@ export class BarChartApiExport extends BarChartApiOverlay {
   async toBlob(format: 'png' | 'svg' | 'csv' | 'json' | 'pdf'): Promise<Blob> {
     const chart = this as unknown as BarChartHost;
     if (format === 'png') {
-      const { toPng } = await import('./bar-chart-export-save.js');
-      return toPng(chart.toSVG(), this.exportOptions?.scale);
+      const { createPng } = await import('./bar-chart-export-save.js');
+      return createPng(chart.toSVG(), this.exportOptions?.scale);
     }
     if (format === 'pdf') return chart.exportPDF();
     if (

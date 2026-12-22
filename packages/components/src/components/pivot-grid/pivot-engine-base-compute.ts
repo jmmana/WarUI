@@ -7,6 +7,21 @@ import { PIVOT_ADDITIVE_AGGREGATES } from './pivot-values.js';
 import { PivotEngineCellsBase } from './pivot-engine-base-cells.js';
 
 
+/** Describes each value definition for the plain result. */
+function getValueSummaries(defs: ValueDef[]): WarPivotGridResult['values'] {
+  return defs.map((d) => ({
+    field: d.field,
+    id: d.id,
+    aggregate: d.aggregate,
+    caption: d.caption,
+    ...(d.cfg.totalCaption ? { totalCaption: d.cfg.totalCaption } : {}),
+    ...(d.cfg.weightField ? { weightField: d.cfg.weightField } : {}),
+    ...(d.cfg.showValuesAs && d.cfg.showValuesAs.mode !== 'none'
+      ? { showValuesAs: d.cfg.showValuesAs.mode }
+      : {}),
+  }));
+}
+
 /** Computation of the plain result. */
 export class PivotEngineComputeBase extends PivotEngineCellsBase {
   // --------------------------------------------------------------- result
@@ -19,12 +34,7 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
     const defs = this.valueDefs();
     const diagnostics: string[] = [...this.layoutDiag];
     const errors: NonNullable<WarPivotGridResult['errors']> = {};
-    const markError = (
-      k: string,
-      vi: number,
-      kind: string,
-      records: number[],
-    ) => {
+    const markError = (k: string, vi: number, kind: string, records: number[]) => {
       (errors[k] ??= {})[vi] = { kind, records };
     };
     const raw = new Map<string, unknown[]>();
@@ -50,17 +60,7 @@ export class PivotEngineComputeBase extends PivotEngineCellsBase {
       schemaVersion: PIVOT_RESULT_VERSION,
       rowTree,
       colTree,
-      values: defs.map((d) => ({
-        field: d.field,
-        id: d.id,
-        aggregate: d.aggregate,
-        caption: d.caption,
-        ...(d.cfg.totalCaption ? { totalCaption: d.cfg.totalCaption } : {}),
-        ...(d.cfg.weightField ? { weightField: d.cfg.weightField } : {}),
-        ...(d.cfg.showValuesAs && d.cfg.showValuesAs.mode !== 'none'
-          ? { showValuesAs: d.cfg.showValuesAs.mode }
-          : {}),
-      })),
+      values: getValueSummaries(defs),
       cells,
       ...(rawOut ? { raw: rawOut } : {}),
       ...(Object.keys(errors).length ? { errors } : {}),
