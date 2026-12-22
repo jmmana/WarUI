@@ -11,7 +11,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { computeWindow } from './data-view-virtual-groups-detail.js';
 import { layoutSwitcherTemplate, handleStripScrolled } from './data-view-masonry-strip-index.js';
-import { remoteModule, remoteLoaded } from './data-view-remote-mutations.js';
+import { remoteModule, remoteLoaded, handleRemoteLoad } from './data-view-remote-mutations.js';
 import { localGroupsTemplate } from './data-view-row-rendering.js';
 import { searchTemplate, loadingResult, emptyTemplateResult, showEmpty, facetPanel } from './data-view-facets-search-layout.js';
 import { sortTemplate } from './data-view-sort-data-state.js';
@@ -115,23 +115,15 @@ function applyRenderForRender(host: DataViewHost) {
     : nothing;
 }
 
-/** Views whose remote group code failed to load, until the user retries. */
-const remoteFailed = new WeakSet<DataViewHost>();
-
 /** Renders remote groups, loading their code first when needed. */
 function renderRemoteGroups(host: DataViewHost) {
   const remote = remoteLoaded(host);
   if (remote) return remote.renderGroupRows(host);
-  const retry = () => {
-    remoteFailed.delete(host);
-    host.requestUpdate();
-  };
-  if (remoteFailed.has(host))
-    return html`<div role="alert" part="error">${host.getMessage('announce.loadError')}<button @click=${retry}>Retry</button></div>`;
-  void remoteModule(host).then((module: unknown) => {
-    if (!module) remoteFailed.add(host);
-    host.requestUpdate();
-  });
+  if (host.state !== 'error')
+    void handleRemoteLoad(host, host.lastQuery, () => {
+      host.loadQueued = false;
+      host.requestUpdate();
+    });
   return nothing;
 }
 

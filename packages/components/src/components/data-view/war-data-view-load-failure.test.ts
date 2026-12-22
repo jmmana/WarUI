@@ -95,6 +95,28 @@ test('the first paint waits for the breakpoint code', async () => {
   expect(element.layout).toBe('grid');
 });
 
+test('a provider or stream whose code cannot load shows the error with Retry', async () => {
+  const load = fail(remote);
+  const provider = { load: () => Promise.resolve([{ id: 1 }]) };
+  const stream = { subscribe: () => () => undefined };
+  for (const source of [provider, stream]) {
+    const element = document.createElement('war-data-view') as WarDataView;
+    element.keyField = 'id';
+    const onError = vi.fn();
+    element.loadError = onError;
+    if (source === provider) element.dataProvider = provider;
+    else element.data = stream as never;
+    document.body.append(element);
+    await vi.waitFor(() => expect(element.loadState).toBe('error'));
+    expect(onError).toHaveBeenCalledTimes(1);
+    const calls = load.mock.calls.length;
+    element.shadowRoot!.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+    expect(load.mock.calls.length).toBeGreaterThan(calls);
+    element.remove();
+  }
+});
+
 test('remote groups render after a delayed load', async () => {
   const { release } = delay(remote, loads.remote);
   const element = make((view) => {

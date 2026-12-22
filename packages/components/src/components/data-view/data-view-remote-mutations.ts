@@ -91,9 +91,30 @@ export function handleRequest(
     host.loadQueued = false;
     return m.request.call(host, source, refresh, query, revalidate);
   };
-  if (loaded) return run(loaded);
+  return loaded ? run(loaded) : handleRemoteLoad(host, query, run);
+}
+/**
+ * Runs `run` once the remote code is here. If it cannot load, the view goes to
+ * the error state once, and Retry repeats the request.
+ */
+export function handleRemoteLoad(
+  host: DataViewHost,
+  query: WarDataViewQuery,
+  run: (module: typeof import('./features/remote.js')) => void | Promise<void>,
+): Promise<void> {
   host.loadQueued = true;
-  return remoteModule(host).then(run);
+  return remoteModule(host).then(
+    (module: typeof import('./features/remote.js') | undefined) => {
+      if (module) return run(module);
+      if (!host.loadQueued) return;
+      host.loadQueued = false;
+      host.lastQuery = query;
+      host.setLoadState('loading', 'request');
+      fail(host, {
+        message: host.getMessage('announce.loadError'),
+      } as WarDataViewError);
+    },
+  );
 }
 /** Executes fail for WarDataView. */
 export function fail(host: DataViewHost, error: WarDataViewError): void {
