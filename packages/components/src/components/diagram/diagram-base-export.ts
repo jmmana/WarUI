@@ -1,5 +1,5 @@
 import { DiagramBaseDiagnostics } from './diagram-base-diagnostics.js';
-import { exportPng, exportSvg } from './diagram-export.js';
+import { createPngExport, exportSvg } from './diagram-export.js';
 import { getDiagramHost } from './diagram-host.js';
 import type { DiagramPngOptions,DiagramSvgOptions } from './diagram-types.js';
 
@@ -18,5 +18,5 @@ export class DiagramBaseExport extends DiagramBaseDiagnostics {
    * Throws a DiagramExportError when the output would exceed `maxPixels`
    * or when the browser refuses to read the canvas. A number is the scale.
    */
-  exportPng(options: number | DiagramPngOptions = {}): Promise<Blob> { return exportPng(getDiagramHost(this), options); }
+  exportPng(options: number | DiagramPngOptions = {}): Promise<Blob> { return createPngExport(getDiagramHost(this), options); }
 }

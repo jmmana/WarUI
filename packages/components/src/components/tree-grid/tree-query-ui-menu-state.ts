@@ -93,7 +93,7 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     return html`<div class="mbody">
       <select
         data-mop
-        aria-label="Operator"
+        aria-label=${this.grid.intl.getBuiltInText('ui.operator', 'Operator')}
         .value=${op}
         @change=${this.updateMenuDraft('operator')}
       >
@@ -104,7 +104,7 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
           ? nothing
           : html`<input
               data-mvalue
-              aria-label="Value"
+              aria-label=${this.grid.intl.getBuiltInText('ui.value', 'Value')}
               .value=${d.value ?? ''}
               @input=${this.updateMenuDraft('value')}
             />`
@@ -113,7 +113,7 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
         op === 'between'
           ? html`<input
               data-mvalue2
-              aria-label="Upper bound"
+              aria-label=${this.grid.intl.getBuiltInText('ui.upperBound', 'Upper bound')}
               .value=${d.valueTo ?? ''}
               @input=${this.updateMenuDraft('valueTo')}
             />`
@@ -142,27 +142,27 @@ export abstract class TreeQueryUiMenuState extends TreeQueryUiBase {
     return html`
       <select
         data-mjoin
-        aria-label="Join"
+        aria-label=${this.grid.intl.getBuiltInText('ui.join', 'Join')}
         .value=${d.join ?? 'AND'}
         @change=${this.updateMenuDraft('join')}
       >
-        <option value="AND">AND</option>
-        <option value="OR">OR</option>
+        <option value="AND">${this.grid.intl.getBuiltInText('ui.and', 'AND')}</option>
+        <option value="OR">${this.grid.intl.getBuiltInText('ui.or', 'OR')}</option>
       </select>
       <select
         data-mop2
-        aria-label="Second operator"
+        aria-label=${this.grid.intl.getBuiltInText('ui.secondOperator', 'Second operator')}
         .value=${d.operator2 ?? ''}
         @change=${this.updateMenuDraft('operator2')}
       >
-        <option value="">No second condition</option>
+        <option value="">${this.grid.intl.getBuiltInText('ui.noSecond', 'No second condition')}</option>
         ${ops.map((o) => html`<option value=${o} ?selected=${o === d.operator2}>${OP_LABEL[o] ?? o}</option>`)}
       </select>
       ${
         d.operator2 && d.operator2 !== 'blank' && d.operator2 !== 'notBlank'
           ? html`<input
               data-mvalue-b
-              aria-label="Second value"
+              aria-label=${this.grid.intl.getBuiltInText('ui.secondValue', 'Second value')}
               .value=${d.value2 ?? ''}
               @input=${this.updateMenuDraft('value2')}
             />`

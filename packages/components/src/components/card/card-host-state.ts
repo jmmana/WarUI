@@ -2,7 +2,7 @@ import { CardLocalize } from './card-i18n.js';
 import { CompositionGuard } from './card-format.js';
 import type { CardSlotName } from './card-regions.js';
 import { CardValidation } from './card-integration.js';
-import { CardActions } from './card-actions.js';
+import type { CardActions } from './card-actions.js';
 import type { CardMetrics } from './card-reliability.js';
 import type { CardTokenReport } from './card-theme.js';
 import type { WarCard } from './war-card.js';
@@ -36,7 +36,7 @@ export interface CardHostState {
   pendingAnnouncement: string | undefined;
   selectedByUser: boolean;
   warnedName: boolean;
-  actions: CardActions;
+  actions: CardActions | undefined;
   onActionKey: (event: KeyboardEvent) => void;
   observer: MutationObserver | undefined;
   lastValidity: string;

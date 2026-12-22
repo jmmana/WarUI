@@ -33,6 +33,8 @@ export class DataViewInternalStateBase extends DataViewEventPropertiesBase {
 
   protected loadQueued = false;
 
+  protected persistBefore?: unknown[];
+
   protected currentSignal?: AbortSignal;
 
   protected lastQuery: WarDataViewQuery = {};

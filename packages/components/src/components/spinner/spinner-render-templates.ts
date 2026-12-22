@@ -11,7 +11,7 @@ import { resolvedButtonLabelMode, getResolvedButtonLoadingText } from './spinner
 import { renderDrawing } from './spinner-frames-drawing.js';
 import { getStatusMessages, hasLiveRegions, renderMark, resolvedCycleMs, resolvedMessages } from './spinner-messages-render-state.js';
 import { getResolvedTransition } from './spinner-progress-state.js';
-import { cancelText } from './spinner-role-semantics.js';
+import { cancelText, getRetryText } from './spinner-role-semantics.js';
 
 /** The shared values every spinner render path needs. */
 export interface SpinnerRenderContext {
@@ -129,7 +129,7 @@ function renderSpinnerEtaActions(host: SpinnerHost): TemplateResult {
         class="retry"
         type="button"
         @click=${host.handleRetry}
-        >${host.retryLabel || 'Retry'}</button
+        >${getRetryText(host)}</button
       >`
     : nothing}${host.cancelVisible
     ? html`<button

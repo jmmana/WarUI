@@ -5,6 +5,11 @@ import { warOrgChartLabelBox, type WarOrgChartPlaced } from './org-layout.js';
 import type { WarOrgChartNode } from './org-tree.js';
 import { str, initials, clip } from './org-constants.js';
 import type { OrgChartHost } from './org-host.js';
+import type * as DecorationsModule from './features/decorations.js';
+import type * as EditingModule from './features/editing.js';
+
+type Decorations = typeof DecorationsModule;
+type Editing = typeof EditingModule;
 
 /** Executes sizeOf for WarOrgChart. */
 export function sizeOf(host: OrgChartHost, node: WarOrgChartNode): { width: number; height: number } {
@@ -111,51 +116,6 @@ function renderCardToggle(host: OrgChartHost, mark: WarChartMark, p: WarOrgChart
   return button;
 }
 
-/** Renders stacked mini-avatars and per-node quick action buttons on a card. */
-function renderCardActions(host: OrgChartHost, mark: WarChartMark, p: WarOrgChartPlaced, meta: ReturnType<typeof computeCardMeta>) {
-  const { node, rtl, detail, kids } = meta;
-  const stackedKids =
-    host.avatarStack && kids.length && detail
-      ? kids
-          .slice(0, 4)
-          .map(
-            (k, i) =>
-              svg`<g transform="translate(${rtl ? 12 + i * 14 : p.width - 12 - i * 14} ${p.height - 10})"><circle r="8" style="fill:${mark.color};stroke:var(--war-color-surface);stroke-width:1.5"></circle><text text-anchor="middle" dominant-baseline="central" style="font-size:7px;fill:var(--war-color-surface)">${initials(host.nameOf(k))}</text></g>`,
-          )
-      : '';
-  let actionX = 6;
-  const actionButtons =
-    host.nodeActions && detail
-      ? host.getActionLinks(node.key).map((link) => {
-          const w = link.label.length * 5.5 + 12;
-          const x = actionX;
-          actionX += w + 4;
-          const run = (): void => {
-            host.runAction(node.key, link.id);
-          };
-          return svg`<g class="node-action" part="node-action" role="button" tabindex="0"
-            aria-label="${link.label}: ${mark.label}" transform="translate(${rtl ? p.width - x - w : x} ${p.height - 8})"
-            @pointerdown=${(e: Event) => e.stopPropagation()}
-            @dblclick=${(e: Event) => e.stopPropagation()}
-            @click=${(e: Event) => {
-              e.stopPropagation();
-              run();
-            }}
-            @keydown=${(e: KeyboardEvent) => {
-              e.stopPropagation();
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                run();
-              }
-            }}>
-            <rect width=${w} height="16" rx="8"></rect>
-            <text x=${w / 2} y="8" text-anchor="middle" dominant-baseline="central">${link.label}</text>
-          </g>`;
-        })
-      : '';
-  return { stackedKids, actionButtons };
-}
-
 /** Renders card lines, badge pill, and diff/span/succession status tags. */
 function renderCardLabels(host: OrgChartHost, mark: WarChartMark, p: WarOrgChartPlaced, meta: ReturnType<typeof computeCardMeta>) {
   const { lines, detail, text, badge, diff, span, gap, textX, vertical, showAvatar, rtl } = meta;
@@ -188,13 +148,15 @@ function renderCardLabels(host: OrgChartHost, mark: WarChartMark, p: WarOrgChart
 }
 
 /** Executes card for WarOrgChart. */
-export function card(host: OrgChartHost, mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number,): SVGTemplateResult {
+export function renderCard(host: OrgChartHost, mark: WarChartMark, index: number, p: WarOrgChartPlaced, zoom: number,): SVGTemplateResult {
   const meta = computeCardMeta(host, p, zoom);
   const { node, rtl, photo, round, avatarX, showAvatar, ring } = meta;
   const button = renderCardToggle(host, mark, p, meta);
-  const { stackedKids, actionButtons } = renderCardActions(host, mark, p, meta);
+  const { stackedKids = '', actionButtons = '' } =
+    host.feature<Decorations>('decorations')?.renderCardActions(host, mark, p, meta) ?? {};
   return svg`<g part="node" style="transform:translate(${p.x}px,${p.y}px);${host.animated ? 'transition:transform .35s ease' : ''}"
-      @pointerdown=${(e: PointerEvent) => host.onDrag(e, node.key)}
+      @pointerdown=${(e: PointerEvent) =>
+        host.feature<Editing>('editing')?.handleDrag(host, e, node.key)}
       @dblclick=${() => host.startEdit(node.key)}>
     <rect class="shape" width=${p.width} height=${p.height} rx=${round}
       style="fill:var(--war-color-surface);stroke:${ring || 'var(--war-color-border)'};stroke-width:${ring ? 3 : 1};${node.vacant ? 'stroke-dasharray:5 3;' : ''}${host.dragging === node.key ? 'opacity:.5;' : ''}"></rect>
@@ -208,31 +170,7 @@ export function card(host: OrgChartHost, mark: WarChartMark, index: number, p: W
     }
     ${renderCardLabels(host, mark, p, meta)}
     ${stackedKids}${button}${actionButtons}
-    ${
-      host.editing === node.key
-        ? svg`<foreignObject x="4" y=${p.height / 2 - 13} width=${p.width - 8} height="26">
-            <input class="inline-edit" aria-label="Name of ${mark.label}" .value=${host.nameOf(node)}
-              @pointerdown=${(e: Event) => e.stopPropagation()}
-              @click=${(e: Event) => e.stopPropagation()}
-              @dblclick=${(e: Event) => e.stopPropagation()}
-              @keydown=${(e: KeyboardEvent) => {
-                e.stopPropagation();
-                if (e.key === 'Enter')
-                  host.finishEdit(
-                    node.key,
-                    (e.target as HTMLInputElement).value,
-                  );
-                else if (e.key === 'Escape')
-                  host.finishEdit(node.key, undefined);
-              }}
-              @blur=${(e: Event) =>
-                host.finishEdit(
-                  node.key,
-                  (e.target as HTMLInputElement).value,
-                )}>
-          </foreignObject>`
-        : ''
-    }
+    ${host.feature<Editing>('editing')?.renderEditor(host, mark, p, node) ?? ''}
   </g>`;
 }
 
@@ -256,3 +194,6 @@ export function spanFlag(host: OrgChartHost, node: WarOrgChartNode): string {
       ? `span ${node.children.length} < ${min}`
       : '';
 }
+
+// The old names stay importable from this path (deep imports of `./components/*`).
+export { renderCard as card };

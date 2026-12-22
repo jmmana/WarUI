@@ -63,7 +63,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
       role="group"
       tabindex=${first ? 0 : -1}
       aria-labelledby=${`t-${item.id}`}
-      aria-roledescription=${host.editable ? 'movable panel' : nothing}
+      aria-roledescription=${host.editable ? this.text('dashMovable') : nothing}
       aria-describedby=${item.description ? `d-${item.id}` : nothing}
       aria-description=${item.locked || item.static ? `${this.text('dashLockedBadge')}. ${this.getPanelPositionText(item.id)}` : editing ? `${this.getPanelPositionText(item.id)}. ${this.text('dashKeyMove')}` : this.getPanelPositionText(item.id)}
       aria-posinset=${host.order().findIndex((p) => p.id === item.id) + 1}
@@ -177,7 +177,7 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
           part="grid"
           role="region"
           aria-label=${this.label || this.text('dashLabel')}
-          aria-roledescription="dashboard"
+          aria-roledescription=${this.text('dashRole')}
           aria-colcount=${view.columns}
           data-breakpoint=${view.bp.name}
           ?data-stacked=${view.stacked}
@@ -232,9 +232,9 @@ export abstract class DashboardLayoutBaseRender extends DashboardLayoutBaseLifec
 
   protected override get defaultKeys(): Record<string, string> {
     return {
-      'Arrow keys': this.text('dashKeyFocus'),
-      Space: this.text('dashKeyMove'),
-      'Shift+Arrow': this.text('dashKeyResize'),
+      [this.text('dashKeyArrows')]: this.text('dashKeyFocus'),
+      [this.text('dashKeySpace')]: this.text('dashKeyMove'),
+      [this.text('dashKeyShiftArrow')]: this.text('dashKeyResize'),
     };
   }
 }

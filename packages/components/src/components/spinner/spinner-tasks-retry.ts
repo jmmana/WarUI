@@ -1,3 +1,4 @@
+import { getFailureText } from './spinner-role-semantics.js';
 import { clamp,enumOr } from '../../base/variants.js';
 import { DEFAULT_OUTCOME_MS,DEFAULT_SLOW_AFTER_MS,OUTCOMES } from './spinner-constants.js';
 import type { WarSpinnerTask,WarSpinnerTaskSummary } from './spinner-control.js';
@@ -96,7 +97,7 @@ export function handleFinishTask(host: SpinnerHost, name: string, state: 'done' 
     if (summary.failed.length > 0)
       void host.showOutcome(
         'error',
-        `${host.errorMessage}: ${summary.failed.join(', ')}`,
+        `${getFailureText(host)}: ${summary.failed.join(', ')}`,
       );
     else void host.hide('tasks');
   }

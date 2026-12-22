@@ -41,7 +41,7 @@ export class TreeToolbar {
     ];
     const out: ToolbarItem[] = [];
     for (const it of list) {
-      const item = typeof it === 'string' ? this.builtIn(it) : it;
+      const item = typeof it === 'string' ? this.getBuiltIn(it) : it;
       if (!item) {
         devWarn(
           'war-tree-grid',
@@ -62,31 +62,31 @@ export class TreeToolbar {
     }
     return out;
   }
-  private builtIn(id: string): ToolbarItem | undefined {
+  private getBuiltIn(id: string): ToolbarItem | undefined {
     switch (id) {
       case 'quickFilter':
         return {
           id,
           type: 'search',
-          label: 'Quick filter',
+          label: this.grid.intl.getBuiltInText('ui.quickFilter', 'Quick filter'),
           command: 'tree.quickFilter',
         };
       case 'expandAll':
-        return { id, label: 'Expand all', command: 'tree.expandAll' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.expandAll', 'Expand all'), command: 'tree.expandAll' };
       case 'collapseAll':
-        return { id, label: 'Collapse all', command: 'tree.collapseAll' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.collapseAll', 'Collapse all'), command: 'tree.collapseAll' };
       case 'density':
         return {
           id,
           type: 'toggle',
-          label: 'Density',
+          label: this.grid.intl.getBuiltInText('ui.density', 'Density'),
           command: 'tree.density',
           pressed: () =>
             !!this.grid.intl.density() &&
             this.grid.intl.density() !== 'compact',
         };
       case 'export':
-        return { id, label: 'Export', command: 'tree.export' };
+        return { id, label: this.grid.intl.getBuiltInText('ui.export', 'Export'), command: 'tree.export' };
       default:
         return undefined;
     }
@@ -209,7 +209,7 @@ export class TreeToolbar {
         data-tb-item=${item.id}
         data-tb-focus
         tabindex=${tab}
-        aria-label=${item.label ?? 'Search'}
+        aria-label=${item.label ?? this.grid.intl.getBuiltInText('ui.search', 'Search')}
         .value=${this.grid.quickSearch ?? ''}
         @input=${(e: Event) => {
           this.grid.quickSearch = (e.target as HTMLInputElement).value;
@@ -250,7 +250,7 @@ export class TreeToolbar {
     return html`<div
       class="toolbar"
       role="toolbar"
-      aria-label=${this.config.ariaLabel ?? 'Tree grid toolbar'}
+      aria-label=${this.config.ariaLabel ?? this.grid.intl.getBuiltInText('ui.toolbar', 'Tree grid toolbar')}
       aria-orientation="horizontal"
       @keydown=${this.onKey}
     >

@@ -1,19 +1,19 @@
 import { getWarGridClass } from '@warlockcode/warui-core/grid/element';
 import type { WarGridApi, WarGridRenderer } from './war-grid.js';
-import { type WarGridDetailOptions, type WarGridDetailPanels, type WarGridTree, type WarGridTreeOptions } from '@warlockcode/warui-core/grid/element-tree';
-import { type WarGridContextMenu, type WarGridHeaderMenu, type WarGridStatusBarOptions, type WarGridToolbarOptions } from '@warlockcode/warui-core/grid/element-chrome';
-import { type WarGridValidation, type WarGridValidationOptions } from '@warlockcode/warui-core/grid/element-validation';
-import { type WarGridTexts } from '@warlockcode/warui-core/grid/element-texts';
-import { type WarGridChanges, type WarGridChangesOptions } from '@warlockcode/warui-core/grid/element-changes';
-import { type WarGridCommand, type WarGridCommandPaletteOptions, type WarGridMenuOptions, type WarGridPersistenceOptions, type WarGridSideBarOptions } from '@warlockcode/warui-core/grid/element-workspace';
-import { type WarGridAccessOptions } from '@warlockcode/warui-core/grid/element-access';
-import { type WarGridServerData, type WarGridServerState } from '@warlockcode/warui-core/grid/element-server';
-import { type WarGridGrouping } from '@warlockcode/warui-core/grid/element-grouping';
-import { type WarGridColumnGroups } from '@warlockcode/warui-core/grid/element-column-groups';
-import { type WarGridSpreadsheetOptions } from '@warlockcode/warui-core/grid/element-spreadsheet';
-import { type WarGridGroupSyncOptions } from '@warlockcode/warui-core/grid/element-sync';
-import { type WarGridFormulaOptions } from '@warlockcode/warui-core/grid/element-formulas';
-import { type WarGridPivotOptions } from '@warlockcode/warui-core/grid/element-pivot';
+import type { WarGridDetailOptions, WarGridDetailPanels, WarGridTree, WarGridTreeOptions } from '@warlockcode/warui-core/grid/element-tree';
+import type { WarGridContextMenu, WarGridHeaderMenu, WarGridStatusBarOptions, WarGridToolbarOptions } from '@warlockcode/warui-core/grid/element-chrome';
+import type { WarGridValidation, WarGridValidationOptions } from '@warlockcode/warui-core/grid/element-validation';
+import type { WarGridTexts } from '@warlockcode/warui-core/grid/element-texts';
+import type { WarGridChanges, WarGridChangesOptions } from '@warlockcode/warui-core/grid/element-changes';
+import type { WarGridCommand, WarGridCommandPaletteOptions, WarGridMenuOptions, WarGridPersistenceOptions, WarGridSideBarOptions } from '@warlockcode/warui-core/grid/element-workspace';
+import type { WarGridAccessOptions } from '@warlockcode/warui-core/grid/element-access';
+import type { WarGridServerData, WarGridServerState } from '@warlockcode/warui-core/grid/element-server';
+import type { WarGridGrouping } from '@warlockcode/warui-core/grid/element-grouping';
+import type { WarGridColumnGroups } from '@warlockcode/warui-core/grid/element-column-groups';
+import type { WarGridSpreadsheetOptions } from '@warlockcode/warui-core/grid/element-spreadsheet';
+import type { WarGridGroupSyncOptions } from '@warlockcode/warui-core/grid/element-sync';
+import type { WarGridFormulaOptions } from '@warlockcode/warui-core/grid/element-formulas';
+import type { WarGridPivotOptions } from '@warlockcode/warui-core/grid/element-pivot';
 
 const WarGridBase = getWarGridClass();
 

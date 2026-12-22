@@ -1,4 +1,5 @@
 // Hosts of the annotation and zoom controllers.
+import { getChartPart } from './bar-chart-feature-gate.js';
 import type { WarBarChartZoom } from './bar-chart-types.js';
 import { getDirection, formatValue, getSeriesList, getSeriesLabel } from './bar-chart-series-style.js';
 import { isMirrored, emitAnnouncement } from './bar-chart-series-text.js';
@@ -24,6 +25,7 @@ export function createAnnotationHost(chart: BarChartHost) {
     set bands(value) {
       current().bands = value;
     },
+    parts: () => getChartPart<typeof import('./features/annotations.js')>(current(), 'annotations'),
     get annotations() {
       return current().annotations;
     },
@@ -75,6 +77,7 @@ export function getLayoutInput(chart: BarChartHost) {
 export function createZoomHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/zoom.js')>(current(), 'zoom'),
     get zoom() {
       return getZoomOptions(current());
     },

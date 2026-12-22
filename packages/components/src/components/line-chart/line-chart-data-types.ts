@@ -1,4 +1,4 @@
-import { type LineIssue, type LineSeriesOptions } from './line-chart-core.js';
+import type { LineIssue, LineSeriesOptions } from './line-chart-core-types.js';
 
 export type LineTransform =
   | {

@@ -56,6 +56,9 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  lastFilter?:
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined;
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
   caseSensitive?: boolean;
@@ -130,6 +133,14 @@ type NativeElement = HTMLElement & {
   columns?: readonly WarComboBoxColumn[] | undefined;
   stateReducer?: WarComboBoxStateReducer | undefined;
   middleware?: readonly WarComboBoxMiddleware[];
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
   plugins?: readonly AutoCompletePlugin[] | undefined;
   devtools?: boolean;
   debugLabel?: string;
@@ -180,14 +191,6 @@ type NativeElement = HTMLElement & {
   estimatedItemHeight?: number;
   estimateItemHeight?: ((item: unknown, index: number) => number) | undefined;
   groupHeaderHeight?: number;
-  iconField?: string | undefined;
-  avatarField?: string | undefined;
-  badgeField?: string | undefined;
-  separatorField?: string | undefined;
-  readonlyField?: string | undefined;
-  stickyGroups?: boolean;
-  collapsibleGroups?: boolean;
-  selectableGroups?: boolean;
   sourceOptions?: WarComboBoxSourceOptions | undefined;
   sourceParams?: unknown;
   prepareRequest?: ((context: { query: string }) => object) | undefined;
@@ -226,9 +229,6 @@ type NativeElement = HTMLElement & {
   testMode?: boolean;
   devWarnings?: boolean;
   suppressWarnings?: string;
-  lastFilter?:
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined;
   fuzzyMaxDistance?: number | undefined;
   searchFields?: readonly ('label' | 'description' | 'value')[] | undefined;
   fieldWeights?: readonly number[] | undefined;
@@ -761,6 +761,10 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarComboBox implements ControlValueAccessor {
+  readonly lastFilter = input<
+    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
+    | undefined
+  >();
   readonly defaultValue = input<string>();
   readonly filterMode = input<WarComboBoxFilterMode>();
   readonly caseSensitive = input<boolean>();
@@ -856,6 +860,14 @@ export class WarComboBox implements ControlValueAccessor {
   readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
   readonly stateReducer = input<WarComboBoxStateReducer | undefined>();
   readonly middleware = input<readonly WarComboBoxMiddleware[]>();
+  readonly iconField = input<string | undefined>();
+  readonly avatarField = input<string | undefined>();
+  readonly badgeField = input<string | undefined>();
+  readonly separatorField = input<string | undefined>();
+  readonly readonlyField = input<string | undefined>();
+  readonly stickyGroups = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly selectableGroups = input<boolean>();
   readonly plugins = input<readonly AutoCompletePlugin[] | undefined>();
   readonly devtools = input<boolean>();
   readonly debugLabel = input<string>();
@@ -914,14 +926,6 @@ export class WarComboBox implements ControlValueAccessor {
     ((item: unknown, index: number) => number) | undefined
   >();
   readonly groupHeaderHeight = input<number>();
-  readonly iconField = input<string | undefined>();
-  readonly avatarField = input<string | undefined>();
-  readonly badgeField = input<string | undefined>();
-  readonly separatorField = input<string | undefined>();
-  readonly readonlyField = input<string | undefined>();
-  readonly stickyGroups = input<boolean>();
-  readonly collapsibleGroups = input<boolean>();
-  readonly selectableGroups = input<boolean>();
   readonly sourceOptions = input<WarComboBoxSourceOptions | undefined>();
   readonly sourceParams = input<unknown>();
   readonly prepareRequest = input<
@@ -967,10 +971,6 @@ export class WarComboBox implements ControlValueAccessor {
   readonly testMode = input<boolean>();
   readonly devWarnings = input<boolean>();
   readonly suppressWarnings = input<string>();
-  readonly lastFilter = input<
-    | { query: string; ms: number; cached: boolean; narrowedFrom?: string }
-    | undefined
-  >();
   readonly fuzzyMaxDistance = input<number | undefined>();
   readonly searchFields = input<
     readonly ('label' | 'description' | 'value')[] | undefined
@@ -1589,6 +1589,8 @@ export class WarComboBox implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const lastFilter = this.lastFilter();
+      if (lastFilter !== undefined) control.lastFilter = lastFilter;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const filterMode = this.filterMode();
@@ -1740,6 +1742,24 @@ export class WarComboBox implements ControlValueAccessor {
       if (stateReducer !== undefined) control.stateReducer = stateReducer;
       const middleware = this.middleware();
       if (middleware !== undefined) control.middleware = middleware;
+      const iconField = this.iconField();
+      if (iconField !== undefined) control.iconField = iconField;
+      const avatarField = this.avatarField();
+      if (avatarField !== undefined) control.avatarField = avatarField;
+      const badgeField = this.badgeField();
+      if (badgeField !== undefined) control.badgeField = badgeField;
+      const separatorField = this.separatorField();
+      if (separatorField !== undefined) control.separatorField = separatorField;
+      const readonlyField = this.readonlyField();
+      if (readonlyField !== undefined) control.readonlyField = readonlyField;
+      const stickyGroups = this.stickyGroups();
+      if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const selectableGroups = this.selectableGroups();
+      if (selectableGroups !== undefined)
+        control.selectableGroups = selectableGroups;
       const plugins = this.plugins();
       if (plugins !== undefined) control.plugins = plugins;
       const devtools = this.devtools();
@@ -1848,24 +1868,6 @@ export class WarComboBox implements ControlValueAccessor {
       const groupHeaderHeight = this.groupHeaderHeight();
       if (groupHeaderHeight !== undefined)
         control.groupHeaderHeight = groupHeaderHeight;
-      const iconField = this.iconField();
-      if (iconField !== undefined) control.iconField = iconField;
-      const avatarField = this.avatarField();
-      if (avatarField !== undefined) control.avatarField = avatarField;
-      const badgeField = this.badgeField();
-      if (badgeField !== undefined) control.badgeField = badgeField;
-      const separatorField = this.separatorField();
-      if (separatorField !== undefined) control.separatorField = separatorField;
-      const readonlyField = this.readonlyField();
-      if (readonlyField !== undefined) control.readonlyField = readonlyField;
-      const stickyGroups = this.stickyGroups();
-      if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
-      const collapsibleGroups = this.collapsibleGroups();
-      if (collapsibleGroups !== undefined)
-        control.collapsibleGroups = collapsibleGroups;
-      const selectableGroups = this.selectableGroups();
-      if (selectableGroups !== undefined)
-        control.selectableGroups = selectableGroups;
       const sourceOptions = this.sourceOptions();
       if (sourceOptions !== undefined) control.sourceOptions = sourceOptions;
       const sourceParams = this.sourceParams();
@@ -1925,8 +1927,6 @@ export class WarComboBox implements ControlValueAccessor {
       const suppressWarnings = this.suppressWarnings();
       if (suppressWarnings !== undefined)
         control.suppressWarnings = suppressWarnings;
-      const lastFilter = this.lastFilter();
-      if (lastFilter !== undefined) control.lastFilter = lastFilter;
       const fuzzyMaxDistance = this.fuzzyMaxDistance();
       if (fuzzyMaxDistance !== undefined)
         control.fuzzyMaxDistance = fuzzyMaxDistance;

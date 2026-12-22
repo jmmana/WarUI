@@ -7,7 +7,7 @@ import {
   shallowRef,
   type App,
 } from 'vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarGrid as WarGridElement } from '@warlockcode/warui';
 import '@warlockcode/warui-core/grid/full';
 import { WarGrid } from './war-grid.js';
@@ -84,7 +84,8 @@ describe('Vue WarGrid', () => {
     expect(grid.textContent).toContain('People');
     expect(grid.getAttribute('density')).toBe('compact');
     expect(grid.hasAttribute('column-virtualization')).toBe(true);
-    expect(grid.groupingApi).toBeDefined();
+    // The grouping code loads on demand.
+    await vi.waitFor(() => expect(grid.groupingApi).toBeDefined());
   });
 
   it('keeps the sort across KeepAlive and disposes the grid on unmount', async () => {

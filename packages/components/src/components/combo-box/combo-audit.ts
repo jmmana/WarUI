@@ -11,7 +11,7 @@ export interface Violation {
  * The same rule set runs in the docs panel and in the unit tests; the browser matrix in
  * CI additionally runs axe itself through the Playwright integration.
  */
-export function auditCombo(box: WarComboBox): Violation[] {
+export function getComboAudit(box: WarComboBox): Violation[] {
   const root = box.shadowRoot;
   const out: Violation[] = [];
   const fail = (rule: string, impact: Violation['impact'], message: string) =>
@@ -21,6 +21,39 @@ export function auditCombo(box: WarComboBox): Violation[] {
     fail('aria-required-children', 'critical', 'No element has role combobox');
     return out;
   }
+  resolveInputViolations(root, input, fail);
+  if (input.getAttribute('aria-expanded') === 'true')
+    resolvePopupViolations(root, fail);
+  if (
+    input.getAttribute('aria-invalid') === 'true' &&
+    !root?.querySelector('[role=alert]')
+  )
+    fail(
+      'aria-valid-attr-value',
+      'serious',
+      'Invalid field without an announced error',
+    );
+  if (box.disabled && !input.disabled)
+    fail(
+      'aria-allowed-attr',
+      'moderate',
+      'Disabled combo box leaves the input enabled',
+    );
+  return out;
+}
+
+type FailFn = (
+  rule: string,
+  impact: Violation['impact'],
+  message: string,
+) => void;
+
+/** Checks the name and aria attributes of the combobox input. */
+function resolveInputViolations(
+  root: ShadowRoot | null,
+  input: HTMLInputElement,
+  fail: FailFn,
+): void {
   const name =
     input.getAttribute('aria-label') ||
     input.getAttribute('aria-labelledby') ||
@@ -53,35 +86,20 @@ export function auditCombo(box: WarComboBox): Violation[] {
       'critical',
       'aria-activedescendant points at a missing element',
     );
-  if (expanded === 'true') {
-    const rows =
-      root?.querySelectorAll('[role=option], [role=treeitem], [role=row]') ??
-      [];
-    if (!rows.length && !root?.querySelector('[part~=empty]'))
-      fail(
-        'aria-required-children',
-        'serious',
-        'The open popup has no options and no empty message',
-      );
-    for (const row of rows)
-      if (!row.id) fail('duplicate-id', 'moderate', 'An option has no id');
-  }
-  if (
-    input.getAttribute('aria-invalid') === 'true' &&
-    !root?.querySelector('[role=alert]')
-  )
+}
+
+/** Checks that an open popup lists options with ids or an empty message. */
+function resolvePopupViolations(root: ShadowRoot | null, fail: FailFn): void {
+  const rows =
+    root?.querySelectorAll('[role=option], [role=treeitem], [role=row]') ?? [];
+  if (!rows.length && !root?.querySelector('[part~=empty]'))
     fail(
-      'aria-valid-attr-value',
+      'aria-required-children',
       'serious',
-      'Invalid field without an announced error',
+      'The open popup has no options and no empty message',
     );
-  if (box.disabled && !input.disabled)
-    fail(
-      'aria-allowed-attr',
-      'moderate',
-      'Disabled combo box leaves the input enabled',
-    );
-  return out;
+  for (const row of rows)
+    if (!row.id) fail('duplicate-id', 'moderate', 'An option has no id');
 }
 
 /** States the CI matrix covers. */
@@ -94,3 +112,6 @@ export const AUDIT_STATES = [
   'disabled',
   'empty results',
 ] as const;
+
+/** Keeps the public name `auditCombo` for existing imports. */
+export { getComboAudit as auditCombo };

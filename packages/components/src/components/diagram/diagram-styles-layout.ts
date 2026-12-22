@@ -162,20 +162,6 @@ export const DIAGRAM_LAYOUT_STYLES = css`
         fill: transparent;
         cursor: ew-resize;
       }
-      .er-ripple {
-        fill: none;
-        stroke: var(--war-diagram-color-primary);
-        stroke-width: 2;
-        opacity: 0;
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: er-ripple 1s ease-out both;
-      }
-      .er-dot {
-        fill: var(--war-diagram-color-primary);
-        stroke: var(--war-diagram-color-surface);
-        stroke-width: 1.5;
-      }
       .diagram-connector.drawing .connector {
         stroke-dasharray: 1;
         animation: er-draw 0.9s ease-out both;
@@ -197,24 +183,10 @@ export const DIAGRAM_LAYOUT_STYLES = css`
           stroke-dashoffset: -14;
         }
       }
-      @keyframes er-ripple {
-        0% {
-          opacity: 0.9;
-          transform: scale(0.4);
-        }
-        100% {
-          opacity: 0;
-          transform: scale(5);
-        }
-      }
       @media (prefers-reduced-motion: reduce) {
-        .er-ripple,
         .diagram-connector.drawing .connector,
         .diagram-connector.flow .connector {
           animation: none;
-        }
-        .er-effect {
-          display: none;
         }
       }
       .er-handle {
@@ -222,29 +194,5 @@ export const DIAGRAM_LAYOUT_STYLES = css`
         stroke: var(--war-diagram-color-surface);
         stroke-width: 2;
         cursor: grab;
-      }
-      .er-editor {
-        position: absolute;
-        z-index: 5;
-        display: flex;
-        flex-direction: column;
-        gap: 0.375rem;
-        min-inline-size: 13rem;
-        padding: 0.625rem;
-        border: 1px solid var(--war-diagram-color-border);
-        border-radius: var(--war-diagram-radius-small);
-        background: var(--war-diagram-color-surface);
-        color: var(--war-diagram-color-on-surface);
-        font: 13px var(--war-diagram-font-family);
-      }
-      .er-editor label {
-        display: flex;
-        flex-direction: column;
-        gap: 0.125rem;
-      }
-      .er-editor label.inline {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.375rem;
       }
 `;
