@@ -103,7 +103,7 @@ export class WarChatMenu extends WarChatExtra {
   protected override render() {
     const m = this.match();
     if (!m) return nothing;
-    return html`<ul part="list" role="listbox" aria-label=${m.trigger === '/' ? 'Commands' : 'Mentions'}>
+    return html`<ul part="list" role="listbox" aria-label=${m.trigger === '/' ? this.t.commands : this.t.mentions}>
       ${m.items.length
         ? m.items.map(
             (item, i) => html`<li

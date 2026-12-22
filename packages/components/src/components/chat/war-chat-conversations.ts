@@ -1,3 +1,4 @@
+import { extraMessages } from './extras/i18n.js';
 import { css, html, nothing } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -148,9 +149,12 @@ export class WarChatConversations extends WarElement {
   }
 
   protected override render() {
+    const lang = this.lang || this.ownerDocument.documentElement.lang || 'en';
+    const t = { ...extraMessages('en'), ...extraMessages(lang) };
     const hint = isMac() ? '⌘K' : 'Ctrl+K';
     return html`<button type="button" part="new" @click=${() => this.#new()}>
-        <span>${this.newLabel}</span>${
+        <span>${this.newLabel === 'New chat' ? t.newChat : this.newLabel}</span
+        >${
           this.shortcut === 'off'
             ? nothing
             : html`<kbd aria-hidden="true">${hint}</kbd>`
@@ -159,7 +163,7 @@ export class WarChatConversations extends WarElement {
       ${
         this.loading
           ? html`<div part="state" role="status">
-              <slot name="loading">Loading conversations</slot>
+              <slot name="loading">${t.loadingConversations}</slot>
             </div>`
           : this.error
             ? html`<div part="state" role="alert">
@@ -167,7 +171,7 @@ export class WarChatConversations extends WarElement {
               </div>`
             : this.items.length === 0
               ? html`<div part="state">
-                  <slot name="empty">No conversations yet</slot>
+                  <slot name="empty">${t.noConversations}</slot>
                 </div>`
               : html`<ul>
                   ${this.items.map(

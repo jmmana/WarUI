@@ -234,7 +234,7 @@ export class WarChatHistory extends WarChatExtra {
   protected override render() {
     const unread = unreadIndex(this.messages, this.lastReadId || null);
     const rows = this.messages.slice(this.win.start, this.win.end);
-    return html`<div part="viewport" tabindex="0" role="log" aria-label="Messages" @scroll=${() => this.onScroll()}>
+    return html`<div part="viewport" tabindex="0" role="log" aria-label=${this.t.messagesLabel} @scroll=${() => this.onScroll()}>
       ${this.hasOlder || this.loadingOlder
         ? html`<div part="older">
             ${this.loadingOlder
