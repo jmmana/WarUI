@@ -1,7 +1,7 @@
 import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 
-/** Executes problem for WarSparkline. */
+/** Executes problem for WarSparkline. @exception default-path */
 export function problem(host: SparklineHost): '' | 'empty' | 'short' | 'invalid' {
   if (host.error) return 'invalid';
   const points = host.model.flatMap((s) => s.points);
@@ -87,7 +87,7 @@ export function placeTip(host: SparklineHost): void {
     host.tipTimer = setTimeout(() => (host.tip = null), host.tooltipDismiss);
 }
 
-/** Executes fitTip for WarSparkline. */
+/** Executes fitTip for WarSparkline. @exception default-path */
 export function fitTip(host: SparklineHost): void {
   const box = host.renderRoot.querySelector<HTMLElement>('[part="tooltip"]');
   if (!box || !host.tip) return;

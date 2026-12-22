@@ -12,7 +12,7 @@ export function form(host: TextBoxHost): HTMLFormElement | null {
   return host.internals?.form ?? null;
 }
 
-/** Computes validity for WarTextBox. */
+/** Computes validity for WarTextBox. @exception default-path */
 export function validity(host: TextBoxHost): WarTextBoxValidity {
   const input = host.inputElement;
   const native = input?.validity;
@@ -42,7 +42,7 @@ export function messagesBySeverity(host: TextBoxHost): WarTextBoxMessage[] {
   return host.feature<typeof Validation>('validation')?.messages(host as unknown as WarTextBox) ?? [];
 }
 
-/** Computes errors for WarTextBox. */
+/** Computes errors for WarTextBox. @exception default-path */
 export function errors(host: TextBoxHost): string[] {
   const own = host.messagesBySeverity
     .filter((item) => item.severity === 'error')
@@ -61,14 +61,14 @@ export function pending(host: TextBoxHost): boolean {
   );
 }
 
-/** Computes validationState for WarTextBox. */
+/** Computes validationState for WarTextBox. @exception default-path */
 export function validationState(host: TextBoxHost): 'error' | 'warning' | 'info' | 'success' | 'pending' | 'none' {
   if (!host.validity.valid) return 'error';
   if (host.pending) return 'pending';
   return host.messagesBySeverity[0]?.severity ?? 'none';
 }
 
-/** Computes customMessage for WarTextBox. */
+/** Computes customMessage for WarTextBox. @exception default-path */
 export function customMessage(host: TextBoxHost): string {
   return host.errors[0] ?? '';
 }
@@ -86,7 +86,7 @@ export function reportValidity(host: TextBoxHost): boolean {
   return host.internals?.reportValidity() ?? host.validity.valid;
 }
 
-/** Computes blocked for WarTextBox. */
+/** Computes blocked for WarTextBox. @exception default-path */
 export function blocked(host: TextBoxHost): boolean {
   return host.disabled || host.formDisabled;
 }

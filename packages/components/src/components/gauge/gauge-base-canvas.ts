@@ -18,7 +18,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   private onRatioChange = () => this.paintCanvas();
 
 
-  /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. */
+  /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. @exception default-path */
   private primitiveCount(): number {
     const host = getGaugeHost(this);
     const { min, max } = host.domain;
@@ -45,7 +45,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   private observedCanvas?: HTMLCanvasElement;
 
 
-  /** Paints the collected shapes; also on resize and when the pixel ratio changes. */
+  /** Paints the collected shapes; also on resize and when the pixel ratio changes. @exception default-path */
   private paintCanvas(): void {
     const canvas = this.renderRoot?.querySelector<HTMLCanvasElement>(
       'canvas[part="canvas"]',
@@ -73,7 +73,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
   }
 
 
-  /** The renderer in use now: `auto` promotes to canvas for dense gauges. */
+  /** The renderer in use now: `auto` promotes to canvas for dense gauges. @exception default-path */
   get activeRenderer(): 'svg' | 'canvas' {
     const host = getGaugeHost(this);
     if (host.renderer === 'canvas') return 'canvas';

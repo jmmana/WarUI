@@ -1,6 +1,5 @@
 import { extent, shapePath, type WarSparklineShape } from './sparkline-core.js';
 import type { WarSparklineThreshold, Shape, Series, Scene } from './sparkline-types.js';
-import { PALETTE } from './sparkline-constants.js';
 import type { SparklineHost } from './sparkline-host.js';
 import type * as Shapes from './features/shapes.js';
 
@@ -9,7 +8,7 @@ export function mirrored(host: SparklineHost): boolean {
   return host.mirrorSeries && host.direction === 'rtl';
 }
 
-/** Executes draw for WarSparkline. */
+/** Executes draw for WarSparkline. @exception default-path */
 export function draw(host: SparklineHost): void {
   const start = performance.now();
   const shapes: Shape[] = [];

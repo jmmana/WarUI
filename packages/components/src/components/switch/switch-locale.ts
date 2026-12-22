@@ -1,12 +1,12 @@
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 import type { SwitchHost } from './switch-host.js';
 
-/** Computes activeLocale for WarSwitch. */
+/** Computes activeLocale for WarSwitch. @exception default-path */
 export function activeLocale(host: SwitchHost): string {
   return host.locale || host.i18n.locale;
 }
 
-/** Executes msg for WarSwitch. */
+/** Executes msg for WarSwitch. @exception default-path */
 export function msg(host: SwitchHost, key: string, values?: { [name: string]: string }): string {
   const own = host.messages?.[key];
   const text = own
@@ -32,7 +32,7 @@ export function numberOptions(host: SwitchHost, extra: Intl.NumberFormatOptions 
   };
 }
 
-/** Computes formattedValues for WarSwitch. */
+/** Computes formattedValues for WarSwitch. @exception default-path */
 export function formattedValues(host: SwitchHost): string {
   const parts: string[] = [];
   const locale = host.activeLocale;

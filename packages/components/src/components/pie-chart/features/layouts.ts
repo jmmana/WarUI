@@ -1,5 +1,4 @@
 /** Slice layouts of the rings, sunburst, rose and multi series charts. */
-import type { PieChartHost } from '../pie-chart-host.js';
 import { computeShownSum, resolveArcSlices, type LayoutContext } from '../pie-chart-slices.js';
 import type { Slice } from '../pie-chart-types.js';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';

@@ -7,7 +7,7 @@ export function dispose(host: SparklineHost): void {
   host.release();
 }
 
-/** Executes unsubscribe for WarSparkline. */
+/** Executes unsubscribe for WarSparkline. @exception default-path */
 export function unsubscribe(host: SparklineHost): void {
   host.stopSource?.();
   host.stopSource = undefined;
@@ -28,7 +28,7 @@ export function resize(host: SparklineHost, rect: { width: number; height: numbe
   else apply();
 }
 
-/** Executes subscribeSource for WarSparkline. */
+/** Executes subscribeSource for WarSparkline. @exception default-path */
 export function subscribeSource(host: SparklineHost): void {
   host.unsubscribe();
   const source = host.dataSource;
@@ -109,7 +109,7 @@ export function flush(host: SparklineHost): void {
   host.data = next;
 }
 
-/** Executes resume for WarSparkline. */
+/** Executes resume for WarSparkline. @exception default-path */
 export function resume(host: SparklineHost): void {
   if (host.paused || (host.pauseOnInteract && host.interacting)) return;
   if (!host.held.length) return;

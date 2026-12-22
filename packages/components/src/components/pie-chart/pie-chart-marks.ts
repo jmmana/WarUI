@@ -9,7 +9,7 @@ import type * as Center from './features/center.js';
 import type * as Labels from './features/labels.js';
 import { getCenter, resolveLayout } from './pie-chart-slices.js';
 
-/** Build marks for the pie chart. */
+/** Build marks for the pie chart. @exception default-path */
 export function getMarks(
   chart: PieChartHost,
   records: unknown[],
@@ -50,7 +50,7 @@ export function getLegendKey(chart: PieChartHost, mark: WarChartMark): string {
   return chart.type === 'sunburst' ? mark.key.split('/')[0]! : mark.label;
 }
 
-/** Legend entries for the pie chart. */
+/** Legend entries for the pie chart. @exception default-path */
 export function getLegendEntries(chart: PieChartHost) {
   const seen = new Map<string, WarChartMark>();
   for (const m of chart.marks)

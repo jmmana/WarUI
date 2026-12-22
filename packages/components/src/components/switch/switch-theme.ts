@@ -42,7 +42,7 @@ export function exportTokens(host: SwitchHost): { [name: string]: string } {
   return { ...result, ...internals.applied };
 }
 
-/** Executes watchWidth for WarSwitch. */
+/** Executes watchWidth for WarSwitch. @exception default-path */
 export function watchWidth(host: SwitchHost): void {
   const internals = getSwitchInternals(host);
   internals.unwatch?.();
@@ -61,7 +61,7 @@ export function watchWidth(host: SwitchHost): void {
   });
 }
 
-/** Executes adoptFallback for WarSwitch. */
+/** Executes adoptFallback for WarSwitch. @exception default-path */
 export function adoptFallback(host: SwitchHost): void {
   if (!host.progressive) return;
   const fallback = host.querySelector<HTMLInputElement>(

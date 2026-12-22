@@ -73,7 +73,7 @@ export class SwitchBaseBehavior3 extends SwitchBaseBehavior2 {
 
   protected watchWidth(): void { watchWidth(getSwitchHost(this)); }
 
-  /** Takes over a server-rendered native checkbox when `progressive`. */
+  /** Takes over a server-rendered native checkbox when `progressive`. @exception default-path */
   protected adoptFallback(): void { adoptFallback(getSwitchHost(this)); }
 
   protected readonly onInvalid = (): void => onInvalid(getSwitchHost(this));
@@ -142,7 +142,7 @@ export class SwitchBaseBehavior3 extends SwitchBaseBehavior2 {
   protected readonly onPointerend = (event: PointerEvent): void => onPointerend(getSwitchHost(this), event);
 }
 
-/** Records render performance and syncs the state, hydration and test attributes. */
+/** Records render performance and syncs the state, hydration and test attributes. @exception default-path */
 function syncRenderState(host: SwitchHost, changed: PropertyValues): void {
   const internals = getSwitchInternals(host);
     const elapsed = performance.now() - internals.startedAt;
@@ -166,7 +166,7 @@ function syncRenderState(host: SwitchHost, changed: PropertyValues): void {
     }
 }
 
-/** Syncs theme, locale, writing, duration, filter, persistence and touch target changes. */
+/** Syncs theme, locale, writing, duration, filter, persistence and touch target changes. @exception default-path */
 function syncChangedProperties(host: SwitchHost, changed: PropertyValues): void {
     if (
       ['theme', 'brand', 'palette', 'fontScale', 'tokens', 'color'].some((key) =>
@@ -208,7 +208,7 @@ function syncChangedProperties(host: SwitchHost, changed: PropertyValues): void 
       );
 }
 
-/** Mirrors the switch flags into the custom element states. */
+/** Mirrors the switch flags into the custom element states. @exception default-path */
 function syncCustomStates(host: SwitchHost): void {
   const internals = getSwitchInternals(host);
     const flags: Record<string, boolean> = {

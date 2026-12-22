@@ -58,6 +58,7 @@ export function arcPath(
 /**
  * Shares of a total in percent. With `round`, uses the largest remainder method
  * so the shown values add to exactly the rounded whole.
+ * @exception default-path
  */
 export function shares(
   values: readonly number[],
