@@ -233,6 +233,10 @@
       "budget": 91.2,
       "enforce": false
     },
+    "image-editor/war-image-editor": {
+      "budget": 11.6,
+      "enforce": false
+    },
     "image-viewer/war-image-viewer": {
       "budget": 89.5,
       "enforce": false

@@ -1215,6 +1215,11 @@ export const THUMBNAILS: Readonly<Record<string, string>> = {
     path('M51 61h4M53 59v4M68 62h4'),
     trace('M84 62a4 4 0 1 0 2-4M85 55v4h4'),
   ),
+  WarImageEditor: j(
+    picture(24, 8, 96, 56),
+    box(44, 20, 52, 32),
+    path('M40 20h8M44 16v8M92 52h8M96 48v8'),
+  ),
   WarImageComparer: j(
     picture(24, 8, 96, 56),
     shape('M24 8h48v56H24z'),
