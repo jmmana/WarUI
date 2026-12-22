@@ -86,7 +86,7 @@
 | EPIC-CMP-064 | WarPagination | M06 | Pending |
 | EPIC-CMP-065 | WarTreeView | M06 | Pending |
 | EPIC-CMP-066 | WarAnchor | M06 | Pending |
-| EPIC-CMP-067 | WarCommandPalette | M06 | Pending |
+| EPIC-CMP-067 | WarCommandPalette | M06 | #251 |
 | EPIC-CMP-068 | WarBackToTop | M06 | Pending |
 | EPIC-CMP-069 | WarCard | M07 | Pending |
 | EPIC-CMP-070 | WarAccordion | M07 | Pending |

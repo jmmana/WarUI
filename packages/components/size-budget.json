@@ -113,6 +113,10 @@
       "budget": 99.7,
       "enforce": false
     },
+    "command-palette/war-command-palette": {
+      "budget": 12.4,
+      "enforce": false
+    },
     "context-menu/war-context-menu": {
       "budget": 98,
       "enforce": false
