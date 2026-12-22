@@ -3,7 +3,8 @@ import './list-box-entries.js';
 import { colorScale } from '@warlockcode/warui-themes';
 import { type WarListBoxEntry } from './list-box-model.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { button, renderTools, renderFooter } from './list-box-render-chrome.js';
+import { renderButton } from './list-box-button.js';
+import { renderTip } from './list-box-render-tip.js';
 import { getListBoxHost } from './list-box-host.js';
 import { render } from './list-box-render.js';
 import { ListBoxBaseBehavior3 } from './list-box-base-behavior-3.js';
@@ -87,6 +88,12 @@ export class ListBoxBaseBehavior4 extends ListBoxBaseBehavior3 {
     return repeat(shown, (e) => e.value, row);
   }
 
+  /** The rows under their group headings; the flat rows until that code loads. */
+  private renderGroupedRows(shown: WarListBoxEntry[], row: (entry: WarListBoxEntry) => unknown): unknown {
+    const groups = this.renderFeature('tools', 'groups', shown, row);
+    return groups === nothing ? repeat(shown, (e) => e.value, row) : groups;
+  }
+
   /** Renders only the rows in view, padded by spacer items above and below. */
   private renderVirtualRows(shown: WarListBoxEntry[], row: (entry: WarListBoxEntry) => unknown): unknown {
       const view =
@@ -111,56 +118,11 @@ export class ListBoxBaseBehavior4 extends ListBoxBaseBehavior3 {
         ></li>`;
   }
 
-  /** Renders the rows under a collapsible heading per group. */
-  private renderGroupedRows(shown: WarListBoxEntry[], row: (entry: WarListBoxEntry) => unknown): unknown {
-      const groups = new Map<string, WarListBoxEntry[]>();
-      for (const entry of shown) {
-        const name = getListBoxHost(this).groupOf(entry);
-        groups.set(name, [...(groups.get(name) ?? []), entry]);
-      }
-    return repeat(
-        [...groups],
-        ([name]) => name,
-        ([name, entries], index) =>
-          html`<li role="presentation">
-            ${
-              name
-                ? html`<div
-                    class="group"
-                    part="group"
-                    id=${`${getListBoxHost(this).uid}-g${index}`}
-                    aria-hidden="true"
-                    @click=${() => getListBoxHost(this).toggleGroup(name)}
-                  >
-                    ${getListBoxHost(this).collapsed.has(name) ? '▸' : '▾'}
-                    ${
-                      getListBoxHost(this).groupTemplate
-                        ? getListBoxHost(this).groupTemplate!(name, entries.length)
-                        : name
-                    }
-                  </div>`
-                : nothing
-            }
-            <ul
-              role="group"
-              aria-label=${name || nothing}
-              style="list-style:none;margin:0;padding:0"
-            >
-              ${
-                getListBoxHost(this).collapsed.has(name)
-                  ? nothing
-                  : repeat(entries, (e) => e.value, row)
-              }
-            </ul>
-          </li>`,
-      );
-  }
+  protected button(label: string, run: () => unknown, pressed?: boolean,): TemplateResult { return renderButton(getListBoxHost(this), label, run, pressed); }
 
-  protected button(label: string, run: () => unknown, pressed?: boolean,): TemplateResult { return button(getListBoxHost(this), label, run, pressed); }
+  protected renderTools(): unknown { return this.renderFeature('tools', 'tools'); }
 
-  protected renderTools(): TemplateResult { return renderTools(getListBoxHost(this)); }
-
-  protected renderFooter(): TemplateResult { return renderFooter(getListBoxHost(this)); }
+  protected renderFooter(): unknown { return html`${renderTip(getListBoxHost(this))}${this.renderFeature('tools', 'footer')}`; }
 
   override render(): TemplateResult { return render(getListBoxHost(this)); }
 }

@@ -2,7 +2,7 @@ import type { WarElement } from '../../base/war-element.js';
 import type { WarCollapse } from './war-collapse.js';
 import type { PropertyValues } from 'lit';
 import { FrameMeter, LazyFeature } from './reliability.js';
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { CollapseText } from './collapse-locale.js';
 import type { WarCollapseSource, WarCollapseToggleDetail, ChangeSnapshot } from './collapse-types.js';
 

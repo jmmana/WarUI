@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { timeDemos6 } from './time-demos-6.js';
 import { openExample } from './datetime-test-kit.js';
+import { warmUpExample } from './warm-up-example.js';
 
 afterEach(() => {
   document.body.innerHTML = '';
 });
 const open = (id: string) => openExample(id, 'time-picker');
+warmUpExample(() => open(Object.keys(timeDemos6)[0]!));
 
 test('every example in this set mounts the picker in time mode', async () => {
   for (const id of Object.keys(timeDemos6)) {

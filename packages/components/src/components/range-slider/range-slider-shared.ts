@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { parseRangeValue } from './range-slider-model.js';
 import type { WarRangeSliderBounds } from './range-slider-types.js';
 

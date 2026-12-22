@@ -128,6 +128,21 @@ export class WarMultiSelect extends MultiSelectPropsRuntimeState {
       props: { panelLayout: 'list' },
       load: () => import('./features/columns.js'),
     },
+    chips: {
+      props: {
+        reorderable: false,
+        tagMenu: false,
+        maxTagCount: undefined,
+        tagOverflow: 'wrap',
+        clearable: false,
+        displayMode: 'tags',
+      },
+      load: () => import('./features/chips.js'),
+    },
+    groupBy: {
+      props: { groupBy: undefined },
+      load: () => import('./features/group-by.js'),
+    },
   });
 
   static override styles: CSSResultGroup = [

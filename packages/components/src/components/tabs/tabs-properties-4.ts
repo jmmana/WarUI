@@ -1,5 +1,5 @@
 import { type WarTabsBrand, type WarTabsAdapter } from './types.js';
-import { type Message } from '@warlockcode/warui-core';
+import type { Message } from '@warlockcode/warui-core';
 import { type PropertyDeclarations } from 'lit';
 import { TabsProperties3 } from './tabs-properties-3.js';
 

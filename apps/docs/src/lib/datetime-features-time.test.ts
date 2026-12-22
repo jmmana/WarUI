@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { warmUpExample } from './warm-up-example.js';
 
 // happy-dom has no form-associated elements, so the platform side is stood in for here;
 // real submit and reset are checked in a browser.
@@ -41,6 +42,7 @@ HTMLElement.prototype.attachInternals = function (this: HTMLElement) {
 afterEach(() => {
   document.body.innerHTML = '';
 });
+warmUpExample(() => open(Object.keys(checks)[0]!));
 
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 

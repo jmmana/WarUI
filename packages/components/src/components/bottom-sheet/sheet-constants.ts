@@ -1,4 +1,4 @@
-import { Messages } from '@warlockcode/warui-core';
+import { Messages } from '@warlockcode/warui-core/i18n/catalog';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
 import type { WarBottomSheetAction } from './sheet-types.js';
 

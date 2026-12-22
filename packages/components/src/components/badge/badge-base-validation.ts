@@ -9,7 +9,7 @@ import { parseCustomSize } from './badge-color.js';
 import { BADGE_THEMES, BADGE_DENSITIES } from './badge-theme.js';
 import { parseOffset } from './badge-storage.js';
 import { BADGE_PSEUDO, BADGE_BIDI, BADGE_WRITING_MODES, validLocale } from './badge-locale.js';
-import { validateMessage } from '@warlockcode/warui-core';
+import { validateMessage } from '@warlockcode/warui-core/i18n/catalog';
 import { getBadgeHost, getBadgeClass } from './badge-host.js';
 import { BadgeBaseState } from './badge-base-state.js';
 
