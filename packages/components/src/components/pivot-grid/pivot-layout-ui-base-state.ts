@@ -77,7 +77,7 @@ export abstract class PivotLayoutStateBase {
   searchQuery = '';
 
 
-  constructor(protected readonly host: ControllerHost) {
+  constructor(readonly host: ControllerHost) {
     const h = host;
     const layoutHost: LayoutHost = {
       fieldRule: (field) => {

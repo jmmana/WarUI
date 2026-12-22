@@ -1,6 +1,12 @@
+import { loadLayoutSurface } from './pivot-layout-surface-loader.js';
 import { type WarPivotGridArea, PIVOT_AREAS } from './pivot-layout.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { PivotLayoutOverlaysBase } from './pivot-layout-ui-base-overlays.js';
+
+/** Downloads the popup code when the pointer or focus reaches a chip. */
+function loadSurfaceOnUse(): void {
+  void loadLayoutSurface();
+}
 
 /** Renders the chips, zones and grouping bar of the field list controller. */
 export abstract class PivotLayoutChipBase extends PivotLayoutOverlaysBase {
@@ -21,6 +27,8 @@ export abstract class PivotLayoutChipBase extends PivotLayoutOverlaysBase {
     return html`<li
       class="chip"
       part="chip"
+      @focusin=${loadSurfaceOnUse}
+      @pointerover=${loadSurfaceOnUse}
       role="listitem"
       tabindex="0"
       draggable=${draggable ? 'true' : 'false'}
