@@ -6,6 +6,7 @@ import {
   featureModule,
   type WarFeatureController,
 } from '../../../base/features.js';
+import { hasNewValue } from '../../../base/new-value.js';
 import { getButtonLiveRegion } from '../button-content.js';
 import type { WarButton } from '../war-button.js';
 import type * as Badge from './badge.js';
@@ -37,9 +38,9 @@ export function createController(host: WarButton): WarFeatureController {
   return {
     willUpdate(changed) {
       if (
+        hasNewValue(host, changed, 'badge', 'dot', 'dotLabel') &&
         host.hasUpdated &&
-        host.announceChanges &&
-        (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
+        host.announceChanges
       )
         emitChangeAnnouncement(host);
     },
