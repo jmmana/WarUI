@@ -64,7 +64,7 @@ export interface InputGroupInternals {
   language: string;
   renderPopup: () => unknown;
   renderExtra: () => unknown;
-  onKeydown: (event: KeyboardEvent) => void;
+  handleKeydown: (event: KeyboardEvent) => void;
   renderIcon: (side: 'start' | 'end', icon: string) => unknown;
   renderAddons: (side: 'start' | 'end') => unknown;
   renderPart: (
