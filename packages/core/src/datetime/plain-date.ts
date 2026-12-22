@@ -4,7 +4,7 @@
  */
 import { expandTwoDigitYear } from './format-options.js';
 import { monthNames } from './format-names.js';
-import { addUnits, dayOfWeek } from './period-calendar.js';
+import { wallOfParts } from './plain-date-wall.js';
 import { DAY_MS } from './period-views.js';
 
 export interface PlainDateParts {
@@ -16,13 +16,6 @@ export interface PlainDateParts {
 export type DateFieldOrder = readonly ('day' | 'month' | 'year')[];
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** UTC midnight of a date; also right for years below 100. */
-function wallOfParts(year: number, month: number, day: number): number {
-  const date = new Date(Date.UTC(2000, 0, 1));
-  date.setUTCFullYear(year, month - 1, day);
-  return date.getTime();
-}
 
 /** The ISO text of a date, or `''` when the day does not exist. */
 export function toIsoDate(year: number, month: number, day: number): string {
@@ -51,29 +44,9 @@ const wallOfIso = (iso: string): number => {
   return wallOfParts(year, month, day);
 };
 
-const isoOfWall = (wall: number): string => {
-  const date = new Date(wall);
-  return toIsoDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
-};
-
-/**
- * Moves a valid ISO date by days, months or years; a day past the end of the
- * target month is clamped. Gives `''` outside years 1 to 9999.
- */
-export function shiftIsoDate(
-  iso: string,
-  amount: number,
-  unit: 'day' | 'week' | 'month' | 'year',
-): string {
-  return isoOfWall(addUnits(wallOfIso(iso), amount, unit));
-}
-
 /** Whole days from one valid ISO date to another. */
 export const diffIsoDates = (from: string, to: string): number =>
   Math.round((wallOfIso(to) - wallOfIso(from)) / DAY_MS);
-
-/** Day of the week of a valid ISO date, 0 = Sunday. */
-export const weekdayOfIso = (iso: string): number => dayOfWeek(wallOfIso(iso));
 
 /** Today's date where the code runs. */
 export const todayIso = (now: Date = new Date()): string =>
@@ -200,3 +173,5 @@ export function parseTypedDate(
   }
   return dateFromNumbers(numbers, order, thisYear);
 }
+
+export { shiftIsoDate, weekdayOfIso } from './plain-date-shift.js';

@@ -1,6 +1,9 @@
 /** Brand theming, token export and scoped theme helpers for WarEmptyState. */
 
 import { luminance } from '../../base/theme-input.js';
+import { themes } from './theming-scope.js';
+
+export { resolveScopedTheme, type WarEmptyStateThemeName } from './theming-scope.js';
 
 export interface WarEmptyStateBrand {
   /** Main brand colour as #rgb or #rrggbb. */
@@ -200,9 +203,6 @@ export function applyTokens(
   return () => style.remove();
 }
 
-const themes = ['light', 'dark', 'auto', 'high-contrast'] as const;
-export type WarEmptyStateThemeName = (typeof themes)[number];
-
 /**
  * Marks a region with a theme. Only sets `data-theme` on that element, so
  * there are no global side effects. Invalid names remove the marker.
@@ -210,28 +210,4 @@ export type WarEmptyStateThemeName = (typeof themes)[number];
 export function provideTheme(region: Element, theme: string | undefined): void {
   if ((themes as readonly string[]).includes(theme as string)) region.setAttribute('data-theme', theme as string);
   else region.removeAttribute('data-theme');
-}
-
-/**
- * Finds the nearest theme for an element: its own `theme`, else the closest
- * `[data-theme]` ancestor across shadow roots. Portalled parts that carry
- * `data-theme-owner="<id>"` inherit from that owner instead of their own
- * location in the page.
- */
-export function resolveScopedTheme(element: Element): WarEmptyStateThemeName | undefined {
-  const own = element.getAttribute('theme');
-  if ((themes as readonly string[]).includes(own as string)) return own as WarEmptyStateThemeName;
-  let node: Element | null = element;
-  const ownerId = element.getAttribute('data-theme-owner');
-  if (ownerId) {
-    const owner = (element.getRootNode() as Document | ShadowRoot).getElementById?.(ownerId);
-    if (owner) node = owner;
-  }
-  while (node) {
-    const value = node.getAttribute('data-theme');
-    if ((themes as readonly string[]).includes(value as string)) return value as WarEmptyStateThemeName;
-    const parent: Element | null = node.parentElement;
-    node = parent ?? ((node.getRootNode() as ShadowRoot).host ?? null);
-  }
-  return undefined;
 }

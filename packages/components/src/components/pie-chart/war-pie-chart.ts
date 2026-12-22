@@ -242,35 +242,6 @@ export class WarPieChart extends WarChartElement {
     return getTotal(getPieChartHost(this));
   }
 
-  private readonly down = (event: PointerEvent) =>
-    this.feature<typeof Rotate>('rotate')?.down(this, event);
-
-  private readonly move = (event: PointerEvent) =>
-    this.feature<typeof Rotate>('rotate')?.move(this, event);
-
-  private readonly up = (event: Event) =>
-    this.feature<typeof Rotate>('rotate')?.up(this, event);
-
-  private readonly keys = (event: KeyboardEvent) =>
-    this.feature<typeof Rotate>('rotate')?.keys(this, event);
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    const root = this.renderRoot as ShadowRoot;
-    const listeners = [
-      ['pointerdown', this.down],
-      ['pointermove', this.move],
-      ['click', this.up],
-      ['keydown', this.keys],
-    ] as const;
-    for (const [name, run] of listeners)
-      root.addEventListener(name, run as EventListener, true);
-    this.disposables.add(() => {
-      for (const [name, run] of listeners)
-        root.removeEventListener(name, run as EventListener, true);
-    });
-  }
-
   protected override updated(): void {
     const node = this.renderRoot.querySelector<SVGSVGElement>('svg');
     if (!node) return;

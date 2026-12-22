@@ -1,8 +1,5 @@
-import {
-  TreeModel,
-  type TreeNode,
-  type TreeOptions,
-} from '../tree-grid/tree-model.js';
+import { TreeModelReading } from '../tree-grid/tree-model-reading.js';
+import type { TreeNode, TreeOptions } from '../tree-grid/tree-model.js';
 import type { WarTreeItem, WarTreeLoader } from './tree-view-types.js';
 
 export type { TreeNode };
@@ -38,13 +35,13 @@ interface DataEvents {
 
 /** The tree data: the model of war-tree-grid, told what a tree view needs. */
 export class TreeViewData {
-  readonly model: TreeModel;
+  readonly model: TreeModelReading;
   #labelField = 'label';
   #source: unknown[] = [];
   #cache: { rows: unknown; list: TreeViewRow[] } | undefined;
 
   constructor(events: DataEvents) {
-    this.model = new TreeModel({
+    this.model = new TreeModelReading({
       emit: (name, detail) => {
         const info = detail as { id: string; count: number; error: unknown };
         if (name === 'children-loaded') events.loaded(info.id, info.count);

@@ -95,6 +95,15 @@ export class WarVideoPlayer extends VideoPlayerApi {
       props: { adapter: null },
       load: () => import('./features/adapter.js'),
     },
+    autoplay: {
+      props: { autoplay: false },
+      load: () => import('./features/autoplay.js'),
+    },
+    clip: {
+      props: { startTime: 0, endTime: 0 },
+      load: () => import('./features/clip.js'),
+    },
+    failure: { props: [], load: () => import('./features/failure.js') },
   });
 
   override connectedCallback(): void {
@@ -129,36 +138,6 @@ export class WarVideoPlayer extends VideoPlayerApi {
       this.hasControlsFailed = !(await loadFeature(this, 'controls'));
   }
 
-  /** Starts on its own, muting first if the browser asks for it. */
-  async #handleAutoplay(): Promise<void> {
-    const view = this.ownerDocument.defaultView;
-    if (view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const video = this.media!;
-    video.muted = this.muted;
-    try {
-      await this.play();
-    } catch (error) {
-      if ((error as Error).name !== 'NotAllowedError' || this.muted)
-        return this.#emitBlocked(error);
-      this.muted = video.muted = true;
-      this.isAutoMuted = true;
-      try {
-        await this.play();
-        this.emitAnnouncement(this.getText('videoMutedStart'));
-      } catch (again) {
-        this.isAutoMuted = false;
-        this.muted = video.muted = false;
-        this.#emitBlocked(again);
-      }
-    }
-  }
-
-  /** Tells the page that autoplay did not happen. */
-  #emitBlocked(error: unknown): void {
-    if ((error as Error).name === 'NotAllowedError')
-      this.emit('autoplay-blocked', {});
-  }
-
   /** Space and K work even before the control bar has arrived. */
   readonly #handleKeydown = (event: KeyboardEvent): void => {
     const controls =
@@ -185,6 +164,16 @@ export class WarVideoPlayer extends VideoPlayerApi {
     video.loop = this.loop && !(this.endTime > 0) && !(this.startTime > 0);
   }
 
+  /** Downloads the error texts once there is something to say. */
+  #loadMessages(changed: Map<string, unknown>): void {
+    if (!changed.has('state') && !changed.has('isBlocked')) return;
+    if (this.state !== 'error' && !this.isBlocked) return;
+    void loadFeature(this, 'failure').then((feature) => {
+      // Without its chunk, at least say that something could not load.
+      if (!feature) this.hasControlsFailed = true;
+    });
+  }
+
   override firstUpdated(): void {
     loadMediaListeners(this);
     void this.loadControls();
@@ -192,6 +181,7 @@ export class WarVideoPlayer extends VideoPlayerApi {
 
   override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
+    this.#loadMessages(changed);
     const video = this.media;
     if (!video) return;
     this.#syncSettings(video, changed);
@@ -209,7 +199,10 @@ export class WarVideoPlayer extends VideoPlayerApi {
     }
     void syncSources(this);
     if (isNewMedia && this.autoplay && getSourceList(this).length)
-      void this.#handleAutoplay();
+      void loadFeature<typeof import('./features/autoplay.js')>(
+        this,
+        'autoplay',
+      ).then((feature) => feature?.handleAutoplay(this));
   }
 
   override render() {

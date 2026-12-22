@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
 import { html, nothing } from 'lit';
-import { defaultRules } from '../input-group-model.js';
+import { defaultRules } from '../input-group-rules.js';
 
 type Host = Record<string, any>;
 type Row = Record<string, any>;

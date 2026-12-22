@@ -2,7 +2,6 @@
 import { toCsv, toSvgText } from '../../bar-chart/bar-chart-serialize.js';
 import type { WarChartElement } from '../chart-element.js';
 import type { ChartElementHost } from '../chart-element-host.js';
-import type { ChartExportFeature } from '../chart-features.js';
 import type { WarChartExportKind } from '../chart-types.js';
 
 const tokenNames = [
@@ -51,12 +50,29 @@ export function toCSV(host: WarChartElement): string {
   return toCsv(header, rows);
 }
 
+/** `toPNG()` of the chart base: rasterises the SVG text. */
+export async function createPng(
+  host: ChartElementHost,
+  scale: number,
+): Promise<Blob> {
+  const feature = await host.loadFeature('export');
+  return feature.toPng(await host.toSVG(), scale);
+}
+
+/** `print()` of the chart base; a failed load is shown by `loadFeature`. */
+export function handlePrint(host: ChartElementHost): void {
+  const title = host.heading || host.text.chart;
+  void Promise.all([host.toSVG(), host.loadFeature('export')])
+    .then(([svgText, feature]) => feature.printSvg(svgText, title))
+    .catch(() => undefined);
+}
+
 /** `download()` of the chart base: builds the file of one kind and saves it. */
-export async function emitChartFile(
+export async function handleDownload(
   host: ChartElementHost,
   kind: WarChartExportKind,
-  feature: ChartExportFeature,
 ): Promise<void> {
+  const feature = await host.loadFeature('export');
   const type = {
     svg: 'image/svg+xml',
     csv: 'text/csv',

@@ -1,5 +1,5 @@
+import { str } from './org-constants.js';
 import type { WarOrgChartNode } from './org-tree.js';
-import { warOrgChartText } from './org-chart-integration.js';
 import { field } from '../chart-kit/chart-element.js';
 import { printPages, type WarOrgChartPage } from './org-layout.js';
 import { startPan } from '../../base/pointer-pan.js';
@@ -123,7 +123,7 @@ export function getTableRows(host: OrgChartHost, options: { sort?: { field: stri
     (row) =>
       !query ||
       columns.some((c) =>
-        warOrgChartText(row[c]).toLowerCase().includes(query),
+        str(row[c]).toLowerCase().includes(query),
       ),
   );
   if (sort) {
@@ -131,8 +131,8 @@ export function getTableRows(host: OrgChartHost, options: { sort?: { field: stri
     rows = [...rows].sort(
       (a, b) =>
         sign *
-        warOrgChartText(a[sort.field]).localeCompare(
-          warOrgChartText(b[sort.field]),
+        str(a[sort.field]).localeCompare(
+          str(b[sort.field]),
           undefined,
           { numeric: true },
         ),

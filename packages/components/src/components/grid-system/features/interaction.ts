@@ -1,4 +1,6 @@
-import type { GridSystemHost } from '../grid-system-host.js';
+import { html, nothing } from 'lit';
+import { getGridSystemHost, type GridSystemHost } from '../grid-system-host.js';
+import type { WarGridSystem } from '../war-grid-system.js';
 
 /** What the interaction needs from the grid besides its shared state. */
 type InteractionHost = GridSystemHost & {
@@ -195,4 +197,14 @@ export function handleEvent(host: InteractionHost, event: Event): void {
     case 'mouseout':
       return handleTipEnd(host);
   }
+}
+
+/** The tooltip of the hovered or focused cell. */
+export function render(element: WarGridSystem): unknown {
+  const host = getGridSystemHost(element);
+  return host.tip
+    ? html`<div class="badge" role="tooltip" part="tooltip">
+        ${(host as unknown as InteractionHost).tipText}
+      </div>`
+    : nothing;
 }

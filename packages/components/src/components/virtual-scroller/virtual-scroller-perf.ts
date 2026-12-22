@@ -4,7 +4,7 @@
  * run inside a Web Worker (`WarVirtualMath`).
  */
 
-import { mulberry32 } from '../../base/reliability-kit.js';
+import { getSeededRandom as mulberry32 } from '../../base/get-seeded-random.js';
 
 /** One registered listener, as reported by the diagnostics. */
 export interface WarVirtualScrollerListenerInfo {

@@ -1,3 +1,4 @@
+import { applyResetQuery } from './autocomplete-multi-overflow.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { prefixed } from './autocomplete-constants.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -157,7 +158,7 @@ export function close(host: AutocompleteHost): void {
 export function applyClear(host: AutocompleteHost): void {
   if (host.multiple) {
     host.multiModel.clear();
-    host.applyResetQuery();
+    applyResetQuery(host);
     return;
   }
   host.model.clear();

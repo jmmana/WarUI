@@ -1,3 +1,5 @@
+import { getAutocompleteHost } from './autocomplete-host.js';
+import { emitBuzz } from './autocomplete-sheet-form.js';
 import { html, nothing } from 'lit';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { registerAutoCompleteFeature } from './autocomplete-features.js';
@@ -41,7 +43,7 @@ export function applySheetClosed(h: WarAutocomplete): void {
   const list = h.shadowRoot?.querySelector<HTMLElement>('[part=listbox]');
   list?.style.removeProperty('transform');
   h['emit']('sheet-closed', { reason: h['closeReason'] });
-  h['emitBuzz']('threshold');
+  emitBuzz(getAutocompleteHost(h), 'threshold');
   if (h.sheetRestoreFocus && h['closeReason'] !== 'outside')
     (h['sheetReturnFocus'] as HTMLElement | null)?.focus?.();
   h['closeReason'] = 'programmatic';

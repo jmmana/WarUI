@@ -33,11 +33,11 @@ export interface ScatterChartInternals {
   overlays(marks: WarChartMark[], f: Frame): SVGTemplateResult[];
   draw(marks: WarChartMark[], box: ChartBox): SVGTemplateResult[];
   at(event: MouseEvent): XY;
-  down: (event: PointerEvent) => void;
-  move: (event: PointerEvent) => void;
-  release: (event: PointerEvent) => void;
-  swallow: (event: Event) => void;
-  wheel: (event: WheelEvent) => void;
+  handleDown: (event: PointerEvent) => void;
+  handleMove: (event: PointerEvent) => void;
+  handleRelease: (event: PointerEvent) => void;
+  handleSwallow: (event: Event) => void;
+  handleWheel: (event: WheelEvent) => void;
   keys: (event: KeyboardEvent) => void;
   updated(): void;
   feature<T>(name: string): T | undefined;

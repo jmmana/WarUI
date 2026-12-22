@@ -1,73 +1,7 @@
-import { clamp, enumOr } from '../../base/variants.js';
-import { defaultEmptyStateClock } from './reliability.js';
+import { enumOr } from '../../base/variants.js';
 import type { WarEmptyStateDataState, WarEmptyStateActionDetail } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
-
-/** Handles openTutorial callback for WarEmptyState. */
-export async function openTutorial(host: EmptyStateHost): Promise<void> {
-  const request = ++host.tutorialGeneration;
-  host.tutorialStatus = 'loading';
-  host.action('tutorial', 'user');
-  try {
-    const { renderTutorial } = await import('./tutorial.js');
-    if (request !== host.tutorialGeneration || !host.isConnected) return;
-    host.renderTutorial = renderTutorial;
-    host.mediaOpen = true;
-    host.tutorialStatus = 'open';
-  } catch {
-    if (request === host.tutorialGeneration && host.isConnected) {
-      host.tutorialStatus = 'failed';
-    }
-  }
-}
-
-/** Executes startActionTimers for WarEmptyState. */
-export function startActionTimers(host: EmptyStateHost): void {
-  host.retryTimer?.();
-  host.undoTimer?.();
-  const retry = clamp(host.retryIn, 0, 3_600_000);
-  const undo = clamp(host.undo, 0, 3_600_000);
-  host.remaining =
-    host.type === 'error' && !host.loading ? Math.ceil(retry / 1000) : 0;
-  host.undoActive = undo > 0 && !host.loading;
-  if (!host.isConnected) return;
-  const clock = host.clock ?? defaultEmptyStateClock;
-  if (host.remaining) {
-    const deadline = clock.now() + retry;
-    const tick = () => {
-      const timeLeft = deadline - clock.now();
-      host.remaining = Math.max(0, Math.ceil(timeLeft / 1000));
-      if (timeLeft > 0) {
-        host.retryTimer = clock.schedule(tick, Math.min(timeLeft, 1000));
-      } else if (!host.hidden && !host.dismissed) {
-        host.action('retry', 'timer');
-      }
-    };
-    host.retryTimer = clock.schedule(tick, Math.min(retry, 1000));
-  }
-  if (host.undoActive)
-    host.undoTimer = clock.schedule(() => {
-      host.undoActive = false;
-    }, undo);
-}
-
-/** Handles onDrop callback for WarEmptyState. */
-export function onDrop(host: EmptyStateHost, event: DragEvent): void {
-  event.preventDefault();
-  host.importFiles(event.dataTransfer?.files);
-}
-
-/** Executes importFiles for WarEmptyState. */
-export function importFiles(host: EmptyStateHost, files: FileList | null | undefined): void {
-  if (!files?.length) return;
-  host.announce(
-    host.message(files.length === 1 ? 'fileSelected' : 'filesSelected', {
-      count: files.length,
-    }),
-  );
-  host.action('import', 'user', { files: Array.from(files) });
-}
 
 /** Handles onBinding callback for WarEmptyState. */
 export function onBinding(host: EmptyStateHost, event: Event): void {
@@ -75,29 +9,6 @@ export function onBinding(host: EmptyStateHost, event: Event): void {
     return;
   const detail: unknown = event.detail;
   if (typeof detail === 'object' && detail !== null) host.boundData = detail;
-}
-
-/** Executes bindTarget for WarEmptyState. */
-export function bindTarget(host: EmptyStateHost): void {
-  host.bindingTarget?.removeEventListener(
-    'war-empty-state-data',
-    host.onBinding,
-  );
-  host.boundData = undefined;
-  const root = host.getRootNode();
-  const id = text(host.for).trim();
-  host.bindingTarget =
-    id && id !== 'table'
-      ? root === host.ownerDocument
-        ? host.ownerDocument.getElementById(id)
-        : root instanceof ShadowRoot
-          ? root.getElementById(id)
-          : null
-      : null;
-  host.bindingTarget?.addEventListener(
-    'war-empty-state-data',
-    host.onBinding,
-  );
 }
 
 /** Where the data stands: ready, loading, empty, invalid or partial. */

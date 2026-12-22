@@ -7,7 +7,7 @@ import { type WarLightboxCause, type WarLightboxState } from './lightbox-types.j
 import { goTo, next, previous, updateItem, appendItems, setGroup, fetchMore, reload, source, preloadNeighbours, preloaded, play, pause, toggleSelected, fromLinks } from './lightbox-navigation.js';
 import { type WarLightboxItem, type WarLightboxView } from './lightbox-model.js';
 import { stageBox, setView, canZoom, zoomTo, zoomIn, zoomOut, panBy, rotate, flip, resetView } from './lightbox-viewport.js';
-import { copyLink, share, openOriginal, print, exportSet, showHelp, showOverview, toggleInfo } from './lightbox-sharing.js';
+import { copyLink, share, openOriginal, handlePrint as print, exportSet, showHelp, showOverview, toggleInfo } from './lightbox-sharing.js';
 import { getState, setState, savePreferences, restorePreferences, resetPreferences, model, setModel, diagnostics, retry, onTrigger } from './lightbox-state.js';
 import { LightboxBaseBehavior1 } from './lightbox-base-behavior-1.js';
 

@@ -50,7 +50,7 @@ export abstract class RatingBaseRender extends RatingBaseInteraction {
       data-motion=${this.motionReduced ? 'reduce' : 'full'}
       data-interactive=${String(host.interactive)}
       ?data-disabled=${host.disabled}
-      @keydown=${(event: KeyboardEvent) => host.onKeyDown(event)}
+      @keydown=${(event: KeyboardEvent) => host.handleStarKey(event)}
       @pointerleave=${() => host.setHover(null)}
     >
       <span class="items" part="group">${items}</span>
@@ -105,7 +105,7 @@ export abstract class RatingBaseRender extends RatingBaseInteraction {
           })
         }
         @pointermove=${(event: MouseEvent) => host.onPointerMove(i + 1, event)}
-        @click=${(event: MouseEvent) => host.onClick(i + 1, event)}
+        @click=${(event: MouseEvent) => host.handleStarClick(i + 1, event)}
         >${this.renderGlyph(false, icon)}${this.renderGlyph(true, icon)}</span
       >`;
     });

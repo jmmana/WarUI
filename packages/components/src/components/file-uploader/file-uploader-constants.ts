@@ -35,3 +35,5 @@ export const TOKENS = [
   '--war-uploader-row-gap',
   '--war-uploader-font-size',
 ];
+
+export const RETRY_STATUSES = [0, 408, 429, 500, 502, 503, 504];

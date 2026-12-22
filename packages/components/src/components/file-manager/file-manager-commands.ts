@@ -1,8 +1,9 @@
 import type * as Actions from './features/actions.js';
 import type { FileIconName } from './file-manager-icons.js';
 import type { FileManagerState } from './file-manager-state.js';
-import { isFolder } from './file-manager-source.js';
+
 import type { WarFileItem } from './file-manager-types.js';
+export { getMenuCommands } from './file-manager-menu-commands.js';
 
 /** One command of the toolbar, the context menu and the keyboard. */
 export interface FileCommand {
@@ -30,7 +31,7 @@ const LABELS: Partial<Record<FileIconName, string>> = {
 };
 
 /** A command with its translated label. */
-const getCommand = (
+export const getCommand = (
   host: FileManagerState,
   id: FileIconName,
   enabled = true,
@@ -68,34 +69,6 @@ export function getFolderCommands(host: FileManagerState): FileCommand[] {
       list.push(getCommand(host, action, host.isAllowed(action)));
   list.push(getCommand(host, 'refresh'));
   return list;
-}
-
-/** The commands of the context menu, for items or for the empty space. */
-export function getMenuCommands(
-  host: FileManagerState,
-  items: readonly WarFileItem[],
-): FileCommand[] {
-  const paste =
-    host.clipboard && host.isOffered(host.clipboard.mode)
-      ? [getCommand(host, 'paste')]
-      : [];
-  if (!items.length) return [...getFolderCommands(host).slice(1), ...paste];
-  const open = items.length === 1 ? [getCommand(host, 'open')] : [];
-  const clip = [
-    ...(host.isOffered('move')
-      ? [getCommand(host, 'cut', host.isAllowed('move', items))]
-      : []),
-    ...(host.isOffered('copy')
-      ? [getCommand(host, 'copy-items', host.isAllowed('copy', items))]
-      : []),
-  ];
-  const folder = items.length === 1 && isFolder(items[0]!);
-  return [
-    ...open,
-    ...getItemCommands(host, items),
-    ...clip,
-    ...(folder ? [] : paste),
-  ];
 }
 
 /** Puts items on the clipboard of the manager. */

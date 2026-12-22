@@ -1,5 +1,5 @@
 import type { Item, WarStepperCause, WarStepperVariant } from './stepper-types.js';
-import type { WarStepperStep, WarStepperResult, WarStepperContext, WarStepperGuard, WarStepperSnapshot, WarStepperTemplate, WarStepperStatus, WarStepperRouter } from './stepper-model.js';
+import type { WarStepperStep, WarStepperResult, WarStepperContext, WarStepperGuard, WarStepperSnapshot, WarStepperStorage, WarStepperTemplate, WarStepperStatus, WarStepperRouter } from './stepper-model.js';
 import { type TemplateResult, nothing } from 'lit';
 import type { WarStepper } from './war-stepper.js';
 
@@ -28,6 +28,7 @@ export interface StepperInternals {
   readonly visitedIds: Set<string>;
   writeUrl: (mode: "push" | "replace") => void;
   persist: () => Promise<void>;
+  readonly area: WarStepperStorage | null;
   arrive: (next: Item, detail: Record<string, unknown>, cause: WarStepperCause) => void;
   stay: () => false;
   readonly dirtyIds: Set<string>;

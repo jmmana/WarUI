@@ -10,7 +10,7 @@ export function emitAnnounce(host: AutocompleteHost, text: string): void {
 /** Executes applyReject for WarAutocomplete. */
 export function applyReject(host: AutocompleteHost, text: string, reason: string, message?: string): false {
   host.emit('entry-rejected', { text, reason, message });
-  host.emitAnnounce(`${text}: ${message ?? reason}`);
+  emitAnnounce(host, `${text}: ${message ?? reason}`);
   return false;
 }
 

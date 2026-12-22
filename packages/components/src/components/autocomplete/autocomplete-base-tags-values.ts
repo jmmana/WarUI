@@ -1,6 +1,6 @@
 import { AutocompleteBaseState } from './autocomplete-base-state.js';
 import { getAutocompleteHost } from './autocomplete-host.js';
-import { applyAddValue, emitAnnounce, applyClearInvalid, applyClearSelection, createItem, applyDeselectAll, applyDeselectGroup, getEntryText, isFreeText, getSelectedItems, getSelectedKeys, getTokens, getGroupSelectionState, isInvalid, isCreated, applyReject, applyRemoveValue, applySelectAllListed, computeSelectAllMatching, applySelectGroup, setValues, getTagText, toggleValue, applyValidate } from './autocomplete-tags-values.js';
+import { applyAddValue, applyClearInvalid, applyClearSelection, createItem, applyDeselectAll, applyDeselectGroup, isFreeText, getSelectedItems, getSelectedKeys, getTokens, getGroupSelectionState, isInvalid, isCreated, applyRemoveValue, applySelectAllListed, computeSelectAllMatching, applySelectGroup, setValues, getTagText, toggleValue, applyValidate } from './autocomplete-tags-values.js';
 
 export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
   protected tagText(value: unknown): string { return getTagText(getAutocompleteHost(this), value); }
@@ -45,12 +45,6 @@ export class AutocompleteBaseTagsValues extends AutocompleteBaseState {
 
   /** Free-text values are accepted (`free-solo` or `allow-custom`). */
   protected get freeText(): boolean { return isFreeText(getAutocompleteHost(this)); }
-
-  private getEntryText(raw: string): string { return getEntryText(getAutocompleteHost(this), raw); }
-
-  private emitAnnounce(text: string): void { emitAnnounce(getAutocompleteHost(this), text); }
-
-  private applyReject(text: string, reason: string, message?: string): false { return applyReject(getAutocompleteHost(this), text, reason, message); }
 
   /** Adds one entry through the same pipeline as typing. */
   createItem(text: string): boolean { return createItem(getAutocompleteHost(this), text); }
