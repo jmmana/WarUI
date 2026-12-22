@@ -73,7 +73,7 @@
 | EPIC-CMP-051 | WarDateTimePicker | M05 | Pending |
 | EPIC-CMP-052 | WarCalendar | M05 | Pending |
 | EPIC-CMP-053 | WarMonthYearPicker | M05 | Pending |
-| EPIC-CMP-054 | WarClock | M05 | Pending |
+| EPIC-CMP-054 | WarClock | M05 | #1050 |
 | EPIC-CMP-055 | WarCountdown | M05 | Pending |
 | EPIC-CMP-056 | WarAppBar | M06 | Pending |
 | EPIC-CMP-057 | WarSidebar | M06 | Pending |

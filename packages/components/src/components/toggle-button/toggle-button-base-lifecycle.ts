@@ -5,6 +5,17 @@ import { getInheritedDensity } from './toggle-button-inherit.js';
 import { getToggleButtonHost } from './toggle-button-host.js';
 import { WarToggleButtonBaseCommit } from './toggle-button-base-commit.js';
 
+/** Optional enumerated properties: an unknown value is dropped. */
+const OPTIONAL_ENUMS = [
+  ['tone', WAR_TONES],
+  ['appearance', WAR_APPEARANCES],
+  ['theme', TOGGLE_THEMES],
+  ['variant', TOGGLE_VARIANTS],
+  ['color', TOGGLE_COLORS],
+  ['align', TOGGLE_ALIGNS],
+  ['shape', WAR_SHAPES],
+] as const;
+
 /** Update lifecycle of the toggle button. */
 export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCommit {
   /** Reacts to property changes before each render. @exception default-path */
@@ -27,23 +38,13 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
       host.write(this.defaultPressed);
     }
     if (changed.has('size')) this.size = enumOr(this.size, WAR_SIZES, 'md');
-    if (changed.has('tone') && this.tone !== undefined)
-      this.tone = enumOr(this.tone, WAR_TONES, undefined);
-    if (changed.has('appearance') && this.appearance !== undefined)
-      this.appearance = enumOr(this.appearance, WAR_APPEARANCES, undefined);
-    if (changed.has('theme') && this.theme !== undefined)
-      this.theme = enumOr(this.theme, TOGGLE_THEMES, undefined);
-    if (changed.has('variant') && this.variant !== undefined)
-      this.variant = enumOr(this.variant, TOGGLE_VARIANTS, undefined);
-    if (changed.has('color') && this.color !== undefined)
-      this.color = enumOr(this.color, TOGGLE_COLORS, undefined);
-    if (changed.has('align') && this.align !== undefined)
-      this.align = enumOr(this.align, TOGGLE_ALIGNS, undefined);
+    const values = this as unknown as Record<string, string | undefined>;
+    for (const [name, allowed] of OPTIONAL_ENUMS)
+      if (changed.has(name) && values[name] !== undefined)
+        values[name] = enumOr(values[name], allowed, undefined);
     const density = this.density ?? getInheritedDensity(this);
     if (density) this.setAttribute('data-density', density);
     else this.removeAttribute('data-density');
-    if (changed.has('shape') && this.shape !== undefined)
-      this.shape = enumOr(this.shape, WAR_SHAPES, undefined);
   }
   /** Syncs flags and form value after each render. @exception default-path */
   protected override updated(): void {
