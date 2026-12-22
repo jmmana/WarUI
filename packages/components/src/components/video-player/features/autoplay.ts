@@ -9,7 +9,7 @@ function emitBlocked(host: WarVideoPlayer, error: unknown): void {
 }
 
 /** Starts on its own, muting first if the browser asks for it. */
-export async function startAutoplay(host: WarVideoPlayer): Promise<void> {
+export async function handleAutoplay(host: WarVideoPlayer): Promise<void> {
   const view = host.ownerDocument.defaultView;
   if (view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const video = host.media!;

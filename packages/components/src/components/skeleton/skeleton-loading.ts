@@ -160,5 +160,3 @@ export function isDevelopmentBuild(): boolean {
   ).process?.env?.['NODE_ENV'];
   return env !== undefined && env !== 'production';
 }
-
-export { joinGroup, leaveGroup, peersOf } from './skeleton-groups.js';

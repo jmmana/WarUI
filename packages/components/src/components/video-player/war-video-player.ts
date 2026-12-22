@@ -202,7 +202,7 @@ export class WarVideoPlayer extends VideoPlayerApi {
       void loadFeature<typeof import('./features/autoplay.js')>(
         this,
         'autoplay',
-      ).then((feature) => feature?.startAutoplay(this));
+      ).then((feature) => feature?.handleAutoplay(this));
   }
 
   override render() {
