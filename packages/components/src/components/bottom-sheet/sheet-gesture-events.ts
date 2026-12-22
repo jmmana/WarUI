@@ -2,7 +2,7 @@ import type { Gesture } from './sheet-types.js';
 import type { BottomSheetHost } from './sheet-host.js';
 
 /** Starts tracking a press on the surface; touch on the body uses the touch handlers. */
-export function onPointerDown(host: BottomSheetHost, event: PointerEvent): void {
+export function handlePointerDown(host: BottomSheetHost, event: PointerEvent): void {
   if (event.button !== 0) return;
   const type = (event.pointerType || 'mouse') as Gesture['type'];
   const path = event.composedPath();
@@ -19,7 +19,7 @@ export function onPointerDown(host: BottomSheetHost, event: PointerEvent): void 
 }
 
 /** Moves the gesture and captures the pointer once it drags. */
-export function onPointerMove(host: BottomSheetHost, event: PointerEvent): void {
+export function handlePointerMove(host: BottomSheetHost, event: PointerEvent): void {
   if (host.gesture?.pointer !== event.pointerId) return;
   const was = host.gesture.mode;
   if (host.updateGesture(event.clientX, event.clientY, event.timeStamp)) {
@@ -29,7 +29,7 @@ export function onPointerMove(host: BottomSheetHost, event: PointerEvent): void 
 }
 
 /** Ends or cancels the tracked gesture. */
-export function onPointerEnd(host: BottomSheetHost, event: PointerEvent): void {
+export function handlePointerEnd(host: BottomSheetHost, event: PointerEvent): void {
   if (host.gesture?.pointer !== event.pointerId) return;
   host.handleGesture(
     event.timeStamp,
@@ -39,7 +39,7 @@ export function onPointerEnd(host: BottomSheetHost, event: PointerEvent): void {
 }
 
 /** Starts tracking a touch on the scrolling body. */
-export function onTouchStart(host: BottomSheetHost, event: TouchEvent): void {
+export function handleTouchStart(host: BottomSheetHost, event: TouchEvent): void {
   const touch = event.changedTouches[0];
   const path = event.composedPath();
   if (!touch || !host.body || !path.includes(host.body)) return;
@@ -53,7 +53,7 @@ export function onTouchStart(host: BottomSheetHost, event: TouchEvent): void {
 }
 
 /** Moves a touch gesture; blocks scrolling while it drags. */
-export function onTouchMove(host: BottomSheetHost, event: TouchEvent): void {
+export function handleTouchMove(host: BottomSheetHost, event: TouchEvent): void {
   for (const touch of event.changedTouches)
     if (host.gesture?.pointer === -1 - touch.identifier)
       if (
@@ -64,7 +64,7 @@ export function onTouchMove(host: BottomSheetHost, event: TouchEvent): void {
 }
 
 /** Ends or cancels a touch gesture. */
-export function onTouchEnd(host: BottomSheetHost, event: TouchEvent): void {
+export function handleTouchEnd(host: BottomSheetHost, event: TouchEvent): void {
   for (const touch of event.changedTouches)
     if (host.gesture?.pointer === -1 - touch.identifier)
       host.handleGesture(event.timeStamp, event.type === 'touchcancel');

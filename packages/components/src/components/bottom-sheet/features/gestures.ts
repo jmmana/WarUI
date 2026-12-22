@@ -262,10 +262,10 @@ export { applyGestureMove as moveGesture };
 export { handleGestureEnd as endGesture };
 
 export {
-  onPointerDown,
-  onPointerMove,
-  onPointerEnd,
-  onTouchStart,
-  onTouchMove,
-  onTouchEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerEnd,
+  handleTouchStart,
+  handleTouchMove,
+  handleTouchEnd,
 } from '../sheet-gesture-events.js';

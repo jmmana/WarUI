@@ -56,17 +56,17 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private applyRelease(): void { release(getBottomSheetHost(this)); }
 
-  private readonly handlePointerDown = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerDown(getBottomSheetHost(this), event);
+  private readonly handlePointerDown = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.handlePointerDown(getBottomSheetHost(this), event);
 
-  private readonly handlePointerMove = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerMove(getBottomSheetHost(this), event);
+  private readonly handlePointerMove = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.handlePointerMove(getBottomSheetHost(this), event);
 
-  private readonly handlePointerEnd = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerEnd(getBottomSheetHost(this), event);
+  private readonly handlePointerEnd = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.handlePointerEnd(getBottomSheetHost(this), event);
 
-  private readonly handleTouchStart = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchStart(getBottomSheetHost(this), event);
+  private readonly handleTouchStart = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.handleTouchStart(getBottomSheetHost(this), event);
 
-  private readonly handleTouchMove = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchMove(getBottomSheetHost(this), event);
+  private readonly handleTouchMove = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.handleTouchMove(getBottomSheetHost(this), event);
 
-  private readonly handleTouchEnd = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchEnd(getBottomSheetHost(this), event);
+  private readonly handleTouchEnd = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.handleTouchEnd(getBottomSheetHost(this), event);
 
   private get isTop(): boolean { return isTop(getBottomSheetHost(this)); }
 

@@ -44,12 +44,12 @@ export function endGesture(host: BottomSheetHost, time: number, cancelled: boole
 }
 
 export {
-  onPointerDown,
-  onPointerMove,
-  onPointerEnd,
-  onTouchStart,
-  onTouchMove,
-  onTouchEnd,
+  handlePointerDown as onPointerDown,
+  handlePointerMove as onPointerMove,
+  handlePointerEnd as onPointerEnd,
+  handleTouchStart as onTouchStart,
+  handleTouchMove as onTouchMove,
+  handleTouchEnd as onTouchEnd,
 } from './sheet-gesture-events.js';
 
 /** Executes release for WarBottomSheet. */
