@@ -100,7 +100,7 @@ export function bindTarget(host: EmptyStateHost): void {
   );
 }
 
-/** Computes dataState for WarEmptyState. */
+/** Where the data stands: ready, loading, empty, invalid or partial. */
 export function dataState(host: EmptyStateHost): WarEmptyStateDataState | undefined {
   const states = [
     'loading',

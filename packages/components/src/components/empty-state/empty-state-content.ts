@@ -5,7 +5,7 @@ import type { WarEmptyStatePreset } from './empty-state-types.js';
 import { text } from './empty-state-constants.js';
 import type { EmptyStateHost } from './empty-state-host.js';
 
-/** Computes resolvedTheme for WarEmptyState. */
+/** The theme in effect: `auto` resolves through prefers-color-scheme. */
 export function resolvedTheme(host: EmptyStateHost): string | undefined {
   return resolveScopedTheme(host);
 }

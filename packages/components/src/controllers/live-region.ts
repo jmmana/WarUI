@@ -1,5 +1,5 @@
 import { type ReactiveController } from 'lit';
-import { type ControllerHost } from './focus-utils.js';
+import type { ControllerHost } from './focus-utils.js';
 
 export type LiveRegionPoliteness = 'polite' | 'assertive';
 

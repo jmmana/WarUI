@@ -3,6 +3,7 @@ import { MasonryBasePack } from './masonry-base-pack.js';
 
 /** Scheduling, sorting and sequence of the masonry layout. */
 export abstract class MasonryBaseSchedule extends MasonryBasePack {
+  /** One layout pass per animation frame, however many resizes arrive. */
   private schedule(): void {
     const host = getMasonryHost(this);
     if (host.frame || !this.isConnected) return;
@@ -123,6 +124,7 @@ export abstract class MasonryBaseSchedule extends MasonryBasePack {
   }
 
 
+  /** Column and row gap for the width and density. */
   private effectiveGap(width: number): { column: number; row: number } {
     const host = getMasonryHost(this);
     const scale =

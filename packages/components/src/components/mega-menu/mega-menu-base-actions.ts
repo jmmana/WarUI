@@ -5,6 +5,10 @@ import { WarMegaMenuBaseModel } from './mega-menu-base-model.js';
 
 /** Public open, close, pin and item-update actions of the mega menu. */
 export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
+  /**
+   * Opens a panel.
+   * @exception sync-public-contract `megaApplyExternal` and `megaTestUtils.interact` read the result or the open state at once.
+   */
   open(id: string, cause = 'api'): boolean {
     const host = getMegaMenuHost(this);
     const item = this.model.find((i) => i.id === id);
@@ -48,6 +52,10 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
     }
     this.requestUpdate();
   }
+  /**
+   * Closes the open panel.
+   * @exception sync-public-contract `megaApplyExternal`, `megaTestUtils.interact` and other menus call it and expect the panel closed on return.
+   */
   closePanel(cause = 'api'): void {
     const host = getMegaMenuHost(this);
     clearTimeout(host.timer);
@@ -61,30 +69,50 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
     if (cause === 'escape' && this.focusReturn) host.lastTrigger?.focus();
     this.requestUpdate();
   }
+  /**
+   * Closes every panel and the mobile layer.
+   * @exception sync-public-contract Public element method; consumers read `getState()` right after it.
+   */
   closeAll(): void {
     const host = getMegaMenuHost(this);
     host.pins.clear();
     this.closePanel('api');
-    host.mobileOpen = false;
+    host.isMobileOpen = false;
     host.drill = '';
     this.requestUpdate();
   }
+  /**
+   * Opens or closes a panel.
+   * @exception sync-public-contract `megaTestUtils.interact` and the More button expect the state changed on return.
+   */
   toggle(id: string, cause = 'api'): void {
     const host = getMegaMenuHost(this);
     if (host.opened === id) this.closePanel(cause === 'api' ? 'api' : cause);
     else this.open(id, cause);
   }
+  /**
+   * Pins a panel open.
+   * @exception sync-public-contract Public element method; `getState().pinned` holds the id on return.
+   */
   pin(id: string): void {
     const host = getMegaMenuHost(this);
     host.pins.add(id);
     this.open(id);
     this.requestUpdate();
   }
+  /**
+   * Releases a pinned panel.
+   * @exception sync-public-contract Public element method; `getState().pinned` drops the id on return.
+   */
   unpin(id: string): void {
     const host = getMegaMenuHost(this);
     host.pins.delete(id);
     this.requestUpdate();
   }
+  /**
+   * Replaces the items.
+   * @exception sync-public-contract `megaTestUtils.setData` calls it; `items` and `version` change on return.
+   */
   setItems(items: WarMegaMenuItem[], version = getMegaMenuHost(this).version + 1): void {
     const host = getMegaMenuHost(this);
     const before = this.model.length;
@@ -93,6 +121,10 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
     this.send('menu-update', { version, before, after: items.length });
     this.speak(this.text('megaUpdated'), 'minimal');
   }
+  /**
+   * Sets the search text.
+   * @exception sync-public-contract The search box input handler and consumers use the returned links.
+   */
   setSearch(query: string): WarMegaMenuLink[] {
     const host = getMegaMenuHost(this);
     host.query = query;
@@ -100,6 +132,10 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
     this.requestUpdate();
     return megaSearchLinks(this.model, query, this.language).map((r) => r.link);
   }
+  /**
+   * Changes the badge of one item.
+   * @exception sync-public-contract Public element method; `items` holds the badge on return.
+   */
   updateBadge(id: string, badge: string | number | undefined): void {
     const host = getMegaMenuHost(this);
     const item = host.items.find((i) => i.id === id);
@@ -112,6 +148,10 @@ export abstract class WarMegaMenuBaseActions extends WarMegaMenuBaseModel {
       }),
     );
   }
+  /**
+   * Returns the latest used links.
+   * @exception sync-public-contract Public element method with a synchronous return value.
+   */
   recentLinks(limit = 5): { id: string; label: string; href: string }[] {
     const host = getMegaMenuHost(this);
     return host.usage.recent.slice(0, limit);

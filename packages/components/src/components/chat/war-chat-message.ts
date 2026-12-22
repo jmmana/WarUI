@@ -170,6 +170,11 @@ export class WarChatMessage extends WarChatMessageBaseProperties {
   }
 
 
+  /** Parts of a message load while it updates: wait for them too. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    return this.getFeaturesSettled(super.getUpdateComplete());
+  }
+
   protected override willUpdate(): void {
     const m = this.message;
     this.roleKind = m?.role ?? '';

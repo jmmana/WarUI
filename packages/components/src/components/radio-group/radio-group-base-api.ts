@@ -4,7 +4,7 @@ import { formatMessage } from './logic.js';
 import type { WarRadioGroupCause, WarRadioGroupOption, WarRadioGroupState } from './types.js';
 import { getRadioGroupHost } from './radio-group-host.js';
 import { effectiveLocale, text, childOptions, items, visible, isOff, selected, labelOf, peer, followLinks, dirty, touched, booleanValue, valueAsNumber, errors, warnings, runAsyncValidator, focusFirstError } from './radio-group-items.js';
-import { log, interact, say, commit, choose, apply, save, select, clear, reset, forget, history, undo, applyPreset, focusOption, focus, getStats, resetStats, getEventLog, getState, describe, describeChanges, diagnostics, exportTokens, retry, pause, destroy } from './radio-group-state.js';
+import { log, interact, say, commit, choose, apply, save, select, clear, reset, forget, history, undo, applyPreset, focusOption, focus, getStats, resetStats, getEventLog, getState, describe, describeChanges, diagnostics, getTokenValues, retry, pause, destroy } from './radio-group-state.js';
 import { inputs, moveTo, gridColumns } from './radio-group-interaction.js';
 import './radio-group-render.js';
 import type { WarRadioGroup } from './war-radio-group.js';
@@ -117,7 +117,7 @@ export class RadioGroupBaseApi extends RadioGroupBaseLifecycle {
   diagnostics() { return diagnostics(getRadioGroupHost(this)); }
 
   /** Names of the CSS tokens the group reads. */
-  async exportTokens(): Promise<Record<string, string>> { return exportTokens(getRadioGroupHost(this)); }
+  async exportTokens(): Promise<Record<string, string>> { return getTokenValues(getRadioGroupHost(this)); }
 
   /** Loads options with `loadItems`, cancelling any older request. */
   async retry(): Promise<void> { return retry(getRadioGroupHost(this)); }

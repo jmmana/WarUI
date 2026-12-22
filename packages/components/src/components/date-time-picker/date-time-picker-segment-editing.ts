@@ -1,3 +1,4 @@
+import { handlePanelCall } from './date-time-picker-panel-loader.js';
 import type { DateTimeChangeSource } from '@warlockcode/warui-core/datetime/model';
 import { syncRefresh } from './date-time-picker-form-state.js';
 import { formatMs } from './date-time-picker-formatting.js';
@@ -13,7 +14,8 @@ import { snapToStep } from './range-more.js';
 /** Executes executeKeyAction for WarDateTimePicker. */
 export function handleExecuteKeyAction(host: DateTimePickerHost, key: string, modifiers: { shift?: boolean; ctrl?: boolean; alt?: boolean } = {},): boolean {
   const cell = host.renderRoot.querySelector<HTMLElement>('[data-cell]');
-  if (!cell) return false;
+  if (!cell)
+    return handlePanelCall(host, () => handleExecuteKeyAction(host, key, modifiers));
   const event = new KeyboardEvent('keydown', {
     key,
     shiftKey: !!modifiers.shift,

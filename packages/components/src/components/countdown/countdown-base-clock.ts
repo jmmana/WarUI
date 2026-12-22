@@ -10,6 +10,7 @@ import { CountdownBaseState } from './countdown-base-state.js';
 
 /** Direction, interval, clock reading and anchor of the countdown. */
 export abstract class CountdownBaseClock extends CountdownBaseState {
+  /** Counting direction, `down` unless `countDirection` says otherwise. */
   private way(): WarCountdownDirection {
     const host = getCountdownHost(this);
     return enumOr(host.countDirection, DIRECTIONS, 'down');
@@ -44,6 +45,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
     return typeof host.now === 'number' || host.now instanceof Date;
   }
 
+  /** Current time in milliseconds, corrected by the server offset and `offset`. */
   private clockNow(): number {
     const host = getCountdownHost(this);
     return (
@@ -59,6 +61,7 @@ export abstract class CountdownBaseClock extends CountdownBaseState {
       devWarn('war-countdown', 'server-time is not a valid date or timestamp.');
   }
 
+  /** Whether the time is measured from the start instead of a target date. */
   private usesStart(): boolean {
     const host = getCountdownHost(this);
     const hasTarget = host.targets?.length || host.target !== undefined;

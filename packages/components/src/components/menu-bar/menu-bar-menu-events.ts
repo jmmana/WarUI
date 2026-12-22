@@ -1,5 +1,6 @@
 import type { WarMenuBarItem } from './menu-bar-types.js';
 import type { MenuBarHost } from './menu-bar-host.js';
+import { handleInput } from './menu-bar-gestures.js';
 
 /** Merges the menu defaults with the `menuOptions` and per-call overrides. */
 export function resolveMenuOptions(
@@ -42,7 +43,7 @@ export function handleMenuAfterClose(host: MenuBarHost, event: CustomEvent<{ rea
 export function handleMenuPointerEnter(
   host: MenuBarHost,
   item: WarMenuBarItem, event: PointerEvent): void {
-  host.noteInput(event);
+  handleInput(host, event);
   if (host.getInputMode() === 'touch') return;
   clearTimeout(host.hoverTimer);
   // Once one menu is open, moving to a neighbour switches at once.

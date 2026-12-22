@@ -1,5 +1,7 @@
 import { GAUGE_CANVAS_THRESHOLD } from './gauge-types.js';
-import { type WarGaugePrimitive, paintGauge, resolveGaugeColors } from './gauge-canvas.js';
+import type { WarGaugePrimitive } from './gauge-canvas.js';
+import type * as Canvas from './gauge-canvas.js';
+import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import { nothing, svg } from 'lit';
 import { getGaugeHost } from './gauge-host.js';
 import { GaugeBaseGeometry } from './gauge-base-geometry.js';
@@ -13,7 +15,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
 
   private ratioQuery?: MediaQueryList;
 
-  private onRatioChange = () => this.paintCanvas();
+  private handleRatioChange = () => this.renderCanvas();
 
 
   /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. */
@@ -44,7 +46,7 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
 
 
   /** Paints the collected shapes; also on resize and when the pixel ratio changes. */
-  private paintCanvas(): void {
+  private renderCanvas(): void {
     const canvas = this.renderRoot?.querySelector<HTMLCanvasElement>(
       'canvas[part="canvas"]',
     );
@@ -52,18 +54,20 @@ export abstract class GaugeBaseCanvas extends GaugeBaseGeometry {
     if (!canvas || !win) return;
     const ratio = win.devicePixelRatio || 1;
     if (typeof ResizeObserver !== 'undefined') {
-      this.canvasObserver ??= new ResizeObserver(() => this.paintCanvas());
+      this.canvasObserver ??= new ResizeObserver(() => this.renderCanvas());
       if (this.observedCanvas !== canvas) {
         this.canvasObserver.disconnect();
         this.canvasObserver.observe(canvas);
         this.observedCanvas = canvas;
       }
     }
-    paintGauge(canvas, this.view, this.scene, resolveGaugeColors(this), ratio);
+    handleFeatureCall<typeof Canvas>(this, 'canvas', (feature) =>
+      feature.paintGauge(canvas, this.view, this.scene, feature.resolveGaugeColors(this), ratio),
+    );
     // Moving the window to another screen changes the ratio: repaint then.
-    this.ratioQuery?.removeEventListener('change', this.onRatioChange);
+    this.ratioQuery?.removeEventListener('change', this.handleRatioChange);
     this.ratioQuery = win.matchMedia?.(`(resolution: ${ratio}dppx)`);
-    this.ratioQuery?.addEventListener('change', this.onRatioChange, {
+    this.ratioQuery?.addEventListener('change', this.handleRatioChange, {
       once: true,
     });
   }

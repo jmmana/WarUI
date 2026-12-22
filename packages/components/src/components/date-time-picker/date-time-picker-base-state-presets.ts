@@ -11,7 +11,7 @@ import { type WarDateTimePickerPreset } from './presets.js';
 import { handlePresetList, togglePinnedPreset, handleValidatePreset, handlePresetRange, getActivePreset, applyPreset, handlePresetKey, renderPresets, handlePanelDown, handlePanelUp } from './date-time-picker-presets.js';
 import { handlePinRelative } from './date-time-picker-relative-dates.js';
 import { type ViewName } from '@warlockcode/warui-core/datetime/period';
-import { handleDragStart } from './date-time-picker-drag-selection.js';
+import { getPanelModule } from './date-time-picker-panel-loader.js';
 import { getSelectionState } from './date-time-picker-day-selection.js';
 import { formatExportTheme, handleImportTheme, getHeadless, getThemeTokens } from './date-time-picker-theme.js';
 import { AvailabilityStore } from './availability.js';
@@ -93,7 +93,7 @@ export class DateTimePickerStatePresetsBase extends DateTimePickerPresetsZonesBa
 
   protected readonly handlePanelUp = (event: PointerEvent): void => handlePanelUp(getDateTimePickerHost(this), event);
 
-  protected handleDragStart(view: ViewName, wall: number, event?: PointerEvent): void { handleDragStart(getDateTimePickerHost(this), view, wall, event); }
+  protected handleDragStart(view: ViewName, wall: number, event?: PointerEvent): void { getPanelModule(getDateTimePickerHost(this))?.handleDragStart(getDateTimePickerHost(this), view, wall, event); }
 
   /** The selection phase: idle, start-pending, dragging, edge-dragging or complete. */
   getSelectionState(): { phase: 'idle' | 'start-pending' | 'dragging' | 'edge-dragging' | 'complete'; activeEdge: 'start' | 'end' | undefined; } { return getSelectionState(getDateTimePickerHost(this)); }

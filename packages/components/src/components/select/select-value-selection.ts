@@ -37,6 +37,7 @@ export abstract class SelectValueSelection extends SelectElement {
   }
 
 
+  /** Window shown before any interaction. */
   protected get initial(): unknown {
     return this.multiple
       ? toList(this.defaultValue)
@@ -198,6 +199,7 @@ export abstract class SelectValueSelection extends SelectElement {
   }
 
 
+  /** Whether the value cannot be changed: disabled or read-only. */
   protected get locked(): boolean {
     return this.disabled || this.formDisabled || this.readonly;
   }

@@ -106,6 +106,7 @@ export abstract class SelectDisplayProperties extends SelectActions {
 
   declare protected fitted: number;
 
+  /** Sets the display properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

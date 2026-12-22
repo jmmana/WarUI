@@ -3,7 +3,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { inPlaceEditorStyles } from './in-place-editor-styles.js';
 import { inPlaceEditorText } from './in-place-editor-model.js';
-import { defineFeatures } from '../../base/features.js';
+import { defineFeatures, featureModule } from '../../base/features.js';
 import type { WarInPlaceEditorField, WarInPlaceEditorSaveContext, WarInPlaceEditorSnapshot } from './in-place-editor-types.js';
 
 export type {
@@ -54,6 +54,10 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
       props: { mask: '', allowedChars: '' },
       load: () => import('./features/mask.js'),
     },
+    editor: {
+      props: { editing: false },
+      load: () => import('./features/editor.js'),
+    },
   });
 
 
@@ -62,6 +66,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
 
 
+  /** The resolved writing direction of this control. */
   protected override get direction(): 'ltr' | 'rtl' {
     const declared = this.closest('[dir]')?.getAttribute('dir');
     return declared === 'rtl' || declared === 'ltr'
@@ -82,6 +87,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
 
   // Lifecycle ---------------------------------------------------------------
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.connectedCallback();
@@ -100,6 +106,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     const host = getInPlaceEditorHost(this);
     super.disconnectedCallback();
@@ -148,6 +155,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** Adds the outside-press listener and finishes the first render setup. */
   protected override firstUpdated(): void {
     const host = getInPlaceEditorHost(this);
     const doc = this.ownerDocument;
@@ -158,6 +166,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
   }
 
 
+  /** Prepares the draft when editing starts from a property change. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.willUpdate(changed);
@@ -220,6 +229,7 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     }
   }
 
+  /** Announces locale changes and syncs focus and state after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getInPlaceEditorHost(this);
     super.updated(changed);
@@ -237,7 +247,8 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
         '--war-in-place-editor-min-width',
         `${this.minWidth}px`,
       );
-    if (changed.has('editing') && this.editing && host.focusPending) {
+    // Waits for the `editor` feature: there is no field to focus before it.
+    if (this.editing && host.focusPending && featureModule(this, 'editor')) {
       host.focusPending = false;
       this.focusField();
       this.selectFieldText();
@@ -245,7 +256,9 @@ export class WarInPlaceEditor extends InPlaceEditorBaseValueProperties {
     this.fitFieldSize();
   }
 
-  /** Applies the saved value to many editors at once. */
+  /**
+   * Applies the saved value to many editors at once.
+   */
   bulkEdit(
     targets: Iterable<WarInPlaceEditor>,
     value: unknown = this.value,

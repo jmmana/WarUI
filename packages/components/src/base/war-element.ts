@@ -73,8 +73,12 @@ export abstract class WarElement extends LitElement {
       : done;
   }
 
-  /** Waits for the update, then for feature loads and the updates they cause. */
-  private async getFeaturesSettled(update: Promise<boolean>): Promise<boolean> {
+  /**
+   * Waits for the update, then for feature loads and the updates they cause. A
+   * component whose update starts a load itself returns this from
+   * `getUpdateComplete`.
+   */
+  protected async getFeaturesSettled(update: Promise<boolean>): Promise<boolean> {
     const hooks = featureHooks.run!;
     let done = await update;
     hooks.loadChangedFeatures(this);

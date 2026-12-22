@@ -1,10 +1,13 @@
 import { megaSearchLinks, type WarMegaMenuItem } from './mega-menu-model.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { getMegaMenuHost } from './mega-menu-host.js';
+import { renderPlainPanel } from './mega-menu-failed-parts.js';
+import { hasFeatureFailed } from '../../base/feature-failure.js';
 import { WarMegaMenuBaseRenderMobile } from './mega-menu-base-render-mobile.js';
 
 /** Navigation shell rendering of the mega menu: bar, search results, open panel and mobile layer. */
 export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMobile {
+  /** Renders the bar with the items that fit and the overflow entry. */
   private renderNavigation(model: WarMegaMenuItem[]): TemplateResult {
     const host = getMegaMenuHost(this);
     const isUnlimited = host.visibleCount < 0 || this.overflow !== 'more';
@@ -30,7 +33,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
         ${this.renderMobileLayer(model)}
         ${host.card ? html`<div class="card" role="tooltip" part="card" style="inset-inline-start:${host.card.x}px;inset-block-start:${host.card.y}px">${host.card.text}</div>` : nothing}
       </nav>
-      ${this.printLayout ? host.plainList(model, 'plain print-only') : nothing}
+      ${this.printLayout ? host.renderPlainList(model, 'plain print-only') : nothing}
       ${this.renderExtras()}`;
   }
   private buildMoreItem(hidden: WarMegaMenuItem[]): WarMegaMenuItem {
@@ -52,6 +55,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       columns: 1,
     };
   }
+  /** Renders the bar: scroll buttons, tab list, overflow, actions, add button and extra slot. */
   private renderBar(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -65,11 +69,12 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
     >
       <slot name="start"></slot>
       ${this.renderBarItems(shown, more)}
-      ${this.searchable && !host.collapsedNow ? host.searchBox() : nothing}
+      ${this.searchable && !host.collapsedNow ? host.renderSearchBox() : nothing}
       <slot name="end"></slot>
       <slot></slot>
     </div>`;
   }
+  /** Renders the top-level items, or the trigger when collapsed on mobile. */
   private renderBarItems(
     shown: WarMegaMenuItem[],
     more: WarMegaMenuItem | null,
@@ -81,10 +86,10 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       return html`<button
         type="button"
         class="burger"
-        aria-expanded=${host.mobileOpen ? 'true' : 'false'}
+        aria-expanded=${host.isMobileOpen ? 'true' : 'false'}
         aria-controls="mobile-menu"
         @click=${() => {
-          host.mobileOpen = !host.mobileOpen;
+          host.isMobileOpen = !host.isMobileOpen;
           host.drill = '';
           this.requestUpdate();
         }}
@@ -96,7 +101,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       role=${menu ? 'menubar' : nothing}
       aria-label=${menu ? this.label || this.text('megaLabel') : nothing}
     >
-      ${shown.map((item, i) => host.itemEl(item, i))}
+      ${shown.map((item, i) => host.renderMenuItem(item, i))}
       ${more ? this.renderMoreButton() : nothing}
     </ul>`;
   }
@@ -117,6 +122,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </button>
     </li>`;
   }
+  /** Renders the search suggestions listbox when options are available. */
   private renderSearchResults(
     model: WarMegaMenuItem[],
     openItem: WarMegaMenuItem | undefined,
@@ -136,7 +142,7 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       >
         <ul>
           ${hits.map((h) =>
-            host.linkEl(h.link, model.find((i) => i.id === h.item)!, false),
+            host.renderMenuLink(h.link, model.find((i) => i.id === h.item)!, false),
           )}
         </ul>
       </div>`;
@@ -146,41 +152,36 @@ export abstract class WarMegaMenuBaseRenderShell extends WarMegaMenuBaseRenderMo
       </div>`;
     return nothing;
   }
+  /** Renders the open panel of an item through the panel feature. */
   private renderOpenPanel(panelItem: WarMegaMenuItem | null | undefined): unknown {
     const host = getMegaMenuHost(this);
     if (!panelItem || host.collapsedNow) return nothing;
-    const menu = host.pattern === 'menu';
-    return html`${host.backdrop ? html`<div class="backdrop" part="backdrop" @click=${() => this.closePanel('outside')}></div>` : nothing}
-      <div
-        class="panel"
-        part="panel"
-        id="panel-${panelItem.id}"
-        role=${menu ? 'menu' : 'region'}
-        aria-label=${host.textFor(panelItem.label)}
-        data-width=${panelItem.width ?? this.width}
-        data-animation=${host.animation}
-        @pointerenter=${() => clearTimeout(host.timer)}
-        @pointerleave=${(e: PointerEvent) => host.leave(e, 'panel')}
-      >
-        ${host.panelBody(panelItem)}
-      </div>`;
+    // Without the panel feature the user's slotted content still shows.
+    const drawn = this.renderFeature('panel', 'open', panelItem);
+    if (drawn !== nothing) return drawn;
+    return html`<div data-fallback id="panel-${panelItem.id}">
+      ${hasFeatureFailed(this, 'panel')
+        ? renderPlainPanel(host, panelItem)
+        : html`<slot name="panel-${panelItem.id}"></slot>`}
+    </div>`;
   }
+  /** Renders the mobile layer for the current mobile mode. */
   private renderMobileLayer(model: WarMegaMenuItem[]): unknown {
     const host = getMegaMenuHost(this);
     if (host.collapsedNow && this.mobileMode === 'bottom')
-      return host.bottomBar(model);
-    if (!host.collapsedNow || !host.mobileOpen) return nothing;
+      return host.renderBottomBar(model);
+    if (!host.collapsedNow || !host.isMobileOpen) return nothing;
     return html`${
       this.mobileMode === 'drawer'
         ? html`<div
             class="backdrop"
             part="backdrop"
             @click=${() => {
-              host.mobileOpen = false;
+              host.isMobileOpen = false;
               this.requestUpdate();
             }}
           ></div>`
         : nothing
-    }${host.mobile(model)}`;
+    }${host.renderMobile(model)}`;
   }
 }

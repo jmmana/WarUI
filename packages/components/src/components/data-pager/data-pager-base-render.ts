@@ -6,7 +6,9 @@ import { DataPagerBaseExtras } from './data-pager-base-extras.js';
 
 /** Retry, tooltip and the main render of the data pager. */
 export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
-  /** Retries the failed request. */
+  /**
+   * Retries the failed request.
+   */
   retry(): void {
     const host = getDataPagerHost(this);
     const target = host.failed;
@@ -25,6 +27,7 @@ export abstract class DataPagerBaseRender extends DataPagerBaseExtras {
   }
 
 
+  /** Renders the placeholder, or the pager parts in the order of the layout. */
   protected override render() {
     const host = getDataPagerHost(this);
     const state = this.state;

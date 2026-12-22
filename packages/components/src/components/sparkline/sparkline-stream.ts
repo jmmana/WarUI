@@ -109,7 +109,7 @@ export function flush(host: SparklineHost): void {
   host.data = next;
 }
 
-/** Executes resume for WarSparkline. */
+/** Handles resume callback for WarWindow. */
 export function resume(host: SparklineHost): void {
   if (host.paused || (host.pauseOnInteract && host.interacting)) return;
   if (!host.held.length) return;

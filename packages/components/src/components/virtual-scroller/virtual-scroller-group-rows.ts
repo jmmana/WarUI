@@ -1,9 +1,12 @@
-import { virtualScrollerBuildGroups, virtualScrollerFlattenTree } from './virtual-scroller-groups.js';
-import { VirtualScrollerGridKeys } from './virtual-scroller-grid-keys.js';
+import {
+  virtualScrollerBuildGroups,
+  virtualScrollerFlattenTree,
+} from './virtual-scroller-groups.js';
+import { VirtualScrollerGridRender } from './virtual-scroller-grid-render.js';
 import type { WarVirtualScrollerRow } from './virtual-scroller-groups.js';
 
 /** Group and tree rows. */
-export abstract class VirtualScrollerGroupRows extends VirtualScrollerGridKeys {
+export abstract class VirtualScrollerGroupRows extends VirtualScrollerGridRender {
   protected get grouped(): boolean {
     return this.groupBy !== null || this.tree;
   }

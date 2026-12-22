@@ -52,6 +52,7 @@ const FUNCTION = /^(?:calc|min|max|clamp)\([0-9a-z%.,+\-*/ ()]*\)$/i;
 const VAR = /^var\(--[a-z0-9-]+\)$/i;
 const RATIO = /^\d*\.?\d+(?:\s*\/\s*\d*\.?\d+)?$/;
 
+/** Whether a value is one of the layout axes. */
 export function isAxis(value: unknown): value is WarStackAxis {
   return (AXES as readonly unknown[]).includes(value);
 }

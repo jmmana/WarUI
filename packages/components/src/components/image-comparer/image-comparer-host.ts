@@ -15,7 +15,7 @@ export interface ImageComparerHostInternals {
   alignment: (WarImageAlignment & { before: { x: number; y: number; scale: number; }; }) | null;
   loaded: Record<string, boolean>;
   metadata: Record<"before" | "after", WarImageMetadata> | null;
-  pixels: (src: string, width: number, height: number) => Promise<ImageDataArray>;
+  loadPixels: (src: string, width: number, height: number) => Promise<ImageDataArray>;
   hist: Record<"before" | "after", number[]> | null;
   changes: WarImageChange[] | null;
   textChanges: WarTextChange[] | null;
@@ -35,6 +35,10 @@ export interface ImageComparerHostInternals {
   loadMetadata: () => Promise<void>;
   loadHistogram: () => Promise<void>;
   sweep: number;
+  readonly hostWidth: number;
+  send: (name: string, detail: unknown, cancelable?: boolean) => boolean;
+  fail: (error: unknown) => void;
+  speak: (message: string, level?: 'minimal' | 'normal' | 'verbose') => void;
 }
 
 /** The element with its private members visible to the base classes. */

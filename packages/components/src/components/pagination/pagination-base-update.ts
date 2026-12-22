@@ -9,6 +9,7 @@ import type { WarPagination } from './war-pagination.js';
 
 /** Holds the update hooks and controller binding members of the pagination. */
 export class PaginationUpdateBase extends PaginationApiBase {
+  /** Normalises the page and remembers focus before an update. */
   protected override willUpdate(changed: PropertyValues<WarPagination>): void {
     super.willUpdate(changed);
     if (changed.has('page') && this.hasUpdated)
@@ -51,8 +52,10 @@ export class PaginationUpdateBase extends PaginationApiBase {
 
   protected pushController(state: WarPaginationState): void { pushController(getPaginationHost(this), state); }
 
+  /** Page limited to the valid range. */
   protected clampPage(page: number): number { return clampPage(getPaginationHost(this), page); }
 
+  /** Announces page changes and syncs focus and observers after an update. */
   protected override updated(changed: PropertyValues<WarPagination>): void {
     super.updated(changed);
     const { totalItems, totalPages } = getPaginationHost(this);
