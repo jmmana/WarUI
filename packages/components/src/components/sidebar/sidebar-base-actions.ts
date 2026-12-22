@@ -64,9 +64,9 @@ export class SidebarActionsBase extends SidebarLifecycleBase {
   /** Focus sequence inside the panel, including slotted header and footer controls. */
   protected stops(): HTMLElement[] { return stops(getSidebarHost(this)); }
 
-  protected move(id: string, step: number): void { this.feature<typeof Adjust>('adjust')?.move(getSidebarHost(this), id, step); }
+  protected move(id: string, step: number): void { this.feature<typeof Adjust>('adjust')?.applyMove(getSidebarHost(this), id, step); }
 
-  protected drop(target: string): void { this.feature<typeof Adjust>('adjust')?.drop(getSidebarHost(this), target); }
+  protected drop(target: string): void { this.feature<typeof Adjust>('adjust')?.applyDrop(getSidebarHost(this), target); }
 
   protected handleKey(event: KeyboardEvent): void { handleKey(getSidebarHost(this), event); }
 
@@ -75,11 +75,11 @@ export class SidebarActionsBase extends SidebarLifecycleBase {
   protected setWidth(value: number): void { setWidth(getSidebarHost(this), value); }
 
   /** Dragging far past the minimum collapses to the rail. */
-  protected dragTo(value: number): void { this.feature<typeof Adjust>('adjust')?.dragTo(getSidebarHost(this), value); }
+  protected dragTo(value: number): void { this.feature<typeof Adjust>('adjust')?.applyDragWidth(getSidebarHost(this), value); }
 
-  protected startResize(event: PointerEvent): void { this.feature<typeof Adjust>('adjust')?.startResize(getSidebarHost(this), event); }
+  protected startResize(event: PointerEvent): void { this.feature<typeof Adjust>('adjust')?.handleResizeStart(getSidebarHost(this), event); }
 
-  protected resizeKey(event: KeyboardEvent): void { this.feature<typeof Adjust>('adjust')?.resizeKey(getSidebarHost(this), event); }
+  protected resizeKey(event: KeyboardEvent): void { this.feature<typeof Adjust>('adjust')?.handleResizeKey(getSidebarHost(this), event); }
 
   protected button(label: string, glyph: unknown, action: () => void, pressed?: boolean,): TemplateResult { return renderButton(getSidebarHost(this), label, glyph, action, pressed); }
 

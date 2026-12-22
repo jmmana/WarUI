@@ -3,7 +3,7 @@ import { flatten, pathTo } from '../sidebar-model.js';
 
 /** Resizing and reordering, loaded with `resizable`, `sortable` or `editing`. */
 /** Moves an item among its siblings and says where it went. */
-export function move(host: SidebarHost, id: string, step: number): void {
+export function applyMove(host: SidebarHost, id: string, step: number): void {
   const trail = pathTo(host.tree, (item) => item.id === id);
   const self = trail.at(-1);
   if (!self) return;
@@ -25,7 +25,7 @@ export function move(host: SidebarHost, id: string, step: number): void {
 }
 
 /** Puts the dragged item at the place of the target. */
-export function drop(host: SidebarHost, target: string): void {
+export function applyDrop(host: SidebarHost, target: string): void {
   const id = host.dragged;
   host.dragged = '';
   if (!id || id === target) return;
@@ -39,7 +39,7 @@ export function drop(host: SidebarHost, target: string): void {
 }
 
 /** Resizes while dragging; collapses past the minimum. */
-export function dragTo(host: SidebarHost, value: number): void {
+export function applyDragWidth(host: SidebarHost, value: number): void {
   if (host.collapsible && value < host.minWidth - 40) {
     if (!host.collapsed) host.toggle();
     return;
@@ -49,7 +49,7 @@ export function dragTo(host: SidebarHost, value: number): void {
 }
 
 /** Follows the pointer from the resize edge. */
-export function startResize(host: SidebarHost, event: PointerEvent): void {
+export function handleResizeStart(host: SidebarHost, event: PointerEvent): void {
   event.preventDefault();
   const view = host.ownerDocument.defaultView;
   if (!view) return;
@@ -57,7 +57,7 @@ export function startResize(host: SidebarHost, event: PointerEvent): void {
   const fromRight =
     (host.side === 'end') !== (host.localize.direction === 'rtl');
   const move = (next: PointerEvent) =>
-    dragTo(
+    applyDragWidth(
       host,
       fromRight ? box.right - next.clientX : next.clientX - box.left,
     );
@@ -70,7 +70,7 @@ export function startResize(host: SidebarHost, event: PointerEvent): void {
 }
 
 /** Resizes with the arrow, Home and End keys. */
-export function resizeKey(host: SidebarHost, event: KeyboardEvent): void {
+export function handleResizeKey(host: SidebarHost, event: KeyboardEvent): void {
   const grow =
     (host.side === 'end') !== (host.localize.direction === 'rtl')
       ? 'ArrowLeft'

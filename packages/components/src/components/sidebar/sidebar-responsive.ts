@@ -85,4 +85,8 @@ export function setWidth(host: SidebarHost, value: number): void {
   host.change('change', '', { action: 'width', value: host.width });
 }
 
-export { dragTo, startResize, resizeKey } from './features/adjust.js';
+export {
+  applyDragWidth as dragTo,
+  handleResizeStart as startResize,
+  handleResizeKey as resizeKey,
+} from './features/adjust.js';

@@ -148,4 +148,7 @@ export function hover(host: SidebarHost, inside: boolean): void {
 }
 export { handleShortcut as onShortcut };
 
-export { move, drop } from './features/adjust.js';
+export {
+  applyMove as move,
+  applyDrop as drop,
+} from './features/adjust.js';
