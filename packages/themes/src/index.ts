@@ -1,4 +1,5 @@
 export const VERSION = '0.0.0';
+export { motionCss } from './motion-css.js';
 export {
   badgeTokens,
   colorScale,

@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { motionCss } from './dist/motion-css.js';
 import { densities, scales, themes } from './dist/tokens/index.js';
 
 const dist = new URL('./dist/', import.meta.url);
@@ -56,6 +57,7 @@ const declarations = [
 
 await Promise.all([
   writeFile(new URL('tokens.css', dist), declarations.join('\n')),
+  writeFile(new URL('motion.css', dist), motionCss),
   rule('war-empty-state[theme="auto"]', themes.light, 'color-'),
   media(
     'prefers-color-scheme: dark',

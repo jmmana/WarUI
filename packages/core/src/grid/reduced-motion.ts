@@ -6,7 +6,7 @@ export function prefersReducedMotion(
     ? undefined
     : window,
 ): boolean {
-  return win?.matchMedia(QUERY).matches ?? false;
+  return win?.matchMedia?.(QUERY).matches ?? false;
 }
 
 /** Subscribes to changes of the preference. Returns an unsubscribe function. */
@@ -16,7 +16,7 @@ export function onReducedMotionChange(
     ? undefined
     : window,
 ): () => void {
-  const query = win?.matchMedia(QUERY);
+  const query = win?.matchMedia?.(QUERY);
   if (!query) return () => undefined;
   const handler = (event: MediaQueryListEvent) => listener(event.matches);
   query.addEventListener('change', handler);
