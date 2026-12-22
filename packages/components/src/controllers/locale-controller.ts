@@ -1,6 +1,6 @@
 import { type ReactiveController } from 'lit';
 import { resolveDirection, resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { type ControllerHost } from './focus-utils.js';
+import type { ControllerHost } from './focus-utils.js';
 
 /**
  * Keeps a Lit host in sync with its language and writing direction. Unlike
@@ -14,6 +14,7 @@ export class LocaleController implements ReactiveController {
   private currentLocale = 'en';
   private currentDirection: 'ltr' | 'rtl' = 'ltr';
 
+  /** Registers on the host. @exception default-path every host builds it in its own constructor. */
   constructor(
     private readonly host: ControllerHost,
     private readonly loadTexts: (locale: string) => Promise<unknown> = () =>
@@ -30,6 +31,7 @@ export class LocaleController implements ReactiveController {
     return this.currentDirection;
   }
 
+  /** Starts watching `lang` and `dir`. @exception default-path Lit calls it when the host connects. */
   hostConnected(): void {
     const view = this.host.ownerDocument.defaultView;
     if (view) {
@@ -45,6 +47,7 @@ export class LocaleController implements ReactiveController {
     this.refresh();
   }
 
+  /** Stops watching. @exception sync-public-contract Lit calls it synchronously from the host's `disconnectedCallback` (`element.remove()`). */
   hostDisconnected(): void {
     this.observer?.disconnect();
     this.observer = undefined;
@@ -52,6 +55,7 @@ export class LocaleController implements ReactiveController {
     this.request++;
   }
 
+  /** Re-resolves language and direction. @exception default-path `hostConnected` calls it before the first render. */
   readonly refresh = (): void => {
     const document = this.host.ownerDocument;
     const root = document.documentElement;

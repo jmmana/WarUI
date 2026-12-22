@@ -1,5 +1,5 @@
 import { Messages, type MessageValues } from '@warlockcode/warui-core';
-import { type ControllerHost } from './focus-utils.js';
+import type { ControllerHost } from './focus-utils.js';
 import { LocaleController } from './locale-controller.js';
 
 // Reads the texts each component registered for itself (see `base/messages`);
