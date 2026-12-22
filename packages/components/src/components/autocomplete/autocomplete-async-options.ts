@@ -32,7 +32,12 @@ export function getAsyncOptions(host: AutocompleteHost): Partial< import('@warlo
         }
       : {}),
     ...(host.dedupeInFlight ? {} : { dedupe: false }),
-    ...(host.localRefinement ? { refine: host.computeRefineLocally } : {}),
+    ...(host.localRefinement
+      ? {
+          refine: (items: readonly unknown[], query: string) =>
+            computeRefineLocally(host, items, query),
+        }
+      : {}),
     ...(host.isOffline ? { isOffline: host.isOffline } : {}),
     ...(host.announcements?.messages
       ? { messages: host.announcements.messages }
@@ -84,4 +89,21 @@ export function createCacheStore(host: AutocompleteHost): AutoCompleteCacheStore
     onInvalidated: (keys) => host.emit('cache-invalidated', { keys }),
   });
   return host.cacheStore;
+}
+
+/** Narrows the loaded items to the typed text while the server answers. */
+function computeRefineLocally(host: AutocompleteHost, items: readonly unknown[], query: string,): readonly unknown[] {
+  const needle = query.trim().toLowerCase();
+  return items.filter((item) =>
+    (host.itemToString
+      ? host.itemToString(item)
+      : String(
+          typeof item === 'object' && item && host.textField
+            ? (item as Record<string, unknown>)[host.textField]
+            : item,
+        )
+    )
+      .toLowerCase()
+      .includes(needle),
+  );
 }
