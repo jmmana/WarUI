@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit';
-import { renderConfirm, renderEstimate, renderHelp, renderLastUsed, renderNotices, renderRemember, renderSignInLinks, type PasswordInputEmit } from './password-input-extras.js';
+import { renderNotices } from './password-input-notices.js';
+import type { PasswordInputEmit } from './password-input-extras.js';
 import { renderEntryButtons, renderField, renderMessages, renderRevealButton } from './password-input-template.js';
 import { getPasswordInputHost } from './password-input-host.js';
 import { PasswordInputBaseStatus } from './password-input-base-status.js';
@@ -10,11 +11,10 @@ export abstract class PasswordInputBaseRender extends PasswordInputBaseStatus {
   private extras() {
     const host = getPasswordInputHost(this);
     const emit: PasswordInputEmit = (name, detail) => this.emit(name, detail);
-    const lock = host.lockMessage();
     return html`
-      ${renderConfirm(host)}
+      ${this.renderFeature('extras', 'confirm', emit)}
       ${host.strengthMeter ? this.renderFeature('meter') : nothing}
-      ${renderEstimate(host)}
+      ${this.renderFeature('extras', 'estimate', emit)}
       ${
         (host.showRules || (host.rulesOnFocus && host.focused)) &&
         this.rules.length
@@ -22,11 +22,8 @@ export abstract class PasswordInputBaseRender extends PasswordInputBaseStatus {
           : nothing
       }
       ${host.virtualKeyboard && !host.blocked ? this.renderFeature('keyboard') : nothing}
-      ${lock ? html`<div part="lockout" role="status">${lock}</div>` : nothing}
-      ${renderLastUsed(host)}
-      ${renderRemember(host, emit)}
-      ${renderSignInLinks(host, emit)}
-      ${renderHelp(host)}
+      ${this.renderFeature('lockout')}
+      ${this.renderFeature('extras', 'links', emit)}
       <slot name="help"></slot>
       <div class="sr" part="announcer" aria-live="polite">${host.status()}</div>
       ${renderNotices(host)}

@@ -50,25 +50,4 @@ export abstract class PasswordInputBaseStatus extends PasswordInputBaseEditing {
       parts.push(host.text('passwordExposed'));
     return parts.join('. ');
   }
-
-
-  /** Returns the message that explains why the input is locked. @exception default-path */
-  private lockMessage(): string {
-    const host = getPasswordInputHost(this);
-    if (host.waiting > 0)
-      return host.text('passwordRetry', { count: host.waiting });
-    if (host.lockedUntil > host.now())
-      return host.text('passwordLocked', {
-        time: new Intl.DateTimeFormat(host.localize.locale, {
-          timeStyle: 'short',
-        }).format(host.lockedUntil),
-      });
-    if (host.maxAttempts <= 0) return '';
-    const left = Math.max(0, host.maxAttempts - host.attempts);
-    return left
-      ? host.attempts
-        ? host.text('passwordAttempts', { count: left })
-        : ''
-      : host.text('passwordExhausted');
-  }
 }

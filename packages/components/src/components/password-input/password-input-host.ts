@@ -34,7 +34,6 @@ export interface PasswordInputHostInternals {
   focused: boolean;
   ruleText: (rule: WarPasswordInputRule) => string;
   measure: () => WarPasswordInputEstimate;
-  lockMessage: () => string;
   readonly paste: (event: Event) => void;
   readonly blockCopy: (event: Event) => void;
   readonly fieldBlur: () => void;
@@ -52,7 +51,6 @@ export interface PasswordInputHostInternals {
   form: HTMLFormElement | undefined;
   readonly formSubmitted: () => void;
   readonly pageHidden: () => void;
-  startTimers: () => void;
   hideTimer: number | undefined;
   runCheck: () => Promise<void>;
   estimate: WarPasswordInputEstimate;
