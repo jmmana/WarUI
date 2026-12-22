@@ -21,6 +21,7 @@ import type {
   WarWordCloudVariant,
   WarWordCloudWord,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -296,137 +297,104 @@ export const WarWordCloud = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.labelField !== undefined) node.labelField = props.labelField;
-        if (props.legend !== undefined) node.legend = props.legend;
-        if (props.height !== undefined) node.height = props.height;
-        if (props.words !== undefined) node.words = props.words;
-        if (props.corpus !== undefined) node.corpus = props.corpus;
-        if (props.categoryField !== undefined)
-          node.categoryField = props.categoryField;
-        if (props.deltaField !== undefined) node.deltaField = props.deltaField;
-        if (props.hrefField !== undefined) node.hrefField = props.hrefField;
-        if (props.scale !== undefined) node.scale = props.scale;
-        if (props.removeStopWords !== undefined)
-          node.removeStopWords = props.removeStopWords;
-        if (props.stopWords !== undefined) node.stopWords = props.stopWords;
-        if (props.includeWords !== undefined)
-          node.includeWords = props.includeWords;
-        if (props.caseSensitive !== undefined)
-          node.caseSensitive = props.caseSensitive;
-        if (props.foldDiacritics !== undefined)
-          node.foldDiacritics = props.foldDiacritics;
-        if (props.mergeDuplicates !== undefined)
-          node.mergeDuplicates = props.mergeDuplicates;
-        if (props.ngramSize !== undefined) node.ngramSize = props.ngramSize;
-        if (props.maxWords !== undefined) node.maxWords = props.maxWords;
-        if (props.minWeight !== undefined) node.minWeight = props.minWeight;
-        if (props.spiral !== undefined) node.spiral = props.spiral;
-        if (props.padding !== undefined) node.padding = props.padding;
-        if (props.collisionMode !== undefined)
-          node.collisionMode = props.collisionMode;
-        if (props.rotationMode !== undefined)
-          node.rotationMode = props.rotationMode;
-        if (props.angles !== undefined) node.angles = props.angles;
-        if (props.rotationProbability !== undefined)
-          node.rotationProbability = props.rotationProbability;
-        if (props.shape !== undefined) node.shape = props.shape;
-        if (props.overflowStrategy !== undefined)
-          node.overflowStrategy = props.overflowStrategy;
-        if (props.centerX !== undefined) node.centerX = props.centerX;
-        if (props.centerY !== undefined) node.centerY = props.centerY;
-        if (props.anchorWord !== undefined) node.anchorWord = props.anchorWord;
-        if (props.minFontSize !== undefined)
-          node.minFontSize = props.minFontSize;
-        if (props.maxFontSize !== undefined)
-          node.maxFontSize = props.maxFontSize;
-        if (props.fontSizeStep !== undefined)
-          node.fontSizeStep = props.fontSizeStep;
-        if (props.minFontWeight !== undefined)
-          node.minFontWeight = props.minFontWeight;
-        if (props.maxFontWeight !== undefined)
-          node.maxFontWeight = props.maxFontWeight;
-        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
-        if (props.fontFamily !== undefined) node.fontFamily = props.fontFamily;
-        if (props.animated !== undefined) node.animated = props.animated;
-        if (props.layoutMode !== undefined) node.layoutMode = props.layoutMode;
-        if (props.seed !== undefined) node.seed = props.seed;
-        if (props.palette !== undefined) node.palette = props.palette;
-        if (props.enforceContrast !== undefined)
-          node.enforceContrast = props.enforceContrast;
-        if (props.minContrastRatio !== undefined)
-          node.minContrastRatio = props.minContrastRatio;
-        if (props.contrastBackground !== undefined)
-          node.contrastBackground = props.contrastBackground;
-        if (props.colorFn !== undefined) node.colorFn = props.colorFn;
-        if (props.wordDecorator !== undefined)
-          node.wordDecorator = props.wordDecorator;
-        if (props.showDelta !== undefined) node.showDelta = props.showDelta;
-        if (props.hoverEffect !== undefined)
-          node.hoverEffect = props.hoverEffect;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.readOnly !== undefined) node.readOnly = props.readOnly;
-        if (props.linked !== undefined) node.linked = props.linked;
-        if (props.frame !== undefined) node.frame = props.frame;
-        if (props.frameDuration !== undefined)
-          node.frameDuration = props.frameDuration;
-        if (props.compareData !== undefined)
-          node.compareData = props.compareData;
-        if (props.unit !== undefined) node.unit = props.unit;
-        if (props.valueFormat !== undefined)
-          node.valueFormat = props.valueFormat;
-        if (props.formatter !== undefined) node.formatter = props.formatter;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.noAnimation !== undefined)
-          node.noAnimation = props.noAnimation;
-        if (props.duration !== undefined) node.duration = props.duration;
-        if (props.stagger !== undefined) node.stagger = props.stagger;
-        if (props.patterns !== undefined) node.patterns = props.patterns;
-        if (props.gradient !== undefined) node.gradient = props.gradient;
-        if (props.exportName !== undefined) node.exportName = props.exportName;
-        if (props.writingMode !== undefined)
-          node.writingMode = props.writingMode;
-        if (props.lazy !== undefined) node.lazy = props.lazy;
-        if (props.data !== undefined) node.data = props.data;
-        if (props.valueField !== undefined) node.valueField = props.valueField;
-        if (props.colorField !== undefined) node.colorField = props.colorField;
-        if (props.childrenField !== undefined)
-          node.childrenField = props.childrenField;
-        if (props.colors !== undefined) node.colors = props.colors;
-        if (props.thresholds !== undefined) node.thresholds = props.thresholds;
-        if (props.sort !== undefined) node.sort = props.sort;
-        if (props.aggregate !== undefined) node.aggregate = props.aggregate;
-        if (props.heading !== undefined) node.heading = props.heading;
-        if (props.subheading !== undefined) node.subheading = props.subheading;
-        if (props.caption !== undefined) node.caption = props.caption;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.description !== undefined)
-          node.description = props.description;
-        if (props.width !== undefined) node.width = props.width;
-        if (props.legendValues !== undefined)
-          node.legendValues = props.legendValues;
-        if (props.legendFormat !== undefined)
-          node.legendFormat = props.legendFormat;
-        if (props.noLegendToggle !== undefined)
-          node.noLegendToggle = props.noLegendToggle;
-        if (props.hiddenKeys !== undefined) node.hiddenKeys = props.hiddenKeys;
-        if (props.highlightKeys !== undefined)
-          node.highlightKeys = props.highlightKeys;
-        if (props.noTooltip !== undefined) node.noTooltip = props.noTooltip;
-        if (props.pinTooltip !== undefined) node.pinTooltip = props.pinTooltip;
-        if (props.tooltipFormat !== undefined)
-          node.tooltipFormat = props.tooltipFormat;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selected !== undefined) node.selected = props.selected;
-        if (props.table !== undefined) node.table = props.table;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.error !== undefined) node.error = props.error;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.source !== undefined) node.source = props.source;
-        if (props.frames !== undefined) node.frames = props.frames;
+        syncProp(node, 'labelField', props.labelField);
+        syncProp(node, 'legend', props.legend);
+        syncProp(node, 'height', props.height);
+        syncProp(node, 'words', props.words);
+        syncProp(node, 'corpus', props.corpus);
+        syncProp(node, 'categoryField', props.categoryField);
+        syncProp(node, 'deltaField', props.deltaField);
+        syncProp(node, 'hrefField', props.hrefField);
+        syncProp(node, 'scale', props.scale);
+        syncProp(node, 'removeStopWords', props.removeStopWords);
+        syncProp(node, 'stopWords', props.stopWords);
+        syncProp(node, 'includeWords', props.includeWords);
+        syncProp(node, 'caseSensitive', props.caseSensitive);
+        syncProp(node, 'foldDiacritics', props.foldDiacritics);
+        syncProp(node, 'mergeDuplicates', props.mergeDuplicates);
+        syncProp(node, 'ngramSize', props.ngramSize);
+        syncProp(node, 'maxWords', props.maxWords);
+        syncProp(node, 'minWeight', props.minWeight);
+        syncProp(node, 'spiral', props.spiral);
+        syncProp(node, 'padding', props.padding);
+        syncProp(node, 'collisionMode', props.collisionMode);
+        syncProp(node, 'rotationMode', props.rotationMode);
+        syncProp(node, 'angles', props.angles);
+        syncProp(node, 'rotationProbability', props.rotationProbability);
+        syncProp(node, 'shape', props.shape);
+        syncProp(node, 'overflowStrategy', props.overflowStrategy);
+        syncProp(node, 'centerX', props.centerX);
+        syncProp(node, 'centerY', props.centerY);
+        syncProp(node, 'anchorWord', props.anchorWord);
+        syncProp(node, 'minFontSize', props.minFontSize);
+        syncProp(node, 'maxFontSize', props.maxFontSize);
+        syncProp(node, 'fontSizeStep', props.fontSizeStep);
+        syncProp(node, 'minFontWeight', props.minFontWeight);
+        syncProp(node, 'maxFontWeight', props.maxFontWeight);
+        syncProp(node, 'lineHeight', props.lineHeight);
+        syncProp(node, 'fontFamily', props.fontFamily);
+        syncProp(node, 'animated', props.animated);
+        syncProp(node, 'layoutMode', props.layoutMode);
+        syncProp(node, 'seed', props.seed);
+        syncProp(node, 'palette', props.palette);
+        syncProp(node, 'enforceContrast', props.enforceContrast);
+        syncProp(node, 'minContrastRatio', props.minContrastRatio);
+        syncProp(node, 'contrastBackground', props.contrastBackground);
+        syncProp(node, 'colorFn', props.colorFn);
+        syncProp(node, 'wordDecorator', props.wordDecorator);
+        syncProp(node, 'showDelta', props.showDelta);
+        syncProp(node, 'hoverEffect', props.hoverEffect);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'readOnly', props.readOnly);
+        syncProp(node, 'linked', props.linked);
+        syncProp(node, 'frame', props.frame);
+        syncProp(node, 'frameDuration', props.frameDuration);
+        syncProp(node, 'compareData', props.compareData);
+        syncProp(node, 'unit', props.unit);
+        syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'formatter', props.formatter);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'noAnimation', props.noAnimation);
+        syncProp(node, 'duration', props.duration);
+        syncProp(node, 'stagger', props.stagger);
+        syncProp(node, 'patterns', props.patterns);
+        syncProp(node, 'gradient', props.gradient);
+        syncProp(node, 'exportName', props.exportName);
+        syncProp(node, 'writingMode', props.writingMode);
+        syncProp(node, 'lazy', props.lazy);
+        syncProp(node, 'data', props.data);
+        syncProp(node, 'valueField', props.valueField);
+        syncProp(node, 'colorField', props.colorField);
+        syncProp(node, 'childrenField', props.childrenField);
+        syncProp(node, 'colors', props.colors);
+        syncProp(node, 'thresholds', props.thresholds);
+        syncProp(node, 'sort', props.sort);
+        syncProp(node, 'aggregate', props.aggregate);
+        syncProp(node, 'heading', props.heading);
+        syncProp(node, 'subheading', props.subheading);
+        syncProp(node, 'caption', props.caption);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'description', props.description);
+        syncProp(node, 'width', props.width);
+        syncProp(node, 'legendValues', props.legendValues);
+        syncProp(node, 'legendFormat', props.legendFormat);
+        syncProp(node, 'noLegendToggle', props.noLegendToggle);
+        syncProp(node, 'hiddenKeys', props.hiddenKeys);
+        syncProp(node, 'highlightKeys', props.highlightKeys);
+        syncProp(node, 'noTooltip', props.noTooltip);
+        syncProp(node, 'pinTooltip', props.pinTooltip);
+        syncProp(node, 'tooltipFormat', props.tooltipFormat);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selected', props.selected);
+        syncProp(node, 'table', props.table);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'error', props.error);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'source', props.source);
+        syncProp(node, 'frames', props.frames);
       },
       { flush: 'post' },
     );

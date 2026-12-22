@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 
 type NativeElement = HTMLElement & {
   defaults?: {
@@ -46,8 +47,7 @@ export class WarTooltipProvider {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const defaults = this.defaults();
-      if (defaults !== undefined) control.defaults = defaults;
+      syncProp(control, 'defaults', this.defaults());
     });
   }
 }

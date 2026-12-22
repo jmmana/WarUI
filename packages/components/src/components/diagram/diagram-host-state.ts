@@ -59,6 +59,7 @@ export interface DiagramHostState {
   viewportHistory: import("@warlockcode/warui-core/diagram/navigation").DiagramViewportHistory;
   spaceHeld: boolean;
   surfaceMeasured: boolean;
+  isFitted: boolean;
   pendingUpgrade: readonly (readonly [string, unknown])[];
   appliedOptions: Record<string, unknown> | undefined;
   toolbarStop: number;
@@ -85,7 +86,7 @@ export interface DiagramHostState {
   handlePointerDownEvent: (event: PointerEvent) => void;
   handlePointerMoveEvent: (event: PointerEvent) => void;
   handlePointerUpEvent: (event: PointerEvent) => void;
-  onWheel: (event: WheelEvent) => void;
+  handleWheel: (event: WheelEvent) => void;
   handleKeyDownEvent: (event: KeyboardEvent) => void;
   onKeyUp: (event: KeyboardEvent) => void;
   layoutTween: number;

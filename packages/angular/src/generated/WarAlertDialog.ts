@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarAlertDialogContext,
   WarAlertDialogLabels,
@@ -229,184 +230,100 @@ export class WarAlertDialog {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const open = this.open();
-      if (open !== undefined) control.open = open;
-      const defaultOpen = this.defaultOpen();
-      if (defaultOpen !== undefined) control.defaultOpen = defaultOpen;
-      const intent = this.intent();
-      if (intent !== undefined) control.intent = intent;
-      const heading = this.heading();
-      if (heading !== undefined) control.heading = heading;
-      const subtitle = this.subtitle();
-      if (subtitle !== undefined) control.subtitle = subtitle;
-      const description = this.description();
-      if (description !== undefined) control.description = description;
-      const confirmLabel = this.confirmLabel();
-      if (confirmLabel !== undefined) control.confirmLabel = confirmLabel;
-      const cancelLabel = this.cancelLabel();
-      if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
-      const secondaryLabel = this.secondaryLabel();
-      if (secondaryLabel !== undefined) control.secondaryLabel = secondaryLabel;
-      const confirmVariant = this.confirmVariant();
-      if (confirmVariant !== undefined) control.confirmVariant = confirmVariant;
-      const cancelVariant = this.cancelVariant();
-      if (cancelVariant !== undefined) control.cancelVariant = cancelVariant;
-      const closeOnBackdrop = this.closeOnBackdrop();
-      if (closeOnBackdrop !== undefined)
-        control.closeOnBackdrop = closeOnBackdrop;
-      const closeOnEscape = this.closeOnEscape();
-      if (closeOnEscape !== undefined) control.closeOnEscape = closeOnEscape;
-      const initialFocus = this.initialFocus();
-      if (initialFocus !== undefined) control.initialFocus = initialFocus;
-      const fallbackFocus = this.fallbackFocus();
-      if (fallbackFocus !== undefined) control.fallbackFocus = fallbackFocus;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const elevated = this.elevated();
-      if (elevated !== undefined) control.elevated = elevated;
-      const confirmAction = this.confirmAction();
-      if (confirmAction !== undefined) control.confirmAction = confirmAction;
-      const secondaryAction = this.secondaryAction();
-      if (secondaryAction !== undefined)
-        control.secondaryAction = secondaryAction;
-      const afterConfirmAction = this.afterConfirmAction();
-      if (afterConfirmAction !== undefined)
-        control.afterConfirmAction = afterConfirmAction;
-      const trigger = this.trigger();
-      if (trigger !== undefined) control.trigger = trigger;
-      const scrollable = this.scrollable();
-      if (scrollable !== undefined) control.scrollable = scrollable;
-      const backdropVariant = this.backdropVariant();
-      if (backdropVariant !== undefined)
-        control.backdropVariant = backdropVariant;
-      const backdropOpacity = this.backdropOpacity();
-      if (backdropOpacity !== undefined)
-        control.backdropOpacity = backdropOpacity;
-      const motionPreset = this.motionPreset();
-      if (motionPreset !== undefined) control.motionPreset = motionPreset;
-      const autoCloseMs = this.autoCloseMs();
-      if (autoCloseMs !== undefined) control.autoCloseMs = autoCloseMs;
-      const autoCloseAction = this.autoCloseAction();
-      if (autoCloseAction !== undefined)
-        control.autoCloseAction = autoCloseAction;
-      const hideIcon = this.hideIcon();
-      if (hideIcon !== undefined) control.hideIcon = hideIcon;
-      const showCloseButton = this.showCloseButton();
-      if (showCloseButton !== undefined)
-        control.showCloseButton = showCloseButton;
-      const size = this.size();
-      if (size !== undefined) control.size = size;
-      const dividers = this.dividers();
-      if (dividers !== undefined) control.dividers = dividers;
-      const callout = this.callout();
-      if (callout !== undefined) control.callout = callout;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const placement = this.placement();
-      if (placement !== undefined) control.placement = placement;
-      const errorCode = this.errorCode();
-      if (errorCode !== undefined) control.errorCode = errorCode;
-      const details = this.details();
-      if (details !== undefined) control.details = details;
-      const draggableHeader = this.draggableHeader();
-      if (draggableHeader !== undefined)
-        control.draggableHeader = draggableHeader;
-      const buttonOrder = this.buttonOrder();
-      if (buttonOrder !== undefined) control.buttonOrder = buttonOrder;
-      const confirmDelay = this.confirmDelay();
-      if (confirmDelay !== undefined) control.confirmDelay = confirmDelay;
-      const shortcut = this.shortcut();
-      if (shortcut !== undefined) control.shortcut = shortcut;
-      const confirmDisabled = this.confirmDisabled();
-      if (confirmDisabled !== undefined)
-        control.confirmDisabled = confirmDisabled;
-      const cancelDisabled = this.cancelDisabled();
-      if (cancelDisabled !== undefined) control.cancelDisabled = cancelDisabled;
-      const hideCancel = this.hideCancel();
-      if (hideCancel !== undefined) control.hideCancel = hideCancel;
-      const confirmText = this.confirmText();
-      if (confirmText !== undefined) control.confirmText = confirmText;
-      const preventPaste = this.preventPaste();
-      if (preventPaste !== undefined) control.preventPaste = preventPaste;
-      const requireCheckbox = this.requireCheckbox();
-      if (requireCheckbox !== undefined)
-        control.requireCheckbox = requireCheckbox;
-      const promptLabel = this.promptLabel();
-      if (promptLabel !== undefined) control.promptLabel = promptLabel;
-      const promptType = this.promptType();
-      if (promptType !== undefined) control.promptType = promptType;
-      const value = this.value();
-      if (value !== undefined) control.value = value;
-      const checklist = this.checklist();
-      if (checklist !== undefined) control.checklist = checklist;
-      const rememberLabel = this.rememberLabel();
-      if (rememberLabel !== undefined) control.rememberLabel = rememberLabel;
-      const rememberKey = this.rememberKey();
-      if (rememberKey !== undefined) control.rememberKey = rememberKey;
-      const storage = this.storage();
-      if (storage !== undefined) control.storage = storage;
-      const holdMs = this.holdMs();
-      if (holdMs !== undefined) control.holdMs = holdMs;
-      const undoMs = this.undoMs();
-      if (undoMs !== undefined) control.undoMs = undoMs;
-      const preventEnterConfirm = this.preventEnterConfirm();
-      if (preventEnterConfirm !== undefined)
-        control.preventEnterConfirm = preventEnterConfirm;
-      const sessionSeconds = this.sessionSeconds();
-      if (sessionSeconds !== undefined) control.sessionSeconds = sessionSeconds;
-      const labelledBy = this.labelledBy();
-      if (labelledBy !== undefined) control.labelledBy = labelledBy;
-      const describedBy = this.describedBy();
-      if (describedBy !== undefined) control.describedBy = describedBy;
-      const locale = this.locale();
-      if (locale !== undefined) control.locale = locale;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const subject = this.subject();
-      if (subject !== undefined) control.subject = subject;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const headerStyle = this.headerStyle();
-      if (headerStyle !== undefined) control.headerStyle = headerStyle;
-      const form = this.form();
-      if (form !== undefined) control.form = form;
-      const unmountOnClose = this.unmountOnClose();
-      if (unmountOnClose !== undefined) control.unmountOnClose = unmountOnClose;
-      const errorMessage = this.errorMessage();
-      if (errorMessage !== undefined) control.errorMessage = errorMessage;
-      const testMode = this.testMode();
-      if (testMode !== undefined) control.testMode = testMode;
-      const guardUnload = this.guardUnload();
-      if (guardUnload !== undefined) control.guardUnload = guardUnload;
-      const cooldownMs = this.cooldownMs();
-      if (cooldownMs !== undefined) control.cooldownMs = cooldownMs;
-      const animationDuration = this.animationDuration();
-      if (animationDuration !== undefined)
-        control.animationDuration = animationDuration;
-      const steps = this.steps();
-      if (steps !== undefined) control.steps = steps;
-      const step = this.step();
-      if (step !== undefined) control.step = step;
-      const crossTabKey = this.crossTabKey();
-      if (crossTabKey !== undefined) control.crossTabKey = crossTabKey;
+      syncProp(control, 'open', this.open());
+      syncProp(control, 'defaultOpen', this.defaultOpen());
+      syncProp(control, 'intent', this.intent());
+      syncProp(control, 'heading', this.heading());
+      syncProp(control, 'subtitle', this.subtitle());
+      syncProp(control, 'description', this.description());
+      syncProp(control, 'confirmLabel', this.confirmLabel());
+      syncProp(control, 'cancelLabel', this.cancelLabel());
+      syncProp(control, 'secondaryLabel', this.secondaryLabel());
+      syncProp(control, 'confirmVariant', this.confirmVariant());
+      syncProp(control, 'cancelVariant', this.cancelVariant());
+      syncProp(control, 'closeOnBackdrop', this.closeOnBackdrop());
+      syncProp(control, 'closeOnEscape', this.closeOnEscape());
+      syncProp(control, 'initialFocus', this.initialFocus());
+      syncProp(control, 'fallbackFocus', this.fallbackFocus());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'elevated', this.elevated());
+      syncProp(control, 'confirmAction', this.confirmAction());
+      syncProp(control, 'secondaryAction', this.secondaryAction());
+      syncProp(control, 'afterConfirmAction', this.afterConfirmAction());
+      syncProp(control, 'trigger', this.trigger());
+      syncProp(control, 'scrollable', this.scrollable());
+      syncProp(control, 'backdropVariant', this.backdropVariant());
+      syncProp(control, 'backdropOpacity', this.backdropOpacity());
+      syncProp(control, 'motionPreset', this.motionPreset());
+      syncProp(control, 'autoCloseMs', this.autoCloseMs());
+      syncProp(control, 'autoCloseAction', this.autoCloseAction());
+      syncProp(control, 'hideIcon', this.hideIcon());
+      syncProp(control, 'showCloseButton', this.showCloseButton());
+      syncProp(control, 'size', this.size());
+      syncProp(control, 'dividers', this.dividers());
+      syncProp(control, 'callout', this.callout());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'placement', this.placement());
+      syncProp(control, 'errorCode', this.errorCode());
+      syncProp(control, 'details', this.details());
+      syncProp(control, 'draggableHeader', this.draggableHeader());
+      syncProp(control, 'buttonOrder', this.buttonOrder());
+      syncProp(control, 'confirmDelay', this.confirmDelay());
+      syncProp(control, 'shortcut', this.shortcut());
+      syncProp(control, 'confirmDisabled', this.confirmDisabled());
+      syncProp(control, 'cancelDisabled', this.cancelDisabled());
+      syncProp(control, 'hideCancel', this.hideCancel());
+      syncProp(control, 'confirmText', this.confirmText());
+      syncProp(control, 'preventPaste', this.preventPaste());
+      syncProp(control, 'requireCheckbox', this.requireCheckbox());
+      syncProp(control, 'promptLabel', this.promptLabel());
+      syncProp(control, 'promptType', this.promptType());
+      syncProp(control, 'value', this.value());
+      syncProp(control, 'checklist', this.checklist());
+      syncProp(control, 'rememberLabel', this.rememberLabel());
+      syncProp(control, 'rememberKey', this.rememberKey());
+      syncProp(control, 'storage', this.storage());
+      syncProp(control, 'holdMs', this.holdMs());
+      syncProp(control, 'undoMs', this.undoMs());
+      syncProp(control, 'preventEnterConfirm', this.preventEnterConfirm());
+      syncProp(control, 'sessionSeconds', this.sessionSeconds());
+      syncProp(control, 'labelledBy', this.labelledBy());
+      syncProp(control, 'describedBy', this.describedBy());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'subject', this.subject());
+      syncProp(control, 'surface', this.surface());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'headerStyle', this.headerStyle());
+      syncProp(control, 'form', this.form());
+      syncProp(control, 'unmountOnClose', this.unmountOnClose());
+      syncProp(control, 'errorMessage', this.errorMessage());
+      syncProp(control, 'testMode', this.testMode());
+      syncProp(control, 'guardUnload', this.guardUnload());
+      syncProp(control, 'cooldownMs', this.cooldownMs());
+      syncProp(control, 'animationDuration', this.animationDuration());
+      syncProp(control, 'steps', this.steps());
+      syncProp(control, 'step', this.step());
+      syncProp(control, 'crossTabKey', this.crossTabKey());
     });
   }
 
   protected handleonBeforeOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<unknown>;
 
     this.beforeOpen.emit(customEvent);
   }
 
   protected handleonAfterOpen(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<unknown>;
 
     this.afterOpen.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<unknown>;
 
     this.openChangeEvent.emit(customEvent);
@@ -417,6 +334,7 @@ export class WarAlertDialog {
   }
 
   protected handleonAfterClose(event: Event): void {
+    if (event.target !== event.currentTarget) return;
     const customEvent = event as CustomEvent<unknown>;
 
     this.afterClose.emit(customEvent);

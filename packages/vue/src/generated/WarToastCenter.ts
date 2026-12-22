@@ -4,6 +4,7 @@ import type {
   WarToastCenterPlacement,
   WarToastHistoryEntry,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -70,26 +71,22 @@ export const WarToastCenter = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.toasterId !== undefined) node.toasterId = props.toasterId;
-        if (props.placement !== undefined) node.placement = props.placement;
-        if (props.open !== undefined) node.open = props.open;
-        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
-        if (props.groupBy !== undefined) node.groupBy = props.groupBy;
-        if (props.filter !== undefined) node.filter = props.filter;
-        if (props.confirmClear !== undefined)
-          node.confirmClear = props.confirmClear;
-        if (props.clearLabel !== undefined) node.clearLabel = props.clearLabel;
-        if (props.keyboardShortcuts !== undefined)
-          node.keyboardShortcuts = props.keyboardShortcuts;
-        if (props.virtualize !== undefined) node.virtualize = props.virtualize;
-        if (props.estimatedRowHeight !== undefined)
-          node.estimatedRowHeight = props.estimatedRowHeight;
-        if (props.overscan !== undefined) node.overscan = props.overscan;
-        if (props.renderEntry !== undefined)
-          node.renderEntry = props.renderEntry;
-        if (props.entries !== undefined) node.entries = props.entries;
-        if (props.scrollTop !== undefined) node.scrollTop = props.scrollTop;
-        if (props.confirming !== undefined) node.confirming = props.confirming;
+        syncProp(node, 'toasterId', props.toasterId);
+        syncProp(node, 'placement', props.placement);
+        syncProp(node, 'open', props.open);
+        syncProp(node, 'emptyText', props.emptyText);
+        syncProp(node, 'groupBy', props.groupBy);
+        syncProp(node, 'filter', props.filter);
+        syncProp(node, 'confirmClear', props.confirmClear);
+        syncProp(node, 'clearLabel', props.clearLabel);
+        syncProp(node, 'keyboardShortcuts', props.keyboardShortcuts);
+        syncProp(node, 'virtualize', props.virtualize);
+        syncProp(node, 'estimatedRowHeight', props.estimatedRowHeight);
+        syncProp(node, 'overscan', props.overscan);
+        syncProp(node, 'renderEntry', props.renderEntry);
+        syncProp(node, 'entries', props.entries);
+        syncProp(node, 'scrollTop', props.scrollTop);
+        syncProp(node, 'confirming', props.confirming);
       },
       { flush: 'post' },
     );

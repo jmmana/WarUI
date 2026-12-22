@@ -6,6 +6,7 @@ import type {
   WarAppBarUser,
   WarMenuBarItem,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -288,141 +289,95 @@ export const WarAppBar = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.userMenuItems !== undefined)
-          node.userMenuItems = props.userMenuItems;
-        if (props.showThemeToggle !== undefined)
-          node.showThemeToggle = props.showThemeToggle;
-        if (props.locales !== undefined) node.locales = props.locales;
-        if (props.syncDocumentLocale !== undefined)
-          node.syncDocumentLocale = props.syncDocumentLocale;
-        if (props.showNotifications !== undefined)
-          node.showNotifications = props.showNotifications;
-        if (props.unreadCount !== undefined)
-          node.unreadCount = props.unreadCount;
-        if (props.apps !== undefined) node.apps = props.apps;
-        if (props.menuButton !== undefined) node.menuButton = props.menuButton;
-        if (props.loading !== undefined) node.loading = props.loading;
-        if (props.loadingProgress !== undefined)
-          node.loadingProgress = props.loadingProgress;
-        if (props.primaryAction !== undefined)
-          node.primaryAction = props.primaryAction;
-        if (props.landmark !== undefined) node.landmark = props.landmark;
-        if (props.label !== undefined) node.label = props.label;
-        if (props.toolbarNavigation !== undefined)
-          node.toolbarNavigation = props.toolbarNavigation;
-        if (props.announceStateChanges !== undefined)
-          node.announceStateChanges = props.announceStateChanges;
-        if (props.theme !== undefined) node.theme = props.theme;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.printMode !== undefined) node.printMode = props.printMode;
-        if (props.messages !== undefined) node.messages = props.messages;
-        if (props.numberingSystem !== undefined)
-          node.numberingSystem = props.numberingSystem;
-        if (props.testId !== undefined) node.testId = props.testId;
-        if (props.saveStatus !== undefined) node.saveStatus = props.saveStatus;
-        if (props.lastSavedAt !== undefined)
-          node.lastSavedAt = props.lastSavedAt;
-        if (props.items !== undefined) node.items = props.items;
-        if (props.currentHref !== undefined)
-          node.currentHref = props.currentHref;
-        if (props.overflowBehavior !== undefined)
-          node.overflowBehavior = props.overflowBehavior;
-        if (props.openTrigger !== undefined)
-          node.openTrigger = props.openTrigger;
-        if (props.breadcrumbs !== undefined)
-          node.breadcrumbs = props.breadcrumbs;
-        if (props.breadcrumbSeparator !== undefined)
-          node.breadcrumbSeparator = props.breadcrumbSeparator;
-        if (props.workspaces !== undefined) node.workspaces = props.workspaces;
-        if (props.activeWorkspace !== undefined)
-          node.activeWorkspace = props.activeWorkspace;
-        if (props.announcement !== undefined)
-          node.announcement = props.announcement;
-        if (props.announcementVariant !== undefined)
-          node.announcementVariant = props.announcementVariant;
-        if (props.dismissibleAnnouncement !== undefined)
-          node.dismissibleAnnouncement = props.dismissibleAnnouncement;
-        if (props.skipLinkHref !== undefined)
-          node.skipLinkHref = props.skipLinkHref;
-        if (props.showSearch !== undefined) node.showSearch = props.showSearch;
-        if (props.expandableSearch !== undefined)
-          node.expandableSearch = props.expandableSearch;
-        if (props.searchValue !== undefined)
-          node.searchValue = props.searchValue;
-        if (props.searchResults !== undefined)
-          node.searchResults = props.searchResults;
-        if (props.recentSearches !== undefined)
-          node.recentSearches = props.recentSearches;
-        if (props.searchLoading !== undefined)
-          node.searchLoading = props.searchLoading;
-        if (props.searchAction !== undefined)
-          node.searchAction = props.searchAction;
-        if (props.searchName !== undefined) node.searchName = props.searchName;
-        if (props.searchDebounce !== undefined)
-          node.searchDebounce = props.searchDebounce;
-        if (props.maxResults !== undefined) node.maxResults = props.maxResults;
-        if (props.showCommandTrigger !== undefined)
-          node.showCommandTrigger = props.showCommandTrigger;
-        if (props.commandShortcut !== undefined)
-          node.commandShortcut = props.commandShortcut;
-        if (props.commandKeyNames !== undefined)
-          node.commandKeyNames = props.commandKeyNames;
-        if (props.actions !== undefined) node.actions = props.actions;
-        if (props.maxBadge !== undefined) node.maxBadge = props.maxBadge;
-        if (props.collapseBelow !== undefined)
-          node.collapseBelow = props.collapseBelow;
-        if (props.visibleActions !== undefined)
-          node.visibleActions = props.visibleActions;
-        if (props.user !== undefined) node.user = props.user;
-        if (props.position !== undefined) node.position = props.position;
-        if (props.variant !== undefined) node.variant = props.variant;
-        if (props.surface !== undefined) node.surface = props.surface;
-        if (props.density !== undefined) node.density = props.density;
-        if (props.navVariant !== undefined) node.navVariant = props.navVariant;
-        if (props.divider !== undefined) node.divider = props.divider;
-        if (props.elevation !== undefined) node.elevation = props.elevation;
-        if (props.elevateOnScroll !== undefined)
-          node.elevateOnScroll = props.elevateOnScroll;
-        if (props.glassOnScroll !== undefined)
-          node.glassOnScroll = props.glassOnScroll;
-        if (props.scrollThreshold !== undefined)
-          node.scrollThreshold = props.scrollThreshold;
-        if (props.hideOnScroll !== undefined)
-          node.hideOnScroll = props.hideOnScroll;
-        if (props.hideThreshold !== undefined)
-          node.hideThreshold = props.hideThreshold;
-        if (props.scrollTarget !== undefined)
-          node.scrollTarget = props.scrollTarget;
-        if (props.showScrollProgress !== undefined)
-          node.showScrollProgress = props.showScrollProgress;
-        if (props.scrollSpy !== undefined) node.scrollSpy = props.scrollSpy;
-        if (props.scrollSpyOffset !== undefined)
-          node.scrollSpyOffset = props.scrollSpyOffset;
-        if (props.syncScrollPadding !== undefined)
-          node.syncScrollPadding = props.syncScrollPadding;
-        if (props.selectionMode !== undefined)
-          node.selectionMode = props.selectionMode;
-        if (props.selectedCount !== undefined)
-          node.selectedCount = props.selectedCount;
-        if (props.bottomLayout !== undefined)
-          node.bottomLayout = props.bottomLayout;
-        if (props.hideOnKeyboard !== undefined)
-          node.hideOnKeyboard = props.hideOnKeyboard;
-        if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
-        if (props.brandTitle !== undefined) node.brandTitle = props.brandTitle;
-        if (props.brandHref !== undefined) node.brandHref = props.brandHref;
-        if (props.brandLogoSrc !== undefined)
-          node.brandLogoSrc = props.brandLogoSrc;
-        if (props.brandBadge !== undefined) node.brandBadge = props.brandBadge;
-        if (props.showBackButton !== undefined)
-          node.showBackButton = props.showBackButton;
-        if (props.backHref !== undefined) node.backHref = props.backHref;
-        if (props.backLabel !== undefined) node.backLabel = props.backLabel;
-        if (props.pageTitle !== undefined) node.pageTitle = props.pageTitle;
-        if (props.pageSubtitle !== undefined)
-          node.pageSubtitle = props.pageSubtitle;
-        if (props.headingLevel !== undefined)
-          node.headingLevel = props.headingLevel;
+        syncProp(node, 'userMenuItems', props.userMenuItems);
+        syncProp(node, 'showThemeToggle', props.showThemeToggle);
+        syncProp(node, 'locales', props.locales);
+        syncProp(node, 'syncDocumentLocale', props.syncDocumentLocale);
+        syncProp(node, 'showNotifications', props.showNotifications);
+        syncProp(node, 'unreadCount', props.unreadCount);
+        syncProp(node, 'apps', props.apps);
+        syncProp(node, 'menuButton', props.menuButton);
+        syncProp(node, 'loading', props.loading);
+        syncProp(node, 'loadingProgress', props.loadingProgress);
+        syncProp(node, 'primaryAction', props.primaryAction);
+        syncProp(node, 'landmark', props.landmark);
+        syncProp(node, 'label', props.label);
+        syncProp(node, 'toolbarNavigation', props.toolbarNavigation);
+        syncProp(node, 'announceStateChanges', props.announceStateChanges);
+        syncProp(node, 'theme', props.theme);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'printMode', props.printMode);
+        syncProp(node, 'messages', props.messages);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'testId', props.testId);
+        syncProp(node, 'saveStatus', props.saveStatus);
+        syncProp(node, 'lastSavedAt', props.lastSavedAt);
+        syncProp(node, 'items', props.items);
+        syncProp(node, 'currentHref', props.currentHref);
+        syncProp(node, 'overflowBehavior', props.overflowBehavior);
+        syncProp(node, 'openTrigger', props.openTrigger);
+        syncProp(node, 'breadcrumbs', props.breadcrumbs);
+        syncProp(node, 'breadcrumbSeparator', props.breadcrumbSeparator);
+        syncProp(node, 'workspaces', props.workspaces);
+        syncProp(node, 'activeWorkspace', props.activeWorkspace);
+        syncProp(node, 'announcement', props.announcement);
+        syncProp(node, 'announcementVariant', props.announcementVariant);
+        syncProp(
+          node,
+          'dismissibleAnnouncement',
+          props.dismissibleAnnouncement,
+        );
+        syncProp(node, 'skipLinkHref', props.skipLinkHref);
+        syncProp(node, 'showSearch', props.showSearch);
+        syncProp(node, 'expandableSearch', props.expandableSearch);
+        syncProp(node, 'searchValue', props.searchValue);
+        syncProp(node, 'searchResults', props.searchResults);
+        syncProp(node, 'recentSearches', props.recentSearches);
+        syncProp(node, 'searchLoading', props.searchLoading);
+        syncProp(node, 'searchAction', props.searchAction);
+        syncProp(node, 'searchName', props.searchName);
+        syncProp(node, 'searchDebounce', props.searchDebounce);
+        syncProp(node, 'maxResults', props.maxResults);
+        syncProp(node, 'showCommandTrigger', props.showCommandTrigger);
+        syncProp(node, 'commandShortcut', props.commandShortcut);
+        syncProp(node, 'commandKeyNames', props.commandKeyNames);
+        syncProp(node, 'actions', props.actions);
+        syncProp(node, 'maxBadge', props.maxBadge);
+        syncProp(node, 'collapseBelow', props.collapseBelow);
+        syncProp(node, 'visibleActions', props.visibleActions);
+        syncProp(node, 'user', props.user);
+        syncProp(node, 'position', props.position);
+        syncProp(node, 'variant', props.variant);
+        syncProp(node, 'surface', props.surface);
+        syncProp(node, 'density', props.density);
+        syncProp(node, 'navVariant', props.navVariant);
+        syncProp(node, 'divider', props.divider);
+        syncProp(node, 'elevation', props.elevation);
+        syncProp(node, 'elevateOnScroll', props.elevateOnScroll);
+        syncProp(node, 'glassOnScroll', props.glassOnScroll);
+        syncProp(node, 'scrollThreshold', props.scrollThreshold);
+        syncProp(node, 'hideOnScroll', props.hideOnScroll);
+        syncProp(node, 'hideThreshold', props.hideThreshold);
+        syncProp(node, 'scrollTarget', props.scrollTarget);
+        syncProp(node, 'showScrollProgress', props.showScrollProgress);
+        syncProp(node, 'scrollSpy', props.scrollSpy);
+        syncProp(node, 'scrollSpyOffset', props.scrollSpyOffset);
+        syncProp(node, 'syncScrollPadding', props.syncScrollPadding);
+        syncProp(node, 'selectionMode', props.selectionMode);
+        syncProp(node, 'selectedCount', props.selectedCount);
+        syncProp(node, 'bottomLayout', props.bottomLayout);
+        syncProp(node, 'hideOnKeyboard', props.hideOnKeyboard);
+        syncProp(node, 'stackOrder', props.stackOrder);
+        syncProp(node, 'brandTitle', props.brandTitle);
+        syncProp(node, 'brandHref', props.brandHref);
+        syncProp(node, 'brandLogoSrc', props.brandLogoSrc);
+        syncProp(node, 'brandBadge', props.brandBadge);
+        syncProp(node, 'showBackButton', props.showBackButton);
+        syncProp(node, 'backHref', props.backHref);
+        syncProp(node, 'backLabel', props.backLabel);
+        syncProp(node, 'pageTitle', props.pageTitle);
+        syncProp(node, 'pageSubtitle', props.pageSubtitle);
+        syncProp(node, 'headingLevel', props.headingLevel);
       },
       { flush: 'post' },
     );

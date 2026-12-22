@@ -11,7 +11,7 @@ import {
   warButtonChangelogRss,
   type WarButtonChangelogEntry,
   type WarButtonChangeType,
-} from '../../../../../packages/components/src/components/button/button-changelog.js';
+} from '@warlockcode/warui/components/button/button-changelog';
 export default buttonExample(
   {
     featureId: 'BUTT-A14-F19',

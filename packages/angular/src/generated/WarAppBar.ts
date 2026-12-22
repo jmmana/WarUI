@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarAppBarAction,
   WarAppBarCrumb,
@@ -258,197 +259,95 @@ export class WarAppBar {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const userMenuItems = this.userMenuItems();
-      if (userMenuItems !== undefined) control.userMenuItems = userMenuItems;
-      const showThemeToggle = this.showThemeToggle();
-      if (showThemeToggle !== undefined)
-        control.showThemeToggle = showThemeToggle;
-      const locales = this.locales();
-      if (locales !== undefined) control.locales = locales;
-      const syncDocumentLocale = this.syncDocumentLocale();
-      if (syncDocumentLocale !== undefined)
-        control.syncDocumentLocale = syncDocumentLocale;
-      const showNotifications = this.showNotifications();
-      if (showNotifications !== undefined)
-        control.showNotifications = showNotifications;
-      const unreadCount = this.unreadCount();
-      if (unreadCount !== undefined) control.unreadCount = unreadCount;
-      const apps = this.apps();
-      if (apps !== undefined) control.apps = apps;
-      const menuButton = this.menuButton();
-      if (menuButton !== undefined) control.menuButton = menuButton;
-      const loading = this.loading();
-      if (loading !== undefined) control.loading = loading;
-      const loadingProgress = this.loadingProgress();
-      if (loadingProgress !== undefined)
-        control.loadingProgress = loadingProgress;
-      const primaryAction = this.primaryAction();
-      if (primaryAction !== undefined) control.primaryAction = primaryAction;
-      const landmark = this.landmark();
-      if (landmark !== undefined) control.landmark = landmark;
-      const label = this.label();
-      if (label !== undefined) control.label = label;
-      const toolbarNavigation = this.toolbarNavigation();
-      if (toolbarNavigation !== undefined)
-        control.toolbarNavigation = toolbarNavigation;
-      const announceStateChanges = this.announceStateChanges();
-      if (announceStateChanges !== undefined)
-        control.announceStateChanges = announceStateChanges;
-      const theme = this.theme();
-      if (theme !== undefined) control.theme = theme;
-      const motion = this.motion();
-      if (motion !== undefined) control.motion = motion;
-      const printMode = this.printMode();
-      if (printMode !== undefined) control.printMode = printMode;
-      const messages = this.messages();
-      if (messages !== undefined) control.messages = messages;
-      const numberingSystem = this.numberingSystem();
-      if (numberingSystem !== undefined)
-        control.numberingSystem = numberingSystem;
-      const testId = this.testId();
-      if (testId !== undefined) control.testId = testId;
-      const saveStatus = this.saveStatus();
-      if (saveStatus !== undefined) control.saveStatus = saveStatus;
-      const lastSavedAt = this.lastSavedAt();
-      if (lastSavedAt !== undefined) control.lastSavedAt = lastSavedAt;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
-      const currentHref = this.currentHref();
-      if (currentHref !== undefined) control.currentHref = currentHref;
-      const overflowBehavior = this.overflowBehavior();
-      if (overflowBehavior !== undefined)
-        control.overflowBehavior = overflowBehavior;
-      const openTrigger = this.openTrigger();
-      if (openTrigger !== undefined) control.openTrigger = openTrigger;
-      const breadcrumbs = this.breadcrumbs();
-      if (breadcrumbs !== undefined) control.breadcrumbs = breadcrumbs;
-      const breadcrumbSeparator = this.breadcrumbSeparator();
-      if (breadcrumbSeparator !== undefined)
-        control.breadcrumbSeparator = breadcrumbSeparator;
-      const workspaces = this.workspaces();
-      if (workspaces !== undefined) control.workspaces = workspaces;
-      const activeWorkspace = this.activeWorkspace();
-      if (activeWorkspace !== undefined)
-        control.activeWorkspace = activeWorkspace;
-      const announcement = this.announcement();
-      if (announcement !== undefined) control.announcement = announcement;
-      const announcementVariant = this.announcementVariant();
-      if (announcementVariant !== undefined)
-        control.announcementVariant = announcementVariant;
-      const dismissibleAnnouncement = this.dismissibleAnnouncement();
-      if (dismissibleAnnouncement !== undefined)
-        control.dismissibleAnnouncement = dismissibleAnnouncement;
-      const skipLinkHref = this.skipLinkHref();
-      if (skipLinkHref !== undefined) control.skipLinkHref = skipLinkHref;
-      const showSearch = this.showSearch();
-      if (showSearch !== undefined) control.showSearch = showSearch;
-      const expandableSearch = this.expandableSearch();
-      if (expandableSearch !== undefined)
-        control.expandableSearch = expandableSearch;
-      const searchValue = this.searchValue();
-      if (searchValue !== undefined) control.searchValue = searchValue;
-      const searchResults = this.searchResults();
-      if (searchResults !== undefined) control.searchResults = searchResults;
-      const recentSearches = this.recentSearches();
-      if (recentSearches !== undefined) control.recentSearches = recentSearches;
-      const searchLoading = this.searchLoading();
-      if (searchLoading !== undefined) control.searchLoading = searchLoading;
-      const searchAction = this.searchAction();
-      if (searchAction !== undefined) control.searchAction = searchAction;
-      const searchName = this.searchName();
-      if (searchName !== undefined) control.searchName = searchName;
-      const searchDebounce = this.searchDebounce();
-      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
-      const maxResults = this.maxResults();
-      if (maxResults !== undefined) control.maxResults = maxResults;
-      const showCommandTrigger = this.showCommandTrigger();
-      if (showCommandTrigger !== undefined)
-        control.showCommandTrigger = showCommandTrigger;
-      const commandShortcut = this.commandShortcut();
-      if (commandShortcut !== undefined)
-        control.commandShortcut = commandShortcut;
-      const commandKeyNames = this.commandKeyNames();
-      if (commandKeyNames !== undefined)
-        control.commandKeyNames = commandKeyNames;
-      const actions = this.actions();
-      if (actions !== undefined) control.actions = actions;
-      const maxBadge = this.maxBadge();
-      if (maxBadge !== undefined) control.maxBadge = maxBadge;
-      const collapseBelow = this.collapseBelow();
-      if (collapseBelow !== undefined) control.collapseBelow = collapseBelow;
-      const visibleActions = this.visibleActions();
-      if (visibleActions !== undefined) control.visibleActions = visibleActions;
-      const user = this.user();
-      if (user !== undefined) control.user = user;
-      const position = this.position();
-      if (position !== undefined) control.position = position;
-      const variant = this.variant();
-      if (variant !== undefined) control.variant = variant;
-      const surface = this.surface();
-      if (surface !== undefined) control.surface = surface;
-      const density = this.density();
-      if (density !== undefined) control.density = density;
-      const navVariant = this.navVariant();
-      if (navVariant !== undefined) control.navVariant = navVariant;
-      const divider = this.divider();
-      if (divider !== undefined) control.divider = divider;
-      const elevation = this.elevation();
-      if (elevation !== undefined) control.elevation = elevation;
-      const elevateOnScroll = this.elevateOnScroll();
-      if (elevateOnScroll !== undefined)
-        control.elevateOnScroll = elevateOnScroll;
-      const glassOnScroll = this.glassOnScroll();
-      if (glassOnScroll !== undefined) control.glassOnScroll = glassOnScroll;
-      const scrollThreshold = this.scrollThreshold();
-      if (scrollThreshold !== undefined)
-        control.scrollThreshold = scrollThreshold;
-      const hideOnScroll = this.hideOnScroll();
-      if (hideOnScroll !== undefined) control.hideOnScroll = hideOnScroll;
-      const hideThreshold = this.hideThreshold();
-      if (hideThreshold !== undefined) control.hideThreshold = hideThreshold;
-      const scrollTarget = this.scrollTarget();
-      if (scrollTarget !== undefined) control.scrollTarget = scrollTarget;
-      const showScrollProgress = this.showScrollProgress();
-      if (showScrollProgress !== undefined)
-        control.showScrollProgress = showScrollProgress;
-      const scrollSpy = this.scrollSpy();
-      if (scrollSpy !== undefined) control.scrollSpy = scrollSpy;
-      const scrollSpyOffset = this.scrollSpyOffset();
-      if (scrollSpyOffset !== undefined)
-        control.scrollSpyOffset = scrollSpyOffset;
-      const syncScrollPadding = this.syncScrollPadding();
-      if (syncScrollPadding !== undefined)
-        control.syncScrollPadding = syncScrollPadding;
-      const selectionMode = this.selectionMode();
-      if (selectionMode !== undefined) control.selectionMode = selectionMode;
-      const selectedCount = this.selectedCount();
-      if (selectedCount !== undefined) control.selectedCount = selectedCount;
-      const bottomLayout = this.bottomLayout();
-      if (bottomLayout !== undefined) control.bottomLayout = bottomLayout;
-      const hideOnKeyboard = this.hideOnKeyboard();
-      if (hideOnKeyboard !== undefined) control.hideOnKeyboard = hideOnKeyboard;
-      const stackOrder = this.stackOrder();
-      if (stackOrder !== undefined) control.stackOrder = stackOrder;
-      const brandTitle = this.brandTitle();
-      if (brandTitle !== undefined) control.brandTitle = brandTitle;
-      const brandHref = this.brandHref();
-      if (brandHref !== undefined) control.brandHref = brandHref;
-      const brandLogoSrc = this.brandLogoSrc();
-      if (brandLogoSrc !== undefined) control.brandLogoSrc = brandLogoSrc;
-      const brandBadge = this.brandBadge();
-      if (brandBadge !== undefined) control.brandBadge = brandBadge;
-      const showBackButton = this.showBackButton();
-      if (showBackButton !== undefined) control.showBackButton = showBackButton;
-      const backHref = this.backHref();
-      if (backHref !== undefined) control.backHref = backHref;
-      const backLabel = this.backLabel();
-      if (backLabel !== undefined) control.backLabel = backLabel;
-      const pageTitle = this.pageTitle();
-      if (pageTitle !== undefined) control.pageTitle = pageTitle;
-      const pageSubtitle = this.pageSubtitle();
-      if (pageSubtitle !== undefined) control.pageSubtitle = pageSubtitle;
-      const headingLevel = this.headingLevel();
-      if (headingLevel !== undefined) control.headingLevel = headingLevel;
+      syncProp(control, 'userMenuItems', this.userMenuItems());
+      syncProp(control, 'showThemeToggle', this.showThemeToggle());
+      syncProp(control, 'locales', this.locales());
+      syncProp(control, 'syncDocumentLocale', this.syncDocumentLocale());
+      syncProp(control, 'showNotifications', this.showNotifications());
+      syncProp(control, 'unreadCount', this.unreadCount());
+      syncProp(control, 'apps', this.apps());
+      syncProp(control, 'menuButton', this.menuButton());
+      syncProp(control, 'loading', this.loading());
+      syncProp(control, 'loadingProgress', this.loadingProgress());
+      syncProp(control, 'primaryAction', this.primaryAction());
+      syncProp(control, 'landmark', this.landmark());
+      syncProp(control, 'label', this.label());
+      syncProp(control, 'toolbarNavigation', this.toolbarNavigation());
+      syncProp(control, 'announceStateChanges', this.announceStateChanges());
+      syncProp(control, 'theme', this.theme());
+      syncProp(control, 'motion', this.motion());
+      syncProp(control, 'printMode', this.printMode());
+      syncProp(control, 'messages', this.messages());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'testId', this.testId());
+      syncProp(control, 'saveStatus', this.saveStatus());
+      syncProp(control, 'lastSavedAt', this.lastSavedAt());
+      syncProp(control, 'items', this.items());
+      syncProp(control, 'currentHref', this.currentHref());
+      syncProp(control, 'overflowBehavior', this.overflowBehavior());
+      syncProp(control, 'openTrigger', this.openTrigger());
+      syncProp(control, 'breadcrumbs', this.breadcrumbs());
+      syncProp(control, 'breadcrumbSeparator', this.breadcrumbSeparator());
+      syncProp(control, 'workspaces', this.workspaces());
+      syncProp(control, 'activeWorkspace', this.activeWorkspace());
+      syncProp(control, 'announcement', this.announcement());
+      syncProp(control, 'announcementVariant', this.announcementVariant());
+      syncProp(
+        control,
+        'dismissibleAnnouncement',
+        this.dismissibleAnnouncement(),
+      );
+      syncProp(control, 'skipLinkHref', this.skipLinkHref());
+      syncProp(control, 'showSearch', this.showSearch());
+      syncProp(control, 'expandableSearch', this.expandableSearch());
+      syncProp(control, 'searchValue', this.searchValue());
+      syncProp(control, 'searchResults', this.searchResults());
+      syncProp(control, 'recentSearches', this.recentSearches());
+      syncProp(control, 'searchLoading', this.searchLoading());
+      syncProp(control, 'searchAction', this.searchAction());
+      syncProp(control, 'searchName', this.searchName());
+      syncProp(control, 'searchDebounce', this.searchDebounce());
+      syncProp(control, 'maxResults', this.maxResults());
+      syncProp(control, 'showCommandTrigger', this.showCommandTrigger());
+      syncProp(control, 'commandShortcut', this.commandShortcut());
+      syncProp(control, 'commandKeyNames', this.commandKeyNames());
+      syncProp(control, 'actions', this.actions());
+      syncProp(control, 'maxBadge', this.maxBadge());
+      syncProp(control, 'collapseBelow', this.collapseBelow());
+      syncProp(control, 'visibleActions', this.visibleActions());
+      syncProp(control, 'user', this.user());
+      syncProp(control, 'position', this.position());
+      syncProp(control, 'variant', this.variant());
+      syncProp(control, 'surface', this.surface());
+      syncProp(control, 'density', this.density());
+      syncProp(control, 'navVariant', this.navVariant());
+      syncProp(control, 'divider', this.divider());
+      syncProp(control, 'elevation', this.elevation());
+      syncProp(control, 'elevateOnScroll', this.elevateOnScroll());
+      syncProp(control, 'glassOnScroll', this.glassOnScroll());
+      syncProp(control, 'scrollThreshold', this.scrollThreshold());
+      syncProp(control, 'hideOnScroll', this.hideOnScroll());
+      syncProp(control, 'hideThreshold', this.hideThreshold());
+      syncProp(control, 'scrollTarget', this.scrollTarget());
+      syncProp(control, 'showScrollProgress', this.showScrollProgress());
+      syncProp(control, 'scrollSpy', this.scrollSpy());
+      syncProp(control, 'scrollSpyOffset', this.scrollSpyOffset());
+      syncProp(control, 'syncScrollPadding', this.syncScrollPadding());
+      syncProp(control, 'selectionMode', this.selectionMode());
+      syncProp(control, 'selectedCount', this.selectedCount());
+      syncProp(control, 'bottomLayout', this.bottomLayout());
+      syncProp(control, 'hideOnKeyboard', this.hideOnKeyboard());
+      syncProp(control, 'stackOrder', this.stackOrder());
+      syncProp(control, 'brandTitle', this.brandTitle());
+      syncProp(control, 'brandHref', this.brandHref());
+      syncProp(control, 'brandLogoSrc', this.brandLogoSrc());
+      syncProp(control, 'brandBadge', this.brandBadge());
+      syncProp(control, 'showBackButton', this.showBackButton());
+      syncProp(control, 'backHref', this.backHref());
+      syncProp(control, 'backLabel', this.backLabel());
+      syncProp(control, 'pageTitle', this.pageTitle());
+      syncProp(control, 'pageSubtitle', this.pageSubtitle());
+      syncProp(control, 'headingLevel', this.headingLevel());
     });
   }
 

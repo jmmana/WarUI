@@ -4,6 +4,7 @@ import type {
   WarChatMotion,
   WarChatStep,
 } from '@warlockcode/warui';
+import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import {
   defineComponent,
   h,
@@ -37,11 +38,11 @@ export const WarChatSteps = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.steps !== undefined) node.steps = props.steps;
-        if (props.strings !== undefined) node.strings = props.strings;
-        if (props.locale !== undefined) node.locale = props.locale;
-        if (props.motion !== undefined) node.motion = props.motion;
-        if (props.open !== undefined) node.open = props.open;
+        syncProp(node, 'steps', props.steps);
+        syncProp(node, 'strings', props.strings);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'motion', props.motion);
+        syncProp(node, 'open', props.open);
       },
       { flush: 'post' },
     );
