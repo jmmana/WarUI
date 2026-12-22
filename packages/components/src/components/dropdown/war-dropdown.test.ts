@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import './war-dropdown.js';
 import type { WarDropdown } from './war-dropdown.js';
 import { sharedListenerCount } from './dropdown-shared.js';
 import { rankItem, shortcutLabel } from './dropdown-model.js';
+import { loadDropdownKeys } from './dropdown-keys-loader.js';
+import { loadPopoverSurface } from '../popover/popover-surface-loader.js';
 
+// The open-panel code downloads on first use; the timings below assume it is there.
+beforeAll(() => Promise.all([loadPopoverSurface(), loadDropdownKeys()]));
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();

@@ -34,6 +34,10 @@ export interface WarDropdownHostInternals {
   collapsed: string[];
   readonly onListKey: (event: KeyboardEvent) => void;
   closeLevel: () => void;
+  visibleItems: () => readonly WarDropdownItem[];
+  activateItem: (item: WarDropdownItem | string) => Promise<void>;
+  scrollToItem: (id: string) => void;
+  direction: string;
   readonly internals: ElementInternals;
 }
 
