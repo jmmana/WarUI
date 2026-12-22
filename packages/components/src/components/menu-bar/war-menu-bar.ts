@@ -6,10 +6,10 @@ import { registerMessages } from '../../base/messages.js';
 import { menuBarStyles } from './menu-bar-styles.js';
 import { defineFeatures } from '../../base/features.js';
 import { handleGlobalKey } from './menu-bar-keys.js';
-import { applyMenuBarTheme } from './menu-bar-apply-theme.js';
 import './menu-bar-types.js';
 import { handleFeatureCall } from '../../base/handle-feature-call.js';
 import type * as Menus from './features/menus.js';
+import type * as Theming from './features/theming.js';
 
 registerMessages('menu-bar', 'en', menuBarEnglish);
 
@@ -32,11 +32,15 @@ import { MenuBarBaseItemProperties } from './menu-bar-base-item-properties.js';
  * @csspart item - One top-level item.
  */
 export class WarMenuBar extends MenuBarBaseItemProperties {
-  /** Loaded when `items` is set; `full` loads it up front. */
+  /** Loaded when `items`, `brand` or `palette` is set; `full` loads them up front. */
   static override features = defineFeatures({
     menus: {
       props: { items: undefined },
       load: () => import('./features/menus.js'),
+    },
+    theming: {
+      props: { brand: '', palette: '' },
+      load: () => import('./features/theming.js'),
     },
   });
 
@@ -93,7 +97,7 @@ export class WarMenuBar extends MenuBarBaseItemProperties {
   protected override willUpdate(changed: PropertyValues): void {
     const host = getMenuBarHost(this);
     host.renders++;
-    applyMenuBarTheme(this);
+    this.feature<typeof Theming>('theming')?.applyMenuBarTheme(this);
     // Only a plain dropdown button can be replaced, so only then is focus read.
     const focused = this.renderRoot?.querySelector('[data-lazy]')
       ? (this.shadowRoot?.activeElement as HTMLElement | null)

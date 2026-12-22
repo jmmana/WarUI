@@ -1,7 +1,7 @@
 import type { ContrastCheck } from '@warlockcode/warui-themes';
-import { applyMenuBarTheme } from './menu-bar-apply-theme.js';
 import { getMenuBarInternals } from './menu-bar-internals.js';
-import { type MenuBarPaletteReport, parseMenuBarBrand, createMenuBarTheme } from './menu-bar-theme.js';
+import type { MenuBarPaletteReport } from './menu-bar-theme.js';
+import type * as Theming from './features/theming.js';
 import 'lit';
 import { getMenuBarHost } from './menu-bar-host.js';
 import { MenuBarBaseState } from './menu-bar-base-state.js';
@@ -14,7 +14,9 @@ export abstract class MenuBarBaseReports extends MenuBarBaseState {
    */
   get brandReport():
     { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
-    applyMenuBarTheme(getMenuBarHost(this));
+    this.feature<typeof Theming>('theming')?.applyMenuBarTheme(
+      getMenuBarHost(this),
+    );
     return getMenuBarInternals(this).brandResult;
   }
 
@@ -24,7 +26,9 @@ export abstract class MenuBarBaseReports extends MenuBarBaseState {
    * @exception sync-public-contract: a getter must answer at once.
    */
   get paletteReport(): MenuBarPaletteReport | undefined {
-    applyMenuBarTheme(getMenuBarHost(this));
+    this.feature<typeof Theming>('theming')?.applyMenuBarTheme(
+      getMenuBarHost(this),
+    );
     return getMenuBarInternals(this).paletteReport;
   }
 
@@ -34,8 +38,7 @@ export abstract class MenuBarBaseReports extends MenuBarBaseState {
    * @exception sync-public-contract: a getter must answer at once.
    */
   get brandTokensCss(): string {
-    const host = getMenuBarHost(this);
-    const brand = parseMenuBarBrand(host.brand);
-    return brand ? createMenuBarTheme(brand).css(':root') : '';
+    const theming = this.feature<typeof Theming>('theming');
+    return theming?.getMenuBarBrandCss(getMenuBarHost(this).brand) ?? '';
   }
 }

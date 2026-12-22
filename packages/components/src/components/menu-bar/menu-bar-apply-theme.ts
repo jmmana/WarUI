@@ -46,3 +46,9 @@ export function applyMenuBarTheme(
     };
   }
 }
+
+/** The brand tokens as a stylesheet block, or '' without a brand. @exception default-path */
+export function getMenuBarBrandCss(input: string): string {
+  const brand = parseMenuBarBrand(input);
+  return brand ? createMenuBarTheme(brand).css(':root') : '';
+}
