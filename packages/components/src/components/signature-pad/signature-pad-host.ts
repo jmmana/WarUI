@@ -33,7 +33,9 @@ export interface SignaturePadHostInternals {
   readonly internals: ElementInternals;
   formDisabled: boolean;
   toolButton: (name: string) => TemplateResult<1> | typeof nothing;
-  upload: (event: Event) => void;
+  useImage: (file: Blob) => void;
+  send: (type: string, detail?: unknown) => boolean;
+  assist: (name: string, method?: 'typed' | 'voice') => void;
   readonly down: (event: PointerEvent) => void;
   readonly move: (event: PointerEvent) => void;
   readonly up: (event: PointerEvent) => void;

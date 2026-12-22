@@ -87,7 +87,7 @@ export abstract class WarInputGroupBaseRenderParts extends WarInputGroupBaseSugg
       @change=${(event: Event) => {
         event.stopPropagation();
         const target = event.target as HTMLInputElement;
-        host.onPartInput(part, target);
+        host.handlePartInput(part, target);
         host.onPartChange(part);
       }}
     >
@@ -139,7 +139,7 @@ export abstract class WarInputGroupBaseRenderParts extends WarInputGroupBaseSugg
       ?required=${this.required || part.required}
       @input=${(event: Event) => {
         event.stopPropagation();
-        host.onPartInput(part, event.target as HTMLInputElement);
+        host.handlePartInput(part, event.target as HTMLInputElement);
       }}
       @change=${(event: Event) => {
         event.stopPropagation();

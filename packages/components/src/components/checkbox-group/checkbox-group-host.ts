@@ -13,7 +13,7 @@ export interface CheckboxGroupHostInternals {
   readonly internals: ElementInternals | undefined;
   effectiveMinimum: number;
   limitMessage: () => string;
-  showPage: (page: number) => void;
+  feature: <T>(name: string) => T | undefined;
   effectiveMaximum: number;
   internalValue: readonly unknown[];
   visibleOptions: (options: readonly WarCheckboxGroupOption[]) => WarCheckboxGroupOption[];

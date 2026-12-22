@@ -1,4 +1,6 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import type * as Actions from './features/actions.js';
+import type * as Suggest from './features/suggest.js';
+import { html, nothing } from 'lit';
 import { getInputGroupHost } from './input-group-host.js';
 import { WarInputGroupBaseRenderParts } from './input-group-base-render-parts.js';
 
@@ -130,75 +132,12 @@ export abstract class WarInputGroupBaseRenderButtons extends WarInputGroupBaseRe
   }
   private renderPopup(): unknown {
     const host = getInputGroupHost(this);
-    if (host.open === 'menu') return this.renderMenuPopup();
-    if (host.open === 'suggest') return this.renderSuggestPopup();
-    if (host.open === 'confirm') return this.renderConfirmPopup();
+    const actions = this.feature<typeof Actions>('actions');
+    if (host.open === 'menu') return actions?.renderMenu(host);
+    if (host.open === 'suggest')
+      return this.feature<typeof Suggest>('suggest')?.renderList(host);
+    if (host.open === 'confirm') return actions?.renderConfirm(host);
     return nothing;
-  }
-  private renderMenuPopup(): TemplateResult {
-    const host = getInputGroupHost(this);
-    return html`<ul part="menu" role="menu">
-      ${this.menuItems?.map(
-        (item) =>
-          html`<li role="none">
-            <button
-              type="button"
-              role="menuitem"
-              data-menu=${item.id}
-              @click=${() => host.chooseMenu(item.id)}
-            >
-              ${item.label}
-            </button>
-          </li>`,
-      )}
-    </ul>`;
-  }
-  private renderSuggestPopup(): TemplateResult {
-    const host = getInputGroupHost(this);
-    return html`<ul part="suggestions" role="listbox">
-      ${host.options_.map(
-        (item, i) =>
-          html`<li
-            role="option"
-            aria-selected=${i === host.active}
-            aria-posinset=${i + 1}
-            aria-setsize=${host.options_.length}
-            @pointerdown=${(event: Event) => {
-              event.preventDefault();
-              host.pick(item);
-            }}
-          >
-            ${item.label}
-          </li>`,
-      )}
-      ${
-        host.matches_ > host.options_.length
-          ? html`<li role="presentation" data-more>
-              +${new Intl.NumberFormat(host.language).format(host.matches_ - host.options_.length)}
-            </li>`
-          : nothing
-      }
-    </ul>`;
-  }
-  private renderConfirmPopup(): TemplateResult {
-    const host = getInputGroupHost(this);
-    return html`<div
-      part="menu"
-      role="alertdialog"
-      aria-label=${this.confirmMessage || host.text('inputGroupConfirm')}
-    >
-      <p>${this.confirmMessage || host.text('inputGroupConfirm')}</p>
-      <button
-        type="button"
-        data-confirm="yes"
-        @click=${() => void this.run(host.pending, true)}
-      >
-        ${host.text('inputGroupYes')}
-      </button>
-      <button type="button" data-confirm="no" @click=${() => (host.open = '')}>
-        ${host.text('inputGroupNo')}
-      </button>
-    </div>`;
   }
   private renderExtra(): unknown {
     return this.renderFeature('extra');

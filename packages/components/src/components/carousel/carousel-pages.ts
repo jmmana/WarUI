@@ -1,57 +1,15 @@
+import type * as Controls from './features/controls.js';
 import { html, nothing } from 'lit';
-import { keyed } from 'lit/directives/keyed.js';
 import type { CarouselHost } from './carousel-host.js';
 
-/** Renders the story-style pagination: one progress segment per page. */
+/** Renders the story pagination once its feature has loaded. */
 export function renderStoryPages(host: CarouselHost, snaps: number[], page: number, label: (n: number) => string) {
-  return html`<div
-      class="story"
-      part="pagination"
-      role="group"
-      aria-label=${host.text('carouselPages')}
-    >
-      ${snaps.map(
-        (index, i) =>
-          html`<button
-            type="button"
-            part="bullet"
-            aria-label=${label(i + 1)}
-            aria-current=${i === page ? 'true' : 'false'}
-            data-state=${i < page ? 'done' : i === page ? 'active' : 'todo'}
-            @click=${() => host.goTo(index, 'pagination')}
-          >
-            <span
-              >${i === page ? keyed(`${host.activeIndex}-${host.userChoice}`, html`<i></i>`) : html`<i></i>`}</span
-            >
-          </button>`,
-      )}
-    </div>`;
+  return host.feature<typeof Controls>('controls')?.renderStoryPages(host, snaps, page, label);
 }
 
-/** Renders the tab-style pagination with arrow-key movement between pages. */
+/** Renders the tab pagination once its feature has loaded. */
 export function renderTabPages(host: CarouselHost, snaps: number[], page: number) {
-  return html`<div
-      class="pages"
-      part="pagination"
-      role="tablist"
-      aria-label=${host.text('carouselPages')}
-    >
-      ${snaps.map(
-        (index, i) =>
-          html`<button
-            type="button"
-            role="tab"
-            class="tab"
-            part="bullet"
-            aria-selected=${i === page ? 'true' : 'false'}
-            tabindex=${i === page ? '0' : '-1'}
-            @keydown=${(event: KeyboardEvent) => host.tabKey(event, i, snaps)}
-            @click=${() => host.goTo(index, 'pagination')}
-          >
-            ${host.tabLabels[i] ?? host.format(i + 1)}
-          </button>`,
-      )}
-    </div>`;
+  return host.feature<typeof Controls>('controls')?.renderTabPages(host, snaps, page);
 }
 
 /** Renders the dot or number pagination, windowed when dynamic bullets are on. */

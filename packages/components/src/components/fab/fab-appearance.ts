@@ -3,6 +3,7 @@ import { inheritedCopyDensity, resolveCopyTheme } from '../copy-button/copy-them
 import { watchTheme } from '../spinner/spinner-theme.js';
 import type { FabHost } from './fab-host.js';
 import { FAB_DENSITIES, FAB_THEMES } from './fab-theme.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Executes applyTheme for WarFab. */
 export function applyTheme(host: FabHost): void {
@@ -49,8 +50,8 @@ export function applyStates(host: FabHost): void {
   host.setAttribute('data-state', names.join(' '));
   for (const [name, active] of Object.entries(on)) {
     try {
-      if (active) host.internals?.states?.add(name);
-      else host.internals?.states?.delete(name);
+      if (active) getCustomStates(host.internals)?.add(name);
+      else getCustomStates(host.internals)?.delete(name);
     } catch {
       // Older engines only accept dashed state names; data-state remains.
     }

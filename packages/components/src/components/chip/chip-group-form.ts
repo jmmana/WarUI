@@ -9,18 +9,19 @@ import {
   emitChipGroupEvent,
 } from './chip-group-items.js';
 import type { WarChipGroupHost } from './chip-group-host.js';
+import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 
 /** Sync chip group form. */
 export function syncChipGroupForm(host: WarChipGroupHost): void {
   if (!host.internals) return;
   if (host.disabled || host.formDisabled || !host.name) {
-    host.internals.setFormValue(null);
+    setInternalsFormValue(host.internals, null);
     return;
   }
   const data = new FormData();
   for (const value of getChipGroupActiveValues(host))
     data.append(host.name, value);
-  host.internals.setFormValue(data);
+  setInternalsFormValue(host.internals, data);
 }
 
 /** Reset chip group form. */

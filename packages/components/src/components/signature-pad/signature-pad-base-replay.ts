@@ -4,7 +4,10 @@ import { SignaturePadBaseExport } from './signature-pad-base-export.js';
 
 /** Replay, state and text summary of the signature pad. */
 export abstract class SignaturePadBaseReplay extends SignaturePadBaseExport {
-  /** Draws the signature again, stroke by stroke, with its timing. */
+  /**
+   * Draws the signature again, stroke by stroke, with its timing.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, read or applied by the caller at once.
+   */
   replay(speed = 1): void {
     const host = getSignaturePadHost(this);
     host.replaying = 0;
@@ -24,18 +27,27 @@ export abstract class SignaturePadBaseReplay extends SignaturePadBaseExport {
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, read or applied by the caller at once.
+   */
   pause(): void {
     this.cancelLater('replay');
   }
 
 
-  /** Points shown while replaying, or null. */
+  /**
+   * Points shown while replaying, or null.
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, read or applied by the caller at once.
+   */
   get replayed(): number | null {
     const host = getSignaturePadHost(this);
     return host.replaying;
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, read or applied by the caller at once.
+   */
   getState() {
     const host = getSignaturePadHost(this);
     return {
@@ -50,6 +62,9 @@ export abstract class SignaturePadBaseReplay extends SignaturePadBaseExport {
   }
 
 
+  /**
+   * @exception sync-public-contract: public synchronous member of war-signature-pad, read or applied by the caller at once.
+   */
   override asText(): string[] {
     const host = getSignaturePadHost(this);
     return host.strokes.map((s, i) =>
