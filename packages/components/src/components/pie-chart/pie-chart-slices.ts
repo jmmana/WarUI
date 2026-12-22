@@ -3,9 +3,11 @@ import type { PieChartHost } from './pie-chart-host.js';
 import type { Slice } from './pie-chart-types.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import { polar } from './pie-chart-geometry.js';
+import type * as Labels from './features/labels.js';
+import type * as Layouts from './features/layouts.js';
 
 /** Shared numbers every slice layout of the pie chart needs. */
-interface LayoutContext {
+export interface LayoutContext {
   chart: PieChartHost;
   marks: WarChartMark[];
   radius: number;
@@ -15,12 +17,12 @@ interface LayoutContext {
 }
 
 /** Sums the shown values of some marks. */
-function computeShownSum(chart: PieChartHost, list: WarChartMark[]): number {
+export function computeShownSum(chart: PieChartHost, list: WarChartMark[]): number {
   return list.reduce((a, m) => a + chart.shownValue(m), 0);
 }
 
 /** Lays marks out one after another around an arc. */
-function resolveArcSlices(
+export function resolveArcSlices(
   context: LayoutContext,
   list: WarChartMark[],
   inner: number,
@@ -40,92 +42,9 @@ function resolveArcSlices(
   });
 }
 
-/** Layout of the rings type: one ring per mark. */
-function resolveRingsLayout(context: LayoutContext): Slice[] {
-  const { chart, marks, radius, hole, sign, origin } = context;
-  const width = (radius - hole) / Math.max(1, marks.length);
-  const whole = chart.total ?? 100;
-  return marks.map((mark, i) => {
-    const outer = radius - i * width;
-    const share = Math.min(1, chart.shownValue(mark) / whole);
-    const end = origin + sign * share * chart.span;
-    return {
-      mark,
-      from: Math.min(origin, end),
-      to: Math.max(origin, end),
-      inner: outer - width * 0.8,
-      outer,
-    };
-  });
-}
-
-/** Layout of the sunburst type: one ring per depth level. */
-function resolveSunburstLayout(context: LayoutContext): Slice[] {
-  const { chart, marks, radius, hole } = context;
-  const depth = (m: WarChartMark) => m.key.split('/').length;
-  const levels = Math.max(1, ...marks.map(depth));
-  const width = (radius - hole) / levels;
-  const placed: Slice[] = [];
-  const place = (parent: string, from: number, span: number) => {
-    const level = parent ? parent.split('/').length : 0;
-    const children = marks.filter(
-      (m) =>
-        depth(m) === level + 1 && (!parent || m.key.startsWith(`${parent}/`)),
-    );
-    let at = from;
-    for (const slice of resolveArcSlices(
-      context,
-      children,
-      hole + level * width,
-      hole + (level + 1) * width,
-      from,
-      span,
-      computeShownSum(chart, children),
-    )) {
-      placed.push(slice);
-      const size = slice.to - slice.from;
-      place(slice.mark.key, at, size);
-      at += size;
-    }
-  };
-  place('', 0, chart.span);
-  return placed;
-}
-
-/** Layout of several series: one ring per series. */
-function resolveSeriesLayout(context: LayoutContext, names: string[]): Slice[] {
-  const { chart, marks, radius, hole } = context;
-  const width = (radius - hole) / names.length;
-  return names.flatMap((name, i) => {
-    const own = marks.filter((m) => m.series === name);
-    return resolveArcSlices(
-      context,
-      own,
-      hole + i * width,
-      hole + (i + 1) * width - 2,
-      0,
-      chart.span,
-      chart.total ?? computeShownSum(chart, own),
-    );
-  });
-}
-
-/** Layout of the rose type: equal angles, radius by value. */
-function resolveRoseLayout(context: LayoutContext): Slice[] {
-  const { chart, marks, radius, hole, sign, origin } = context;
-  const max = Math.max(...marks.map((m) => m.value), 0);
-  const step = chart.span / Math.max(1, marks.length);
-  return marks.map((mark, i) => ({
-    mark,
-    from: origin + (sign > 0 ? i : -i - 1) * step,
-    to: origin + (sign > 0 ? i + 1 : -i) * step,
-    inner: hole,
-    // The area, not the radius, is proportional to the value.
-    outer: Math.sqrt(
-      hole ** 2 +
-        (radius ** 2 - hole ** 2) * (max ? chart.shownValue(mark) / max : 0),
-    ),
-  }));
+/** Tells whether the slices need one of the ring, sunburst, series or rose layouts. */
+function usesSpecialLayout(chart: PieChartHost): boolean {
+  return ['rings', 'sunburst', 'rose'].includes(chart.type) || Boolean(chart.series?.length);
 }
 
 /** Layout for the pie chart. */
@@ -142,14 +61,8 @@ export function resolveLayout(
     sign: chart.counterClockwise ? -1 : 1,
     origin: chart.start + chart.rotation,
   };
-  if (chart.type === 'rings') return resolveRingsLayout(context);
-  if (chart.type === 'sunburst') return resolveSunburstLayout(context);
-  if (chart.series?.length)
-    return resolveSeriesLayout(
-      context,
-      chart.series.map((s) => s.name),
-    );
-  if (chart.type === 'rose') return resolveRoseLayout(context);
+  if (usesSpecialLayout(chart))
+    return chart.feature<typeof Layouts>('layouts')?.resolveSpecialLayout(context) ?? [];
   return resolveArcSlices(
     context,
     marks,
@@ -161,26 +74,13 @@ export function resolveLayout(
   );
 }
 
-/** Label text for the pie chart. */
+/** Label text for the pie chart: empty until a label mode loads the feature. */
 export function getLabelText(
   chart: PieChartHost,
   mark: WarChartMark,
   rank: number,
 ): string {
-  if (chart.labelFormat) return chart.labelFormat(mark);
-  const value = chart.formatValue(mark.value);
-  const percent = chart.formatPercent(
-    mark.percent ?? 0,
-    chart.percentPrecision,
-  );
-  return {
-    label: mark.label,
-    value,
-    percent,
-    'label-percent': `${mark.label} ${percent}`,
-    'label-value': `${mark.label} ${value}`,
-    rank: `#${rank} ${mark.label}`,
-  }[chart.labelContent];
+  return chart.feature<typeof Labels>('labels')?.getLabelText(chart, mark, rank) ?? '';
 }
 
 /** Center for the pie chart. */
