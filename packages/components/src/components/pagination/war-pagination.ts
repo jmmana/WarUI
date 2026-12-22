@@ -89,6 +89,10 @@ export class WarPagination extends PaginationRuntimePropertiesBase {
       props: { ellipsisAction: 'none' },
       load: () => import('./features/ellipsis.js'),
     },
+    source: {
+      props: { dataSource: undefined },
+      load: () => import('./features/source.js'),
+    },
   });
   static override properties = {
     ...PaginationNavigationPropertiesBase.properties,

@@ -2,11 +2,12 @@ import { name, pageText, isOff, renderEllipsis, slots, slotClass, slotStyle, ren
 import { getPaginationHost } from './pagination-host.js';
 import { type WarPaginationItem } from './pagination-items.js';
 import { onKeydown, jump } from './pagination-navigation.js';
-import { loadMore, watchSentinel } from './pagination-loading.js';
+import { loadMore } from './pagination-loading.js';
 import { type WarPaginationVariant } from './pagination-types.js';
 import { renderMore, renderInfo, renderSize, renderJumper, render } from './pagination-render.js';
 import { number, noun, formatInfoText, announce } from './pagination-locale.js';
 import { PaginationUpdateBase } from './pagination-base-update.js';
+import type * as More from './features/more.js';
 
 /** Holds the item, info, jumper and render members of the pagination. */
 export class PaginationRenderBase extends PaginationUpdateBase {
@@ -43,7 +44,9 @@ export class PaginationRenderBase extends PaginationUpdateBase {
   loadMore(): boolean { return loadMore(getPaginationHost(this)); }
 
   /** Watches the sentinel element that triggers loading more. */
-  protected watchSentinel(): void { watchSentinel(getPaginationHost(this)); }
+  protected watchSentinel(): void {
+    this.feature<typeof More>('more')?.syncSentinel(getPaginationHost(this));
+  }
 
   protected renderMore(variant: WarPaginationVariant) { return renderMore(getPaginationHost(this), variant); }
 
