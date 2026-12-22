@@ -141,8 +141,10 @@ export function warDrawerBindOpen(
   set: (open: boolean) => void,
 ): () => void {
   drawer.open = get();
-  const fn = (e: Event) =>
-    set((e as CustomEvent<{ open: boolean }>).detail.open);
+  const fn = (e: Event) => {
+    // Nested overlays bubble the same event.
+    if (e.target === drawer) set((e as CustomEvent<{ open: boolean }>).detail.open);
+  };
   drawer.addEventListener('war-open-change', fn);
   return () => drawer.removeEventListener('war-open-change', fn);
 }

@@ -70,6 +70,8 @@ export function bindModal<T>(
   modal.controlled = true;
   modal.open = adapter.toModel(value).open;
   const listen = (event: Event) => {
+    // Nested overlays bubble the same event.
+    if (event.target !== modal) return;
     const { open, returnValue } = (event as CustomEvent<ModalModel>).detail;
     modal.open = open;
     onChange(adapter.fromModel({ open, returnValue }));
