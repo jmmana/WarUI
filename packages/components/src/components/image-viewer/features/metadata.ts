@@ -1,4 +1,4 @@
-import { type WarImageMetadata, sniffFormat, readExif, averageHash, groupSimilar, cropRect } from '../image-tools.js';
+import { type WarImageMetadata, sniffFormat, readExif, averageHash, pickMetadata, groupSimilar, cropRect } from '../image-tools.js';
 import type { ImageViewerHost } from '../image-viewer-host.js';
 
 /** The protected helpers of the element that the metadata tools use. */
@@ -10,6 +10,20 @@ type Toolkit = {
 /** Returns the host typed with its protected helpers. */
 function getToolkit(host: ImageViewerHost): Toolkit {
   return host as unknown as Toolkit;
+}
+
+/** Shows the `metadataFields` of the current picture, unless it changed while reading. */
+export async function renderMetadata(host: ImageViewerHost): Promise<void> {
+  const src = host.current?.src;
+  if (!src || !host.metadataFields) return;
+  host.metadataFor = src;
+  const meta = await host.readMetadata(src);
+  if (host.metadataFor !== src) return;
+  host.metadata = pickMetadata(
+    meta,
+    host.metadataFields.split(/[\s,]+/).filter(Boolean),
+    host.hidePrivate,
+  );
 }
 
 /** Reads what the file says about itself, locally. */
