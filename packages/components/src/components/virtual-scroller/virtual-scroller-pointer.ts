@@ -1,3 +1,4 @@
+import type * as Reorder from './features/reorder.js';
 import type { WarVirtualScroller } from './war-virtual-scroller.js';
 import type * as Swipe from './features/swipe.js';
 import { VirtualScrollerSelectKeys } from './virtual-scroller-select-keys.js';
@@ -143,7 +144,12 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
       this.selectableAt(index) &&
       (!handleOnly || onHandle)
     )
-      this.beginDrag(index, event, 'pointer');
+      this.feature<typeof Reorder>('reorder')?.beginDrag(
+        this as unknown as WarVirtualScroller,
+        index,
+        event,
+        'pointer',
+      );
   };
 
   protected readonly onPointerMove = (event: PointerEvent): void => {
@@ -158,19 +164,33 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
       }
     }
     if (this.swipe)
-      this.feature<typeof Swipe>('swipe')?.moveSwipe((this as unknown as WarVirtualScroller), event);
+      this.feature<typeof Swipe>('swipe')?.moveSwipe(
+        this as unknown as WarVirtualScroller,
+        event,
+      );
     if (this.pullState) this.movePull(event);
-    if (this.drag) this.moveDrag(event);
+    if (this.drag)
+      this.feature<typeof Reorder>('reorder')?.moveDrag(
+        this as unknown as WarVirtualScroller,
+        event,
+      );
   };
 
   protected readonly onPointerUp = (event: PointerEvent): void => {
     if (this.press) clearTimeout(this.press.timer);
     this.press = null;
-    if (this.swipe) this.feature<typeof Swipe>('swipe')?.endSwipe((this as unknown as WarVirtualScroller));
+    if (this.swipe)
+      this.feature<typeof Swipe>('swipe')?.endSwipe(
+        this as unknown as WarVirtualScroller,
+      );
     if (this.swipe === null && this.suppressClick)
       setTimeout(() => (this.suppressClick = false), 0);
     if (this.pullState) this.endPull();
-    if (this.drag) this.endDrag(false, event);
+    if (this.drag)
+      this.feature<typeof Reorder>('reorder')?.endDrag(
+        this as unknown as WarVirtualScroller,
+        false,
+      );
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
   };
@@ -226,8 +246,4 @@ export abstract class VirtualScrollerPointer extends VirtualScrollerSelectKeys {
   get isRefreshing(): boolean {
     return this.refreshing;
   }
-
-  protected abstract beginDrag(index: number, event: PointerEvent, source: 'pointer' | 'keyboard'): void;
-  protected abstract moveDrag(event: PointerEvent): void;
-  protected abstract endDrag(cancel: boolean, event?: PointerEvent): void;
 }

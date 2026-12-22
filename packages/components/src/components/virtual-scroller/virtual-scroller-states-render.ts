@@ -1,6 +1,10 @@
+import type { WarVirtualScroller } from './war-virtual-scroller.js';
 import { html, nothing } from 'lit';
 import { VirtualScrollerStyling } from './virtual-scroller-styling.js';
-import type { WarVirtualScrollerTemplateResult, WarVirtualScrollerRange } from './virtual-scroller-api-types.js';
+import type {
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerRange,
+} from './virtual-scroller-api-types.js';
 
 /** State rows and the render plan. */
 export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling {
@@ -54,15 +58,15 @@ export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling
 
   /** The loading row at either edge. */
   protected renderLoaderState(): WarVirtualScrollerTemplateResult {
-      return html`<div
-        class="state"
-        part="loading loader"
-        role="status"
-        aria-live="polite"
-        data-edge=${this.loaderPosition === 'start' || (this.hasMoreBefore && !this.hasMore) ? 'start' : 'end'}
-      >
-        ${this.renderLoading?.() ?? html`<slot name="loader">${this.t('loading')}</slot>`}
-      </div>`;
+    return html`<div
+      class="state"
+      part="loading loader"
+      role="status"
+      aria-live="polite"
+      data-edge=${this.loaderPosition === 'start' || (this.hasMoreBefore && !this.hasMore) ? 'start' : 'end'}
+    >
+      ${this.renderLoading?.() ?? html`<slot name="loader">${this.t('loading')}</slot>`}
+    </div>`;
   }
 
   protected override render(): WarVirtualScrollerTemplateResult {
@@ -106,7 +110,7 @@ export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling
         ${this.renderSizer(range, indices, staticTotal, tabRow)}
         ${this.renderBottomPin()}
       </div>
-      ${this.renderOutside(range)}`;
+      ${this.renderFeatureFailure()} ${this.renderOutside(range)}`;
   }
 
   /** The range, mounted indices and tab stop of this render. */
@@ -151,6 +155,19 @@ export abstract class VirtualScrollerStatesRender extends VirtualScrollerStyling
     return { range, indices, staticTotal, tabRow, stats };
   }
 
-  protected abstract renderSizer(range: WarVirtualScrollerRange, indices: number[], staticTotal: number, tabRow: number): WarVirtualScrollerTemplateResult;
-  protected abstract renderOutside(range: WarVirtualScrollerRange): WarVirtualScrollerTemplateResult;
+  /** The error and retry shown when a feature the picture needs did not load. */
+  protected renderFeatureFailure():
+    WarVirtualScrollerTemplateResult | typeof nothing {
+    return nothing;
+  }
+
+  protected abstract renderSizer(
+    range: WarVirtualScrollerRange,
+    indices: number[],
+    staticTotal: number,
+    tabRow: number,
+  ): WarVirtualScrollerTemplateResult;
+  protected abstract renderOutside(
+    range: WarVirtualScrollerRange,
+  ): WarVirtualScrollerTemplateResult;
 }

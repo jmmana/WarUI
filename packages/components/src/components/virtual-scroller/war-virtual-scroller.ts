@@ -9,9 +9,13 @@ import { virtualScrollerStyles } from './virtual-scroller-styles.js';
 import { virtualScrollerSkinStyles } from './virtual-scroller-skin.js';
 import { virtualScrollerRegisterLocale } from './virtual-scroller-a11y.js';
 import { virtualScrollerRegisterIndexStrategy } from './virtual-scroller-index.js';
-import { virtualScrollerMemoryStore, virtualScrollerStorageStore, virtualScrollerHistoryStore } from './virtual-scroller-scroll.js';
+import {
+  virtualScrollerMemoryStore,
+  virtualScrollerStorageStore,
+  virtualScrollerHistoryStore,
+} from './virtual-scroller-scroll.js';
 import { defineFeatures } from '../../base/features.js';
-import { VirtualScrollerItemsRender } from './virtual-scroller-items-render.js';
+import { VirtualScrollerFeaturePaint } from './virtual-scroller-feature-paint.js';
 import type { WarVirtualScrollerIndexStrategy } from './virtual-scroller-api-types.js';
 
 export type {
@@ -40,7 +44,7 @@ export type {
  * @csspart item - One mounted item.
  * @csspart debug - The debug overlay.
  */
-export class WarVirtualScroller extends VirtualScrollerItemsRender {
+export class WarVirtualScroller extends VirtualScrollerFeaturePaint {
   static readonly suffix = 'virtual-scroller';
 
   /** Places a saved position can go: memory, a Storage or the history entry. */
@@ -68,6 +72,10 @@ export class WarVirtualScroller extends VirtualScrollerItemsRender {
     swipe: {
       props: { swipeActions: null },
       load: () => import('./features/swipe.js'),
+    },
+    reorder: {
+      props: { reorderable: false },
+      load: () => import('./features/reorder.js'),
     },
   });
 
