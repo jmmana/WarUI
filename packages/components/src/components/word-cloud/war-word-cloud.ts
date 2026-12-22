@@ -46,6 +46,14 @@ export class WarWordCloud extends WarWordCloudBaseLayout {
       props: { corpus: '' },
       load: () => import('./features/corpus.js'),
     },
+    contrast: {
+      props: { enforceContrast: false },
+      load: () => import('./features/contrast.js'),
+    },
+    palette: {
+      props: { palette: 'default' },
+      load: () => import('./features/palette.js'),
+    },
   });
 
   constructor() {
