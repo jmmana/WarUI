@@ -17,39 +17,28 @@ public partial class WarBarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? FeaturesReady { get; set; }
+    [Parameter] public JsonElement? Plugins { get; set; }
+    [Parameter] public JsonElement? PluginOptions { get; set; }
+    [Parameter] public string? PluginErrorPolicy { get; set; }
+    [Parameter] public JsonElement? BarShape { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? TestIdAttribute { get; set; }
+    [Parameter] public string? IdSeed { get; set; }
+    [Parameter] public JsonElement? Combo { get; set; }
+    [Parameter] public JsonElement? Sparkline { get; set; }
+    [Parameter] public JsonElement? Appearance { get; set; }
+    [Parameter] public JsonElement? Accessibility { get; set; }
+    [Parameter] public JsonElement? Responsive { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? ContextMenu { get; set; }
+    [Parameter] public JsonElement? ToolState { get; set; }
+    [Parameter] public string? InteractionMode { get; set; }
+    [Parameter] public JsonElement? StateOptions { get; set; }
     [Parameter] public JsonElement? Performance { get; set; }
     [Parameter] public JsonElement? Pipeline { get; set; }
     [Parameter] public JsonElement? Streaming { get; set; }
-    [Parameter] public JsonElement? MaxItems { get; set; }
-    [Parameter] public JsonElement? Transforms { get; set; }
-    [Parameter] public JsonElement? CategoryType { get; set; }
-    [Parameter] public JsonElement? CategoryParse { get; set; }
-    [Parameter] public JsonElement? CategoryFormat { get; set; }
-    [Parameter] public JsonElement? CategoryUtc { get; set; }
-    [Parameter] public JsonElement? Schema { get; set; }
-    [Parameter] public string? Validation { get; set; }
-    [Parameter] public bool? DebugPanel { get; set; }
-    [Parameter] public JsonElement? Remote { get; set; }
-    [Parameter] public JsonElement? OnWarning { get; set; }
-    [Parameter] public JsonElement? WarningLevel { get; set; }
-    [Parameter] public JsonElement? SuppressWarnings { get; set; }
-    [Parameter] public bool? SilenceDeprecations { get; set; }
-    [Parameter] public JsonElement? BarRadius { get; set; }
-    [Parameter] public bool? ValueAxisReversed { get; set; }
-    [Parameter] public bool? PixelSnap { get; set; }
-    [Parameter] public JsonElement? PixelRatio { get; set; }
-    [Parameter] public JsonElement? Thinning { get; set; }
-    [Parameter] public JsonElement? Aggregation { get; set; }
-    [Parameter] public JsonElement? Virtualization { get; set; }
-    [Parameter] public JsonElement? ThinningStrategy { get; set; }
-    [Parameter] public JsonElement? OnRenderComplete { get; set; }
-    [Parameter] public bool? RaiseOnHover { get; set; }
-    [Parameter] public bool? SyncZero { get; set; }
-    [Parameter] public bool? AlignTicks { get; set; }
-    [Parameter] public JsonElement? Sync { get; set; }
-    [Parameter] public JsonElement? Brush { get; set; }
-    [Parameter] public JsonElement? Touch { get; set; }
-    [Parameter] public bool? Experimental { get; set; }
     [Parameter] public JsonElement? LiveRender { get; set; }
     [Parameter] public JsonElement? Race { get; set; }
     [Parameter] public JsonElement? Playback { get; set; }
@@ -66,10 +55,31 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Annotations { get; set; }
     [Parameter] public JsonElement? AnnotationMode { get; set; }
     [Parameter] public JsonElement? AnnotationOptions { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? Encoding { get; set; }
+    [Parameter] public JsonElement? NumberOptions { get; set; }
+    [Parameter] public JsonElement? DateOptions { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TextDirection { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Catalogs { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? LocaleSort { get; set; }
+    [Parameter] public JsonElement? ValueFormatter { get; set; }
+    [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? Zoom { get; set; }
+    [Parameter] public JsonElement? Viewport { get; set; }
+    [Parameter] public JsonElement? Drilldown { get; set; }
+    [Parameter] public string? Notice { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public JsonElement? CategoryKey { get; set; }
     [Parameter] public JsonElement? ValueKey { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public JsonElement? Width { get; set; }
+    [Parameter] public double? Height { get; set; }
+    [Parameter] public double? BarRatio { get; set; }
+    [Parameter] public bool? Stacked { get; set; }
     [Parameter] public string? SeriesField { get; set; }
     [Parameter] public JsonElement? ValueFields { get; set; }
     [Parameter] public JsonElement? Categories { get; set; }
@@ -84,11 +94,6 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? NormalizeTo { get; set; }
     [Parameter] public bool? ShowDataTable { get; set; }
     [Parameter] public string? Layout { get; set; }
-    [Parameter] public JsonElement? Limits { get; set; }
-    [Parameter] public string? FillMissing { get; set; }
-    [Parameter] public string? StackOffset { get; set; }
-    [Parameter] public bool? NeutralSplit { get; set; }
-    [Parameter] public JsonElement? Waterfall { get; set; }
     [Parameter] public JsonElement? AspectRatio { get; set; }
     [Parameter] public JsonElement? MinHeight { get; set; }
     [Parameter] public JsonElement? MaxHeight { get; set; }
@@ -107,36 +112,66 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public double? Baseline { get; set; }
     [Parameter] public JsonElement? BaselineLine { get; set; }
     [Parameter] public bool? StackTotals { get; set; }
+    [Parameter] public JsonElement? Waterfall { get; set; }
+    [Parameter] public JsonElement? MaxItems { get; set; }
+    [Parameter] public JsonElement? Transforms { get; set; }
+    [Parameter] public JsonElement? CategoryType { get; set; }
+    [Parameter] public JsonElement? CategoryParse { get; set; }
+    [Parameter] public JsonElement? CategoryFormat { get; set; }
+    [Parameter] public JsonElement? CategoryUtc { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? OnWarning { get; set; }
+    [Parameter] public JsonElement? WarningLevel { get; set; }
+    [Parameter] public JsonElement? SuppressWarnings { get; set; }
+    [Parameter] public bool? SilenceDeprecations { get; set; }
+    [Parameter] public JsonElement? BarRadius { get; set; }
+    [Parameter] public bool? Experimental { get; set; }
+    [Parameter] public JsonElement? Brush { get; set; }
+    [Parameter] public JsonElement? Sync { get; set; }
+    [Parameter] public JsonElement? Touch { get; set; }
+    [Parameter] public bool? SyncZero { get; set; }
+    [Parameter] public bool? AlignTicks { get; set; }
+    [Parameter] public bool? RaiseOnHover { get; set; }
+    [Parameter] public JsonElement? Thinning { get; set; }
+    [Parameter] public JsonElement? Aggregation { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? ThinningStrategy { get; set; }
+    [Parameter] public JsonElement? OnRenderComplete { get; set; }
+    [Parameter] public bool? PixelSnap { get; set; }
+    [Parameter] public JsonElement? PixelRatio { get; set; }
+    [Parameter] public bool? ValueAxisReversed { get; set; }
+    [Parameter] public JsonElement? Remote { get; set; }
+    [Parameter] public string? Validation { get; set; }
+    [Parameter] public bool? DebugPanel { get; set; }
+    [Parameter] public JsonElement? Limits { get; set; }
+    [Parameter] public string? StackOffset { get; set; }
+    [Parameter] public string? FillMissing { get; set; }
+    [Parameter] public bool? NeutralSplit { get; set; }
     [Parameter] public JsonElement? StackLabels { get; set; }
     [Parameter] public string? StackOrder { get; set; }
     [Parameter] public bool? CollapseEmptySlots { get; set; }
+    [Parameter] public JsonElement? CategoryAxis { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
     [Parameter] public JsonElement? Hover { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public JsonElement? SelectedKeys { get; set; }
-    [Parameter] public JsonElement? StyleMemoKey { get; set; }
-    [Parameter] public bool? IncrementalUpdate { get; set; }
+    [Parameter] public JsonElement? BarLabelFormatter { get; set; }
+    [Parameter] public JsonElement? AriaLabelFormatter { get; set; }
     [Parameter] public JsonElement? Print { get; set; }
     [Parameter] public JsonElement? Keyboard { get; set; }
     [Parameter] public bool? AccessibleTable { get; set; }
-    [Parameter] public JsonElement? AriaLabelFormatter { get; set; }
+    [Parameter] public JsonElement? StyleMemoKey { get; set; }
+    [Parameter] public bool? IncrementalUpdate { get; set; }
     [Parameter] public JsonElement? AriaEncodingSummary { get; set; }
     [Parameter] public JsonElement? EncodingDescription { get; set; }
     [Parameter] public JsonElement? DataTableView { get; set; }
     [Parameter] public JsonElement? ForcedColors { get; set; }
-    [Parameter] public JsonElement? BarLabelFormatter { get; set; }
     [Parameter] public bool? TableToggle { get; set; }
     [Parameter] public JsonElement? Breakpoints { get; set; }
     [Parameter] public JsonElement? CompactBelow { get; set; }
     [Parameter] public string? Palette { get; set; }
     [Parameter] public JsonElement? ColorRules { get; set; }
-    [Parameter] public JsonElement? CategoryAxis { get; set; }
-    [Parameter] public JsonElement? CollapsedGroups { get; set; }
     [Parameter] public JsonElement? ValueAxis { get; set; }
-    [Parameter] public string? Orientation { get; set; }
-    [Parameter] public JsonElement? Width { get; set; }
-    [Parameter] public double? Height { get; set; }
-    [Parameter] public double? BarRatio { get; set; }
-    [Parameter] public bool? Stacked { get; set; }
     [Parameter] public JsonElement? CategoryFormatter { get; set; }
     [Parameter] public JsonElement? ValueTickFormatter { get; set; }
     [Parameter] public double? TickCount { get; set; }
@@ -161,41 +196,6 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? NoAnimation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
-    [Parameter] public JsonElement? Animation { get; set; }
-    [Parameter] public JsonElement? Encoding { get; set; }
-    [Parameter] public JsonElement? NumberOptions { get; set; }
-    [Parameter] public JsonElement? DateOptions { get; set; }
-    [Parameter] public string? NumberingSystem { get; set; }
-    [Parameter] public string? TextDirection { get; set; }
-    [Parameter] public JsonElement? Messages { get; set; }
-    [Parameter] public JsonElement? Catalogs { get; set; }
-    [Parameter] public bool? PseudoLocale { get; set; }
-    [Parameter] public string? LocaleSort { get; set; }
-    [Parameter] public JsonElement? ValueFormatter { get; set; }
-    [Parameter] public JsonElement? ExportOptions { get; set; }
-    [Parameter] public JsonElement? Toolbar { get; set; }
-    [Parameter] public JsonElement? ContextMenu { get; set; }
-    [Parameter] public JsonElement? ToolState { get; set; }
-    [Parameter] public string? InteractionMode { get; set; }
-    [Parameter] public JsonElement? StateOptions { get; set; }
-    [Parameter] public JsonElement? FeaturesReady { get; set; }
-    [Parameter] public JsonElement? Appearance { get; set; }
-    [Parameter] public JsonElement? Accessibility { get; set; }
-    [Parameter] public JsonElement? Responsive { get; set; }
-    [Parameter] public bool? Unstyled { get; set; }
-    [Parameter] public JsonElement? Combo { get; set; }
-    [Parameter] public JsonElement? Sparkline { get; set; }
-    [Parameter] public JsonElement? Plugins { get; set; }
-    [Parameter] public JsonElement? PluginOptions { get; set; }
-    [Parameter] public string? PluginErrorPolicy { get; set; }
-    [Parameter] public JsonElement? BarShape { get; set; }
-    [Parameter] public string? TestId { get; set; }
-    [Parameter] public string? TestIdAttribute { get; set; }
-    [Parameter] public string? IdSeed { get; set; }
-    [Parameter] public JsonElement? Zoom { get; set; }
-    [Parameter] public JsonElement? Viewport { get; set; }
-    [Parameter] public JsonElement? Drilldown { get; set; }
-    [Parameter] public string? Notice { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesVisibility { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBarClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBarDblclick { get; set; }
@@ -249,15 +249,20 @@ public partial class WarBarChart : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-        ["validation"] = Validation,
-        ["debug-panel"] = DebugPanel,
-        ["silence-deprecations"] = SilenceDeprecations,
-        ["value-axis-reversed"] = ValueAxisReversed,
-        ["pixel-snap"] = PixelSnap,
-        ["raise-on-hover"] = RaiseOnHover,
-        ["sync-zero"] = SyncZero,
-        ["align-ticks"] = AlignTicks,
-        ["experimental"] = Experimental,
+        ["plugin-error-policy"] = PluginErrorPolicy,
+        ["test-id"] = TestId,
+        ["test-id-attribute"] = TestIdAttribute,
+        ["id-seed"] = IdSeed,
+        ["unstyled"] = Unstyled,
+        ["numbering-system"] = NumberingSystem,
+        ["text-direction"] = TextDirection,
+        ["pseudo-locale"] = PseudoLocale,
+        ["locale-sort"] = LocaleSort,
+        ["notice"] = Notice,
+        ["orientation"] = Orientation,
+        ["height"] = Height,
+        ["bar-ratio"] = BarRatio,
+        ["stacked"] = Stacked,
         ["series-field"] = SeriesField,
         ["aggregate"] = Aggregate,
         ["null-policy"] = NullPolicy,
@@ -265,25 +270,30 @@ public partial class WarBarChart : IAsyncDisposable
         ["normalize"] = NormalizeTo,
         ["show-data-table"] = ShowDataTable,
         ["layout"] = Layout,
-        ["fill-missing"] = FillMissing,
-        ["stack-offset"] = StackOffset,
-        ["neutral-split"] = NeutralSplit,
         ["corner-radius"] = CornerRadius,
         ["corner-radius-mode"] = CornerRadiusMode,
         ["zero-value-display"] = ZeroValueDisplay,
         ["baseline"] = Baseline,
         ["stack-totals"] = StackTotals,
+        ["silence-deprecations"] = SilenceDeprecations,
+        ["experimental"] = Experimental,
+        ["sync-zero"] = SyncZero,
+        ["align-ticks"] = AlignTicks,
+        ["raise-on-hover"] = RaiseOnHover,
+        ["pixel-snap"] = PixelSnap,
+        ["value-axis-reversed"] = ValueAxisReversed,
+        ["validation"] = Validation,
+        ["debug-panel"] = DebugPanel,
+        ["stack-offset"] = StackOffset,
+        ["fill-missing"] = FillMissing,
+        ["neutral-split"] = NeutralSplit,
         ["stack-order"] = StackOrder,
         ["collapse-empty-slots"] = CollapseEmptySlots,
         ["selection-mode"] = SelectionMode,
-        ["incremental-update"] = IncrementalUpdate,
         ["accessible-table"] = AccessibleTable,
+        ["incremental-update"] = IncrementalUpdate,
         ["table-toggle"] = TableToggle,
         ["palette"] = Palette,
-        ["orientation"] = Orientation,
-        ["height"] = Height,
-        ["bar-ratio"] = BarRatio,
-        ["stacked"] = Stacked,
         ["tick-count"] = TickCount,
         ["number-format"] = NumberFormat,
         ["currency"] = Currency,
@@ -296,16 +306,6 @@ public partial class WarBarChart : IAsyncDisposable
         ["no-animation"] = NoAnimation,
         ["label"] = Label,
         ["description"] = Description,
-        ["numbering-system"] = NumberingSystem,
-        ["text-direction"] = TextDirection,
-        ["pseudo-locale"] = PseudoLocale,
-        ["locale-sort"] = LocaleSort,
-        ["unstyled"] = Unstyled,
-        ["plugin-error-policy"] = PluginErrorPolicy,
-        ["test-id"] = TestId,
-        ["test-id-attribute"] = TestIdAttribute,
-        ["id-seed"] = IdSeed,
-        ["notice"] = Notice,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -370,39 +370,28 @@ public partial class WarBarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["featuresReady"] = FeaturesReady,
+            ["plugins"] = Plugins,
+            ["pluginOptions"] = PluginOptions,
+            ["pluginErrorPolicy"] = PluginErrorPolicy,
+            ["barShape"] = BarShape,
+            ["testId"] = TestId,
+            ["testIdAttribute"] = TestIdAttribute,
+            ["idSeed"] = IdSeed,
+            ["combo"] = Combo,
+            ["sparkline"] = Sparkline,
+            ["appearance"] = Appearance,
+            ["accessibility"] = Accessibility,
+            ["responsive"] = Responsive,
+            ["unstyled"] = Unstyled,
+            ["toolbar"] = Toolbar,
+            ["contextMenu"] = ContextMenu,
+            ["toolState"] = ToolState,
+            ["interactionMode"] = InteractionMode,
+            ["stateOptions"] = StateOptions,
             ["performance"] = Performance,
             ["pipeline"] = Pipeline,
             ["streaming"] = Streaming,
-            ["maxItems"] = MaxItems,
-            ["transforms"] = Transforms,
-            ["categoryType"] = CategoryType,
-            ["categoryParse"] = CategoryParse,
-            ["categoryFormat"] = CategoryFormat,
-            ["categoryUtc"] = CategoryUtc,
-            ["schema"] = Schema,
-            ["validation"] = Validation,
-            ["debugPanel"] = DebugPanel,
-            ["remote"] = Remote,
-            ["onWarning"] = OnWarning,
-            ["warningLevel"] = WarningLevel,
-            ["suppressWarnings"] = SuppressWarnings,
-            ["silenceDeprecations"] = SilenceDeprecations,
-            ["barRadius"] = BarRadius,
-            ["valueAxisReversed"] = ValueAxisReversed,
-            ["pixelSnap"] = PixelSnap,
-            ["pixelRatio"] = PixelRatio,
-            ["thinning"] = Thinning,
-            ["aggregation"] = Aggregation,
-            ["virtualization"] = Virtualization,
-            ["thinningStrategy"] = ThinningStrategy,
-            ["onRenderComplete"] = OnRenderComplete,
-            ["raiseOnHover"] = RaiseOnHover,
-            ["syncZero"] = SyncZero,
-            ["alignTicks"] = AlignTicks,
-            ["sync"] = Sync,
-            ["brush"] = Brush,
-            ["touch"] = Touch,
-            ["experimental"] = Experimental,
             ["liveRender"] = LiveRender,
             ["race"] = Race,
             ["playback"] = Playback,
@@ -419,10 +408,31 @@ public partial class WarBarChart : IAsyncDisposable
             ["annotations"] = Annotations,
             ["annotationMode"] = AnnotationMode,
             ["annotationOptions"] = AnnotationOptions,
+            ["animation"] = Animation,
+            ["encoding"] = Encoding,
+            ["numberOptions"] = NumberOptions,
+            ["dateOptions"] = DateOptions,
+            ["numberingSystem"] = NumberingSystem,
+            ["textDirection"] = TextDirection,
+            ["messages"] = Messages,
+            ["catalogs"] = Catalogs,
+            ["pseudoLocale"] = PseudoLocale,
+            ["localeSort"] = LocaleSort,
+            ["valueFormatter"] = ValueFormatter,
+            ["exportOptions"] = ExportOptions,
+            ["zoom"] = Zoom,
+            ["viewport"] = Viewport,
+            ["drilldown"] = Drilldown,
+            ["notice"] = Notice,
             ["data"] = Data,
             ["series"] = Series,
             ["categoryKey"] = CategoryKey,
             ["valueKey"] = ValueKey,
+            ["orientation"] = Orientation,
+            ["width"] = Width,
+            ["height"] = Height,
+            ["barRatio"] = BarRatio,
+            ["stacked"] = Stacked,
             ["seriesField"] = SeriesField,
             ["valueFields"] = ValueFields,
             ["categories"] = Categories,
@@ -437,11 +447,6 @@ public partial class WarBarChart : IAsyncDisposable
             ["normalizeTo"] = NormalizeTo,
             ["showDataTable"] = ShowDataTable,
             ["layout"] = Layout,
-            ["limits"] = Limits,
-            ["fillMissing"] = FillMissing,
-            ["stackOffset"] = StackOffset,
-            ["neutralSplit"] = NeutralSplit,
-            ["waterfall"] = Waterfall,
             ["aspectRatio"] = AspectRatio,
             ["minHeight"] = MinHeight,
             ["maxHeight"] = MaxHeight,
@@ -460,36 +465,66 @@ public partial class WarBarChart : IAsyncDisposable
             ["baseline"] = Baseline,
             ["baselineLine"] = BaselineLine,
             ["stackTotals"] = StackTotals,
+            ["waterfall"] = Waterfall,
+            ["maxItems"] = MaxItems,
+            ["transforms"] = Transforms,
+            ["categoryType"] = CategoryType,
+            ["categoryParse"] = CategoryParse,
+            ["categoryFormat"] = CategoryFormat,
+            ["categoryUtc"] = CategoryUtc,
+            ["schema"] = Schema,
+            ["onWarning"] = OnWarning,
+            ["warningLevel"] = WarningLevel,
+            ["suppressWarnings"] = SuppressWarnings,
+            ["silenceDeprecations"] = SilenceDeprecations,
+            ["barRadius"] = BarRadius,
+            ["experimental"] = Experimental,
+            ["brush"] = Brush,
+            ["sync"] = Sync,
+            ["touch"] = Touch,
+            ["syncZero"] = SyncZero,
+            ["alignTicks"] = AlignTicks,
+            ["raiseOnHover"] = RaiseOnHover,
+            ["thinning"] = Thinning,
+            ["aggregation"] = Aggregation,
+            ["virtualization"] = Virtualization,
+            ["thinningStrategy"] = ThinningStrategy,
+            ["onRenderComplete"] = OnRenderComplete,
+            ["pixelSnap"] = PixelSnap,
+            ["pixelRatio"] = PixelRatio,
+            ["valueAxisReversed"] = ValueAxisReversed,
+            ["remote"] = Remote,
+            ["validation"] = Validation,
+            ["debugPanel"] = DebugPanel,
+            ["limits"] = Limits,
+            ["stackOffset"] = StackOffset,
+            ["fillMissing"] = FillMissing,
+            ["neutralSplit"] = NeutralSplit,
             ["stackLabels"] = StackLabels,
             ["stackOrder"] = StackOrder,
             ["collapseEmptySlots"] = CollapseEmptySlots,
+            ["categoryAxis"] = CategoryAxis,
+            ["collapsedGroups"] = CollapsedGroups,
             ["hover"] = Hover,
             ["selectionMode"] = SelectionMode,
             ["selectedKeys"] = SelectedKeys,
-            ["styleMemoKey"] = StyleMemoKey,
-            ["incrementalUpdate"] = IncrementalUpdate,
+            ["barLabelFormatter"] = BarLabelFormatter,
+            ["ariaLabelFormatter"] = AriaLabelFormatter,
             ["print"] = Print,
             ["keyboard"] = Keyboard,
             ["accessibleTable"] = AccessibleTable,
-            ["ariaLabelFormatter"] = AriaLabelFormatter,
+            ["styleMemoKey"] = StyleMemoKey,
+            ["incrementalUpdate"] = IncrementalUpdate,
             ["ariaEncodingSummary"] = AriaEncodingSummary,
             ["encodingDescription"] = EncodingDescription,
             ["dataTableView"] = DataTableView,
             ["forcedColors"] = ForcedColors,
-            ["barLabelFormatter"] = BarLabelFormatter,
             ["tableToggle"] = TableToggle,
             ["breakpoints"] = Breakpoints,
             ["compactBelow"] = CompactBelow,
             ["palette"] = Palette,
             ["colorRules"] = ColorRules,
-            ["categoryAxis"] = CategoryAxis,
-            ["collapsedGroups"] = CollapsedGroups,
             ["valueAxis"] = ValueAxis,
-            ["orientation"] = Orientation,
-            ["width"] = Width,
-            ["height"] = Height,
-            ["barRatio"] = BarRatio,
-            ["stacked"] = Stacked,
             ["categoryFormatter"] = CategoryFormatter,
             ["valueTickFormatter"] = ValueTickFormatter,
             ["tickCount"] = TickCount,
@@ -514,41 +549,6 @@ public partial class WarBarChart : IAsyncDisposable
             ["noAnimation"] = NoAnimation,
             ["label"] = Label,
             ["description"] = Description,
-            ["animation"] = Animation,
-            ["encoding"] = Encoding,
-            ["numberOptions"] = NumberOptions,
-            ["dateOptions"] = DateOptions,
-            ["numberingSystem"] = NumberingSystem,
-            ["textDirection"] = TextDirection,
-            ["messages"] = Messages,
-            ["catalogs"] = Catalogs,
-            ["pseudoLocale"] = PseudoLocale,
-            ["localeSort"] = LocaleSort,
-            ["valueFormatter"] = ValueFormatter,
-            ["exportOptions"] = ExportOptions,
-            ["toolbar"] = Toolbar,
-            ["contextMenu"] = ContextMenu,
-            ["toolState"] = ToolState,
-            ["interactionMode"] = InteractionMode,
-            ["stateOptions"] = StateOptions,
-            ["featuresReady"] = FeaturesReady,
-            ["appearance"] = Appearance,
-            ["accessibility"] = Accessibility,
-            ["responsive"] = Responsive,
-            ["unstyled"] = Unstyled,
-            ["combo"] = Combo,
-            ["sparkline"] = Sparkline,
-            ["plugins"] = Plugins,
-            ["pluginOptions"] = PluginOptions,
-            ["pluginErrorPolicy"] = PluginErrorPolicy,
-            ["barShape"] = BarShape,
-            ["testId"] = TestId,
-            ["testIdAttribute"] = TestIdAttribute,
-            ["idSeed"] = IdSeed,
-            ["zoom"] = Zoom,
-            ["viewport"] = Viewport,
-            ["drilldown"] = Drilldown,
-            ["notice"] = Notice,
         });
     }
 
