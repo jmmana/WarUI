@@ -5,7 +5,6 @@ import { EmptyStateContentProperties } from './empty-state-content-properties.js
 
 /** Behavior properties of the empty state. */
 export class EmptyStateBehaviorProperties extends EmptyStateContentProperties {
-  /** Runs the step. @exception default-path */
   static override properties: PropertyDeclarations = {
     createDenied: { type: String, attribute: 'create-denied' },
     importEnabled: { type: Boolean, attribute: 'import-enabled' },

@@ -12,7 +12,6 @@ export const severityMessages = {
   neutral: 'alertNeutral',
 } as const;
 
-/** Runs the step. @exception default-path */
 export const defaultTrue = {
   fromAttribute: (value: string | null) => value !== 'false',
   toAttribute: (value: boolean) => (value ? null : 'false'),

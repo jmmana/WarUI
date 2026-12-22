@@ -41,7 +41,7 @@ export interface ActionSource {
 
 const RTL_OR_PRIMARY_LAST = /^(ar|he|fa|ur)\b|^(en-GB-mac)$/i;
 
-/** Primary first unless the order (or the locale convention) says otherwise. @exception default-path */
+/** Primary first unless the order (or the locale convention) says otherwise. */
 export function orderedActions(
   source: ActionSource,
   locale: string,
@@ -59,7 +59,7 @@ export function orderedActions(
   return last ? [...rest, ...primary] : [...primary, ...rest];
 }
 
-/** The primary action never moves into the overflow menu. @exception default-path */
+/** The primary action never moves into the overflow menu. */
 export function splitOverflow(
   actions: WarAlertPlacedAction[],
   max: number,
@@ -81,7 +81,6 @@ export interface ActionView {
   testId(suffix: string): string | undefined;
 }
 
-/** Render action. @exception default-path */
 function renderAction(action: WarAlertPlacedAction, view: ActionView) {
   const disabled = view.disabled(action);
   const loading = view.loading(action);
@@ -124,7 +123,7 @@ function renderAction(action: WarAlertPlacedAction, view: ActionView) {
       </button>`;
 }
 
-/** Actions partitioned into groups, keeping DOM (keyboard) order. @exception default-path */
+/** Actions partitioned into groups, keeping DOM (keyboard) order. */
 export function renderActionList(
   actions: WarAlertPlacedAction[],
   view: ActionView,
@@ -147,7 +146,6 @@ export function renderActionList(
   );
 }
 
-/** Form values. @exception default-path */
 export function formValues(form: HTMLFormElement): Record<string, string> {
   const values: Record<string, string> = {};
   for (const field of Array.from(form.querySelectorAll('input')))

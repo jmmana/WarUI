@@ -91,4 +91,3 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `formattedMetric` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `renderGuidance` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
 - `renderView` (empty-state-base-render.ts): runs on every default mount (proved by core-honest).
-- `run` (empty-state-behavior-properties.ts): runs on every default mount (proved by core-honest).

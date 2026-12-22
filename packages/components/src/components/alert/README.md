@@ -30,9 +30,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `getAlertInternals` (alert-internals.ts): runs on every default mount (proved by core-honest).
 - `createAlertStatePart` (alert-internals.ts): runs on every default mount (proved by core-honest).
 - `createAlertInternals` (alert-internals.ts): runs on every default mount (proved by core-honest).
-- `orderedActions` (actions.ts): runs on every default mount (proved by core-honest).
-- `splitOverflow` (actions.ts): runs on every default mount (proved by core-honest).
-- `renderActionList` (actions.ts): runs on every default mount (proved by core-honest).
 - `stop` (severity-context.ts): runs on every default mount (proved by core-honest).
 - `detach` (severity-context.ts): runs on every default mount (proved by core-honest).
 - `rules` (alert-base-state.ts): runs on every default mount (proved by core-honest).
@@ -57,9 +54,6 @@ These functions stay in the core on purpose. Each one is tagged `@exception defa
 - `clamped` (alert-base-render.ts): runs on every default mount (proved by core-honest).
 - `renderMessages` (alert-base-render.ts): runs on every default mount (proved by core-honest).
 - `renderSecondary` (alert-base-render.ts): runs on every default mount (proved by core-honest).
-- `run` (alert-constants.ts): runs on every default mount (proved by core-honest).
 - `run` (severity.ts): runs on every default mount (proved by core-honest).
 - `severityFor` (severity.ts): runs on every default mount (proved by core-honest).
 - `resolvedName` (severity.ts): runs on every default mount (proved by core-honest).
-- `renderAction` (actions.ts): runs on every default mount (proved by core-honest).
-- `formValues` (actions.ts): runs on every default mount (proved by core-honest).
