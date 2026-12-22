@@ -30,7 +30,7 @@ function mountGated(name: string, props: Record<string, unknown>) {
   const tag = `war-bar-chart-gated-${++serial}`;
   customElements.define(tag, Gated);
   const chart = document.createElement(tag) as WarBarChart;
-  Object.assign(chart, { data: [{ label: 'a', value: 4 }], categoryKey: 'label', width: 400, ...props });
+  Object.assign(chart, { data: [{ label: 'a', value: 4, children: [{ label: 'b', value: 1 }] }], categoryKey: 'label', width: 400, ...props });
   document.body.append(chart);
   return { chart, gate };
 }
@@ -44,6 +44,7 @@ afterEach(() => document.body.replaceChildren());
 describe.each([
   ['annotations', { referenceLines: [{ id: 'l', value: 2 }] }, '[data-annotation]'],
   ['encoding', { encoding: { scale: {}, legend: true } }, '.scale-key'],
+  ['drill', { drilldown: { levels: [{}] } }, '[part~="bar"].drillable, .drillable'],
 ])('lazy %s', (name, props, drawn) => {
   it('draws the chart without it after a failed load, then draws it on Retry', async () => {
     const { chart, gate } = mountGated(name, props);
@@ -70,5 +71,31 @@ describe.each([
     gate.open();
     await chart.updateComplete;
     expect(find(chart, drawn)).not.toBeNull();
+  });
+});
+
+/** A painted chart that is then asked to drill, while the code is still on its way. */
+async function mountDrilling() {
+  const mounted = mountGated('drill', {});
+  await mounted.chart.updateComplete;
+  mounted.chart.drilldown = { levels: [{}] };
+  const done = mounted.chart.drillDown('a');
+  await wait();
+  return { ...mounted, done };
+}
+
+describe('calls before the drill code arrives', () => {
+  it('queues drillDown and opens the level once loaded', async () => {
+    const { chart, gate, done } = await mountDrilling();
+    gate.open();
+    expect(await done).toBe(true);
+    expect(chart.getDrillPath()).toEqual(['a']);
+  });
+
+  it('resolves false when the load fails', async () => {
+    const { gate, done } = await mountDrilling();
+    gate.isBroken = true;
+    gate.open();
+    expect(await done).toBe(false);
   });
 });

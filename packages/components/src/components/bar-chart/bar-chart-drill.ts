@@ -1,12 +1,13 @@
 /** Drill-down of `war-bar-chart`: hierarchy, lazy children and breadcrumb. */
-import { renderDrill } from './bar-chart-drill-render.js';
-import { computeDrillDown } from './bar-chart-drill-down.js';
-import { isOthers, computeRows } from './bar-chart-drill-others.js';
+import { nothing } from 'lit';
+import { isOthers } from './bar-chart-drill-others.js';
 export { OTHERS } from './bar-chart-drill-others.js';
 import { readPath } from './bar-chart-layout.js';
 import type { WarBarChartDrilldown } from './bar-chart-types.js';
 
 type Row = Record<string, unknown>;
+/** The lazy drill code, see `features/drill.ts`. */
+type DrillParts = typeof import('./features/drill.js');
 
 /** Builds nested rows from flat rows that point at their parent. */
 export function nestRows(
@@ -70,6 +71,10 @@ export interface DrillHost {
   ): boolean;
   announce(key: string, values?: Record<string, unknown>): void;
   changed(): void;
+  /** Undefined until the drill feature has loaded. */
+  parts(): DrillParts | undefined;
+  /** Loads the drill feature; undefined when the load failed. */
+  load(): Promise<DrillParts | undefined>;
   /** View state kept per level, see `drilldown.preserveState`. */
   captureState?(): Record<string, unknown>;
   restoreState?(state: Record<string, unknown>, depth: number): void;
@@ -136,7 +141,9 @@ export class DrillController {
       last.offset === offset
     )
       return last.out;
-    const out = computeRows(rows, top, offset, this.host, this.options);
+    const parts = this.host.parts();
+    if (!parts) return rows;
+    const out = parts.computeRows(rows, top, offset, this.host, this.options);
     this.limited = { rows, top, offset, out };
     return out;
   }
@@ -187,7 +194,9 @@ export class DrillController {
   }
 
   async down(datum: unknown, series?: DrillSegment): Promise<boolean> {
-    return computeDrillDown(this, datum, series);
+    if (!this.enabled) return false;
+    const parts = this.host.parts() ?? (await this.host.load());
+    return parts ? parts.computeDrillDown(this, datum, series) : false;
   }
 
   /** Applies a level's saved state, or what the parent passes down; keys without a value reset. */
@@ -255,6 +264,6 @@ export class DrillController {
 
   /** Renders the breadcrumbs and the loading and error notes. */
   render(text: (key: string) => string) {
-    return renderDrill(this, text);
+    return this.host.parts()?.renderDrill(this, text) ?? nothing;
   }
 }

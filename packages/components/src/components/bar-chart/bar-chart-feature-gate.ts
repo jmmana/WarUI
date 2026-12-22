@@ -5,13 +5,18 @@ import { formatText } from './bar-chart-series-text.js';
 import type { BarChartHost } from './bar-chart-host.js';
 
 /** Features that change what the chart draws, so a paint must not run without them. */
-const PAINT_FEATURES = ['annotations', 'encoding'];
+const PAINT_FEATURES = ['annotations', 'encoding', 'drill'];
 
 type Element = Parameters<typeof loadFeature>[0];
 
 /** Reads the loaded module of a feature, or undefined while it is missing. */
 export function getChartPart<T>(chart: object, name: string): T | undefined {
   return featureModule<T>(chart as Element, name);
+}
+
+/** Loads a feature for a call that needs it now; undefined when the load failed. */
+export function loadChartPart<T>(chart: object, name: string): Promise<T | undefined> {
+  return loadFeature<T>(chart as Element, name);
 }
 
 /** Lists the paint features that the current properties ask for and are not loaded. */
