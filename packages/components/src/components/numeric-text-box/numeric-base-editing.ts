@@ -1,13 +1,14 @@
+import type { MessageValues } from '@warlockcode/warui-core';
 import { NumericBaseLifecycle } from './numeric-base-lifecycle.js';
 import { type NumericHooks } from './numeric-format.js';
 import type { NumericStats } from './numeric-types.js';
 import { getNumericTextBoxHost } from './numeric-host.js';
 import './numeric-lifecycle.js';
-import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, text, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
-import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, validationMessage, warningMessage, validate, validationText, formValue, count, getStats, resetStats, save, restore, forget, syncForm, formResetCallback, formDisabledCallback } from './numeric-validation.js';
+import { getPerf, pushUpdate, pause, resume, destroy, isDestroyed, featuresLoaded, retry, eventLog, clearEventLog, getState, changes, diagnostics, getText, activeLocale, model, setModel, valueAsNumber, setValueAsNumber, sortValues, getDiagnostics } from './numeric-state.js';
+import { setCustomValidity, checkValidity, reportValidity, validity, customMessage, getValidationMessage as validationMessage, getWarningMessage as warningMessage, validate, validationText, formValue, count, getStats, resetStats, save, restore, forget, syncForm, formResetCallback, formDisabledCallback } from './numeric-validation.js';
 import { guard, convertedValue, handleSeparators, limit, hooks, parse, handleEditText, display } from './numeric-formula.js';
 import type * as Assist from './features/assist.js';
-import { change, commit, setValue, clear, reset, undo, redo, stepBy, liveInput, handlePaste, handleKey } from './numeric-editing.js';
+import { change, handleCommit as commit, setValue, clear, reset, undo, redo, stepBy, liveInput, handlePaste, handleKey } from './numeric-editing.js';
 
 /** Validación, fórmulas, conversión, edición, historial y API de estado de `WarNumericTextBox`. */
 export class NumericBaseEditing extends NumericBaseLifecycle {
@@ -61,7 +62,7 @@ export class NumericBaseEditing extends NumericBaseLifecycle {
   /** Configuration problems of this field, in plain language; empty when healthy. */
   diagnostics(): string[] { return diagnostics(getNumericTextBoxHost(this)); }
 
-  private text(key: string, fallback: string): string { return text(getNumericTextBoxHost(this), key, fallback); }
+  private getText(key: string, values?: MessageValues, id?: string): string { return getText(getNumericTextBoxHost(this), key, values, id); }
 
   /** Locale used for formatting; a fixed locale keeps output the same on every machine. */
   get activeLocale(): string | undefined { return activeLocale(getNumericTextBoxHost(this)); }

@@ -159,6 +159,7 @@ export abstract class SelectElementValue extends SelectElementLoading {
 
   declare requestCache: WarSelectRequestCache | undefined;
 
+  /** Sets the value and form properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

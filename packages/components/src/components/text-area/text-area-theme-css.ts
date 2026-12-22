@@ -191,6 +191,7 @@ export function resolveTokenMap(
   return result;
 }
 
+/** CSS variable declarations of a palette under a prefix. */
 function formatPaletteVariables(
   palette: Record<string, string>,
   prefix: string,

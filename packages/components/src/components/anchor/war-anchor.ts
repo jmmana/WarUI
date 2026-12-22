@@ -150,6 +150,11 @@ export class WarAnchor extends AnchorBaseSourceProperties {
       host.emitValue('error', { id, error: 'missing target' });
   }
 
+  /** The list feature loads while rendering: wait for them too. */
+  protected override getUpdateComplete(): Promise<boolean> {
+    return this.getFeaturesSettled(super.getUpdateComplete());
+  }
+
   /** Starts the discovery one task later, when later sections exist. @exception default-path */
   protected override firstUpdated(): void {
     const host = getAnchorHost(this);

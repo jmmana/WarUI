@@ -100,6 +100,22 @@ export class WarPieChart extends WarChartElement {
 
   /** Loaded when one of their properties leaves its default. */
   static override features = defineFeatures({
+    layouts: {
+      props: { type: 'pie', series: undefined },
+      load: () => import('./features/layouts.js'),
+    },
+    labels: {
+      props: { labels: 'none' },
+      load: () => import('./features/labels.js'),
+    },
+    grouping: {
+      props: { groupBelow: 0, maxSlices: 0 },
+      load: () => import('./features/grouping.js'),
+    },
+    center: {
+      props: { centerValue: '', centerLabel: '' },
+      load: () => import('./features/center.js'),
+    },
     rotate: {
       props: { rotatable: false },
       load: () => import('./features/rotate.js'),

@@ -1,8 +1,8 @@
 import { ck } from './tree-editing.js';
-import { TreeEditingUiParse } from './tree-editing-ui-parse.js';
+import { TreeEditingUiDisplay } from './tree-editing-ui-display.js';
 
 /** Starting and cancelling cell and row edits. */
-export abstract class TreeEditingUiSession extends TreeEditingUiParse {
+export abstract class TreeEditingUiSession extends TreeEditingUiDisplay {
   // ------------------------------------------------------- start / stop
 
   startCell(id: string, col: string, initial?: string): boolean {
@@ -46,7 +46,6 @@ export abstract class TreeEditingUiSession extends TreeEditingUiParse {
     return this.commitCell();
   }
 
-
   startRow(id: string): boolean {
     const ed = this.ed;
     const node = ed.node(id);
@@ -79,7 +78,6 @@ export abstract class TreeEditingUiSession extends TreeEditingUiParse {
     return true;
   }
 
-
   protected close(id: string): void {
     const ed = this.ed;
     const cols: string[] = [];
@@ -98,7 +96,6 @@ export abstract class TreeEditingUiSession extends TreeEditingUiParse {
     }
     ed.bump();
   }
-
 
   cancelCell(): boolean {
     const ed = this.ed;
@@ -131,7 +128,6 @@ export abstract class TreeEditingUiSession extends TreeEditingUiParse {
     ed.fire('edit-cancel', detail);
     return true;
   }
-
 
   afterUpdate(): void {
     const root = this.grid.shadowRoot;

@@ -99,6 +99,7 @@ export abstract class WarStackBaseDividers extends WarStackBaseItems {
       child.toggleAttribute('data-war-divided', this.divider && flags[i]!),
     );
   }
+  /** Re-reads the children and updates their direction and dividers. */
   private refreshItems(notify = true): void {
     const host = getStackHost(this);
     const auto =

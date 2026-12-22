@@ -55,10 +55,14 @@ export class PaginationStateBase extends WarElement {
 
   getDirection(): 'ltr' | 'rtl' { return getDirection(getPaginationHost(this)); }
 
-  /** Instance, then full tag, then language, then built-in message. */
+  /**
+   * Instance, then full tag, then language, then built-in message.
+   */
   getMessage(key: string, values: Record<string, string | number> = {},): string { return getMessage(getPaginationHost(this), key, values); }
 
+  /** Translated message with its values filled in. */
   protected text(key: string, values: Record<string, string | number> = {},): string { return text(getPaginationHost(this), key, values); }
 
+  /** Loads a locale pack on demand; resolves false when it cannot load. */
   protected loadLocale(): void { loadLocale(getPaginationHost(this)); }
 }

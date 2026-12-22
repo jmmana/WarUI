@@ -36,7 +36,9 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Text alternative of what the pager shows. */
+  /**
+   * Text alternative of what the pager shows.
+   */
   describe(): string {
     const host = getDataPagerHost(this);
     const state = host.state;
@@ -53,7 +55,9 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** What the last page change did; empty before any change. */
+  /**
+   * What the last page change did; empty before any change.
+   */
   get changeSummary(): string {
     const host = getDataPagerHost(this);
     return host.changes
@@ -65,12 +69,15 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
+  /** Text of the last page change, or an empty string. */
   describeChanges(): string {
     return this.changeSummary;
   }
 
 
-  /** Keys that act on the pager: native keys plus the configured shortcuts. */
+  /**
+   * Keys that act on the pager: native keys plus the configured shortcuts.
+   */
   get keymap(): { key: string; action: string }[] {
     const host = getDataPagerHost(this);
     const native = [
@@ -97,7 +104,9 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
-  /** Every pointer action and its keyboard path. */
+  /**
+   * Every pointer action and its keyboard path.
+   */
   get keyboardAlternatives(): { control: string; keys: string }[] {
     return Array.from(
       this.shadowRoot?.querySelectorAll('button, select, input') ?? [],
@@ -123,6 +132,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
 
   // --- text and formats ----------------------------------------------------
 
+  /** Translated message, preferring the `messages` override, with its values filled in. */
   private text(key: string, values?: MessageValues): string {
     const host = getDataPagerHost(this);
     const locale = host.i18n.locale;
@@ -135,6 +145,7 @@ export abstract class DataPagerBaseDescription extends DataPagerBaseState {
   }
 
 
+  /** Overrides some of the interface texts. */
   setMessages(messages: Record<string, string>): void {
     const host = getDataPagerHost(this);
     host.messages = { ...host.messages, ...messages };

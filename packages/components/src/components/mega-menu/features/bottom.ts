@@ -4,6 +4,7 @@ import { megaBottomBarSplit } from '../mega-menu-extras.js';
 import type { WarMegaMenuItem } from '../mega-menu-model.js';
 
 type Host = Record<string, any>;
+/** Renders the bottom navigation bar. */
 export function render(host: Host, model: WarMegaMenuItem[]) {
   const { main, more: rest } = megaBottomBarSplit(model, host.moreItems as number);
   const entry = (item: WarMegaMenuItem): TemplateResult => html`<li>
@@ -12,7 +13,7 @@ export function render(host: Host, model: WarMegaMenuItem[]) {
       part="item"
       href=${item.href ?? host.linksOf(item)[0]?.href ?? '#'}
       aria-current=${host.isCurrent(item.href) ? 'page' : nothing}
-      @click=${(e: Event) => host.onLink({ id: item.id, label: item.label, href: item.href }, item, e)}
+      @click=${(e: Event) => host.handleLinkClick({ id: item.id, label: item.label, href: item.href }, item, e)}
       >${host.textFor(item.label)}${host.badge(item.badge)}</a
     >
   </li>`;

@@ -4,6 +4,7 @@ import { WarPopoverBaseOverlay } from './popover-base-overlay.js';
 
 /** Keyboard, outside-click and focus handlers and announcements of the popover. */
 export abstract class WarPopoverBaseHandlers extends WarPopoverBaseOverlay {
+  /** Handles Escape and the keys that move focus while open. */
   private readonly onKey = (event: KeyboardEvent): void => {
     const host = getPopoverHost(this);
     if (event.defaultPrevented) return;
@@ -61,6 +62,7 @@ export abstract class WarPopoverBaseHandlers extends WarPopoverBaseOverlay {
     if (live) live.textContent = message;
     host.fire('announce', { message });
   }
+  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
   private accessibleName(): string {
     const host = getPopoverHost(this);
     return (

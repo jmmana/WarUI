@@ -170,6 +170,9 @@ export class PageCache<T = unknown> {
     return this.entries.size;
   }
 
+  /**
+   * @exception sync-public-contract PageCache member behind the synchronous `cacheGet()`.
+   */
   get(key: string): T | undefined {
     const hit = this.entries.get(key);
     if (!hit) return undefined;
@@ -182,6 +185,9 @@ export class PageCache<T = unknown> {
     return hit.value;
   }
 
+  /**
+   * @exception sync-public-contract PageCache member behind the synchronous `cachePut()`.
+   */
   set(key: string, value: T): void {
     if (this.limit <= 0) return;
     this.entries.delete(key);
@@ -190,6 +196,9 @@ export class PageCache<T = unknown> {
       this.entries.delete(this.entries.keys().next().value as string);
   }
 
+  /**
+   * @exception sync-public-contract PageCache member behind the synchronous `clearCache()`.
+   */
   clear(): void {
     this.entries.clear();
   }

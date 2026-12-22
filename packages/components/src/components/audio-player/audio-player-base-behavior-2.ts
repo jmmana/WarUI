@@ -104,10 +104,11 @@ export class AudioPlayerBaseBehavior2 extends AudioPlayerBaseBehavior1 {
     )
       getAudioPlayerHost(this).media.currentTime = getAudioPlayerHost(this).currentTime;
     if (changed.has('eqPreset') || changed.has('eqBands')) getAudioPlayerHost(this).applyEq();
+    // A late feature marks these with no old value: the current cue stays.
     if (
-      changed.has('cues') ||
-      changed.has('transcriptSrc') ||
-      changed.has('tracks')
+      changed.get('cues') !== undefined ||
+      changed.get('transcriptSrc') !== undefined ||
+      changed.get('tracks') !== undefined
     )
       getAudioPlayerHost(this).cueIndex = -1;
   }

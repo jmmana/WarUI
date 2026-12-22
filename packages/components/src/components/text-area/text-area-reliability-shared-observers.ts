@@ -11,6 +11,7 @@ interface ObserverBucket {
 
 const bucketsByDoc = new WeakMap<Document, ObserverBucket>();
 
+/** Observer set shared by all text areas of one document. */
 function getBucket(doc: Document): ObserverBucket {
   let bucket = bucketsByDoc.get(doc);
   if (!bucket) {

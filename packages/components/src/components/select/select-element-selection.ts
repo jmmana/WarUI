@@ -163,6 +163,7 @@ export abstract class SelectElementSelection extends SelectElementState {
 
   declare overscan: number;
 
+  /** Sets the appearance and message properties to their defaults. */
   constructor() {
     super();
     Object.assign(this, {

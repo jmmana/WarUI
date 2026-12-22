@@ -43,6 +43,7 @@ describe('war-mega-menu keyboard', () => {
     const trigger = getBar(menu)[1]!;
     trigger.focus();
     emitKeydown(trigger, 'ArrowDown');
+    await menu.updateComplete; // also waits for the panel to download
     await createSettleDelay();
     expect(menu.value).toBe('products');
     expect(getRoot(menu).activeElement?.textContent).toContain('Servers');

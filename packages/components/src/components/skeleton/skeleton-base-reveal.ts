@@ -17,6 +17,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Cancels the pending announcement and clears it. */
   private clearAnnounce(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.announceTimer);
@@ -57,6 +58,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Show, run by the default mount. */
   private show(): void {
     const host = getSkeletonHost(this);
     this.clearAnnounce();
@@ -81,6 +83,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Cancels the show delay timer. */
   private clearDelay(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.delayTimer);
@@ -88,6 +91,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Cancels the minimum-visible timer. */
   private clearHold(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.holdTimer);
@@ -95,6 +99,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Cancels the fade timer. */
   private clearFade(): void {
     const host = getSkeletonHost(this);
     clearTimeout(host.fadeTimer);
@@ -102,6 +107,7 @@ export abstract class SkeletonBaseReveal extends SkeletonBaseDiagnostics {
   }
 
 
+  /** Cancels every skeleton timer. */
   private clearTimers(): void {
     this.clearDelay();
     this.clearHold();

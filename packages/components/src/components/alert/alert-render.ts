@@ -4,7 +4,7 @@ import type { WarAlert } from './war-alert.js';
 import type { AlertHost } from './alert-host.js';
 import './alert-theming.js';
 
-/** Executes renderBody for WarAlert. */
+/** Renders the body: busy overlay, load status, iframe and the content slots. */
 export function renderBody(host: AlertHost) {
   const list = Array.isArray(host.messages) ? host.messages : [];
   if (!host.virtualizeMessages || list.length <= 20)
@@ -15,7 +15,7 @@ export function renderBody(host: AlertHost) {
   );
 }
 
-/** Executes renderMessages for WarAlert. */
+/** Renders the help, reason, group, error and confirmation prompt. */
 export function renderMessages(host: AlertHost) {
   const list = Array.isArray(host.messages) ? host.messages : [];
   return list.length

@@ -96,12 +96,14 @@ export abstract class SelectSource extends SelectOrder {
     this.requestUpdate();
   }
 
+  /** Releases the current source and ignores its late results. */
   private detachSource(): void {
     this.generation++;
     this.release?.();
     this.release = undefined;
   }
 
+  /** Attaches the handlers to an observable-like or async iterable source. */
   private attachSource(): void {
     this.detachSource();
     const options: unknown = this.source ?? this.options;
@@ -223,6 +225,7 @@ export abstract class SelectSource extends SelectOrder {
     this.commit(next, 'orphaned', 'programmatic');
   }
 
+  /** Reattaches the source when options or adapters change. */
   protected override willUpdate(changed: PropertyValues): void {
     if (
       [
@@ -239,6 +242,7 @@ export abstract class SelectSource extends SelectOrder {
     super.willUpdate(changed);
   }
 
+  /** Reports row differences after new options when `diffMode` is on. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     const mode = this.diffMode;
@@ -260,12 +264,14 @@ export abstract class SelectSource extends SelectOrder {
 
   private lastItems: readonly Item[] = [];
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     super.connectedCallback();
     // Subscriptions end with the element and start again when it returns.
     if (this.hasUpdated) this.refreshOptions();
   }
 
+  /** Aborts any handoff in progress when the element disconnects. */
   override disconnectedCallback(): void {
     if (this.kind !== 'array') this.detachSource();
     super.disconnectedCallback();

@@ -14,7 +14,10 @@ import { resolvePaletteInput } from '../../base/theme-input.js';
 const round = (value: number | undefined) =>
   Math.round((value ?? 0) * 100) / 100;
 
-/** Complete menu bar theme from a colour, radius and font; every state pair is checked. */
+/**
+ * Complete menu bar theme from a colour, radius and font; every state pair is checked.
+ * @exception sync-public-contract: run by the brandReport and brandTokensCss getters.
+ */
 export function createMenuBarTheme(brand: BrandInput): BrandTheme {
   const base = createTheme(brand);
   const tokens: Record<string, string> = { ...base.tokens };
@@ -54,7 +57,10 @@ export function createMenuBarTheme(brand: BrandInput): BrandTheme {
   };
 }
 
-/** Parses a brand attribute (`#hex` or a JSON `BrandInput`) or object. */
+/**
+ * Parses a brand attribute (`#hex` or a JSON `BrandInput`) or object.
+ * @exception sync-public-contract: run by the brandReport and brandTokensCss getters.
+ */
 export function parseMenuBarBrand(
   input: string | BrandInput | null | undefined,
 ): BrandInput | undefined {
@@ -75,7 +81,10 @@ export function resolveMenuBarPalette(
   return resolvePaletteInput(input);
 }
 
-/** `--war-palette-N` tokens; the accent is the palette colour with the best contrast on the page. */
+/**
+ * `--war-palette-N` tokens; the accent is the palette colour with the best contrast on the page.
+ * @exception sync-public-contract: run by the paletteReport getter.
+ */
 export function menuBarPaletteTokens(
   palette: ColorPalette,
   scheme: 'light' | 'dark' = 'light',

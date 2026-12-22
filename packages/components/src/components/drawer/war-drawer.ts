@@ -1,6 +1,6 @@
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { registerSharedMessages } from '../../controllers/localize-controller.js';
+import { setSharedMessages } from '../../controllers/set-shared-messages.js';
 import { en as drawerEnglish } from '@warlockcode/warui-core/i18n/messages/drawer';
 import { registerMessages } from '../../base/messages.js';
 import { drawerCoreStyles } from './drawer-core-styles.js';
@@ -222,7 +222,7 @@ export class WarDrawer extends DrawerBaseBehaviorProperties {
     locale: string,
     messages: Readonly<Record<string, string>>,
   ): void {
-    registerSharedMessages(locale, messages);
+    setSharedMessages(locale, messages);
     document.dispatchEvent(new CustomEvent('war-drawer-messages'));
   }
 

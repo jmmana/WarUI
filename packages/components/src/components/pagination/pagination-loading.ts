@@ -136,7 +136,7 @@ export function write(host: PaginationHost): void {
     );
 }
 
-/** Executes restore for WarPagination. */
+/** Restores the persisted page and size. */
 export function restore(host: PaginationHost): void {
   if (!host.persistKey) return;
   // Unreadable state is ignored.

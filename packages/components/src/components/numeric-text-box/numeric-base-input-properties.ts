@@ -1,5 +1,4 @@
 import { NumericBaseValueProperties } from './numeric-base-value-properties.js';
-import 'lit/directives/live.js';
 import './numeric-lifecycle.js';
 import './numeric-state.js';
 import './numeric-formula.js';

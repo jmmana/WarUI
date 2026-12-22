@@ -168,9 +168,9 @@ export class WarImageViewer extends ImageViewerBaseItemProperties {
     super.updated(changed);
     if (
       changed.has('index') ||
-      changed.has('items') ||
-      changed.has('metadataFields') ||
-      changed.has('hidePrivate')
+      changed.get('items') !== undefined ||
+      changed.get('metadataFields') !== undefined ||
+      changed.get('hidePrivate') !== undefined
     )
       void host.loadMetadata();
     if (changed.has('playing') || changed.has('index')) {

@@ -11,16 +11,18 @@ import { TreeQuery } from './tree-query.js';
 import { TreeQueryUi } from './tree-query-ui.js';
 import { TreeSelection } from './tree-selection.js';
 import { TreeEditing } from './tree-editing.js';
-import { TreeEditingUi } from './tree-editing-ui.js';
+import { TreeEditingUiGate } from './tree-editing-ui-gate.js';
 import { TreeClipboard } from './tree-clipboard.js';
-import { TreeDnd } from './tree-dnd.js';
+import type { TreeDnd } from './tree-dnd.js';
+import { TreeDndGate } from './tree-dnd-gate.js';
 import { TreeRows } from './tree-rows.js';
 import { TreeScale } from './tree-scale.js';
-import { TreeServer } from './tree-server.js';
+import type { TreeServer } from './tree-server.js';
+import { TreeServerGate } from './tree-server-gate.js';
 import { TreeA11y } from './tree-a11y.js';
 import { TreeIntl } from './tree-intl.js';
 import { TreeApiState } from './tree-api.js';
-import { TreeMenu } from './tree-menu.js';
+import { TreeMenuGate } from './tree-menu-gate.js';
 import { TreeCommands } from './tree-commands.js';
 import { TreePlugins } from './tree-plugins.js';
 import { TreePlatform } from './tree-platform.js';
@@ -99,17 +101,33 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly edit: TreeEditing;
 
-  readonly editUi: TreeEditingUi;
+  readonly editUi: TreeEditingUiGate;
 
   readonly clip: TreeClipboard;
 
-  readonly dnd: TreeDnd;
+  private dndController!: TreeDndGate | TreeDnd;
+
+  /** Drag and drop: the stand-in until the drag code arrives, then all of it. */
+  get dnd(): TreeDnd {
+    if (this.dndController instanceof TreeDndGate)
+      this.dndController = this.dndController.getController();
+    // The stand-in answers every call the grid makes before the code arrives.
+    return this.dndController as TreeDnd;
+  }
 
   readonly rowx: TreeRows;
 
   readonly scale: TreeScale;
 
-  readonly server: TreeServer;
+  private serverController!: TreeServerGate | TreeServer;
+
+  /** Server rows: the stand-in until the server code arrives, then all of it. */
+  get server(): TreeServer {
+    if (this.serverController instanceof TreeServerGate)
+      this.serverController = this.serverController.getController();
+    // The stand-in answers every call the grid makes before the code arrives.
+    return this.serverController as TreeServer;
+  }
 
   readonly a11y: TreeA11y;
 
@@ -117,7 +135,7 @@ export abstract class TreeGridControllers extends TreeGridProps {
 
   readonly apiState: TreeApiState;
 
-  readonly menu: TreeMenu;
+  readonly menu: TreeMenuGate;
 
   readonly commandRegistry: TreeCommands;
 
@@ -234,17 +252,17 @@ export abstract class TreeGridControllers extends TreeGridProps {
     this.queryUi = new TreeQueryUi(this.gridSelf, this.query);
     this.selection = new TreeSelection(this.gridSelf);
     this.edit = new TreeEditing(this.gridSelf);
-    this.editUi = new TreeEditingUi(this.gridSelf, this.edit);
+    this.editUi = new TreeEditingUiGate(this.gridSelf, this.edit);
     this.clip = new TreeClipboard(this.gridSelf, this.edit, this.editUi);
-    this.dnd = new TreeDnd(this.gridSelf);
+    this.dndController = new TreeDndGate(this.gridSelf);
     this.rowx = new TreeRows(this.gridSelf);
     this.scale = new TreeScale(this.gridSelf);
-    this.server = new TreeServer(this.gridSelf);
+    this.serverController = new TreeServerGate(this.gridSelf);
     this.a11y = new TreeA11y(this.gridSelf);
     this.intl = new TreeIntl(this.gridSelf);
     this.apiState = new TreeApiState(this.gridSelf);
     this.commandRegistry = new TreeCommands(this.gridSelf);
-    this.menu = new TreeMenu(this.gridSelf);
+    this.menu = new TreeMenuGate(this.gridSelf);
     this.pluginHost = new TreePlugins(this.gridSelf);
     this.platform = new TreePlatform(this.gridSelf);
     this.aliases = new TreeAliases(this.gridSelf);

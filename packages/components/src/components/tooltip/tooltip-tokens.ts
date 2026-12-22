@@ -20,6 +20,7 @@ export interface TooltipToken {
   description: string;
 }
 
+/** 'n' number, 's' string, 'b' boolean, 'd' date, 'f' formula. */
 const t = (
   name: string,
   category: TooltipToken['category'],

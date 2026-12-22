@@ -5,6 +5,7 @@ import { MasonryBaseMotion } from './masonry-base-motion.js';
 export abstract class MasonryBaseLookup extends MasonryBaseMotion {
   // ----------------------------------------------------------- elements
 
+  /** Child elements to lay out, without the empty-state slot. */
   private slotted(): HTMLElement[] {
     return Array.from(this.children).filter(
       (child): child is HTMLElement =>
@@ -34,6 +35,7 @@ export abstract class MasonryBaseLookup extends MasonryBaseMotion {
   }
 
 
+  /** Applies the rules to the host; returns the function that stops watching. */
   private watch(): void {
     const host = getMasonryHost(this);
     for (const element of this.slotted()) {

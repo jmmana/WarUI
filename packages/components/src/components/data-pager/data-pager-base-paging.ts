@@ -7,18 +7,21 @@ import { DataPagerBaseSync } from './data-pager-base-sync.js';
 export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   // --- model ---------------------------------------------------------------
 
+  /** Base URL; defaults to the current location. */
   private get base(): 0 | 1 {
     const host = getDataPagerHost(this);
     return Number(host.pageBase) === 0 ? 0 : 1;
   }
 
 
+  /** Page size in effect, falling back to the default when invalid. */
   private get perPage(): number {
     const host = getDataPagerHost(this);
     return wholeOr(host.pageSize, DEFAULT_PAGE_SIZE);
   }
 
 
+  /** Total number of items when known, from `items`, the filtered total or `total`. */
   private get knownTotal(): number | undefined {
     const host = getDataPagerHost(this);
     if (host.items) return host.items.length;
@@ -34,6 +37,7 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
+  /** Index in the filtered list. */
   private get index(): number {
     const host = getDataPagerHost(this);
     const count = pageCountOf(this.knownTotal, this.perPage);
@@ -81,7 +85,9 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** The slice of `items` on the current page (empty without `items`). */
+  /**
+   * The slice of `items` on the current page (empty without `items`).
+   */
   get pageItems(): readonly unknown[] {
     const host = getDataPagerHost(this);
     if (!host.items) return [];
@@ -94,24 +100,28 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
 
   // --- imperative API ------------------------------------------------------
 
+  /** Goes to the first page. */
   first(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('first', 0, this.perPage, 'api');
   }
 
 
+  /** Goes to the previous page. */
   previous(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('previous', this.index - 1, this.perPage, 'api');
   }
 
 
+  /** Goes to the next page. */
   next(): WarPagerState {
     const host = getDataPagerHost(this);
     return host.change('next', this.index + 1, this.perPage, 'api');
   }
 
 
+  /** Goes to the last page; keeps the current one when the total is unknown. */
   last(): WarPagerState {
     const host = getDataPagerHost(this);
     const count = pageCountOf(this.knownTotal, this.perPage);
@@ -121,7 +131,9 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Goes to a page in `pageBase` units; invalid numbers are ignored and the rest clamped. */
+  /**
+   * Goes to a page in `pageBase` units; invalid numbers are ignored and the rest clamped.
+   */
   goTo(page: number): WarPagerState {
     const host = getDataPagerHost(this);
     const number = Number(page);
@@ -135,7 +147,9 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Changes the page size using the `keep-position` rule; 0 means All. */
+  /**
+   * Changes the page size using the `keep-position` rule; 0 means All.
+   */
   setPageSize(size: number): WarPagerState {
     const host = getDataPagerHost(this);
     const next = wholeOr(size, -1);
@@ -144,7 +158,9 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Server mode: the reply for `requestId` arrived. Stale replies return false and are ignored. */
+  /**
+   * Server mode: the reply for `requestId` arrived. Stale replies return false and are ignored.
+   */
   complete(requestId: number, result: WarPageResult = {}): boolean {
     const host = getDataPagerHost(this);
     if (host.pending !== requestId) return false;
@@ -163,7 +179,9 @@ export abstract class DataPagerBasePaging extends DataPagerBaseSync {
   }
 
 
-  /** Server mode: the request failed. Returns to the last confirmed page; stale failures return false. */
+  /**
+   * Server mode: the request failed. Returns to the last confirmed page; stale failures return false.
+   */
   fail(requestId: number, message = ''): boolean {
     const host = getDataPagerHost(this);
     if (host.pending !== requestId) return false;
