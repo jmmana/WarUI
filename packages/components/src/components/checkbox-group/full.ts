@@ -10,8 +10,6 @@ import * as panels from './features/panels.js';
 import * as navigation from './features/navigation.js';
 import * as persistence from './features/persistence.js';
 import * as reorder from './features/reorder.js';
-import * as validators from './features/validators.js';
-import * as truncate from './features/truncate.js';
 
 provideFeatures(WarCheckboxGroup, {
   announce,
@@ -20,8 +18,6 @@ provideFeatures(WarCheckboxGroup, {
   navigation,
   persistence,
   reorder,
-  validators,
-  truncate,
 });
 
 export * from './war-checkbox-group.js';

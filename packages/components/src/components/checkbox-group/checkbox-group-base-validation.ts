@@ -1,7 +1,5 @@
 import type { WarCheckboxGroup } from './war-checkbox-group.js';
-import { loadFeature } from '../../base/features.js';
-import type * as Validators from './features/validators.js';
-import type { WarCheckboxGroupSelectionDetail } from './checkbox-group-types.js';
+import type { WarCheckboxGroupSelectionDetail, WarCheckboxGroupValidator } from './checkbox-group-types.js';
 import { getCheckboxGroupHost } from './checkbox-group-host.js';
 import { CheckboxGroupBaseSelection } from './checkbox-group-base-selection.js';
 
@@ -69,16 +67,18 @@ export abstract class CheckboxGroupBaseValidation extends CheckboxGroupBaseSelec
     const run = ++host.validationRun;
     const errors: string[] = [];
     if (!this.valid) errors.push(host.limitMessage());
-    const validators: unknown = host.validators;
-    if (Array.isArray(validators) && validators.length) {
-      const feature = await loadFeature<typeof Validators>(this, 'validators');
-      errors.push(
-        ...((await feature?.getValidatorErrors(
-          validators as unknown[],
-          this as unknown as WarCheckboxGroup,
-          (error) => host.emit('checkbox-group-validation-error', { error }),
-        )) ?? []),
-      );
+    const configuredValidators: unknown = host.validators;
+    for (const candidate of Array.isArray(configuredValidators)
+      ? (configuredValidators as unknown[])
+      : []) {
+      if (typeof candidate !== 'function') continue;
+      const validator = candidate as WarCheckboxGroupValidator;
+      try {
+        const result = await validator(this.selectedValues, this as unknown as WarCheckboxGroup);
+        if (typeof result === 'string' && result) errors.push(result);
+      } catch (error) {
+        host.emit('checkbox-group-validation-error', { error });
+      }
     }
     if (run !== host.validationRun) return false;
     host.error = errors.join(' ');

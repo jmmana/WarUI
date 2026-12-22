@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type * as Reorder from './features/reorder.js';
 import { formatNumber } from '@warlockcode/warui-core/i18n/formatters';
-import type * as Truncate from './features/truncate.js';
+import { middleTruncateCheckboxLabel } from './checkbox-group-locale.js';
 import {
   formatOptionValue,
   resolveSafeImageSource,
@@ -155,7 +155,7 @@ export function renderOptionContent(
       ${image ? html`<img part="visual" src=${image} alt="" loading="lazy" />` : nothing}
       ${option.icon ? html`<span part="visual" aria-hidden="true">${option.icon}</span>` : nothing}
       <span part="label" title=${host.truncate ? label : nothing}
-        ><bdi>${host.feature<typeof Truncate>('truncate')?.formatTruncatedLabel(label, host.truncate) ?? label}</bdi
+        ><bdi>${middleTruncateCheckboxLabel(label, host.truncate)}</bdi
         >${host.counts && typeof option.count === 'number' ? html` <span part="count" aria-label=${host.text('checkboxGroupResults', { count: option.count })}>${formatNumber(option.count, host.formatLocale, host.numberOptions)}</span>` : nothing}${!linkedMatch ? html`<span part="linked-status" role="status">${host.text('checkboxGroupLinked')}</span>` : nothing}</span
       >
       ${group.formatOptionValues(option).map((value) => html`<bdi part="formatted">${value}</bdi>`)}
