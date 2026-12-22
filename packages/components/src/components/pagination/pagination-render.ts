@@ -4,38 +4,14 @@ import type { WarPaginationVariant } from './pagination-types.js';
 import './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes renderMore for WarPagination. */
+/** Draws the load-more button with the `more` feature. */
 export function renderMore(host: PaginationHost, variant: WarPaginationVariant) {
-  const done = host.clampPage(host.page) >= host.pageCount;
-  return html`${
-      variant === 'infinite' && !done && !host.loading && !host.error
-        ? html`<span class="sentinel">&nbsp;</span>`
-        : nothing
-    }<button
-      type="button"
-      part="more"
-      ?disabled=${done || host.disabled || host.loading}
-      @click=${() => host.loadMore()}
-    >
-      ${host.text(host.loading ? 'paginationLoading' : 'paginationLoadMore')}
-    </button>`;
+  return host.renderFeature('more', variant);
 }
 
-/** Executes renderInfo for WarPagination. */
+/** Draws the summary text with the `info` feature. */
 export function renderInfo(host: PaginationHost) {
-  const total = host.totalItems;
-  const exact =
-    host.numberNotation === 'compact' && total !== undefined
-      ? new Intl.NumberFormat(host.localize.locale).format(total)
-      : nothing;
-  return html`<span
-      part="info"
-      data-placement=${host.infoPlacement}
-      title=${exact}
-      ><slot name="info">${host.infoText}</slot></span
-    ><span class="live" role="status" aria-live=${host.announcePoliteness}
-      >${host.announcement}</span
-    >`;
+  return host.renderFeature('info');
 }
 
 /** Executes renderSize for WarPagination. */
