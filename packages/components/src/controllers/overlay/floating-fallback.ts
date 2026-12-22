@@ -28,9 +28,9 @@ function computeAlignedStart(align: string | undefined, from: number, length: nu
 }
 
 /** Puts the box on the asked side, or the opposite one when only that one fits. */
-const computeFallbackPosition: Compute = async (reference, floating, options) => {
+const computeFallbackPosition: Compute = (reference, floating, options) => {
   const anchor = reference.getBoundingClientRect();
-  const element = floating as HTMLElement;
+  const element = floating;
   const view = element.ownerDocument.defaultView;
   const limit = { x: view?.innerWidth ?? Infinity, y: view?.innerHeight ?? Infinity };
   const width = element.offsetWidth;
@@ -52,13 +52,13 @@ const computeFallbackPosition: Compute = async (reference, floating, options) =>
   const y = isVertical
     ? side === 'top' ? anchor.top - gap - height : anchor.bottom + gap
     : computeAlignedStart(align, anchor.top, anchor.height, height);
-  return {
+  return Promise.resolve({
     x: computeInside(x, width, limit.x),
     y: computeInside(y, height, limit.y),
     placement: (align ? `${side}-${align}` : side) as 'bottom',
     strategy: 'fixed',
     middlewareData: {},
-  };
+  });
 };
 
 /** Follows scrolling and resizing, the two things that move an anchor most. */
@@ -91,6 +91,6 @@ export const fallbackLibrary = {
   arrow: createMiddlewareStub('arrow'),
   hide: createMiddlewareStub('hide'),
   limitShift: () => ({}),
-  detectOverflow: async () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  detectOverflow: () => Promise.resolve({ top: 0, bottom: 0, left: 0, right: 0 }),
   platform: {},
 } as unknown as FloatingLibrary;
