@@ -4,6 +4,8 @@
  */
 import { css, html, nothing, svg } from 'lit';
 import type { DiagramNode } from '@warlockcode/warui-core/diagram/model';
+import { getDiagramHost, type DiagramHost } from '../diagram-host.js';
+import { applyStepMatch } from '../diagram-find.js';
 import type { WarDiagram } from '../war-diagram.js';
 import type { DiagramInternals } from './internals.js';
 
@@ -72,6 +74,30 @@ function renderFindButtons(self: DiagramInternals, total: number, wrap: boolean)
   `;
 }
 
+/** Searches 150 ms after the last character typed in the find box. */
+function handleFindInput(host: DiagramHost, event: Event): void {
+  const value = (event.target as HTMLInputElement).value;
+  clearTimeout(host.findTimer);
+  host.findTimer = setTimeout(() => host.find(value), 150);
+}
+
+/** Escape closes the find bar; Enter searches or steps through the matches. */
+function handleFindKeyDown(host: DiagramHost, event: KeyboardEvent): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    clearTimeout(host.findTimer);
+    host.closeFind();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    event.stopPropagation();
+    clearTimeout(host.findTimer);
+    const input = event.target as HTMLInputElement;
+    if (input.value !== host.findQuery) host.find(input.value);
+    else applyStepMatch(host, event.shiftKey ? -1 : 1);
+  }
+}
+
 /** Renders the find bar with its input, count and buttons. */
 function renderFindBar(host: WarDiagram, self: DiagramInternals) {
   const total = self.findIds.length;
@@ -83,8 +109,8 @@ function renderFindBar(host: WarDiagram, self: DiagramInternals) {
         class="find-input"
         type="search"
         .value=${self.findQuery}
-        @input=${(e: Event) => self.onFindInput(e)}
-        @keydown=${(e: KeyboardEvent) => self.handleFindKeyDownEvent(e)}
+        @input=${(e: Event) => handleFindInput(getDiagramHost(host), e)}
+        @keydown=${(e: KeyboardEvent) => handleFindKeyDown(getDiagramHost(host), e)}
       />
     </label>
     <span class="find-count" aria-live="polite"
