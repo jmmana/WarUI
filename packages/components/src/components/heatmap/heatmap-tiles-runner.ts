@@ -75,14 +75,23 @@ export function restartRefinement(host: HeatmapHost): void {
   step();
 }
 
+/** The latest tile start of each chart, and how often its job was cancelled. */
+const starts = new WeakMap<HeatmapHost, number>();
+const cancels = new WeakMap<HeatmapHost, number>();
+
 /** Restarts tile loading for the current `tileLoader`. */
 async function handleTileStart(host: HeatmapHost): Promise<void> {
   host.tiles?.destroy();
   host.tiles = undefined;
   host.tileRange = '';
+  const start = (starts.get(host) ?? 0) + 1;
+  starts.set(host, start);
   const loader = host.tileLoader;
   if (!loader) return;
-  await (await import('./heatmap-tasks.js')).handleTiles(host, loader);
+  const wasConnected = host.isConnected;
+  // A later start, or a chart removed meanwhile, leaves this one without a manager.
+  const isStale = () => starts.get(host) !== start || (wasConnected && !host.isConnected);
+  await (await import('./heatmap-tasks.js')).handleTiles(host, loader, isStale);
 }
 
 /** Executes watchTiles for WarHeatmap. */
@@ -107,11 +116,14 @@ export function getTileStatus(host: HeatmapHost): { loading: number; loaded: num
 async function handleJobRun(host: HeatmapHost, task: CrunchTask): Promise<{ inWorker: boolean }> {
   host.job?.cancel();
   const isWorker = host.worker;
-  return (await import('./heatmap-tasks.js')).handleJob(host, task, isWorker);
+  const before = cancels.get(host);
+  const isCancelled = () => cancels.get(host) !== before;
+  return (await import('./heatmap-tasks.js')).handleJob(host, task, isWorker, isCancelled);
 }
 
 /** Executes cancelJob for WarHeatmap. */
 export function cancelJob(host: HeatmapHost): void {
+  cancels.set(host, (cancels.get(host) ?? 0) + 1);
   host.job?.cancel();
   host.job = undefined;
   host.say('Job cancelled');

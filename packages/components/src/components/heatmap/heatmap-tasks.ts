@@ -5,9 +5,10 @@ import type { HeatmapHost } from './heatmap-host.js';
 import type { WarHeatmapTileLoader } from './heatmap-types.js';
 
 /** Creates the tile manager of `tileLoader` and draws the empty grid. */
-export async function handleTiles(host: HeatmapHost, loader: WarHeatmapTileLoader): Promise<void> {
+export async function handleTiles(host: HeatmapHost, loader: WarHeatmapTileLoader, isStale: () => boolean): Promise<void> {
   const { TileManager: Manager } =
     await loadHeatmapModule<typeof import('./heatmap-tiles.js')>('tiles');
+  if (isStale()) return;
   const rows = host.rows ?? [];
   const columns = host.columns ?? [];
   host.tileMatrix = rows.map(() => columns.map(() => null));
@@ -48,14 +49,17 @@ export async function handleTiles(host: HeatmapHost, loader: WarHeatmapTileLoade
       },
     },
   );
+  // The next picture must ask the new manager for the range it shows.
+  host.tileRange = '';
   host.data = host.tileMatrix.map((line) => [...line]);
   host.requestUpdate();
 }
 
 /** Runs one crunch job and shows its grid. */
-export async function handleJob(host: HeatmapHost, task: CrunchTask, isWorker: boolean): Promise<{ inWorker: boolean }> {
+export async function handleJob(host: HeatmapHost, task: CrunchTask, isWorker: boolean, isCancelled: () => boolean): Promise<{ inWorker: boolean }> {
   const { runCrunch } =
     await loadHeatmapModule<typeof import('./heatmap-crunch.js')>('crunch');
+  if (isCancelled()) throw new DOMException('Cancelled', 'AbortError');
   const job = runCrunch(task, {
     worker: isWorker,
     onProgress: (fraction) => host.emit('progress', { fraction }),
