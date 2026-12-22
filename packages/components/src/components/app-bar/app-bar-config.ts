@@ -1,4 +1,5 @@
 import { loadFeature } from '../../base/features.js';
+import { isInUiConfig } from '../../base/ui-config-providers.js';
 import type * as Provider from './features/provider.js';
 
 /** Defaults a `<war-ui-config>` provider can give every app bar below it. */
@@ -11,13 +12,6 @@ export interface WarAppBarProviderValues {
 
 const DENSITIES = new Set(['compact', 'comfortable', 'spacious']);
 
-/** True inside a `<war-ui-config>`, also across shadow roots. */
-function isInProvider(node: Element): boolean {
-  if (node.closest('war-ui-config')) return true;
-  const outer = (node.getRootNode() as Partial<ShadowRoot>).host;
-  return !!outer && isInProvider(outer);
-}
-
 /**
  * Calls `listener` when a `<war-ui-config>` changes. The provider code loads
  * only for a bar inside one; returns the stop function.
@@ -29,7 +23,7 @@ export function syncAppBarConfig(
 ): () => void {
   let stop: (() => void) | undefined;
   let isStopped = false;
-  if (isInProvider(host))
+  if (isInUiConfig(host))
     void loadFeature<typeof Provider>(host, 'provider').then((provider) => {
       // Without the code the values read at connect stay.
       if (!provider || isStopped) return;
