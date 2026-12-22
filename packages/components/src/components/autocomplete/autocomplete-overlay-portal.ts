@@ -16,6 +16,46 @@ export function getPortalContext(host: AutocompleteHost): { kind: 'document' | '
   return { kind: inFrame ? 'iframe' : 'document', root };
 }
 
+/** Computes isPortalActive for WarAutocomplete. */
+export function isPortalActive(host: AutocompleteHost): boolean {
+  if (host.portal === 'body') return true;
+  if (host.portal !== 'auto') return false;
+  return Boolean(getOverlayAncestor(host)) || hasTransformedAncestor(host);
+}
+
+/** Executes syncTopLayer for WarAutocomplete. */
+export function syncTopLayer(host: AutocompleteHost, list: HTMLElement, on: boolean): void {
+  const el = list as HTMLElement & {
+    showPopover?: () => void;
+    hidePopover?: () => void;
+  };
+  if (typeof el.showPopover !== 'function') return;
+  try {
+    if (on && !list.matches(':popover-open')) {
+      list.setAttribute('popover', 'manual');
+      el.showPopover();
+    } else if (!on && list.hasAttribute('popover')) {
+      if (list.matches(':popover-open')) el.hidePopover?.();
+      list.removeAttribute('popover');
+    }
+  } catch {
+    /* selector or popover unsupported: stay inline */
+  }
+}
+
+/** Executes hasTransformedAncestor for WarAutocomplete. */
+export function hasTransformedAncestor(host: AutocompleteHost): boolean {
+  for (
+    let el: Element | null = host.parentElement;
+    el;
+    el = el.parentElement
+  ) {
+    const cs = getComputedStyle(el);
+    if (cs.transform !== 'none' || cs.contain.includes('paint')) return true;
+  }
+  return false;
+}
+
 /** Executes syncPresentation for WarAutocomplete. */
 export function syncPresentation(host: AutocompleteHost): void {
   if (host.presentationLockWhileOpen && host.isSheetOpen) return;

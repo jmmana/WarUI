@@ -4,14 +4,12 @@ import { getAutocompleteHost } from './autocomplete-host.js';
 import { autoCompleteRedactQuery } from './autocomplete-security.js';
 import type { WarAutocomplete } from './war-autocomplete.js';
 import { applyTeardownSource } from './autocomplete-cache-source-scopes.js';
-import { autocompleteSurface } from './autocomplete-surface-loader.js';
 import { syncPresentation } from './autocomplete-overlay-portal.js';
 
 export class AutocompleteBaseLifecycle extends AutocompleteBaseKeyboardVirtual {
   override connectedCallback(): void {
     const host = getAutocompleteHost(this);
     super.connectedCallback();
-    autocompleteSurface.loadOnUse(this);
     window.addEventListener('scroll', host.handleScrollOrResize, true);
     window.addEventListener('resize', host.handleScrollOrResize);
     window.addEventListener('online', host.handleConnectivity);
