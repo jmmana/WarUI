@@ -49,3 +49,5 @@ export function renderTileLabel(
     ? svg`<text part="node-label" aria-hidden="true" x=${x} y=${y} text-anchor=${anchor} paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fitted}</text>`
     : '';
 }
+
+export { getOrderedTiles } from './treemap-order.js';

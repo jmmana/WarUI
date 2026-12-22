@@ -171,3 +171,5 @@ export function renderScatterPlot(host: ScatterChartHost, marks: WarChartMark[],
     ...renderScatterChrome(host, f, left, right, top, bottom, step, shown, marks),
   ];
 }
+
+export { renderScatterPlot as draw };

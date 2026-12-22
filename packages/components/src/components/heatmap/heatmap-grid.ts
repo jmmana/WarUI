@@ -238,3 +238,5 @@ export function getMetrics(host: HeatmapHost): { cells: number; drawn: number; p
     prepareMs: host.cost,
   };
 }
+
+export { parseGrid as read, createGridMarks as buildMarks };

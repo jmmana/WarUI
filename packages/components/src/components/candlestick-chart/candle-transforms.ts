@@ -1,5 +1,6 @@
 /** Optional transforms of the price series: buckets, merging, adjustments and trades. */
 import type { WarCandlestickChartCandle } from './candle-data.js';
+import type { CandlestickChartHost } from './candlestick-host.js';
 
 export const frameMs: Record<string, number> = {
   '1m': 6e4,
@@ -145,4 +146,16 @@ export function getTradeBuckets(
       });
   }
   return out;
+}
+
+/** True when a time falls inside the trading session. */
+export function isInSession(host: CandlestickChartHost, t: number): boolean {
+  const s = host.session;
+  if (!s) return true;
+  const l = host.local(t);
+  const at = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+  if (s.holidays?.includes(l.day)) return false;
+  if (s.weekends !== false && (l.weekday === 0 || l.weekday === 6))
+    return false;
+  return l.minutes >= at(s.start) && l.minutes < at(s.end);
 }

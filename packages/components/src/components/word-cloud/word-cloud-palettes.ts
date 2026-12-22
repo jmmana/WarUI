@@ -8,3 +8,5 @@ export const getString = (value: unknown): string =>
   typeof value === 'boolean'
     ? String(value)
     : '';
+
+export { getColorMix, PALETTES } from './word-cloud-colors.js';

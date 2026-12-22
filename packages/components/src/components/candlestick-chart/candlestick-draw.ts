@@ -75,3 +75,5 @@ export function renderRanges(host: CandlestickChartHost) {
     )}
   </div>`;
 }
+
+export { renderPlot as draw };

@@ -227,3 +227,6 @@ export function colorOf(host: CandlestickChartHost, c: WarCandlestickChartCandle
     host.colorBy === 'previous' && before ? c.c >= before.c : c.c >= c.o;
   return rising ? host.up : host.down;
 }
+
+export { createMarks as buildMarks };
+export { isInSession as inSession } from './candle-transforms.js';
