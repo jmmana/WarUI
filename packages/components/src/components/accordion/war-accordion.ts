@@ -1,11 +1,38 @@
-import { accordionMessages, accordionMessage, type WarAccordionPluralForms, type WarAccordionMessageResolution, accordionTemplate, subscribeAccordionLocale, registerLocale, type WarAccordionMessages } from './accordion-messages.js';
+import {
+  accordionMessages,
+  accordionMessage,
+  type WarAccordionPluralForms,
+  type WarAccordionMessageResolution,
+  accordionTemplate,
+  subscribeAccordionLocale,
+  registerLocale,
+  type WarAccordionMessages,
+} from './accordion-messages.js';
 import { html, nothing, type PropertyValues } from 'lit';
-import type { WarAccordionEvent, WarAccordionEventDetail, WarAccordionEventName } from './accordion-events.js';
-import type { WarAccordionPrintOptions, DragState, WarAccordionReorderAnnouncements } from './accordion-reorder.js';
-import { OTHER_SECTION, groupEntries, type WarAccordionSection } from './accordion-sections.js';
+import type {
+  WarAccordionEvent,
+  WarAccordionEventDetail,
+  WarAccordionEventName,
+} from './accordion-events.js';
+import type {
+  WarAccordionPrintOptions,
+  DragState,
+  WarAccordionReorderAnnouncements,
+} from './accordion-reorder.js';
+import {
+  OTHER_SECTION,
+  groupEntries,
+  type WarAccordionSection,
+} from './accordion-sections.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { WarTheme, subscribeAccordionTheme } from './accordion-theme.js';
-import { accordionCollator, accordionSort, accordionNumber, accordionDate, type WarAccordionWritingMode } from './accordion-intl.js';
+import {
+  accordionCollator,
+  accordionSort,
+  accordionNumber,
+  accordionDate,
+  type WarAccordionWritingMode,
+} from './accordion-intl.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -13,7 +40,15 @@ import { devWarn } from '../../base/dev-warn.js';
 import { resolveTestIds } from './accordion-testids.js';
 import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
-import { findRanges, queryTerms, textMatches, textNodes, unwrap, wrapRanges, type WarAccordionMatchOptions } from './accordion-search.js';
+import {
+  findRanges,
+  queryTerms,
+  textMatches,
+  textNodes,
+  unwrap,
+  wrapRanges,
+  type WarAccordionMatchOptions,
+} from './accordion-search.js';
 import { WarAccordionItem } from './war-accordion-item.js';
 import { defineFeatures } from '../../base/features.js';
 
@@ -43,15 +78,34 @@ export type {
   WarAccordionMountStrategy,
   WarAccordionDefaults,
 } from './accordion-list-types.js';
-export {
-  setWarAccordionDefaults,
-  resetWarAccordionDefaults,
-} from './accordion-list-defaults.js';
-import { accordionDefaults } from './accordion-list-defaults.js';
-import type { WarAccordionExpandMode, WarAccordionOverflowPolicy, WarAccordionModeChangeStrategy, WarAccordionSearchScope, WarAccordionAutoExpand, WarAccordionFilterCombine, WarAccordionFilterPredicate, WarAccordionSource, WarAccordionErrorCode, WarAccordionGuard, WarAccordionPersistence, WarAccordionBulkResult, WarAccordionData, WarAccordionChangeDetail, WarAccordionExpandedDetail, WarAccordionResult, WarAccordionMethodOptions, WarAccordionFocusOnRemove, WarAccordionOrientation, WarAccordionHeaderWrap, WarAccordionAlignment, WarAccordionSSRMountStrategy, WarAccordionMountStrategy, WarAccordionDefaults } from './accordion-list-types.js';
+import type {
+  WarAccordionExpandMode,
+  WarAccordionSource,
+  WarAccordionErrorCode,
+  WarAccordionGuard,
+  WarAccordionPersistence,
+  WarAccordionBulkResult,
+  WarAccordionData,
+  WarAccordionChangeDetail,
+  WarAccordionExpandedDetail,
+  WarAccordionResult,
+  WarAccordionMethodOptions,
+  WarAccordionAlignment,
+  WarAccordionDefaults,
+} from './accordion-list-types.js';
 import { WarAccordionDisplayProps } from './accordion-list-props-display.js';
 type Persist = typeof import('./features/persist.js');
 
+const accordionDefaults: Partial<WarAccordionDefaults> = {};
+export function setWarAccordionDefaults(
+  defaults: Partial<WarAccordionDefaults>,
+): void {
+  Object.assign(accordionDefaults, defaults);
+}
+export function resetWarAccordionDefaults(): void {
+  for (const key of Object.keys(accordionDefaults))
+    delete accordionDefaults[key as keyof WarAccordionDefaults];
+}
 const testIdRegistry = new Map<string, Set<WarAccordion>>();
 let instanceCounter = 0;
 let generated = 0;

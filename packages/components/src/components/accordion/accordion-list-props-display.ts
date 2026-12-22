@@ -5,7 +5,6 @@ import {
   type WarAccordionMessages,
   type WarAccordionAriaMessages,
 } from './accordion-messages.js';
-import { html } from 'lit';
 
 import { type WarAccordionThemeName } from './accordion-theme.js';
 import {
