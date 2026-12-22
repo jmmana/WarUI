@@ -1,3 +1,4 @@
+import { emitBuzz } from './autocomplete-sheet-form.js';
 import type { OptionItem } from '@warlockcode/warui-core/listbox/options';
 import { autoCompleteRunQuery,autoCompleteRunSelection } from './autocomplete-extend.js';
 import type { AutocompleteHost } from './autocomplete-host.js';
@@ -49,7 +50,7 @@ export function handleInput(host: AutocompleteHost, event: Event): void {
 /** Executes applyChoose for WarAutocomplete. */
 export function applyChoose(host: AutocompleteHost, option: OptionItem<unknown>): void {
   if (option.disabled) return;
-  host.emitBuzz('selection');
+  emitBuzz(host, 'selection');
   const node = host.acTreeByItem.get(option.item);
   if (node && !host.isAcTreeSelectable(node)) {
     if (node.hasChildren) host.toggleTreeNode(node.key);

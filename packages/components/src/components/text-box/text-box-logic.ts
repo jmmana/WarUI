@@ -179,10 +179,8 @@ export function count(text: string, mode: CountMode): number {
   return Array.from(new Intl.Segmenter().segment(text)).length;
 }
 
-/** Normalises every line ending to LF. */
-export function normaliseLineEndings(text: string): string {
-  return text.replace(/\r\n?/g, '\n');
-}
+export { formatLineEndings as normaliseLineEndings } from '../../functions/data/format-line-endings.js';
+
 
 export type CounterFormat = 'used' | 'remaining';
 

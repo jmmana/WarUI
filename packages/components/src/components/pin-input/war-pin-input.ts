@@ -77,6 +77,14 @@ export class WarPinInput extends PinInputBaseEntryProperties {
       },
       load: () => import('./features/options.js'),
     },
+    announce: {
+      props: { announce: 'errors' },
+      load: () => import('./features/announce.js'),
+    },
+    timers: {
+      props: { resendIn: 0, expiresIn: 0 },
+      load: () => import('./features/timers.js'),
+    },
     amount: {
       props: { amount: undefined, currency: '', unit: '' },
       load: () => import('./features/amount.js'),
@@ -95,7 +103,7 @@ export class WarPinInput extends PinInputBaseEntryProperties {
     const host = getPinInputHost(this);
     super.connectedCallback();
     host.unsubscribeMessages = onPinInputMessages(() => this.requestUpdate());
-    if (this.hasUpdated) host.startTimer();
+    if (this.hasUpdated) host.syncCountdown();
   }
 
 
@@ -120,9 +128,9 @@ export class WarPinInput extends PinInputBaseEntryProperties {
 
   protected override updated(changed: PropertyValues<this>): void {
     const host = getPinInputHost(this);
-    if (changed.has('value') || changed.has('state')) host.trackChange();
+    if (changed.has('value') || changed.has('state')) host.updateChangeLog();
     host.syncStates();
-    if (changed.has('paused') && this.hasUpdated) host.startTimer();
+    if (changed.has('paused') && this.hasUpdated) host.syncCountdown();
     if (this.renderBudget > 0) {
       const ms = performance.now() - host.renderStart;
       if (ms > this.renderBudget)
@@ -153,7 +161,7 @@ export class WarPinInput extends PinInputBaseEntryProperties {
     ) {
       host.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
       host.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
-      host.startTimer();
+      host.syncCountdown();
     }
     if (changed.has('state') && this.state === 'error')
       this.handleErrorState(host);

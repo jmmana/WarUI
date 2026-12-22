@@ -76,6 +76,10 @@ export class WarRadioGroup extends RadioGroupBaseBehaviorProperties {
       },
       load: () => import('./features/preview.js'),
     },
+    save: {
+      props: { saveChoice: undefined, asyncValidator: undefined },
+      load: () => import('./features/save.js'),
+    },
     remote: {
       props: { loadItems: undefined, cacheKey: '' },
       load: () => import('./features/remote.js'),
