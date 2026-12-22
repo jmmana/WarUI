@@ -105,6 +105,7 @@ export class WarTreeView extends TreeViewInteraction {
   readonly #internals: ElementInternals | undefined;
   #isFormDisabled = false;
   #hasFormValue = false;
+  #hasKeptFocus = false;
 
   constructor() {
     super();
@@ -137,24 +138,42 @@ export class WarTreeView extends TreeViewInteraction {
       this.data.setExpandedKeys(this.expandedKeys);
     if (!this.hasUpdated && this.defaultSelectedKeys)
       this.ownSelection = new Set(this.defaultSelectedKeys.map(String));
-    // Keep the focus inside the tree when the focused row is about to go.
-    if (this.renderRoot?.querySelector?.('.row:focus')) this.wantsFocus = true;
+    this.#hasKeptFocus = this.#hasRowFocus();
   }
 
   override updated(changed: Map<string, unknown>): void {
     super.updated(changed);
-    if (this.wantsFocus) {
-      this.wantsFocus = false;
-      const row = this.getRowElement(this.focusedKey);
-      row?.focus({ preventScroll: false });
-      row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
+    this.#syncFocus();
     this.#syncForm();
     if (
       this.visibleRows().length > PLAIN_ROWS &&
       !featureModule(this, 'virtual')
     )
       void this.need('virtual');
+  }
+
+  /**
+   * Gives the focus where it was asked for, scrolling to it; or back to the
+   * tree, without scrolling, when the focused row has just gone.
+   */
+  #syncFocus(): void {
+    const asked = this.wantsFocus;
+    this.wantsFocus = false;
+    const lost = this.#hasKeptFocus && !this.#hasRowFocus();
+    if (!asked && !lost) return;
+    const key = getCurrentKey(
+      this,
+      this.visibleRows(),
+      this.focusedKey,
+      this.selection,
+    );
+    const row = this.getRowElement(key);
+    row?.focus({ preventScroll: true });
+    if (asked) row?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
+  #hasRowFocus(): boolean {
+    return !!this.shadowRoot?.activeElement?.classList.contains('row');
   }
 
   formResetCallback(): void {

@@ -28,6 +28,14 @@ describe('war-tree-view keyboard', () => {
     expect(getFocused(tree)).toBe('src');
   });
 
+  it('keeps the focus on the parent when its branch closes', async () => {
+    const tree = await createTree({ defaultExpandedKeys: ['src'] });
+    await focus(tree, 'app');
+    tree.collapseAll();
+    await tree.updateComplete;
+    expect(getFocused(tree)).toBe('src');
+  });
+
   it('mirrors Left and Right in right-to-left text', async () => {
     const tree = await createTree();
     tree.style.direction = 'rtl';
