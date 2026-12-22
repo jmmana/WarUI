@@ -1,4 +1,5 @@
 import { type TemplateResult, html, nothing } from 'lit';
+import { featureModule } from '../../base/features.js';
 import { inPlaceEditorNormalizeUrl, inPlaceEditorText } from './in-place-editor-model.js';
 import { getInPlaceEditorHost } from './in-place-editor-host.js';
 import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
@@ -21,7 +22,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
       html`<div class="root" part="root">
           ${
             status ??
-            html`${host.editing ? this.renderFeature('editor') : this.renderDisplay()}
+            html`${host.editing && featureModule(this, 'editor') ? this.renderFeature('editor') : this.renderDisplay()}
             ${this.renderStatus2()}`
           }
         </div>

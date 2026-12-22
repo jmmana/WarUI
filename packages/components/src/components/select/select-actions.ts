@@ -2,6 +2,7 @@ import { type WarSelectCloseDetail, CREATE } from './select-types.js';
 import { type Item, collectItems } from './select-model.js';
 import { has } from './select-multi.js';
 import { duplicate } from './select-create.js';
+import { featureModule } from '../../base/features.js';
 import type { PropertyValues } from 'lit';
 import { SelectActionsPanel } from './select-actions-panel.js';
 
@@ -61,7 +62,8 @@ export abstract class SelectActions extends SelectActionsPanel {
     const draft = this.draft;
     if (!draft || !this.hasPendingChanges) return;
     if (reason === 'locked' || reason === 'select') return;
-    const action = this.pendingDismiss;
+    // Without the chunk there is no Apply button, so closing keeps the picks.
+    const action = featureModule(this, 'multiple') ? this.pendingDismiss : 'apply';
     this.emit('dismiss', { reason, action });
     if (action === 'apply') this.setList(draft, 'select', 'programmatic');
     else if (action === 'keep') this.keptDraft = draft;
