@@ -1,5 +1,4 @@
 import { type PropertyValues } from 'lit';
-import './compare-tools.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import { en as imageComparerMessages } from '@warlockcode/warui-core/i18n/messages/image-comparer';
@@ -47,6 +46,7 @@ export class WarImageComparer extends ImageComparerBaseSourceProperties {
 
   /** Loaded when one of their properties is set; `image-comparer/full` loads all. */
   static override features = defineFeatures({
+    tools: { props: [], load: () => import('./features/tools.js') },
     tiles: {
       props: { beforeTiles: null, afterTiles: null },
       load: () => import('./features/tiles.js'),

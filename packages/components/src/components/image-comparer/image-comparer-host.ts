@@ -35,6 +35,10 @@ export interface ImageComparerHostInternals {
   loadMetadata: () => Promise<void>;
   loadHistogram: () => Promise<void>;
   sweep: number;
+  readonly hostWidth: number;
+  send: (name: string, detail: unknown, cancelable?: boolean) => boolean;
+  fail: (error: unknown) => void;
+  speak: (message: string, level?: 'minimal' | 'normal' | 'verbose') => void;
 }
 
 /** The element with its private members visible to the base classes. */
