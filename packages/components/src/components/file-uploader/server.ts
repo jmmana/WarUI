@@ -1,29 +1,4 @@
 /** Server integration helpers of WarFileUploader. */
-import { UploadError, type Transport } from './upload.js';
-
-/** Adds a bearer token to every request and refreshes it once on a 401. */
-export function withToken(
-  inner: Transport,
-  getToken: (refresh: boolean) => Promise<string>,
-): Transport {
-  return async (request) => {
-    const send = async (refresh: boolean) =>
-      inner({
-        ...request,
-        headers: {
-          ...request.headers,
-          Authorization: `Bearer ${await getToken(refresh)}`,
-        },
-      });
-    try {
-      return await send(false);
-    } catch (error) {
-      if (error instanceof UploadError && error.status === 401)
-        return send(true);
-      throw error;
-    }
-  };
-}
 
 const DANGEROUS = [
   'exe',
@@ -50,25 +25,11 @@ export function isDangerousName(name: string): boolean {
   return parts.some((p) => DANGEROUS.includes(p));
 }
 
-export interface MappedResult {
-  id?: string;
-  url?: string;
-}
-
-export function mapResponse(
-  body: unknown,
-  mapper: ((body: unknown) => MappedResult) | undefined,
-): MappedResult {
-  if (mapper) return mapper(body);
-  const o = (typeof body === 'object' && body !== null ? body : {}) as Record<
-    string,
-    unknown
-  >;
-  const result: MappedResult = {};
-  if (typeof o.id === 'string') result.id = o.id;
-  if (typeof o.url === 'string') result.url = o.url;
-  return result;
-}
+export {
+  getTokenTransport as withToken,
+  getMappedResponse as mapResponse,
+  type MappedResult,
+} from './server-responses.js';
 
 export interface Quota {
   limit: number;

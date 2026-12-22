@@ -31,7 +31,7 @@ export class UploadError extends Error {
   }
 }
 
-export const RETRY_STATUSES = [0, 408, 429, 500, 502, 503, 504];
+export { RETRY_STATUSES } from './file-uploader-constants.js';
 
 /** Default transport: XMLHttpRequest, for real upload progress. */
 export const xhrTransport: Transport = (request) =>

@@ -2,11 +2,12 @@ import { remind } from './timeline-data.js';
 import { getTimelineHost } from './timeline-host.js';
 import { type PropertyValues } from 'lit';
 import { willUpdate, updated, applyStyles } from './timeline-lifecycle.js';
-import { drawLinks, flags, renderCard, typeIndex } from './timeline-render-card.js';
+import { flags, renderCard, typeIndex } from './timeline-render-card.js';
 import { renderActions } from './timeline-render-actions.js';
 import { type WarTimelineItem, type WarTimelineAction } from './timeline-core.js';
 import { row, evenList, axisRow, renderCanvas, details } from './timeline-render-layout.js';
 import { render } from './timeline-render.js';
+import type * as Links from './features/links.js';
 import { contextActions } from './timeline-interaction.js';
 import { TimelineNavigationBase } from './timeline-base-navigation.js';
 
@@ -22,7 +23,7 @@ export class TimelineRenderBase extends TimelineNavigationBase {
 
   protected applyStyles(): void { applyStyles(getTimelineHost(this)); }
 
-  protected drawLinks(): void { drawLinks(getTimelineHost(this)); }
+  protected drawLinks(): void { this.feature<typeof Links>('links')?.renderLinks(getTimelineHost(this)); }
 
   protected card(item: WarTimelineItem, flags: string[]) { return renderCard(getTimelineHost(this), item, flags); }
 

@@ -1,4 +1,4 @@
-import { RETRY_STATUSES } from './upload.js';
+import { RETRY_STATUSES } from './file-uploader-constants.js';
 import type { WarFileUploaderTransport } from './file-uploader-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { FileUploaderProperties1 } from './file-uploader-properties-1.js';

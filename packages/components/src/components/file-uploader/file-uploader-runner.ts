@@ -1,14 +1,12 @@
-import { fingerprint } from './logic.js';
 import { UploadError, checksum as digest, planChunks, applySendWithRetry, sleep, xhrTransport, type Transport, type UploadRequest } from './upload.js';
-import { mapResponse, withToken, type MappedResult } from './server.js';
+import {
+  getMappedResponse as mapResponse,
+  getTokenTransport as withToken,
+  type MappedResult,
+} from './server-responses.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import { BACKGROUND_PREFIX } from './file-uploader-constants.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
-
-/** Executes resumeStorageKey for WarFileUploader. */
-export function resumeStorageKey(host: FileUploaderHost, item: WarFileUploaderItem): string {
-  return `war-uploader:${host.resumeKey}:${item.file ? fingerprint(item.file) : item.id}`;
-}
 
 // Built-in failure texts of the transports; any other message is shown as is.
 const FAILURE_KEYS: Readonly<Record<string, string>> = {
@@ -177,7 +175,7 @@ function applyUploadDone(host: FileUploaderHost, id: string, key: string, respon
 }
 
 /** Applies the outcome of a failed or interrupted upload: pause, offline retry or error. */
-function handleUploadFailure(host: FileUploaderHost, id: string, stop: RunState['stop'], error: unknown): void {
+export function handleUploadFailure(host: FileUploaderHost, id: string, stop: RunState['stop'], error: unknown): void {
   if (stop === 'pause') host.updateItem(id, { status: 'paused' });
   else if (stop === 'offline') host.updateItem(id, { status: 'pending' });
   else {
