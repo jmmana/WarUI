@@ -56,23 +56,14 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
   private renderBody(entries: WarAnchorEntry[]) {
     const host = getAnchorHost(this);
     const total = entries.length;
-    const body = host.error
-      ? html`<div part="error" role="alert">
-          ${host.error}
-          <button type="button" @click=${() => void this.retry()}>
-            ${host.getText('retry')}
-          </button>
+    if (host.error || host.loading) return renderFeature(this, 'remote', []);
+    return !total
+      ? html`<div part="empty">
+          <slot name="empty"
+            >${host.emptyContent || host.getText('empty')}</slot
+          >
         </div>`
-      : host.loading
-        ? html`<div part="loading" role="status">${host.getText('loading')}</div>`
-        : !total
-          ? html`<div part="empty">
-              <slot name="empty"
-                >${host.emptyContent || host.getText('empty')}</slot
-              >
-            </div>`
-          : this.renderList(entries);
-    return body;
+      : this.renderList(entries);
   }
 
   /** The list of rows, rendered by the lazy `list` feature. */
@@ -93,32 +84,8 @@ export abstract class AnchorBaseRender extends AnchorBaseHandlers {
     >
       <slot name="header"></slot>
       ${title ? html`<p part="heading">${title}</p>` : nothing}
-      ${
-        host.progress
-          ? html`<div
-              part="progress"
-              role="progressbar"
-              aria-label=${host.getText('contents')}
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow=${Math.round(host.ratio * 100)}
-            >
-              <span style=${`inline-size:${host.ratio * 100}%`}></span>
-            </div>`
-          : nothing
-      }
-      ${body}
-      ${
-        host.backToTop
-          ? html`<button
-              type="button"
-              part="top"
-              @click=${() => void host.applyGlide(host.scroller, 0)}
-            >
-              ↑ ${host.getText('top')}
-            </button>`
-          : nothing
-      }
+      ${renderFeature(this, 'progress', [])} ${body}
+      ${renderFeature(this, 'top', [])}
       <slot name="footer"></slot>
     </nav>`;
     return nav;

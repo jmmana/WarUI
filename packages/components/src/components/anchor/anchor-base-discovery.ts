@@ -1,8 +1,11 @@
+import { featureModule, loadFeature } from '../../base/features.js';
 import { getWatch } from './anchor-scroll-watch.js';
-import { nestAnchorHeadings, type WarAnchorItem, type WarAnchorEntry, flattenAnchorItems, queryDeep } from './anchor-model.js';
+import { type WarAnchorItem, type WarAnchorEntry, flattenAnchorItems, queryDeep } from './anchor-model.js';
 import { WarAnchorLink } from './war-anchor-link.js';
 import { getAnchorHost } from './anchor-host.js';
 import { AnchorBaseState } from './anchor-base-state.js';
+
+type DiscoverFeature = typeof import('./features/discover.js');
 
 /** Observers, scroll watching, item discovery and entries of the anchor. */
 export abstract class AnchorBaseDiscovery extends AnchorBaseState {
@@ -73,30 +76,13 @@ export abstract class AnchorBaseDiscovery extends AnchorBaseState {
     void this.updateComplete.then(() => host.measure());
   }
 
-  /** Rediscovers the items for the `willUpdate` lifecycle callback and the public `refresh()` method. @exception sync-public-contract */
+  /** Rediscovers the headings, with the `discover` feature of `auto-discover`. */
   private applyDiscover(): void {
-    const host = getAnchorHost(this);
-    const root = this.scroller ?? this.ownerDocument.body;
-    const headings = [...root.querySelectorAll<HTMLElement>(host.selector)]
-      .filter((heading) => !this.contains(heading))
-      .map((heading, index) => {
-        const label =
-          heading.dataset['anchorLabel'] ?? heading.textContent?.trim() ?? '';
-        heading.id ||= `${
-          label
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}]+/gu, '-')
-            .replace(/^-|-$/g, '') || 'section'
-        }-${index + 1}`;
-        return {
-          id: heading.id,
-          label,
-          level: Number(/^H(\d)$/.exec(heading.tagName)?.[1] ?? 1),
-        };
-      });
-    const next = nestAnchorHeadings(headings);
-    if (JSON.stringify(next) !== JSON.stringify(host.discovered))
-      host.discovered = next;
+    const loaded = featureModule<DiscoverFeature>(this, 'discover');
+    if (loaded) return loaded.applyDiscover(getAnchorHost(this));
+    void loadFeature<DiscoverFeature>(this, 'discover').then((feature) =>
+      feature?.applyDiscover(getAnchorHost(this)),
+    );
   }
 
   /** Returns the items from the loader, the adapter or the items property. @exception default-path */

@@ -54,22 +54,7 @@ export function flattenAnchorItems(
   return out;
 }
 
-/** Nests a flat heading list by heading level. @exception sync-public-contract */
-export function nestAnchorHeadings(
-  headings: readonly { id: string; label: string; level: number }[],
-): WarAnchorItem[] {
-  const root: WarAnchorItem[] = [];
-  const stack: { level: number; children: WarAnchorItem[] }[] = [
-    { level: 0, children: root },
-  ];
-  for (const { id, label, level } of headings) {
-    while (stack.length > 1 && stack.at(-1)!.level >= level) stack.pop();
-    const children: WarAnchorItem[] = [];
-    stack.at(-1)!.children.push({ id, label, children });
-    stack.push({ level, children });
-  }
-  return root;
-}
+export { nestAnchorHeadings } from './anchor-headings.js';
 
 /** Finds an element by selector, looking inside open shadow roots too. @exception sync-public-contract */
 export function queryDeep(
