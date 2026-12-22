@@ -919,7 +919,7 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
 
     return createElement(
       'war-back-to-top',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       contentContent !== undefined
         ? createElement(

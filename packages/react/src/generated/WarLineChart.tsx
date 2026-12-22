@@ -224,6 +224,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       };
     });
 
-    return createElement('war-line-chart', { ...attributes, ref: element });
+    return createElement('war-line-chart', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

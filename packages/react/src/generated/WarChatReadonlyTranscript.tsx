@@ -51,6 +51,7 @@ export const WarChatReadonlyTranscript = forwardRef<
   });
 
   return createElement('war-chat-readonly-transcript', {
+    suppressHydrationWarning: true,
     ...attributes,
     ref: element,
   });

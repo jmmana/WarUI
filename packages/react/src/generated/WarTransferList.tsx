@@ -2560,6 +2560,10 @@ export const WarTransferList = forwardRef<HTMLElement, WarTransferListProps>(
       };
     });
 
-    return createElement('war-transfer-list', { ...attributes, ref: element });
+    return createElement('war-transfer-list', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

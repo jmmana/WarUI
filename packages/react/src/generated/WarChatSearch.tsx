@@ -64,6 +64,10 @@ export const WarChatSearch = forwardRef<HTMLElement, WarChatSearchProps>(
       };
     });
 
-    return createElement('war-chat-search', { ...attributes, ref: element });
+    return createElement('war-chat-search', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

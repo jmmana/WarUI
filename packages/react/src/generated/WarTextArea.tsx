@@ -2761,7 +2761,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
 
     return createElement(
       'war-text-area',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       labelContent !== undefined
         ? createElement(

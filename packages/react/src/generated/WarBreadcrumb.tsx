@@ -1021,6 +1021,10 @@ export const WarBreadcrumb = forwardRef<HTMLElement, WarBreadcrumbProps>(
       if (menuScroll !== undefined) node.menuScroll = menuScroll;
     });
 
-    return createElement('war-breadcrumb', { ...attributes, ref: element });
+    return createElement('war-breadcrumb', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

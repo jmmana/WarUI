@@ -857,7 +857,7 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
 
   return createElement(
     'war-fab',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     tooltipContent !== undefined
       ? createElement(

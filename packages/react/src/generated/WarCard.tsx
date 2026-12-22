@@ -1361,7 +1361,7 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
 
   return createElement(
     'war-card',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     headerContent !== undefined
       ? createElement(

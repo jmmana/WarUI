@@ -1192,7 +1192,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
 
     return createElement(
       'war-accordion-list',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       emptyContent !== undefined
         ? createElement(

@@ -47,6 +47,10 @@ export const WarWindowTaskbar = forwardRef<HTMLElement, WarWindowTaskbarProps>(
       if (maxEntries !== undefined) node.maxEntries = maxEntries;
     });
 
-    return createElement('war-window-taskbar', { ...attributes, ref: element });
+    return createElement('war-window-taskbar', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

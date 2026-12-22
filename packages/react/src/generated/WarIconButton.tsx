@@ -499,7 +499,7 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
 
     return createElement(
       'war-icon-button',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       tooltipContent !== undefined
         ? createElement(

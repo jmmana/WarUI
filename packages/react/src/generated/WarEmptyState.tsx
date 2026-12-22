@@ -491,7 +491,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
 
     return createElement(
       'war-empty-state',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       imageContent !== undefined
         ? createElement(

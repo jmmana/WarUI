@@ -566,5 +566,9 @@ export const WarRichTextEditor = forwardRef<
     };
   });
 
-  return createElement('war-rich-text-editor', { ...attributes, ref: element });
+  return createElement('war-rich-text-editor', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });

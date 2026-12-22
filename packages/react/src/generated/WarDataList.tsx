@@ -2139,6 +2139,10 @@ export const WarDataList = forwardRef<HTMLElement, WarDataListProps>(
       if (items !== undefined) node.items = items;
     });
 
-    return createElement('war-data-list', { ...attributes, ref: element });
+    return createElement('war-data-list', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

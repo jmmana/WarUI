@@ -57,9 +57,19 @@ function setRendered(host: DiagramHost, nodes: RenderNode[], allConnectors: Diag
   return { renderedNodes, connectors, shown };
 }
 
+/**
+ * Draws a list of items. With `htmlOverlay` they are keyed by id, so a live
+ * update never hands one item's element, or its focus, to another.
+ */
+function renderEach<T extends { id: string }>(host: DiagramHost, items: T[], draw: (item: T, index: number) => unknown) {
+  const overlay = host.htmlOverlay && host.feature<typeof import('./features/html-overlay.js')>('htmlOverlay');
+  return overlay ? overlay.renderKeyed(items, draw) : items.map(draw);
+}
+
 /** Draws every rendered node with its layer opacity and lock indicator. */
 function renderNodes(host: DiagramHost, renderedNodes: RenderNode[], defs: Map<string, { id: string; template: TemplateResult }>) {
-  return renderedNodes.map((node, index) => {
+  // Keyed by id, so a live update never hands one node's element, or its focus, to another.
+  return renderEach(host, renderedNodes, (node, index) => {
     const drawn = renderNode(host, node, index, defs);
     const opacity = diagramNodeOpacity(node, host.layerList);
     const lock =
@@ -70,6 +80,12 @@ function renderNodes(host: DiagramHost, renderedNodes: RenderNode[], defs: Map<s
       ? svg`<g opacity=${opacity < 1 ? opacity : nothing}>${drawn}${lock}</g>`
       : drawn;
   });
+}
+
+/** Draws the connectors, keyed by id like the nodes. */
+function renderConnectors(host: DiagramHost, parts: SurfaceParts) {
+  const { connectors, nodeById, parallel } = parts;
+  return renderEach(host, connectors, (c) => renderConnector(host, c, nodeById, parallel));
 }
 
 /** Renders the page rectangles of a bounded canvas. */
@@ -153,7 +169,7 @@ function renderOffscreenNodes(host: DiagramHost, offscreenNodes: RenderNode[]) {
 type SurfaceParts = {
   nodes: RenderNode[];
   nodeById: Map<string, RenderNode>;
-  drawnNodes: unknown[];
+  drawnNodes: unknown;
   defs: Map<string, { id: string; template: TemplateResult }>;
   connectors: DiagramHost['model']['connectors'];
   parallel: ReturnType<typeof groupDiagramParallelConnectors>;
@@ -162,7 +178,7 @@ type SurfaceParts = {
 
 /** Renders the main diagram SVG surface with pages, connectors, nodes and overlays. */
 function renderSurface(host: DiagramHost, parts: SurfaceParts) {
-  const { nodes, nodeById, drawnNodes, defs, connectors, parallel, visible } = parts;
+  const { nodes, nodeById, drawnNodes, defs, visible } = parts;
   return svg`
       <svg
         part="surface"
@@ -182,7 +198,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
         @pointermove=${host.handlePointerMoveEvent}
         @pointerup=${host.handlePointerUpEvent}
         @pointercancel=${host.handlePointerUpEvent}
-        @wheel=${host.onWheel}
+        @wheel=${host.handleWheel}
         @keydown=${host.handleKeyDownEvent}
         @keyup=${host.onKeyUp}
         style=${
@@ -199,9 +215,9 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
           style=${`transform:translate(${host.viewport.x}px, ${host.viewport.y}px) scale(${host.viewport.zoom});--war-diagram-motion-duration:${host.motionDuration}ms;--war-diagram-motion-easing:${host.motionEasing}`}
         >
           ${host.canvasMode === 'bounded' ? renderPages(host, visible) : ''}
-          ${host.connectorLayer === 'above' ? nothing : connectors.map((connector) => renderConnector(host, connector, nodeById, parallel))}
+          ${host.connectorLayer === 'above' ? nothing : renderConnectors(host, parts)}
           <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-          <g role="listbox" aria-label="Nodes" aria-multiselectable=${host.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${host.connectorLayer === 'above' ? connectors.map((connector) => renderConnector(host, connector, nodeById, parallel)) : nothing} ${findOverlay(host)} ${renderEdgeHandles(host, nodeById)}
+          <g role="listbox" aria-label="Nodes" aria-multiselectable=${host.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${host.connectorLayer === 'above' ? renderConnectors(host, parts) : nothing} ${findOverlay(host)} ${renderEdgeHandles(host, nodeById)}
           ${renderEffect(host)}
           ${renderTransform(host)}
           ${host.connectPreview ? svg`<path class=${`er-preview${host.connectPreview.valid ? '' : ' invalid'}`} d=${`M${host.connectPreview.from.x} ${host.connectPreview.from.y}L${host.connectPreview.to.x} ${host.connectPreview.to.y}`}></path>` : ''}
@@ -256,6 +272,7 @@ export function render(host: DiagramHost) {
       ${renderFindBar(host)}
       ${renderDiagramToolbar(host)}
       ${renderSurface(host, { nodes, nodeById, drawnNodes, defs, connectors, parallel, visible })}
+      ${host.htmlOverlay ? host.renderFeature('htmlOverlay', renderedNodes, connectors) : ''}
       ${renderEditor(host)}
       ${host.showScrollbars ? renderScrollbars(host, contentBounds) : ''}
       ${host.showMinimap && nodes.length > 0 ? host.renderFeature('minimap', nodes, contentBounds, visible) : ''}

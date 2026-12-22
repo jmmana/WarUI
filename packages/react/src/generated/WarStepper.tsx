@@ -708,7 +708,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
 
     return createElement(
       'war-stepper',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       actionsContent !== undefined
         ? createElement(

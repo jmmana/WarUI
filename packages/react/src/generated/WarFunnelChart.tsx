@@ -556,7 +556,7 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
 
     return createElement(
       'war-funnel-chart',
-      { ...attributes, ref: element },
+      { suppressHydrationWarning: true, ...attributes, ref: element },
       children,
       headerContent !== undefined
         ? createElement(

@@ -1474,7 +1474,7 @@ export const WarDropdownButton = forwardRef<
 
   return createElement(
     'war-dropdown-button',
-    { ...attributes, ref: element },
+    { suppressHydrationWarning: true, ...attributes, ref: element },
     children,
     prefixContent !== undefined
       ? createElement(

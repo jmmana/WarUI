@@ -766,6 +766,10 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       };
     });
 
-    return createElement('war-data-pager', { ...attributes, ref: element });
+    return createElement('war-data-pager', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

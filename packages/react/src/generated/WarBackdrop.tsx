@@ -574,6 +574,10 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       };
     });
 
-    return createElement('war-backdrop', { ...attributes, ref: element });
+    return createElement('war-backdrop', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

@@ -56,6 +56,10 @@ export const WarChatStepTree = forwardRef<HTMLElement, WarChatStepTreeProps>(
       };
     });
 
-    return createElement('war-chat-step-tree', { ...attributes, ref: element });
+    return createElement('war-chat-step-tree', {
+      suppressHydrationWarning: true,
+      ...attributes,
+      ref: element,
+    });
   },
 );

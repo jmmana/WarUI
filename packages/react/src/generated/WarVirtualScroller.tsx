@@ -2169,5 +2169,9 @@ export const WarVirtualScroller = forwardRef<
     };
   });
 
-  return createElement('war-virtual-scroller', { ...attributes, ref: element });
+  return createElement('war-virtual-scroller', {
+    suppressHydrationWarning: true,
+    ...attributes,
+    ref: element,
+  });
 });
