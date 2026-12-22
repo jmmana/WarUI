@@ -29,10 +29,10 @@ import {
   type WarGridStatusBarOptions,
   type WarGridToolbarOptions,
 } from './element-chrome.js';
-import {
-  type ElementValidation,
-  type WarGridValidation,
-  type WarGridValidationOptions,
+import type {
+  ElementValidation,
+  WarGridValidation,
+  WarGridValidationOptions,
 } from './element-validation.js';
 import { warGridTexts, type WarGridTexts } from './element-texts.js';
 import {
@@ -66,10 +66,10 @@ import {
   type ColumnGroupsModel,
   type WarGridColumnGroups,
 } from './element-column-groups.js';
-import {
-  type ElementChanges,
-  type WarGridChanges,
-  type WarGridChangesOptions,
+import type {
+  ElementChanges,
+  WarGridChanges,
+  WarGridChangesOptions,
 } from './element-changes.js';
 import {
   createWorkspace,
