@@ -5,6 +5,7 @@ import { getDataPagerHost } from './data-pager-host.js';
 import { DataPagerBaseConfig } from './data-pager-base-config.js';
 
 import type { WarDataPager } from './war-data-pager.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 /** Keyboard, groups, jumping and DOM sync of the data pager. */
 export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
   private readonly onKey = (event: KeyboardEvent): void => {
@@ -100,8 +101,8 @@ export abstract class DataPagerBaseSync extends DataPagerBaseConfig {
     this.dataset.state = names.join(' ') || 'ready';
     for (const [name, on] of facts) {
       try {
-        if (on) host.internals?.states?.add(name);
-        else host.internals?.states?.delete(name);
+        if (on) getCustomStates(host.internals)?.add(name);
+        else getCustomStates(host.internals)?.delete(name);
       } catch {
         /* older engines reject plain state names */
       }

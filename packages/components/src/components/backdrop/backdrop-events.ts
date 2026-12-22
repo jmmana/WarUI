@@ -1,8 +1,9 @@
+import type * as Extras from './features/extras.js';
 import { enumOr } from '../../base/variants.js';
 import { SWIPE_KEYS } from './backdrop-a11y.js';
 import { findFocusTarget } from './backdrop-integration.js';
 import { WAR_BACKDROP_SWIPES } from './backdrop-interaction.js';
-import { MAX_DELAY, parseMs, toNumber } from './backdrop-values.js';
+import { toNumber } from './backdrop-values.js';
 import { stackPosition } from './backdrop-stack.js';
 import type { BackdropHost } from './backdrop-host.js';
 import { getBackdropInternals } from './backdrop-internals.js';
@@ -206,18 +207,9 @@ export function handlePointerUp(host: BackdropHost, event: PointerEvent): void {
     void closeValue(host, 'swipe');
 }
 
-/** Handles onContentLeave callback for WarBackdrop. */
+/** Forwards a pointer leaving the content to the extras feature (hover-dismiss). */
 export function handleContentLeave(host: BackdropHost, event: PointerEvent): void {
-  const internals = getBackdropInternals(host);
-  if (
-    event.relatedTarget instanceof Node &&
-    host.contains(event.relatedTarget)
-  )
-    return;
-  const ms = parseMs(host.hoverDismiss, 0, MAX_DELAY);
-  if (ms === 0) return;
-  clearTimeout(internals.hoverTimer);
-  internals.hoverTimer = setTimeout(() => void closeValue(host, 'hover'), ms);
+  host.feature<typeof Extras>('extras')?.handleContentDismiss(host, event);
 }
 
 /** Handles onContentEnter callback for WarBackdrop. */

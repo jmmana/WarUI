@@ -15,6 +15,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { rtl } from './switch-locale.js';
 import { onKeydown, onKeyup, onShortcut, onPointerdown, onPointermove, onPointerend } from './switch-interaction.js';
 import { SwitchBaseBehavior2 } from './switch-base-behavior-2.js';
+import { getCustomStates } from '../../functions/form/get-custom-states.js';
 
 /** Behavior group 3 of the switch. */
 export class SwitchBaseBehavior3 extends SwitchBaseBehavior2 {
@@ -220,7 +221,7 @@ function syncCustomStates(host: SwitchHost): void {
       disabled: host.effectivelyDisabled,
       loading: host.loading,
     };
-    const states = host.internals?.states;
+    const states = getCustomStates(host.internals);
     for (const [name, on] of Object.entries(flags)) {
       try {
         if (on) states?.add(name);
