@@ -22,6 +22,7 @@ export const richTextToolbarStyles = css`
     }
     .toolbar .split {
       display: inline-flex;
+      flex-wrap: wrap;
       gap: 0.125rem;
       align-items: center;
     }
@@ -29,6 +30,8 @@ export const richTextToolbarStyles = css`
     .toolbar input {
       font: inherit;
       padding: 0.25rem;
+      color: inherit;
+      background: var(--war-color-surface, Field);
       min-inline-size: 0;
       max-inline-size: 10rem;
     }

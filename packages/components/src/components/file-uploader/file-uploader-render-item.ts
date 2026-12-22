@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { formatBytes, formatDate } from './format.js';
+import { STATUS_KEYS } from './file-uploader-constants.js';
 import { getMediaKind } from './media-kind.js';
 import type { WarFileUploaderItem } from './file-uploader-types.js';
 import type { FileUploaderHost } from './file-uploader-host.js';
@@ -181,15 +182,6 @@ aria-label=${t('fileEdit')}
         : nothing;
 }
 
-const STATUS_KEYS = {
-  checking: 'fileChecking',
-  paused: 'filePaused',
-  pending: 'filePending',
-  uploading: 'fileUploading',
-  done: 'fileDone',
-  error: 'fileError',
-};
-
 /** Executes renderItem for WarFileUploader. */
 export function renderItem(host: FileUploaderHost, item: WarFileUploaderItem) {
   const t = (key: string) => host.t(key, { name: item.name });
@@ -209,13 +201,13 @@ ${renderSize(host, item)}
 ${renderDate(host, item)}
 ${renderMetadata(host, item)}
 ${renderMove(host, item, t)}
-<span role="status">${t(status)}</span>
+<span role="status">${item.statusText ?? t(status)}</span>
 ${
-      item.status === 'uploading'
+      item.status === 'uploading' || item.status === 'verifying'
         ? html`<progress
 max="100"
 aria-label=${t('fileProgress')}
-value=${ifDefined(item.progress)}
+value=${ifDefined(item.status === 'uploading' ? item.progress : undefined)}
 ></progress>`
         : nothing
     }

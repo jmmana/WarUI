@@ -22,6 +22,7 @@ export const STATUS_KEYS = {
   paused: 'filePaused',
   pending: 'filePending',
   uploading: 'fileUploading',
+  verifying: 'fileVerifying',
   done: 'fileDone',
   error: 'fileError',
 } as const;
