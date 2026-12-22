@@ -225,6 +225,14 @@
       "budget": 29.2,
       "enforce": false
     },
+    "gantt-chart/full": {
+      "budget": 30.9,
+      "enforce": false
+    },
+    "gantt-chart/war-gantt-chart": {
+      "budget": 24.6,
+      "enforce": false
+    },
     "geo-map/war-geo-map": {
       "budget": 21.8,
       "enforce": false

@@ -62,7 +62,7 @@ function formatTyped(
   }
   if (column.type === 'percent') return fmt.percent(Number(value));
   if (column.type === 'number') return fmt.number(Number(value));
-  return String(value);
+  return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
 /** Text of one table cell. */

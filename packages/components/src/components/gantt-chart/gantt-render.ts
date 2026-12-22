@@ -1,5 +1,10 @@
 import { html, nothing } from 'lit';
 import { renderBackdrop } from './gantt-backdrop.js';
+import {
+  handleGridClick,
+  handleGridFocus,
+  handleGridPress,
+} from './gantt-events.js';
 import type { GanttFormat } from './gantt-format.js';
 import { renderHeader } from './gantt-header.js';
 import { handleGridKey } from './gantt-keyboard.js';
@@ -75,9 +80,9 @@ function renderGrid(view: GanttView) {
     aria-readonly=${String(host.readonly)}
     @scroll=${host.handleScroll}
     @keydown=${(e: KeyboardEvent) => handleGridKey(host, e)}
-    @click=${host.handleClick}
-    @pointerdown=${host.handlePointer}
-    @focusin=${host.handleFocus}
+    @click=${(e: Event) => handleGridClick(host, e)}
+    @pointerdown=${(e: PointerEvent) => handleGridPress(host, e)}
+    @focusin=${(e: Event) => handleGridFocus(host, e)}
   >
     <div class="canvas" role="presentation" style="width:${width}px">
       ${renderHeader(view)}

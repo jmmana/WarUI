@@ -11,7 +11,7 @@ function resolveColor(view: GanttView, node: GanttNode): string {
   if (color) return color;
   if (!category) return '';
   let known = categories.get(view.host);
-  if (!known) categories.set(view.host, (known = new Map()));
+  if (!known) categories.set(view.host, (known = new Map<string, number>()));
   if (!known.has(category)) known.set(category, known.size);
   return seriesColor(known.get(category)!);
 }

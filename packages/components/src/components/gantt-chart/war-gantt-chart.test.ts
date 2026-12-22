@@ -5,7 +5,6 @@ import './full.js';
 import type { WarGanttTask, WarGanttTaskChangeDetail } from './gantt-types.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
-/** 2027-03-01 is a Monday. */
 const TASKS: WarGanttTask[] = [
   { id: 'p', name: 'Phase' },
   {
@@ -45,7 +44,7 @@ const all = (element: WarGanttChart, selector: string) => [
 const one = (element: WarGanttChart, selector: string) =>
   element.shadowRoot!.querySelector<HTMLElement>(selector)!;
 const names = (element: WarGanttChart) =>
-  all(element, '.name .text').map((node) => node.textContent!.trim());
+  all(element, '.name .text').map((node) => node.textContent.trim());
 const lane = (element: WarGanttChart, id: string) =>
   one(element, `.row[data-id="${id}"] .lane`);
 const focus = async (element: WarGanttChart, id: string, column = 5) => {
@@ -252,7 +251,7 @@ describe('war-gantt-chart', () => {
     element.lang = 'es';
     await element.updateComplete;
     expect(all(element, '.baseline')).toHaveLength(1);
-    expect(all(element, '[role=columnheader]')[1]!.textContent!.trim()).toBe(
+    expect(all(element, '[role=columnheader]')[1]!.textContent.trim()).toBe(
       'Cost',
     );
     await vi.waitFor(() =>
@@ -269,5 +268,33 @@ describe('war-gantt-chart', () => {
     expect(element.nonWorkingDays).toEqual([5, 6]);
     expect(element.holidays).toEqual(['2027-03-02']);
     expect(all(element, '.lower .tick').length).toBeGreaterThan(2);
+  });
+
+  it('works inside another shadow root and upgrades values set early', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<war-gantt-chart></war-gantt-chart>';
+    const element = root.querySelector('war-gantt-chart')!;
+    element.tasks = TASKS;
+    await element.updateComplete;
+    await focus(element, 'a');
+    await press(element, lane(element, 'a'), 'ArrowRight', { altKey: true });
+    expect(element.tasks[1]!.start).toBe('2027-03-02');
+  });
+
+  it('fires events for the scale and keeps them inside the width', async () => {
+    const element = await mount();
+    const scales: string[] = [];
+    element.addEventListener('war-scale-change', (event) =>
+      scales.push((event as CustomEvent<{ scale: string }>).detail.scale),
+    );
+    element.chooseScale('month');
+    element.zoomIn();
+    element.zoomToFit();
+    element.scrollToDate('2027-03-15');
+    element.scrollToTask('m');
+    element.collapseAll();
+    await vi.waitFor(() => expect(scales.length).toBeGreaterThan(2));
+    expect(element.zoom).toBeGreaterThan(0);
   });
 });

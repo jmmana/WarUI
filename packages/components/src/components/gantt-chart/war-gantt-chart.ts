@@ -196,22 +196,6 @@ export class WarGanttChart extends GanttBase {
   }
 
   /** @internal */
-  emitScale(): void {
-    this.emit('scale-change', { scale: this.scale, zoom: this.zoom });
-  }
-
-  /** @internal */
-  chooseView(pane: 'table' | 'timeline'): void {
-    this.narrowPane = pane;
-    if (this.view !== 'split') this.view = pane;
-  }
-
-  /** @internal */
-  toggleTextView(): void {
-    this.view = this.view === 'text' ? 'split' : 'text';
-  }
-
-  /** @internal */
   selectTask(id: string): void {
     this.selectedId = id;
     this.emit('task-select', { id });
@@ -237,35 +221,6 @@ export class WarGanttChart extends GanttBase {
   };
 
   /** @internal */
-  readonly handleClick = (event: Event): void => {
-    const target = event.composedPath()[0] as HTMLElement;
-    const toggle = target.dataset?.['toggle'];
-    if (toggle) return this.toggle(toggle);
-    const row = target.closest?.<HTMLElement>('.row');
-    if (row) this.selectTask(row.dataset['id']!);
-  };
-
-  /** @internal */
-  readonly handlePointer = (event: PointerEvent): void => {
-    const target = event.composedPath()[0] as HTMLElement;
-    if (this.readonly || event.button !== 0) return;
-    if (!target.closest?.('[data-drag], [data-link]')) return;
-    this.runEdit((editor) => editor.handlePointer(event, target));
-  };
-
-  /** @internal Keeps the tab stop where the focus is, and fetches the editor early. */
-  readonly handleFocus = (event: Event): void => {
-    const cell = (
-      event.composedPath()[0] as HTMLElement
-    ).closest?.<HTMLElement>('[data-col]');
-    const row = cell?.closest<HTMLElement>('.row');
-    if (!row) return;
-    this.activeId = row.dataset['id']!;
-    this.activeCol = Number(cell!.dataset['col']);
-    if (!this.readonly) void this.loadPart('edit');
-  };
-
-  /** @internal */
   readonly handleRetry = (): void => {
     this.hasFailed = false;
     this.#loadNeeded();
@@ -280,7 +235,7 @@ export class WarGanttChart extends GanttBase {
   }
 
   /** Summaries given with `expanded: false` start closed, once. */
-  #collapseNew(): void {
+  #applyInitialCollapse(): void {
     const fresh = getData(this).model.nodes.filter(
       (node) => !this.#seen.has(node.id),
     );
@@ -295,7 +250,7 @@ export class WarGanttChart extends GanttBase {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('tasks')) this.#collapseNew();
+    if (changed.has('tasks')) this.#applyInitialCollapse();
     this.#scrollKey = computeScrollKey(this);
   }
 

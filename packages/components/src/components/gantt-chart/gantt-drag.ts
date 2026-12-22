@@ -20,7 +20,7 @@ interface Drag {
 }
 
 /** Follows the pointer until it is released, cancelled or Escape is pressed. */
-function watchPointer(
+function handlePointerDrag(
   drag: Drag,
   handleMove: (event: PointerEvent) => void,
   handleDrop: (event: PointerEvent) => void,
@@ -89,7 +89,7 @@ function handleLinkDrop(drag: Drag, event: PointerEvent): void {
 }
 
 /** Starts dragging a bar or one of its handles. */
-export function startDrag(
+export function createDrag(
   editor: EditController,
   event: PointerEvent,
   target: HTMLElement,
@@ -110,7 +110,7 @@ export function startDrag(
     isMoved: false,
   };
   const isLink = drag.kind.startsWith('link');
-  watchPointer(
+  handlePointerDrag(
     drag,
     (e) => {
       if (!isLink) handleBarMove(drag, e);

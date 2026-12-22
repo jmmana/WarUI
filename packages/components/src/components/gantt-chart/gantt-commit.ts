@@ -82,12 +82,16 @@ export async function applyChange(
   };
   if (!host.emitEvent('task-change', detail, true)) return false;
   host.tasks = detail.tasks;
-  announceChange(host, node.id, pushed.size);
+  emitChangeNotice(host, node.id, pushed.size);
   return true;
 }
 
 /** Says the new dates of a task, and how many others moved. */
-function announceChange(host: WarGanttChart, id: string, pushed: number): void {
+function emitChangeNotice(
+  host: WarGanttChart,
+  id: string,
+  pushed: number,
+): void {
   const node = getData(host).model.byId.get(id);
   if (!node) return;
   const fmt = new GanttFormat(host.languageTag);
@@ -118,7 +122,7 @@ export function applyLink(
   const detail = { dependency, dependencies };
   if (!host.emitEvent('dependency-add', detail, true)) return false;
   host.dependencies = dependencies;
-  announceLink(host, dependency, 'LinkAdded');
+  emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }
 
@@ -131,12 +135,12 @@ export function applyUnlink(
   const detail = { dependency, dependencies };
   if (!host.emitEvent('dependency-remove', detail, true)) return false;
   host.dependencies = dependencies;
-  announceLink(host, dependency, 'LinkRemoved');
+  emitLinkNotice(host, dependency, 'LinkRemoved');
   return true;
 }
 
 /** Says which two tasks a link change joins. */
-function announceLink(
+function emitLinkNotice(
   host: WarGanttChart,
   dependency: WarGanttDependency,
   key: string,

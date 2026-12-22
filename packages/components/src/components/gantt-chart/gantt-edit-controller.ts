@@ -9,7 +9,7 @@ import type { GanttLinkType } from '@warlockcode/warui-core/gantt/types';
 import { applyChange, applyLink, applyUnlink } from './gantt-commit.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
-import { startDrag } from './gantt-drag.js';
+import { createDrag } from './gantt-drag.js';
 import type { GanttDraft } from './gantt-properties.js';
 import { getData } from './gantt-state.js';
 import type {
@@ -94,12 +94,12 @@ export class EditController implements ReactiveController {
   /** A press on a bar, a handle or a link. */
   handlePointer(event: PointerEvent, target: HTMLElement): void {
     const link = target.dataset['link'];
-    if (link) return this.#selectLink(link, target);
-    startDrag(this, event, target);
+    if (link) return this.#setSelectedLink(link, target);
+    createDrag(this, event, target);
   }
 
   /** Selects a link so that Delete removes it. */
-  #selectLink(key: string, target: HTMLElement): void {
+  #setSelectedLink(key: string, target: HTMLElement): void {
     const [from, to] = key.split('\u0000');
     this.#selected = this.host.dependencies.find(
       (item) => String(item.from) === from && String(item.to) === to,

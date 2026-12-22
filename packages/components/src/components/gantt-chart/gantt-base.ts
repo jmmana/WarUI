@@ -144,4 +144,20 @@ export class GanttBase extends GanttProperties {
         ?.focus({ preventScroll: true });
     });
   }
+
+  /** @internal */
+  emitScale(): void {
+    this.emit('scale-change', { scale: this.scale, zoom: this.zoom });
+  }
+
+  /** @internal */
+  chooseView(pane: 'table' | 'timeline'): void {
+    this.narrowPane = pane;
+    if (this.view !== 'split') this.view = pane;
+  }
+
+  /** @internal */
+  toggleTextView(): void {
+    this.view = this.view === 'text' ? 'split' : 'text';
+  }
 }

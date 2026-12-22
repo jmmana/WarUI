@@ -15,12 +15,12 @@ export interface GanttDraft extends GanttSpan {
   progress: number;
 }
 
-const toList = (value: string | null): string[] =>
+const parseList = (value: string | null): string[] =>
   (value ?? '').split(/[\s,]+/).filter(Boolean);
 
-const listConverter = { fromAttribute: toList };
+const listConverter = { fromAttribute: parseList };
 const numbersConverter = {
-  fromAttribute: (value: string | null) => toList(value).map(Number),
+  fromAttribute: (value: string | null) => parseList(value).map(Number),
 };
 
 /** The reactive properties of the Gantt chart and their defaults. */
