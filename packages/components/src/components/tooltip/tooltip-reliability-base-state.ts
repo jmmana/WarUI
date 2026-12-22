@@ -6,6 +6,7 @@ import { TooltipReliabilityDataBase } from './tooltip-reliability-base-data.js';
 
 /** Holds the data states, locale, hooks, event log and diagnostics of the tooltip reliability state. */
 export abstract class TooltipReliabilityStateBase extends TooltipReliabilityDataBase {
+  /** Visible failure message, unless errors are silent. */
   errorText(): string {
     const internals = getReliabilityInternals(this);
     return internals.failures.size && getReliabilityHost(this).host.errorState !== 'silent'
@@ -16,6 +17,7 @@ export abstract class TooltipReliabilityStateBase extends TooltipReliabilityData
 
   // ---- data states ----------------------------------------------------------------------
 
+  /** Where the data stands: ready, loading, empty, invalid or partial. */
   get dataState(): WarTooltipDataState {
     const host = getReliabilityHost(this).host;
     if (host.loading) return 'loading';
@@ -85,6 +87,7 @@ export abstract class TooltipReliabilityStateBase extends TooltipReliabilityData
 
   // ---- hooks and event log -----------------------------------------------------------------
 
+  /** Whether test hooks are enabled outside production. */
   get hooks(): boolean {
     return getReliabilityHost(this).host.testHooks !== false && !env.production;
   }

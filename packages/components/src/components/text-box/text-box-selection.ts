@@ -100,7 +100,7 @@ export function formDisabledCallback(host: TextBoxHost, disabled: boolean): void
   host.formDisabled = disabled;
 }
 
-/** Computes formValue for WarTextBox. */
+/** Returns the form value for the current state, or null when disabled. */
 export function formValue(host: TextBoxHost): string {
   if (host.multiline && host.wrapColumn) return host.getWrappedValue();
   return host.unmask ? host.rawValue : host.text;

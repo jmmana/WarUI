@@ -1,5 +1,5 @@
 import { type ReactiveController } from 'lit';
-import { type ControllerHost } from './focus-utils.js';
+import type { ControllerHost } from './focus-utils.js';
 import { isApplePlatform, parseShortcut } from './platform.js';
 
 type ShortcutAction = (event: KeyboardEvent) => void;

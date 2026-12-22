@@ -2,10 +2,10 @@ import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { WarPaginationItem } from './pagination-items.js';
 import type { ControlType } from './pagination-types.js';
-import { GLYPHS, SHORT, NAMES } from './pagination-constants.js';
+import { GLYPHS, NAMES } from './pagination-constants.js';
 import type { PaginationHost } from './pagination-host.js';
 
-/** Executes name for WarPagination. */
+/** The canonical name: ready, nodeToggle, selectionChange, ... */
 export function name(host: PaginationHost): string {
   if (host.labelledby) {
     const root = host.getRootNode() as Document | ShadowRoot;
@@ -26,7 +26,7 @@ export function pageText(host: PaginationHost, page: number): string {
   }).format(page);
 }
 
-/** Executes isOff for WarPagination. */
+/** Whether a control is unavailable on the current page. */
 export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   if (host.disabled || host.loading) return true;
   if (item.type === 'page') return false;
@@ -36,67 +36,14 @@ export function isOff(host: PaginationHost, item: WarPaginationItem): boolean {
   return count < 2 || (back ? page <= 1 : page >= count);
 }
 
-/** Renders the ellipsis as a select of the omitted pages. */
-function renderEllipsisMenu(host: PaginationHost, from: number, to: number, label: string) {
-  const pages = Array.from(
-    { length: Math.min(to - from + 1, 200) },
-    (_, index) => from + index,
-  );
-  return html`<li>
-    <span part="ellipsis"
-      ><select
-        aria-label=${label}
-        ?disabled=${host.disabled || host.loading}
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          host.navigate(Number(select.value), 'click');
-          select.value = '';
-        }}
-      >
-        <option value="" selected>…</option>
-        ${pages.map(
-          (page) =>
-            html`<option value=${page}>${host.pageText(page)}</option>`,
-        )}
-      </select></span
-    >
-  </li>`;
-}
-
-/** Renders the ellipsis as a button that jumps towards the omitted range. */
-function renderEllipsisJump(
-  host: PaginationHost,
-  item: WarPaginationItem,
-  from: number,
-  to: number,
-  label: string,
-) {
-  const page = host.clampPage(host.page);
-  const target = host.jumpStep
-    ? page + (to < page ? -host.jumpStep : host.jumpStep)
-    : Math.floor((from + to) / 2);
-  return html`<li>
-    <button
-      type="button"
-      part="ellipsis"
-      data-type=${item.type}
-      aria-label=${label}
-      title=${label}
-      ?disabled=${host.disabled || host.loading}
-      @click=${() => host.navigate(target, 'click')}
-    >
-      <span aria-hidden="true"><slot name=${item.type}>…</slot></span>
-    </button>
-  </li>`;
-}
-
 /** Executes renderEllipsis for WarPagination. */
 export function renderEllipsis(host: PaginationHost, item: WarPaginationItem) {
   const from = item.fromPage ?? 1;
   const to = item.toPage ?? from;
   const label = host.text('paginationOmitted', { from, to });
-  if (host.ellipsisAction === 'menu') return renderEllipsisMenu(host, from, to, label);
-  if (host.ellipsisAction === 'jump') return renderEllipsisJump(host, item, from, to, label);
+  // The plain mark, with its slot, stays until the menu or button has loaded.
+  if (host.ellipsisAction !== 'none' && host.feature('ellipsis'))
+    return host.renderFeature('ellipsis', item, from, to, label);
   return html`<li>
     <span part="ellipsis" aria-hidden="true"><slot name=${item.type}>…</slot></span
     ><span class="sr">${label}</span>
@@ -126,7 +73,7 @@ export function slotStyle(host: PaginationHost, item: WarPaginationItem, current
   return style || nothing;
 }
 
-/** Executes renderContent for WarPagination. */
+/** Content of one control: custom render, number, dot or glyph. */
 export function renderContent(host: PaginationHost, item: WarPaginationItem, current: boolean) {
   if (host.renderItemContent) return host.renderItemContent(item, current);
   if (item.type === 'page')
@@ -137,7 +84,7 @@ export function renderContent(host: PaginationHost, item: WarPaginationItem, cur
   const icon = html`<span class="glyph" aria-hidden="true"
     ><slot name="${type}-icon">${GLYPHS[type]}</slot></span
   >`;
-  const text = host.text(SHORT[type]);
+  const text = host.text(`${NAMES[type]}Short`);
   if (host.edgeContent === 'text') return text;
   if (host.edgeContent === 'both')
     return type === 'next' || type === 'last'
@@ -208,7 +155,7 @@ function renderItemLink(host: PaginationHost, item: WarPaginationItem, p: ItemPa
   </li>`;
 }
 
-/** Executes renderItem for WarPagination. */
+/** Renders one item row of a list. */
 export function renderItem(host: PaginationHost, item: WarPaginationItem) {
   if (item.type === 'start-ellipsis' || item.type === 'end-ellipsis')
     return host.renderEllipsis(item);

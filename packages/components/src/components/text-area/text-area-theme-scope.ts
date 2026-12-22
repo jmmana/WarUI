@@ -7,6 +7,7 @@ import {
 } from './text-area-theme-types.js';
 import { resolveTokenMap } from './text-area-theme-css.js';
 
+/** Parent element of a node, crossing shadow roots. */
 function getParentAcrossShadow(node: Node): Element | null {
   if (node.parentElement) return node.parentElement;
   const root = node.getRootNode();
@@ -14,6 +15,7 @@ function getParentAcrossShadow(node: Node): Element | null {
   return null;
 }
 
+/** Element named by `data-theme-owner`, if any. */
 function resolveOwnerElement(element: Element): Element | null {
   const ownerId = element.getAttribute('data-theme-owner')?.trim();
   if (!ownerId) return null;

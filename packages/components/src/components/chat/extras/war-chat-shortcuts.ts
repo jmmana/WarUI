@@ -54,8 +54,9 @@ export class WarChatShortcuts extends WarChatExtra {
     this.open = false;
   }
 
-  private readonly onKey = (e: KeyboardEvent): void => {
-    const t = e.target as HTMLElement | null;
+  private readonly handleKey = (e: KeyboardEvent): void => {
+    // The path keeps the real field when this page or the chat sits inside a shadow root.
+    const t = e.composedPath()[0] as HTMLElement | undefined;
     const typing = !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     const combo = `${e.altKey ? 'Alt+' : ''}${e.key}`;
     if (e.key === 'Escape' && this.open) {
@@ -73,8 +74,8 @@ export class WarChatShortcuts extends WarChatExtra {
   override connectedCallback(): void {
     super.connectedCallback();
     const root = (this.scope ? (this.getRootNode() as Document | ShadowRoot).querySelector(this.scope) : null) ?? this.ownerDocument;
-    root.addEventListener('keydown', this.onKey as EventListener);
-    this.disposables.add(() => root.removeEventListener('keydown', this.onKey as EventListener));
+    root.addEventListener('keydown', this.handleKey as EventListener);
+    this.disposables.add(() => root.removeEventListener('keydown', this.handleKey as EventListener));
   }
 
   /** Returns the shown description of a shortcut. */

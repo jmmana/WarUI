@@ -5,15 +5,16 @@ import type { WarStack } from './war-stack.js';
 /** Private members of WarStack that the split behavior classes reach through the host view. */
 export interface StackInternals {
   stopObserving: (() => void) | undefined;
+  readonly disposables: Set<() => void>;
   containerWidth: number | null;
   observedBasis: string;
   layoutObserver: ResizeObserver | null;
   measureDividers: () => void;
   visibleItems: () => HTMLElement[];
   refreshItems: (notify?: boolean) => void;
-  observeContainer: () => void;
+  syncContainer: () => void;
   markDividers: () => void;
-  observeLayout: () => void;
+  syncLayoutObserver: () => void;
   localeStamp: number;
   readonly onKeydown: (event: KeyboardEvent) => void;
   syncThemeAttributes: () => void;

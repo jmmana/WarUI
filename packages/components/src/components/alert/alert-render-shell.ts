@@ -260,7 +260,7 @@ function renderBase(host: AlertHost, v: AlertView) {
     </div>`;
 }
 
-/** Executes render for WarAlert. */
+/** Builds the alert shell: live region, base block and the optional auto-close progress bar. */
 export function render(host: AlertHost) {
   const v = resolveView(host);
   return html`

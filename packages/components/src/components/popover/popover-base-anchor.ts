@@ -9,6 +9,7 @@ export abstract class WarPopoverBaseAnchor extends WarPopoverBaseOpening {
   protected get panel(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('[part="panel"]');
   }
+  /** Runs the anchor step of the guide. */
   protected resolveAnchor(): Element | null {
     const step = this.steps?.[this.stepIndex];
     const wanted = step?.anchor ?? this.anchor;
@@ -25,11 +26,13 @@ export abstract class WarPopoverBaseAnchor extends WarPopoverBaseOpening {
     const host = getPopoverHost(this);
     return !!host.anchorElement?.matches(':disabled, [aria-disabled="true"]');
   }
+  /** Removes the anchor listeners and forgets the anchor. */
   private unbindAnchor(): void {
     const host = getPopoverHost(this);
     for (const dispose of host.anchorCleanup.splice(0)) dispose();
     host.anchorElement = null;
   }
+  /** Listens for a spoken name with the browser's own speech recognition. */
   protected listen<T extends Event>(
     store: (() => void)[],
     target: EventTarget,

@@ -68,6 +68,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     super();
   }
 
+  /** Parses a new `layout` value into the dock tree before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDockManagerHost(this);
     super.willUpdate(changed);
@@ -86,6 +87,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     this.floats = host.current ? getFloating(host.current).length > 0 : false;
   }
 
+  /** Restores the saved signature when the element connects. */
   override connectedCallback(): void {
     const host = getDockManagerHost(this);
     super.connectedCallback();
@@ -103,6 +105,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     super.disconnectedCallback();
   }
 
+  /** Measures the dock and keeps the active tab in view after an update. */
   protected override updated(changed: PropertyValues): void {
     const host = getDockManagerHost(this);
     super.updated(changed);
@@ -119,6 +122,7 @@ export class WarDockManager extends WarDockManagerBaseGroupRender {
     }
   }
 
+  /** Renders the dock tree with its keyboard handling. */
   protected override render(): TemplateResult {
     const host = getDockManagerHost(this);
     const body = html`<div

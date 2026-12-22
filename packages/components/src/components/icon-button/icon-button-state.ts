@@ -10,7 +10,7 @@ export function setFact(host: IconButtonHost, name: 'hovered' | 'focused', on: b
   host.syncStates();
 }
 
-/** Executes syncStates for WarIconButton. */
+/** Writes `data-state` and the custom states in one pass. */
 export function syncStates(host: IconButtonHost): void {
   const names = iconButtonStateNames({
     ...host.facts,
@@ -76,7 +76,7 @@ export function prefersReducedMotion(host: IconButtonHost): boolean {
   );
 }
 
-/** Executes watchWidth for WarIconButton. */
+/** Watches the media width under which the label collapses. */
 export function watchWidth(host: IconButtonHost): void {
   host.stopWidth?.();
   host.stopWidth = undefined;
@@ -102,7 +102,7 @@ export function watchWidth(host: IconButtonHost): void {
   host.stopWidth = stop;
 }
 
-/** Executes watchVisibility for WarIconButton. */
+/** Defers the icon until the host is visible when `lazy` is set. */
 export function watchVisibility(host: IconButtonHost): void {
   host.stopVisible?.();
   host.stopVisible = undefined;
@@ -127,7 +127,7 @@ export function watchVisibility(host: IconButtonHost): void {
   host.stopVisible = stop;
 }
 
-/** Computes hardDisabled for WarIconButton. */
+/** Tells whether the button is disabled by itself or by its form. */
 export function hardDisabled(host: IconButtonHost): boolean {
   return host.disabled || host.disabledByForm;
 }
@@ -181,7 +181,7 @@ export function watchResponsive(host: IconButtonHost): void {
   );
 }
 
-/** Computes busy for WarIconButton. */
+/** A task is running: dismissals are refused. */
 export function busy(host: IconButtonHost): boolean {
   return host.loading || host.pending;
 }

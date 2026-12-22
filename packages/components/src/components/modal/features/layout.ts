@@ -87,33 +87,6 @@ export const styles = css`
     flex-direction: column;
     align-items: stretch;
   }
-  dialog[open][data-transition='fade'] {
-    animation: war-modal-fade var(--_duration) var(--war-modal-easing, ease-out);
-  }
-  dialog[open][data-transition='zoom'] {
-    animation: war-modal-zoom var(--_duration) var(--war-modal-easing, ease-out);
-  }
-  dialog[open][data-transition='slide'] {
-    animation: war-modal-slide var(--_duration)
-      var(--war-modal-easing, ease-out);
-  }
-  @keyframes war-modal-fade {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes war-modal-zoom {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-  }
-  @keyframes war-modal-slide {
-    from {
-      opacity: 0;
-      transform: translateY(2rem);
-    }
-  }
 `;
 
 export function enterPortal(host: WarModal): boolean {

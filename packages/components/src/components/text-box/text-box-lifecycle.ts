@@ -9,7 +9,7 @@ import { types, warnedLocales } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
 
-/** Executes willUpdate for WarTextBox. */
+/** Fixes the controlled mode and applies defaults before an update. */
 export function willUpdate(host: TextBoxHost, changed: PropertyValues): void {
   if (host.controlled === undefined) {
     host.controlled = host.assigned;
@@ -59,7 +59,7 @@ export function referencedText(host: TextBoxHost, ids: string | null): string {
     .join(' ');
 }
 
-/** Executes updated for WarTextBox. */
+/** Syncs the control and emits count changes after an update. */
 export function updated(host: TextBoxHost, changed: PropertyValues): void {
   host.sync();
   if (host.counter && host.lastCount !== host.length) {
@@ -145,7 +145,7 @@ export function announceLength(host: TextBoxHost): void {
   );
 }
 
-/** Executes firstUpdated for WarTextBox. */
+/** Replays input adopted before upgrade and applies autofocus. */
 export function firstUpdated(host: TextBoxHost): void {
   if (host.adopted !== undefined) {
     host.emit<WarTextBoxValueDetail>('input', { value: host.adopted });

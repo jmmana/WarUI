@@ -11,12 +11,14 @@ export const OWN_KEYS = [
   'border-subtle',
   'focus-ring',
 ] as const;
+/** CSS declarations of one theme's colours under a prefix. */
 export const colorDecls = (
   prefix: string,
   name: ResolvedTheme,
   keys: readonly string[],
 ): string =>
   keys.map((key) => `${prefix}${key}: ${themeColors(name)[key]};`).join('\n');
+/** CSS rules of the light, dark and high-contrast themes. */
 export const themeRules = (): string =>
   (['light', 'dark', 'high-contrast'] as const)
     .map((name) => {

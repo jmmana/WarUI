@@ -1,9 +1,18 @@
 import { html } from 'lit';
 import { virtualScrollerText } from './virtual-scroller-a11y.js';
-import { virtualScrollerAlphabet, virtualScrollerBucket, virtualScrollerHangulLabels, virtualScrollerIndexStrategy, virtualScrollerKanaRows } from './virtual-scroller-index.js';
-import { VirtualScrollerReorder } from './virtual-scroller-reorder.js';
+import {
+  virtualScrollerAlphabet,
+  virtualScrollerBucket,
+  virtualScrollerHangulLabels,
+  virtualScrollerIndexStrategy,
+  virtualScrollerKanaRows,
+} from './virtual-scroller-index.js';
+import { VirtualScrollerInteractionState } from './virtual-scroller-interaction-state.js';
 import type { WarVirtualScrollerRow } from './virtual-scroller-groups.js';
-import type { WarVirtualScrollerTemplateResult, WarVirtualScrollerRange } from './virtual-scroller-api-types.js';
+import type {
+  WarVirtualScrollerTemplateResult,
+  WarVirtualScrollerRange,
+} from './virtual-scroller-api-types.js';
 
 /** The text an item is filed under in the index rail. */
 function getVirtualScrollerRailText(
@@ -19,7 +28,7 @@ function getVirtualScrollerRailText(
 }
 
 /** Cell content, translated text and announcements. */
-export abstract class VirtualScrollerMessages extends VirtualScrollerReorder {
+export abstract class VirtualScrollerMessages extends VirtualScrollerInteractionState {
   protected unloaded(i: number): boolean {
     return !!this.fetchRange && !this.src.hasRow(i);
   }
@@ -63,7 +72,10 @@ export abstract class VirtualScrollerMessages extends VirtualScrollerReorder {
       : this.defaultText(i);
   }
 
-  protected t(key: string, values: Record<string, string | number> = {}): string {
+  protected t(
+    key: string,
+    values: Record<string, string | number> = {},
+  ): string {
     let text = virtualScrollerText(
       this.language,
       key,
@@ -202,6 +214,11 @@ export abstract class VirtualScrollerMessages extends VirtualScrollerReorder {
     else this.liveTimer = setTimeout(flush, wait);
   }
 
-  protected abstract footerContent(row: WarVirtualScrollerRow): WarVirtualScrollerTemplateResult | string;
-  protected abstract nodeContent(row: WarVirtualScrollerRow, i: number): WarVirtualScrollerTemplateResult | string;
+  protected abstract footerContent(
+    row: WarVirtualScrollerRow,
+  ): WarVirtualScrollerTemplateResult | string;
+  protected abstract nodeContent(
+    row: WarVirtualScrollerRow,
+    i: number,
+  ): WarVirtualScrollerTemplateResult | string;
 }

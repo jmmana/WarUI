@@ -59,6 +59,13 @@ export class WarEmptyState extends EmptyStateStateProperties {
       props: { persistKey: '' },
       load: () => import('./features/persist.js'),
     },
+    guidance: {
+      props: {
+        suggestions: undefined, steps: undefined, helpLinks: undefined, media: undefined, support: '',
+        importEnabled: false, dismissible: false, undoActive: false, remaining: 0,
+      },
+      load: () => import('./features/guidance.js'),
+    },
   });
   static override properties = {
     ...EmptyStateContentProperties.properties,

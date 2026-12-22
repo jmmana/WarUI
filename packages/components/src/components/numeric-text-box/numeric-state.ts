@@ -1,4 +1,7 @@
-import { pseudoLocalize } from './numeric-i18n.js';
+import type { MessageValues } from '@warlockcode/warui-core';
+import { closestAttribute } from '../../base/locale-watch.js';
+import { lookupMessage } from '../../base/messages.js';
+import type * as PseudoLocale from './features/pseudo-locale.js';
 import { diagnose } from './numeric-diagnostics.js';
 import type { NumericTextBoxHost } from './numeric-host.js';
 
@@ -100,10 +103,17 @@ export function diagnostics(host: NumericTextBoxHost): string[] {
   return diagnose(host);
 }
 
-/** Executes text for WarNumericTextBox. */
-export function text(host: NumericTextBoxHost, key: string, fallback: string): string {
-  const message = host.messages?.[key] ?? fallback;
-  return host.pseudoLocale ? pseudoLocalize(message) : message;
+/** The `messages` override of `key`, else the built-in text `id` in the field's language. */
+export function getText(host: NumericTextBoxHost, key: string, values?: MessageValues, id = key): string {
+  const message =
+    host.messages?.[key] ??
+    lookupMessage(
+      `numeric${id[0]!.toUpperCase()}${id.slice(1)}`,
+      host.locale || (closestAttribute(host, 'lang') ?? ''),
+      values,
+    );
+  const pseudo = host.pseudoLocale && host.feature<typeof PseudoLocale>('pseudo');
+  return pseudo ? pseudo.formatPseudoText(message) : message;
 }
 
 /** Computes activeLocale for WarNumericTextBox. */
@@ -159,3 +169,6 @@ export function getDiagnostics(host: NumericTextBoxHost) {
     stats: host.getStats(),
   };
 }
+
+// Former names, kept for deep imports.
+export { getText as text };

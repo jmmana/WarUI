@@ -70,8 +70,10 @@ export const keyboardAlternatives = Object.freeze({
 export const a11yControl =
   'button, a[href], input, summary, video[controls], [tabindex]';
 
+/** Normalizes a document and returns the repaired document with a report. */
 export const normalize = (value: string): string => value.replace(/\s+/g, ' ').trim();
 
+/** Visible text of a node, skipping hidden elements unless they are referenced. */
 export function readableText(node: Node, referenced = false): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
   if (!(node instanceof Element)) return '';
@@ -93,5 +95,6 @@ export function readableText(node: Node, referenced = false): string {
     .join(' ');
 }
 
+/** The value when it is a string, an empty string otherwise. */
 export const text = (value: unknown): string =>
   typeof value === 'string' ? value : '';

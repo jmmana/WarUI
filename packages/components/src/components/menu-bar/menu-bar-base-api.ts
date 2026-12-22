@@ -4,13 +4,17 @@ import { MenuBarBaseCommands } from './menu-bar-base-commands.js';
 
 /** Persistence, shortcuts, state and diagnostics API of the menu bar. */
 export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
-  /** Local counts of commands. Nothing is sent anywhere. */
+  /**
+   * Local counts of commands. Nothing is sent anywhere.
+   * @exception sync-public-contract: returns the counts to the caller of getStats().
+   */
   getStats(): Record<string, number> {
     const host = getMenuBarHost(this);
     return { ...host.counts };
   }
 
 
+  /** @exception sync-public-contract: run by completed() inside execute(), which saves before returning. */
   private persist(): void {
     const host = getMenuBarHost(this);
     if (!host.persistKey) return;
@@ -30,6 +34,7 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
+  /** @exception sync-public-contract: run by reset(), which restores the choices before returning. */
   private apply(state: Record<string, boolean>): void {
     const host = getMenuBarHost(this);
     for (const { item } of host.walk())
@@ -38,6 +43,7 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
+  /** @exception sync-public-contract: reset() and execute() right after the first render must see the saved choices and initial states. */
   private restore(): void {
     const host = getMenuBarHost(this);
     if (!host.persistKey || host.defaults) return;
@@ -55,7 +61,10 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
-  /** Forgets saved choices and returns to the initial check states. */
+  /**
+   * Forgets saved choices and returns to the initial check states.
+   * @exception sync-public-contract: callers read the check states right after reset().
+   */
   reset(): void {
     const host = getMenuBarHost(this);
     try {
@@ -67,14 +76,20 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
-  /** The menu definition without functions. */
+  /**
+   * The menu definition without functions.
+   * @exception sync-public-contract: returns the definition to the caller of toJson().
+   */
   toJson(): string {
     const host = getMenuBarHost(this);
     return JSON.stringify(host.items ?? []);
   }
 
 
-  /** Replaces the menu with a definition produced by `toJson`. */
+  /**
+   * Replaces the menu with a definition produced by `toJson`.
+   * @exception sync-public-contract: returns whether the JSON was applied.
+   */
   fromJson(json: string): boolean {
     const host = getMenuBarHost(this);
     try {
@@ -90,7 +105,10 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
-  /** Resolves with the next key combination and assigns it to the item. */
+  /**
+   * Resolves with the next key combination and assigns it to the item.
+   * @exception sync-public-contract: a key pressed right after recordShortcut() must be recorded.
+   */
   recordShortcut(id: string): Promise<string> {
     const host = getMenuBarHost(this);
     return new Promise((done) => {
@@ -103,6 +121,7 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
+  /** @exception sync-public-contract: returns the state to the caller of getState(). */
   getState(): WarMenuBarState {
     const host = getMenuBarHost(this);
     const { shown, rest } = host.split();
@@ -117,7 +136,10 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
-  /** Plain-text outline of the whole menu. */
+  /**
+   * Plain-text outline of the whole menu.
+   * @exception sync-public-contract: returns the outline to the caller of describe().
+   */
   describe(): string {
     const host = getMenuBarHost(this);
     return host.walk()
@@ -127,6 +149,7 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
+  /** @exception sync-public-contract: returns the counters to the caller of diagnostics(). */
   diagnostics(): { renders: number; menus: number; items: number } {
     const host = getMenuBarHost(this);
     return {
@@ -137,7 +160,10 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
-  /** The current value of every public style token. */
+  /**
+   * The current value of every public style token.
+   * @exception sync-public-contract: returns the tokens to the caller of exportTokens().
+   */
   exportTokens(): Record<string, string> {
     const style = getComputedStyle(this);
     return Object.fromEntries(
@@ -162,6 +188,7 @@ export abstract class MenuBarBaseApi extends MenuBarBaseCommands {
   }
 
 
+  /** @exception sync-public-contract: destroy() removes the element before returning. */
   destroy(): void {
     this.remove();
   }

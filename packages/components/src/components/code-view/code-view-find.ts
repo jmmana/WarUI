@@ -1,6 +1,6 @@
 import type { CodeViewHost } from './code-view-host.js';
 import { applyScrollToLine } from './code-view-navigation.js';
-import * as codeView from '@warlockcode/warui-core/code-view';
+import type * as codeView from '@warlockcode/warui-core/code-view';
 import { formatCodeView } from './code-view-messages.js';
 import { updateMarks } from './code-view-model.js';
 

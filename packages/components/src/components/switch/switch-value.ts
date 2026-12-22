@@ -2,7 +2,7 @@ import { stateOf, type SwitchModel, type WarSwitchState } from './switch-state.j
 import type { SwitchHost } from './switch-host.js';
 import { getSwitchInternals } from './switch-internals.js';
 
-/** Computes state for WarSwitch. */
+/** Controlled value. Set undefined to keep the current state in uncontrolled mode. */
 export function state(host: SwitchHost): WarSwitchState {
   return stateOf(host.model);
 }
@@ -22,7 +22,7 @@ export function model(host: SwitchHost): SwitchModel {
   return { checked: !!host.checked, indeterminate: !!host.indeterminate };
 }
 
-/** Computes button for WarSwitch. */
+/** The native switch button, if rendered. */
 export function button(host: SwitchHost): HTMLButtonElement | null {
   return host.shadowRoot?.querySelector('button[role="switch"]') ?? null;
 }

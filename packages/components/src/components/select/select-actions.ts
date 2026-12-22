@@ -2,6 +2,7 @@ import { type WarSelectCloseDetail, CREATE } from './select-types.js';
 import { type Item, collectItems } from './select-model.js';
 import { has } from './select-multi.js';
 import { duplicate } from './select-create.js';
+import { featureModule } from '../../base/features.js';
 import type { PropertyValues } from 'lit';
 import { SelectActionsPanel } from './select-actions-panel.js';
 
@@ -61,7 +62,8 @@ export abstract class SelectActions extends SelectActionsPanel {
     const draft = this.draft;
     if (!draft || !this.hasPendingChanges) return;
     if (reason === 'locked' || reason === 'select') return;
-    const action = this.pendingDismiss;
+    // Without the chunk there is no Apply button, so closing keeps the picks.
+    const action = featureModule(this, 'multiple') ? this.pendingDismiss : 'apply';
     this.emit('dismiss', { reason, action });
     if (action === 'apply') this.setList(draft, 'select', 'programmatic');
     else if (action === 'keep') this.keptDraft = draft;
@@ -91,6 +93,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** Hook: filters applied before the search. */
   protected override narrow(items: Item[]): Item[] {
     if (!this.selectedOnly) {
       this.onlyValues = undefined;
@@ -111,6 +114,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** Hook: command rows around the options. */
   protected override withActions(view: Item[], query: string): Item[] {
     if (!this.actionItems.length) return view;
     const exact = Boolean(duplicate(this.items, query, this.locale));
@@ -170,6 +174,7 @@ export abstract class SelectActions extends SelectActionsPanel {
   }
 
 
+  /** Announces the selected count shortly after it changes. */
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!this.shown || !this.showSelectedCount) return;

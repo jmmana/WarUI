@@ -59,6 +59,7 @@ export abstract class DataPagerBaseChange extends DataPagerBasePaging {
 
   // --- lifecycle -----------------------------------------------------------
 
+  /** Records render timing, applies the locale and normalises the paging state before an update. */
   protected override willUpdate(changed: PropertyValues): void {
     const host = getDataPagerHost(this);
     host.renderStart = host.clock?.() ?? performance.now();

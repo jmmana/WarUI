@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveInitialFocus } from './focus-utils.js';
+import { resolveInitialFocus } from './resolve-initial-focus.js';
 
 function build(): {
   dialog: HTMLElement;

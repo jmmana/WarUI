@@ -6,6 +6,7 @@ import { WarPopoverBaseState } from './popover-base-state.js';
 
 /** Text, formatting, clock, record and event helpers of the popover. */
 export abstract class WarPopoverBaseText extends WarPopoverBaseState {
+  /** Message from `messages` or the global config, with its values filled in. */
   protected text(
     key: string,
     values?: Record<string, string | number>,
@@ -17,7 +18,9 @@ export abstract class WarPopoverBaseText extends WarPopoverBaseState {
       text = text.split(`{${name}}`).join(String(value));
     return this.pseudoLocale ? pseudo(text) : text;
   }
-  /** Locale-aware helpers for the current language, calendar and time zone. */
+  /**
+   * Locale-aware helpers for the current language, calendar and time zone.
+   */
   get format(): WarPopoverFormatters {
     const host = getPopoverHost(this);
     return popoverFormatters(host.localize.locale, {

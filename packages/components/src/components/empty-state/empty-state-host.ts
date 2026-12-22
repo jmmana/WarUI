@@ -90,7 +90,7 @@ export interface EmptyStateInternals {
   readonly formattedMetric: string;
   isolate(value: string): string | import("lit").TemplateResult<1>;
   readonly formattedDate: string;
-  renderGuidance(): import("lit").TemplateResult<1>;
+  renderGuidance(): unknown;
   render(): import("lit").TemplateResult<1>;
   renderView(): import("lit").TemplateResult<1>;
   feature<T>(name: string): T | undefined;

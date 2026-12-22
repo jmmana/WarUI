@@ -443,17 +443,7 @@ class Py {
   }
 }
 
-/** Removes REPL prompts and output, keeping only the typed code (CODEV-A08-F12). */
-export function stripReplPrompts(text: string): string {
-  const lines = text.split(/\r\n|\r|\n/);
-  if (!lines.some((l) => /^>>>(?: |$)/.test(l))) return text;
-  const out: string[] = [];
-  for (const l of lines) {
-    const m = /^(?:>>>|\.\.\.)(?: (.*)|$)/.exec(l);
-    if (m) out.push(m[1] ?? '');
-  }
-  return out.join('\n');
-}
+export { stripReplPrompts } from './text.js';
 
 export function pythonLine(line: string, state: string): LineResult {
   const st = parse(state);
