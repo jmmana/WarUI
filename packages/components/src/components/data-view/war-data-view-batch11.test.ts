@@ -213,6 +213,10 @@ describe('WarDataView DATA-A12 persistence', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(element.selectedKeys).toEqual([5, 6]);
     expect(migrated).toEqual([{ from: 1, to: 2 }]);
+    // The restored selection starts a debounced save: let it run before teardown.
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('war-data-view-state:m')).toContain('"version":2'),
+    );
     localStorage.setItem(
       'war-data-view-state:r',
       JSON.stringify({ version: 1, state: { v: 1, selection: { keys: [5] } } }),
