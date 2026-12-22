@@ -150,6 +150,10 @@ export class WarBarChart extends BarChartLifecycle {
       props: { drilldown: undefined },
       load: () => import('./features/drill.js'),
     },
+    editing: {
+      props: { editing: undefined },
+      load: () => import('./features/editing.js'),
+    },
   });
 
   static override properties: PropertyDeclarations = {

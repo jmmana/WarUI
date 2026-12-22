@@ -8,7 +8,8 @@ import * as table from './features/table.js';
 import * as annotations from './features/annotations.js';
 import * as encoding from './features/encoding.js';
 import * as drill from './features/drill.js';
+import * as editing from './features/editing.js';
 
-provideFeatures(WarBarChart, { table, annotations, encoding, drill });
+provideFeatures(WarBarChart, { table, annotations, encoding, drill, editing });
 
 export * from './war-bar-chart.js';

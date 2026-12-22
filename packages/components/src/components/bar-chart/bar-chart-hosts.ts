@@ -1,4 +1,5 @@
 // Hosts of the performance, stream and edit controllers.
+import { getChartPart } from './bar-chart-feature-gate.js';
 import { type BarShape } from './bar-chart-layout.js';
 import { formatValue, getSeriesList, getSeriesLabel, getShapeColor } from './bar-chart-series-style.js';
 import type { BarChartHost } from './bar-chart-host.js';
@@ -91,6 +92,7 @@ export function createStreamHost(chart: BarChartHost) {
 export function createEditHost(chart: BarChartHost) {
   const current = () => chart;
   return {
+    parts: () => getChartPart<typeof import('./features/editing.js')>(chart, 'editing'),
     get options() {
       return current().editing;
     },
