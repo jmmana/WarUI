@@ -73,7 +73,7 @@ export function deselect(host: DiagramHost, ids: readonly string[], source: Sele
 }
 
 /** Executes commitSelection for WarDiagram. */
-export function commitSelection(host: DiagramHost, nodeIds: readonly string[], connectorIds: readonly string[], source: SelectionSource,): boolean {
+export function applySelectionChange(host: DiagramHost, nodeIds: readonly string[], connectorIds: readonly string[], source: SelectionSource,): boolean {
   const before = new Set(host.getSelection());
   const nodes = [...new Set(nodeIds)];
   const connectors = [...new Set(connectorIds)];

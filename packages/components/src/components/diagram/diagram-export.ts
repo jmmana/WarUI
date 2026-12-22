@@ -105,8 +105,8 @@ export function exportSvg(host: DiagramHost, options: number | DiagramSvgOptions
 /** The on-demand module that rasterizes PNGs and runs the toolbar file actions. */
 type ExportFiles = typeof import('./features/export-files.js');
 
-/** Executes exportPng for WarDiagram: the SVG is taken now, the raster code loads on demand. */
-export async function exportPng(host: DiagramHost, options: number | DiagramPngOptions = {}): Promise<Blob> {
+/** Creates the PNG of the diagram: the SVG is taken now, the raster code loads on demand. */
+export async function createPngExport(host: DiagramHost, options: number | DiagramPngOptions = {}): Promise<Blob> {
   const opts = typeof options === 'number' ? { scale: options } : options;
   const bounds = host.getContentBounds();
   if (!bounds) throw new DiagramExportError('Nothing to export.');
@@ -117,22 +117,22 @@ export async function exportPng(host: DiagramHost, options: number | DiagramPngO
   });
   const feature = await loadFeature<ExportFiles>(host, 'exportFiles');
   if (!feature) throw new DiagramExportError('Could not load the export code.');
-  return feature.rasterizeSvg(host, svgText, bounds.width + padding * 2, bounds.height + padding * 2, opts);
+  return feature.createPngFromSvg(host, svgText, bounds.width + padding * 2, bounds.height + padding * 2, opts);
 }
 
 /** Downloads the diagram in the format picked in the toolbar, loading the code on demand. */
-export function requestExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
+export function handleToolbarExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
   handleFeatureCall<ExportFiles>(host, 'exportFiles', (feature) => feature.handleExport(host, kind));
 }
 
 /** Imports the file picked in the toolbar; reports `war-import-error` when the code cannot load. */
-export function requestImport(host: DiagramHost, event: Event): void {
+export function handleToolbarImport(host: DiagramHost, event: Event): void {
   // Read now: after the load the event no longer names the input.
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
   void loadFeature<ExportFiles>(host, 'exportFiles').then((feature) => {
-    if (feature) return feature.importFile(host, input, file);
+    if (feature) return feature.loadImportFile(host, input, file);
     input.value = '';
     host.emit('import-error', { message: 'Could not load the import code.' });
   });

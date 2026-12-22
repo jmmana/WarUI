@@ -7,7 +7,7 @@ import type { DiagramHost } from '../diagram-host.js';
 import type { DiagramPngOptions } from '../diagram-types.js';
 
 /** Draws SVG markup on a canvas and resolves it as a PNG with its DPI set. */
-export async function rasterizeSvg(host: DiagramHost, svgText: string, width: number, height: number, options: DiagramPngOptions): Promise<Blob> {
+export async function createPngFromSvg(host: DiagramHost, svgText: string, width: number, height: number, options: DiagramPngOptions): Promise<Blob> {
   const size = resolveDiagramRasterSize(width, height, options);
   const image = new Image();
   const url = URL.createObjectURL(
@@ -22,7 +22,7 @@ export async function rasterizeSvg(host: DiagramHost, svgText: string, width: nu
     if (!context)
       throw new DiagramExportError('The browser cannot create a canvas host large. Use a lower scale.');
     context.drawImage(image, 0, 0, size.width, size.height);
-    const blob = await readCanvasPng(canvas);
+    const blob = await getCanvasPng(canvas);
     const bytes = setDiagramPngDpi(new Uint8Array(await blob.arrayBuffer()), size.dpi);
     return new Blob([bytes as BlobPart], { type: 'image/png' });
   } finally {
@@ -41,7 +41,7 @@ function loadImage(image: HTMLImageElement, url: string): Promise<void> {
 }
 
 /** Encodes a canvas as a PNG blob, explaining why it cannot. */
-function readCanvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
+function getCanvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise<Blob>((resolve, reject) => {
     try {
       canvas.toBlob(
@@ -55,7 +55,7 @@ function readCanvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Downloads a blob under a file name and emits `war-export`. */
-export function download(host: DiagramHost, name: string, blob: Blob): void {
+export function createDownload(host: DiagramHost, name: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = host.ownerDocument.createElement('a');
   a.href = url;
@@ -69,7 +69,7 @@ export function download(host: DiagramHost, name: string, blob: Blob): void {
 export function handleExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | 'sql'): void {
   if (kind === 'png') {
     host.exportPng().then(
-      (b) => download(host, 'diagram.png', b),
+      (b) => createDownload(host, 'diagram.png', b),
       () => undefined,
     );
     return;
@@ -86,11 +86,11 @@ export function handleExport(host: DiagramHost, kind: 'json' | 'svg' | 'png' | '
       : kind === 'svg'
         ? 'image/svg+xml'
         : 'text/plain';
-  download(host, `diagram.${kind}`, new Blob([text], { type }));
+  createDownload(host, `diagram.${kind}`, new Blob([text], { type }));
 }
 
 /** Reads a picked file into the diagram, reporting `war-import-error` when it is invalid. */
-export function importFile(host: DiagramHost, input: HTMLInputElement, file: File): void {
+export function loadImportFile(host: DiagramHost, input: HTMLInputElement, file: File): void {
   file.text().then(
     (text) => {
       try {

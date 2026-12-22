@@ -26,7 +26,7 @@ test('toolbar export and import requested before the chunk loads both run once i
   select.value = 'json';
   select.dispatchEvent(new Event('change'));
   const input = el.shadowRoot!.querySelector<HTMLInputElement>('input[type="file"]')!;
-  Object.defineProperty(input, 'files', { value: [{ text: async () => '{}' }] });
+  Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve('{}') }] });
   input.dispatchEvent(new Event('change'));
   expect(click).not.toHaveBeenCalled();
   expect(imported).not.toHaveBeenCalled();

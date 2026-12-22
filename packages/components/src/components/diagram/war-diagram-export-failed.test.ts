@@ -16,7 +16,7 @@ test('a failed export chunk rejects exportPng, reports the import and downloads 
   const errors: unknown[] = [];
   el.addEventListener('war-import-error', (e) => errors.push((e as CustomEvent).detail));
   const input = el.shadowRoot!.querySelector<HTMLInputElement>('input[type="file"]')!;
-  Object.defineProperty(input, 'files', { value: [{ text: async () => '{}' }] });
+  Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve('{}') }] });
   input.dispatchEvent(new Event('change'));
   await vi.waitFor(() => expect(errors).toEqual([{ message: 'Could not load the import code.' }]));
   expect(click).not.toHaveBeenCalled();
