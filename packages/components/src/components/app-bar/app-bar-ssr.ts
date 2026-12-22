@@ -3,6 +3,8 @@ import '../../ssr.js';
 import { render } from '@lit-labs/ssr';
 import { collectResult } from '@lit-labs/ssr/lib/render-result.js';
 import { html } from 'lit';
+// The menu items render in a lazy feature, which the server cannot wait for.
+import '../menu-bar/full.js';
 import './war-app-bar.js';
 import type { WarAppBar } from './war-app-bar.js';
 
