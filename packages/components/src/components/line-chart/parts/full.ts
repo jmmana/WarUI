@@ -1,0 +1,19 @@
+/** Puts every part of the line chart in place, for `line-chart/full`. */
+import * as area from '../features/area.js';
+import * as canvas from './canvas-markers.js';
+import * as curves from '../line-chart-curves.js';
+import * as data from '../line-chart-data.js';
+import * as interaction from './hover.js';
+import * as source from './source-load.js';
+import * as stroke from './rich-stroke.js';
+import { lineParts } from '../line-chart-parts.js';
+
+Object.assign(lineParts, {
+  area,
+  canvas,
+  curves,
+  data,
+  interaction,
+  source,
+  stroke,
+});

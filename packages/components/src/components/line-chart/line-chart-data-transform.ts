@@ -1,4 +1,4 @@
-import { readField, toNumber } from './line-chart-core.js';
+import { readField, toNumber } from './line-chart-fields.js';
 import {
   type LineDataOptions,
   type LineInput,

@@ -1,11 +1,12 @@
 /** Input shaping for `war-line-chart`: turns tuples, columns, typed arrays and long-format rows into records. No DOM. */
-import { type LineIssue } from './line-chart-core.js';
+import type { LineIssue } from './line-chart-core-types.js';
 import {
   type LineDataOptions,
   type LineInput,
   type LineShaped,
 } from './line-chart-data-types.js';
-import { lineChartValidate, getDataIssues } from './line-chart-data-parse.js';
+import { lineChartValidate } from './line-chart-data-parse.js';
+import { getDataIssues } from './line-chart-data-issues.js';
 import { getPivotedRows, applyTransform } from './line-chart-data-transform.js';
 import {
   applyParsedValues,
@@ -62,43 +63,7 @@ export function getLineChartShape(
   return shaped;
 }
 
-/** Whether `next` counts as new data under the chosen strategy. */
-export function lineChartChanged(
-  prev: { data: unknown; version?: unknown },
-  next: { data: unknown; version?: unknown },
-  mode: LineDataOptions['changeDetection'] = 'reference',
-): boolean {
-  if (mode === 'manual') return false;
-  if (mode === 'version') return prev.version !== next.version;
-  if (prev.data === next.data) return false;
-  if (mode === 'shallow') {
-    const a = prev.data;
-    const b = next.data;
-    return !(
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((v, i) => v === b[i])
-    );
-  }
-  return true;
-}
-
-/** Rows as CSV text; quotes cells that need it. */
-export function lineChartToCsv(
-  columns: readonly string[],
-  rows: readonly (readonly unknown[])[],
-): string {
-  const cell = (v: unknown) => {
-    const s =
-      typeof v === 'string'
-        ? v
-        : typeof v === 'number' || typeof v === 'boolean'
-          ? String(v)
-          : '';
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [columns, ...rows].map((r) => r.map(cell).join(',')).join('\n');
-}
+export { lineChartChanged } from './line-chart-data-changes.js';
+export { lineChartToCsv } from './line-chart-csv.js';
 
 export { getLineChartShape as lineChartShape };
