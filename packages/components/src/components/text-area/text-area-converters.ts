@@ -1,13 +1,14 @@
 import { parseLocalizedNumber } from './text-area-i18n-helpers.js';
 import { DEFAULT_ROWS } from './text-area-helpers.js';
 
-/** To attribute. @exception default-path */
+/** Boolean attribute that is on unless written as false. */
 export const booleanDefaultTrue = {
   fromAttribute(value: string | null): boolean {
     if (value === null) return true;
     const norm = value.trim().toLowerCase();
     return norm !== 'false' && norm !== '0' && norm !== 'no';
   },
+  /** To attribute. @exception default-path */
   toAttribute(value: boolean): string | null {
     return value ? null : 'false';
   },
