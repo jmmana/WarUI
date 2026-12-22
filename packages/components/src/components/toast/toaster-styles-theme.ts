@@ -2,7 +2,7 @@ import { css } from 'lit';
 
 /** Styles (theme) for WarToaster. */
 export const TOASTER_THEME_STYLES = css`
-        }
+      @layer warui.components {
         :host([swipe])
           [data-close='hover']:not(:hover, :focus-within)
           [part='close'] {
