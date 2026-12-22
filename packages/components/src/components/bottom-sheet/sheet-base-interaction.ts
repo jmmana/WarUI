@@ -5,7 +5,8 @@ import { getBottomSheetHost } from './sheet-host.js';
 import './sheet-api.js';
 import './sheet-transitions.js';
 import { surface, body, hostSize, keyboard, points, selectProfile, contentHeight, initialSnap, layout, paint, rest, settle, settled, storedSnap, reserve, proposeSnap } from './sheet-layout.js';
-import { startGesture, moveGesture, canDragDismiss, endGesture, onPointerDown, onPointerMove, onPointerEnd, onTouchStart, onTouchMove, onTouchEnd, release } from './sheet-gestures.js';
+import { startGesture, moveGesture, canDragDismiss, endGesture, release } from './sheet-gestures.js';
+import type * as Gestures from './features/gestures.js';
 import { isTop, dismiss, onKeydown, onCancel, tabbables, deepActive, trap, focusInitial, restoreTriggerFocus, onHandleKey, onTriggerClick, onSubmit, onFocusIn, restoreScroll, onBodyScroll, restoreAnchor } from './sheet-focus.js';
 import { getPanels, getPanelElement, syncPanels, setPanel, isReducedMotion, syncTheme, getLanguage, getText, getPercent, getValueText, applyFail, applyDiagnose, syncDialog } from './sheet-accessibility.js';
 import { renderText, renderFooter, renderHandle, render } from './sheet-render.js';
@@ -55,17 +56,17 @@ export class SheetBaseInteraction extends SheetBaseLifecycle {
 
   private applyRelease(): void { release(getBottomSheetHost(this)); }
 
-  private readonly handlePointerDown = (event: PointerEvent): void => onPointerDown(getBottomSheetHost(this), event);
+  private readonly handlePointerDown = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerDown(getBottomSheetHost(this), event);
 
-  private readonly handlePointerMove = (event: PointerEvent): void => onPointerMove(getBottomSheetHost(this), event);
+  private readonly handlePointerMove = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerMove(getBottomSheetHost(this), event);
 
-  private readonly handlePointerEnd = (event: PointerEvent): void => onPointerEnd(getBottomSheetHost(this), event);
+  private readonly handlePointerEnd = (event: PointerEvent): void => this.feature<typeof Gestures>('gestures')?.onPointerEnd(getBottomSheetHost(this), event);
 
-  private readonly handleTouchStart = (event: TouchEvent): void => onTouchStart(getBottomSheetHost(this), event);
+  private readonly handleTouchStart = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchStart(getBottomSheetHost(this), event);
 
-  private readonly handleTouchMove = (event: TouchEvent): void => onTouchMove(getBottomSheetHost(this), event);
+  private readonly handleTouchMove = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchMove(getBottomSheetHost(this), event);
 
-  private readonly handleTouchEnd = (event: TouchEvent): void => onTouchEnd(getBottomSheetHost(this), event);
+  private readonly handleTouchEnd = (event: TouchEvent): void => this.feature<typeof Gestures>('gestures')?.onTouchEnd(getBottomSheetHost(this), event);
 
   private get isTop(): boolean { return isTop(getBottomSheetHost(this)); }
 

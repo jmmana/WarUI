@@ -260,3 +260,12 @@ export { applyGestureMove as moveGesture };
 
 /** Keeps the original public name endGesture as an alias of handleGestureEnd. */
 export { handleGestureEnd as endGesture };
+
+export {
+  onPointerDown,
+  onPointerMove,
+  onPointerEnd,
+  onTouchStart,
+  onTouchMove,
+  onTouchEnd,
+} from '../sheet-gesture-events.js';
