@@ -17,7 +17,7 @@ import { WarElement } from '../../base/war-element.js';
 
 
 
-/** Views the element as the finished button, for the feature modules. */
+/** Views the element as the finished button, for the feature modules. @exception default-path */
 function getButton(element: ButtonBaseApi): WarButton {
   return element as unknown as WarButton;
 }
@@ -146,6 +146,7 @@ export class ButtonBaseApi extends WarElement {
     );
   }
 
+  /** Renders the button on the default mount. @exception default-path */
   override render() {
     const button = getButton(this);
     const contents = renderButtonContents(button);

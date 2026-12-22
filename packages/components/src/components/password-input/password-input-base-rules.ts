@@ -5,7 +5,10 @@ import { PasswordInputBaseLocking } from './password-input-base-locking.js';
 
 /** Rules, strength measuring and diagnostics of the password input. */
 export abstract class PasswordInputBaseRules extends PasswordInputBaseLocking {
-  /** Requirements of the current value, from the policy and the properties. */
+  /**
+   * Requirements of the current value, from the policy and the properties.
+   * @exception sync-public-contract: public getter WarPasswordInput.rules is read synchronously by callers and the validity check.
+   */
   get rules(): WarPasswordInputRule[] {
     const host = getPasswordInputHost(this);
     const preset = host.policy ? passwordPolicies[host.policy] : undefined;
@@ -76,13 +79,19 @@ export abstract class PasswordInputBaseRules extends PasswordInputBaseLocking {
   }
 
 
-  /** Current score from 0 to 4. */
+  /**
+   * Current score from 0 to 4.
+   * @exception sync-public-contract: public getter WarPasswordInput.score is read synchronously by callers.
+   */
   get score(): number {
     return this.measure().score;
   }
 
 
-  /** State snapshot for tests and support. It never contains the password. */
+  /**
+   * State snapshot for tests and support. It never contains the password.
+   * @exception sync-public-contract: public method WarPasswordInput.diagnostics() returns its result to the caller at once.
+   */
   diagnostics(): WarPasswordInputDiagnostics {
     const host = getPasswordInputHost(this);
     return {
