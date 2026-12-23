@@ -1,0 +1,24 @@
+---
+// The page the form of the restore test posts to.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Submitted</title>
+  </head>
+  <body>
+    <p>Submitted: <output></output></p>
+    <button type="button">Back</button>
+    <script>
+      const sent = [...new URLSearchParams(location.search)];
+      document.querySelector('output')!.textContent = JSON.stringify(sent);
+      document
+        .querySelector('button')!
+        .addEventListener('click', () => history.back());
+    </script>
+  </body>
+</html>
