@@ -1,6 +1,6 @@
 /**
- * Inline, form and batch editing, creating, deleting, undo, remote saves and
- * reordering: loaded with `editing` or `reorderable`, or with the first call
+ * Inline, form and batch editing, creating, deleting, undo, remote saves, file
+ * drops and reordering: loaded with `editing` or `reorderable`, or with the first call
  * that needs it.
  *
  * Each module registers itself as it evaluates; taking one value from each by
@@ -16,6 +16,7 @@ import { openEditorForm } from '../editform.js';
 import { retrySave } from '../editremote.js';
 import { undo } from '../editundo.js';
 import { validateValues } from '../editvalidate.js';
+import { renderFileDrop } from '../filedrop-upload.js';
 import { renderReorderHandle } from '../reorder-drag.js';
 import { handleReorderKeydown } from '../reorderkey-handlers.js';
 import { moveItems } from '../reordermulti.js';
@@ -35,6 +36,7 @@ export const editingParts: readonly unknown[] = [
   retrySave,
   undo,
   validateValues,
+  renderFileDrop,
   renderReorderHandle,
   handleReorderKeydown,
   moveItems,

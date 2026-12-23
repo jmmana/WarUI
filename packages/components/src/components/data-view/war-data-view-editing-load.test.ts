@@ -57,4 +57,9 @@ describe('editing and reordering with the component entry only', () => {
     element.deleteItems([2]);
     await vi.waitFor(() => expect(element.getItemByKey(2)).toBeUndefined());
   });
+
+  it('draws the file picker of a list that accepts file drops', async () => {
+    const element = await mount({ editing: { fileDrop: { acceptFileTypes: ['image/*'] } } });
+    expect(element.shadowRoot!.querySelector('[part="file-input"], input[type="file"]')).not.toBeNull();
+  });
 });
