@@ -145,8 +145,8 @@ export function getAxisDomain(
   else {
     domain = getLinearDomain(values, axis, count);
     if (axis.type === 'symlog') {
-      const scale = getSymlogScale(axis.symlogConstant);
-      domain.map = scale.map;
+      const scale = getSymlogScale({ constant: axis.symlogConstant });
+      domain.map = (value) => scale.map(value);
       domain.ticks = getSpacedTicks(domain, scale);
     } else if (axis.minorTicks && axis.minorTicks > 0)
       domain.minor = getMinorTicks(domain, Math.floor(axis.minorTicks));

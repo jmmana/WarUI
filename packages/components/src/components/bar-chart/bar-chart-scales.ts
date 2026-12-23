@@ -33,5 +33,4 @@ export const customScale = (type: string | undefined) =>
   type ? registry.get(type) : undefined;
 
 /** Symmetric log scale: linear near zero, logarithmic beyond `constant`. */
-export const symlogScale: WarBarChartScaleFactory = (options) =>
-  getSymlogScale(options.constant);
+export const symlogScale: WarBarChartScaleFactory = getSymlogScale;

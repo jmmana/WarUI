@@ -1,11 +1,12 @@
 /** Symmetric log mapping, shared by the charts. */
 
 /** Linear near zero, logarithmic beyond `constant`: the mapping, its inverse and its ticks. */
-export function getSymlogScale(constant?: number): {
+export function getSymlogScale(options: { constant?: number | undefined }): {
   map(value: number): number;
   invert(position: number): number;
   ticks(min: number, max: number): number[];
 } {
+  const { constant } = options;
   const zone = constant && constant > 0 ? constant : 1;
   return {
     map: (v) => Math.sign(v) * Math.log10(1 + Math.abs(v) / zone),

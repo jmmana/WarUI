@@ -2,6 +2,7 @@ import { type LineChartHost } from './line-chart-host.js';
 import { getDomain } from './line-chart-point-data.js';
 import { applyRetry } from './line-chart-source.js';
 
+import type { Domain } from './line-chart-core-types.js';
 import { type WarLineChartGrid } from './line-chart-types.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 
