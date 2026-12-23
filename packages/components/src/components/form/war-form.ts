@@ -11,7 +11,7 @@ import {
   applyPageValidation,
   setNoValidate,
 } from './form-native-validation.js';
-import { WarFormApi } from './war-form-api.js';
+import { WarFormOptions } from './war-form-options.js';
 import type {
   WarFormErrorFocus,
   WarFormLayout,
@@ -63,7 +63,7 @@ export type { WarFormMessages };
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.
  */
-export class WarForm extends WarFormApi {
+export class WarForm extends WarFormOptions {
   static override styles = [
     WarElement.styles,
     css`
@@ -176,7 +176,9 @@ export class WarForm extends WarFormApi {
     return Object.assign(
       form,
       properties,
-      initialValues && { initialValues: structuredClone(initialValues) },
+      typeof initialValues === 'object' && {
+        initialValues: structuredClone(initialValues),
+      },
     );
   }
 
@@ -276,7 +278,7 @@ export class WarForm extends WarFormApi {
               </button>
             </div>`
           : nothing
-      }${this.renderFeature('errors')}<slot></slot>`;
+      }${this.notice}${this.renderFeature('errors')}<slot></slot>`;
   }
 }
 

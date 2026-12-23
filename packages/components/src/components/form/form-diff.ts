@@ -11,6 +11,8 @@ export interface FormDiffOptions {
   isWholeList: boolean;
   /** A list of plain values is also compared item by item. */
   isEveryList?: boolean;
+  /** Equality with the comparisons of the fields. */
+  isSame?: (now: unknown, start: unknown, path: string) => boolean;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -48,8 +50,11 @@ export function getFormDiff(
   path: string,
   options: FormDiffOptions,
 ): unknown {
-  if (isSameFormData(now, start)) return undefined;
-  if (Array.isArray(now) && (options.isEveryList || isItemList(now) || options.lists.has(path)))
+  if ((options.isSame ?? isSameFormData)(now, start, path)) return undefined;
+  if (
+    Array.isArray(now) &&
+    (options.isEveryList || isItemList(now) || options.lists.has(path))
+  )
     return getListDiff(now, Array.isArray(start) ? start : [], path, options);
   if (!isObject(now) || !isObject(start)) return options.leaf(now);
   const entries = Object.keys({ ...start, ...now }).flatMap((key) => {

@@ -1,0 +1,57 @@
+/** What a form listens to: typing, leaving a field, new fields and shortcuts. */
+import type { FormController } from './form-controller.js';
+import { showFormattedOnBlur } from './form-format.js';
+
+/** The events that can mean a field changed. */
+const CHANGE_EVENTS = [
+  'input',
+  'change',
+  'war-input',
+  'war-change',
+  'war-value-change',
+];
+
+function handleFocusOut(form: FormController, event: FocusEvent): void {
+  const group = form.getGroup(event);
+  if (!group) return;
+  // Moving between the radios or boxes of one field is not leaving it.
+  const next = event.relatedTarget as Node | null;
+  if (next && group.elements.some((element) => element.contains(next))) return;
+  // The window lost focus: the field still has it.
+  const active = form.host.ownerDocument.activeElement;
+  if (!next && group.elements.includes(active as never)) return;
+  form.syncValue(group);
+  showFormattedOnBlur(form, group);
+  form.setTouched(group.path, true);
+  form.host.onBlur?.(group.path);
+}
+
+/** Starts listening; returns how to stop. */
+export function listenToForm(form: FormController): () => void {
+  const { host } = form;
+  const stops: (() => void)[] = [];
+  const listen = (type: string, listener: (event: Event) => void) => {
+    host.addEventListener(type, listener);
+    stops.push(() => host.removeEventListener(type, listener));
+  };
+  // Reads after the field's own handlers have run, when its value is final.
+  for (const type of CHANGE_EVENTS)
+    listen(type, (event) => {
+      const group = form.getGroup(event);
+      if (group) queueMicrotask(() => form.syncValue(group));
+    });
+  listen('focusout', (event) => handleFocusOut(form, event as FocusEvent));
+  listen('keydown', (event) =>
+    form.extras.history.handleKey(event as KeyboardEvent),
+  );
+  const observer = new MutationObserver(() => form.scan());
+  observer.observe(host, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ['name'],
+  });
+  stops.push(() => observer.disconnect());
+  return () => {
+    for (const stop of stops) stop();
+  };
+}

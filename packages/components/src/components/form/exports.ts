@@ -1,6 +1,16 @@
 export {
   WarForm,
   type WarFormArray,
+  type WarFormArrayChanges,
+  type WarFormArrayDirtyMode,
+  type WarFormArrayOptions,
+  type WarFormComparator,
+  type WarFormExport,
+  type WarFormExportOptions,
+  type WarFormFieldOptions,
+  type WarFormHistoryOptions,
+  type WarFormItemChange,
+  type WarFormPersistOptions,
   type WarFormArrayItem,
   type WarFormDirtyOptions,
   type WarFormListener,
@@ -37,3 +47,7 @@ export {
 export type { JsonSchema, JsonSchemaOptions } from './json-schema.js';
 export { shallowEqual } from '../data-list/perf-cache.js';
 export { setDevMode } from '../../base/dev-warn.js';
+export {
+  registerFormSerializer,
+  type WarFormSerializer,
+} from './form-serializers.js';

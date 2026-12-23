@@ -1,4 +1,5 @@
 /** The value store of a form: what was declared, what is typed, what changed. */
+import { isSameByRules } from './form-compare.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import {
   getFieldValue,
@@ -16,7 +17,9 @@ import {
   parseCanonicalPath,
   setFormPathValue,
 } from './form-path.js';
+import type { WarFormFieldOptions } from './form-option-types.js';
 import type { WarFormValues } from './form-types.js';
+import type { WarForm } from './war-form.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 
 export class FormValues {
@@ -28,13 +31,65 @@ export class FormValues {
 
   /** The keys of the lists the page edits with `fieldArray()`. */
   readonly lists: FormLists = new Map();
+  /** The starting values as the page declared them. */
+  #declared: WarFormValues = {};
+
+  constructor(readonly host?: WarForm) {}
+
+  /** The rules of a field; `items[].name` covers every item. */
+  getRule(path: string): WarFormFieldOptions | undefined {
+    const fields = this.host?.fields;
+    return fields?.[path] ?? fields?.[path.replace(/\[\d+\]/g, '[]')];
+  }
+
+  /** Deep equality with the comparisons of the fields. */
+  isSame(now: unknown, start: unknown, path = ''): boolean {
+    const host = this.host;
+    if (!host?.isEqual && !host?.fields) return isSameFormData(now, start);
+    return isSameByRules(now, start, path, (at) => {
+      const own = this.getRule(at)?.isEqual;
+      return own ?? (this.defaults.has(at) ? host.isEqual : undefined);
+    });
+  }
+
+  /** The lists that match items by identity; none when they match by index. */
+  get matchedLists(): FormLists {
+    return this.host?.arrayDirtyMode === 'index' ? new Map() : this.lists;
+  }
+
+  /** Where the item of a path started; undefined when it was added later. */
+  getStart(path: string): string | undefined {
+    return getStartPath(this.matchedLists, path);
+  }
+
+  /** What a field shows, turned into what the form holds. */
+  read(group: FormFieldGroup): { value: unknown; isFailed?: boolean } {
+    const raw = getFieldValue(group);
+    const parse = this.getRule(group.path)?.parse;
+    if (!parse) return { value: raw };
+    let value: unknown;
+    try {
+      value = parse(raw);
+    } catch {
+      value = undefined;
+    }
+    const isFailed =
+      (value === undefined && raw !== '') || Number.isNaN(value as number);
+    return { value, isFailed };
+  }
+
+  /** Shows a held value in a field. */
+  write(group: FormFieldGroup, value: unknown): void {
+    const format = this.getRule(group.path)?.format;
+    setFieldValue(group, format && value !== undefined ? format(value) : value);
+  }
 
   /** Registers a field: a known value is shown in it, otherwise its own is taken. */
   register(group: FormFieldGroup): void {
     const { path } = group;
     if (!this.defaults.has(path))
-      this.defaults.set(path, createFormCopy(getFieldValue(group)));
-    const from = getStartPath(this.lists, path);
+      this.defaults.set(path, createFormCopy(this.read(group).value));
+    const from = this.getStart(path);
     if (
       from !== undefined &&
       getFormPathValue(this.initial, from) === undefined
@@ -42,7 +97,9 @@ export class FormValues {
       setFormPathValue(
         this.initial,
         from,
-        createFormCopy(this.defaults.get(path)),
+        createFormCopy(
+          getFormPathValue(this.#declared, from) ?? this.defaults.get(path),
+        ),
       );
     if (getFormPathValue(this.current, path) === undefined)
       setFormPathValue(
@@ -50,12 +107,12 @@ export class FormValues {
         path,
         createFormCopy(this.getInitial(path)),
       );
-    setFieldValue(group, getFormPathValue(this.current, path));
+    this.write(group, getFormPathValue(this.current, path));
   }
 
   /** What a field started with; a field of an added item starts empty. */
   getInitial(path: string): unknown {
-    const from = getStartPath(this.lists, path);
+    const from = this.getStart(path);
     return from === undefined
       ? this.defaults.get(path)
       : getFormPathValue(this.initial, from);
@@ -64,6 +121,7 @@ export class FormValues {
   /** Makes `declared` the new starting point: values, dirty and touched start over. */
   rebase(declared: unknown): void {
     this.initial = isPlainObject(declared) ? createFormCopy(declared) : {};
+    this.#declared = createFormCopy(this.initial);
     updateListKeys(this.lists, this.initial);
     for (const [path, value] of this.defaults)
       if (
@@ -83,14 +141,14 @@ export class FormValues {
   }
 
   get isDirty(): boolean {
-    return !isSameFormData(this.current, this.initial);
+    return !this.isSame(this.current, this.initial);
   }
 
   isFieldDirty(path: string): boolean {
     const now = getFormPathValue(this.current, path);
-    const from = getStartPath(this.lists, path);
+    const from = this.getStart(path);
     if (from === undefined) return now !== undefined;
-    return !isSameFormData(now, getFormPathValue(this.initial, from));
+    return !this.isSame(now, getFormPathValue(this.initial, from), path);
   }
 
   get dirtyFields(): string[] {

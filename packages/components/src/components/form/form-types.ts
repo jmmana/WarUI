@@ -148,6 +148,10 @@ export interface WarFormModelState {
   readonly isValid: boolean;
   readonly isValidating: boolean;
   readonly isSubmitting: boolean;
+  /** The function in `initialValues` has not answered yet. */
+  readonly isLoadingInitial: boolean;
+  /** The function in `initialValues` failed. */
+  readonly hasInitialError: boolean;
   readonly submitCount: number;
 }
 
@@ -218,3 +222,5 @@ export interface WarFormArray {
   move(from: number, to: number): Promise<void>;
   swap(first: number, second: number): Promise<void>;
 }
+
+export type * from './form-option-types.js';

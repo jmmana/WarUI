@@ -9,11 +9,15 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
+import { listenToForm } from './form-events.js';
+import { FormExtras } from './form-extras.js';
+import { readTypedValue, showFormatted, UNREAD } from './form-format.js';
+import { createStateCopy } from './form-state.js';
+import { removeGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
   isUndefinedElement,
-  getFieldValue,
   type FormFieldGroup,
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
@@ -26,30 +30,21 @@ import { FormValues } from './form-values.js';
 import { FormWrites } from './form-writes.js';
 import type { WarForm } from './war-form.js';
 
-/** The events that can mean a field changed. */
-const CHANGE_EVENTS = [
-  'input',
-  'change',
-  'war-input',
-  'war-change',
-  'war-value-change',
-];
-
 export class FormController implements ReactiveController {
-  readonly values = new FormValues();
+  readonly values: FormValues;
   readonly checks = new FormChecks(this);
   readonly submission = new FormSubmission(this);
   readonly subscriptions = new FormSubscriptions(this);
   readonly writes = new FormWrites(this);
   readonly arrays = createArrayApi(this);
+  readonly extras: FormExtras;
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
   /** The path each element was last given its value for. */
   #seen = new WeakMap<Element, string>();
   /** What each element was last waited for, so one that never settles cannot loop. */
   readonly #awaited = new WeakMap<Element, boolean>();
-  #observer: MutationObserver | undefined;
-  #cleanups: (() => void)[] = [];
+  #stop: (() => void) | undefined;
   #stateKey = '';
   /** The `initialValues` the store started from, and what it held then. */
   #declared: unknown;
@@ -57,32 +52,21 @@ export class FormController implements ReactiveController {
   #isRebased = false;
 
   constructor(readonly host: WarForm) {
+    this.values = new FormValues(host);
+    this.extras = new FormExtras(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
   }
 
   hostConnected(): void {
-    if (this.#cleanups.length || typeof MutationObserver === 'undefined')
-      return;
-    const listen = (type: string, listener: (event: Event) => void) => {
-      this.host.addEventListener(type, listener);
-      this.#cleanups.push(() => this.host.removeEventListener(type, listener));
-    };
-    for (const type of CHANGE_EVENTS)
-      listen(type, (event) => this.#handleFieldEvent(event));
-    listen('focusout', (event) => this.#handleFocusOut(event as FocusEvent));
-    this.#observer = new MutationObserver(() => this.scan());
-    this.#observer.observe(this.host, {
-      childList: true,
-      subtree: true,
-      attributeFilter: ['name'],
-    });
-    this.#cleanups.push(() => this.#observer?.disconnect());
+    if (this.#stop || typeof MutationObserver === 'undefined') return;
+    this.#stop = listenToForm(this);
     if (!this.#isRebased) this.rebase();
     else this.scan();
   }
 
   hostDisconnected(): void {
-    for (const cleanup of this.#cleanups.splice(0)) cleanup();
+    this.#stop?.();
+    this.#stop = undefined;
     this.submission.abort();
     this.checks.abort();
   }
@@ -105,11 +89,19 @@ export class FormController implements ReactiveController {
     this.#isRebased = true;
     this.#declared = declared;
     this.#declaredCopy = createFormCopy(declared);
+    const isLoader = typeof declared === 'function';
+    this.applyValues(isLoader ? this.extras.initial.result : declared);
+    if (isLoader) void this.extras.initial.load();
+  }
+
+  /** Makes `declared` the start and shows it. */
+  applyValues(declared: unknown): void {
     this.#seen = new WeakMap();
     this.groups = [];
     this.values.rebase(declared);
     this.checks.clear();
-    this.scan();
+    this.extras.history.clear();
+    if (this.host.isConnected) this.scan();
   }
 
   /** Registers fields that appeared, once their element is ready. */
@@ -124,6 +116,8 @@ export class FormController implements ReactiveController {
     const form = this.form;
     if (form) setNoValidate(this.host, form);
     const found = getFormFields(this.host);
+    for (const group of removeGoneFields(this, this.groups, found))
+      for (const element of group.elements) this.#seen.delete(element);
     const fresh = found.filter((group) =>
       group.elements.some((element) => this.#seen.get(element) !== group.path),
     );
@@ -132,6 +126,7 @@ export class FormController implements ReactiveController {
     this.groups = found.filter(isHeld);
     for (const group of fresh) if (isHeld(group)) this.#applyField(group);
     this.checks.paint();
+    this.extras.handleScan();
     this.syncState();
   }
 
@@ -165,28 +160,26 @@ export class FormController implements ReactiveController {
     this.#seen = new WeakMap();
   }
 
-  #getGroup(event: Event): FormFieldGroup | undefined {
+  getGroup(event: Event): FormFieldGroup | undefined {
     const path = new Set(event.composedPath());
     return this.groups.find((group) =>
       group.elements.some((element) => path.has(element)),
     );
   }
 
-  /** Reads after the field's own handlers have run, when its value is final. */
-  #handleFieldEvent(event: Event): void {
-    const group = this.#getGroup(event);
-    if (group) queueMicrotask(() => this.#syncValue(group));
-  }
-
-  #syncValue(group: FormFieldGroup): void {
-    if (!this.values.set(group.path, getFieldValue(group))) return;
+  /** Takes in what the user typed in a field. */
+  syncValue(group: FormFieldGroup): void {
+    const value = readTypedValue(this, group);
+    if (value === UNREAD || !this.values.set(group.path, value)) return;
+    if (this.values.getRule(group.path)?.formatOn === 'input')
+      showFormatted(this, group);
     this.#handleValueChange(group.path);
   }
 
   /** Takes in values that were set on the elements without any event. */
   readAll(): void {
     this.scan();
-    for (const group of this.groups) this.#syncValue(group);
+    for (const group of this.groups) this.syncValue(group);
   }
 
   #handleValueChange(path: string): void {
@@ -206,26 +199,9 @@ export class FormController implements ReactiveController {
       values: this.getValues(),
       isDirty: this.values.isDirty,
     };
+    this.extras.handleChange(path);
     this.emit('form-change', detail);
     this.host.onValuesChange?.(detail.values, detail);
-  }
-
-  #handleFocusOut(event: FocusEvent): void {
-    const group = this.#getGroup(event);
-    if (!group) return;
-    // Moving between the radios or boxes of one field is not leaving it.
-    const next = event.relatedTarget as Node | null;
-    if (next && group.elements.some((element) => element.contains(next)))
-      return;
-    // The window lost focus: the field still has it.
-    if (
-      !next &&
-      group.elements.includes(this.host.ownerDocument.activeElement as never)
-    )
-      return;
-    this.#syncValue(group);
-    this.setTouched(group.path, true);
-    this.host.onBlur?.(group.path);
   }
 
   /** Marks a field touched or not; a touched one is checked when checks run on blur. */
@@ -244,25 +220,13 @@ export class FormController implements ReactiveController {
   }
 
   getState(): WarFormState {
-    const errors = this.checks.errors;
-    return {
-      values: this.getValues(),
-      initialValues: createFormCopy(this.values.initial),
-      errors,
-      isDirty: this.values.isDirty,
-      isTouched: this.values.touched.size > 0,
-      isValid: Object.keys(errors).length === 0,
-      isValidating: this.checks.pending > 0,
-      isSubmitting: this.submission.isSubmitting,
-      dirtyFields: this.values.dirtyFields,
-      touchedFields: [...this.values.touched],
-      submitCount: this.submission.submitCount,
-    };
+    return createStateCopy(this);
   }
 
   /** Reflects the state on the host and tells of changed flags; not inside a batch. */
   syncState(): void {
     if (this.subscriptions.depth) return;
+    this.extras.align();
     const flags = {
       dirty: this.values.isDirty,
       invalid: Object.keys(this.checks.errors).length > 0,
