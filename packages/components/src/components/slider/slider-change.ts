@@ -8,8 +8,7 @@ import { getEffectiveCommitOn, getEffectiveValidateOn, getEffectiveDebounce } fr
 import { resolvePrecision, snapAndClamp } from './slider-model.js';
 import type { WarSliderChangeSource, WarSliderInteractionCause, WarSliderEventDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { syncToMediaVolume } from './slider-media.js';
-import { syncToLinked, handleTriggerFeedback } from './slider-optional-calls.js';
+import { syncToMediaVolume, syncToLinked, handleTriggerFeedback } from './slider-optional-calls.js';
 import { handleWarnTransition, syncValidity } from './slider-validation.js';
 import { handleZoneTransition, emitClamp, emitSliderEvent } from './slider-events.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';

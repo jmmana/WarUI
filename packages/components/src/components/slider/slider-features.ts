@@ -46,6 +46,10 @@ export const sliderFeatures = defineFeatures({
     props: { link: '' },
     load: () => import('./features/link-group.js'),
   },
+  media: {
+    props: { media: null },
+    load: () => import('./features/media.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

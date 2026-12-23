@@ -26,7 +26,9 @@ function mount(attributes: Record<string, string>): WarSlider {
   for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
   const linked = document.createElement('input');
   linked.id = 'linked';
-  document.body.append(linked, el);
+  const player = document.createElement('audio');
+  player.id = 'player';
+  document.body.append(linked, player, el);
   return el;
 }
 
@@ -183,4 +185,14 @@ describeLazyFeature(
     );
   },
   (el) => Number(el.getValue()) + Number(document.querySelector<WarSlider>('#peer')!.getValue()) === 100,
+);
+
+describeLazyFeature(
+  'media',
+  { media: '#player' },
+  (el) =>
+    part(el, '.thumb').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true, composed: true, cancelable: true }),
+    ),
+  () => document.querySelector<HTMLMediaElement>('#player')!.volume === 0,
 );

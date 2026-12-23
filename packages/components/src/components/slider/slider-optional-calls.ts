@@ -81,3 +81,28 @@ export function syncRegisterLinkGroup(host: SliderHost): void {
 export function syncUnregisterLinkGroup(host: SliderHost): void {
   host.feature<typeof import('./features/link-group.js')>('linkGroup')?.syncUnregisterLinkGroup(host);
 }
+
+/** Attaches the media element named by `media`. */
+export function syncAttachMediaElement(host: SliderHost): void {
+  host.feature<typeof import('./features/media.js')>('media')?.syncAttachMediaElement(host);
+}
+
+/** Detaches the media element, if one was attached. */
+export function closeMediaElement(host: SliderHost): void {
+  host.feature<typeof import('./features/media.js')>('media')?.closeMediaElement(host);
+}
+
+/** Writes the value to the media volume. */
+export function syncToMediaVolume(host: SliderHost): void {
+  host.feature<typeof import('./features/media.js')>('media')?.syncToMediaVolume(host);
+}
+
+/** Writes the muted state to the media element. */
+export function syncMutedToMedia(host: SliderHost): void {
+  host.feature<typeof import('./features/media.js')>('media')?.syncMutedToMedia(host);
+}
+
+/** Seeks the media element to a committed value. */
+export function handleCommitMediaSeek(host: SliderHost, timeSeconds: number): void {
+  host.feature<typeof import('./features/media.js')>('media')?.handleCommitMediaSeek(host, timeSeconds);
+}

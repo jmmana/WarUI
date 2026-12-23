@@ -4,7 +4,7 @@ import { getEffectiveValidateOn, getEffectiveDebounce } from './slider-validatio
 import type { WarSliderInteractionCause, WarSliderEventDetail, WarSliderInteractionDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleTriggerDeviceConfirmation } from './slider-streaming.js';
-import { handleCommitMediaSeek } from './slider-media.js';
+import { handleCommitMediaSeek } from './slider-optional-calls.js';
 import { syncPersistedValue, updateInteractionStats } from './slider-persistence.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { emitSpeedChange } from './slider-modes.js';
