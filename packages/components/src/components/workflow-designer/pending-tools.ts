@@ -15,6 +15,7 @@ const COMMANDS = [
   'workflowDelete',
 ] as const;
 
+/** Renders the disabled toolbar and the empty space of the palette. */
 export function renderPendingTools(host: WarWorkflowDesigner, t: Translate) {
   const isEditable = !host.isLocked;
   return html`<div
