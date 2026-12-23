@@ -76,10 +76,6 @@ export interface SearchBoxInternals {
   hideTip: () => void;
   tool(part: string, label: string, symbol: string, run: () => void, pressed?: boolean): import("lit").TemplateResult<1>;
   renderTools(): (symbol | import("lit").TemplateResult<1>)[];
-  renderMetaValues(suggestion: Suggestion): typeof nothing | import("lit").TemplateResult<1>;
-  renderPopup(): typeof nothing | import("lit").TemplateResult<1>;
-  kindLabel(kind: Entry['kind']): string;
-  renderLabel(entry: Entry): unknown;
   renderMeta(): import("lit").TemplateResult<1>[];
   renderRecovery(): typeof nothing | import("lit").TemplateResult<1>;
   removeFilter(filter: string): void;
