@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 /** Components whose style element holds dynamic CSS: server output, escaping and hydration. */
 import { afterEach, expect, it } from 'vitest';
-import { render } from 'lit';
 
 // Hydrate support must be in place before anything evaluates lit-element, so the rest is imported after it.
 await import('@lit-labs/ssr-client/lit-element-hydrate-support.js');
 const { mountServerShadow } = await import('./test-support/hydration-test.js');
-const { LitElement } = await import('lit');
+const { LitElement, render } = await import('lit');
 const prototype = LitElement.prototype as unknown as Record<string, unknown>;
 const hydratingRoot = prototype['createRenderRoot'];
 const { renderToString } = await import('./test-support/ssr-test.js');

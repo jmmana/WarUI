@@ -6,17 +6,6 @@ import { renderToString } from './test-support/ssr-test.js';
 
 const modules = import.meta.glob('./components/*/war-*.ts');
 
-/**
- * Tags that cannot render yet, each with the reason. Both wait for the shared
- * SVG <title> helper of fix/bar-chart-server-render; remove them when it merges.
- */
-const KNOWN_FAILURES: Record<string, string> = {
-  'war-bar-chart':
-    'a binding inside <title>, which server rendering cannot mark (fixed on its own branch).',
-  'war-diagram':
-    'a binding inside <title> in diagram-render.ts (fixed with the chart titles).',
-};
-
 /** Attributes that reach dynamic CSS inside a style element. */
 const STYLE_CASES: [string, Record<string, string>][] = [
   ['war-grid-system', { 'print-columns': '2' }],
@@ -38,7 +27,6 @@ it('renders every component with no attributes in plain Node', async () => {
 
   const failures: string[] = [];
   for (const tag of tags) {
-    if (tag in KNOWN_FAILURES) continue;
     try {
       await renderToString({ tag, attributes: {}, properties: {} });
     } catch (error) {
