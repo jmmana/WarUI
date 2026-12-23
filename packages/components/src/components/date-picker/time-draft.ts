@@ -15,13 +15,15 @@ export class TimeDraft {
   }
 
   /** A choice made in the popup: the value, or the draft until Apply. */
-  handleChange(value: string): boolean {
+  handleChange(chosen: string): boolean {
     const { host } = this.time;
+    const value = this.time.shiftGap(chosen);
     if (host.commitMode !== 'confirm' || !host.open) return host.commit(value);
     this.value = value;
-    this.time.notice = value
-      ? host.text('TimeChosen', { value: this.time.formatValue(value) })
-      : '';
+    if (value === chosen)
+      this.time.notice = value
+        ? host.text('TimeChosen', { value: this.time.formatValue(value) })
+        : '';
     host.requestUpdate();
     return true;
   }

@@ -41,6 +41,9 @@ export abstract class WarTimeModeField extends WarCalendarField {
     cancelLabel: { attribute: 'cancel-label' },
     numberingSystem: { attribute: 'numbering-system' },
     timeZone: { attribute: 'time-zone' },
+    dstGapPolicy: { attribute: 'dst-gap-policy' },
+    dstOverlapPolicy: { attribute: 'dst-overlap-policy' },
+    columnLabels: { attribute: false },
     wheelLoop: { type: Boolean, attribute: 'wheel-loop' },
     columnHeight: { type: Number, attribute: 'column-height' },
     scrollBehavior: { attribute: 'scroll-behavior' },
@@ -105,6 +108,14 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare numberingSystem: string | undefined;
   /** IANA zone whose clock "now" and moments with an offset are read in. */
   declare timeZone: string | undefined;
+  /** A time `timeZone` skips: moved on (default) or back, or not offered. */
+  declare dstGapPolicy: 'forward' | 'backward' | 'disable' | undefined;
+  /** Which of a repeated time is meant; `ask` shows both offsets. */
+  declare dstOverlapPolicy: 'earlier' | 'later' | 'ask' | undefined;
+  /** Names of the columns instead of the locale's, as in war-date-time-picker. */
+  declare columnLabels:
+    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | undefined;
   /** The time columns go round with no end. */
   declare wheelLoop: boolean | undefined;
   /** Height of the time columns in pixels; never less than three entries. */

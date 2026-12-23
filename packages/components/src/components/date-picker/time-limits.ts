@@ -5,6 +5,7 @@ import {
 } from '@warlockcode/warui-core/datetime/plain-time';
 import { devWarn } from '../../base/dev-warn.js';
 import { getWallText } from './time-zone.js';
+import { isRefusedByGap } from './time-dst.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
 export type TimeRefusal = 'minTime' | 'maxTime' | 'disabled';
@@ -75,7 +76,9 @@ export function getTimeRefusal(
       seconds < end
     );
   });
-  return inRange || isRefusedByCallback(host, day, seconds)
+  return inRange ||
+    isRefusedByGap(host, day, seconds) ||
+    isRefusedByCallback(host, day, seconds)
     ? 'disabled'
     : undefined;
 }

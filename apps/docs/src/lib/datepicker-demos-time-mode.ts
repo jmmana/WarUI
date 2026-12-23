@@ -258,4 +258,48 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       'column-height': '200',
     },
   },
+  'DATE-A07-F23': {
+    title: 'Localized labels, numerals and RTL',
+    description:
+      'Digits, AM and PM, and direction follow the language; column names can be replaced.',
+    expectedBehavior:
+      'Arabic digits, laid out right to left. The button renames the columns at once.',
+    attributes: {
+      label: 'وقت البدء',
+      lang: 'ar-EG',
+      dir: 'rtl',
+      mode: 'time',
+      'numbering-system': 'arab',
+      'hour-cycle': 'h23',
+      value: '18:05',
+    },
+    actions: {
+      'Rename columns': (picker) =>
+        void ((picker as WarDatePicker).columnLabels = {
+          hour: 'الساعة',
+          minute: 'الدقيقة',
+        }),
+    },
+  },
+  'DATE-A07-F24': {
+    title: 'DST gaps, overlaps and time zones',
+    description:
+      'In a time zone, a skipped time is moved and a repeated one asks for its offset.',
+    expectedBehavior:
+      'Choosing 02 gives 03:00, as 02:00 does not exist that day in Berlin.',
+    attributes: {
+      label: 'Backup at',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      'minute-step': '30',
+      'time-zone': 'Europe/Berlin',
+      'dst-overlap-policy': 'ask',
+      value: '2027-03-28T01:00',
+    },
+    actions: {
+      'Go to the repeated hour': (picker) => {
+        picker.value = '2026-10-25T02:30';
+      },
+    },
+  },
 };

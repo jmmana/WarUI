@@ -32,6 +32,8 @@ import type { TimeFieldController } from './time-field-controller.js';
  * @csspart time - Time columns of the time modes.
  * @csspart now - Button that sets the current time.
  * @csspart option-reason - Why a time is disabled.
+ * @csspart offsets - The two offsets of a repeated time.
+ * @csspart offset - One of the two offsets.
  * @fires {CustomEvent<{value: string}>} war-before-change - Cancelable; the user is about to change the value.
  * @fires {CustomEvent<{value: string}>} war-change - The user changed the value.
  * @fires {CustomEvent<{value: string}>} war-date-change - With a time mode: the day changed.

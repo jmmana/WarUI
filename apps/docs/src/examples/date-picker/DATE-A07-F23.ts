@@ -1,4 +1,8 @@
-import { extraDemosA } from '../../lib/datepicker-demos-extra-a.js';
-import { featureExample } from '../../lib/datetime-feature.js';
+import { datePickerExample } from '../../lib/date-pickers-example.js';
+import { timeModeDemos } from '../../lib/datepicker-demos-time-mode.js';
 
-export default featureExample('DATE-A07-F23', extraDemosA['DATE-A07-F23']!);
+export default datePickerExample({
+  featureId: 'DATE-A07-F23',
+  tag: 'war-date-picker',
+  ...timeModeDemos['DATE-A07-F23']!,
+});

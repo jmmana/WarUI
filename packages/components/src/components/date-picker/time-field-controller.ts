@@ -15,6 +15,7 @@ import { handleNow } from './time-now.js';
 import { renderTimePanel } from './time-panel-view.js';
 import { handleDayPick } from './time-day.js';
 import { handleSetTime } from './time-set.js';
+import { getInstant, getShiftedValue } from './time-dst.js';
 import { TimeDraft } from './time-draft.js';
 import { TimeSlots } from './time-slots.js';
 import { formatClock, formatShownValue, parseTypedValue } from './time-text.js';
@@ -44,6 +45,44 @@ export class TimeFieldController implements ReactiveController {
     });
     this.segments = new TimeSegments(host);
     this.draft = new TimeDraft(this);
+  }
+
+  /** The offset chosen for one repeated time. */
+  private overlap: { value: string; side: 'earlier' | 'later' } | undefined;
+
+  /** The offset meant for a repeated time. */
+  getOverlap(value: string): 'earlier' | 'later' | undefined {
+    return this.overlap?.value === value ? this.overlap.side : undefined;
+  }
+
+  /** The user picks one of the two offsets of the chosen time. */
+  handleOverlap(side: 'earlier' | 'later'): void {
+    const value = this.current;
+    this.overlap = { value, side };
+    this.host.handleTimeEvent('time-change', this.getTimeDetail(value));
+    this.host.requestUpdate();
+  }
+
+  /** A time the zone skips, moved; the move is announced and sent as an event. */
+  shiftGap(value: string): string {
+    const moved = getShiftedValue(this.host, value);
+    if (moved === value) return value;
+    this.adjusted = { from: value, to: moved };
+    this.notice = this.host.text('TimeAdjusted', {
+      time: formatClock(this.host, getValueSeconds(moved)!),
+    });
+    return moved;
+  }
+
+  /** The time of a value, and with a `timeZone` the moment it names. */
+  private getTimeDetail(value: string): { value: string; instant?: string } {
+    const seconds = getValueSeconds(value);
+    const time =
+      seconds === undefined
+        ? ''
+        : formatJoinedValue('', seconds, this.host.showSeconds);
+    const instant = getInstant(this.host, value, this.getOverlap(value));
+    return instant ? { value: time, instant } : { value: time };
   }
 
   /** The draft while there is one, or else the value. */
@@ -111,6 +150,9 @@ export class TimeFieldController implements ReactiveController {
   }
 
   hostUpdated(): void {
+    // The popup says its language even when the page writes another one.
+    const dialog = this.host.renderRoot.querySelector('dialog');
+    if (dialog) dialog.lang = this.host.locale;
     this.input.handleRendered();
     this.handleStep();
     this.draft.handleClosed();
@@ -146,7 +188,7 @@ export class TimeFieldController implements ReactiveController {
       return value;
     }
     const rounded = getRoundedValue(this.host, this.slots, value);
-    if (rounded === undefined) return value;
+    if (rounded === undefined) return this.shiftGap(value);
     queueMicrotask(() => this.handleRounded(rounded));
     return formatJoinedValue(
       getValueDay(value),
@@ -203,9 +245,10 @@ export class TimeFieldController implements ReactiveController {
     const value = host.value;
     const seconds = getValueSeconds(value);
     this.checked = value;
-    this.notice = value
-      ? host.text('TimeChosen', { value: this.formatValue(value) })
-      : '';
+    if (this.adjusted?.to !== value || !host.timeZone)
+      this.notice = value
+        ? host.text('TimeChosen', { value: this.formatValue(value) })
+        : '';
     if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
     this.adjusted = undefined;
     this.handleRefused(value, seconds);
@@ -215,12 +258,7 @@ export class TimeFieldController implements ReactiveController {
     )
       host.handleTimeEvent('date-change', { value: getValueDay(value) });
     if (seconds !== getValueSeconds(previous))
-      host.handleTimeEvent('time-change', {
-        value:
-          seconds === undefined
-            ? ''
-            : formatJoinedValue('', seconds, host.showSeconds),
-      });
+      host.handleTimeEvent('time-change', this.getTimeDetail(value));
   }
 
   private handleRefused(value: string, seconds: number | undefined): void {

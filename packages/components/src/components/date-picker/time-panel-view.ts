@@ -13,6 +13,7 @@ import {
 import { formatDigits } from './time-digits.js';
 import { getWallText } from './time-zone.js';
 import { getNowTarget } from './time-now.js';
+import { renderOffsets } from './time-offsets.js';
 import { getHourCycle, getPeriodLabels } from './time-text.js';
 import type { TimeFieldController } from './time-field-controller.js';
 
@@ -59,6 +60,8 @@ function renderColumn(
 
 function getUnitLabel(view: View, key: string, step: number): string {
   const { host } = view.time;
+  const own = host.columnLabels?.[key.slice(0, -1).toLowerCase() as 'hour'];
+  if (own) return own;
   return step > 1 ? host.text(`Step${key}`, { step }) : host.text(key);
 }
 
@@ -143,7 +146,10 @@ function renderPeriods(view: View): TemplateResult {
       at,
     );
   });
-  return renderTimeColumn(time.host.text('DayPeriod'), options);
+  return renderTimeColumn(
+    time.host.columnLabels?.period ?? time.host.text('DayPeriod'),
+    options,
+  );
 }
 
 function renderNow(time: TimeFieldController): TemplateResult {
@@ -210,6 +216,29 @@ function renderBounds(
   </p>`;
 }
 
+/** Whether the language writes AM and PM before the hour, as Korean does. */
+function isPeriodFirst(locale: string): boolean {
+  const parts = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    hour12: true,
+  }).formatToParts(0);
+  return parts[0]?.type === 'dayPeriod';
+}
+
+/** The columns in the order of the language. */
+function renderColumns(view: View): unknown[] {
+  const { time } = view;
+  const { host } = time;
+  const twelve = isTwelveHour(getHourCycle(host)) && host.showMeridiem;
+  const periods = twelve ? renderPeriods(view) : nothing;
+  const clock = [
+    renderHours(view),
+    time.slots.hasMinutes() ? renderMinutes(view) : nothing,
+    host.showSeconds ? renderSeconds(view) : nothing,
+  ];
+  return isPeriodFirst(host.locale) ? [periods, ...clock] : [...clock, periods];
+}
+
 /** The columns of hours, minutes, seconds and day periods, with the Now button. */
 export function renderTimePanel(time: TimeFieldController): TemplateResult {
   const { host } = time;
@@ -225,16 +254,14 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
     chosen,
     hour: chosen === undefined ? first : Math.floor(chosen / 3600),
   };
-  const periods = isTwelveHour(getHourCycle(host)) && host.showMeridiem;
   return html`<div part="time">
     <div
       class="columns"
       @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
     >
-      ${renderHours(view)}${time.slots.hasMinutes() ? renderMinutes(view) : nothing}${host.showSeconds ? renderSeconds(view) : nothing}
-      ${periods ? renderPeriods(view) : nothing}
+      ${renderColumns(view)}
     </div>
-    ${host.showNowButton ? renderNow(time) : nothing}
+    ${renderOffsets(time)} ${host.showNowButton ? renderNow(time) : nothing}
     ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
     ${renderBounds(time, day)}
     <p class="sr" role="status">${time.notice}</p>
