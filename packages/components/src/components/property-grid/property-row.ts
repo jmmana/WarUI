@@ -8,6 +8,7 @@ import type {
   WarPropertyDescriptors,
 } from './property-grid-types.js';
 import type { GridState } from './grid-state.js';
+import type { Seen } from './visibility.js';
 import { type Translate } from './property-validation.js';
 import { getLoader } from './lazy-values.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -51,6 +52,8 @@ export interface PropertyRow {
   readonly busy: boolean;
   readonly changed: boolean;
   readonly message: string;
+  /** Hidden by a rule, shown by `showHiddenProperties`. */
+  readonly hidden?: boolean;
   /** A computed row that was just worked out again. */
   readonly recomputed?: boolean;
   /** The row above this one that holds the same object. */
@@ -77,6 +80,8 @@ export interface RowOptions {
   readonly text: Translate;
   /** Lists also what is closed or filtered out: for validation. */
   readonly all?: boolean;
+  /** Filled with whether each row a descriptor may hide is shown. */
+  readonly seen?: Seen;
   /** With `all`, how deep cycles are followed. */
   readonly cycleDepth?: number;
 }
@@ -114,16 +119,18 @@ export function createPropertyRow(
   const expandable = lazy || shape.expandable;
   const locked =
     isLocked(descriptor, parent, key) || type === 'opaque' || circular;
+  const label =
+    descriptor.label ?? (parent.items ? `[${key}]` : formatName(key));
   const draft = options.state.drafts.get(id);
   const broken = isFailed
     ? options.text('propertyGridReadError')
-    : getBrokenMessage(options, parent, descriptor, values) ||
+    : getBrokenMessage(options, parent, descriptor, values, label) ||
       getTypeMessage(options, value, circular);
   return {
     kind: 'property',
     id,
     path,
-    label: descriptor.label ?? (parent.items ? `[${key}]` : formatName(key)),
+    label,
     level: parent.level,
     descriptor,
     type,

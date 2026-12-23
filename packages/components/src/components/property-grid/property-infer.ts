@@ -10,15 +10,18 @@ const HEX_COLOR = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The editor type a value suggests when no descriptor names one. */
-export function resolveInferredType(value: unknown): WarPropertyType {
+export function resolveInferredType(
+  value: unknown,
+  semantic = true,
+): WarPropertyType {
   if (typeof value === 'boolean') return 'boolean';
   if (typeof value === 'number') return 'number';
   if (value instanceof Date) return 'date';
   if (Array.isArray(value)) return 'array';
   if (isEditableObject(value)) return 'object';
   if (typeof value !== 'string') return 'text';
-  if (HEX_COLOR.test(value)) return 'color';
-  if (ISO_DATE.test(value)) return 'date';
+  if (semantic && HEX_COLOR.test(value)) return 'color';
+  if (semantic && ISO_DATE.test(value)) return 'date';
   return value.includes('\n') ? 'multiline' : 'text';
 }
 
@@ -26,13 +29,14 @@ export function resolveInferredType(value: unknown): WarPropertyType {
 export function resolveType(
   descriptor: WarPropertyDescriptor,
   value: unknown,
+  semantic?: boolean,
 ): string {
   if (descriptor.type) return descriptor.type;
-  if (descriptor.editor) return 'custom';
+  if (typeof descriptor.editor === 'function') return 'custom';
   if (descriptor.options) return 'select';
   if (descriptor.properties) return 'object';
   if (descriptor.items) return 'array';
-  return resolveInferredType(value);
+  return resolveInferredType(value, semantic);
 }
 
 /** True for values shown as text that cannot be typed back. */

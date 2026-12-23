@@ -13,6 +13,7 @@ import { setInternalsValidity } from '../../functions/form/set-internals-validit
 import type * as Grid from './features/grid.js';
 import { propertyGridStyles } from './property-grid-styles.js';
 import type {
+  WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyEditor,
   WarPropertyGridView,
@@ -45,7 +46,15 @@ export type * from './property-grid-types.js';
  * @csspart status - Loading and empty messages.
  * @csspart retry - Retry button.
  * @fires {CustomEvent<WarPropertyChangeDetail>} war-change - Cancelable; a value is about to change.
- * @fires {CustomEvent<{value: unknown, path: WarPropertyPath}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
+ * @fires {CustomEvent<{value: unknown, path: WarPropertyPath, key: string, oldValue: unknown, newValue: unknown}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
+ * @fires {CustomEvent<{key: string, editorName: string, source: 'explicit' | 'type'}>} war-editor-resolved - A row got its editor, or another one.
+ * @fires {CustomEvent<{category: string}>} war-category-expanded - The user or `expandCategory` opened a category.
+ * @fires {CustomEvent<{category: string}>} war-category-collapsed - A category was closed.
+ * @fires {CustomEvent<{sortMode: WarPropertySortMode}>} war-sort-mode-change - `sortMode` changed.
+ * @fires {CustomEvent<{shown: string[], hidden: string[]}>} war-visibility-change - Properties appeared or went away.
+ * @fires {CustomEvent<{keys: string[]}>} war-property-reset - `reset`, `resetProperty`, `resetAll` or a reset button put values back.
+ * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.
+ * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  */
 export class WarPropertyGrid extends PropertyGridOptions {
@@ -95,7 +104,8 @@ export class WarPropertyGrid extends PropertyGridOptions {
 
   /** Several objects edited at once; when set, `value` is not used. */
   declare objects: readonly object[] | undefined;
-  declare descriptors: WarPropertyDescriptors | undefined;
+  declare descriptors:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined;
   /** Custom editors by the `type` name of a descriptor. */
   declare editors: Readonly<Record<string, WarPropertyEditor>> | undefined;
   declare view: WarPropertyGridView;
@@ -141,6 +151,21 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.readOnly = false;
     this.hasFailed = false;
     this.isFormDisabled = false;
+  }
+
+  /**
+   * Adds an editor that a descriptor can ask for by name; with `types`, only
+   * for properties of those types.
+   */
+  registerEditor(
+    name: string,
+    editor: WarPropertyEditor,
+    types?: readonly string[],
+  ): void {
+    this.editors = {
+      ...this.editors,
+      [name]: types ? Object.assign(editor.bind(null), { types }) : editor,
+    };
   }
 
   /** True once a frozen or sealed object was bound: it is copied, never written. */

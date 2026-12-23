@@ -40,6 +40,11 @@ export const rowStyles = css`
     );
     font-weight: 600;
   }
+  .heading {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .count {
     font-weight: 400;
     opacity: 0.75;
@@ -62,6 +67,19 @@ export const rowStyles = css`
   }
   [part~='changed'] .label {
     font-weight: 700;
+  }
+  [part~='hidden'] {
+    opacity: 0.6;
+  }
+  .lock,
+  .badge {
+    flex: none;
+    font-size: 0.8em;
+  }
+  .badge {
+    padding-inline: var(--war-space-1, 0.25rem);
+    border: 1px solid currentColor;
+    border-radius: var(--war-radius-sm, 0.25rem);
   }
   .dot {
     flex: none;
@@ -157,6 +175,19 @@ export const rowStyles = css`
     font-size: 0.8125em;
   }
   @media (forced-colors: active) {
+    [part~='hidden'] {
+      opacity: 0.6;
+    }
+    .lock,
+    .badge {
+      flex: none;
+      font-size: 0.8em;
+    }
+    .badge {
+      padding-inline: var(--war-space-1, 0.25rem);
+      border: 1px solid currentColor;
+      border-radius: var(--war-radius-sm, 0.25rem);
+    }
     .dot {
       background: CanvasText;
     }

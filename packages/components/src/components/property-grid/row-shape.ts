@@ -14,7 +14,12 @@ export const getRowType = (
 ): string => {
   if (value instanceof Map && host.collections?.map !== false) return 'map';
   if (value instanceof Set && host.collections?.set !== false) return 'set';
-  return isOpaque(value) ? 'opaque' : resolveType(descriptor, value);
+  // Asking for inference makes reading texts as colours or dates opt-in.
+  const semantic =
+    host.inferDescriptors !== true || host.inferenceRules?.semanticStrings;
+  return isOpaque(value)
+    ? 'opaque'
+    : resolveType(descriptor, value, Boolean(semantic));
 };
 
 /** Whether a row opens, and whether it points back to an object above it. */
@@ -30,8 +35,11 @@ export function getShape(
   // `expandLimit` follows cycles down to `maxDepth`.
   const circular = link !== undefined && host.cycles !== 'expandLimit';
   const single = values.length === 1;
+  // What no descriptor declares opens down to `inferenceDepth`.
+  const declared = parent.descriptors ?? parent.items;
   const expandable =
     !circular &&
+    (Boolean(declared) || path.length <= (host.inferenceDepth ?? Infinity)) &&
     path.length < (host.maxDepth ?? 100) &&
     ((type === 'object' && values.every(isEditableObject)) ||
       (type === 'array' && single && Array.isArray(value)) ||

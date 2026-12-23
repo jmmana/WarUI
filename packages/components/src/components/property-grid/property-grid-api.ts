@@ -5,6 +5,7 @@ import type * as Grid from './features/grid.js';
 import type {
   WarPropertyError,
   WarPropertyPath,
+  WarPropertyResolvedDescriptor,
   WarPropertySetOptions,
 } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -52,6 +53,39 @@ export abstract class PropertyGridApi extends WarElement {
     return grid ? read(grid, this as unknown as WarPropertyGrid) : fallback;
   }
 
+  /** Another name for `value`. */
+  get selectedObject(): object | undefined {
+    return this.value;
+  }
+
+  set selectedObject(value: object | undefined) {
+    this.value = value;
+  }
+
+  expandCategory(category: string): Promise<void> {
+    return this.#handle(
+      (grid, c) => grid.setCategory(c, category, true),
+      undefined,
+    );
+  }
+
+  collapseCategory(category: string): Promise<void> {
+    return this.#handle(
+      (grid, c) => grid.setCategory(c, category, false),
+      undefined,
+    );
+  }
+
+  /** `reset` of one property. */
+  resetProperty(path: string | WarPropertyPath): Promise<boolean> {
+    return this.reset(path);
+  }
+
+  /** `reset` of every property. */
+  resetAll(): Promise<boolean> {
+    return this.reset();
+  }
+
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {
     return this.#getFromGrid((grid, host) => grid.isDirty(host), false);
@@ -71,6 +105,14 @@ export abstract class PropertyGridApi extends WarElement {
 
   get canRedo(): boolean {
     return this.#getFromGrid((grid, host) => grid.hasStep(host, 'redo'), false);
+  }
+
+  /** A descriptor per row, as plain data; empty until the grid has drawn. */
+  getResolvedDescriptors(): WarPropertyResolvedDescriptor[] {
+    return this.#getFromGrid(
+      (grid, host) => grid.getResolvedDescriptors(host),
+      [],
+    );
   }
 
   /** The paths that differ from the clean copy. */

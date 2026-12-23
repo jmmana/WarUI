@@ -2,18 +2,23 @@
 import type {
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyCategoryOrder,
   WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
   WarPropertyHistoryOptions,
+  WarPropertyInferenceRules,
   WarPropertyPath,
   WarPropertyProposedChange,
+  WarPropertyResolvedDescriptor,
+  WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -27,7 +32,8 @@ import {
 
 type NativeElement = HTMLElement & {
   objects?: readonly object[] | undefined;
-  descriptors?: WarPropertyDescriptors | undefined;
+  descriptors?:
+    WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[] | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
   view?: WarPropertyGridView;
   search?: string;
@@ -78,6 +84,17 @@ type NativeElement = HTMLElement & {
   cycles?: 'link' | 'error' | 'expandLimit';
   maxDepth?: number;
   diagnostics?: WarPropertyDiagnosticsOptions | undefined;
+  groupByCategory?: boolean | undefined;
+  defaultCategory?: string | undefined;
+  categoryOrder?: WarPropertyCategoryOrder | undefined;
+  sortMode?: WarPropertySortMode | undefined;
+  showHiddenProperties?: boolean | undefined;
+  inferDescriptors?: boolean | undefined;
+  inferenceDepth?: number | undefined;
+  inferenceRules?: WarPropertyInferenceRules | undefined;
+  showModifiedIndicator?: boolean | undefined;
+  invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  selectedObject?: object | undefined;
 };
 
 export const WarPropertyGrid = defineComponent({
@@ -88,7 +105,11 @@ export const WarPropertyGrid = defineComponent({
       type: null as unknown as PropType<readonly object[] | undefined>,
     },
     descriptors: {
-      type: null as unknown as PropType<WarPropertyDescriptors | undefined>,
+      type: null as unknown as PropType<
+        | WarPropertyDescriptors
+        | readonly WarPropertyDescriptorEntry[]
+        | undefined
+      >,
     },
     editors: {
       type: null as unknown as PropType<
@@ -192,12 +213,68 @@ export const WarPropertyGrid = defineComponent({
         WarPropertyDiagnosticsOptions | undefined
       >,
     },
+    groupByCategory: { type: null as unknown as PropType<boolean | undefined> },
+    defaultCategory: { type: null as unknown as PropType<string | undefined> },
+    categoryOrder: {
+      type: null as unknown as PropType<WarPropertyCategoryOrder | undefined>,
+    },
+    sortMode: {
+      type: null as unknown as PropType<WarPropertySortMode | undefined>,
+    },
+    showHiddenProperties: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    inferDescriptors: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    inferenceDepth: { type: null as unknown as PropType<number | undefined> },
+    inferenceRules: {
+      type: null as unknown as PropType<WarPropertyInferenceRules | undefined>,
+    },
+    showModifiedIndicator: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    invalidCommitPolicy: {
+      type: null as unknown as PropType<'block' | 'allowAndFlag' | undefined>,
+    },
+    selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
     change: (event: CustomEvent<WarPropertyChangeDetail>) =>
       event instanceof CustomEvent,
     'value-change': (
-      event: CustomEvent<{ value: unknown; path: WarPropertyPath }>,
+      event: CustomEvent<{
+        value: unknown;
+        path: WarPropertyPath;
+        key: string;
+        oldValue: unknown;
+        newValue: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'editor-resolved': (
+      event: CustomEvent<{
+        key: string;
+        editorName: string;
+        source: 'explicit' | 'type';
+      }>,
+    ) => event instanceof CustomEvent,
+    'category-expanded': (event: CustomEvent<{ category: string }>) =>
+      event instanceof CustomEvent,
+    'category-collapsed': (event: CustomEvent<{ category: string }>) =>
+      event instanceof CustomEvent,
+    'sort-mode-change': (
+      event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+    ) => event instanceof CustomEvent,
+    'visibility-change': (
+      event: CustomEvent<{ shown: string[]; hidden: string[] }>,
+    ) => event instanceof CustomEvent,
+    'property-reset': (event: CustomEvent<{ keys: string[] }>) =>
+      event instanceof CustomEvent,
+    'validation-change': (
+      event: CustomEvent<{ key: string; valid: boolean; messages: string[] }>,
+    ) => event instanceof CustomEvent,
+    'descriptors-resolved': (
+      event: CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>,
     ) => event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
       event instanceof CustomEvent,
@@ -256,6 +333,17 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'cycles', props.cycles);
         syncProp(node, 'maxDepth', props.maxDepth);
         syncProp(node, 'diagnostics', props.diagnostics);
+        syncProp(node, 'groupByCategory', props.groupByCategory);
+        syncProp(node, 'defaultCategory', props.defaultCategory);
+        syncProp(node, 'categoryOrder', props.categoryOrder);
+        syncProp(node, 'sortMode', props.sortMode);
+        syncProp(node, 'showHiddenProperties', props.showHiddenProperties);
+        syncProp(node, 'inferDescriptors', props.inferDescriptors);
+        syncProp(node, 'inferenceDepth', props.inferenceDepth);
+        syncProp(node, 'inferenceRules', props.inferenceRules);
+        syncProp(node, 'showModifiedIndicator', props.showModifiedIndicator);
+        syncProp(node, 'invalidCommitPolicy', props.invalidCommitPolicy);
+        syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
     );
@@ -270,9 +358,63 @@ export const WarPropertyGrid = defineComponent({
             emit('change', event);
           },
           'on:war-value-change': (
-            event: CustomEvent<{ value: unknown; path: WarPropertyPath }>,
+            event: CustomEvent<{
+              value: unknown;
+              path: WarPropertyPath;
+              key: string;
+              oldValue: unknown;
+              newValue: unknown;
+            }>,
           ) => {
             emit('value-change', event);
+          },
+          'on:war-editor-resolved': (
+            event: CustomEvent<{
+              key: string;
+              editorName: string;
+              source: 'explicit' | 'type';
+            }>,
+          ) => {
+            emit('editor-resolved', event);
+          },
+          'on:war-category-expanded': (
+            event: CustomEvent<{ category: string }>,
+          ) => {
+            emit('category-expanded', event);
+          },
+          'on:war-category-collapsed': (
+            event: CustomEvent<{ category: string }>,
+          ) => {
+            emit('category-collapsed', event);
+          },
+          'on:war-sort-mode-change': (
+            event: CustomEvent<{ sortMode: WarPropertySortMode }>,
+          ) => {
+            emit('sort-mode-change', event);
+          },
+          'on:war-visibility-change': (
+            event: CustomEvent<{ shown: string[]; hidden: string[] }>,
+          ) => {
+            emit('visibility-change', event);
+          },
+          'on:war-property-reset': (event: CustomEvent<{ keys: string[] }>) => {
+            emit('property-reset', event);
+          },
+          'on:war-validation-change': (
+            event: CustomEvent<{
+              key: string;
+              valid: boolean;
+              messages: string[];
+            }>,
+          ) => {
+            emit('validation-change', event);
+          },
+          'on:war-descriptors-resolved': (
+            event: CustomEvent<{
+              descriptors: WarPropertyResolvedDescriptor[];
+            }>,
+          ) => {
+            emit('descriptors-resolved', event);
           },
           'on:war-name-width-change': (
             event: CustomEvent<{ nameWidth: number }>,

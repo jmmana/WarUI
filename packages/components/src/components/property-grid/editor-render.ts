@@ -5,7 +5,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import type { PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyValue } from './property-commit.js';
-import { isEqual, resolveKey } from './object-path.js';
+import { resolveKey } from './object-path.js';
+import { renderSelect } from './choice-editors.js';
 import { formatLink } from './name-render.js';
 import { formatScalar } from './property-infer.js';
 import {
@@ -14,6 +15,9 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { renderConverted } from './converted-editor.js';
+import { getEditorChoice } from './editor-choice.js';
+import { getErrorId, getLabelId, getReasonId } from './row-ids.js';
+export { getErrorId };
 import type * as Editors from './features/editors.js';
 
 /** What every editor shares. */
@@ -22,8 +26,14 @@ export interface EditorProps {
   readonly row: PropertyRow;
   readonly tab: number;
   readonly locked: boolean;
+  /** Disabled, which also takes it out of use for reading. */
+  readonly disabled: boolean;
   /** Id of the error message, when there is one. */
   readonly errorId: string | undefined;
+  /** Ids of what explains the editor: the error and the read-only reason. */
+  readonly describedBy: string | undefined;
+  /** Id of the name of the row. */
+  readonly labelId: string;
   /** The text to show: the rejected one, else the value's. */
   readonly draft: string | undefined;
 }
@@ -48,9 +58,16 @@ export const getPlaceholder = ({ context, row }: EditorProps) =>
     ? (context.host.mixedValueDisplay ?? context.text('propertyGridMixed'))
     : undefined;
 
-/** The id of the message of a row. */
-export const getErrorId = (row: PropertyRow): string =>
-  `error-${row.path.join('-').replace(/[\s\u0000]/g, '_')}`;
+/** Typed text as the type of the row: a number stays a number. */
+export function applyText(props: EditorProps, typed: string): void {
+  const value =
+    props.row.type !== 'number'
+      ? typed
+      : typed.trim() === ''
+        ? null
+        : Number(typed);
+  applyInput(props, value, typed);
+}
 
 function renderText(props: EditorProps): TemplateResult {
   const { row, tab, locked, errorId, draft } = props;
@@ -60,13 +77,15 @@ function renderText(props: EditorProps): TemplateResult {
     dir="auto"
     tabindex=${tab}
     aria-label=${row.label}
+    aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(errorId)}
+    aria-errormessage=${ifDefined(errorId)}
+    aria-describedby=${ifDefined(props.describedBy)}
     aria-required=${row.descriptor.required ? 'true' : 'false'}
     ?readonly=${locked}
     placeholder=${ifDefined(getPlaceholder(props))}
     .value=${live(draft ?? getText(row))}
-    @change=${(e: Event) => applyInput(props, getInput(e).value, getInput(e).value)}
+    @change=${(e: Event) => applyText(props, getInput(e).value)}
   />`;
 }
 
@@ -89,8 +108,10 @@ function renderNumber(props: EditorProps): TemplateResult {
     type="number"
     tabindex=${tab}
     aria-label=${row.label}
+    aria-labelledby=${props.labelId}
     aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(errorId)}
+    aria-errormessage=${ifDefined(errorId)}
+    aria-describedby=${ifDefined(props.describedBy)}
     ?readonly=${locked}
     min=${ifDefined(min)}
     max=${ifDefined(max)}
@@ -102,15 +123,18 @@ function renderNumber(props: EditorProps): TemplateResult {
 }
 
 function renderBoolean(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId, context } = props;
+  const { row, tab, locked, context } = props;
   return html`<input
       part="editor"
       type="checkbox"
       tabindex=${tab}
       aria-label=${row.label}
-      aria-describedby=${ifDefined(errorId)}
+      aria-labelledby=${props.labelId}
+      aria-describedby=${ifDefined(props.describedBy)}
       aria-checked=${row.mixed ? 'mixed' : String(row.value === true)}
-      ?disabled=${locked}
+      aria-readonly=${locked ? 'true' : 'false'}
+      ?disabled=${props.disabled}
+      @click=${(e: Event) => locked && e.preventDefault()}
       .checked=${live(!row.mixed && row.value === true)}
       .indeterminate=${live(row.mixed)}
       @change=${(e: Event) => applyInput(props, getInput(e).checked)}
@@ -121,44 +145,6 @@ function renderBoolean(props: EditorProps): TemplateResult {
           >`
         : nothing
     }`;
-}
-
-function renderSelect(props: EditorProps): TemplateResult {
-  const { row, tab, locked, errorId } = props;
-  const options = (row.descriptor.options ?? []).map((option) =>
-    typeof option === 'object' && option !== null
-      ? option
-      : { value: option, label: String(option) },
-  );
-  const found = row.mixed
-    ? -1
-    : options.findIndex((option) => isEqual(option.value, row.value));
-  return html`<select
-    part="editor"
-    tabindex=${tab}
-    aria-label=${row.label}
-    aria-invalid=${errorId ? 'true' : 'false'}
-    aria-describedby=${ifDefined(errorId)}
-    ?disabled=${locked}
-    @change=${(e: Event) => {
-      const chosen = options[Number(getInput(e).value)];
-      if (chosen) applyInput(props, chosen.value);
-    }}
-  >
-    ${
-      found < 0
-        ? html`<option value="" disabled .selected=${live(true)}>
-            ${getPlaceholder(props) ?? (getText(row) || '—')}
-          </option>`
-        : nothing
-    }
-    ${options.map(
-      (option, index) =>
-        html`<option value=${index} .selected=${live(index === found)}>
-          ${option.label}
-        </option>`,
-    )}
-  </select>`;
 }
 
 /** A circular value as a link to the row it repeats. */
@@ -212,13 +198,15 @@ function renderSummary({ context, row }: EditorProps): TemplateResult {
 const basic: Record<string, (props: EditorProps) => TemplateResult> = {
   text: renderText,
   number: renderNumber,
-  boolean: renderBoolean,
+  spinner: renderNumber,
+  checkbox: renderBoolean,
   select: renderSelect,
   object: renderSummary,
   array: renderSummary,
   map: renderSummary,
   set: renderSummary,
   opaque: renderSummary,
+  readonly: renderSummary,
 };
 
 /** Text being typed in a row: a re-render must not take it away. */
@@ -228,31 +216,46 @@ function getTyped(host: GridContext['host'], id: string): string | undefined {
   return row?.dataset.row === id ? input!.value : undefined;
 }
 
+function createProps(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+): EditorProps {
+  const { host } = context;
+  const locked = row.readOnly || host.readOnly || context.isDisabled;
+  const errorId = row.message ? getErrorId(row) : undefined;
+  const reason = row.readOnly && row.descriptor.readOnlyReason;
+  const reasonId = reason ? getReasonId(row) : undefined;
+  // A row that was locked meanwhile drops what was being typed.
+  const draft = locked
+    ? undefined
+    : (getState(host).drafts.get(row.id)?.text ?? getTyped(host, row.id));
+  return {
+    context,
+    row,
+    tab,
+    locked,
+    disabled: context.isDisabled,
+    errorId,
+    describedBy: [errorId, reasonId].filter(Boolean).join(' ') || undefined,
+    labelId: getLabelId(row),
+    draft,
+  };
+}
+
 /** The editor of a row; the less common ones arrive on their own. */
 export function renderEditor(
   context: GridContext,
   row: PropertyRow,
   tab: number,
 ): unknown {
-  const { host } = context;
-  const props: EditorProps = {
-    context,
-    row,
-    tab,
-    locked: row.readOnly || host.readOnly || context.isDisabled,
-    errorId: row.message ? getErrorId(row) : undefined,
-    draft: getState(host).drafts.get(row.id)?.text ?? getTyped(host, row.id),
-  };
-  const custom =
-    row.descriptor.editor ??
-    (host.editors && Object.hasOwn(host.editors, row.type)
-      ? host.editors[row.type]
-      : undefined);
+  const props = createProps(context, row, tab);
+  const { name, custom } = getEditorChoice(context, row);
   if (!custom && (row.descriptor.converter || row.value instanceof RegExp))
     return renderConverted(props);
-  if (!custom && Object.hasOwn(basic, row.type)) return basic[row.type]!(props);
-  if (!custom && !['multiline', 'color', 'date'].includes(row.type))
-    return renderText(props);
-  const editors = loadOptional<typeof Editors>(host, 'editors');
-  return editors ? editors.renderExtra(props, custom) : renderSummary(props);
+  if (!custom && Object.hasOwn(basic, name)) return basic[name]!(props);
+  const editors = loadOptional<typeof Editors>(context.host, 'editors');
+  return editors
+    ? editors.renderExtra(props, name, custom)
+    : renderSummary(props);
 }

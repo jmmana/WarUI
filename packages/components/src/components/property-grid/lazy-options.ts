@@ -1,0 +1,30 @@
+/**
+ * The options only the loaded grid reads. They are made reactive here, so that
+ * their names are not part of the first download. Before this runs they are
+ * plain fields, which is enough: there is nothing to draw again yet.
+ */
+import type { WarPropertyGrid } from './war-property-grid.js';
+
+const NAMES =
+  'onValueChange discovery arrays history computed announceComputed autoRefresh refreshIntervalMs conflictPolicy selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics groupByCategory defaultCategory categoryOrder sortMode showHiddenProperties inferDescriptors inferenceDepth inferenceRules showModifiedIndicator invalidCommitPolicy'.split(
+    ' ',
+  );
+
+const ready = new WeakSet<object>();
+
+/** Defines the accessors on the class and moves over what was already set. */
+export function applyLazyOptions(host: WarPropertyGrid): void {
+  const element = host.constructor as typeof WarPropertyGrid;
+  if (!ready.has(element)) {
+    ready.add(element);
+    for (const name of NAMES)
+      element.createProperty(name, { attribute: false });
+  }
+  const fields = host as unknown as Record<string, unknown>;
+  for (const name of NAMES) {
+    if (!Object.hasOwn(host, name)) continue;
+    const value = fields[name];
+    delete fields[name];
+    fields[name] = value;
+  }
+}

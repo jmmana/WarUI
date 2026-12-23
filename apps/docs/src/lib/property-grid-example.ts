@@ -22,6 +22,7 @@ export function propertyGridSources(
 export async function renderPropertyGrid(
   target: HTMLElement,
   properties: Partial<WarPropertyGrid>,
+  listeners: Readonly<Record<string, (event: Event) => void>> = {},
 ): Promise<WarPropertyGrid> {
   await import('@warlockcode/warui/components/property-grid/war-property-grid');
   const document = target.ownerDocument;
@@ -29,6 +30,9 @@ export async function renderPropertyGrid(
   const output = document.createElement('p');
   output.setAttribute('aria-live', 'polite');
   Object.assign(grid, properties);
+  // Added first: some events are sent while the grid draws for the first time.
+  for (const [name, listener] of Object.entries(listeners))
+    grid.addEventListener(name, listener);
   grid.addEventListener('war-change', (event) => {
     const { path, value, source } = (
       event as CustomEvent<WarPropertyChangeDetail>
@@ -71,6 +75,7 @@ export function addPanel(
   panel.style.whiteSpace = 'pre-wrap';
   target.append(panel);
   return (text) => {
-    panel.textContent = log && panel.textContent ? `${panel.textContent}\n${text}` : text;
+    panel.textContent =
+      log && panel.textContent ? `${panel.textContent}\n${text}` : text;
   };
 }
