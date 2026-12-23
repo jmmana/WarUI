@@ -3,7 +3,9 @@
 import '@warlockcode/warui/components/geo-map/war-geo-map';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGeoA11y,
   WarGeoClassMethod,
+  WarGeoInteractions,
   WarGeoMapFlow,
   WarGeoMapPoint,
   WarGeoMapProvider,
@@ -23,6 +25,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  a11y?: WarGeoA11y | undefined;
+  interactions?: WarGeoInteractions;
   regions?: WarGeoMapSource | WarGeoMapProvider | undefined;
   objectName?: string;
   featureKey?: string;
@@ -63,10 +67,13 @@ type NativeElement = HTMLElement & {
   error?: string;
   emptyText?: string;
   locale?: string;
+  interactionOptions?: unknown;
 };
 
 export interface WarGeoMapProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'a11y'
+  | 'interactions'
   | 'regions'
   | 'objectName'
   | 'featureKey'
@@ -107,6 +114,7 @@ export interface WarGeoMapProps extends Omit<
   | 'error'
   | 'emptyText'
   | 'locale'
+  | 'interactionOptions'
   | 'onRegionClick'
   | 'onPointClick'
   | 'onSelectionChange'
@@ -114,7 +122,13 @@ export interface WarGeoMapProps extends Omit<
   | 'onViewChange'
   | 'onLoad'
   | 'onDataError'
+  | 'onKeybindingConflict'
+  | 'onSequenceStep'
+  | 'onSequenceLoop'
+  | 'onSequenceEnd'
 > {
+  a11y?: WarGeoA11y | undefined;
+  interactions?: WarGeoInteractions;
   regions?: WarGeoMapSource | WarGeoMapProvider | undefined;
   objectName?: string;
   featureKey?: string;
@@ -155,6 +169,7 @@ export interface WarGeoMapProps extends Omit<
   error?: string;
   emptyText?: string;
   locale?: string;
+  interactionOptions?: unknown;
   onRegionClick?: (event: CustomEvent) => void;
   onPointClick?: (event: CustomEvent) => void;
   onSelectionChange?: (event: CustomEvent) => void;
@@ -162,11 +177,17 @@ export interface WarGeoMapProps extends Omit<
   onViewChange?: (event: CustomEvent) => void;
   onLoad?: (event: CustomEvent) => void;
   onDataError?: (event: CustomEvent) => void;
+  onKeybindingConflict?: (event: CustomEvent) => void;
+  onSequenceStep?: (event: CustomEvent) => void;
+  onSequenceLoop?: (event: CustomEvent) => void;
+  onSequenceEnd?: (event: CustomEvent) => void;
 }
 
 export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
   function WarGeoMap(
     {
+      a11y,
+      interactions,
       regions,
       objectName,
       featureKey,
@@ -207,6 +228,7 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
       error,
       emptyText,
       locale,
+      interactionOptions,
       onRegionClick,
       onPointClick,
       onSelectionChange,
@@ -214,6 +236,10 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
       onViewChange,
       onLoad,
       onDataError,
+      onKeybindingConflict,
+      onSequenceStep,
+      onSequenceLoop,
+      onSequenceEnd,
       ...attributes
     },
     ref,
@@ -224,6 +250,8 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'a11y', a11y);
+      syncProp(node, 'interactions', interactions);
       syncProp(node, 'regions', regions);
       syncProp(node, 'objectName', objectName);
       syncProp(node, 'featureKey', featureKey);
@@ -264,6 +292,7 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
       syncProp(node, 'error', error);
       syncProp(node, 'emptyText', emptyText);
       syncProp(node, 'locale', locale);
+      syncProp(node, 'interactionOptions', interactionOptions);
       const handleonRegionClick = (event: Event) => {
         onRegionClick?.(event as CustomEvent);
       };
@@ -292,6 +321,25 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
         onDataError?.(event as CustomEvent);
       };
       node.addEventListener('war-data-error', handleonDataError);
+      const handleonKeybindingConflict = (event: Event) => {
+        onKeybindingConflict?.(event as CustomEvent);
+      };
+      node.addEventListener(
+        'war-keybinding-conflict',
+        handleonKeybindingConflict,
+      );
+      const handleonSequenceStep = (event: Event) => {
+        onSequenceStep?.(event as CustomEvent);
+      };
+      node.addEventListener('war-sequence-step', handleonSequenceStep);
+      const handleonSequenceLoop = (event: Event) => {
+        onSequenceLoop?.(event as CustomEvent);
+      };
+      node.addEventListener('war-sequence-loop', handleonSequenceLoop);
+      const handleonSequenceEnd = (event: Event) => {
+        onSequenceEnd?.(event as CustomEvent);
+      };
+      node.addEventListener('war-sequence-end', handleonSequenceEnd);
       return () => {
         node.removeEventListener('war-region-click', handleonRegionClick);
         node.removeEventListener('war-point-click', handleonPointClick);
@@ -303,6 +351,13 @@ export const WarGeoMap = forwardRef<HTMLElement, WarGeoMapProps>(
         node.removeEventListener('war-view-change', handleonViewChange);
         node.removeEventListener('war-load', handleonLoad);
         node.removeEventListener('war-data-error', handleonDataError);
+        node.removeEventListener(
+          'war-keybinding-conflict',
+          handleonKeybindingConflict,
+        );
+        node.removeEventListener('war-sequence-step', handleonSequenceStep);
+        node.removeEventListener('war-sequence-loop', handleonSequenceLoop);
+        node.removeEventListener('war-sequence-end', handleonSequenceEnd);
       };
     });
 

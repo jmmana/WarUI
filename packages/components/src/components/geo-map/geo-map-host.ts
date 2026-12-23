@@ -12,7 +12,13 @@ export interface GeoTip {
   lines: string[];
 }
 
-export type GeoMapPart = 'layers' | 'tiles' | 'table' | 'tooltip' | 'legend';
+export type GeoMapPart =
+  'layers' | 'tiles' | 'table' | 'tooltip' | 'legend' | 'bindings';
+
+/** A camera sequence as the map draws it. */
+export interface GeoTour {
+  render(): unknown;
+}
 
 export interface GeoMapInternals {
   shapes: GeoShape[];
@@ -32,6 +38,7 @@ export interface GeoMapInternals {
   isTableOpen: boolean;
   announcement: string;
   isDragged: boolean;
+  tour: GeoTour | undefined;
   version: number;
   readonly clipId: string;
   renderPart(name: GeoMapPart): unknown;

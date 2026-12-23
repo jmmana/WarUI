@@ -48,9 +48,26 @@ export function handleClick(host: GeoMapHost, event: MouseEvent): void {
   }
 }
 
+/** Hands any key to the bindings, keeping a plain one from the page meanwhile. */
+function handleBoundKey(host: GeoMapHost, event: KeyboardEvent): void {
+  const target = getTarget(event.target);
+  if (!host.feature('bindings') && !event.ctrlKey && !event.metaKey)
+    if (KEYS.test(event.key)) event.preventDefault();
+  handleFeatureCall<typeof import('./features/bindings.js')>(
+    host,
+    'bindings',
+    (bindings) => bindings.handleKey(host, event, target),
+  );
+}
+
 /** Hands a key to the keyboard code, keeping it from the page meanwhile. */
 export function handleKeyDown(host: GeoMapHost, event: KeyboardEvent): void {
   const { key } = event;
+  // Keys of the application: the bindings decide, modifiers included.
+  if (host.interactionOptions) {
+    handleBoundKey(host, event);
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.altKey || !KEYS.test(key)) return;
   const target = getTarget(event.target);
   const loaded =

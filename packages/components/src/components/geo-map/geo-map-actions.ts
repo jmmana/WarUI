@@ -36,7 +36,8 @@ export function applyZoom(
     host,
     zoomAt(host.view, factor, px ?? width / 2, py ?? height / 2),
   );
-  if (moved)
+  // With `a11y.announcements` the view is described by that code instead.
+  if (moved && !host.a11y?.announcements)
     host.announcement = host.formatText('geoMapZoomLevel', {
       zoom: new Intl.NumberFormat(host.resolvedLocale, {
         maximumFractionDigits: 1,

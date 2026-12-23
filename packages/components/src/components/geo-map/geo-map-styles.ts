@@ -127,6 +127,24 @@ export const geoMapStyles = css`
   .state {
     min-block-size: 12rem;
   }
+  .keys,
+  .tour {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    font-size: 0.8125rem;
+  }
+  .keys dl,
+  .keys dd {
+    margin: 0;
+  }
+  .keys dl,
+  .keys dl div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
   .help {
     position: absolute;
     inline-size: 1px;

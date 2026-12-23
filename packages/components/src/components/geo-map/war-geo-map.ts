@@ -6,7 +6,6 @@ import {
   type GeoFit,
   type GeoView,
 } from '@warlockcode/warui-core/geo/view';
-import { defineFeatures } from '../../base/features.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -22,8 +21,14 @@ import type { GeoModel } from './geo-map-model.js';
 import { loadRegions } from './geo-map-source.js';
 import { renderGeoMap } from './geo-map-render.js';
 import { geoMapStyles } from './geo-map-styles.js';
+import { geoMapFeatures } from './geo-map-feature-list.js';
 import { GeoMapProps } from './geo-map-props.js';
-import { getGeoMapHost, type GeoMapPart, type GeoTip } from './geo-map-host.js';
+import {
+  getGeoMapHost,
+  type GeoMapPart,
+  type GeoTip,
+  type GeoTour,
+} from './geo-map-host.js';
 import type { GeoShape } from '@warlockcode/warui-core/geo/geo-types';
 import type {
   WarGeoMapExportKind,
@@ -51,6 +56,12 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent} war-view-change - The zoom or position changed.
  * @fires {CustomEvent} war-load - A provider or TopoJSON source delivered regions.
  * @fires {CustomEvent} war-data-error - The regions could not be read.
+ * @fires {CustomEvent} war-keybinding-conflict - A key was refused as reserved, or replaced another.
+ * @fires {CustomEvent} war-sequence-step - A camera sequence is at a step, or was interrupted.
+ * @fires {CustomEvent} war-sequence-loop - A looping sequence starts again.
+ * @fires {CustomEvent} war-sequence-end - A camera sequence finished.
+ * @csspart keys - The legend of the keys.
+ * @csspart tour - The buttons of a camera sequence.
  * @csspart chart - The whole component.
  * @csspart toolbar - Back, title and zoom buttons.
  * @csspart title - The heading.
@@ -96,42 +107,12 @@ export class WarGeoMap extends GeoMapProps {
     hiddenClasses: { state: true },
     isTableOpen: { state: true },
     announcement: { state: true },
+    tour: { state: true },
   };
 
   static override styles = [WarElement.styles, chartStyles, geoMapStyles];
 
-  /** Loaded when the application uses them. */
-  static override features = defineFeatures({
-    // On unless turned off: the core asks for these after reading the props.
-    keyboard: { props: {}, load: () => import('./features/keyboard.js') },
-    zoom: { props: {}, load: () => import('./features/zoom.js') },
-    tooltip: { props: {}, load: () => import('./features/tooltip.js') },
-    legend: { props: {}, load: () => import('./features/legend.js') },
-    projection: {
-      props: { projection: '', tileUrl: '' },
-      load: () => import('./features/projection.js'),
-    },
-    selection: {
-      props: { selectionMode: 'none', selected: [] },
-      load: () => import('./features/selection.js'),
-    },
-    drill: {
-      props: { drill: false, path: [] },
-      load: () => import('./features/drill.js'),
-    },
-    layers: {
-      props: { points: undefined, flows: undefined },
-      load: () => import('./features/layers.js'),
-    },
-    tiles: {
-      props: { tileUrl: '' },
-      load: () => import('./features/tiles.js'),
-    },
-    table: {
-      props: { table: 'toggle', isTableOpen: false },
-      load: () => import('./features/table.js'),
-    },
-  });
+  static override features = geoMapFeatures;
 
   declare private shapes: GeoShape[];
   declare private sourceState: '' | 'loading' | 'error';
@@ -144,6 +125,7 @@ export class WarGeoMap extends GeoMapProps {
   declare private hiddenClasses: string[];
   declare private isTableOpen: boolean;
   declare private announcement: string;
+  declare private tour: GeoTour | undefined;
 
   private model!: GeoModel;
   private colorScale!: GeoColors;
