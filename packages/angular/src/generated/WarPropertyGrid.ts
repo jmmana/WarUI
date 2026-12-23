@@ -162,6 +162,7 @@ type NativeElement = HTMLElement & {
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
       (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
+      (war-history-change)="handleonHistoryChange($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
       (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
@@ -328,6 +329,8 @@ export class WarPropertyGrid {
     output<CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>>();
   readonly descriptorDiagnostics =
     output<CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>>();
+  readonly historyChange =
+    output<CustomEvent<{ past: number; labels: string[] }>>();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
   readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
   readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
@@ -565,6 +568,15 @@ export class WarPropertyGrid {
     }>;
 
     this.descriptorDiagnostics.emit(customEvent);
+  }
+
+  protected handleonHistoryChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      past: number;
+      labels: string[];
+    }>;
+
+    this.historyChange.emit(customEvent);
   }
 
   protected handleonVariantChange(event: Event): void {

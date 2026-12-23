@@ -241,6 +241,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onValidationChange'
   | 'onDescriptorsResolved'
   | 'onDescriptorDiagnostics'
+  | 'onHistoryChange'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
   | 'onMetadataRecomputed'
@@ -392,6 +393,9 @@ export interface WarPropertyGridProps extends Omit<
   onDescriptorDiagnostics?: (
     event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
   ) => void;
+  onHistoryChange?: (
+    event: CustomEvent<{ past: number; labels: string[] }>,
+  ) => void;
   onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
   onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
   onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
@@ -502,6 +506,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onValidationChange,
       onDescriptorsResolved,
       onDescriptorDiagnostics,
+      onHistoryChange,
       onVariantChange,
       onDescriptorLoadError,
       onMetadataRecomputed,
@@ -717,6 +722,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-diagnostics',
         handleonDescriptorDiagnostics,
       );
+      const handleonHistoryChange = (event: Event) => {
+        onHistoryChange?.(
+          event as CustomEvent<{ past: number; labels: string[] }>,
+        );
+      };
+      node.addEventListener('war-history-change', handleonHistoryChange);
       const handleonVariantChange = (event: Event) => {
         onVariantChange?.(event as CustomEvent<{ from: string; to: string }>);
       };
@@ -781,6 +792,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-descriptor-diagnostics',
           handleonDescriptorDiagnostics,
         );
+        node.removeEventListener('war-history-change', handleonHistoryChange);
         node.removeEventListener('war-variant-change', handleonVariantChange);
         node.removeEventListener(
           'war-descriptor-load-error',

@@ -9,6 +9,7 @@ import {
   type EditorProps,
 } from '../editor-render.js';
 import { getState } from '../grid-state.js';
+import { closeGroup, openGroup, setStepLabel } from '../history.js';
 import type { WarPropertyEditor } from '../property-grid-types.js';
 
 import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
@@ -179,6 +180,10 @@ function renderCustom(props: EditorProps, editor: WarPropertyEditor): unknown {
       meta: row.descriptor.meta,
       mixed: row.mixed,
       commit: (value) => !locked && applyInput(props, value),
+      previous: known?.node,
+      setTransactionLabel: (label) => setStepLabel(context.host, label),
+      beginGroup: (label) => openGroup(context.host, label),
+      endGroup: () => closeGroup(context.host),
     });
   } catch {
     node = html`<span part="error"

@@ -81,6 +81,13 @@ export interface WarPropertyEditorContext {
   readonly mixed: boolean;
   /** Writes a new value; false when it was invalid or the change was canceled. */
   commit(value: unknown): boolean;
+  /** What the editor returned last time: give it back to update it in place. */
+  readonly previous?: unknown;
+  /** Names the undo step of the next commit, or of the group. */
+  setTransactionLabel(label: string): void;
+  /** The commits until `endGroup` are one undo step. */
+  beginGroup(label?: string): void;
+  endGroup(): void;
 }
 
 /**

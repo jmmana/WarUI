@@ -174,6 +174,8 @@ export interface WarPropertyPatchOperation {
 export interface WarPropertyHistoryOptions {
   readonly enabled?: boolean;
   readonly limit?: number;
+  /** Another object keeps the steps; those that no longer fit are skipped. */
+  readonly keepOnReplace?: boolean;
 }
 
 export interface WarPropertyHistoryState {
@@ -182,6 +184,8 @@ export interface WarPropertyHistoryState {
   /** Steps that can be undone and redone. */
   readonly past: number;
   readonly future: number;
+  /** The names of the steps that can be undone, oldest first. */
+  readonly labels: readonly string[];
 }
 
 /** One step of a path in records: a Map entry is told apart from a property. */

@@ -175,8 +175,10 @@ function applyTargets(
   if (kept) return;
   state.baselines = targets.map((target) => createBaseline(host, target));
   state.loads.clear();
-  state.past = [];
-  state.future = [];
+  if (!host.history?.keepOnReplace) {
+    state.past = [];
+    state.future = [];
+  }
   state.drafts.clear();
   state.sent.clear();
   state.pending.clear();

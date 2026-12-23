@@ -417,6 +417,9 @@ export const WarPropertyGrid = defineComponent({
     'descriptor-diagnostics': (
       event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
     ) => event instanceof CustomEvent,
+    'history-change': (
+      event: CustomEvent<{ past: number; labels: string[] }>,
+    ) => event instanceof CustomEvent,
     'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
       event instanceof CustomEvent,
     'descriptor-load-error': (event: CustomEvent<{ error: unknown }>) =>
@@ -624,6 +627,11 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('descriptor-diagnostics', event);
+          },
+          'on:war-history-change': (
+            event: CustomEvent<{ past: number; labels: string[] }>,
+          ) => {
+            emit('history-change', event);
           },
           'on:war-variant-change': (
             event: CustomEvent<{ from: string; to: string }>,
