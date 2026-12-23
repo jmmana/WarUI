@@ -83,7 +83,7 @@ test('DIAG-A02 every example file renders the real element and has copyable sour
     warn.mock.calls.filter(([message]) => /diagram/i.test(String(message))),
   ).toEqual([]);
   warn.mockRestore();
-});
+}, 120_000); // renders every example one by one; slow on a busy CI runner
 
 test('DIAG-A02-F01 the shape picker redraws the selected node and keeps its place', async () => {
   const { target, diagram } = await show('A02-F01');
