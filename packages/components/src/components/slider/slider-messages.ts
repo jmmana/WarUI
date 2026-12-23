@@ -171,27 +171,56 @@ export function formatSliderCatalogMessage(host: SliderHost, key: string, values
   if (typeof global === 'string' && global) {
     return formatMessage(global, locale, values);
   }
-  return catalog.format(key, locale, values);
+  return catalog.format(key, hydrating.has(host) ? 'en' : locale, values);
 }
 
-/** The hosts whose text download failed: their paint no longer waits for it. */
-const failedTexts = new WeakSet<SliderHost>();
+/** The longest the first paint waits for the texts; after it, it paints in English. */
+const FIRST_PAINT_WAIT_MS = 500;
 
-/** Load the built-in texts the locale needs; undefined when nothing has to wait. */
-export function loadSliderTexts(host: SliderHost): Promise<void> | undefined {
+/** The hosts hydrating server markup, whose first render uses the English texts. */
+const hydrating = new WeakSet<SliderHost>();
+
+/** The built-in download the locale still needs, if any. */
+function getPendingTexts(host: SliderHost): Promise<void> | undefined {
   const locale = host.resolvedLocale;
   const lang = locale.split('-')[0]!.toLowerCase();
   const loader = SLIDER_LOCALE_LOADERS[lang];
-  if (!loader || failedTexts.has(host) || catalog.has('sliderField', locale))
+  if (!loader || catalog.has('sliderField', locale)) return undefined;
+  return loader().then((pack) => {
+    if (!catalog.has('sliderField', locale)) catalog.register(lang, pack);
+  });
+}
+
+/**
+ * Run the first update so the slider is never left unpainted or half translated.
+ * Server markup is hydrated in English and translated by the next update, because
+ * Lit keeps the server text where the first client value differs from it.
+ * A client render waits for its language, but only for a moment.
+ */
+export function handleFirstPaint(host: SliderHost, update: () => void): void | Promise<void> {
+  if (host.renderRoot.querySelector(':not(style)')) {
+    if (!SLIDER_LOCALE_LOADERS[host.resolvedLocale.split('-')[0]!.toLowerCase()])
+      return update();
+    hydrating.add(host);
+    try {
+      update();
+    } finally {
+      hydrating.delete(host);
+    }
+    host.requestUpdate();
     return undefined;
-  return loader().then(
-    (pack) => {
-      if (!catalog.has('sliderField', locale)) catalog.register(lang, pack);
-    },
-    () => {
-      failedTexts.add(host);
-    },
-  );
+  }
+  const texts = getPendingTexts(host);
+  if (!texts) return update();
+  return new Promise<void>((done) => {
+    const timer = setTimeout(done, FIRST_PAINT_WAIT_MS);
+    // A failure paints in English; `syncCatalog` asks again on a later update.
+    const settle = () => {
+      clearTimeout(timer);
+      done();
+    };
+    void texts.then(settle, settle);
+  }).then(update);
 }
 
 /** Executes syncCatalog for the slider. */

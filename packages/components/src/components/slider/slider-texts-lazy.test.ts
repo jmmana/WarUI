@@ -44,7 +44,7 @@ describe('slider: texts and styles that download when used', () => {
     expect(slider.shadowRoot!.querySelector('.base')).not.toBeNull();
     await new Promise((done) => setTimeout(done, 20));
     slider.requestUpdate();
-    await vi.waitFor(() => expect(readText(slider)).not.toBe('Read only'));
+    await vi.waitFor(() => expect(readText(slider)).not.toBe('Read-only'));
     expect(load).toHaveBeenCalledTimes(3);
   });
 
@@ -75,6 +75,42 @@ describe('slider: texts and styles that download when used', () => {
   it('paints a built-in language from the first frame', async () => {
     const slider = mount({ locale: 'pl' });
     await slider.updateComplete;
-    expect(readText(slider)).not.toBe('Read only');
+    expect(readText(slider)).not.toBe('Read-only');
+  });
+
+  it('stops waiting when the download never ends, then translates', async () => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    loaders['ar'] = () => held.then(original['ar']);
+    const slider = mount({ locale: 'ar' });
+    await slider.updateComplete;
+    expect(slider.shadowRoot!.querySelector('.base')).not.toBeNull();
+    expect(readText(slider)).toBe('Read-only');
+    release();
+    await vi.waitFor(() => expect(readText(slider)).not.toBe('Read-only'));
+  });
+
+  it('does not hold later updates while a new language downloads', async () => {
+    const slider = mount({ value: 10 });
+    await slider.updateComplete;
+    loaders['fr'] = () => new Promise(() => {});
+    slider.locale = 'fr';
+    slider.value = 40;
+    slider.disabled = true;
+    await new Promise((done) => setTimeout(done, 20));
+    const root = slider.shadowRoot!;
+    const thumb = root.querySelector('[role="slider"]')!;
+    expect(thumb.getAttribute('aria-valuenow')).toBe('40');
+    expect(thumb.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('paints after being removed while waiting and connected again', async () => {
+    loaders['de'] = () => new Promise(() => {});
+    const slider = mount({ locale: 'de' });
+    await new Promise((done) => setTimeout(done, 0));
+    slider.remove();
+    document.body.appendChild(slider);
+    await slider.updateComplete;
+    expect(slider.shadowRoot!.querySelector('.base')).not.toBeNull();
   });
 });
