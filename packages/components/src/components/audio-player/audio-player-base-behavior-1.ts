@@ -12,7 +12,11 @@ import { WarKitElement } from '../../base/war-kit-element.js';
 /** Behavior group 1 of the audio-player. */
 export class AudioPlayerBaseBehavior1 extends WarKitElement {
   /** The real audio element. */
-  readonly media: HTMLAudioElement = document.createElement('audio');
+  readonly media = (
+    typeof document === 'undefined'
+      ? { addEventListener: () => undefined } // Plain Node: an inert placeholder.
+      : document.createElement('audio')
+  ) as HTMLAudioElement;
 
   /** Transcript search matches. */
   searchHits: number[] = [];

@@ -41,7 +41,7 @@ export function getLayerMode(host: SpinnerHost): LayerMode | undefined {
 
 /** Computes hasAnchor for WarSpinner. */
 export function hasAnchor(host: SpinnerHost): boolean {
-  if (host.anchor instanceof Element) return true;
+  if (typeof Element !== 'undefined' && host.anchor instanceof Element) return true;
   return typeof host.anchor === 'string' && host.anchor.trim() !== '';
 }
 

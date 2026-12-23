@@ -65,17 +65,17 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
     host.updateResponsiveColumns();
   }
   if (changes.has('stripItemWidth'))
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-strip-width',
       `${Math.max(1, Number(host.stripItemWidth) || 180)}px`
     );
   if (changes.has('snap')) {
     const mode = host.snap === 'start' || host.snap === 'center' ? host.snap : 'none';
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-snap',
       mode === 'none' ? 'none' : 'x mandatory'
     );
-    host.style.setProperty('--war-data-view-snap-align', mode);
+    host.style?.setProperty('--war-data-view-snap-align', mode);
   }
   if (changes.has('layout') ||
     changes.has('data') ||
@@ -89,7 +89,7 @@ function applyWillUpdateLayout(host: DataViewHost, changes: PropertyValues<WarDa
   if (changes.has('layout') || changes.has('data'))
     void host.updateComplete.then(() => syncStrip(host));
   if (changes.has('gridColumns'))
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-columns',
       String(Math.max(1, Math.floor(host.gridColumns) || 1))
     );

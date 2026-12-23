@@ -18,9 +18,8 @@ function render(host: FieldsHost): TemplateResult | undefined {
     actions(host),
   ];
   if (parts.every((p) => p === nothing)) return undefined;
-  return html`<style>
-      ${CSS}
-    </style>
+  // A property binding: server rendering cannot bind text inside a style element.
+  return html`<style .textContent=${String(CSS)}></style>
     <div class="fields" role="group" aria-label="Color fields">${parts}</div>`;
 }
 

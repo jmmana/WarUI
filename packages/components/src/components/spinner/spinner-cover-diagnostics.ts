@@ -24,7 +24,7 @@ export function resolveContainer(host: SpinnerHost, mode: LayerMode): Element | 
   if (mode === 'fullscreen') return host.ownerDocument.body ?? undefined;
   if (mode === 'wrap') return host;
   const target = host.target;
-  if (target instanceof Element) return target;
+  if (typeof Element !== 'undefined' && target instanceof Element) return target;
   if (typeof target === 'string' && target.trim() !== '') {
     try {
       const found = host.ownerDocument.querySelector(target.trim());

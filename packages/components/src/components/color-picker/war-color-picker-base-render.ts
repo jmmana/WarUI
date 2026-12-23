@@ -44,7 +44,8 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
       .filter((p) => p === 'hue' || p === 'alpha')
       .map(() => 'max(24px, var(--war-color-picker-slider, 24px))')
       .join(' ');
-    return html`<style>
+    // A property binding: server rendering cannot bind text inside a style element.
+    const css = `
         .panel {
           width: var(--war-color-picker-width, ${width}px);
           padding: var(--war-color-picker-gap, ${gap}px);
@@ -79,7 +80,8 @@ export abstract class WarColorPickerBaseRender extends WarColorPickerBasePanel {
           .vertical {
           grid-template-columns: ${this.position === 'start' ? `${tracks} minmax(0, 1fr)` : `minmax(0, 1fr) ${tracks}`};
         }
-      </style>`;
+      `;
+    return html`<style .textContent=${css}></style>`;
   }
 
   /** Renders the backdrop, dialog and panels when inline or open. @exception default-path */
