@@ -103,7 +103,7 @@ export function syncChipObservers(host: WarChipHost): void {
   if (!host.isConnected) return;
   const resize = host.resizeMode === 'observe' || host.resizeMode === 'adapt';
   if (!resize && !(host.lazyParts && !host.partsReady)) return;
-  handleChipCode<typeof Observers>(host, 'observers', (code) =>
+  handleChipCode<typeof Observers>(host, 'observers', 'start', (code) =>
     code.applyChipObservers(host),
   );
 }

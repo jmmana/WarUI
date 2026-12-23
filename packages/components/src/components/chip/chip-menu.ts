@@ -1,7 +1,29 @@
 import type * as MenuPosition from './features/menu-position.js';
+import { handleChipCode } from './chip-code.js';
+import { isChipDisabled } from './chip-state.js';
 import { emitChipInteraction } from './chip-interaction.js';
 import type { WarChip } from './war-chip.js';
 import type { WarChipHost } from './chip-host.js';
+
+/** Handle a click on the menu button, which may arrive before the menu code. */
+export function handleChipMenuToggleRequest(host: WarChipHost): void {
+  handleChipCode<typeof MenuPosition>(host, 'menuPosition', 'toggle', (code) =>
+    code.handleChipMenuButtonClick(host),
+  );
+}
+
+/** Handle a key on the menu button, which may arrive before the menu code. */
+export function handleChipMenuOpenRequest(
+  host: WarChipHost,
+  event: KeyboardEvent,
+): void {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  // The page must not scroll while the code loads.
+  if (!isChipDisabled(host) && !host.isReadonly) event.preventDefault();
+  handleChipCode<typeof MenuPosition>(host, 'menuPosition', 'open', (code) =>
+    code.handleChipMenuButtonKeydown(host, event),
+  );
+}
 
 /** Get chip menu button. */
 export function getChipMenuButton(host: WarChipHost): HTMLElement | null {

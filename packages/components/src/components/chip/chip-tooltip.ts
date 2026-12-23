@@ -1,7 +1,6 @@
 import { featureModule } from '../../base/features.js';
 import { handleChipCode } from './chip-code.js';
 import type * as Tooltip from './features/tooltip.js';
-import type { WarChip } from './war-chip.js';
 import { getChipClock } from './chip-runtime.js';
 import { isChipDisabled } from './chip-state.js';
 import type { WarChipHost } from './chip-host.js';
@@ -43,11 +42,11 @@ export function syncChipTooltip(host: WarChipHost): void {
   closeChipTooltipTimer(host);
   // Without its code nothing is open, and without content nothing opens.
   if (
-    !featureModule(host as unknown as WarChip, 'tooltip') &&
+    !featureModule(host, 'tooltip') &&
     !hasChipTooltip(host)
   )
     return;
-  handleChipCode<typeof Tooltip>(host, 'tooltip', (code) =>
+  handleChipCode<typeof Tooltip>(host, 'tooltip', 'sync', (code) =>
     code.applyChipTooltip(host),
   );
 }

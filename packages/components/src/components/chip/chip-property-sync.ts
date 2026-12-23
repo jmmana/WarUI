@@ -262,5 +262,5 @@ export function syncChipBeforeUpdate(
   syncChipBehavior(host, changed);
   // Input chips are removable without the `removable` property that loads the code.
   if (changed.has('variant') && host.variant === 'input')
-    handleChipCode(host, 'removal', () => undefined);
+    handleChipCode(host, 'removal', 'preload', () => undefined);
 }

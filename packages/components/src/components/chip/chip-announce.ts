@@ -10,8 +10,13 @@ import type * as Actions from './features/announce.js';
 export function emitChipAnnouncement(host: WarChipHost, message: string): void {
   const text = message.trim().replace(/\.$/, '');
   if (!text || host.announceLevel === 'off') return;
-  handleChipCode<typeof Actions>(host, 'announce', (code) =>
-    code.applyChipAnnouncement(host, text),
+  handleChipCode<typeof Actions>(
+    host,
+    'announce',
+    text,
+    (code) => code.applyChipAnnouncement(host, text),
+    // A chip that has left the page still has to be heard.
+    () => true,
   );
 }
 

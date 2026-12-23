@@ -31,7 +31,10 @@ import {
   handleChipKeydown,
   handleChipPin,
 } from './chip-interaction.js';
-import { handleChipCode } from './chip-code.js';
+import {
+  handleChipMenuOpenRequest,
+  handleChipMenuToggleRequest,
+} from './chip-menu.js';
 import { featureModule } from '../../base/features.js';
 import type * as Menu from './features/menu-position.js';
 
@@ -159,14 +162,10 @@ export abstract class WarChipFields extends WarChipContentProperties {
     );
 
   protected readonly handleMenuButtonClick = (): void =>
-    handleChipCode<typeof Menu>(getWarChipHost(this), 'menuPosition', (code) =>
-      code.handleChipMenuButtonClick(getWarChipHost(this)),
-    );
+    handleChipMenuToggleRequest(getWarChipHost(this));
 
   protected readonly handleMenuButtonKeydown = (event: KeyboardEvent): void =>
-    handleChipCode<typeof Menu>(getWarChipHost(this), 'menuPosition', (code) =>
-      code.handleChipMenuButtonKeydown(getWarChipHost(this), event),
-    );
+    handleChipMenuOpenRequest(getWarChipHost(this), event);
 
   /** Listens on the host: slotted items are light DOM children, so the events reach it in every engine. */
   protected readonly handleMenuKeydown = (event: KeyboardEvent): void =>

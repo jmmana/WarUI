@@ -6,7 +6,7 @@ import {
 import { getChipAccessibleName, getChipKeymap } from './chip-a11y.js';
 import { emitChipAnnouncement, formatChipVerbose } from './chip-announce.js';
 import { syncChipTooltip } from './chip-tooltip.js';
-import { updateChipPeers } from './chip-removal.js';
+import { handleChipRemovalRequest, updateChipPeers } from './chip-removal.js';
 import { handleChipCode } from './chip-code.js';
 import type * as Removal from './features/removal.js';
 import { isChipMenuEvent } from './chip-menu.js';
@@ -82,7 +82,7 @@ function handleChipUndoKeydown(host: WarChipHost, event: KeyboardEvent): void {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z')
     return;
   event.preventDefault();
-  handleChipCode<typeof Removal>(host, 'removal', (code) =>
+  handleChipCode<typeof Removal>(host, 'removal', 'undo', (code) =>
     code.applyChipUndo(host),
   );
 }
@@ -131,9 +131,7 @@ export function handleChipKeydown(
     event.preventDefault();
     if (event.repeat) return; // A held key removes one chip, not all.
     host.emit('key', detail);
-    handleChipCode<typeof Removal>(host, 'removal', (code) =>
-      code.applyChipRemoval(host),
-    );
+    handleChipRemovalRequest(host);
   }
 }
 

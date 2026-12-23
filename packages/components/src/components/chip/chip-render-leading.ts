@@ -90,7 +90,7 @@ export function renderChipPending(host: WarChipHost) {
       type="button"
       aria-label=${`${host.undoLabel} ${name}`.trim()}
       @click=${() =>
-        handleChipCode<typeof Removal>(host, 'removal', (code) =>
+        handleChipCode<typeof Removal>(host, 'removal', 'undo', (code) =>
           code.applyChipUndo(host),
         )}
     >
