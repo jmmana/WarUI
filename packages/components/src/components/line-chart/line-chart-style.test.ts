@@ -88,8 +88,8 @@ describe('line chart stroke options', () => {
       series: series({
         threshold: {
           value: 18,
-          above: { color: 'red', width: 4 },
-          below: 'blue',
+          above: { color: 'var(--war-color-danger)', width: 4 },
+          below: 'var(--war-color-primary)',
           showLine: true,
         },
       }),
@@ -102,7 +102,9 @@ describe('line chart stroke options', () => {
 
   it('lists labelled bands in the legend', async () => {
     const chart = await mount({
-      series: series({ bands: [{ from: 0, color: 'red', label: 'High' }] }),
+      series: series({
+        bands: [{ from: 0, color: 'var(--war-color-danger)', label: 'High' }],
+      }),
     });
     expect(all(chart, '.legend-band')[0]!.textContent?.trim()).toBe('High');
   });

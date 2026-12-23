@@ -51,8 +51,8 @@ const charts = {
         stroke: {
           threshold: {
             value: 2,
-            above: { color: 'red', width: 4 },
-            below: 'blue',
+            above: { color: 'var(--war-color-danger)', width: 4 },
+            below: 'var(--war-color-primary)',
           },
         },
       },
