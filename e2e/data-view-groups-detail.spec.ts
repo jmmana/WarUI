@@ -9,7 +9,7 @@ async function mount(page: Page, props: Record<string, unknown>, extra = ''): Pr
     ({ props, extra }) => {
       const view = document.createElement('war-data-view') as Element;
       view.style.cssText = 'display:block;width:600px;height:300px;overflow:auto';
-      Object.assign(view, props, extra ? new Function(`return (${extra})`)() : {});
+      Object.assign(view, { keyField: 'id' }, props, extra ? new Function(`return (${extra})`)() : {});
       document.body.append(view);
     },
     { props, extra },
