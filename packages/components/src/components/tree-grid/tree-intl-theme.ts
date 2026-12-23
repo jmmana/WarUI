@@ -180,6 +180,7 @@ export abstract class TreeIntlTheme extends TreeIntlRows {
   /** Sets the token overrides straight on the host: no re-render is needed. */
   protected applyTokens(): void {
     const style = this.grid.style;
+    if (!style) return;
     for (const name of this.appliedTokens) style.removeProperty(name);
     this.appliedTokens.clear();
     for (const [key, value] of Object.entries(this.g.themeTokens ?? {})) {

@@ -120,7 +120,7 @@ defineWarGrid();
 // side bar and palette (28 kB), pending changes (19 kB), grouping (15 kB),
 // tree and detail rows (19 kB), spreadsheet ranges (12 kB), validation (10 kB).
 const ELEMENT_BUDGET_BYTES = 540_000;
-const ELEMENT_BUDGET_GZIP = 142_000;
+const ELEMENT_BUDGET_GZIP = 114_900;
 
 // Entry chunk measured at 256,974 bytes minified (PDF writer, Excel reader and wasm excluded).
 // xlsx-export (synchronous `exportData`) and the expression engine are still in it.

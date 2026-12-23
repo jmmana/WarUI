@@ -29,6 +29,7 @@ import { emitChipWarning } from './chip-runtime.js';
 import { syncChipScope } from './chip-state.js';
 
 import { syncChipTooltip } from './chip-tooltip.js';
+import { handleChipCode } from './chip-code.js';
 import { toggleChipMenu } from './chip-menu.js';
 import { hasChipSlottedMenu } from './chip-lifecycle.js';
 import type { WarChipHost } from './chip-host.js';
@@ -259,4 +260,7 @@ export function syncChipBeforeUpdate(
   syncChipLimits(host, changed);
   syncChipCount(host, changed);
   syncChipBehavior(host, changed);
+  // Input chips are removable without the `removable` property that loads the code.
+  if (changed.has('variant') && host.variant === 'input')
+    handleChipCode(host, 'removal', 'preload', () => undefined);
 }

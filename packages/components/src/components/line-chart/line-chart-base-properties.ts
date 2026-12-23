@@ -2,6 +2,7 @@ import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
   WarLineChartSeries,
+  WarLineChartStroke,
   WarLineChartMissing,
   WarLineChartCurve,
   WarLineChartMarkers,
@@ -26,6 +27,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     xField: { attribute: 'x-field' },
     yField: { attribute: 'y-field' },
     missing: {},
+    stroke: { converter: jsonConverter },
     curve: {},
     markers: { converter: jsonConverter },
     palette: { reflect: true },
@@ -40,6 +42,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     y2Axis: { attribute: false },
     hiddenIds: { state: true },
     emphasized: { state: true },
+    dimmedIds: { state: true },
     selectedKeys: { state: true },
     keySeries: { state: true },
     announcement: { state: true },
@@ -86,6 +89,9 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare curve: WarLineChartCurve;
 
+  /** Stroke options of every series; `series[].stroke` wins. */
+  declare stroke: WarLineChartStroke | undefined;
+
   declare markers: WarLineChartMarkers | undefined;
 
   declare palette: WarLineChartPalette;
@@ -104,6 +110,8 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   declare private hiddenIds: ReadonlySet<string>;
 
   declare private emphasized: string | undefined;
+
+  declare private dimmedIds: ReadonlySet<string> | undefined;
 
   declare private selectedKeys: ReadonlySet<string>;
 

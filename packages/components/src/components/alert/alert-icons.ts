@@ -36,7 +36,7 @@ export function applyIconListeners(host: AlertHost): void {
 export function syncIconListeners(host: AlertHost): void {
   const assigned =
     host.renderRoot
-      .querySelector<HTMLSlotElement>('slot[name="icon"]')
+      ?.querySelector<HTMLSlotElement>('slot[name="icon"]')
       ?.assignedElements() ?? [];
   const images = assigned.filter(
     (element): element is HTMLImageElement =>
@@ -79,7 +79,7 @@ export function renderIcon(host: AlertHost, defaultIcon: string) {
       : '';
   const assigned =
     host.renderRoot
-      .querySelector<HTMLSlotElement>('slot[name="icon"]')
+      ?.querySelector<HTMLSlotElement>('slot[name="icon"]')
       ?.assignedElements() ?? [];
   const failed =
     assigned.length > 0 &&

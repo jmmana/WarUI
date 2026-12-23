@@ -1,6 +1,7 @@
 import { getKbGroupChecked } from './multi-select-keyboard.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPlaceholderFor } from './ms-mobile.js';
+import { getLocalText } from './ms-i18n.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -38,7 +39,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
           host.requestUpdate();
         }}
         placeholder=${values.length === 0 ? multiSelectPlaceholderFor(host.viewWidth, host.placeholder, host.compactPlaceholder, host.compactThreshold) : ''}
-        ?disabled=${host.disabled}
+        ?disabled=${host.disabled || host.isFormDisabled}
         ?readonly=${host.readonly || !host.filterable}
         @input=${host.handleInputEvent}
         @paste=${host.onPaste}
@@ -198,6 +199,7 @@ export function renderPanelFooter(host: MultiSelectHost) {
 
 /** Renders the helper text and the error message below the field. */
 export function renderFieldMessages(host: MultiSelectHost) {
+  const extra = host.renderFeature('errors');
   return html`
     ${
       host.helperText && !host.errorsVisible
@@ -207,13 +209,23 @@ export function renderFieldMessages(host: MultiSelectHost) {
         : nothing
     }
     ${
-      host.showErrors && host.errorPlacement !== 'none' && host.errorsVisible
-        ? html`<div part="error" id="${host.uid}-error" role="alert">
-            <slot name="error">${host.errors[0]?.message}</slot>
+      host.asyncRunner.pending
+        ? html`<div part="helper pending" role="status">
+            ${getLocalText(host, 'error.pending')}
           </div>`
         : nothing
     }
+    ${extra === nothing ? renderDefaultError(host) : extra}
   `;
+}
+
+/** The plain error block, used until the errors feature is asked for. */
+function renderDefaultError(host: MultiSelectHost) {
+  return host.showErrors && host.errorPlacement !== 'none' && host.errorsVisible
+    ? html`<div part="error" id="${host.uid}-error" role="alert">
+        <slot name="error">${host.errors[0]?.message}</slot>
+      </div>`
+    : nothing;
 }
 
 /** Fixed list height when the options are virtualised. */

@@ -21,7 +21,7 @@ export abstract class WarToggleButtonBaseLifecycle extends WarToggleButtonBaseCo
   /** Reacts to property changes before each render. @exception default-path */
   protected override willUpdate(changed: PropertyValues<this>): void {
     const host = getToggleButtonHost(this);
-    const focused = this.renderRoot.querySelector('[part~=base]');
+    const focused = this.renderRoot?.querySelector('[part~=base]');
     try {
       host.refocus = !!focused && this.shadowRoot?.activeElement === focused;
     } catch {

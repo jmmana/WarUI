@@ -1,5 +1,6 @@
 import { syncChipObservers, closeChipObservers } from './chip-runtime.js';
-import { syncChipAnnouncements } from './chip-announce.js';
+import { featureModule } from '../../base/features.js';
+import type * as Announce from './features/announce.js';
 import {
   hasChipSlottedTooltip,
   closeChipTooltipTimer,
@@ -11,7 +12,10 @@ import type { WarChipHost } from './chip-host.js';
 export function syncChipConnection(host: WarChipHost): void {
   host.disposables.add(() => closeChipObservers(host));
   host.disposables.add(() => {
-    if (host.announceTimer !== undefined) syncChipAnnouncements(host);
+    if (host.announceTimer !== undefined)
+      featureModule<typeof Announce>(host, 'announce')?.syncChipAnnouncements(
+        host,
+      );
   });
   host.addEventListener('click', host.handleMenuClick);
   host.addEventListener('keydown', host.handleMenuKeydown);

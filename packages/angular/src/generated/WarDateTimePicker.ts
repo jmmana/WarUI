@@ -732,6 +732,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -1618,6 +1619,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly adapter = input<object | string | undefined>();
   readonly parseValue = input<((raw: unknown) => unknown) | undefined>();
   readonly valueFormat = input<string | undefined>();
+  readonly emitPartialRange = input<boolean | undefined>();
   readonly openOnFocus = input<boolean | undefined>();
   readonly mask = input<boolean | undefined>();
   readonly lenient = input<boolean | undefined>();
@@ -2292,6 +2294,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'adapter', this.adapter());
       syncProp(control, 'parseValue', this.parseValue());
       syncProp(control, 'valueFormat', this.valueFormat());
+      syncProp(control, 'emitPartialRange', this.emitPartialRange());
       syncProp(control, 'openOnFocus', this.openOnFocus());
       syncProp(control, 'mask', this.mask());
       syncProp(control, 'lenient', this.lenient());

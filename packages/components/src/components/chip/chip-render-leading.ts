@@ -1,3 +1,5 @@
+import { handleChipCode } from './chip-code.js';
+import type * as Removal from './features/removal.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 
@@ -6,7 +8,6 @@ import { getChipSafeUrl } from './chip-url.js';
 
 import { getChipTestId } from './chip-runtime.js';
 
-import { applyChipUndo } from './chip-removal.js';
 import type { WarChipHost } from './chip-host.js';
 
 /** Render the avatar slot with the image or the initial of the label. */
@@ -88,7 +89,10 @@ export function renderChipPending(host: WarChipHost) {
       part="undo"
       type="button"
       aria-label=${`${host.undoLabel} ${name}`.trim()}
-      @click=${() => applyChipUndo(host)}
+      @click=${() =>
+        handleChipCode<typeof Removal>(host, 'removal', 'undo', (code) =>
+          code.applyChipUndo(host),
+        )}
     >
       ${host.undoLabel}
     </button>

@@ -727,6 +727,7 @@ type NativeElement = HTMLElement & {
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
   valueFormat?: string | undefined;
+  emitPartialRange?: boolean | undefined;
   openOnFocus?: boolean | undefined;
   mask?: boolean | undefined;
   lenient?: boolean | undefined;
@@ -2237,6 +2238,9 @@ export const WarDateTimePicker = defineComponent({
       >,
     },
     valueFormat: { type: null as unknown as PropType<string | undefined> },
+    emitPartialRange: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
     openOnFocus: { type: null as unknown as PropType<boolean | undefined> },
     mask: { type: null as unknown as PropType<boolean | undefined> },
     lenient: { type: null as unknown as PropType<boolean | undefined> },
@@ -2941,6 +2945,7 @@ export const WarDateTimePicker = defineComponent({
         syncProp(node, 'adapter', props.adapter);
         syncProp(node, 'parseValue', props.parseValue);
         syncProp(node, 'valueFormat', props.valueFormat);
+        syncProp(node, 'emitPartialRange', props.emitPartialRange);
         syncProp(node, 'openOnFocus', props.openOnFocus);
         syncProp(node, 'mask', props.mask);
         syncProp(node, 'lenient', props.lenient);

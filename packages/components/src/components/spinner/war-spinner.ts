@@ -1,5 +1,5 @@
 import { type CSSResultGroup } from 'lit';
-import { defineFeatures } from '../../base/features.js';
+import { SPINNER_FEATURES } from './spinner-features.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import type { WarSpinnerEventMap } from './framework.js';
@@ -209,28 +209,7 @@ export class WarSpinner extends SpinnerPropsRuntimeState {
   };
 
   /** Loaded when one of their properties is set; `spinner/full` loads all. */
-  static override features = defineFeatures({
-    drawings: {
-      props: {
-        type: 'ring',
-        dotCount: 3,
-        dotMotion: 'bounce',
-        barCount: 5,
-        barWidth: 12,
-        phaseDelay: 120,
-        barLayout: 'linear',
-        rippleCount: 2,
-        orbits: 2,
-        orbitSpeeds: undefined,
-        src: undefined,
-        imageMotion: 'fade',
-        revealProgress: false,
-        frames: undefined,
-        frameInterval: 80,
-      },
-      load: () => import('./features/drawings.js'),
-    },
-  });
+  static override features = SPINNER_FEATURES;
 
   static override styles: CSSResultGroup = [
     WarElement.styles,

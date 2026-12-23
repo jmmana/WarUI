@@ -1,4 +1,5 @@
 import { getLineChartHost } from './line-chart-host.js';
+import type { WarLineChartSeriesState } from './line-chart-types.js';
 import {
   setActive,
   getSelectedPoints,
@@ -18,6 +19,18 @@ import { LineChartSeriesApiBase } from './line-chart-base-series-api.js';
 
 /** Exposes the point selection and pointer handlers of the line chart. */
 export class LineChartSelectionBase extends LineChartSeriesApiBase {
+  /** Puts a series on top, dims it or restores it, without a pointer. */
+  setSeriesState(seriesId: string, state: WarLineChartSeriesState): void {
+    const host = getLineChartHost(this);
+    const dimmed = new Set(host.dimmedIds);
+    if (state === 'dimmed') dimmed.add(seriesId);
+    else dimmed.delete(seriesId);
+    host.dimmedIds = dimmed;
+    if (state === 'emphasis') host.emphasized = seriesId;
+    else if (host.emphasized === seriesId) host.emphasized = undefined;
+    host.emit('series-state-change', { seriesId, state });
+  }
+
   /** Shows the shared tooltip at a category index, or hides it. */
   setActive(index: number | undefined): void {
     return setActive(getLineChartHost(this), index);

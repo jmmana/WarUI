@@ -3,7 +3,7 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 export default warMultiSelectExample(
   'MULT-A15-F05',
   'Error Message Display and Customization',
-  'A required field with max-selected 3 shows its error below the field, linked by aria-describedby; custom text overrides the default.',
+  'The error shows below the field, linked by aria-describedby. errorMessages replaces the text, errorPlacement="tooltip" floats it, errorTemplate draws it and a Spanish locale translates it.',
   [
     ['required', true],
     ['max-selected', '3'],
@@ -21,6 +21,12 @@ export default warMultiSelectExample(
           f.value = ['Japan', 'Brazil', 'Canada', 'Mexico'];
           await f.updateComplete;
           return { message: f.validationMessage };
+        },
+      ],
+      [
+        'Tooltip',
+        (f) => {
+          f.errorPlacement = 'tooltip';
         },
       ],
     ],

@@ -32,9 +32,9 @@ export interface CheckboxHostInternals {
   onPointerMove: (event: PointerEvent) => void;
   onContextMenu: (event: MouseEvent) => void;
   labelId: string;
-  effectiveDirection: () => "ltr" | "rtl";
+  getEffectiveDirection: () => "ltr" | "rtl";
   onControlClick: (event: MouseEvent) => void;
-  onControlKeyDown: (event: KeyboardEvent) => void;
+  handleControlKeyDown: (event: KeyboardEvent) => void;
   onBlur: () => void;
   onLabelClick: (event: MouseEvent) => void;
   currentChecked: boolean;

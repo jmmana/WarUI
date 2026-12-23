@@ -191,6 +191,8 @@ function createSeries(
     stroke: def.stroke ?? {},
     tension: def.tension ?? 0,
     clamp: def.clamp === true,
+    extendFirstStep: def.extendFirstStep,
+    extendLastStep: def.extendLastStep,
     zIndex: def.zIndex ?? 0,
     group: def.group,
     axis: def.axis ?? 'y',

@@ -9,7 +9,7 @@ export function syncWillUpdateLayout(host: DataViewHost, changes: PropertyValues
   if (changes.has('pollingInterval') || changes.has('pauseWhenHidden'))
     host.schedulePoll();
   if (changes.has('rowColumns') || changes.has('tableWidth'))
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-row-template',
       host.isStacked()
         ? '1fr'
@@ -55,17 +55,17 @@ function handleHasOfWillUpdateLayoutEarly(changes: PropertyValues<WarDataView>, 
       ...host.densityTokens,
     };
     for (const [name, value] of Object.entries(tokens))
-      host.style.setProperty(`--war-data-view-${name}`, String(value));
+      host.style?.setProperty(`--war-data-view-${name}`, String(value));
   }
   handleHasForWillUpdateLayout(changes, host);
   if (changes.has('stickyOffset') ||
     changes.has('stickyHeader') ||
     changes.has('stickyFooter')) {
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-sticky-offset',
       `${Math.max(0, Number(host.stickyOffset) || 0)}px`
     );
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-sticky-padding',
       `${Math.max(0, Number(host.stickyOffset) || 0) + (host.stickyHeader ? 48 : 0)}px`
     );
@@ -81,11 +81,11 @@ function handleHasForWillUpdateLayout(changes: PropertyValues<WarDataView>, host
   if (changes.has('gap') ||
     changes.has('rowGap') ||
     changes.has('columnGap')) {
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-row-gap',
       host.resolveGap(host.rowGap ?? host.gap)
     );
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-column-gap',
       host.resolveGap(host.columnGap ?? host.gap)
     );
@@ -100,21 +100,21 @@ function handleHasForWillUpdateLayout(changes: PropertyValues<WarDataView>, host
     changes.has('mediaFocalPoint') ||
     changes.has('mediaPlaceholder')) {
     const ratio = host.parseRatio(host.mediaAspectRatio);
-    host.style.setProperty('--war-data-view-media-ratio', ratio ?? 'auto');
-    host.style.setProperty(
+    host.style?.setProperty('--war-data-view-media-ratio', ratio ?? 'auto');
+    host.style?.setProperty(
       '--war-data-view-media-fit',
       host.mediaFit === 'contain' ? 'contain' : 'cover'
     );
     const point = host.mediaFocalPoint;
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-data-view-media-position',
       point ? `${point.x * 100}% ${point.y * 100}%` : '50% 50%'
     );
     if (host.mediaPlaceholder)
-      host.style.setProperty(
+      host.style?.setProperty(
         '--war-data-view-media-placeholder',
         host.mediaPlaceholder
       );
-    else host.style.removeProperty('--war-data-view-media-placeholder');
+    else host.style?.removeProperty('--war-data-view-media-placeholder');
   }
 }

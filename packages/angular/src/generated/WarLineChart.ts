@@ -19,6 +19,7 @@ import type {
   WarLineChartPalette,
   WarLineChartSeries,
   WarLineChartSize,
+  WarLineChartStroke,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -33,6 +34,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
@@ -67,6 +69,7 @@ type NativeElement = HTMLElement & {
       (war-animation-end)="handleonAnimationEnd($event)"
       (war-a11y-warning)="handleonA11yWarning($event)"
       (war-data-issue)="handleonDataIssue($event)"
+      (war-series-state-change)="handleonSeriesStateChange($event)"
     >
     </war-line-chart>
   `,
@@ -80,6 +83,7 @@ export class WarLineChart {
   readonly yField = input<string | undefined>();
   readonly missing = input<WarLineChartMissing>();
   readonly curve = input<WarLineChartCurve>();
+  readonly stroke = input<WarLineChartStroke | undefined>();
   readonly markers = input<WarLineChartMarkers | undefined>();
   readonly palette = input<WarLineChartPalette>();
   readonly colorAssignment = input<WarLineChartColorAssignment>();
@@ -106,6 +110,7 @@ export class WarLineChart {
   readonly animationEnd = output<CustomEvent<unknown>>();
   readonly a11yWarning = output<CustomEvent<unknown>>();
   readonly dataIssue = output<CustomEvent<unknown>>();
+  readonly seriesStateChange = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -121,6 +126,7 @@ export class WarLineChart {
       syncProp(control, 'yField', this.yField());
       syncProp(control, 'missing', this.missing());
       syncProp(control, 'curve', this.curve());
+      syncProp(control, 'stroke', this.stroke());
       syncProp(control, 'markers', this.markers());
       syncProp(control, 'palette', this.palette());
       syncProp(control, 'colorAssignment', this.colorAssignment());
@@ -171,5 +177,11 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.dataIssue.emit(customEvent);
+  }
+
+  protected handleonSeriesStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.seriesStateChange.emit(customEvent);
   }
 }

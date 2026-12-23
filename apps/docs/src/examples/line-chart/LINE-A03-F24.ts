@@ -1,15 +1,16 @@
-import { lineChartExample } from '../../lib/line-chart-example.js';
+import { button, lineChartExample } from '../../lib/line-chart-example.js';
 
 export default lineChartExample({
   featureId: 'LINE-A03-F24',
   title: 'State styles',
   description: 'Emphasised and dimmed styles.',
   expectedBehavior:
-    'Hovering the legend thickens one line and fades the other.',
+    'Hovering the legend or using the buttons thickens one line and fades the other.',
   code: '  stroke: { states: { emphasized: { width: 5 }, dimmed: { opacity: 0.2 } } },',
   props: {
     series: [
       {
+        id: 'net',
         yField: 'net',
         name: 'Net',
         stroke: {
@@ -18,6 +19,7 @@ export default lineChartExample({
         },
       },
       {
+        id: 'cost',
         yField: 'cost',
         name: 'Cost',
         stroke: {
@@ -26,6 +28,15 @@ export default lineChartExample({
         },
       },
     ],
-    setup: (chart, target) => {},
+    setup: (chart, target) => {
+      button(target, 'Emphasise net', () =>
+        chart.setSeriesState('net', 'emphasis'),
+      );
+      button(target, 'Dim cost', () => chart.setSeriesState('cost', 'dimmed'));
+      button(target, 'Reset', () => {
+        chart.setSeriesState('net', 'normal');
+        chart.setSeriesState('cost', 'normal');
+      });
+    },
   },
 });

@@ -23,6 +23,7 @@ import type {
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
+  MultiSelectIssue,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
   MultiSelectMachine,
@@ -345,7 +346,17 @@ type NativeElement = HTMLElement & {
   validateOn?: MultiSelectValidateOn;
   revalidateOn?: MultiSelectValidateOn;
   showErrors?: boolean;
-  errorPlacement?: 'below' | 'none';
+  errorPlacement?: 'below' | 'tooltip' | 'none';
+  errorTemplate?:
+    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+  maxBehavior?: 'block' | 'flag' | undefined;
+  asyncDebounce?: number;
+  serverErrorClearOn?: 'change' | 'submit' | 'manual';
+  errorSummaryId?: string | undefined;
+  scrollIntoViewOnInvalid?: ScrollBehavior | 'none' | undefined;
+  submitValue?: ((item: unknown, value: unknown) => string) | undefined;
+  allowOrphans?: boolean;
+  restoreState?: boolean;
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
   validateDeps?: readonly unknown[] | undefined;
@@ -393,6 +404,8 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-input)="handleonInput($event)"
       (war-limit)="handleonLimit($event)"
+      (war-validationstart)="handleonValidationstart($event)"
+      (war-validationend)="handleonValidationend($event)"
       (war-before-key-action)="handleonBeforeKeyAction($event)"
       (war-node-loading)="handleonNodeLoading($event)"
       (war-load-error)="handleonLoadError($event)"
@@ -762,7 +775,22 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly validateOn = input<MultiSelectValidateOn>();
   readonly revalidateOn = input<MultiSelectValidateOn>();
   readonly showErrors = input<boolean>();
-  readonly errorPlacement = input<'below' | 'none'>();
+  readonly errorPlacement = input<'below' | 'tooltip' | 'none'>();
+  readonly errorTemplate = input<
+    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined
+  >();
+  readonly maxBehavior = input<'block' | 'flag' | undefined>();
+  readonly asyncDebounce = input<number>();
+  readonly serverErrorClearOn = input<'change' | 'submit' | 'manual'>();
+  readonly errorSummaryId = input<string | undefined>();
+  readonly scrollIntoViewOnInvalid = input<
+    ScrollBehavior | 'none' | undefined
+  >();
+  readonly submitValue = input<
+    ((item: unknown, value: unknown) => string) | undefined
+  >();
+  readonly allowOrphans = input<boolean>();
+  readonly restoreState = input<boolean>();
   readonly errorMessages = input<Record<string, string> | undefined>();
   readonly validators = input<MultiSelectValidator[]>();
   readonly validateDeps = input<readonly unknown[] | undefined>();
@@ -805,6 +833,9 @@ export class WarMultiSelect implements ControlValueAccessor {
   >();
   readonly input = output<CustomEvent<{ text: string }>>();
   readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
+  readonly validationstart = output<CustomEvent<{ value: unknown[] }>>();
+  readonly validationend =
+    output<CustomEvent<{ value: unknown[]; errors: unknown[] }>>();
   readonly beforeKeyAction =
     output<CustomEvent<{ action: string; key: string }>>();
   readonly nodeLoading =
@@ -1100,6 +1131,19 @@ export class WarMultiSelect implements ControlValueAccessor {
       syncProp(control, 'revalidateOn', this.revalidateOn());
       syncProp(control, 'showErrors', this.showErrors());
       syncProp(control, 'errorPlacement', this.errorPlacement());
+      syncProp(control, 'errorTemplate', this.errorTemplate());
+      syncProp(control, 'maxBehavior', this.maxBehavior());
+      syncProp(control, 'asyncDebounce', this.asyncDebounce());
+      syncProp(control, 'serverErrorClearOn', this.serverErrorClearOn());
+      syncProp(control, 'errorSummaryId', this.errorSummaryId());
+      syncProp(
+        control,
+        'scrollIntoViewOnInvalid',
+        this.scrollIntoViewOnInvalid(),
+      );
+      syncProp(control, 'submitValue', this.submitValue());
+      syncProp(control, 'allowOrphans', this.allowOrphans());
+      syncProp(control, 'restoreState', this.restoreState());
       syncProp(control, 'errorMessages', this.errorMessages());
       syncProp(control, 'validators', this.validators());
       syncProp(control, 'validateDeps', this.validateDeps());
@@ -1188,6 +1232,21 @@ export class WarMultiSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ kind: string; limit: number }>;
 
     this.limit.emit(customEvent);
+  }
+
+  protected handleonValidationstart(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown[] }>;
+
+    this.validationstart.emit(customEvent);
+  }
+
+  protected handleonValidationend(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown[];
+      errors: unknown[];
+    }>;
+
+    this.validationend.emit(customEvent);
   }
 
   protected handleonBeforeKeyAction(event: Event): void {

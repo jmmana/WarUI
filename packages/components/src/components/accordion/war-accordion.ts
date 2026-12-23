@@ -11,7 +11,7 @@ import { WarElement } from '../../base/war-element.js';
 import { accordionStyles } from './accordion-styles.js';
 
 import { WarAccordionItem } from './war-accordion-item.js';
-import { defineFeatures } from '../../base/features.js';
+import { ACCORDION_FEATURES } from './accordion-feature-table.js';
 import type * as Sticky from './features/sticky.js';
 
 export type {
@@ -74,24 +74,7 @@ let instanceCounter = 0;
  */
 export class WarAccordion extends WarAccordionListeners {
   /** Loaded when one of their properties is set; `accordion/full` loads all. */
-  static override features = defineFeatures({
-    theme: {
-      props: { theme: '' },
-      load: () => import('./features/theme.js'),
-    },
-    reorder: {
-      props: { reorderable: false },
-      load: () => import('./features/reorder.js'),
-    },
-    sticky: {
-      props: { stickyHeaders: false, stickySections: false, stickyOffset: 0 },
-      load: () => import('./features/sticky.js'),
-    },
-    persist: {
-      props: { persistKey: '', persistStorage: 'local' },
-      load: () => import('./features/persist.js'),
-    },
-  });
+  static override features = ACCORDION_FEATURES;
   #dateTimer?: ReturnType<typeof setInterval>;
   static registerLocale = registerLocale;
   #unsubscribeLocale?: () => void;

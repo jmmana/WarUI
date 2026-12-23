@@ -8,6 +8,9 @@ import { getChipAccessibleName } from './chip-a11y.js';
 import { emitChipAnnouncement, formatChipVerbose } from './chip-announce.js';
 import type { WarChipHost } from './chip-host.js';
 
+/** Sources that the render itself calls, so a new error state would call them again. */
+const RENDER_SOURCES = new Set(['formatter', 'labelFormatter']);
+
 /** Set chip fault. */
 export function setChipFault(
   host: WarChipHost,
@@ -26,22 +29,21 @@ export function emitChipFault(host: WarChipHost): void {
   host.faultCount += 1;
   const message =
     fault.error instanceof Error ? fault.error.message : String(fault.error);
-  const same =
-    host.errorInfo?.source === fault.source &&
-    host.errorInfo.message === message;
-  host.errorInfo = {
-    source: fault.source,
-    message,
-    count: host.faultCount,
-  };
+  const sameSource = host.errorInfo?.source === fault.source;
+  const same = sameSource && host.errorInfo?.message === message;
+  // A callback that throws on every render must not ask for another render.
+  const rendering = sameSource && RENDER_SOURCES.has(fault.source);
+  const info = { source: fault.source, message, count: host.faultCount };
+  if (rendering) Object.assign(host.errorInfo!, info);
+  else host.errorInfo = info;
   emitChipWarning(host, `${fault.source} fault: ${message}`);
-  emitChipAnnouncement(
-    host,
-    formatChipVerbose(
+  if (!(rendering && same)) {
+    const name = getChipAccessibleName(host) || 'chip';
+    emitChipAnnouncement(
       host,
-      `Error in ${getChipAccessibleName(host) || 'chip'}: ${message}`,
-    ),
-  );
+      formatChipVerbose(host, `Error in ${name}: ${message}`),
+    );
+  }
   if (!same) {
     host.emit<WarChipErrorDetail>('chip-error', {
       source: fault.source,

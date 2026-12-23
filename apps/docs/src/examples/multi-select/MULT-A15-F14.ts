@@ -3,7 +3,7 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 export default warMultiSelectExample(
   'MULT-A15-F14',
   'Server-Side Error Injection',
-  'setErrors applies backend errors; they clear when the value changes, and clearErrors removes them manually.',
+  'setErrors applies backend errors; an error named after a value marks its chip. server-error-clear-on chooses when they go: change, submit or manual.',
   [],
   {
     setup: (f) => {
@@ -13,7 +13,7 @@ export default warMultiSelectExample(
       [
         'Apply server error',
         async (f) => {
-          f.setErrors({ office: 'Berlin is no longer available.' });
+          f.setErrors({ Berlin: 'Berlin is no longer available.' });
           await f.updateComplete;
           return { message: f.validationMessage };
         },

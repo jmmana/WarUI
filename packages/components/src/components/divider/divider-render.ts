@@ -50,24 +50,24 @@ function applyDividerSpacing(host: DividerHost): void {
       hostVars['--war-divider-inset-end'] = 'var(--war-space-xl)';
   }
   for (const [name, value] of Object.entries(hostVars))
-    host.style.setProperty(name, value);
+    host.style?.setProperty(name, value);
   if (inset === 'none') {
-    host.style.removeProperty('--war-divider-inset-start');
-    host.style.removeProperty('--war-divider-inset-end');
+    host.style?.removeProperty('--war-divider-inset-start');
+    host.style?.removeProperty('--war-divider-inset-end');
   } else if (inset === 'start') {
-    host.style.removeProperty('--war-divider-inset-end');
+    host.style?.removeProperty('--war-divider-inset-end');
   }
   const offset = enumOr(host.labelOffset, SPACINGS, undefined);
   if (offset && offset !== 'none')
-    host.style.setProperty(
+    host.style?.setProperty(
       '--war-divider-label-offset',
       `var(--war-space-${offset})`,
     );
-  else host.style.removeProperty('--war-divider-label-offset');
+  else host.style?.removeProperty('--war-divider-label-offset');
   const lines = clamp(Number(host.maxLines), 1, 6, 0);
   if (host.maxLines && Number.isFinite(Number(host.maxLines)))
-    host.style.setProperty('--war-divider-max-lines', String(lines));
-  else host.style.removeProperty('--war-divider-max-lines');
+    host.style?.setProperty('--war-divider-max-lines', String(lines));
+  else host.style?.removeProperty('--war-divider-max-lines');
 }
 
 /** Renders the inner label parts: icon, tooltip slot, text and the action slot with its button. */

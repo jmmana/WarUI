@@ -1,3 +1,4 @@
+import { getStylePart } from './line-chart-records.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { type TemplateResult, html, nothing, svg } from 'lit';
 import { getAccessibleName } from './line-chart-label-text.js';
@@ -89,6 +90,7 @@ export function render(chart: LineChartHost): TemplateResult {
     }
     ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
+    ${getStylePart(chart)?.renderFlowControl(chart)}
     ${renderTable(chart, domain)}
     <div class="sr-only" role="status" aria-live="polite">
       ${chart.keySeries ? chart.announcement : live}

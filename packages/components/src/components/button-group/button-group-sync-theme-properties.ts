@@ -76,8 +76,8 @@ function handleHasOfSyncThemePropertiesEarly(changed: PropertyValues<WarButtonGr
   }
   if (changed.has('lineHeight')) {
     const lh = host.lineHeight?.trim();
-    if (lh) host.style.setProperty('--war-button-group-line-height', lh);
-    else host.style.removeProperty('--war-button-group-line-height');
+    if (lh) host.style?.setProperty('--war-button-group-line-height', lh);
+    else host.style?.removeProperty('--war-button-group-line-height');
   }
   if (changed.has('messages')) {
     const valid: Record<string, Message> = {};
@@ -122,7 +122,7 @@ function handleHasForSyncThemeProperties(changed: PropertyValues<WarButtonGroup>
   if (changed.has('stickyOffset')) {
     host.stickyOffset = clamp(Number(host.stickyOffset), 0, 10000, 0);
     if (!host.nonce) {
-      host.style.setProperty(
+      host.style?.setProperty(
         '--war-button-group-offset',
         `${host.stickyOffset}px`
       );
