@@ -1,6 +1,7 @@
 /** Transform, file import, attachment processing and mentions arrive on demand: late, failed and cancelled downloads. */
 import { afterEach, expect, it, vi } from 'vitest';
 import * as attachmentsModule from './features/attachments.js';
+import * as mentionsModule from './features/mentions.js';
 import * as importModule from './features/import-file.js';
 import * as transformModule from './features/transform.js';
 import { WarTextArea } from './war-text-area.js';
@@ -100,9 +101,16 @@ it('marks the attachment as failed, not pending, when the upload code cannot be 
   failLoad('attachments');
   const uploadHandler = vi.fn(() => Promise.resolve({}));
   const element = await mount({ uploadHandler });
+  const failed = vi.fn();
+  const changed = vi.fn();
+  element.addEventListener('war-text-area-attachment-error', (event) => { failed((event as CustomEvent<object>).detail); });
+  element.addEventListener('war-text-area-attachments-change', changed);
   element.addAttachments([{ name: 'a.txt', size: 1 }]);
   await vi.waitFor(() => expect(status(element)).toBe('error'));
   expect(uploadHandler).not.toHaveBeenCalled();
+  expect(failed).toHaveBeenCalledWith(expect.objectContaining({ reason: 'upload-failed', fileName: 'a.txt', size: 1 }));
+  // One change for the added item, one for its failure.
+  expect(changed).toHaveBeenCalledTimes(2);
 });
 
 it('keeps typing when the mentions code cannot be fetched', async () => {
@@ -114,4 +122,36 @@ it('keeps typing when the mentions code cannot be fetched', async () => {
   await new Promise((done) => setTimeout(done));
   expect(element.value).toBe('@a');
   expect(element.shadowRoot!.querySelector('[part="mention-list"]')).toBeNull();
+});
+
+/** Types `value` in the field, with the caret at the end. */
+function type(element: WarTextArea, value: string): void {
+  const field = element.shadowRoot!.querySelector('textarea')!;
+  field.value = value;
+  field.setSelectionRange(value.length, value.length);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+it('asks once, for the final query, about keys typed while the mentions code loads', async () => {
+  const release = stubLoad('mentions', mentionsModule);
+  const element = await mount({ mentions: [{ id: '1', label: 'Ada' }] });
+  const queries = vi.fn();
+  element.addEventListener('war-text-area-mention-query', (event) => { queries((event as CustomEvent<{ query: string }>).detail.query); });
+  type(element, '@a');
+  type(element, '@ad');
+  release();
+  await new Promise((done) => setTimeout(done));
+  expect(queries.mock.calls).toEqual([['ad']]);
+});
+
+it('ignores keys typed before the mentions code arrives when the field turned read-only', async () => {
+  const release = stubLoad('mentions', mentionsModule);
+  const element = await mount({ mentions: [{ id: '1', label: 'Ada' }] });
+  const queries = vi.fn();
+  element.addEventListener('war-text-area-mention-query', queries);
+  type(element, '@a');
+  element.readOnly = true;
+  release();
+  await new Promise((done) => setTimeout(done));
+  expect(queries).not.toHaveBeenCalled();
 });

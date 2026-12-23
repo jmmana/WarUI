@@ -6,7 +6,7 @@ import {
   getAttachmentRejection,
   handleAttachmentRejection,
 } from './text-area-attachments-rejection.js';
-import type { WarTextAreaAttachmentsChangeDetail } from './text-area-event-types.js';
+import type { WarTextAreaAttachmentErrorDetail, WarTextAreaAttachmentsChangeDetail } from './text-area-event-types.js';
 import { getNow } from './text-area-host-utilities.js';
 import { getMessage } from './text-area-i18n-messages.js';
 import type { WarTextAreaHost } from './text-area-host.js';
@@ -188,4 +188,11 @@ export async function handleRunAttachmentUpload(host: WarTextAreaHost, att: WarT
   const msg = getMessage(host, 'textAreaAttachmentUploadFailed');
   host.attachments = host.attachments.map((item) => (item.id === att.id ? { ...item, status: 'error', error: msg } : item));
   host.announce(msg);
+  host.emit<WarTextAreaAttachmentErrorDetail>('text-area-attachment-error', {
+    reason: 'upload-failed',
+    fileName: att.name,
+    size: att.size,
+    message: msg,
+  });
+  host.emit<WarTextAreaAttachmentsChangeDetail>('text-area-attachments-change', { attachments: [...host.attachments] });
 }

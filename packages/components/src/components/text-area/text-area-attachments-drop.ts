@@ -125,7 +125,7 @@ export function handleChatAttachChange(
 export async function handleProcessDroppedFile(host: WarTextAreaHost, file: File): Promise<void> {
   const loaded = host.feature<typeof Attachments>('attachments') ?? (await loadFeature<typeof Attachments>(host, 'attachments'));
   if (loaded) return loaded.handleProcessDroppedFile(host, file);
-  const msg = getMessage(host, 'textAreaAttachmentUploadFailed');
+  const msg = getMessage(host, 'textAreaDropReadFailed');
   host.transientNotice = msg;
   host.announce(msg);
 }
