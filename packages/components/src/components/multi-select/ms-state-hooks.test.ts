@@ -15,13 +15,16 @@ async function createField(setup: (field: WarMultiSelect) => void) {
 }
 
 describe('invalid state hooks (MULT-A15-F13)', () => {
-  it('mirrors a failed rule from the first draw, without showing it', async () => {
+  it('keeps a failed rule unshown on load: only :invalid matches it', async () => {
     const field = await createField((f) => (f.required = true));
-    expect(field.hasAttribute('data-invalid')).toBe(true);
-    expect(field.hasAttribute('data-user-invalid')).toBe(false);
-    field.value = ['Chile'];
-    await field.updateComplete;
+    expect(field.validate().valid).toBe(false);
     expect(field.hasAttribute('data-invalid')).toBe(false);
+    expect(field.hasAttribute('data-user-invalid')).toBe(false);
+    field.markAsTouched();
+    field.validateOn = 'change';
+    await field.updateComplete;
+    expect(field.hasAttribute('data-invalid')).toBe(true);
+    expect(field.hasAttribute('data-user-invalid')).toBe(true);
   });
 
   it('is no longer pending once the validators are taken away', async () => {
