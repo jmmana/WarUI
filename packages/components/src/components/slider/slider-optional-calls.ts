@@ -71,3 +71,13 @@ export function syncToLinked(host: SliderHost): void {
 export function handleTriggerFeedback(host: SliderHost, value: number, min: number, max: number): void {
   host.feature<typeof import('./features/feedback-tone.js')>('feedbackTone')?.handleTriggerFeedback(host, value, min, max);
 }
+
+/** Joins the group named by `link`. */
+export function syncRegisterLinkGroup(host: SliderHost): void {
+  host.feature<typeof import('./features/link-group.js')>('linkGroup')?.syncRegisterLinkGroup(host);
+}
+
+/** Leaves the link group, if one was joined. */
+export function syncUnregisterLinkGroup(host: SliderHost): void {
+  host.feature<typeof import('./features/link-group.js')>('linkGroup')?.syncUnregisterLinkGroup(host);
+}

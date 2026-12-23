@@ -10,12 +10,11 @@ import type { WarSliderLocaleChangeDetail } from './slider-feature-event-types.j
 import type { SliderHost } from './slider-host.js';
 import { handleClearAnnouncementTimers } from './slider-announce.js';
 import { emitHydrateEvent } from './slider-ssr.js';
-import { syncPortal, closePortal, syncBindPopoverOutside, closePopoverOutside, syncAttachLinkedElement, closeLinkedElement } from './slider-optional-calls.js';
+import { syncPortal, closePortal, syncBindPopoverOutside, closePopoverOutside, syncAttachLinkedElement, closeLinkedElement, syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-optional-calls.js';
 import { syncReducedMotionPreference, syncForcedColorsPreference, closeMediaQueryListeners } from './slider-modes.js';
 import { handleAutoStartSchedule, handleClearScheduleTimers } from './slider-schedule.js';
 import { syncAttachMediaElement, closeMediaElement } from './slider-media.js';
 import { handleCancelAllInteractions } from './slider-interaction-reset.js';
-import { syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-links.js';
 import { syncInitialLightDomSlots, syncShadowStyles, syncNonce } from './slider-shadow-dom.js';
 import { syncReconcileModel } from './slider-change.js';
 import { createResizeObserver, closeResizeObservers, createIntersectionObserver, closeIntersectionObservers, getShadowActiveElement, getActiveRenderRoot } from './slider-observers.js';

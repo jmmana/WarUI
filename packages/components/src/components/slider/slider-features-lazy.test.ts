@@ -164,3 +164,23 @@ describeLazyFeature(
   },
   () => vibrations > 0,
 );
+
+describeLazyFeature(
+  'linkGroup',
+  { link: 'mix', total: '100' },
+  (el) => {
+    if (!document.querySelector('#peer')) {
+      const peer = mount({ link: 'mix', total: '100', id: 'peer' });
+      peer.setAttribute('default-value', '50');
+    }
+    part(el, '.thumb').dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: Number(el.getValue()) === 100 ? 'Home' : 'End',
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+  },
+  (el) => Number(el.getValue()) + Number(document.querySelector<WarSlider>('#peer')!.getValue()) === 100,
+);

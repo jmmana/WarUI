@@ -42,6 +42,10 @@ export const sliderFeatures = defineFeatures({
     props: { haptics: false, sound: false },
     load: () => import('./features/feedback-tone.js'),
   },
+  linkGroup: {
+    props: { link: '' },
+    load: () => import('./features/link-group.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

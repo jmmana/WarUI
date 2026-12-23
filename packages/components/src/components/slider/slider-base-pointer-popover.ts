@@ -3,7 +3,6 @@ import { type NormalizedSliderZone } from './slider-model.js';
 import { type TemplateResult, nothing } from 'lit';
 import { getPortalContainer, getPortalRoot } from './slider-observers.js';
 import { getSliderHost } from './slider-host.js';
-import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
 import { handlePopoverCall } from './slider-optional-calls.js';
 import { handleRetry } from './slider-interaction-reset.js';
 import { WarSlider } from './war-slider.js';
@@ -119,11 +118,11 @@ export class SliderPointerPopoverBase extends SliderLocaleThemeBase {
   /** Returns the scoped ShadowRoot of the active portal host, or `null` when not portalled. */
   getPortalRoot(): ShadowRoot | null { return getPortalRoot(getSliderHost(this)); }
 
-  private getLinkedPeers(): WarSlider[] { return getLinkedPeers(getSliderHost(this)) as never; }
+  private getLinkedPeers(): WarSlider[] { return (this.feature<typeof import('./features/link-group.js')>('linkGroup')?.getLinkedPeers(getSliderHost(this)) ?? []) as never; }
 
-  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return computeLinkedRebalance(getSliderHost(this), desiredRaw) as never; }
+  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return (this.feature<typeof import('./features/link-group.js')>('linkGroup')?.computeLinkedRebalance(getSliderHost(this), desiredRaw) ?? null) as never; }
 
-  private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { applyLinkedPeerUpdates(getSliderHost(this), updates as never) as never; }
+  private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { this.feature<typeof import('./features/link-group.js')>('linkGroup')?.applyLinkedPeerUpdates(getSliderHost(this), updates as never); }
 
   private readonly handleLinkedInput = (event: Event): void => this.feature<typeof import('./features/linked-element.js')>('linkedElement')?.handleLinkedInput(getSliderHost(this), event);
 
