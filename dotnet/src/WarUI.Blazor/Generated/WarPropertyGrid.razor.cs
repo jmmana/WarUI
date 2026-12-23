@@ -10,6 +10,9 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
+public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
+public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
 public partial class WarPropertyGrid : IAsyncDisposable
@@ -78,6 +81,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? InferenceRules { get; set; }
     [Parameter] public JsonElement? ShowModifiedIndicator { get; set; }
     [Parameter] public string? InvalidCommitPolicy { get; set; }
+    [Parameter] public JsonElement? ShowHelpPanel { get; set; }
+    [Parameter] public string? HelpPanelPosition { get; set; }
+    [Parameter] public JsonElement? DescriptionRenderer { get; set; }
+    [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
+    [Parameter] public JsonElement? DescriptorOverrides { get; set; }
+    [Parameter] public string? DescriptorSource { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -86,6 +95,11 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarPropertyGridCategoryCollapsedDetail> OnCategoryCollapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortModeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridRowExpandedDetail> OnRowExpanded { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridRowCollapsedDetail> OnRowCollapsed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnItemAdded { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnItemRemoved { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridItemMovedDetail> OnItemMoved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
@@ -131,6 +145,11 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-category-collapsed"] = nameof(ReceiveOnCategoryCollapsed),
                 ["war-sort-mode-change"] = nameof(ReceiveOnSortModeChange),
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
+                ["war-row-expanded"] = nameof(ReceiveOnRowExpanded),
+                ["war-row-collapsed"] = nameof(ReceiveOnRowCollapsed),
+                ["war-item-added"] = nameof(ReceiveOnItemAdded),
+                ["war-item-removed"] = nameof(ReceiveOnItemRemoved),
+                ["war-item-moved"] = nameof(ReceiveOnItemMoved),
                 ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
@@ -199,6 +218,12 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["inferenceRules"] = InferenceRules,
             ["showModifiedIndicator"] = ShowModifiedIndicator,
             ["invalidCommitPolicy"] = InvalidCommitPolicy,
+            ["showHelpPanel"] = ShowHelpPanel,
+            ["helpPanelPosition"] = HelpPanelPosition,
+            ["descriptionRenderer"] = DescriptionRenderer,
+            ["showDescriptionTooltips"] = ShowDescriptionTooltips,
+            ["descriptorOverrides"] = DescriptorOverrides,
+            ["descriptorSource"] = DescriptorSource,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -243,6 +268,36 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnVisibilityChange(JsonElement detail)
     {
         await OnVisibilityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRowExpanded(WarPropertyGridRowExpandedDetail detail)
+    {
+        await OnRowExpanded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRowCollapsed(WarPropertyGridRowCollapsedDetail detail)
+    {
+        await OnRowCollapsed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemAdded(JsonElement detail)
+    {
+        await OnItemAdded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemRemoved(JsonElement detail)
+    {
+        await OnItemRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnItemMoved(WarPropertyGridItemMovedDetail detail)
+    {
+        await OnItemMoved.InvokeAsync(detail);
     }
 
     [JSInvokable]
