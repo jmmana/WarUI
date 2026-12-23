@@ -57,6 +57,44 @@ describe('editing against the whole list of the specification', () => {
     await vi.waitFor(() => expect(item(element, 1).name).toBe('Free'));
   });
 
+  it('commits at once when a JavaScript validator returns null, in a cell and in the form', async () => {
+    const editing = { validators: { name: { validate: (() => null) as never } } };
+    const cell = await make(editing);
+    cell.beginEdit(1, 'name');
+    await cell.updateComplete;
+    type(cell, '[part="editor-input"]', 'Cell');
+    expect(cell.commitEdit().ok).toBe(true);
+    expect(item(cell, 1).name).toBe('Cell');
+    document.body.replaceChildren();
+
+    const form = await make({ ...editing, editMode: 'popup' });
+    form.openEditor(1);
+    await form.updateComplete;
+    type(form, '[part="edit-form"] input', 'Form');
+    q(form, '[data-save]')!.click();
+    expect(item(form, 1).name).toBe('Form');
+  });
+
+  it('commits a synchronous field at once right after a field that answered later', async () => {
+    const element = await make({
+      editableFields: ['name', 'code'],
+      validators: {
+        name: { validate: () => Promise.resolve(undefined) },
+        code: { validate: () => undefined },
+      },
+    });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Later');
+    expect(element.commitEdit().ok).toBe(false);
+    await vi.waitFor(() => expect(item(element, 1).name).toBe('Later'));
+    element.beginEdit(2, 'code');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Now');
+    expect(element.commitEdit().ok).toBe(true);
+    expect((item(element, 2) as Item & { code?: string }).code).toBe('Now');
+  });
+
   it('counts an equal date as no change only with compareByValue', async () => {
     for (const compareByValue of [false, true]) {
       const element = await make({

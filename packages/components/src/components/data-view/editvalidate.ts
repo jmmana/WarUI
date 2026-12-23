@@ -101,7 +101,8 @@ function getFieldError(
   if (rules.pattern && !rules.pattern.test(text)) return fail('Invalid format', 'pattern');
   const custom = rules.validate?.(value, item, signal);
   // An async rule answers in loadAllErrors, which reports its failure.
-  if (typeof custom === 'object') {
+  // Only a thenable answers later: null, from a JavaScript rule, means no error.
+  if (typeof (custom as { then?: unknown } | null | undefined)?.then === 'function') {
     const answer = Promise.resolve(custom);
     answer.catch(() => undefined);
     onAnswer?.(answer);
