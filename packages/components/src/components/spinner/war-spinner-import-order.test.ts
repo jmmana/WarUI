@@ -6,7 +6,8 @@ describe('war-spinner import order', () => {
     await import('./spinner-props-appearance-motion.js');
     const { WarSpinner } = await import('./war-spinner.js');
 
-    const early = document.createElement('war-spinner') as HTMLElement & Record<string, unknown>;
+    const early = document.createElement('war-spinner') as HTMLElement &
+      Record<string, unknown>;
     early.label = 'Before upgrade';
     document.body.append(early);
     class SubSpinner extends WarSpinner {

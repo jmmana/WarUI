@@ -121,7 +121,9 @@ export class SpinnerPropsAppearanceMotion extends SpinnerBaseVisibilityRequests 
     super();
     const preUpgrade: Record<string, unknown> = {};
     // The instance's own class: no value import of war-spinner.js, and subclass properties count.
-    for (const key of (this.constructor as typeof LitElement).elementProperties.keys() as Iterable<string>) {
+    for (const key of (
+      this.constructor as typeof LitElement
+    ).elementProperties.keys() as Iterable<string>) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         preUpgrade[key] = (this as unknown as Record<string, unknown>)[key];
         delete (this as unknown as Record<string, unknown>)[key];
