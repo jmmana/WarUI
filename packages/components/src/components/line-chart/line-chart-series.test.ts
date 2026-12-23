@@ -11,7 +11,6 @@ import {
   stepPath,
   valueStops,
 } from './line-chart-core.js';
-
 const rows = [
   { m: 'a', p: 10, q: 20, r: -5 },
   { m: 'b', p: 30, q: 10, r: 4 },

@@ -12,7 +12,8 @@ import {
   type RenderMarkerInput,
 } from './line-chart-marker-core.js';
 
-const f = (n: number): string => String(Math.round(n * 100) / 100);
+const formatCoordinate = (n: number): string =>
+  String(Math.round(n * 100) / 100);
 
 /** Shapes used by high contrast mode when a series sets none. */
 export const LINE_CHART_HC_SHAPES = [
@@ -25,14 +26,14 @@ export const LINE_CHART_HC_SHAPES = [
 ];
 
 /** Reads a per-point override from `datum.marker`; anything that is not an object is ignored. */
-export function lineChartPointMarker(datum: unknown): LineMarkerStyle {
+export function getPointMarker(datum: unknown): LineMarkerStyle {
   if (!datum || typeof datum !== 'object') return {};
   const m = (datum as { marker?: unknown }).marker;
   return m && typeof m === 'object' ? m : {};
 }
 
 /** Merges override layers in order; undefined values never replace a defined one. */
-export function lineChartMergeMarker(
+export function getMergedMarker(
   ...layers: (LineMarkerStyle | undefined | null)[]
 ): LineMarkerStyle {
   const out: Record<string, unknown> = {};
@@ -43,7 +44,7 @@ export function lineChartMergeMarker(
 }
 
 /** One marker as an svg template: built-in shape, registered symbol or render-callback result. */
-export function lineChartRenderMarker(m: RenderMarkerInput): TemplateResult {
+export function renderMarker(m: RenderMarkerInput): TemplateResult {
   const common = getMarkerAttributes(m);
   const { cls } = common;
   const symbolD = m.custom?.path ?? m.symbols?.[m.shape];
@@ -53,7 +54,7 @@ export function lineChartRenderMarker(m: RenderMarkerInput): TemplateResult {
   }
   if (symbolD) {
     const s = m.custom?.size ?? m.size;
-    return svg`<path class=${cls} part="marker" data-kind=${common.kind} data-mode=${common.mode} data-shape=${m.shape} data-custom="true" data-series=${common.sid} data-index=${common.idx} data-selected=${common.sel} data-anim=${common.anim} d=${symbolD} transform=${`translate(${f(m.cx - s / 2)} ${f(m.cy - s / 2)}) scale(${s})`} vector-effect="non-scaling-stroke" fill=${m.fill} stroke=${m.stroke ?? nothing} stroke-width=${m.strokeWidth ?? nothing} opacity=${m.opacity ?? nothing}></path>`;
+    return svg`<path class=${cls} part="marker" data-kind=${common.kind} data-mode=${common.mode} data-shape=${m.shape} data-custom="true" data-series=${common.sid} data-index=${common.idx} data-selected=${common.sel} data-anim=${common.anim} d=${symbolD} transform=${`translate(${formatCoordinate(m.cx - s / 2)} ${formatCoordinate(m.cy - s / 2)}) scale(${s})`} vector-effect="non-scaling-stroke" fill=${m.fill} stroke=${m.stroke ?? nothing} stroke-width=${m.strokeWidth ?? nothing} opacity=${m.opacity ?? nothing}></path>`;
   }
   if (m.shape === 'circle') return renderCircleMarker(m);
   const cross = m.shape === 'cross';
@@ -98,10 +99,7 @@ export function resolveMarkerLook(
   let size = sized ?? mk.size;
   if (isSpecial) size *= mk.highlight?.scale ?? 1.6;
   if (hc) size = Math.max(size, 9);
-  const ov = lineChartMergeMarker(
-    mk.style?.(mctx),
-    lineChartPointMarker(p.datum),
-  );
+  const ov = getMergedMarker(mk.style?.(mctx), getPointMarker(p.datum));
   const baseShape =
     hc && mk.shape === 'circle' && !mk.cycle
       ? LINE_CHART_HC_SHAPES[s.slot % LINE_CHART_HC_SHAPES.length]!
@@ -132,5 +130,5 @@ export function renderLegendMarker(
   const shape = isCycled
     ? LINE_CHART_HC_SHAPES[s.slot % LINE_CHART_HC_SHAPES.length]!
     : mk.shape;
-  return lineChartRenderMarker({ ...input, shape });
+  return renderMarker({ ...input, shape });
 }

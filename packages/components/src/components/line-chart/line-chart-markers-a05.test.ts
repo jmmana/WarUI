@@ -8,7 +8,6 @@ import {
   lineChartPointMarker,
   type LineMarkerPos,
 } from './line-chart-markers.js';
-
 const rows = [
   { m: 'a', v: 10, w: 20 },
   { m: 'b', v: 30, w: 25 },

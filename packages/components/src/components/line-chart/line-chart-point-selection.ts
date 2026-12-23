@@ -1,5 +1,5 @@
 import type { LineChartHost } from './line-chart-host.js';
-import { lineChartPointKey } from './line-chart-marker-core.js';
+import { getPointKey } from './line-chart-marker-core.js';
 
 /** Shows the shared tooltip at a category index, or hides it. */
 export function setActive(
@@ -33,7 +33,7 @@ export function applyPointSelect(
 ): void {
   const mode = chart.markers?.selection ?? 'single';
   if (mode === 'none') return;
-  const key = lineChartPointKey(seriesId, index);
+  const key = getPointKey(seriesId, index);
   const next =
     mode === 'multiple' ? new Set(chart.selectedKeys) : new Set<string>();
   next.add(key);
@@ -47,8 +47,7 @@ export function applyPointDeselect(
   index: number,
 ): void {
   const next = new Set(chart.selectedKeys);
-  if (next.delete(lineChartPointKey(seriesId, index)))
-    setSelection(chart, next);
+  if (next.delete(getPointKey(seriesId, index))) setSelection(chart, next);
 }
 
 /** Clear selection for the line chart. */
@@ -62,7 +61,7 @@ export function togglePoint(
   seriesId: string,
   index: number,
 ): void {
-  if (chart.selectedKeys.has(lineChartPointKey(seriesId, index)))
+  if (chart.selectedKeys.has(getPointKey(seriesId, index)))
     applyPointDeselect(chart, seriesId, index);
   else applyPointSelect(chart, seriesId, index);
 }

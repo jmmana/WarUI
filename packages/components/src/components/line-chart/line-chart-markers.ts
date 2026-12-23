@@ -5,15 +5,15 @@ export {
   type LineMarkerRender,
   type LineMarkerPos,
   type RenderMarkerInput,
-  lineChartPointKey,
+  getPointKey as lineChartPointKey,
 } from './line-chart-marker-core.js';
 export {
   LINE_CHART_HC_SHAPES,
-  lineChartPointMarker,
-  lineChartMergeMarker,
-  lineChartRenderMarker,
+  getPointMarker as lineChartPointMarker,
+  getMergedMarker as lineChartMergeMarker,
+  renderMarker as lineChartRenderMarker,
 } from './line-chart-marker-options.js';
-export { lineChartNearest } from './parts/pointer-handlers.js';
+export { getNearestMarker as lineChartNearest } from './parts/pointer-handlers.js';
 export {
   lineChartDrawMarkers,
   lineChartResolveColor,

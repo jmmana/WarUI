@@ -5,7 +5,7 @@ import {
   isMarkerStyled,
   type LineMarkerPos,
   type LineMarkerStyle,
-  lineChartPointKey,
+  getPointKey,
   renderCircleMarker,
 } from './line-chart-marker-core.js';
 import type { LinePoint, ResolvedSeries, XY } from './line-chart-core-types.js';
@@ -149,8 +149,6 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   ${renderLineBody(scene, s, at, { d, gid, paint, width, opacity, dash, flow, rich, styled })}${defs}${marks}</g>`;
 }
 
-type SeriesMarkers = ResolvedSeries['markers'];
-
 /** Draws the markers of one series and records their positions for hit testing. */
 function renderSeriesMarkers(
   scene: LineScene,
@@ -193,13 +191,13 @@ function renderSeriesMarkers(
     const value = top1 ? (top1[p.index] ?? p.raw!) : p.raw!;
     if (dom.isGap?.(value)) return nothing;
     const y = at(value);
-    const look = {
-      sized: sizeOf?.(vi),
-      isSpecial: !!special,
-      kind: kind as 'highlight' | 'isolated' | 'normal',
-      y,
-    };
-    return renderPointMarker(scene, s, p, look, marks);
+    return renderPointMarker(
+      scene,
+      s,
+      p,
+      { sized: sizeOf?.(vi), isSpecial: !!special, kind, y },
+      marks,
+    );
   });
 }
 
@@ -257,7 +255,7 @@ function renderPointMarker(
     : getPlainLook(s, p, isSpecial, at);
   scene.chart.markPos.push(pos);
   if (!pos.visible || scene.isCanvas) return nothing;
-  return (marks?.lineChartRenderMarker ?? renderCircleMarker)({
+  return (marks?.renderMarker ?? renderCircleMarker)({
     shape: pos.shape,
     symbols: mk.symbols,
     custom: marks && mk.render?.(mctx),
@@ -272,7 +270,7 @@ function renderPointMarker(
     mode: mk.mode,
     seriesId: s.id,
     index: p.index,
-    selected: scene.chart.selectedKeys.has(lineChartPointKey(s.id, p.index)),
+    selected: scene.chart.selectedKeys.has(getPointKey(s.id, p.index)),
     anim: mk.animation,
   });
 }

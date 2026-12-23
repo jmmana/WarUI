@@ -39,7 +39,7 @@ export interface LineMarkerPos {
 }
 
 /** The key of one point in the selection. */
-export const lineChartPointKey = (seriesId: string, index: number): string =>
+export const getPointKey = (seriesId: string, index: number): string =>
   `${seriesId}|${index}`;
 
 export interface RenderMarkerInput {

@@ -1,7 +1,4 @@
-import {
-  type LineMarkerPos,
-  lineChartPointKey,
-} from './line-chart-marker-core.js';
+import { type LineMarkerPos, getPointKey } from './line-chart-marker-core.js';
 import {
   formatNumber as f,
   getMarkerPath as markerPath,
@@ -35,7 +32,7 @@ export function renderLineMarkers(
   };
   for (const m of list) {
     if (!m.visible) continue;
-    const isSel = selected.has(lineChartPointKey(m.seriesId, m.index));
+    const isSel = selected.has(getPointKey(m.seriesId, m.index));
     const r = isSel ? m.r * 1.5 : m.r;
     const path = new Path2D(
       m.shape === 'circle'

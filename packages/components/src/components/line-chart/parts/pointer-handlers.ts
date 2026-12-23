@@ -19,7 +19,7 @@ export function getSvgPoint(
 }
 
 /** Nearest marker to a point in svg units. With `radius` only markers within it count. */
-export function lineChartNearest(
+export function getNearestMarker(
   list: readonly LineMarkerPos[],
   x: number,
   y: number,
@@ -48,7 +48,7 @@ export function handleClick(chart: LineChartHost, event: MouseEvent): void {
     event.clientY,
     event.currentTarget as unknown as SVGSVGElement,
   );
-  const hit = lineChartNearest(
+  const hit = getNearestMarker(
     chart.markPos,
     pt.x,
     pt.y,
@@ -108,7 +108,7 @@ export function handleMove(chart: LineChartHost, event: PointerEvent): void {
       event.clientY,
       event.currentTarget as unknown as SVGSVGElement,
     );
-    const hit = lineChartNearest(
+    const hit = getNearestMarker(
       chart.markPos,
       pt.x,
       pt.y,
