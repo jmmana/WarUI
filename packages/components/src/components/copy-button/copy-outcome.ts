@@ -21,7 +21,7 @@ import { getActiveClock } from './copy-diagnostics-control.js';
 import { emitRecordedEvent } from './copy-feature-diagnostics.js';
 import { setState, setItemState } from './copy-feedback-state.js';
 import { computeSuccessTip } from './copy-locale-formatting.js';
-import { emitInteraction, applyClearSchedule } from './copy-shortcut-clear.js';
+import { emitInteraction, handleClearRequest } from './copy-shortcut-clear.js';
 import { getActiveMask, isSensitiveFor, getActiveFormat } from './copy-start.js';
 
 /** Executes fail for WarCopyButton. */
@@ -204,7 +204,7 @@ export function handleSuccess(
     : verboseAnnouncement;
   host.say(announcement);
   if (host.clearAfter > 0 && source !== 'image') {
-    applyClearSchedule(host, realText);
+    handleClearRequest(host, realText);
   }
 }
 
