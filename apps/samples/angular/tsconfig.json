@@ -9,5 +9,5 @@
     "experimentalDecorators": true
   },
   "angularCompilerOptions": { "strictTemplates": true },
-  "include": ["sample.ts"]
+  "include": ["sample.ts", "forms.ts"]
 }
