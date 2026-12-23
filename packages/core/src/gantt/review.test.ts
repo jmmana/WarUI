@@ -3,6 +3,7 @@ import {
   buildGanttModel,
   createWorkCalendar,
   removeTask,
+  type GanttDependency,
   type GanttTask,
 } from './index.js';
 import { buildGanttGraph } from './graph.js';
@@ -13,13 +14,15 @@ describe('links that close a circle', () => {
   it('costs a few passes over 10,000 linked tasks, not one per link', () => {
     const size = 10_000;
     const tasks = Array.from({ length: size }, (_, i) => ({
-      id: i,
+      id: `${i}`,
       name: `${i}`,
     }));
     // Listed from the end, each link would search the whole chain before it.
-    const links = tasks.slice(1).map((_, i) => ({ from: i, to: i + 1 }));
+    const links = tasks
+      .slice(1)
+      .map((_, i) => ({ from: `${i}`, to: `${i + 1}` }));
     links.reverse();
-    links.push({ from: size - 1, to: 0 });
+    links.push({ from: `${size - 1}`, to: '0' });
     let steps = 0;
     const graph = buildGanttGraph(
       buildGanttModel(tasks, calendar),
@@ -58,12 +61,16 @@ describe('a list that mixes children and parentId', () => {
 
 describe('the same link written two ways', () => {
   it('counts 1 and "1" once', () => {
-    const tasks = [1, 2].map((id) => ({ id, name: `${id}` }));
+    // Plain JavaScript data may use numbers; that is the case under test.
+    const tasks = [1, 2].map((id) => ({ id, name: `${id}` })) as unknown[];
     const links = [
       { from: 1, to: 2 },
       { from: '1', to: '2' },
-    ];
-    const graph = buildGanttGraph(buildGanttModel(tasks, calendar), links);
+    ] as unknown[] as GanttDependency[];
+    const graph = buildGanttGraph(
+      buildGanttModel(tasks as GanttTask[], calendar),
+      links,
+    );
     expect(graph.links).toHaveLength(1);
     expect(graph.rejected).toEqual([links[1]]);
   });

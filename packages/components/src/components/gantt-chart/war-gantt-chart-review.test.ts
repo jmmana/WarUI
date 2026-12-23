@@ -58,7 +58,9 @@ describe('history with a controlled application', () => {
   it('keeps every step when a listener assigns the new tasks', async () => {
     const element = await createChart();
     element.addEventListener('war-task-change', (event) => {
-      element.tasks = (event as CustomEvent).detail.tasks as WarGanttTask[];
+      element.tasks = (
+        event as CustomEvent<{ tasks: WarGanttTask[] }>
+      ).detail.tasks;
     });
     const lane = await focusLane(element, 'a');
     await press(element, lane, '+');
@@ -73,8 +75,9 @@ describe('history with a controlled application', () => {
   it('undoes a link the listener already stored', async () => {
     const element = await createChart();
     element.addEventListener('war-dependency-add', (event) => {
-      element.dependencies = (event as CustomEvent).detail
-        .dependencies as WarGanttDependency[];
+      element.dependencies = (
+        event as CustomEvent<{ dependencies: WarGanttDependency[] }>
+      ).detail.dependencies;
     });
     const lane = await focusLane(element, 'a');
     await press(element, lane, 'l');
