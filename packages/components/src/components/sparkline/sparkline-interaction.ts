@@ -2,12 +2,14 @@ import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 
 /** Executes nearest for WarSparkline. */
-export function nearest(host: SparklineHost, event: { clientX: number; clientY: number }): number {
+export function nearest(
+  host: SparklineHost,
+  event: { clientX: number; clientY: number },
+): number {
   const plot = host.renderRoot.querySelector('[part="plot"]')!;
   const rect = plot.getBoundingClientRect();
   const x = ((event.clientX - rect.left) / (rect.width || 1)) * host.boxWidth;
-  const y =
-    ((event.clientY - rect.top) / (rect.height || 1)) * host.boxHeight;
+  const y = ((event.clientY - rect.top) / (rect.height || 1)) * host.boxHeight;
   let best = -1;
   let distance = Infinity;
   for (const map of host.scene.positions)
@@ -30,7 +32,10 @@ export function engage(host: SparklineHost): void {
 }
 
 /** Executes leave for WarSparkline. */
-export function leave(host: SparklineHost, source: 'pointer' | 'keyboard' | 'touch'): void {
+export function leave(
+  host: SparklineHost,
+  source: 'pointer' | 'keyboard' | 'touch',
+): void {
   host.interacting = false;
   host.setActive(-1, source);
   host.resume();
@@ -40,10 +45,7 @@ export function leave(host: SparklineHost, source: 'pointer' | 'keyboard' | 'tou
 export function onMove(host: SparklineHost, event: PointerEvent): void {
   const touch = event.pointerType === 'touch';
   if (!host.triggers(touch ? 'tap' : 'hover')) return;
-  if (
-    touch &&
-    !(event.target as Element).hasPointerCapture?.(event.pointerId)
-  )
+  if (touch && !(event.target as Element).hasPointerCapture?.(event.pointerId))
     return;
   host.engage();
   host.setActive(host.nearest(event), touch ? 'touch' : 'pointer');
@@ -139,8 +141,15 @@ export async function handlePlay(host: SparklineHost): Promise<number> {
   const resumed = context.resume();
   const range = host.sonifyRange;
   const speed = host.sonifySpeed;
-  const { setTones } = await import('./sparkline-sonify.js');
-  if (host.audio === context) setTones(host, context, values, range, speed);
+  const sonify = await import('./sparkline-sonify.js').catch(() => null);
+  if (!sonify) {
+    // No sound: close the context, and a later `play()` tries again.
+    void resumed.catch(() => {});
+    if (host.audio === context) host.stop();
+    return 0;
+  }
+  if (host.audio === context)
+    sonify.setTones(host, context, values, range, speed);
   await resumed;
   return values.length;
 }
