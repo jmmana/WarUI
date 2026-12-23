@@ -46,6 +46,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     syncScroll: { type: Boolean, attribute: 'sync-scroll' },
     syncScrollDirection: { attribute: 'sync-scroll-direction' },
     syncScrollMode: { attribute: 'sync-scroll-mode' },
+    syncScrollLocked: { type: Boolean, attribute: 'sync-scroll-locked' },
     splitOrientation: { attribute: 'split-orientation' },
     narrowFallback: { attribute: 'narrow-fallback' },
     narrowBreakpoint: { type: Number, attribute: 'narrow-breakpoint' },
@@ -104,9 +105,11 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare syncScroll: boolean;
 
   declare syncScrollDirection:
-    'both' | 'source-to-preview' | 'preview-to-source';
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
 
   declare syncScrollMode: 'block' | 'proportional';
+  /** While true the panes scroll on their own. */
+  declare syncScrollLocked: boolean;
 
   declare splitOrientation: WarMarkdownEditorSplitOrientation;
 
@@ -252,6 +255,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.syncScroll = true;
     this.syncScrollDirection = 'both';
     this.syncScrollMode = 'block';
+    this.syncScrollLocked = false;
     this.splitOrientation = 'auto';
     this.narrowFallback = 'stack';
     this.narrowBreakpoint = 560;

@@ -101,6 +101,8 @@ export {
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
  * @fires {CustomEvent} war-splitratiochange - The split divider was moved and released.
  * @fires {CustomEvent} war-splitratioinput - The split divider is moving.
+ * @fires {CustomEvent} war-previewscrollsync - A pane followed the other (detail: origin, line, top).
+ * @fires {CustomEvent} war-scrollsyncchange - The scroll lock or direction changed (detail: locked, direction).
  * @fires {CustomEvent} war-layoutchange - The split layout changed (detail: layout, previous, reason: api or responsive).
  * @fires {CustomEvent} war-historychange - The undo history changed.
  * @fires {CustomEvent} war-shortcut - Cancelable; a keyboard shortcut is about to run.

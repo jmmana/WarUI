@@ -4,6 +4,7 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
+import { featureModule } from '../../base/features.js';
 import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
 import { renderModeSwitcher, renderPaneTabs, renderSourcePane, renderViewPane } from './markdown-editor-template-panes.js';
@@ -40,8 +41,9 @@ function getPaneShares(editor: MarkdownEditorHost): string {
 
 /** The divider, or its room until the views that draw it have loaded. */
 function renderDividerSpace(editor: MarkdownEditorHost, empty: boolean) {
-  const divider = editor.renderFeature('views', 'divider', empty);
-  if (divider !== nothing) return divider;
+  // Once the views are here the divider is theirs, whatever they draw.
+  if (featureModule(editor, 'views'))
+    return editor.renderFeature('views', 'divider', empty);
   return html`<div class="divider" style="visibility:hidden"></div>`;
 }
 
