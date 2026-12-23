@@ -35,22 +35,30 @@ const example: Example = {
   async render(target, values) {
     const editor = (name: string) =>
       values[name] === 'default' ? {} : { editor: String(values[name]) };
-    const grid = await renderPropertyGrid(target, {
-      descriptors: {
-        opacity: { ...editor('opacity'), min: 0, max: 1, step: 0.05 },
-        fontFamily: {
-          ...editor('fontFamily'),
-          editorOptions: { suggestions: ['Serif', 'Sans', 'Monospace'] },
+    const log: string[] = [];
+    let show = (text: string) => void log.push(text);
+    await renderPropertyGrid(
+      target,
+      {
+        descriptors: {
+          opacity: { ...editor('opacity'), min: 0, max: 1, step: 0.05 },
+          fontFamily: {
+            ...editor('fontFamily'),
+            editorOptions: { suggestions: ['Serif', 'Sans', 'Monospace'] },
+          },
+          padding: editor('padding'),
         },
-        padding: editor('padding'),
+        value: { opacity: 0.8, fontFamily: 'Sans', padding: 8 },
       },
-      value: { opacity: 0.8, fontFamily: 'Sans', padding: 8 },
-    });
-    const show = addPanel(target, 'Resolved editors', true);
-    grid.addEventListener('war-editor-resolved', (event) => {
-      const { key, editorName, source } = (event as CustomEvent).detail;
-      show(`${key}: ${editorName} (${source})`);
-    });
+      {
+        'war-editor-resolved': (event) => {
+          const { key, editorName, source } = (event as CustomEvent).detail;
+          show(`${key}: ${editorName} (${source})`);
+        },
+      },
+    );
+    show = addPanel(target, 'Resolved editors', true);
+    log.forEach(show);
   },
 };
 

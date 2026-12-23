@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPropertyGridCategoryExpandedDetail([property: JsonPropertyName("category")] string Category);
+public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPropertyName("category")] string Category);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
 public partial class WarPropertyGrid : IAsyncDisposable
@@ -66,8 +68,27 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? Cycles { get; set; }
     [Parameter] public double? MaxDepth { get; set; }
     [Parameter] public JsonElement? Diagnostics { get; set; }
+    [Parameter] public JsonElement? GroupByCategory { get; set; }
+    [Parameter] public string? DefaultCategory { get; set; }
+    [Parameter] public JsonElement? CategoryOrder { get; set; }
+    [Parameter] public JsonElement? SortMode { get; set; }
+    [Parameter] public JsonElement? ShowHiddenProperties { get; set; }
+    [Parameter] public JsonElement? InferDescriptors { get; set; }
+    [Parameter] public JsonElement? InferenceDepth { get; set; }
+    [Parameter] public JsonElement? InferenceRules { get; set; }
+    [Parameter] public JsonElement? ShowModifiedIndicator { get; set; }
+    [Parameter] public string? InvalidCommitPolicy { get; set; }
+    [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEditorResolved { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridCategoryExpandedDetail> OnCategoryExpanded { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridCategoryCollapsedDetail> OnCategoryCollapsed { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSortModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
@@ -105,6 +126,14 @@ public partial class WarPropertyGrid : IAsyncDisposable
             {
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
+                ["war-editor-resolved"] = nameof(ReceiveOnEditorResolved),
+                ["war-category-expanded"] = nameof(ReceiveOnCategoryExpanded),
+                ["war-category-collapsed"] = nameof(ReceiveOnCategoryCollapsed),
+                ["war-sort-mode-change"] = nameof(ReceiveOnSortModeChange),
+                ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
+                ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
             });
         }
@@ -160,6 +189,17 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["cycles"] = Cycles,
             ["maxDepth"] = MaxDepth,
             ["diagnostics"] = Diagnostics,
+            ["groupByCategory"] = GroupByCategory,
+            ["defaultCategory"] = DefaultCategory,
+            ["categoryOrder"] = CategoryOrder,
+            ["sortMode"] = SortMode,
+            ["showHiddenProperties"] = ShowHiddenProperties,
+            ["inferDescriptors"] = InferDescriptors,
+            ["inferenceDepth"] = InferenceDepth,
+            ["inferenceRules"] = InferenceRules,
+            ["showModifiedIndicator"] = ShowModifiedIndicator,
+            ["invalidCommitPolicy"] = InvalidCommitPolicy,
+            ["selectedObject"] = SelectedObject,
         });
     }
 
@@ -173,6 +213,54 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnValueChange(JsonElement detail)
     {
         await OnValueChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEditorResolved(JsonElement detail)
+    {
+        await OnEditorResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryExpanded(WarPropertyGridCategoryExpandedDetail detail)
+    {
+        await OnCategoryExpanded.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryCollapsed(WarPropertyGridCategoryCollapsedDetail detail)
+    {
+        await OnCategoryCollapsed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortModeChange(JsonElement detail)
+    {
+        await OnSortModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVisibilityChange(JsonElement detail)
+    {
+        await OnVisibilityChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPropertyReset(JsonElement detail)
+    {
+        await OnPropertyReset.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorsResolved(JsonElement detail)
+    {
+        await OnDescriptorsResolved.InvokeAsync(detail);
     }
 
     [JSInvokable]

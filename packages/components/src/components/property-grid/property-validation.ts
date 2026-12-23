@@ -22,7 +22,7 @@ function getNumberMessage(
     // Rounding error of decimal steps such as 0.1 is not a broken step.
     const steps = (value - (min ?? 0)) / step!;
     if (Math.abs(steps - Math.round(steps)) > 1e-8)
-      return text('propertyGridStep', { step });
+      return text('propertyGridStep', { step: step! });
   }
   if (min !== undefined && value < min) return text('propertyGridMin', { min });
   if (max !== undefined && value > max) return text('propertyGridMax', { max });
