@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -29,7 +30,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   loadData?: CascadingLoader | undefined;
@@ -262,7 +266,9 @@ export class WarCascadingSelect implements ControlValueAccessor {
   readonly state = input<number>();
   readonly separator = input<string>();
   readonly clearable = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly validators = input<
     readonly ((value: unknown) => string | null | undefined)[] | undefined
   >();
@@ -573,7 +579,8 @@ export class WarCascadingSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
     const value = this.control()?.nativeElement.value as string | undefined;
     // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
       this.formValue.set(value);
       this.onChange(value);
     }

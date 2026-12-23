@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -121,7 +122,9 @@ export class WarTreeView implements ControlValueAccessor {
   readonly folderIcons = input<boolean>();
   readonly disabled = input<boolean>();
   readonly name = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly value = input<string>();
   readonly expandedChange = output<CustomEvent<WarTreeExpandedDetail>>();
   readonly selectionChange = output<CustomEvent<WarTreeSelectionDetail>>();

@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -34,7 +35,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   visibleChars?: number | undefined;
@@ -355,7 +359,9 @@ export class WarMaskedInput implements ControlValueAccessor {
   readonly validationTrigger = input<'blur' | 'input' | 'submit'>();
   readonly messages = input<WarTextBoxMessages | undefined>();
   readonly messageFormatter = input<WarTextBoxMessageFormatter | undefined>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
   readonly name = input<string>();
@@ -765,7 +771,8 @@ export class WarMaskedInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
     const value = this.control()?.nativeElement.value;
     // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
       this.formValue.set(value);
       this.onChange(value);
     }

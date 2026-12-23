@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -1652,7 +1653,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly name = input<string>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly clearable = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();

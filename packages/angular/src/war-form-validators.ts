@@ -12,6 +12,12 @@ export function provideWarFormValidators(enabled = true): Provider {
   return { provide: WAR_FORM_VALIDATORS, useValue: enabled };
 }
 
+/** True when both hold the same value; arrays match item by item. */
+export function isSameFormValue(first: unknown, second: unknown): boolean {
+  if (!Array.isArray(first) || !Array.isArray(second)) return first === second;
+  return first.length === second.length && first.every((item, index) => item === second[index]);
+}
+
 /** What a form-associated element can say about itself. */
 interface ElementValidity {
   readonly validity?: ValidityState;
