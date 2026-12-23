@@ -15,6 +15,8 @@ import {
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WorkflowChangeReason,
+  WorkflowConnection,
+  WorkflowOptions,
   WorkflowProblem,
   WorkflowRunStatus,
   WorkflowStepType,
@@ -42,6 +44,7 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  options?: WorkflowOptions;
 };
 
 @Component({
@@ -67,6 +70,16 @@ type NativeElement = HTMLElement & {
       (war-value-change)="handleonValueChange($event)"
       (war-select)="handleonSelect($event)"
       (war-problems)="handleonProblems($event)"
+      (war-before-node-delete)="handleonBeforeNodeDelete($event)"
+      (war-elements-deleted)="handleonElementsDeleted($event)"
+      (war-edges-bridged)="handleonEdgesBridged($event)"
+      (war-cut)="handleonCut($event)"
+      (war-label-edit-start)="handleonLabelEditStart($event)"
+      (war-label-edit-commit)="handleonLabelEditCommit($event)"
+      (war-label-edit-cancel)="handleonLabelEditCancel($event)"
+      (war-history-change)="handleonHistoryChange($event)"
+      (war-transaction-commit)="handleonTransactionCommit($event)"
+      (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='toolbar']"></ng-content>
@@ -89,6 +102,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     Readonly<Record<string, WorkflowRunStatus>> | undefined
   >();
   readonly selectedIds = input<string[]>();
+  readonly options = input<WorkflowOptions>();
   readonly change = output<
     CustomEvent<{
       value: WorkflowValue;
@@ -100,6 +114,21 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly select =
     output<CustomEvent<{ stepIds: string[]; connectionId: string | null }>>();
   readonly problems = output<CustomEvent<{ problems: WorkflowProblem[] }>>();
+  readonly beforeNodeDelete =
+    output<CustomEvent<{ ids: string[]; policy?: string; blocked?: string }>>();
+  readonly elementsDeleted =
+    output<CustomEvent<{ nodeIds: string[]; edgeIds: string[] }>>();
+  readonly edgesBridged =
+    output<CustomEvent<{ edges: WorkflowConnection[] }>>();
+  readonly cut = output<CustomEvent<{ ids: string[] }>>();
+  readonly labelEditStart = output<CustomEvent<{ id: string }>>();
+  readonly labelEditCommit =
+    output<CustomEvent<{ id: string; label: string; previous: string }>>();
+  readonly labelEditCancel = output<CustomEvent<{ id: string }>>();
+  readonly historyChange =
+    output<CustomEvent<{ undo: number; redo: number }>>();
+  readonly transactionCommit = output<CustomEvent<{ label: string }>>();
+  readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -118,6 +147,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       syncProp(control, 'orientation', this.orientation());
       syncProp(control, 'runStatus', this.runStatus());
       syncProp(control, 'selectedIds', this.selectedIds());
+      syncProp(control, 'options', this.options());
       this.formValidity.refresh();
     });
   }
@@ -182,5 +212,76 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ problems: WorkflowProblem[] }>;
 
     this.problems.emit(customEvent);
+  }
+
+  protected handleonBeforeNodeDelete(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      policy?: string;
+      blocked?: string;
+    }>;
+
+    this.beforeNodeDelete.emit(customEvent);
+  }
+
+  protected handleonElementsDeleted(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      nodeIds: string[];
+      edgeIds: string[];
+    }>;
+
+    this.elementsDeleted.emit(customEvent);
+  }
+
+  protected handleonEdgesBridged(event: Event): void {
+    const customEvent = event as CustomEvent<{ edges: WorkflowConnection[] }>;
+
+    this.edgesBridged.emit(customEvent);
+  }
+
+  protected handleonCut(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.cut.emit(customEvent);
+  }
+
+  protected handleonLabelEditStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.labelEditStart.emit(customEvent);
+  }
+
+  protected handleonLabelEditCommit(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      label: string;
+      previous: string;
+    }>;
+
+    this.labelEditCommit.emit(customEvent);
+  }
+
+  protected handleonLabelEditCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.labelEditCancel.emit(customEvent);
+  }
+
+  protected handleonHistoryChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ undo: number; redo: number }>;
+
+    this.historyChange.emit(customEvent);
+  }
+
+  protected handleonTransactionCommit(event: Event): void {
+    const customEvent = event as CustomEvent<{ label: string }>;
+
+    this.transactionCommit.emit(customEvent);
+  }
+
+  protected handleonTransactionRollback(event: Event): void {
+    const customEvent = event as CustomEvent<{ label: string }>;
+
+    this.transactionRollback.emit(customEvent);
   }
 }

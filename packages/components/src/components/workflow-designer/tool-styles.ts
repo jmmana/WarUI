@@ -57,4 +57,33 @@ export const toolStyles = css`
   .narrow .palette {
     overflow: visible;
   }
+  .notice {
+    grid-area: note;
+    margin: 0;
+  }
+  .bridge-prompt {
+    color: var(--war-color-on-surface, CanvasText);
+    background: var(--_surface);
+    border: 1px solid var(--_line);
+    border-radius: var(--war-radius-md, 0.5rem);
+    padding: 1rem;
+  }
+  .bridge-prompt p {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+  }
+  .bridge-prompt label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 1.75rem;
+  }
+  .bridge-prompt input {
+    min-block-size: 0;
+  }
+  .bridge-prompt button {
+    margin-block-start: 0.75rem;
+    margin-inline-end: 0.5rem;
+    padding-inline: 0.75rem;
+  }
 `;

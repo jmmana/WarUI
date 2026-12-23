@@ -1,12 +1,13 @@
 /** The flow as an ordered list: the order in which a reader meets the steps. */
-import { getConnectionOutput, type WorkflowTypes } from './model.js';
+import { getConnectionOutput, type WorkflowTypes } from './read.js';
 import { getStepKind, getStepOutputs } from './step-types.js';
 import type { WorkflowStep, WorkflowValue } from './types.js';
 
 export interface WorkflowOutlineLink {
   readonly connectionId: string;
-  readonly to: string;
-  /** Position of the target in the outline, from 1. */
+  /** Null when the step it led to was deleted. */
+  readonly to: string | null;
+  /** Position of the target in the outline, from 1; 0 without a target. */
   readonly number: number;
   /** The way out it leaves from. */
   readonly output?: string;
@@ -46,7 +47,7 @@ function orderSteps(
             ports.indexOf(getConnectionOutput(value, types, a)!) -
             ports.indexOf(getConnectionOutput(value, types, b)!),
         )
-        .flatMap((c) => steps.get(c.to) ?? []);
+        .flatMap((c) => steps.get(c.to!) ?? []);
       stack.push(...next.reverse());
     }
   };
@@ -65,11 +66,11 @@ export function getWorkflowOutline(
   const numbers = new Map(order.map((step, index) => [step.id, index + 1]));
   return order.map((step, index) => {
     const links = value.connections
-      .filter((c) => c.from === step.id && numbers.has(c.to))
+      .filter((c) => c.from === step.id && (c.to === null || numbers.has(c.to)))
       .map((c) => ({
         connectionId: c.id,
         to: c.to,
-        number: numbers.get(c.to)!,
+        number: numbers.get(c.to!) ?? 0,
         output: getConnectionOutput(value, types, c),
       }));
     return { step, number: index + 1, links };

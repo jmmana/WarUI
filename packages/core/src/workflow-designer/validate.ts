@@ -61,7 +61,7 @@ export function getReachable(
   const queue = [...from];
   for (let id = queue.shift(); id !== undefined; id = queue.shift())
     for (const link of value.connections)
-      if (link.from === id && !seen.has(link.to)) {
+      if (link.from === id && link.to !== null && !seen.has(link.to)) {
         seen.add(link.to);
         queue.push(link.to);
       }
@@ -107,11 +107,11 @@ function checkConnections(
   const arriving = new Map<string, number>();
   const leaving = new Set<string>();
   return value.connections.flatMap((link): WorkflowProblem[] => {
-    const source = steps.get(link.from);
-    const target = steps.get(link.to);
+    const source = steps.get(link.from!);
+    const target = steps.get(link.to!);
     const port = getConnectionOutput(value, types, link);
-    const count = (arriving.get(link.to) ?? 0) + 1;
-    arriving.set(link.to, count);
+    const count = (arriving.get(link.to!) ?? 0) + 1;
+    arriving.set(link.to!, count);
     const key = JSON.stringify([link.from, port]);
     const taken = leaving.has(key);
     leaving.add(key);
@@ -150,14 +150,14 @@ function checkCycles(
   const open = {
     steps: value.steps,
     connections: value.connections.filter(
-      (c) => !isLoop.has(c.from) && !isLoop.has(c.to),
+      (c) => !isLoop.has(c.from!) && !isLoop.has(c.to!),
     ),
   };
   return value.steps
     .filter((step) => {
       const next = open.connections
         .filter((c) => c.from === step.id)
-        .map((c) => c.to);
+        .flatMap((c) => c.to ?? []);
       return getReachable(open, next).has(step.id);
     })
     .slice(0, 1)

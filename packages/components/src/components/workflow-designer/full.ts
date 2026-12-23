@@ -6,6 +6,7 @@ import { provideFeatures } from '../../base/features.js';
 import '../diagram/full.js';
 import * as canvas from './features/canvas.js';
 import * as editing from './features/editing.js';
+import * as labels from './features/labels.js';
 import * as properties from './features/properties.js';
 import * as validation from './features/validation.js';
 import { WarWorkflowDesigner } from './war-workflow-designer.js';
@@ -15,6 +16,7 @@ provideFeatures(WarWorkflowDesigner, {
   validation,
   properties,
   canvas,
+  labels,
 });
 
 export * from './war-workflow-designer.js';

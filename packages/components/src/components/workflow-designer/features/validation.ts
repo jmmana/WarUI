@@ -1,4 +1,6 @@
 /** Checks the flow after each change: problem list, step badges and form validity. */
+import { en } from '@warlockcode/warui-core/i18n/messages/workflow-designer-editing';
+import { registerMessages } from '../../../base/messages.js';
 import { html, type ReactiveController } from 'lit';
 import { validateWorkflow } from '@warlockcode/warui-core/workflow-designer/validate';
 import type { WorkflowProblem } from '@warlockcode/warui-core/workflow-designer/types';
@@ -8,6 +10,8 @@ import { getStepName, type Translate } from '../texts.js';
 import type { WarWorkflowDesigner } from '../war-workflow-designer.js';
 
 export { problemStyles as styles } from '../panel-styles.js';
+
+registerMessages('workflowDesigner', 'en', en);
 
 export class ValidationController implements ReactiveController {
   #key = '[]';

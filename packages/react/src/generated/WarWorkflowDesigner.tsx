@@ -4,6 +4,8 @@ import '@warlockcode/warui/components/workflow-designer/war-workflow-designer';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WorkflowChangeReason,
+  WorkflowConnection,
+  WorkflowOptions,
   WorkflowProblem,
   WorkflowRunStatus,
   WorkflowStepType,
@@ -31,6 +33,7 @@ type NativeElement = HTMLElement & {
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  options?: WorkflowOptions;
 };
 
 export interface WarWorkflowDesignerProps extends Omit<
@@ -46,10 +49,21 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'orientation'
   | 'runStatus'
   | 'selectedIds'
+  | 'options'
   | 'onChange'
   | 'onValueChange'
   | 'onSelect'
   | 'onProblems'
+  | 'onBeforeNodeDelete'
+  | 'onElementsDeleted'
+  | 'onEdgesBridged'
+  | 'onCut'
+  | 'onLabelEditStart'
+  | 'onLabelEditCommit'
+  | 'onLabelEditCancel'
+  | 'onHistoryChange'
+  | 'onTransactionCommit'
+  | 'onTransactionRollback'
   | 'toolbarContent'
 > {
   value?: WorkflowValue;
@@ -63,6 +77,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   orientation?: 'vertical' | 'horizontal';
   runStatus?: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   selectedIds?: string[];
+  options?: WorkflowOptions;
   onChange?: (
     event: CustomEvent<{
       value: WorkflowValue;
@@ -75,6 +90,26 @@ export interface WarWorkflowDesignerProps extends Omit<
     event: CustomEvent<{ stepIds: string[]; connectionId: string | null }>,
   ) => void;
   onProblems?: (event: CustomEvent<{ problems: WorkflowProblem[] }>) => void;
+  onBeforeNodeDelete?: (
+    event: CustomEvent<{ ids: string[]; policy?: string; blocked?: string }>,
+  ) => void;
+  onElementsDeleted?: (
+    event: CustomEvent<{ nodeIds: string[]; edgeIds: string[] }>,
+  ) => void;
+  onEdgesBridged?: (
+    event: CustomEvent<{ edges: WorkflowConnection[] }>,
+  ) => void;
+  onCut?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onLabelEditStart?: (event: CustomEvent<{ id: string }>) => void;
+  onLabelEditCommit?: (
+    event: CustomEvent<{ id: string; label: string; previous: string }>,
+  ) => void;
+  onLabelEditCancel?: (event: CustomEvent<{ id: string }>) => void;
+  onHistoryChange?: (
+    event: CustomEvent<{ undo: number; redo: number }>,
+  ) => void;
+  onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
+  onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
 }
 
@@ -94,10 +129,21 @@ export const WarWorkflowDesigner = forwardRef<
     orientation,
     runStatus,
     selectedIds,
+    options,
     onChange,
     onValueChange,
     onSelect,
     onProblems,
+    onBeforeNodeDelete,
+    onElementsDeleted,
+    onEdgesBridged,
+    onCut,
+    onLabelEditStart,
+    onLabelEditCommit,
+    onLabelEditCancel,
+    onHistoryChange,
+    onTransactionCommit,
+    onTransactionRollback,
     toolbarContent,
     children,
     ...attributes
@@ -121,6 +167,7 @@ export const WarWorkflowDesigner = forwardRef<
     syncProp(node, 'orientation', orientation);
     syncProp(node, 'runStatus', runStatus);
     syncProp(node, 'selectedIds', selectedIds);
+    syncProp(node, 'options', options);
     const handleonChange = (event: Event) => {
       onChange?.(
         event as CustomEvent<{
@@ -149,11 +196,89 @@ export const WarWorkflowDesigner = forwardRef<
       onProblems?.(event as CustomEvent<{ problems: WorkflowProblem[] }>);
     };
     node.addEventListener('war-problems', handleonProblems);
+    const handleonBeforeNodeDelete = (event: Event) => {
+      onBeforeNodeDelete?.(
+        event as CustomEvent<{
+          ids: string[];
+          policy?: string;
+          blocked?: string;
+        }>,
+      );
+    };
+    node.addEventListener('war-before-node-delete', handleonBeforeNodeDelete);
+    const handleonElementsDeleted = (event: Event) => {
+      onElementsDeleted?.(
+        event as CustomEvent<{ nodeIds: string[]; edgeIds: string[] }>,
+      );
+    };
+    node.addEventListener('war-elements-deleted', handleonElementsDeleted);
+    const handleonEdgesBridged = (event: Event) => {
+      onEdgesBridged?.(event as CustomEvent<{ edges: WorkflowConnection[] }>);
+    };
+    node.addEventListener('war-edges-bridged', handleonEdgesBridged);
+    const handleonCut = (event: Event) => {
+      onCut?.(event as CustomEvent<{ ids: string[] }>);
+    };
+    node.addEventListener('war-cut', handleonCut);
+    const handleonLabelEditStart = (event: Event) => {
+      onLabelEditStart?.(event as CustomEvent<{ id: string }>);
+    };
+    node.addEventListener('war-label-edit-start', handleonLabelEditStart);
+    const handleonLabelEditCommit = (event: Event) => {
+      onLabelEditCommit?.(
+        event as CustomEvent<{ id: string; label: string; previous: string }>,
+      );
+    };
+    node.addEventListener('war-label-edit-commit', handleonLabelEditCommit);
+    const handleonLabelEditCancel = (event: Event) => {
+      onLabelEditCancel?.(event as CustomEvent<{ id: string }>);
+    };
+    node.addEventListener('war-label-edit-cancel', handleonLabelEditCancel);
+    const handleonHistoryChange = (event: Event) => {
+      onHistoryChange?.(event as CustomEvent<{ undo: number; redo: number }>);
+    };
+    node.addEventListener('war-history-change', handleonHistoryChange);
+    const handleonTransactionCommit = (event: Event) => {
+      onTransactionCommit?.(event as CustomEvent<{ label: string }>);
+    };
+    node.addEventListener('war-transaction-commit', handleonTransactionCommit);
+    const handleonTransactionRollback = (event: Event) => {
+      onTransactionRollback?.(event as CustomEvent<{ label: string }>);
+    };
+    node.addEventListener(
+      'war-transaction-rollback',
+      handleonTransactionRollback,
+    );
     return () => {
       node.removeEventListener('war-change', handleonChange);
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-select', handleonSelect);
       node.removeEventListener('war-problems', handleonProblems);
+      node.removeEventListener(
+        'war-before-node-delete',
+        handleonBeforeNodeDelete,
+      );
+      node.removeEventListener('war-elements-deleted', handleonElementsDeleted);
+      node.removeEventListener('war-edges-bridged', handleonEdgesBridged);
+      node.removeEventListener('war-cut', handleonCut);
+      node.removeEventListener('war-label-edit-start', handleonLabelEditStart);
+      node.removeEventListener(
+        'war-label-edit-commit',
+        handleonLabelEditCommit,
+      );
+      node.removeEventListener(
+        'war-label-edit-cancel',
+        handleonLabelEditCancel,
+      );
+      node.removeEventListener('war-history-change', handleonHistoryChange);
+      node.removeEventListener(
+        'war-transaction-commit',
+        handleonTransactionCommit,
+      );
+      node.removeEventListener(
+        'war-transaction-rollback',
+        handleonTransactionRollback,
+      );
     };
   });
 

@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { en } from '@warlockcode/warui-core/i18n/messages/workflow-designer';
-import { readWorkflow } from '@warlockcode/warui-core/workflow-designer/model';
+import { readWorkflow } from '@warlockcode/warui-core/workflow-designer/read';
 import {
   defineFeatures,
   loadFeature,
@@ -11,7 +11,7 @@ import { registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
-import { WorkflowDesignerBase } from './designer-base.js';
+import { WorkflowDesignerCommands } from './designer-commands.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { renderOutline } from './outline-view.js';
 import { renderPendingTools } from './pending-tools.js';
@@ -50,8 +50,18 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{value: WorkflowValue}>} war-value-change - The flow changed.
  * @fires {CustomEvent<{stepIds: string[], connectionId: string | null}>} war-select - The selection changed.
  * @fires {CustomEvent<{problems: WorkflowProblem[]}>} war-problems - The list of problems changed.
+ * @fires {CustomEvent<{ids: string[], policy?: string, blocked?: string}>} war-before-node-delete - Cancelable; steps are about to be deleted, or `block` refused them.
+ * @fires {CustomEvent<{nodeIds: string[], edgeIds: string[]}>} war-elements-deleted - Steps and connections were deleted.
+ * @fires {CustomEvent<{edges: WorkflowConnection[]}>} war-edges-bridged - The `bridge` policy joined neighbours.
+ * @fires {CustomEvent<{ids: string[]}>} war-cut - Steps were cut to the clipboard.
+ * @fires {CustomEvent<{id: string}>} war-label-edit-start - The label editor opened.
+ * @fires {CustomEvent<{id: string, label: string, previous: string}>} war-label-edit-commit - A label changed.
+ * @fires {CustomEvent<{id: string}>} war-label-edit-cancel - The editor closed without a change.
+ * @fires {CustomEvent<{undo: number, redo: number}>} war-history-change - An edit was recorded, undone or redone.
+ * @fires {CustomEvent<{label: string}>} war-transaction-commit - A transaction was recorded.
+ * @fires {CustomEvent<{label: string}>} war-transaction-rollback - A transaction was undone.
  */
-export class WarWorkflowDesigner extends WorkflowDesignerBase {
+export class WarWorkflowDesigner extends WorkflowDesignerCommands {
   static readonly formAssociated = true;
 
   static override styles = [WarElement.styles, workflowStyles];
@@ -64,6 +74,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
       load: () => import('./features/properties.js'),
     },
     canvas: { props: [], load: () => import('./features/canvas.js') },
+    labels: { props: [], load: () => import('./features/labels.js') },
   });
 
   override connectedCallback(): void {
@@ -82,6 +93,8 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
     const wanted = ['validation'];
     if (!this.isLocked) wanted.push('editing');
     if (this.activeView === 'canvas') wanted.push('canvas');
+    if (this.options.labelEditing?.enabled && !this.isLocked)
+      wanted.push('labels');
     const missing = wanted.filter((name) => !this.feature(name));
     if (!missing.length) return;
     const loaded = await Promise.all(
@@ -96,6 +109,11 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
       this.internals,
       this.disabled || this.formDisabled ? null : JSON.stringify(this.flow),
     );
+  }
+
+  /** Nothing is painted between the steps of a transaction. */
+  override shouldUpdate(): boolean {
+    return !this.ui.inTransaction;
   }
 
   override updated(changed: Map<string, unknown>): void {

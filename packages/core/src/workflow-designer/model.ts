@@ -1,44 +1,16 @@
 /** Pure edits of a workflow value: every function returns a new value and never changes its input. */
+import { getConnectionOutput, type WorkflowTypes } from './read.js';
 import { getInputLimit, getStepOutputs, isFanOut } from './step-types.js';
-import type {
-  WorkflowConnection,
-  WorkflowStep,
-  WorkflowStepType,
-  WorkflowValue,
-} from './types.js';
+import type { WorkflowStep, WorkflowValue } from './types.js';
 
-export type WorkflowTypes = ReadonlyMap<string, WorkflowStepType>;
+export {
+  EMPTY_WORKFLOW,
+  getConnectionOutput,
+  readWorkflow,
+  type WorkflowTypes,
+} from './read.js';
 
 export { addStep, createStep, type WorkflowPlace } from './add-step.js';
-
-export const EMPTY_WORKFLOW: WorkflowValue = { steps: [], connections: [] };
-
-/** Reads any input, such as the `value` attribute, as a workflow value. */
-export function readWorkflow(input: unknown): WorkflowValue {
-  let raw = input;
-  if (typeof input === 'string') {
-    try {
-      raw = JSON.parse(input);
-    } catch {
-      return EMPTY_WORKFLOW;
-    }
-  }
-  const value = raw as Partial<WorkflowValue> | null | undefined;
-  const items = <T>(list: unknown, keys: string[]): T[] =>
-    Array.isArray(list)
-      ? ((list as (Record<string, unknown> | null)[]).filter(
-          (item) => item && keys.every((key) => typeof item[key] === 'string'),
-        ) as T[])
-      : [];
-  return {
-    steps: items<WorkflowStep>(value?.steps, ['id', 'type']),
-    connections: items<WorkflowConnection>(value?.connections, [
-      'id',
-      'from',
-      'to',
-    ]),
-  };
-}
 
 /** A new id that no step or connection of the value uses. */
 export function getFreeId(value: WorkflowValue, prefix: string): string {
@@ -48,17 +20,6 @@ export function getFreeId(value: WorkflowValue, prefix: string): string {
   let number = 1;
   while (used.has(`${prefix}-${number}`)) number += 1;
   return `${prefix}-${number}`;
-}
-
-/** The output a connection leaves from. */
-export function getConnectionOutput(
-  value: WorkflowValue,
-  types: WorkflowTypes,
-  connection: WorkflowConnection,
-): string | undefined {
-  if (connection.output !== undefined) return connection.output;
-  const step = value.steps.find((item) => item.id === connection.from);
-  return step && getStepOutputs(step, types.get(step.type))[0]?.id;
 }
 
 /** The first way out of a step that nothing leaves from; the first one when all are taken. */
@@ -182,7 +143,7 @@ export function copySteps(
   return {
     steps: value.steps.filter((step) => chosen.has(step.id)),
     connections: value.connections.filter(
-      (c) => chosen.has(c.from) && chosen.has(c.to),
+      (c) => chosen.has(c.from!) && chosen.has(c.to!),
     ),
   };
 }
@@ -203,8 +164,8 @@ export function pasteSteps(
     };
   }
   for (const link of copied.connections) {
-    const from = renamed.get(link.from);
-    const to = renamed.get(link.to);
+    const from = renamed.get(link.from!);
+    const to = renamed.get(link.to!);
     if (!from || !to) continue;
     const connection = { ...link, id: getFreeId(next, 'link'), from, to };
     next = {

@@ -74,14 +74,19 @@ export interface WorkflowStep {
   readonly properties?: Readonly<Record<string, unknown>>;
   /** Branch names of this step; they replace the outputs of its type. */
   readonly branches?: readonly WorkflowPort[];
+  /** False keeps the user and `deleteElements()` from removing the step. */
+  readonly deletable?: boolean;
 }
 
 export interface WorkflowConnection {
   readonly id: string;
-  readonly from: string;
-  readonly to: string;
+  /** Null after its step was deleted with the `detach` policy. */
+  readonly from: string | null;
+  readonly to: string | null;
   /** The output or branch it leaves from; the first one by default. */
   readonly output?: string;
+  /** False keeps the user and `deleteElements()` from removing the connection. */
+  readonly deletable?: boolean;
 }
 
 /** The whole flow, as plain JSON. */
@@ -125,5 +130,67 @@ export type WorkflowChangeReason =
   | 'connect'
   | 'disconnect'
   | 'paste'
+  | 'cut'
+  | 'rename'
   | 'undo'
   | 'redo';
+
+/** What happens to the connections of a deleted step. */
+export type WorkflowDanglingEdgePolicy =
+  'cascade' | 'bridge' | 'block' | 'detach';
+
+/** Which neighbours the `bridge` policy joins when there are several. */
+export type WorkflowBridgeStrategy = 'all-pairs' | 'first-only' | 'prompt';
+
+export type WorkflowLabelTrigger = 'dblclick' | 'f2' | 'enter';
+
+export interface WorkflowLabelEditing {
+  readonly enabled?: boolean;
+  /** `dblclick` and `f2` by default. */
+  readonly trigger?: WorkflowLabelTrigger | readonly WorkflowLabelTrigger[];
+  readonly multiline?: boolean;
+  readonly maxLength?: number;
+  /** True by default; false discards the text when the field loses the focus. */
+  readonly commitOnBlur?: boolean;
+}
+
+export type WorkflowShortcut =
+  'undo' | 'redo' | 'copy' | 'paste' | 'cut' | 'delete';
+
+export interface WorkflowOptions {
+  /** Keys such as `mod+x`, where `mod` is Control or Command. */
+  readonly keyboardShortcuts?: Partial<
+    Record<WorkflowShortcut, string | readonly string[]>
+  >;
+  /** Without one, a step with one way in and one out has its neighbours joined. */
+  readonly danglingEdgePolicy?: WorkflowDanglingEdgePolicy;
+  readonly bridgeStrategy?: WorkflowBridgeStrategy;
+  readonly labelEditing?: WorkflowLabelEditing;
+  readonly history?: {
+    /** Replaces the label of an entry. */
+    readonly describe?: (entry: WorkflowHistoryEntry) => string;
+  };
+}
+
+/** One edit of the history, as a read-only copy. */
+export interface WorkflowHistoryEntry {
+  readonly id: string;
+  readonly label: string;
+  /** The reason of the change, or `transaction`. */
+  readonly type: WorkflowChangeReason | 'transaction';
+  /** Milliseconds since 1970. */
+  readonly timestamp: number;
+  /** Steps and connections the edit added, removed or changed. */
+  readonly affectedIds: readonly string[];
+  /** False for an entry on the redo stack. */
+  readonly isApplied: boolean;
+}
+
+/** What a deletion did. */
+export interface WorkflowDeletionResult {
+  readonly nodeIds: readonly string[];
+  readonly edgeIds: readonly string[];
+  /** Ids that may not be deleted. */
+  readonly skippedIds: readonly string[];
+  readonly unknownIds: readonly string[];
+}
