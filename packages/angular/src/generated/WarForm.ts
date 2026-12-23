@@ -28,6 +28,7 @@ import type {
   WarFormMessages,
   WarFormMissingPaths,
   WarFormPersistOptions,
+  WarFormReport,
   WarFormSchema,
   WarFormSeverity,
   WarFormState,
@@ -99,6 +100,11 @@ type NativeElement = HTMLElement & {
   formValidators?: readonly WarFormValidate[] | undefined;
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
+  onSubmit?: WarFormSubmitHandler | undefined;
+  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  submitTimeoutMs?: number | undefined;
+  focusFirstInvalid?: boolean | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -200,6 +206,12 @@ export class WarForm {
     readonly WarFormAsyncValidator[] | undefined
   >();
   readonly formValidateOn = input<'change' | 'submit' | undefined>();
+  readonly onSubmit = input<WarFormSubmitHandler | undefined>();
+  readonly onInvalidSubmit =
+    input<(report: WarFormReport) => void | undefined>();
+  readonly submitTimeoutMs = input<number | undefined>();
+  readonly focusFirstInvalid = input<boolean | undefined>();
+  readonly scrollBehavior = input<'smooth' | 'instant' | 'none' | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -291,6 +303,11 @@ export class WarForm {
       syncProp(control, 'formValidators', this.formValidators());
       syncProp(control, 'formAsyncValidators', this.formAsyncValidators());
       syncProp(control, 'formValidateOn', this.formValidateOn());
+      syncProp(control, 'onSubmit', this.onSubmit());
+      syncProp(control, 'onInvalidSubmit', this.onInvalidSubmit());
+      syncProp(control, 'submitTimeoutMs', this.submitTimeoutMs());
+      syncProp(control, 'focusFirstInvalid', this.focusFirstInvalid());
+      syncProp(control, 'scrollBehavior', this.scrollBehavior());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

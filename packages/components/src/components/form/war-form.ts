@@ -234,7 +234,7 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     if (engine) return engine.submission.handleSubmit(event as SubmitEvent);
     if (this.hasFailed) {
       // A handler means the page sends the values itself: do not navigate.
-      if (this.submitHandler) event.preventDefault();
+      if (this.onSubmit ?? this.submitHandler) event.preventDefault();
       return;
     }
     // Held until the code arrives, then raised again.

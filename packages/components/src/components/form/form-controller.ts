@@ -225,7 +225,6 @@ export class FormController implements ReactiveController {
     }
     this.syncState();
   }
-
   /** Says once that values changed; an empty path means several. */
   emitChange(path: string): void {
     const detail = {

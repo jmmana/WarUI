@@ -158,6 +158,7 @@ export async function handleInvalidSubmit(
     : first.message;
   form.live.announce(`${title}. ${lead}`);
   if (host.errorFocus === 'none' || host.focusOnError === false) return;
+  if (host.focusFirstInvalid === false) return;
   const summary = host.renderRoot.querySelector<HTMLElement>('.summary');
   if (host.errorFocus === 'summary' && summary) return summary.focus();
   const invalid = getFirstInvalid(form, Object.keys(errors));

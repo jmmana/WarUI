@@ -1,6 +1,7 @@
 /** The submit flow: gate, checks, handler, server errors and busy state. */
 import { getSubmitValues } from './form-access.js';
 import type { FormController } from './form-controller.js';
+import { createReport } from './form-report.js';
 import { parseFormErrors } from './form-server-errors.js';
 import type { WarFormSubmitDetail } from './form-types.js';
 
@@ -80,7 +81,7 @@ export class FormSubmission {
     if (event) setStopped(event);
     if (result === false) return void this.#handleFailure();
     this.#setBusy(true, form);
-    void result.then((isValid) => {
+    void this.#waitForChecks(result).then((isValid) => {
       this.#setBusy(false, form);
       if (!isValid) return this.#handleFailure();
       // A new task: during the first submit's own dispatch the browser ignores another.
@@ -90,6 +91,28 @@ export class FormSubmission {
         else this.#handleSend(null, null, submitter);
       });
     });
+  }
+
+  /**
+   * The answer of the checks. An async one past `submitTimeoutMs` fails; a
+   * value changed meanwhile is checked again, so what is sent was checked.
+   */
+  async #waitForChecks(first: Promise<boolean>): Promise<boolean> {
+    const { checks, host } = this.form;
+    const limit = host.submitTimeoutMs;
+    const timer = limit
+      ? setTimeout(() => checks.remote.expire(), limit)
+      : undefined;
+    const read = () => JSON.stringify(this.form.values.current);
+    let seen = read();
+    let isValid = await first;
+    for (let turn = 0; !isValid && turn < 3 && read() !== seen; turn++) {
+      if (Object.keys(checks.errors).length) break;
+      seen = read();
+      isValid = await checks.run();
+    }
+    clearTimeout(timer);
+    return isValid;
   }
 
   /** Raises the real submit again, now that the checks have passed. */
@@ -107,6 +130,7 @@ export class FormSubmission {
   async #handleFailure(): Promise<void> {
     const errors = this.form.checks.errors;
     this.form.emit('form-invalid', { errors });
+    this.form.host.onInvalidSubmit?.(createReport(this.form));
     const view = await this.form.checks.getView();
     this.isChecking = false;
     await view?.handleInvalidSubmit(this.form, errors);
@@ -127,7 +151,7 @@ export class FormSubmission {
       formData: form ? new FormData(form) : undefined,
       submitter,
     };
-    if (this.form.host.submitHandler) {
+    if (getHandler(this.form)) {
       // The handler sends the values: the browser must not navigate.
       event?.preventDefault();
       void this.#applyHandler(detail, form);
@@ -175,7 +199,7 @@ export class FormSubmission {
     let result: unknown;
     let failure: { error: unknown } | undefined;
     try {
-      result = await this.form.host.submitHandler!(detail.values, {
+      result = await getHandler(this.form)!(detail.values, {
         formData: detail.formData,
         form,
         submitter: detail.submitter,
@@ -239,6 +263,9 @@ export class FormSubmission {
     this.form.syncState();
   }
 }
+
+const getHandler = (form: FormController) =>
+  form.host.onSubmit ?? form.host.submitHandler;
 
 /** Keeps a submit from happening, for the browser and for the page's listeners. */
 function setStopped(event: Event): void {

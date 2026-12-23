@@ -49,6 +49,7 @@ export {
   type WarFormResultInput,
   type WarFormRuleOptions,
   type WarFormRules,
+  type WarFormReport,
   type WarFormCondition,
   type WarFormConditionContext,
   type WarFormSeverity,

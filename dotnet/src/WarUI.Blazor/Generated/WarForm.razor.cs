@@ -61,6 +61,11 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? FormValidators { get; set; }
     [Parameter] public JsonElement? FormAsyncValidators { get; set; }
     [Parameter] public string? FormValidateOn { get; set; }
+    [Parameter] public JsonElement? OnSubmit { get; set; }
+    [Parameter] public JsonElement? OnInvalidSubmit { get; set; }
+    [Parameter] public JsonElement? SubmitTimeoutMs { get; set; }
+    [Parameter] public JsonElement? FocusFirstInvalid { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -153,6 +158,11 @@ public partial class WarForm : IAsyncDisposable
             ["formValidators"] = FormValidators,
             ["formAsyncValidators"] = FormAsyncValidators,
             ["formValidateOn"] = FormValidateOn,
+            ["onSubmit"] = OnSubmit,
+            ["onInvalidSubmit"] = OnInvalidSubmit,
+            ["submitTimeoutMs"] = SubmitTimeoutMs,
+            ["focusFirstInvalid"] = FocusFirstInvalid,
+            ["scrollBehavior"] = ScrollBehavior,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

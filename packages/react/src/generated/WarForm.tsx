@@ -21,6 +21,7 @@ import type {
   WarFormMessages,
   WarFormMissingPaths,
   WarFormPersistOptions,
+  WarFormReport,
   WarFormSchema,
   WarFormSeverity,
   WarFormState,
@@ -100,6 +101,11 @@ type NativeElement = HTMLElement & {
   formValidators?: readonly WarFormValidate[] | undefined;
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
+  onSubmit?: WarFormSubmitHandler | undefined;
+  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  submitTimeoutMs?: number | undefined;
+  focusFirstInvalid?: boolean | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -160,6 +166,11 @@ export interface WarFormProps extends Omit<
   | 'formValidators'
   | 'formAsyncValidators'
   | 'formValidateOn'
+  | 'onSubmit'
+  | 'onInvalidSubmit'
+  | 'submitTimeoutMs'
+  | 'focusFirstInvalid'
+  | 'scrollBehavior'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -237,6 +248,11 @@ export interface WarFormProps extends Omit<
   formValidators?: readonly WarFormValidate[] | undefined;
   formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
   formValidateOn?: 'change' | 'submit' | undefined;
+  onSubmit?: WarFormSubmitHandler | undefined;
+  onInvalidSubmit?: (report: WarFormReport) => void | undefined;
+  submitTimeoutMs?: number | undefined;
+  focusFirstInvalid?: boolean | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | 'none' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -312,6 +328,11 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     formValidators,
     formAsyncValidators,
     formValidateOn,
+    onSubmit,
+    onInvalidSubmit,
+    submitTimeoutMs,
+    focusFirstInvalid,
+    scrollBehavior,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -385,6 +406,11 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'formValidators', formValidators);
     syncProp(node, 'formAsyncValidators', formAsyncValidators);
     syncProp(node, 'formValidateOn', formValidateOn);
+    syncProp(node, 'onSubmit', onSubmit);
+    syncProp(node, 'onInvalidSubmit', onInvalidSubmit);
+    syncProp(node, 'submitTimeoutMs', submitTimeoutMs);
+    syncProp(node, 'focusFirstInvalid', focusFirstInvalid);
+    syncProp(node, 'scrollBehavior', scrollBehavior);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

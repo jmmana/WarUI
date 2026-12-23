@@ -76,6 +76,7 @@ export function applyFormMethods(prototype: object): void {
     'valid',
     'hasWarnings',
     'pending',
+    'submitting',
   ] as const)
     Object.defineProperty(target, name, {
       get(this: Host) {

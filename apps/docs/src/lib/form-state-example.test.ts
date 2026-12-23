@@ -59,4 +59,16 @@ describe('FORM-A03 state examples', () => {
     await wait();
     expect(getError(target, 'vat')).toBeUndefined();
   });
+
+  it('F22 shows the steps and stops an invalid submit', async () => {
+    const target = await render('FORM-A03-F22');
+    const form = target.querySelector('war-form')!;
+    form.querySelector<HTMLButtonElement>('[type="submit"]')!.click();
+    await wait();
+    await wait();
+    const steps = target.querySelector('[data-steps]')!.textContent;
+    expect(steps).toContain('flush');
+    expect(steps).toContain('decision: invalid');
+    expect(form.submitting).toBe(false);
+  });
 });

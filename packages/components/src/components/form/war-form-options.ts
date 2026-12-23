@@ -1,5 +1,5 @@
 /** The optional settings of war-form and the methods that go with them. */
-import type { WarFormValidate } from './form-types.js';
+import type { WarFormSubmitHandler, WarFormValidate } from './form-types.js';
 import type {
   WarFormGroupOptions,
   WarFormGroupState,
@@ -8,7 +8,10 @@ import type {
   WarFormAsyncOptions,
   WarFormAsyncValidator,
 } from './form-async-types.js';
-import type { WarFormMessageResolver } from './form-rule-types.js';
+import type {
+  WarFormMessageResolver,
+  WarFormReport,
+} from './form-rule-types.js';
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
 import type { WarFormSeverity } from './form-rule-types.js';
@@ -117,6 +120,18 @@ export abstract class WarFormOptions<
   declare formValidateOn?: 'change' | 'submit';
   /** The messages of the whole form. There once checked. */
   declare readonly errors?: readonly string[];
+  /** Sends the values of a valid form, as `submitHandler` does. */
+  declare onSubmit?: WarFormSubmitHandler;
+  /** Called when a submit is stopped by the checks. */
+  declare onInvalidSubmit?: (report: WarFormReport) => void;
+  /** An async check still unanswered this long after a submit fails. */
+  declare submitTimeoutMs?: number;
+  /** False leaves focus where it is after an invalid submit. */
+  declare focusFirstInvalid?: boolean;
+  /** How the page scrolls to a focused field; `instant` by default. */
+  declare scrollBehavior?: 'smooth' | 'instant' | 'none';
+  /** True from a submit until it has been checked and sent. */
+  declare readonly submitting: boolean;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

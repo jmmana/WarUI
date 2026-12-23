@@ -106,3 +106,12 @@ export interface WarFormRules {
         reportOnBoth?: boolean;
       });
 }
+
+/** The messages of a form by path (`''` for the form), by severity. */
+export interface WarFormReport {
+  /** False while there is a message that stops a submit. */
+  valid: boolean;
+  errors: Record<string, string[]>;
+  warnings: Record<string, string[]>;
+  infos: Record<string, string[]>;
+}

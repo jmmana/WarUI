@@ -17,7 +17,8 @@ function getFocusElement(
   if (bound) return bound;
   const group = form.groups.find((other) => other.path === path);
   return (
-    (group?.elements.find((element) => !element.matches(':disabled'))) ?? group?.elements[0]
+    group?.elements.find((element) => !element.matches(':disabled')) ??
+    group?.elements[0]
   );
 }
 
@@ -48,16 +49,24 @@ export function setFocus(
     const inner = element.localName.includes('-')
       ? (findInnerControl(element) ?? element)
       : element;
-    inner.focus();
+    // The scroll is ours when the page says how.
+    const quiet = form.host.scrollBehavior !== undefined;
+    inner.focus({ preventScroll: quiet });
     if (!element.ownerDocument.activeElement?.contains(element))
-      if (getActiveElement(element.ownerDocument) !== inner) element.focus();
+      if (getActiveElement(element.ownerDocument) !== inner)
+        element.focus({ preventScroll: quiet });
   }
   const active = element && getActiveElement(element.ownerDocument);
   if (!element || !active || !isWithin(element, active)) {
     devWarn('war-form', `"${name}" has nothing to focus.`);
     return;
   }
-  element.scrollIntoView?.({ block: 'nearest' });
+  const behavior = form.host.scrollBehavior;
+  if (behavior !== 'none')
+    element.scrollIntoView?.({
+      block: 'nearest',
+      ...(behavior && { behavior }),
+    });
   if (select && active.tagName === 'INPUT') {
     const input = active as HTMLInputElement;
     if (TEXT.test(input.type)) input.select();

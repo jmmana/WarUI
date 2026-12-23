@@ -38,7 +38,8 @@ function getAnswer(
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const timer = limit ? setTimeout(() => reject(LATE), limit) : undefined;
-    signal.addEventListener('abort', () => reject(CANCELLED), { once: true });
+    const stop = () => reject(signal.reason === LATE ? LATE : CANCELLED);
+    signal.addEventListener('abort', stop, { once: true });
     void new Promise((settle) => settle(run()))
       .then(resolve, reject)
       .finally(() => clearTimeout(timer));
@@ -182,7 +183,7 @@ export class FormAsync {
         if (isLast(answer)) break;
       }
     } catch (error) {
-      if (signal.aborted) return undefined;
+      if (signal.aborted && signal.reason !== LATE) return undefined;
       outcome.reason = error === LATE ? 'asyncTimeout' : 'asyncFailed';
       // A late check is told to stop; its listeners read the same signal.
       job.abort.abort();
@@ -202,6 +203,11 @@ export class FormAsync {
     this.form.emit('form-async-validation-end', detail);
     this.#update();
     return outcome;
+  }
+
+  /** Ends every run on its way as one that ran late. */
+  expire(): void {
+    for (const job of this.#jobs.values()) job.abort.abort(LATE);
   }
 
   /** Stops what is on its way for these paths, or for all. */
