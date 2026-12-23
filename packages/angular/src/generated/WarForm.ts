@@ -51,7 +51,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -117,7 +117,7 @@ export class WarForm {
   readonly schema = input<WarFormSchema | undefined>();
   readonly submitHandler = input<WarFormSubmitHandler | null>();
   readonly messages = input<WarFormMessages>();
-  readonly validateOn = input<WarFormValidateOn>();
+  readonly validateOn = input<WarFormValidateOn | undefined>();
   readonly layout = input<WarFormLayout>();
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();

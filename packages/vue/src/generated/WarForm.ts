@@ -49,7 +49,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -113,7 +113,9 @@ export const WarForm = defineComponent({
       type: null as unknown as PropType<WarFormSubmitHandler | null>,
     },
     messages: { type: null as unknown as PropType<WarFormMessages> },
-    validateOn: { type: null as unknown as PropType<WarFormValidateOn> },
+    validateOn: {
+      type: null as unknown as PropType<WarFormValidateOn | undefined>,
+    },
     layout: { type: null as unknown as PropType<WarFormLayout> },
     columns: Number,
     errorSummary: { type: Boolean, default: undefined },

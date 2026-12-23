@@ -52,7 +52,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -143,7 +143,7 @@ export interface WarFormProps extends Omit<
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
