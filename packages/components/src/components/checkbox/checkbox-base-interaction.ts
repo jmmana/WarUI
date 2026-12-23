@@ -19,7 +19,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
   }
 
   /** @exception sync-preventDefault: Enter and the group arrow keys are cancelled during the keydown dispatch. */
-  private onControlKeyDown(event: KeyboardEvent): void {
+  private handleControlKeyDown(event: KeyboardEvent): void {
     const host = getCheckboxHost(this);
     if (event.isComposing || event.key === 'Process') return;
     if (event.key === 'Enter') {
@@ -31,7 +31,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
       (member) => !getCheckboxHost(member).isDisabled(),
     );
     if (members.length < 2) return;
-    const direction = this.effectiveDirection();
+    const direction = this.getEffectiveDirection();
     const nextKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const previousKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
     if (![nextKey, previousKey, 'ArrowDown', 'ArrowUp'].includes(event.key))
@@ -45,7 +45,7 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
   }
 
   /** Returns the text direction from the dir attribute, the computed style or the locale. @exception default-path */
-  private effectiveDirection(): 'ltr' | 'rtl' {
+  private getEffectiveDirection(): 'ltr' | 'rtl' {
     const host = getCheckboxHost(this);
     const explicit = this.getAttribute('dir');
     if (explicit === 'rtl') return 'rtl';

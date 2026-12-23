@@ -1,11 +1,15 @@
 // @vitest-environment node
-import { existsSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+/// <reference types="vite/client" />
 import { expect, it } from 'vitest';
 import './ssr.js';
 import { renderToString } from './test-support/ssr-test.js';
 
-/** Tags that cannot render yet, each with the reason. Remove an entry when it is fixed. */
+const modules = import.meta.glob('./components/*/war-*.ts');
+
+/**
+ * Tags that cannot render yet, each with the reason. Both wait for the shared
+ * SVG <title> helper of fix/bar-chart-server-render; remove them when it merges.
+ */
 const KNOWN_FAILURES: Record<string, string> = {
   'war-bar-chart':
     'a binding inside <title>, which server rendering cannot mark (fixed on its own branch).',
@@ -14,16 +18,15 @@ const KNOWN_FAILURES: Record<string, string> = {
 };
 
 it('renders every component with no attributes in plain Node', async () => {
-  const root = fileURLToPath(new URL('./components', import.meta.url));
   const tags: string[] = [];
   const define = customElements.define.bind(customElements);
   customElements.define = (name, ctor, options) => {
     tags.push(name);
     define(name, ctor, options);
   };
-  for (const name of readdirSync(root))
-    if (existsSync(`${root}/${name}/war-${name}.ts`))
-      await import(/* @vite-ignore */ `./components/${name}/war-${name}.ts`);
+  // Only the component's own entry: `<name>/war-<name>.ts`.
+  for (const [path, load] of Object.entries(modules))
+    if (/\/([\w-]+)\/war-\1\.ts$/.test(path)) await load();
 
   const failures: string[] = [];
   for (const tag of tags) {
