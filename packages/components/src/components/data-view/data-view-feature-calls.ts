@@ -1,0 +1,24 @@
+import type { DataViewHost } from './data-view-host.js';
+import { featureModule, loadFeature } from '../../base/features.js';
+
+/**
+ * Runs a call into a lazy feature now, or as soon as its code arrives, so a
+ * method call made meanwhile is not lost. Until then the caller gets
+ * `fallback`; after a failed download the call does nothing.
+ */
+export function applyFeatureCall<T>(host: DataViewHost, name: string, run: () => T | undefined, fallback: T): T {
+  if (featureModule(host, name)) return run() ?? fallback;
+  void loadFeature(host, name).then(run);
+  return fallback;
+}
+
+/** The same for a call that answers later: it answers once the code has arrived. */
+export async function loadFeatureAnswer<T>(host: DataViewHost, name: string, run: () => Promise<T> | undefined, fallback: T): Promise<T> {
+  if (!featureModule(host, name)) await loadFeature(host, name);
+  return (await run()) ?? fallback;
+}
+
+/** Reads from a lazy feature; before its code is there, `fallback`. Reading downloads nothing. */
+export function getFeatureState<T>(host: DataViewHost, name: string, read: () => T | undefined, fallback: T): T {
+  return featureModule(host, name) ? (read() ?? fallback) : fallback;
+}

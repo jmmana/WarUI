@@ -28,6 +28,21 @@ function delay(): () => void {
   return release;
 }
 
+// Reading first, while the module is not loaded yet.
+test('reading the selection of a plain list downloads nothing', async () => {
+  const load = vi.spyOn(feature, 'load');
+  const element = make((view) => (view.selectedKeys = [2]));
+  await element.updateComplete;
+  expect(element.isSelected(2)).toBe(true);
+  expect(element.isSelected(1)).toBe(false);
+  expect(element.selectAllState).toBe('none');
+  expect(element.getSelection()).toBeUndefined();
+  expect(element.getSelectionModel()).toBeUndefined();
+  expect(element.anchorKey).toBeUndefined();
+  await settle();
+  expect(load).not.toHaveBeenCalled();
+});
+
 // The failed and the late loads run first: a module that loaded once stays loaded.
 test('rows show and take focus when the selection code cannot load', async () => {
   vi.spyOn(feature, 'load').mockImplementation(() => Promise.reject(new Error('offline')));
