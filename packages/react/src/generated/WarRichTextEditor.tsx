@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/rich-text-editor/war-rich-text-editor';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarRichTextEditorAppendTransaction,
   WarRichTextEditorAttrIssue,
@@ -413,6 +414,7 @@ export const WarRichTextEditor = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -448,6 +450,7 @@ export const WarRichTextEditor = forwardRef<
     syncProp(node, 'onMarkRejected', onMarkRejected);
     syncProp(node, 'onMarkAdjusted', onMarkAdjusted);
     syncProp(node, 'onMarkStateChange', onMarkStateChange);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'placeholder', placeholder);
@@ -479,8 +482,12 @@ export const WarRichTextEditor = forwardRef<
     syncProp(node, 'required', required);
     syncProp(node, 'schemaVersion', schemaVersion);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonSelectionchange = (event: Event) => {

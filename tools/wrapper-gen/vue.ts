@@ -5,7 +5,7 @@ import {
   type PropertyModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
-import { formatMappedValue, isMappedValue, listOwnValueSources, stateBindings, type ValueSource } from './value-bindings.ts';
+import { formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources, listTypedSources, stateBindings, type ValueSource } from './value-bindings.ts';
 
 function propDeclaration(property: PropertyModel): string {
   const value = property.name;
@@ -79,7 +79,11 @@ function renderListeners(
     model?.property === 'value' ? 'modelValue' : model?.property;
   const extra = vueModels[element.tag];
   const eventName = (name: string) => name.slice(4);
-  const sources = listOwnValueSources(element.tag);
+  const ownSources = listOwnValueSources(element.tag);
+  const typed = modelsValue ? listTypedSources(element.tag) : [];
+  const sources = [...ownSources, ...typed];
+  // `war-change` keeps reading the element unless another source replaces it.
+  const readsElement = !ownSources.length && !typed.some(({ event }) => event === 'war-change');
   const feed = (name: string) => renderValueFeed(sources.filter(({ event }) => event === name));
   const extras = [...new Set(sources.map(({ event }) => event))]
     .filter((name) => !element.events.some((event) => event.name === name))
@@ -104,7 +108,7 @@ function renderListeners(
         if (value !== undefined) emit('update:modelValue', value);`;
     const update = state
       ? renderStateUpdate(state.property, fromValue)
-      : modelsValue && name === 'war-change' && !sources.length
+      : modelsValue && name === 'war-change' && readsElement
         ? fromValue
         : '';
     const guard = isOwnStateEvent(name)
@@ -195,7 +199,7 @@ export function renderVue(element: ElementModel): string {
   const assignments = assigned.map(({ name }) => {
     const source = formatPropSource(element, isBooleanModel, name, bindingName(name));
     const mapped = formatMappedValue(element.tag, name, source, 'props.modelValue', (flag) => `props.${flag}`);
-    return `      syncProp(node, '${name}', ${mapped ?? source});`;
+    return `      syncProp(node, '${name}', ${mapped ?? formatWrapperDefault(name, source)});`;
   });
   const namedSlots = element.slots.filter(Boolean).map(
     (name) => `        slots[${JSON.stringify(name)}]

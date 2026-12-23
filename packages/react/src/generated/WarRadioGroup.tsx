@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/radio-group/war-radio-group';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarRadioGroupChangeDetail,
   WarRadioGroupMessages,
@@ -464,6 +465,7 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -560,10 +562,15 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       syncProp(node, 'name', name);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'required', required);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarRadioGroupChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonBeforeChange = (event: Event) => {

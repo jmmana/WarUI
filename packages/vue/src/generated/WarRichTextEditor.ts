@@ -443,8 +443,12 @@ export const WarRichTextEditor = defineComponent({
           ref: control,
           'on:war-change': (event: CustomEvent) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-selectionchange': (event: CustomEvent) => {
             emit('selectionchange', event);

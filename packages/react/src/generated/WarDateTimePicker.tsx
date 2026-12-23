@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarDateTimePickerAsyncTimeValidator,
   WarDateTimePickerAsyncValidator,
@@ -2754,6 +2755,7 @@ export const WarDateTimePicker = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
@@ -3275,6 +3277,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'millisecondStep', millisecondStep);
     syncProp(node, 'stepRounding', stepRounding);
     syncProp(node, 'showNowButton', showNowButton);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'valueType', valueType);
@@ -3346,6 +3349,7 @@ export const WarDateTimePicker = forwardRef<
     };
     node.addEventListener('war-value-input', handleonValueInput);
     const handleonValueChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onValueChange?.(
         event as CustomEvent<{
           value: unknown;
@@ -3353,7 +3357,10 @@ export const WarDateTimePicker = forwardRef<
           source: string;
         }>,
       );
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-value-change', handleonValueChange);
     const handleonInvalid = (event: Event) => {

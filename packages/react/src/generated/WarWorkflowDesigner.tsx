@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/workflow-designer/war-workflow-designer';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WorkflowChangeReason,
   WorkflowConnection,
@@ -175,11 +176,13 @@ export const WarWorkflowDesigner = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
     syncProp(node, 'stepTypes', stepTypes);
     syncProp(node, 'readOnly', readOnly);
@@ -195,6 +198,7 @@ export const WarWorkflowDesigner = forwardRef<
     syncProp(node, 'defaultSelection', defaultSelection);
     syncProp(node, 'options', options);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(
         event as CustomEvent<{
           value: WorkflowValue;
@@ -202,7 +206,10 @@ export const WarWorkflowDesigner = forwardRef<
           reason: WorkflowChangeReason;
         }>,
       );
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonValueChange = (event: Event) => {

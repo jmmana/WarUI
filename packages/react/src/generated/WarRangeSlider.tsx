@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/range-slider/war-range-slider';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarRangeSliderAdapter,
   WarRangeSliderBounds,
@@ -654,12 +655,14 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
       syncProp(node, 'model', model);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'defaultValue', defaultValue);
       syncProp(node, 'min', min);
@@ -814,8 +817,12 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       };
       node.addEventListener('war-before-change', handleonBeforeChange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<unknown>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonInputEnd = (event: Event) => {

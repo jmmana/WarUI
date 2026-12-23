@@ -25,6 +25,7 @@ import {
 type NativeElement = HTMLElement & {
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -97,6 +98,7 @@ export const WarMarkdownEditor = defineComponent({
       type: null as unknown as PropType<WarMarkdownEditorToolbar | undefined>,
     },
     modelValue: { type: null as unknown as PropType<string | undefined> },
+    answerWait: Number,
     defaultValue: String,
     mode: {
       type: null as unknown as PropType<WarMarkdownEditorMode | undefined>,
@@ -266,6 +268,7 @@ export const WarMarkdownEditor = defineComponent({
         if (!node) return;
         syncProp(node, 'toolbar', props.toolbar);
         syncProp(node, 'value', props.modelValue);
+        syncProp(node, 'answerWait', props.answerWait ?? 100);
         syncProp(node, 'defaultValue', props.defaultValue);
         syncProp(node, 'mode', props.mode);
         syncProp(node, 'defaultMode', props.defaultMode);
@@ -342,8 +345,12 @@ export const WarMarkdownEditor = defineComponent({
           ref: control,
           'on:war-change': (event: CustomEvent) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
           },
           'on:war-input': (event: CustomEvent) => {
             emit('input', event);

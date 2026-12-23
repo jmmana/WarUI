@@ -5,7 +5,7 @@ import {
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
 import { getFormTypes, renderFormChange, renderFormMembers, renderStateChange, renderValueFeed } from './angular-form.ts';
-import { formatMappedValue, isMappedValue, listOwnValueSources, stateBindings } from './value-bindings.ts';
+import { formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources, listTypedSources, stateBindings } from './value-bindings.ts';
 
 /**
  * The masonry's imperative API on the Angular component. Two element methods
@@ -90,7 +90,9 @@ export function renderAngular(element: ElementModel): string {
         : base;
     return { name, callback, output, type };
   });
-  const sources = listOwnValueSources(element.tag);
+  const typed = isForm ? listTypedSources(element.tag) : [];
+  const sources = [...listOwnValueSources(element.tag), ...typed];
+  const isReadFromEvent = typed.some(({ event }) => event === 'war-change');
   // A value event the manifest does not list (not `war-*`) gets its own handler.
   const extras = [...new Set(sources.map(({ event }) => event))].filter(
     (name) => !element.events.some((event) => event.name === name),
@@ -113,7 +115,7 @@ export function renderAngular(element: ElementModel): string {
       isForm && name === 'disabled' ? ' || this.formDisabled()' : '';
     const localName = name === 'for' ? 'forTarget' : name;
     const mapped = formatMappedValue(element.tag, name, `this.${name}()`, '(this.value() ?? this.formValue())', (flag) => `this.${flag}()`);
-    return `    syncProp(control, '${name}', ${mapped ?? `this.${name}()${fallback}${disabled}`});`;
+    return `    syncProp(control, '${name}', ${mapped ?? formatWrapperDefault(name, `this.${name}()${fallback}${disabled}`)});`;
   });
   if (isForm && !element.properties.some(({ name }) => name === 'disabled')) {
     assignments.push(
@@ -131,7 +133,7 @@ export function renderAngular(element: ElementModel): string {
         type,
       }) => `  protected handle${callback}(event: Event): void {${isOwnStateEvent(name) ? '\n    if (event.target !== event.currentTarget) return;' : ''}
     const customEvent = event as ${type};
-    ${element.formAssociated && callback === 'onChange' && !state ? renderFormChange(element) : ''}${feed(name)}
+    ${element.formAssociated && callback === 'onChange' && !state && !isReadFromEvent ? renderFormChange(element) : ''}${feed(name)}
     this.${output}.emit(customEvent);${state && callback === 'onChange' ? renderStateChange(state, formType) : ''}${
       name === model?.event
         ? `

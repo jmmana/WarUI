@@ -4,7 +4,8 @@ import {
   type ElementModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
-import { formatMappedValue, isMappedValue, listOwnValueSources } from './value-bindings.ts';
+import {
+  keystrokeChangeTags, formatMappedValue, formatWrapperDefault, isMappedValue, listOwnValueSources } from './value-bindings.ts';
 
 /** Elements whose React wrapper reports the text through onValueChange. */
 const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
@@ -31,6 +32,37 @@ function renderSourceSync(tag: string, event: string): string {
     .join('');
 }
 
+/** Records each write of the restore lines, so that its own event is told apart. */
+function markWrites(sync: string): string {
+  return sync.replace(/node\.(\w+) = (\w+);/g, "{ ownWrites.current.restore(node, '$1', $2); node.$1 = $2; }");
+}
+
+/**
+ * A field that reports every keystroke cannot get the old value back inside the
+ * event: React has not answered yet. It goes back only if the app stays silent.
+ */
+function renderTypedRestore(callback: string, argument: string): string {
+  return `        if (ownWrites.current.isEcho(event)) return;
+        typed.current!.send((event as CustomEvent<{ value: string }>).detail.value);
+        ${callback}?.(${argument});
+        typed.current!.listen();`;
+}
+
+/** The record of a keystroke field, made on the first render. */
+const TYPED_STATE = `
+    const typed = useRef<TypedWrites>(undefined);
+    typed.current ??= createTypedWrites((held) => {
+      const node = element.current;
+      if (!node) return;
+      ownWrites.current.restore(node, 'value', held);
+      node.value = held;
+    });`;
+
+/** The properties the wrapper writes back after a change. */
+function writtenBack(listeners: string): ReadonlySet<string> {
+  return new Set([...listeners.matchAll(/ownWrites\.current\.restore\(node, '(\w+)'/g)].map((match) => match[1]!));
+}
+
 /** The listeners that call the event callbacks of the wrapper. */
 function renderListeners(element: ElementModel): string {
   return element.events
@@ -48,7 +80,12 @@ function renderListeners(element: ElementModel): string {
       const guard = isOwnStateEvent(name)
         ? '\n        if (event.target !== node) return;'
         : '';
-      return `      const handle${callback} = (event: Event) => {${guard}\n        ${callback}?.(${argument});${valueSync}\n      };\n      node.addEventListener(${JSON.stringify(name)}, handle${callback});`;
+      // Writing a value can raise the event again: the app must not hear its
+      // own value as a choice of the user.
+      const own = valueSync ? '\n        if (ownWrites.current.isEcho(event)) return;' : '';
+      if (valueSync && name === 'war-change' && keystrokeChangeTags.has(element.tag))
+        return `      const handle${callback} = (event: Event) => {\n${renderTypedRestore(callback, argument)}\n      };\n      node.addEventListener(${JSON.stringify(name)}, handle${callback});`;
+      return `      const handle${callback} = (event: Event) => {${guard}${own}\n        ${callback}?.(${argument});${markWrites(valueSync)}\n      };\n      node.addEventListener(${JSON.stringify(name)}, handle${callback});`;
     })
     .join('\n');
 }
@@ -108,16 +145,23 @@ export function renderReact(source: ElementModel): string {
       ? `HTMLElement & {\n${properties.join('\n')}\n}`
       : 'HTMLElement';
   const localName = (name: string) => (name === 'for' ? 'forTarget' : name);
+  const listeners = renderListeners(element);
+  const typedRestore = keystrokeChangeTags.has(element.tag);
+  const restored: ReadonlySet<string> = typedRestore ? new Set(['value']) : writtenBack(listeners);
   const assign = element.properties
     .filter(({ name }) => !(isMappedValue(element.tag) && name === 'value'))
     .map(({ name }) => {
       const mapped = formatMappedValue(element.tag, name, localName(name), 'value', localName);
-      return `      syncProp(node, '${name}', ${mapped ?? localName(name)});`;
+      const written = mapped ?? formatWrapperDefault(name, localName(name));
+      const mark = restored.has(name) ? `      ownWrites.current.apply(node, '${name}', ${written});\n` : '';
+      const write = `${mark}      syncProp(node, '${name}', ${written});`;
+      return typedRestore && name === 'value'
+        ? `      if (typed.current!.accept(${written})) {\n${write}\n      }`
+        : write;
     })
     .join('\n');
-  const listeners = renderListeners(element);
   const valueListener = valueEvent
-    ? `\n      const handleValueChange = (event: Event) => {\n        const detail = (event as CustomEvent<{ value?: string }>).detail;\n        onValueChange?.(detail?.value ?? node.value ?? '');\n      };\n      node.addEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`
+    ? `\n      const handleValueChange = (event: Event) => {\n        const detail = (event as CustomEvent<{ value?: string }>).detail;\n        ${typedRestore ? 'if (ownWrites.current.isEcho(event)) return;\n        ' : ''}onValueChange?.(detail?.value ?? node.value ?? '');\n      };\n      node.addEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`
     : '';
   const cleanup = [
     ...(valueEvent
@@ -168,7 +212,7 @@ function withValue(event: Event, value: string | undefined): Event {
       : '';
   return `// Generated by WarUI. Do not edit.
 'use client';
-${registration}${syncImport}${avatarTypes ? `${avatarTypes}\n` : ''}import { createElement, forwardRef, useImperativeHandle, useLayoutEffect, useRef, type HTMLAttributes${reactNodeType} } from 'react';
+${registration}${syncImport}${restored.size ? "import { createOwnWrites } from '../own-writes.js';\n" : ''}${typedRestore ? "import { createTypedWrites, type TypedWrites } from '../typed-writes.js';\n" : ''}${avatarTypes ? `${avatarTypes}\n` : ''}import { createElement, forwardRef, useImperativeHandle, useLayoutEffect, useRef, type HTMLAttributes${reactNodeType} } from 'react';
 
 ${nativeTypeImport(element) || `type NativeElement = ${elementType};`}
 ${helper}
@@ -176,7 +220,7 @@ ${[...properties, ...events, ...slotProperties].length === 0 ? `export type ${el
 
 export const ${element.name} = forwardRef<${element.nativeModule ? 'NativeElement' : 'HTMLElement'}, ${element.name}Props>(
   function ${element.name}(${destructure}, ref) {
-    const element = useRef<NativeElement>(null);
+    const element = useRef<NativeElement>(null);${restored.size ? '\n    const ownWrites = useRef(createOwnWrites());' : ''}${typedRestore ? TYPED_STATE : ''}
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {

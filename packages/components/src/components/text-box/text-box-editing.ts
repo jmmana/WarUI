@@ -53,16 +53,6 @@ export function sync(host: TextBoxHost): void {
   }
 }
 
-/** Executes revertUnlessAccepted for WarTextBox. */
-export function revertUnlessAccepted(host: TextBoxHost): void {
-  if (!host.controlled) return;
-  host.hostSet = false;
-  // Hosts answer synchronously or in a microtask queued by their listener.
-  queueMicrotask(() => {
-    if (!host.hostSet && !host.composing) host.write(host.hostValue);
-  });
-}
-
 /** Executes edit for WarTextBox. */
 export function edit(host: TextBoxHost, input: HTMLInputElement): void {
   const max = host.maxLength;

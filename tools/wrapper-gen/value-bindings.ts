@@ -79,6 +79,34 @@ export const submitValueTags: ReadonlySet<string> = new Set([
   'war-icon-button',
 ]);
 
+/** Elements whose `war-change` comes with every keystroke, and whose React value the wrapper puts back. */
+export const keystrokeChangeTags: ReadonlySet<string> = new Set(['war-text-area']);
+
+/** What a wrapper writes to `answerWait`: a framework answers a controlled field after its event. */
+export const FRAMEWORK_ANSWER_WAIT_MS = 100;
+
+/** The expression a wrapper writes to `name`, with the wrapper's own default. */
+export function formatWrapperDefault(name: string, own: string): string {
+  return name === 'answerWait' ? `${own} ?? ${FRAMEWORK_ANSWER_WAIT_MS}` : own;
+}
+
+/**
+ * Text fields whose Angular and Vue bindings read the event while the user types.
+ * A controlled field's `value` is still the app's old one at that moment, so the
+ * new text is only in `detail.value`.
+ */
+const typedValueSources: Readonly<Record<string, readonly ValueSource[]>> = {
+  'war-text-box': [source('war-value-change')],
+  'war-masked-input': [source('war-value-change')],
+  'war-markdown-editor': [source('war-change')],
+  'war-rich-text-editor': [source('war-change')],
+};
+
+/** The sources only the Angular and Vue value bindings add. */
+export function listTypedSources(tag: string): readonly ValueSource[] {
+  return typedValueSources[tag] ?? [];
+}
+
 /** The sources the Angular, Vue and React wrappers add to their `war-change` handling. */
 export function listOwnValueSources(tag: string): readonly ValueSource[] {
   return (valueBindings[tag] ?? []).filter(

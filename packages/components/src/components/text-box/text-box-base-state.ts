@@ -1,3 +1,4 @@
+import { createControlledAnswer } from '../../base/controlled-answer.js';
 import { type WarTextBoxMetrics } from './text-box-multiline.js';
 import { dependency } from './text-box-appearance.js';
 import { getTextBoxHost } from './text-box-host.js';
@@ -53,7 +54,12 @@ export class TextBoxStateBase extends WarElement {
 
   protected assigned = false;
 
-  protected hostSet = false;
+  /** Waits for the app to answer a value the user proposed in controlled mode. */
+  protected readonly answer = createControlledAnswer<string>({
+    wait: () => getTextBoxHost(this).answerWait,
+    revert: () => getTextBoxHost(this).write(getTextBoxHost(this).hostValue),
+    isComposing: () => getTextBoxHost(this).composing,
+  });
 
   protected committed = '';
 

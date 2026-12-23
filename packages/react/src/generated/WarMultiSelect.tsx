@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/multi-select/war-multi-select';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   MsPanelVariant,
   MsWidthMode,
@@ -1459,6 +1460,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -1734,6 +1736,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       syncProp(node, 'entryMaxLength', entryMaxLength);
       syncProp(node, 'options', options);
       syncProp(node, 'optionsContext', optionsContext);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'placeholder', placeholder);
       syncProp(node, 'label', label);
@@ -1791,6 +1794,7 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       };
       node.addEventListener('war-virtual-range', handleonVirtualRange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(
           event as CustomEvent<{
             value: unknown[];
@@ -1799,7 +1803,10 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
             reason: string;
           }>,
         );
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonInput = (event: Event) => {

@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/autocomplete/war-autocomplete';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   AutoCompleteAdornmentContext,
   AutoCompleteAsyncValidator,
@@ -1973,6 +1974,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -2307,6 +2309,7 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       syncProp(node, 'spinnerMinMs', spinnerMinMs);
       syncProp(node, 'adornmentOrder', adornmentOrder);
       syncProp(node, 'options', options);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'placeholder', placeholder);
       syncProp(node, 'label', label);
@@ -2561,8 +2564,12 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       };
       node.addEventListener('war-request', handleonRequest);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: unknown; reason: string }>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonInput = (event: Event) => {

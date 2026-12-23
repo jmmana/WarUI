@@ -93,6 +93,7 @@ type NativeElement = HTMLElement & {
   secret?: boolean;
   revealTimeout?: number;
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -314,6 +315,7 @@ export class WarMaskedInput implements ControlValueAccessor {
   readonly secret = input<boolean>();
   readonly revealTimeout = input<number>();
   readonly multiline = input<boolean>();
+  readonly answerWait = input<number>();
   readonly rows = input<number>();
   readonly autoGrow = input<boolean>();
   readonly noShrink = input<boolean>();
@@ -519,6 +521,7 @@ export class WarMaskedInput implements ControlValueAccessor {
       syncProp(control, 'secret', this.secret());
       syncProp(control, 'revealTimeout', this.revealTimeout());
       syncProp(control, 'multiline', this.multiline());
+      syncProp(control, 'answerWait', this.answerWait() ?? 100);
       syncProp(control, 'rows', this.rows());
       syncProp(control, 'autoGrow', this.autoGrow());
       syncProp(control, 'noShrink', this.noShrink());
@@ -764,6 +767,17 @@ export class WarMaskedInput implements ControlValueAccessor {
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.valueChange.emit(customEvent);
   }
 

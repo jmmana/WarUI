@@ -16,6 +16,9 @@ function applyValueChanges(
   changed: PropertyValues,
 ): void {
   const internals = getMarkdownEditorInternals(editor);
+  // Anything but an echo of older typing replaces what was typed.
+  if (changed.has('value') && internals.answer.receive(mdNormalizeEol(String(editor.value ?? ''))))
+    internals.pending = undefined;
   if (
     changed.has('defaultValue') &&
     !internals.ready &&

@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/text-box/war-text-box';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarTextBoxAction,
   WarTextBoxAsyncValidator,
@@ -24,6 +25,7 @@ import {
 
 type NativeElement = HTMLElement & {
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -143,6 +145,7 @@ type NativeElement = HTMLElement & {
 export interface WarTextBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'multiline'
+  | 'answerWait'
   | 'rows'
   | 'autoGrow'
   | 'noShrink'
@@ -277,6 +280,7 @@ export interface WarTextBoxProps extends Omit<
   | 'afterContent'
 > {
   multiline?: boolean;
+  answerWait?: number;
   rows?: number;
   autoGrow?: boolean;
   noShrink?: boolean;
@@ -417,6 +421,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
   function WarTextBox(
     {
       multiline,
+      answerWait,
       rows,
       autoGrow,
       noShrink,
@@ -555,12 +560,14 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
       syncProp(node, 'multiline', multiline);
+      syncProp(node, 'answerWait', answerWait ?? 100);
       syncProp(node, 'rows', rows);
       syncProp(node, 'autoGrow', autoGrow);
       syncProp(node, 'noShrink', noShrink);
@@ -672,6 +679,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       syncProp(node, 'infoHint', infoHint);
       syncProp(node, 'unstyled', unstyled);
       syncProp(node, 'partClasses', partClasses);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonSubmit = (event: Event) => {
         onSubmit?.(event as CustomEvent<unknown>);
@@ -736,8 +744,12 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       };
       node.addEventListener('war-value-change', handleonValueChange);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<unknown>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonValidationChange = (event: Event) => {
