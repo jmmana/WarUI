@@ -40,7 +40,7 @@ export function computeEmail(
   }>(rules.email);
   if (isEmail(String(value).trim(), settings.allowInternational === true))
     return undefined;
-  return { key: 'email', text: 'formEmail', message: settings.message };
+  return { key: 'email', text: 'formEmailAs', message: settings.message };
 }
 
 /** True when the host ends in a domain name, or is an address. */
@@ -91,7 +91,7 @@ export function computeUrl(
   if (!detail) return undefined;
   return {
     key: 'url',
-    text: detail === 'protocol' ? 'formProtocol' : 'formUrl',
+    text: detail === 'protocol' ? 'formProtocol' : 'formUrlAs',
     params: { detail, protocols: protocols.join(', ') },
     message: settings.message,
   };

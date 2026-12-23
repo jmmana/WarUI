@@ -1,0 +1,108 @@
+/** Each FORM-A03 rule example, driven as a reader would. */
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Example } from './examples.js';
+
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/form/FORM-A03-*.ts',
+  { eager: true },
+);
+const examples = new Map<string, Example>(
+  Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
+);
+
+const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+const render = async (
+  id: string,
+  values: Record<string, string | boolean | number> = {},
+) => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await examples.get(id)!.render(target, values);
+  await target.querySelector('war-form')!.getState();
+  await wait();
+  return target;
+};
+
+const type = async (target: HTMLElement, name: string, value: string) => {
+  const input = target.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait();
+};
+
+const getError = (target: HTMLElement, path: string) =>
+  target.querySelector('war-form')!.getFieldState(path).error;
+
+afterEach(() => (document.body.innerHTML = ''));
+
+describe('FORM-A03 rule examples', () => {
+  it('F01 asks for the field and stops when required is off', async () => {
+    const on = await render('FORM-A03-F01', {
+      message: 'Please tell us your name.',
+    });
+    expect(getError(on, 'answer')).toBeUndefined();
+    await type(on, 'answer', '   ');
+    expect(getError(on, 'answer')).toBe('Please tell us your name.');
+    const off = await render('FORM-A03-F01', { required: false });
+    await type(off, 'answer', ' ');
+    expect(getError(off, 'answer')).toBeUndefined();
+    const box = await render('FORM-A03-F01', { type: 'checkbox' });
+    expect(await box.querySelector('war-form')!.checkValidity()).toBe(false);
+  });
+
+  it('F02 shows the count and both limits', async () => {
+    const target = await render('FORM-A03-F02', { min: 3, max: 5 });
+    await type(target, 'review', 'ab');
+    expect(getError(target, 'review')).toContain('(2 now)');
+    expect(target.querySelector('[data-war-hint]')!.textContent).toBe('2 / 5');
+  });
+
+  it('F03 builds the message from the description and reports a bad regex', async () => {
+    const target = await render('FORM-A03-F03');
+    await type(target, 'code', '12');
+    expect(getError(target, 'code')).toBe('Use this format: 5 digits.');
+    const broken = await render('FORM-A03-F03', { regex: '(' });
+    expect(broken.querySelector('pre')!.textContent).toContain('Configuration');
+  });
+
+  it('F04 checks numbers and dates', async () => {
+    const target = await render('FORM-A03-F04');
+    await type(target, 'size', '0');
+    expect(getError(target, 'size')).toBe('Use a value between 1 and 12.');
+    await type(target, 'second', '2000-01-01');
+    expect(getError(target, 'second')).toBeDefined();
+  });
+
+  it('F05 refuses the bad samples', async () => {
+    const mail = await render('FORM-A03-F05', { sample: 'ana@@example' });
+    expect(getError(mail, 'email')).toBe('Enter an email address like name@example.com.');
+    const local = { sample: 'http://localhost' };
+    const site = await render('FORM-A03-F05', local);
+    expect(getError(site, 'website')).toBeDefined();
+    const open = await render('FORM-A03-F05', { ...local, tld: false });
+    expect(getError(open, 'website')).toBeUndefined();
+  });
+
+  it('F06 reports the mismatch on the confirmation', async () => {
+    const target = await render('FORM-A03-F06');
+    await type(target, 'password', 'a');
+    await type(target, 'confirm', 'b');
+    expect(getError(target, 'confirm')).toBe('This value must match Password.');
+    await type(target, 'password', 'b');
+    expect(getError(target, 'confirm')).toBeUndefined();
+  });
+
+  it('F07 shows its own messages and survives a throw', async () => {
+    const target = await render('FORM-A03-F07', { many: true });
+    await type(target, 'coupon', '1');
+    const state = () =>
+      target.querySelector('war-form')!.getFieldState('coupon');
+    expect(state().errors.map((result) => result.key)).toEqual([
+      'prefix',
+      'sum',
+    ]);
+    const boom = await render('FORM-A03-F07', { boom: true });
+    await type(boom, 'coupon', 'x');
+    expect(boom.querySelector('pre')!.textContent).toContain('broke');
+  });
+});
