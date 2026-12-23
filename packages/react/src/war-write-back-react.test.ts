@@ -13,12 +13,12 @@ const { createRoot } = sampleRequire('react-dom/client') as {
   createRoot: (at: Element) => { render(node: unknown): void; unmount(): void };
 };
 
-type Host = HTMLElement & Record<string, any>;
+type Host = HTMLElement & { value: unknown; checked: unknown; pressed: unknown; select: (option: string) => void };
 const pause = () => new Promise((done) => setTimeout(done, 60));
 const options = ['a', 'b', 'c'];
 
 interface Case {
-  wrapper: ComponentType<any>;
+  wrapper: ComponentType<never>;
   prop: 'value' | 'checked' | 'pressed';
   initial: unknown;
   extra: Record<string, unknown>;
@@ -36,7 +36,8 @@ async function mount({ wrapper, prop, initial, extra }: Case, accept: boolean) {
       heard.push(event.detail[prop]);
       if (accept) set(event.detail[prop]);
     };
-    return h(wrapper, { ...extra, [prop]: value, onChange });
+    const Field = wrapper as unknown as ComponentType<Record<string, unknown>>;
+    return h(Field, { ...extra, [prop]: value, onChange });
   }
   const at = document.body.appendChild(document.createElement('div'));
   const root = createRoot(at);

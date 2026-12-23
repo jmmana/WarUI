@@ -19,7 +19,7 @@ async function mount(field: TypedField, answer: Answer) {
   await import(/* @vite-ignore */ `@warlockcode/warui/components/${field.module}`);
   const wrapper = (await import(/* @vite-ignore */ `./generated/${field.name}.js`)) as Record<string, ComponentType<object>>;
   let model = 'ab';
-  const app = { set: (_next: string) => {}, tick: () => {} };
+  const app: { set: (next: string) => void; tick: () => void } = { set: () => undefined, tick: () => undefined };
   function App() {
     const [value, set] = useState('ab');
     model = value;
