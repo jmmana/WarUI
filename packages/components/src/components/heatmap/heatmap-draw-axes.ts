@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import type { WarHeatmapGrid } from './heatmap-data.js';
 import { nothing, svg, type SVGTemplateResult } from 'lit';
 import 'lit/directives/style-map.js';
@@ -51,7 +52,7 @@ function createAxisHeaderRenderer(host: HeatmapHost, g: WarHeatmapGrid, w: numbe
           host.moveRow(host.dragged, g.rows.indexOf(name));
         host.dragged = '';
       }}
-    ><title>${name}</title>${host.trimmed(name, axis === 'row' ? 'y' : 'x')}</text>`;
+    >${renderSvgTitle(name)}${host.trimmed(name, axis === 'row' ? 'y' : 'x')}</text>`;
   };
   return { every, header };
 }
@@ -157,13 +158,13 @@ export function renderHeatmapOverlays(host: HeatmapHost, geom: HeatmapDrawGeom, 
     const edge = atEnd ? 2 : x0 + width + 2;
     rows.forEach((v, i) =>
       out.push(
-        svg`<rect part="marginal" x=${edge} y=${rowY(i) + 1} width=${(Math.abs(v) / mr) * 36} height=${Math.max(1, h - 2)} style="fill:var(--war-color-secondary)"><title>${g.rows[i]} total ${host.formatValue(v)}</title></rect>`,
+        svg`<rect part="marginal" x=${edge} y=${rowY(i) + 1} width=${(Math.abs(v) / mr) * 36} height=${Math.max(1, h - 2)} style="fill:var(--war-color-secondary)">${renderSvgTitle(`${g.rows[i]} total ${host.formatValue(v)}`)}</rect>`,
       ),
     );
     columns.forEach((v, i) => {
       const size = (Math.abs(v) / mc) * 24;
       out.push(
-        svg`<rect part="marginal" x=${colX(i) + 1} y=${top - 2 - size} width=${Math.max(1, w - 2)} height=${size} style="fill:var(--war-color-secondary)"><title>${g.columns[i]} total ${host.formatValue(v)}</title></rect>`,
+        svg`<rect part="marginal" x=${colX(i) + 1} y=${top - 2 - size} width=${Math.max(1, w - 2)} height=${size} style="fill:var(--war-color-secondary)">${renderSvgTitle(`${g.columns[i]} total ${host.formatValue(v)}`)}</rect>`,
       );
     });
   }

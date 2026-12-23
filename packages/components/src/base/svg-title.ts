@@ -3,7 +3,7 @@
  * renderer reads `<title>` as raw text and throws on a binding inside it, so
  * the text goes into the template itself.
  */
-import { svg, type SVGTemplateResult } from 'lit';
+import { nothing, svg, type SVGTemplateResult } from 'lit';
 
 /** Templates by markup: the same text keeps the same nodes between renders. */
 const templates = new Map<string, TemplateStringsArray>();
@@ -18,10 +18,16 @@ const entities: Record<string, string> = {
 const formatEscaped = (value: string): string =>
   value.replace(/[&<>"]/g, (char) => entities[char]!);
 
+/** As a child binding would write it: empty for no value, else its text. */
+const formatText = (value: unknown): string =>
+  value === null || value === undefined || value === nothing
+    ? ''
+    : String(value as string | number);
+
 /** Renders a `<title>` holding the text, escaped, with an optional id. */
-export function renderSvgTitle(text: string, id?: string): SVGTemplateResult {
+export function renderSvgTitle(text: unknown, id?: string): SVGTemplateResult {
   const attribute = id === undefined ? '' : ` id="${formatEscaped(id)}"`;
-  const markup = `<title${attribute}>${formatEscaped(text)}</title>`;
+  const markup = `<title${attribute}>${formatEscaped(formatText(text))}</title>`;
   let strings = templates.get(markup);
   if (!strings) {
     // Titles of changing values must not pile up.

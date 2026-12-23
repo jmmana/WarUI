@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { type SVGTemplateResult, svg } from 'lit';
 import { closed } from './radar-chart-presets.js';
 import { cssomText } from '../../base/cssom-style.js';
@@ -130,7 +131,7 @@ export abstract class RadarChartBaseGrid extends RadarChartBaseGeometry {
         );
       if (spot?.hidden) {
         out.push(
-          svg`<g part="axis-label axis-label-hidden" data-axis=${axis.name} cursor="pointer"><circle cx=${lx} cy=${home} r="3" fill="currentColor"><title>${axis.name}${ends}</title></circle></g>`,
+          svg`<g part="axis-label axis-label-hidden" data-axis=${axis.name} cursor="pointer"><circle cx=${lx} cy=${home} r="3" fill="currentColor">${renderSvgTitle(`${axis.name}${ends}`)}</circle></g>`,
         );
         return;
       }
@@ -165,7 +166,7 @@ export abstract class RadarChartBaseGrid extends RadarChartBaseGeometry {
         ),
       );
       out.push(
-        svg`<path part="axis-group" d=${linePath(points)} fill="none" stroke="${seriesColor(at + 2)}" stroke-width="4"><title>${name}</title></path>`,
+        svg`<path part="axis-group" d=${linePath(points)} fill="none" stroke="${seriesColor(at + 2)}" stroke-width="4">${renderSvgTitle(name)}</path>`,
       );
     });
     return out;
