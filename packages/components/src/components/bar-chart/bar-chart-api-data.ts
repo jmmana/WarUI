@@ -1,7 +1,7 @@
 // Public methods: data.
 import { BarChartControllers } from './bar-chart-controllers.js';
 import { securityReport, version, type SecurityReport } from './bar-chart-warnings.js';
-import { toCsv } from './bar-chart-export.js';
+import { toCsv } from './bar-chart-serialize.js';
 import { applyTransaction } from './bar-chart-perf-rules.js';
 import type { WarBarChartCapabilities, WarBarChartRenderMode, WarBarChartRenderStats, WarBarChartTransaction } from './bar-chart-perf-types.js';
 import { readPath } from './bar-chart-layout.js';

@@ -1,8 +1,10 @@
+import { renderSvgTitle } from '../../../base/svg-title.js';
 import { svg, type SVGTemplateResult } from 'lit';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
 import type { Frame, WarScatterChart } from '../war-scatter-chart.js';
 
-export function heat(host: WarScatterChart, marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
+/** Renders the point counts as a grid of heat cells. */
+export function renderHeat(host: WarScatterChart, marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
   const columns = host.heatCells;
   const size = (f.right - f.left) / columns;
   const cells = new Map<string, { i: number; j: number; count: number }>();
@@ -16,7 +18,7 @@ export function heat(host: WarScatterChart, marks: WarChartMark[], f: Frame): SV
   const max = Math.max(1, ...[...cells.values()].map((c) => c.count));
   return [...cells.values()].map(
     (c) =>
-      svg`<rect part="cell" x=${f.left + c.i * size} y=${f.top + c.j * size} width=${size} height=${size} style="fill:var(--war-color-primary);opacity:${0.15 + (0.85 * c.count) / max}"><title>${c.count}</title></rect>`,
+      svg`<rect part="cell" x=${f.left + c.i * size} y=${f.top + c.j * size} width=${size} height=${size} style="fill:var(--war-color-primary);opacity:${0.15 + (0.85 * c.count) / max}">${renderSvgTitle(c.count)}</rect>`,
   );
 }
 

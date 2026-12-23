@@ -1,4 +1,5 @@
 /** Level bands, group regions, dotted relations, avatar stacks and node action buttons. */
+import { renderSvgTitle } from '../../../base/svg-title.js';
 import { svg } from 'lit';
 import type { SVGTemplateResult } from 'lit';
 import { field } from '../../chart-kit/chart-element.js';
@@ -119,7 +120,7 @@ export function renderDottedLinks(host: OrgChartHost, at: Map<string, WarOrgChar
     ];
     const bend = Math.max(30, Math.abs(x2 - x1) * 0.25);
     return [
-      svg`<path part="link" aria-hidden="true" d="M${x1} ${y1}Q${(x1 + x2) / 2 + bend} ${(y1 + y2) / 2} ${x2} ${y2}" style="fill:none;stroke:var(--war-color-on-surface);stroke-width:1.5;stroke-dasharray:4 4;opacity:.6"><title>${link.label ?? 'dotted line'}</title></path>`,
+      svg`<path part="link" aria-hidden="true" d="M${x1} ${y1}Q${(x1 + x2) / 2 + bend} ${(y1 + y2) / 2} ${x2} ${y2}" style="fill:none;stroke:var(--war-color-on-surface);stroke-width:1.5;stroke-dasharray:4 4;opacity:.6">${renderSvgTitle(link.label ?? 'dotted line')}</path>`,
     ];
   });
   return dotted;

@@ -1,4 +1,5 @@
-import type { StreamController } from './bar-chart-stream.js';
+/** Race motion of `war-bar-chart`: bars slide to their new rank; loaded with `race`. */
+import type { StreamController } from '../bar-chart-stream.js';
 
 /** Creates the keyframes that slide or fade one bar into place. */
 function createSlideKeyframes(

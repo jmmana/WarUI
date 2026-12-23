@@ -1,4 +1,5 @@
 /** Orders, price alerts, markers and comparison series of the candlestick chart. */
+import { renderSvgTitle } from '../../../base/svg-title.js';
 import { svg, type SVGTemplateResult } from 'lit';
 import { defaultFields, readCandles, type WarCandlestickChartCandle } from '../candle-data.js';
 import type { CandlePaneLayout, CandlePriceScale } from '../candlestick-draw-scale.js';
@@ -29,7 +30,7 @@ export function renderComparedSeries(host: CandlestickChartHost, layout: CandleP
     );
     if (pts.length > 1)
       out.push(
-        svg`<path part="compare" d="M${pts.join('L')}" style="fill:none;stroke:${host.line(k + 3)};stroke-dasharray:5 3;stroke-width:1.5"><title>${c.name}</title></path>`,
+        svg`<path part="compare" d="M${pts.join('L')}" style="fill:none;stroke:${host.line(k + 3)};stroke-dasharray:5 3;stroke-width:1.5">${renderSvgTitle(c.name)}</path>`,
       );
   });
 }
@@ -46,7 +47,7 @@ export function renderAnnotations(host: CandlestickChartHost, layout: CandlePane
   for (const a of host.alerts ?? [])
     if (a.source === 'price')
       out.push(
-        svg`<path part="alert" aria-hidden="true" d="M${x0} ${py(a.level)}H${x0 + width}" style="stroke:var(--war-color-warning);stroke-dasharray:1 4;stroke-width:2"><title>Alert ${a.id}</title></path>`,
+        svg`<path part="alert" aria-hidden="true" d="M${x0} ${py(a.level)}H${x0 + width}" style="stroke:var(--war-color-warning);stroke-dasharray:1 4;stroke-width:2">${renderSvgTitle(`Alert ${a.id}`)}</path>`,
       );
   for (const m of host.markers ?? []) {
     const t = typeof m.time === 'number' ? m.time : Date.parse(m.time);

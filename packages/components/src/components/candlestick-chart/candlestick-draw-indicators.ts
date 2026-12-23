@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { svg, type SVGTemplateResult } from 'lit';
 import './candle-data.js';
 import type { CandlestickChartHost } from './candlestick-host.js';
@@ -38,7 +39,7 @@ export function renderPriceIndicators(host: CandlestickChartHost, layout: Candle
       );
       if (pts.length > 1)
         out.push(
-          svg`<path part="indicator" data-indicator=${ind.id ?? ''} d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? host.line(l.color ?? n + k)};stroke-width:1.5"><title>${l.name}</title></path>`,
+          svg`<path part="indicator" data-indicator=${ind.id ?? ''} d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? host.line(l.color ?? n + k)};stroke-width:1.5">${renderSvgTitle(l.name)}</path>`,
         );
     });
     if (r.profile) {
@@ -87,7 +88,7 @@ export function renderOwnPaneIndicators(host: CandlestickChartHost, layout: Cand
         );
         if (pts.length > 1)
           out.push(
-            svg`<path part="indicator" d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? host.line(l.color ?? n + k)};stroke-width:1.5"><title>${l.name}</title></path>`,
+            svg`<path part="indicator" d="M${pts.join('L')}" style="fill:none;stroke:${ind.color ?? host.line(l.color ?? n + k)};stroke-width:1.5">${renderSvgTitle(l.name)}</path>`,
           );
       }
     });

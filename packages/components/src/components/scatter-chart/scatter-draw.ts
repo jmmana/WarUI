@@ -155,7 +155,7 @@ export function renderScatterPlot(host: ScatterChartHost, marks: WarChartMark[],
   const shown = step > 1 ? inView.filter((_, i) => i % step === 0) : inView;
   const clip = `${host.uid}-clip`;
   const points = host.heatCells
-    ? (host.feature<typeof Density>('density')?.heat(host as unknown as WarScatterChart, marks, f) ?? [])
+    ? (host.feature<typeof Density>('density')?.renderHeat(host as unknown as WarScatterChart, marks, f) ?? [])
     : shown.map((m, index) => renderScatterPoint(host, marks, m, index, f, second, y2, maxSize, names, odd, ranked));
   const extra =
     host.feature<typeof import('./features/overlays.js')>('overlays');

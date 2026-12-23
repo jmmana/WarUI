@@ -1,4 +1,5 @@
 /** Anchors, collision avoidance and annotation shapes of the `war-bar-chart` annotation layer. */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { nothing, svg } from 'lit';
 
 import type { Handlers } from './bar-chart-annotations-bands.js';
@@ -186,7 +187,7 @@ function renderNote(
       @dblclick=${(e: Event) => {
         e.stopPropagation();
         handlers.edit(note.id);
-      }}>${note.tooltip ? svg`<title>${note.tooltip}</title>` : nothing}${body}</g>`;
+      }}>${note.tooltip ? renderSvgTitle(note.tooltip) : nothing}${body}</g>`;
 }
 
 /** Renders the annotations, higher callouts first. */

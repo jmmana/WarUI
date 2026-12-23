@@ -1,4 +1,5 @@
 /** The markup of one clock: caption, face or digits, and the lines asked for. */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { lookupMessage } from '../../base/messages.js';
 import {
@@ -35,7 +36,7 @@ function renderDayNight(view: ClockView, isNight: boolean): TemplateResult {
     role="img"
     aria-label=${name}
   >
-    ${svg`<title>${name}</title><path d=${isNight ? MOON : SUN}></path>`}
+    ${renderSvgTitle(name)}${svg`<path d=${isNight ? MOON : SUN}></path>`}
   </svg>`;
 }
 
