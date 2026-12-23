@@ -8,20 +8,6 @@ import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
 import type { WarDataViewRange } from './virtualengine.js';
 import type { WarDataViewTransaction } from './perfharness.js';
-import type {
-  WarDataViewStateSelect,
-  WarDataViewState,
-  WarDataViewStateSlice,
-} from './state.js';
-import type {
-  WarDataViewExportOptions,
-  WarDataViewExportResult,
-  WarDataViewAsyncExportOptions,
-} from './exportdata.js';
-import type { WarDataViewClipboardOptions } from './clipboard.js';
-import type { WarDataViewRevealOptions } from './stateitems.js';
-import type { WarDataViewShareLinkOptions } from './statelink.js';
-import type { WarDataViewPrintOptions } from './themeprint.js';
 
 /** Executes getPageInfo for WarDataView. */
 export function getPageInfo(
@@ -122,53 +108,30 @@ export function applySelection(
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
   return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
 }
-// The class answers these itself; the names stay for code that imports them.
-export function getState(host: DataViewHost, select?: WarDataViewStateSelect): WarDataViewState {
-  return host.getState(select);
+/** A method of the view, taking the view first. */
+type Forwarded<K extends keyof DataViewHost> = DataViewHost[K] extends (...args: infer A) => infer R
+  ? (host: DataViewHost, ...args: A) => R
+  : never;
+
+/** Calls a method of the view; the names below stay for code that imports them. */
+function handleMethod<K extends keyof DataViewHost>(method: K): Forwarded<K> {
+  return ((host: DataViewHost, ...args: unknown[]) =>
+    (host[method] as (...all: unknown[]) => unknown).apply(host, args)) as Forwarded<K>;
 }
-export function setState(host: DataViewHost, state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {
-  return host.setState(state, select);
-}
-export function clearPersistedState(host: DataViewHost): Promise<void> {
-  return host.clearPersistedState();
-}
-export function exportData(host: DataViewHost, options?: WarDataViewExportOptions): WarDataViewExportResult | undefined {
-  return host.exportData(options);
-}
-export function exportDataAsync(host: DataViewHost, options?: WarDataViewAsyncExportOptions): Promise<WarDataViewExportResult | undefined> {
-  return host.exportDataAsync(options);
-}
-export function getExportRowCount(host: DataViewHost, options?: WarDataViewExportOptions): number {
-  return host.getExportRowCount(options);
-}
-export function copySelection(host: DataViewHost, options?: WarDataViewClipboardOptions) {
-  return host.copySelection(options);
-}
-export function getItemLink(host: DataViewHost, key: WarDataViewKey): string {
-  return host.getItemLink(key);
-}
-export function revealItem(host: DataViewHost, key: WarDataViewKey, options?: WarDataViewRevealOptions): Promise<boolean> {
-  return host.revealItem(key, options);
-}
-export function saveView(host: DataViewHost, name: string): string | undefined {
-  return host.saveView(name);
-}
-export function applyView(host: DataViewHost, id: string): boolean {
-  return host.applyView(id);
-}
-export function deleteView(host: DataViewHost, id: string): boolean {
-  return host.deleteView(id);
-}
-export function listViews(host: DataViewHost): { id: string; name: string }[] {
-  return host.listViews();
-}
-export function getShareLink(host: DataViewHost, options?: WarDataViewShareLinkOptions): Promise<string> {
-  return host.getShareLink(options);
-}
-export function applyShareLink(host: DataViewHost, link?: string, options?: WarDataViewShareLinkOptions): Promise<boolean> {
-  return host.applyShareLink(link, options);
-}
-function handlePrint(host: DataViewHost, options?: WarDataViewPrintOptions): void {
-  host.print(options);
-}
-export { handlePrint as print };
+
+export const getState = /* @__PURE__ */ handleMethod('getState');
+export const setState = /* @__PURE__ */ handleMethod('setState');
+export const clearPersistedState = /* @__PURE__ */ handleMethod('clearPersistedState');
+export const exportData = /* @__PURE__ */ handleMethod('exportData');
+export const exportDataAsync = /* @__PURE__ */ handleMethod('exportDataAsync');
+export const getExportRowCount = /* @__PURE__ */ handleMethod('getExportRowCount');
+export const copySelection = /* @__PURE__ */ handleMethod('copySelection');
+export const getItemLink = /* @__PURE__ */ handleMethod('getItemLink');
+export const revealItem = /* @__PURE__ */ handleMethod('revealItem');
+export const saveView = /* @__PURE__ */ handleMethod('saveView');
+export const applyView = /* @__PURE__ */ handleMethod('applyView');
+export const deleteView = /* @__PURE__ */ handleMethod('deleteView');
+export const listViews = /* @__PURE__ */ handleMethod('listViews');
+export const getShareLink = /* @__PURE__ */ handleMethod('getShareLink');
+export const applyShareLink = /* @__PURE__ */ handleMethod('applyShareLink');
+export const print = /* @__PURE__ */ handleMethod('print');
