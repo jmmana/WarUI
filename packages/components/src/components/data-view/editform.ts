@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { applyFormCheck } from './editformcheck.js';
 import { focusPopup, getReturnFocus, handlePopupTab } from './editmodal.js';
 import { getEditorMode, getEditorStyle, getPopupTitle, isReplaceEditor, renderBackdrop } from './editoptions.js';
 
@@ -48,6 +49,7 @@ interface Form {
   /** A popup gives the focus back to where it was. */
   returnFocus?: HTMLElement;
   errors: { field: string; message: string }[];
+  passed?: unknown[];
 }
 const forms = new WeakMap<object, Form>();
 export const formOf = (host: object): Readonly<Form> | undefined =>
@@ -142,19 +144,18 @@ export function closeEditorForm(
 }
 
 /** Saves every changed field in one commit event. */
-export function saveEditorForm(host: FormHost): boolean {
+function handleFormSave(host: FormHost): boolean {
   const form = forms.get(host);
   if (!form) return false;
-  form.errors =
-    dataViewFeatures.validateValues?.(
-      host,
-      form.draft,
-      fieldsOf(host).map((entry) => entry.field),
-    ) ?? [];
+  const names = fieldsOf(host).map((entry) => entry.field);
+  form.errors = dataViewFeatures.validateValues?.(host, form.draft, names) ?? [];
   if (form.errors.length) {
     host.requestUpdate();
     return false;
   }
+  // A closed or replaced form drops the answer.
+  const again = (): void => void (forms.get(host) === form && handleFormSave(host));
+  if (applyFormCheck(host, form, names, again)) return false;
   const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
   for (const { field, readOnly } of fieldsOf(host))
     if (!readOnly && !Object.is(form.draft[field], form.original[field]))
@@ -233,11 +234,13 @@ export function renderEditorForm(
   </div>`;
 }
 
+export { handleFormSave as saveEditorForm };
+
 const base = dataViewFeatures.beginEdit;
 registerDataViewFeatures({
   openEditorForm: openEditorForm,
   closeEditorForm: closeEditorForm,
-  saveEditorForm: saveEditorForm,
+  saveEditorForm: handleFormSave,
   renderEditorForm: renderEditorForm,
   beginEdit: ((host: FormHost, key: Key, field?: string, initial?: string) => {
     return getEditorMode(host.editing) !== 'inline'
@@ -253,7 +256,7 @@ function computeMode(options: WarDataViewEditing, form: Form, host: FormHost) {
     String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
   const context: WarDataViewEditorContext = {
     draft: form.draft,
-    save: () => saveEditorForm(host),
+    save: () => handleFormSave(host),
     cancel: () => closeEditorForm(host, 'cancel'),
   };
   const body = options.editorTemplate
@@ -277,7 +280,7 @@ function computeMode(options: WarDataViewEditing, form: Form, host: FormHost) {
             entry.type === 'number' && raw !== '' ? Number(raw) : raw;
         } }
             />`;
-    })}<button type="button" data-save @click=${() => saveEditorForm(host)}>
+    })}<button type="button" data-save @click=${() => handleFormSave(host)}>
           Save</button
         ><button type="button" data-cancel @click=${() => context.cancel()}>
           Cancel

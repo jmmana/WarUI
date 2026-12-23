@@ -132,4 +132,55 @@ describe('editing under the names of the issue', () => {
     element.dataAdapter = adapter;
     expect(element.dataProvider).toBe(adapter);
   });
+
+  it('asks the async validator for a value that is undefined', async () => {
+    const asked: unknown[] = [];
+    const element = await make(
+      { asyncValidator: (value: unknown) => (asked.push(value), Promise.resolve('Needed')) },
+      { data: Array.from({ length: 4 }, (_, id) => ({ id, name: `Item ${id}` })) },
+    );
+    element.beginEdit(1, 'price');
+    await element.updateComplete;
+    element.commitEdit();
+    await vi.waitFor(() => expect(q(element, '[part="editor-error"]').textContent.trim()).toBe('Needed'));
+    expect(asked).toEqual([undefined]);
+    expect(q(element, '[part="editor-input"]')).not.toBeNull();
+  });
+
+  it.each([
+    ['rejects', () => Promise.reject(new Error('down'))],
+    ['throws', () => { throw new Error('down'); }],
+  ])('keeps the editor open with an error when the async validator %s, and tries again', async (_, fail) => {
+    let isDown = true;
+    const element = await make({ asyncValidator: () => (isDown ? fail() : Promise.resolve(undefined)) });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, 'Renamed');
+    element.commitEdit();
+    await vi.waitFor(() =>
+      expect(q(element, '[part="editor-error"]').textContent.trim()).toBe('Could not check the value'),
+    );
+    expect(element.getItemByKey(1).name).toBe('Item 1');
+    isDown = false;
+    element.commitEdit();
+    await vi.waitFor(() => expect(element.getItemByKey(1).name).toBe('Renamed'));
+    expect(q(element, '[part="editor-input"]')).toBeNull();
+  });
+
+  it('makes the popup wait for the async validator too', async () => {
+    let answer = 'Taken';
+    const element = await make({ editMode: 'popup', asyncValidator: () => Promise.resolve(answer || undefined) });
+    element.openEditor(1);
+    await element.updateComplete;
+    const input = q(element, '[part="edit-form"] input');
+    input.value = 'Renamed';
+    input.dispatchEvent(new Event('input'));
+    q(element, '[data-save]').click();
+    await vi.waitFor(() => expect(q(element, '[part="edit-form"] [aria-invalid="true"]')).not.toBeNull());
+    expect(element.getItemByKey(1).name).toBe('Item 1');
+    answer = '';
+    q(element, '[data-save]').click();
+    await vi.waitFor(() => expect(element.getItemByKey(1).name).toBe('Renamed'));
+    expect(q(element, '[part="edit-form"]')).toBeNull();
+  });
 });

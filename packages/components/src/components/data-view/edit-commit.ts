@@ -52,8 +52,8 @@ export interface Session {
   value: unknown;
   initial?: string;
   errors: { field: string; message: string }[];
-  /** The value the async validator passed. */
-  passed?: unknown;
+  /** Set once the async validator passed this value; `undefined` is a value too. */
+  passed?: { value: unknown };
 }
 
 export const sessions = new WeakMap<object, Session>();
@@ -168,7 +168,7 @@ function applyAfterCheck(host: EditHost, session: Session): void {
   const value = session.value;
   void validateEdit(host).then((errors) => {
     if (!errors || errors.length || sessions.get(host) !== session || !Object.is(session.value, value)) return;
-    session.passed = value;
+    session.passed = { value };
     applyEditCommit(host);
   });
 }
@@ -190,7 +190,7 @@ function applyEditCommit(host: EditHost): boolean {
       return false;
     }
   }
-  if (item && host.editing?.asyncValidator && !Object.is(session.passed, session.value)) {
+  if (item && host.editing?.asyncValidator && !(session.passed && Object.is(session.passed.value, session.value))) {
     applyAfterCheck(host, session);
     return false;
   }

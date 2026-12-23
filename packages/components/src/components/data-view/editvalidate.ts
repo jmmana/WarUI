@@ -83,6 +83,8 @@ function getFieldError(
   }
   if (rules.pattern && !rules.pattern.test(text)) return fail('Invalid format', 'pattern');
   const custom = rules.validate?.(value, item);
+  // An async rule answers in loadAllErrors, which reports its failure.
+  if (custom instanceof Promise) custom.catch(() => undefined);
   return typeof custom === 'string' ? custom : undefined;
 }
 
@@ -124,6 +126,18 @@ function emitValidationChange(host: ValHost, errors: WarDataViewValidationError[
 
 const tokens = new WeakMap<object, number>();
 
+/** The async rule, then the async validator; a check that fails is an error too. */
+async function loadAsyncError(host: ValHost, item: Item, field: string): Promise<string | undefined> {
+  try {
+    const result = await host.editing?.validators?.[field]?.validate?.(item[field], item);
+    if (typeof result === 'string') return result;
+    const late = await host.editing?.asyncValidator?.(item[field], item, field);
+    return typeof late === 'string' ? late : undefined;
+  } catch {
+    return host.editing?.validationMessages?.['asyncValidator'] ?? 'Could not check the value';
+  }
+}
+
 /** Runs every rule including async ones; stale runs resolve to null. */
 async function loadAllErrors(
   host: ValHost,
@@ -136,15 +150,8 @@ async function loadAllErrors(
   await Promise.all(
     fields.map(async (field) => {
       if (errors.some((entry) => entry.field === field)) return;
-      const result = await host.editing?.validators?.[field]?.validate?.(
-        item[field],
-        item,
-      );
-      const late =
-        typeof result === 'string'
-          ? result
-          : await host.editing?.asyncValidator?.(item[field], item, field);
-      if (typeof late === 'string') errors.push({ field, message: late });
+      const late = await loadAsyncError(host, item, field);
+      if (late !== undefined) errors.push({ field, message: late });
     }),
   );
   if (tokens.get(host) === token) emitValidationChange(host, errors);
