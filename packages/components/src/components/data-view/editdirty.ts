@@ -125,7 +125,7 @@ const renderDirtyMarker = (isHighlight: boolean): TemplateResult =>
     ? html`<span part="dirty-marker dirty-highlight" data-dirty="highlight"
         >modified<style>
           [data-war-row]:has([data-dirty='highlight']) {
-            background: var(--war-color-warning-subtle, #fef3c7);
+            background: var(--war-color-warning-subtle, var(--war-color-warning-container));
           }
         </style></span
       >`
