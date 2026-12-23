@@ -190,6 +190,9 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
       const vs = this.initialViewState;
       if (vs) this.restoreViewState(vs);
     }
+    // Moved in the page: it was ready before, and may have work left.
+    internals.ready = this.hasUpdated;
+    if (this.hasUpdated) this.requestUpdate();
     this.addEventListener('focusin', internals.onFocusIn);
     this.addEventListener('focusout', internals.onFocusOut);
     if (typeof ResizeObserver !== 'undefined') {
