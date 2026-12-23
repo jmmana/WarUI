@@ -76,6 +76,9 @@ test('war-checkbox: a text v-model keeps reporting the submit value', async () =
   expect(element.value).toBe('yes');
   await click(element);
   await vi.waitFor(() => expect(reported).toEqual(['yes']));
+  expect(element.checked).toBe(true);
+  await click(element);
+  expect(element.checked).toBe(false);
 });
 
 test('war-tri-state-checkbox: v-model:state reports the new state', async () => {

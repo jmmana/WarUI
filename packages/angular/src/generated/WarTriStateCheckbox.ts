@@ -297,8 +297,11 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
     const next = (
       event as CustomEvent<{ state: 'unchecked' | 'indeterminate' | 'checked' }>
     ).detail.state;
+    // Without a form nothing is kept, so the wrapper never takes the state over.
+    const isBound =
+      this.formValue() !== undefined && event.target === event.currentTarget;
     if (
-      event.target === event.currentTarget &&
+      isBound &&
       !event.defaultPrevented &&
       !isSameFormValue(next, this.formValue())
     ) {

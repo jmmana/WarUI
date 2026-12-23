@@ -210,7 +210,10 @@ public partial class WarToggleButton : IAsyncDisposable
     {
         if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("pressed", out var next)) return;
         if (next.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
-        Pressed = next.GetBoolean();
+        var state = next.GetBoolean();
+        // Unbound, the element keeps its own state; the echo of a write is not a change.
+        if (!PressedChanged.HasDelegate || Pressed == state) return;
+        Pressed = state;
         await PressedChanged.InvokeAsync(Pressed);
         if (EditContext is not null && PressedExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(PressedExpression));

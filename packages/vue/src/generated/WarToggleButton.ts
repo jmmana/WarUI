@@ -263,17 +263,29 @@ export const WarToggleButton = defineComponent({
               if (value !== undefined) emit('update:modelValue', value);
             } else if (
               event.target === event.currentTarget &&
-              !event.defaultPrevented
-            )
+              !event.defaultPrevented &&
+              (event as unknown as CustomEvent<{ pressed: never }>).detail
+                .pressed !== props.modelValue
+            ) {
               emit(
                 'update:modelValue',
-                (event as CustomEvent<{ pressed: never }>).detail.pressed,
+                (event as unknown as CustomEvent<{ pressed: never }>).detail
+                  .pressed,
               );
-            if (event.target === event.currentTarget && !event.defaultPrevented)
+            }
+            // Writing the bound state raises the event again: that is not a change to report.
+            if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented &&
+              (event as unknown as CustomEvent<{ pressed: never }>).detail
+                .pressed !== props.pressed
+            ) {
               emit(
                 'update:pressed',
-                (event as CustomEvent<{ pressed: never }>).detail.pressed,
+                (event as unknown as CustomEvent<{ pressed: never }>).detail
+                  .pressed,
               );
+            }
           },
         },
         [

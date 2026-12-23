@@ -230,7 +230,10 @@ export class WarTreeView implements ControlValueAccessor {
     ) {
       const next = (event as CustomEvent<{ selectedKeys: string[] }>).detail
         .selectedKeys as string[];
-      if (!isSameFormValue(next, this.formValue())) {
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
         this.formValue.set(next);
         this.onChange(next);
       }
@@ -249,7 +252,10 @@ export class WarTreeView implements ControlValueAccessor {
     ) {
       const next = (event as CustomEvent<{ checkedKeys: string[] }>).detail
         .checkedKeys as string[];
-      if (!isSameFormValue(next, this.formValue())) {
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
         this.formValue.set(next);
         this.onChange(next);
       }

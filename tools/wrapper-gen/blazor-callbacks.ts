@@ -159,7 +159,10 @@ export function renderStateBody({ tag }: BlazorContext): string {
     {
         if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("${state.property}", out var next)) return;
         if (${kinds}) return;
-        ${name} = ${read};
+        var state = ${read};
+        // Unbound, the element keeps its own state; the echo of a write is not a change.
+        if (!${name}Changed.HasDelegate || ${name} == state) return;
+        ${name} = state;
         await ${name}Changed.InvokeAsync(${name});
         if (EditContext is not null && ${name}Expression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(${name}Expression));

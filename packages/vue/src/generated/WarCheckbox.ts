@@ -280,17 +280,29 @@ export const WarCheckbox = defineComponent({
               if (value !== undefined) emit('update:modelValue', value);
             } else if (
               event.target === event.currentTarget &&
-              !event.defaultPrevented
-            )
+              !event.defaultPrevented &&
+              (event as unknown as CustomEvent<{ checked: never }>).detail
+                .checked !== props.modelValue
+            ) {
               emit(
                 'update:modelValue',
-                (event as CustomEvent<{ checked: never }>).detail.checked,
+                (event as unknown as CustomEvent<{ checked: never }>).detail
+                  .checked,
               );
-            if (event.target === event.currentTarget && !event.defaultPrevented)
+            }
+            // Writing the bound state raises the event again: that is not a change to report.
+            if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented &&
+              (event as unknown as CustomEvent<{ checked: never }>).detail
+                .checked !== props.checked
+            ) {
               emit(
                 'update:checked',
-                (event as CustomEvent<{ checked: never }>).detail.checked,
+                (event as unknown as CustomEvent<{ checked: never }>).detail
+                  .checked,
               );
+            }
           },
           'on:war-checkbox-metrics': (
             event: CustomEvent<WarCheckboxMetricsDetail>,

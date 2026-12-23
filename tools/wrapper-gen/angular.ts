@@ -4,7 +4,8 @@ import {
   type ElementModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
-import { formatMappedValue, isMappedValue, listOwnValueSources, stateBindings, type StateBinding, type ValueSource } from './value-bindings.ts';
+import { getFormTypes, renderFormChange, renderFormMembers, renderStateChange, renderValueFeed } from './angular-form.ts';
+import { formatMappedValue, isMappedValue, listOwnValueSources, stateBindings } from './value-bindings.ts';
 
 /**
  * The masonry's imperative API on the Angular component. Two element methods
@@ -54,91 +55,6 @@ const masonryMethods = `
     return this.api()?.getColumnHeights() ?? [];
   }
 `;
-
-/** Tells how the forms API types and clears the value of an element. */
-function getFormTypes(element: ElementModel) {
-  const untyped = element.properties.some(
-    ({ name, type }) => name === 'value' && type === 'unknown',
-  );
-  const numeric = element.properties.find(
-    ({ name, type }) => name === 'value' && type.includes('number'),
-  );
-  const list = element.properties.some(
-    ({ name, type }) => name === 'value' && type === 'string[]',
-  );
-  const objectList = element.properties.some(
-    ({ name, type }) => name === 'value' && type === 'readonly unknown[]',
-  );
-  // A value with one named object type (a query, not text) keeps that type in forms.
-  const objectType = element.properties.find(
-    ({ name, type }) => name === 'value' && /^[A-Z]\w*$/.test(type),
-  )?.type;
-  const plainFormType = numeric
-    ? numeric.type
-    : objectList
-      ? 'readonly unknown[]'
-      : list
-        ? 'string[]'
-        : 'string';
-  const formType = objectType ?? plainFormType;
-  // When the element's `value` is typed wider than the form type (for example `string | RichTextNode`), the value is narrowed to the form type.
-  const valueProperty = element.properties.find(({ name }) => name === 'value');
-  const narrowValue =
-    !untyped &&
-    !!valueProperty &&
-    valueProperty.type.replace(/\s*\|\s*undefined/g, '') !== formType;
-  const writeType = numeric ? numeric.type : `${formType} | null`;
-  const plainFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
-  const writeFallback = objectType ? ' ?? undefined' : plainFallback;
-  return { untyped, narrowValue, formType, writeType, writeFallback };
-}
-
-/** Renders how the change handler of a form wrapper tells the form its `value`. */
-function renderFormChange(element: ElementModel): string {
-  const { untyped, narrowValue, formType } = getFormTypes(element);
-  const cast = untyped ? ' as string | undefined' : narrowValue ? ` as ${formType} | undefined` : '';
-  return `const value = this.control()?.nativeElement.value${cast};
-    // Kept too, so a later input change does not write an older value back.
-    // The form's own write also raises this event: it is not a change to report.
-    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
-      this.formValue.set(value);
-      this.onChange(value);
-    }
-    this.formValidity.refresh();`;
-}
-
-/**
- * The same for an element whose form value is a state (`checked`), taken from the
- * event: some elements raise it before they commit, and it can be cancelled.
- */
-function renderStateChange(state: StateBinding, formType: string): string {
-  return `
-    const next = (event as CustomEvent<{ ${state.property}: ${formType} }>).detail.${state.property};
-    if (event.target === event.currentTarget && !event.defaultPrevented && !isSameFormValue(next, this.formValue())) {
-      this.formValue.set(next);
-      this.onChange(next);
-    }
-    this.formValidity.refresh();`;
-}
-
-/** The lines that hand a chosen value to the form. */
-function renderValueFeed(sources: readonly ValueSource[], formType: string): string {
-  return sources
-    .map(({ key, flag }) => {
-      const test = flag ? ` && (this.${flag.name}() === true) === ${flag.is}` : '';
-      const read = `(event as CustomEvent<{ ${key}: ${formType} }>).detail.${key}`;
-      return `
-    if (event.target === event.currentTarget && !event.defaultPrevented${test}) {
-      const next = ${read} as ${formType};
-      if (!isSameFormValue(next, this.formValue())) {
-        this.formValue.set(next);
-        this.onChange(next);
-      }
-      this.formValidity.refresh();
-    }`;
-    })
-    .join('');
-}
 
 export function renderAngular(element: ElementModel): string {
   const model = element.model;
@@ -230,32 +146,7 @@ ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange
     .concat(extras.map((name) => `  protected handleonValueSource(event: Event): void {${feed(name)}
   }`))
     .join('\n\n');
-  const formMembers = isForm
-    ? `  private readonly formValue = signal<${formType} | undefined>(undefined);
-  private readonly formDisabled = signal(false);
-  private onChange: (value: ${formType}) => void = () => undefined;
-  protected onTouched: () => void = () => undefined;
-  readonly formValidity = createWarFormValidity(
-    () => this.control()?.nativeElement,
-  );
-
-  writeValue(value: ${writeType}): void {
-    this.formValue.set(${state ? state.write : `value${types.writeFallback}`});
-    this.formValidity.refresh();
-  }
-
-  registerOnChange(callback: (value: ${formType}) => void): void {
-    this.onChange = callback;
-  }
-
-  registerOnTouched(callback: () => void): void {
-    this.onTouched = callback;
-  }
-
-  setDisabledState(disabled: boolean): void {
-    this.formDisabled.set(disabled);
-  }`
-    : '';
+  const formMembers = isForm ? renderFormMembers(element, formType, writeType) : '';
   if (isForm) assignments.push('    this.formValidity.refresh();');
   const imports = [
     'Component',

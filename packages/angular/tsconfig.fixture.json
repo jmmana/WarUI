@@ -18,6 +18,7 @@
     "src/generated/WarChipGroup.ts",
     "src/generated/WarSwitch.ts",
     "src/generated/WarToggleButton.ts",
-    "src/generated/WarTriStateCheckbox.ts"
+    "src/generated/WarTriStateCheckbox.ts",
+    "src/generated/WarTreeView.ts"
   ]
 }

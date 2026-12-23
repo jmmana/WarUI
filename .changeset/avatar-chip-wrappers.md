@@ -1,8 +1,8 @@
 ---
-'@warlockcode/warui': patch
-'@warlockcode/warui-react': patch
-'@warlockcode/warui-angular': patch
-'@warlockcode/warui-vue': patch
+'@warlockcode/warui': minor
+'@warlockcode/warui-react': minor
+'@warlockcode/warui-angular': minor
+'@warlockcode/warui-vue': minor
 ---
 
 React, Angular, Vue and Blazor wrappers for `war-avatar-group`, `war-chip-group` and `war-chip-input`.
@@ -11,7 +11,9 @@ Fixed: the value binding of several wrappers never received the user's choice. I
 Angular forms and Vue `v-model` for chip group, color picker, date-time picker and tree view;
 Blazor `ValueChanged` for those four and for dropdown, dropdown button, split button and context
 menu; a controlled React chip group, date-time picker and tree view keep their value. The tree
-view's value is now the list of selected keys (checked keys with `checkboxes`).
+view's value is now the list of selected keys (checked keys with `checkboxes`): the Blazor `Value`
+of `WarTreeView` changes type from `string?` to `JsonElement?`, and in Angular and Vue it is
+`string[]`.
 
 Changed: the Angular form value of `war-checkbox`, `war-switch` and `war-toggle-button` is now a
 boolean, and of `war-tri-state-checkbox` its state. Before, `ngModel` and `formControl` read the

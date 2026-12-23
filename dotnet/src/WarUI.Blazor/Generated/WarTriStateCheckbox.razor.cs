@@ -204,7 +204,10 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     {
         if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("state", out var next)) return;
         if (next.ValueKind != JsonValueKind.String) return;
-        State = next.GetString();
+        var state = next.GetString();
+        // Unbound, the element keeps its own state; the echo of a write is not a change.
+        if (!StateChanged.HasDelegate || State == state) return;
+        State = state;
         await StateChanged.InvokeAsync(State);
         if (EditContext is not null && StateExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(StateExpression));

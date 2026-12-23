@@ -485,7 +485,10 @@ public partial class WarSwitch : IAsyncDisposable
     {
         if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("checked", out var next)) return;
         if (next.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
-        Checked = next.GetBoolean();
+        var state = next.GetBoolean();
+        // Unbound, the element keeps its own state; the echo of a write is not a change.
+        if (!CheckedChanged.HasDelegate || Checked == state) return;
+        Checked = state;
         await CheckedChanged.InvokeAsync(Checked);
         if (EditContext is not null && CheckedExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(CheckedExpression));

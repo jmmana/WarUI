@@ -167,6 +167,10 @@ public sealed class GeneratedWrapperTests
         await tri.InvokeAsync(() => tri.Instance.ReceiveState(
             JsonSerializer.SerializeToElement(new { state = "indeterminate" })));
 
+        // The element raises the event again for a written state: nothing to report.
+        await tri.InvokeAsync(() => tri.Instance.ReceiveState(
+            JsonSerializer.SerializeToElement(new { state = "indeterminate" })));
+
         Assert.True(model.Accepted);
         Assert.True(model.Muted);
         Assert.True(model.Bold);

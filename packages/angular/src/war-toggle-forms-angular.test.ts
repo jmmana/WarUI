@@ -11,6 +11,8 @@ import '@warlockcode/warui/components/checkbox/war-checkbox';
 import '@warlockcode/warui/components/switch/war-switch';
 import '@warlockcode/warui/components/toggle-button/war-toggle-button';
 import '@warlockcode/warui/components/tri-state-checkbox/war-tri-state-checkbox';
+import '@warlockcode/warui/components/tree-view/war-tree-view';
+import { WarTreeView } from '@warui/angular-test-generated/WarTreeView.js';
 import { provideWarFormValidators } from '@warui/angular-test-entry';
 import { WarCheckbox } from '@warui/angular-test-generated/WarCheckbox.js';
 import { WarSwitch } from '@warui/angular-test-generated/WarSwitch.js';
@@ -97,4 +99,76 @@ test.each(REQUIRED_CASES)('$tag: a required control is invalid until the user se
     await click(element);
   }
   await vi.waitFor(() => expect(control.valid).toBe(true));
+});
+
+/** Mounts a template without any form and returns the element inside it. */
+async function mount<E extends HTMLElement>(wrapper: unknown, tag: string, template: string, host: new () => object) {
+  Component({ standalone: true, imports: [wrapper as never], template })(host);
+  const fixture = TestBed.createComponent(host);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const element = (fixture.nativeElement as HTMLElement).querySelector(tag) as E & {
+    updateComplete: Promise<unknown>;
+  };
+  await element.updateComplete;
+  return { fixture, element };
+}
+
+test('without a form, [checked] and (change) work as before', async () => {
+  class Host {
+    checked = false;
+    readonly reported: boolean[] = [];
+    set(event: CustomEvent<{ checked: boolean }>) {
+      this.checked = event.detail.checked;
+      this.reported.push(this.checked);
+    }
+  }
+  const { fixture, element } = await mount<Toggle>(
+    WarCheckbox,
+    'war-checkbox',
+    `<war-checkbox-angular [checked]="checked" (change)="set($event)"></war-checkbox-angular>`,
+    Host,
+  );
+  const host = fixture.componentInstance as Host;
+  await click(element);
+  fixture.changeDetectorRef.markForCheck();
+  fixture.detectChanges();
+  await click(element);
+  expect(element.checked).toBe(false);
+  expect(host.reported).toEqual([true, false]);
+});
+
+test('without a form, a toggle button stays uncontrolled', async () => {
+  class Host {
+    readonly reported: boolean[] = [];
+    add(event: CustomEvent<{ pressed: boolean }>) {
+      this.reported.push(event.detail.pressed);
+    }
+  }
+  const { fixture, element } = await mount<Toggle>(
+    WarToggleButton,
+    'war-toggle-button',
+    `<war-toggle-button-angular (change)="add($event)"></war-toggle-button-angular>`,
+    Host,
+  );
+  await click(element);
+  expect(element.pressed).toBe(true);
+  await fixture.whenStable();
+  await click(element);
+  expect(element.pressed).toBe(false);
+  expect((fixture.componentInstance as Host).reported).toEqual([true, false]);
+});
+
+test('a tree view keeps the keys set directly when no value is bound', async () => {
+  class Host {
+    readonly items = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+    readonly keys = ['b'];
+  }
+  const { element } = await mount<HTMLElement & { selectedKeys: string[] }>(
+    WarTreeView,
+    'war-tree-view',
+    `<war-tree-view-angular [items]="items" selectionMode="single" [selectedKeys]="keys"></war-tree-view-angular>`,
+    Host,
+  );
+  expect(element.selectedKeys).toEqual(['b']);
 });

@@ -140,3 +140,17 @@ test('tree view with checkboxes: v-model holds the checked keys', async () => {
   await element.updateComplete;
   expect(reported.at(-1)).toEqual(['a', 'b']);
 });
+
+test.each([
+  ['selectedKeys', { selectionMode: 'single' }],
+  ['checkedKeys', { checkboxes: true }],
+] as const)('tree view: %s set directly is kept without a v-model', async (property, props) => {
+  createApp({
+    render: () =>
+      h(WarTreeView as never, { ...props, items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], [property]: ['b'] }),
+  }).mount(document.body.appendChild(document.createElement('div')));
+  await nextTick();
+  const element = document.querySelector('war-tree-view') as unknown as Ready;
+  await element.updateComplete;
+  expect(element[property]).toEqual(['b']);
+});

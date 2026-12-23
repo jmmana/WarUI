@@ -49,15 +49,20 @@ function renderValueFeed(sources: readonly ValueSource[]): string {
  * holds a boolean; a `v-model` of text keeps reporting the submit value.
  */
 function renderStateUpdate(property: string, fromValue: string): string {
-  const read = `(event as CustomEvent<{ ${property}: never }>).detail.${property}`;
+  const read = `(event as unknown as CustomEvent<{ ${property}: never }>).detail.${property}`;
   const bound =
     property === 'state'
       ? fromValue
       : `
         if (typeof props.modelValue !== 'boolean') {${fromValue}
-        } else if (event.target === event.currentTarget && !event.defaultPrevented) emit('update:modelValue', ${read});`;
+        } else if (event.target === event.currentTarget && !event.defaultPrevented && ${read} !== props.modelValue) {
+          emit('update:modelValue', ${read});
+        }`;
   return `${bound}
-        if (event.target === event.currentTarget && !event.defaultPrevented) emit('update:${property}', ${read});`;
+        // Writing the bound state raises the event again: that is not a change to report.
+        if (event.target === event.currentTarget && !event.defaultPrevented && ${read} !== props.${property}) {
+          emit('update:${property}', ${read});
+        }`;
 }
 
 /** The `on:` entries that re-emit the element's events and feed its models. */
@@ -107,6 +112,24 @@ function renderListeners(
   }).concat(extras);
 }
 
+/** The expression a property of the element is written from. */
+function formatPropSource(element: ElementModel, isBooleanModel: boolean, name: string, prop: string): string {
+  if (element.model?.property === 'value' && name === 'value') return '(props.modelValue ?? props.value)';
+  if (isBooleanModel && name === 'value') return "(typeof props.modelValue === 'boolean' ? undefined : props.modelValue)";
+  if (isBooleanModel && name === stateBindings[element.tag]?.property)
+    return `(props.${name} ?? (typeof props.modelValue === 'boolean' ? props.modelValue : undefined))`;
+  return `props.${prop}`;
+}
+
+/** The `update:modelValue` declaration of an element whose form value the wrapper models. */
+function renderValueEmit(isBooleanModel: boolean, untyped: boolean): string {
+  if (isBooleanModel)
+    return "    'update:modelValue': (value: string | boolean) => typeof value === 'string' || typeof value === 'boolean',";
+  return untyped
+    ? "    'update:modelValue': (value: unknown) => value !== undefined,"
+    : "    'update:modelValue': (value: string) => typeof value === \'string\',";
+}
+
 export function renderVue(element: ElementModel): string {
   const numericValue = element.properties.find(
     ({ name, type }) => name === 'value' && type.includes('number'),
@@ -151,16 +174,7 @@ export function renderVue(element: ElementModel): string {
   const untyped = element.properties.some(
     ({ name, type }) => name === 'value' && type !== 'string',
   );
-  if (isBooleanModel)
-    emitDeclarations.push(
-      "    'update:modelValue': (value: string | boolean) => typeof value === 'string' || typeof value === 'boolean',",
-    );
-  else if (modelsValue)
-    emitDeclarations.push(
-      untyped
-        ? "    'update:modelValue': (value: unknown) => value !== undefined,"
-        : "    'update:modelValue': (value: string) => typeof value === \'string\',",
-    );
+  if (modelsValue) emitDeclarations.push(renderValueEmit(isBooleanModel, untyped));
   if (model)
     emitDeclarations.push(
       `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : objectValue ? 'unknown' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
@@ -174,15 +188,8 @@ export function renderVue(element: ElementModel): string {
     );
   const listeners = renderListeners(element, modelsValue);
   const assigned = element.properties.filter(({ name }) => !(isMappedValue(element.tag) && name === 'value'));
-  const sourceOf = (name: string): string => {
-    if (model?.property === 'value' && name === 'value') return '(props.modelValue ?? props.value)';
-    if (isBooleanModel && name === 'value') return "(typeof props.modelValue === 'boolean' ? undefined : props.modelValue)";
-    if (isBooleanModel && name === state?.property)
-      return `(props.${name} ?? (typeof props.modelValue === 'boolean' ? props.modelValue : undefined))`;
-    return `props.${bindingName(name)}`;
-  };
   const assignments = assigned.map(({ name }) => {
-    const source = sourceOf(name);
+    const source = formatPropSource(element, isBooleanModel, name, bindingName(name));
     const mapped = formatMappedValue(element.tag, name, source, 'props.modelValue', (flag) => `props.${flag}`);
     return `      syncProp(node, '${name}', ${mapped ?? source});`;
   });

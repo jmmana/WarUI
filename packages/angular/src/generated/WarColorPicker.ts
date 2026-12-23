@@ -1963,7 +1963,10 @@ export class WarColorPicker implements ControlValueAccessor {
     if (event.target === event.currentTarget && !event.defaultPrevented) {
       const next = (event as CustomEvent<{ value: string }>).detail
         .value as string;
-      if (!isSameFormValue(next, this.formValue())) {
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
         this.formValue.set(next);
         this.onChange(next);
       }

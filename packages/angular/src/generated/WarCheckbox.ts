@@ -306,8 +306,11 @@ export class WarCheckbox implements ControlValueAccessor {
 
     this.change.emit(customEvent);
     const next = (event as CustomEvent<{ checked: boolean }>).detail.checked;
+    // Without a form nothing is kept, so the wrapper never takes the state over.
+    const isBound =
+      this.formValue() !== undefined && event.target === event.currentTarget;
     if (
-      event.target === event.currentTarget &&
+      isBound &&
       !event.defaultPrevented &&
       !isSameFormValue(next, this.formValue())
     ) {
