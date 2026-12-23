@@ -1,7 +1,7 @@
 import type * as Mask from './features/mask.js';
 import type * as Testing from './features/testing.js';
 import { themeTokens } from './text-box-theme.js';
-import { textBoxPurposes } from './text-box-assist.js';
+import type * as Purpose from './features/purpose.js';
 import { types } from './text-box-constants.js';
 import type { TextBoxHost } from './text-box-host.js';
 import type { WarTextBox } from './war-text-box.js';
@@ -57,27 +57,8 @@ export function applyTheme(host: TextBoxHost): void {
 
 /** Purpose presets, delegated ARIA and test ids on the rendered nodes. */
 export function applyAssist(host: TextBoxHost): void {
-  const input = host.inputElement;
-  if (!input) return;
-  const preset = textBoxPurposes[host.purpose];
-  const set = (name: string, own: string, value?: string) => {
-    if (!own && value) input.setAttribute(name, value);
-  };
-  if (preset) {
-    set('autocomplete', host.autocomplete, preset.autocomplete);
-    set('inputmode', host.inputMode, preset.inputmode);
-    set('enterkeyhint', host.enterKeyHint, preset.enterkeyhint);
-    set('autocapitalize', host.autocapitalize, preset.autocapitalize);
-    set('spellcheck', host.spellCheck, preset.spellcheck);
-  }
-  for (const name of host.delegated) input.removeAttribute(name);
-  const aria = host.ariaDelegate ?? {};
-  host.delegated = Object.keys(aria);
-  for (const [name, value] of Object.entries(aria))
-    input.setAttribute(name, value);
-  // A custom popup and the browser's own must not both open.
-  if (aria['role'] === 'combobox' && !host.autocomplete && !preset)
-    input.setAttribute('autocomplete', 'off');
+  if (!host.inputElement) return;
+  host.feature<typeof Purpose>('purpose')?.apply(host);
   host.feature<typeof Testing>('testing')?.apply(host);
 }
 

@@ -44,7 +44,6 @@ export interface PinInputHostInternals {
   t: (key: string, values?: Readonly<Record<string, string | number>>  ) => string;
   idText: (ids: string | null) => string;
   tooltipOpen: boolean;
-  pasteFromClipboard: () => Promise<void>;
   renders: number;
   keyboard: string;
   readonly handleCellInput: (event: Event, index: number) => void;
