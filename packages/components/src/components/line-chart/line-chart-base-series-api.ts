@@ -78,6 +78,11 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
     return toggleSeries(getLineChartHost(this), id);
   }
 
+  /** Shows or hides a series, as a click on its legend entry does. */
+  setSeriesVisibility(id: string, visible: boolean): void {
+    if (this.isSeriesVisible(id) !== visible) this.toggleSeries(id);
+  }
+
   /** Shows only this series; `restoreIsolation` brings the previous visibility back. */
   isolate(id: string): void {
     return applyIsolation(getLineChartHost(this), id);

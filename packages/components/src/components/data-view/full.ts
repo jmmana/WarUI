@@ -9,6 +9,7 @@ import * as search from './features/search.js';
 import * as layoutSwitcher from './features/layout-switcher.js';
 import * as presets from './features/presets.js';
 import * as a11y from './features/a11y.js';
+import * as query from './features/query.js';
 import * as selection from './features/selection.js';
 import * as localGroups from './features/local-groups.js';
 import * as media from './features/media.js';
@@ -28,6 +29,7 @@ provideFeatures(WarDataView, {
   layoutSwitcher,
   presets,
   a11y,
+  query,
   selection,
   localGroups,
   media,

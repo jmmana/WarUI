@@ -1,6 +1,11 @@
-import { pointAngle, angleHour, angleMinute, type ClockUnit } from './time-panel.js';
+import {
+  pointAngle,
+  angleHour,
+  angleMinute,
+  getSplitHour,
+  type ClockUnit,
+} from './time-panel.js';
 import { TimePanelColumnKeys } from './time-panel-column-keys.js';
-
 
 /** Pointer and keyboard handling of the clock dial. */
 export class TimePanelDial extends TimePanelColumnKeys {
@@ -10,6 +15,8 @@ export class TimePanelDial extends TimePanelColumnKeys {
     if (rect.width === 0) return undefined;
     const dx = event.clientX - (rect.left + rect.width / 2);
     const dy = event.clientY - (rect.top + rect.height / 2);
+    // At the centre there is no direction to read.
+    if (Math.hypot(dx, dy) < rect.width * 0.05) return undefined;
     const angle = pointAngle(dx, dy);
     const o = this.host.options();
     if (this.unit === 'hour') {
@@ -17,7 +24,9 @@ export class TimePanelDial extends TimePanelColumnKeys {
       const inner =
         this.host.hourCycle() === 'h23' && o.clockInnerRing && dist < 0.62;
       const pm = (this.host.parts()?.hour ?? 0) >= 12;
-      return angleHour(angle, inner, pm);
+      return this.splitHours()
+        ? getSplitHour(angle, inner)
+        : angleHour(angle, inner, pm);
     }
     const steps = this.host.steps();
     const step =
@@ -29,8 +38,10 @@ export class TimePanelDial extends TimePanelColumnKeys {
     return angleMinute(angle, step);
   }
 
+  private dropClick: (() => void) | undefined;
 
   protected readonly down = (): void => {
+    this.dropClick?.();
     const o = this.host.options();
     if (!o.clockDrag || this.host.locked()) return;
     this.dragging = true;
@@ -38,19 +49,24 @@ export class TimePanelDial extends TimePanelColumnKeys {
     this.host.emit('drag-start', { unit: this.unit });
   };
 
-
   protected readonly move = (event: PointerEvent): void => {
     if (!this.dragging) return;
     const value = this.fromPointer(event);
     if (value === undefined) return;
     // Captured only once it moves: a captured tap would send its click to the dial, not to the mark.
-    if (!this.moved) (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    if (!this.moved)
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.moved = true;
     if (this.host.blocked(this.unit, value)) return;
     this.preview = value;
     this.host.update();
   };
 
+  /** A press that leaves the dial before moving on it is still this drag: keep hearing it. */
+  protected readonly leave = (event: PointerEvent): void => {
+    if (this.dragging && !this.moved)
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+  };
 
   /** True when a pointer event ended outside the dial or was cancelled by the system. */
   protected outside(event: PointerEvent): boolean {
@@ -64,7 +80,6 @@ export class TimePanelDial extends TimePanelColumnKeys {
       event.clientY > rect.bottom
     );
   }
-
 
   protected readonly up = (event: PointerEvent): void => {
     if (!this.dragging) return;
@@ -81,22 +96,36 @@ export class TimePanelDial extends TimePanelColumnKeys {
     }
     this.host.emit('drag-end', { unit: this.unit, value: value ?? null });
     if (this.moved && value !== undefined) {
-      const hour = this.unit === 'hour';
-      this.host.pick(
-        this.unit,
-        hour ? value : this.clockValue(this.unit, value),
-      );
-      const unit = this.unit;
-      const o = this.host.options();
-      if (o.clockAutoAdvance) {
-        if (unit === 'hour') this.setUnit('minute');
-        else if (unit === 'minute' && this.host.withSeconds())
-          this.setUnit('second');
-      }
+      if (o0.commitOn === 'click')
+        this.handleClickPick(event.currentTarget!, value);
+      else this.handleDraggedPick(value);
     }
     this.host.update();
   };
 
+  /** With `pointerCommit="click"` the dragged value waits for the click that follows the release. */
+  private handleClickPick(dial: EventTarget, value: number): void {
+    const take = (): void => {
+      this.dropClick?.();
+      this.handleDraggedPick(value);
+      this.host.update();
+    };
+    this.dropClick = (): void => {
+      dial.removeEventListener('click', take);
+      this.dropClick = undefined;
+    };
+    dial.addEventListener('click', take);
+  }
+
+  private handleDraggedPick(value: number): void {
+    const unit = this.unit;
+    const hour = unit === 'hour';
+    this.host.pick(unit, hour ? value : this.clockValue(unit, value));
+    if (!this.host.options().clockAutoAdvance) return;
+    if (unit === 'hour') this.setUnit('minute');
+    else if (unit === 'minute' && this.host.withSeconds())
+      this.setUnit('second');
+  }
 
   // ---- keyboard on the dial -------------------------------------------------------
 
@@ -110,7 +139,6 @@ export class TimePanelDial extends TimePanelColumnKeys {
     );
   }
 
-
   readonly onDialKey = (event: KeyboardEvent): void => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const h = this.host;
@@ -120,8 +148,6 @@ export class TimePanelDial extends TimePanelColumnKeys {
     if (this.switchDialView(event)) return;
     if (h.locked()) return;
     const hour = unit === 'hour';
-    const h12 = hour && h.hourCycle() === 'h12';
-    const pm = (h.parts()?.hour ?? 0) >= 12;
     const cur = h.parts()?.[unit];
     const step = this.dialStep(unit);
     const big = hour ? 6 : 15;
@@ -144,23 +170,39 @@ export class TimePanelDial extends TimePanelColumnKeys {
     else if (key === 'End') want = max;
     else if (key === 'Enter' || key === ' ') {
       event.preventDefault();
-      if (cur !== undefined) this.commit(unit, cur);
+      if (cur === undefined) return;
+      this.commit(unit, cur);
+      // Enter goes on to the minutes even without auto-advance.
+      if (unit === 'hour') this.setUnit('minute');
       return;
     } else return;
     event.preventDefault();
-    const wrap = (v: number): number => {
-      if (h12) return (((v % 12) + 12) % 12) + (pm ? 12 : 0);
-      if (this.host.options().wrapNavigation) return (v + max + 1) % (max + 1);
-      return Math.min(max, Math.max(min, v));
-    };
-    let next = wrap(want);
-    for (let n = 0; h.blocked(unit, next) && n < 60; n++)
-      next = wrap(next + dir * step);
-    if (h.blocked(unit, next) || next === cur) return;
+    const next = this.getReachableValue(unit, want, dir * step);
+    if (next === undefined || next === cur) return;
     h.pick(unit, next);
     h.emit('active-change', { unit, value: next });
   };
 
+  /** The wanted value kept on the dial and moved past blocked ones; undefined when none is free. */
+  private getReachableValue(
+    unit: ClockUnit,
+    want: number,
+    by: number,
+  ): number | undefined {
+    const h = this.host;
+    const max = unit === 'hour' ? 23 : 59;
+    const h12 = unit === 'hour' && h.hourCycle() === 'h12';
+    const pm = (h.parts()?.hour ?? 0) >= 12;
+    const wrap = (v: number): number => {
+      if (h12) return (((v % 12) + 12) % 12) + (pm ? 12 : 0);
+      if (h.options().wrapNavigation) return (v + max + 1) % (max + 1);
+      return Math.min(max, Math.max(0, v));
+    };
+    let next = wrap(want);
+    for (let n = 0; h.blocked(unit, next) && n < 60; n++)
+      next = wrap(next + by);
+    return h.blocked(unit, next) ? undefined : next;
+  }
 
   /** Switches the dial between hours, minutes and seconds on h, m or s. */
   protected switchDialView(event: KeyboardEvent): boolean {
@@ -179,7 +221,6 @@ export class TimePanelDial extends TimePanelColumnKeys {
     }
     return false;
   }
-
 
   protected proxy(unit: ClockUnit): {
     role: 'slider' | 'spinbutton';
@@ -203,12 +244,18 @@ export class TimePanelDial extends TimePanelColumnKeys {
         : unit === 'minute'
           ? h.t('minutes', 'Minutes')
           : h.t('seconds', 'Seconds');
+    const clockText = unit === 'hour' && o.clockAccessibleMode === 'slider';
     const text =
       shown === undefined
         ? h.t('emptySegment', 'Empty')
-        : h12
-          ? `${shown} ${(parts?.hour ?? 0) >= 12 ? h.periods().pm : h.periods().am}`
-          : `${shown} ${name.toLowerCase()}`;
+        : clockText
+          ? h.t('clockHourValue', `${shown} o'clock`, { hour: String(shown) }) +
+            (h12
+              ? ` ${(parts?.hour ?? 0) >= 12 ? h.periods().pm : h.periods().am}`
+              : '')
+          : h12
+            ? `${shown} ${(parts?.hour ?? 0) >= 12 ? h.periods().pm : h.periods().am}`
+            : `${shown} ${name.toLowerCase()}`;
     return {
       role: o.clockAccessibleMode,
       label: o.clockAriaLabel ? `${o.clockAriaLabel}: ${name}` : name,

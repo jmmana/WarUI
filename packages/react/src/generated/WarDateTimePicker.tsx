@@ -303,6 +303,9 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -613,6 +616,7 @@ type NativeElement = HTMLElement & {
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -977,6 +981,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'minPeriods'
   | 'maxPeriods'
   | 'showRangeTime'
+  | 'rangeStartPolicy'
+  | 'endpointTabs'
+  | 'contiguousOnly'
   | 'startTimeEnabled'
   | 'endTimeEnabled'
   | 'timeRequired'
@@ -1223,6 +1230,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'wrapNavigation'
   | 'clockAutoAdvance'
   | 'clockInnerRing'
+  | 'clockInnerHours'
   | 'clockDrag'
   | 'dragSnap'
   | 'stepperRepeatDelay'
@@ -1597,6 +1605,9 @@ export interface WarDateTimePickerProps extends Omit<
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -1907,6 +1918,7 @@ export interface WarDateTimePickerProps extends Omit<
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -2346,6 +2358,9 @@ export const WarDateTimePicker = forwardRef<
     minPeriods,
     maxPeriods,
     showRangeTime,
+    rangeStartPolicy,
+    endpointTabs,
+    contiguousOnly,
     startTimeEnabled,
     endTimeEnabled,
     timeRequired,
@@ -2592,6 +2607,7 @@ export const WarDateTimePicker = forwardRef<
     wrapNavigation,
     clockAutoAdvance,
     clockInnerRing,
+    clockInnerHours,
     clockDrag,
     dragSnap,
     stepperRepeatDelay,
@@ -2947,6 +2963,9 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'minPeriods', minPeriods);
     syncProp(node, 'maxPeriods', maxPeriods);
     syncProp(node, 'showRangeTime', showRangeTime);
+    syncProp(node, 'rangeStartPolicy', rangeStartPolicy);
+    syncProp(node, 'endpointTabs', endpointTabs);
+    syncProp(node, 'contiguousOnly', contiguousOnly);
     syncProp(node, 'startTimeEnabled', startTimeEnabled);
     syncProp(node, 'endTimeEnabled', endTimeEnabled);
     syncProp(node, 'timeRequired', timeRequired);
@@ -3193,6 +3212,7 @@ export const WarDateTimePicker = forwardRef<
     syncProp(node, 'wrapNavigation', wrapNavigation);
     syncProp(node, 'clockAutoAdvance', clockAutoAdvance);
     syncProp(node, 'clockInnerRing', clockInnerRing);
+    syncProp(node, 'clockInnerHours', clockInnerHours);
     syncProp(node, 'clockDrag', clockDrag);
     syncProp(node, 'dragSnap', dragSnap);
     syncProp(node, 'stepperRepeatDelay', stepperRepeatDelay);

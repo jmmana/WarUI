@@ -27,6 +27,8 @@ export {
   type WarLineChartMinorTicks,
   type WarLineChartAxisTitle,
   type WarLineChartEmphasis,
+  type WarLineChartSeriesEmphasis,
+  type WarLineChartBandPayload,
   type WarLineChartValueGrid,
   type WarLineChartXAxis,
   type WarLineChartTimeUnit,

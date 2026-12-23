@@ -50,8 +50,11 @@ describe('simplification', () => {
     const pts: Point[] = [5, 5, 5, 9, 9, null, 3, 3, 3].map((y, x) =>
       y === null ? null : { x, y },
     );
-    const kept = getSimplifiedPoints(pts, { tolerance: 0.5, isStep: true });
-    expect(kept.map((p) => p?.x ?? null)).toEqual([0, 2, 3, 4, null, 6, 8]);
+    const kept = getSimplifiedPoints(pts, {
+      tolerance: 0.5,
+      step: 'stepAfter',
+    });
+    expect(kept.map((p) => p?.x ?? null)).toEqual([0, 3, 4, null, 6, 8]);
   });
 
   it('LINE-A03-F26 handles 200000 points without overflowing the stack', () => {

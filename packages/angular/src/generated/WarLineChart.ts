@@ -18,6 +18,7 @@ import type {
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
+  WarLineChartSeriesEmphasis,
   WarLineChartSize,
   WarLineChartStroke,
   WarLineChartTooltip,
@@ -48,12 +49,13 @@ type NativeElement = HTMLElement & {
     | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
   renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
@@ -73,6 +75,10 @@ type NativeElement = HTMLElement & {
     <war-line-chart
       #control
       (war-render-complete)="handleonRenderComplete($event)"
+      (war-crossover)="handleonCrossover($event)"
+      (war-series-focus)="handleonSeriesFocus($event)"
+      (war-band-hover)="handleonBandHover($event)"
+      (war-legend-toggle)="handleonLegendToggle($event)"
       (war-resize)="handleonResize($event)"
       (war-animation-start)="handleonAnimationStart($event)"
       (war-animation-end)="handleonAnimationEnd($event)"
@@ -108,12 +114,15 @@ export class WarLineChart {
   >();
   readonly dataOptions = input<WarLineChartDataOptions | undefined>();
   readonly y2Axis = input<WarLineChartYAxis | undefined>();
+  readonly emphasis = input<WarLineChartSeriesEmphasis | undefined>();
   readonly source = input<unknown>();
   readonly dataVersion = input<unknown>();
   readonly xAxis = input<WarLineChartXAxis | undefined>();
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
-  readonly legend = input<boolean | { visible?: boolean } | undefined>();
+  readonly legend = input<
+    boolean | { visible?: boolean; groupLinked?: boolean } | undefined
+  >();
   readonly renderer = input<'svg' | 'canvas' | undefined>();
   readonly width = input<WarLineChartSize | undefined>();
   readonly height = input<WarLineChartSize | undefined>();
@@ -123,6 +132,10 @@ export class WarLineChart {
   readonly accessibility = input<WarLineChartAccessibility | undefined>();
   readonly locale = input<string | undefined>();
   readonly renderComplete = output<CustomEvent<unknown>>();
+  readonly crossover = output<CustomEvent<unknown>>();
+  readonly seriesFocus = output<CustomEvent<unknown>>();
+  readonly bandHover = output<CustomEvent<unknown>>();
+  readonly legendToggle = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
   readonly animationEnd = output<CustomEvent<unknown>>();
@@ -152,6 +165,7 @@ export class WarLineChart {
       syncProp(control, 'animation', this.animation());
       syncProp(control, 'dataOptions', this.dataOptions());
       syncProp(control, 'y2Axis', this.y2Axis());
+      syncProp(control, 'emphasis', this.emphasis());
       syncProp(control, 'source', this.source());
       syncProp(control, 'dataVersion', this.dataVersion());
       syncProp(control, 'xAxis', this.xAxis());
@@ -173,6 +187,30 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.renderComplete.emit(customEvent);
+  }
+
+  protected handleonCrossover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.crossover.emit(customEvent);
+  }
+
+  protected handleonSeriesFocus(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.seriesFocus.emit(customEvent);
+  }
+
+  protected handleonBandHover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.bandHover.emit(customEvent);
+  }
+
+  protected handleonLegendToggle(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.legendToggle.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

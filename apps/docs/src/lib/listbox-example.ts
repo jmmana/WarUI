@@ -26,6 +26,8 @@ export interface ListboxExtras<T extends HTMLElement> {
   actions?: readonly (readonly [string, (field: T) => unknown])[];
   /** Wrap the field in a form with submit and reset buttons. */
   form?: boolean;
+  /** Extra content under the log, such as a frame. Not used with `form`. */
+  after?: (doc: Document) => Node;
 }
 
 const EVENTS = [
@@ -115,7 +117,8 @@ export function defineListboxExample<T extends HTMLElement>(config: {
               log.textContent = lines.slice(-4).join('\n');
             });
           if (!extras.form) {
-            target.replaceChildren(bar, field, log);
+            const extra = extras.after ? [extras.after(doc)] : [];
+            target.replaceChildren(bar, field, log, ...extra);
             return;
           }
           const form = doc.createElement('form');
