@@ -1,4 +1,6 @@
 /** Reads the fill options of each series into the shapes the fill code draws. */
+import { setFillMessages } from '../line-chart-fill-messages.js';
+import type { registerMessages } from '../../../base/messages.js';
 import { readField, toNumber } from '../line-chart-core.js';
 import { devWarn } from '../../../base/dev-warn.js';
 import type { ResolvedSeries } from '../line-chart-core-types.js';
@@ -148,7 +150,11 @@ function applySeriesFill(chart: LineChartHost, s: ResolvedSeries): void {
  * Applies the fill options of every series, then joins the linked bands.
  * Safe to call again on the same resolved series.
  */
-export function applyFillSeries(chart: LineChartHost): void {
+export function applyFillSeries(
+  chart: LineChartHost,
+  register: typeof registerMessages,
+): void {
+  setFillMessages(register);
   for (const s of chart.resolved.series)
     if (!s.isApplied) applySeriesFill(chart, s);
   applyLinkedBands(chart);

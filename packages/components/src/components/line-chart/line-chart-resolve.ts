@@ -56,7 +56,7 @@ function createRowParser(issues: LineIssue[]) {
       if (category === undefined) {
         issues.push({
           code: 'missing-category',
-          message: 'Skipped a record with no category',
+          message: 'Skipped: no category',
         });
         return;
       }

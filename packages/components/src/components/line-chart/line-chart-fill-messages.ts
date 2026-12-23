@@ -1,8 +1,8 @@
-/** The texts only fills use; imported with them, not with the chart. */
+/** The texts only fills use; downloaded with them, not with the chart. */
 import { en } from '@warlockcode/warui-core/i18n/messages/line-chart-fills';
-import { registerMessages } from '../../base/messages.js';
+import type { registerMessages } from '../../base/messages.js';
 
-/** A call, not a bare import: bundlers drop those from this package. */
-export function setFillMessages(): void {
-  registerMessages('line-chart-fills', 'en', en);
+/** Takes the registry from the chart, so the fills do not split it off the first load. */
+export function setFillMessages(register: typeof registerMessages): void {
+  register('line-chart-fills', 'en', en);
 }

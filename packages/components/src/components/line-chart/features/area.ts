@@ -36,10 +36,7 @@ import { renderFillMotion } from '../parts/area-motion.js';
 import { resolveAreaPaint, type PaintContext } from '../parts/area-paint.js';
 import { renderClipped } from '../parts/area-range.js';
 import { applyMovedStart, applyRangeHandles } from '../parts/area-handle.js';
-import { setFillMessages } from '../line-chart-fill-messages.js';
 import type { LineChartHost } from '../line-chart-host.js';
-
-setFillMessages();
 
 /** What the area module reads from the chart. */
 export interface AreaHost {
