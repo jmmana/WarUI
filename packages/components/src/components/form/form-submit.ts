@@ -36,7 +36,6 @@ export class FormSubmission {
     return done;
   }
 
-  /** The `submit` event of the form, before the page's own listeners see it. */
   /** A reset of the form goes to the starting values, not the browser's. */
   handleReset(event: Event): void {
     if (event.target !== this.form.host.formElement) return;
@@ -52,6 +51,7 @@ export class FormSubmission {
     );
   }
 
+  /** The `submit` event of the form, before the page's own listeners see it. */
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;
