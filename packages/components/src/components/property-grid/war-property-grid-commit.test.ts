@@ -111,7 +111,7 @@ describe('PROP-A01-F10 commit timing', () => {
       commitMode: 'manual',
       onPendingChange,
     });
-    grid.addEventListener('war-value-change', events);
+    grid.addEventListener('war-value-change', events as EventListener);
     grid.onValueChange = undefined;
     await setEditorValue(grid, getEditor(grid, 'a'), '10');
     await setEditorValue(grid, getEditor(grid, 'b'), '20');

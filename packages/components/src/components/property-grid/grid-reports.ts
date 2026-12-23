@@ -37,7 +37,7 @@ export const getDirtyPaths = (host: WarPropertyGrid) =>
 /** The differences in the asked format. */
 export function getDiff(
   host: WarPropertyGrid,
-  format: 'paths' | 'jsonPatch' | 'mergePatch',
+  format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths',
 ): unknown {
   if (format === 'paths') return getDirtyPaths(host);
   if (format === 'jsonPatch') return createJsonPatch(computeDirty(host));

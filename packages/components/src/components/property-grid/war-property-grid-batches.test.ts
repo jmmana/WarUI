@@ -63,7 +63,7 @@ describe('PROP-A01-F21 multi object', () => {
       ],
       mixedValueDisplay: '—',
     });
-    grid.addEventListener('war-value-change', events);
+    grid.addEventListener('war-value-change', events as EventListener);
     expect(getLabels(grid)).toEqual(['Opacity', 'A']);
     expect(getEditor(grid, 'opacity').placeholder).toBe('—');
     expect(getEditor(grid, 'a').getAttribute('aria-checked')).toBe('mixed');
@@ -88,7 +88,7 @@ describe('PROP-A01-F22 transactions', () => {
     const events =
       vi.fn<(event: CustomEvent<{ records: ChangeRecord[] }>) => void>();
     const grid = await createGrid({ value: { a: 1, b: 2 } });
-    grid.addEventListener('war-value-change', events);
+    grid.addEventListener('war-value-change', events as EventListener);
     return { grid, events };
   };
 
@@ -101,7 +101,7 @@ describe('PROP-A01-F22 transactions', () => {
     expect(done).toBe(true);
     expect(events).toHaveBeenCalledOnce();
     const { records } = events.mock.calls[0]![0].detail;
-    expect(records[0].batchId).toBe(records[1].batchId);
+    expect(records[0]!.batchId).toBe(records[1]!.batchId);
     await wait();
     expect(document.body.textContent).toContain('2 properties updated');
     await grid.undo();

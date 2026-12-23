@@ -92,7 +92,7 @@ export function formatName(key: string): string {
     const real = resolveMapKey(key);
     return real !== null && typeof real === 'object'
       ? '(object key)'
-      : String(real as string | number | boolean | symbol);
+      : String(real);
   }
   const real = resolveKey(key);
   return typeof real === 'symbol' ? real.toString() : formatKey(key);

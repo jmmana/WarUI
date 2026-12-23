@@ -79,7 +79,7 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
-  getDiff(format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths'): unknown {
+  getDiff(format?: 'paths' | 'jsonPatch' | 'mergePatch'): unknown {
     return this.#getFromGrid(
       (grid, host) => grid.getDiff(host, format),
       undefined,
