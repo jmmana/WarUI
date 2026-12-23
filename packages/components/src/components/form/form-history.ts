@@ -64,14 +64,18 @@ export class FormHistory {
   }
 
   undo(): boolean {
-    return this.#step(this.#past, this.#future);
+    return this.#step(this.#past, this.#future, 'formUndone');
   }
 
   redo(): boolean {
-    return this.#step(this.#future, this.#past);
+    return this.#step(this.#future, this.#past, 'formRedone');
   }
 
-  #step(from: Saved[], to: Saved[]): boolean {
+  #step(
+    from: Saved[],
+    to: Saved[],
+    said: 'formUndone' | 'formRedone',
+  ): boolean {
     const target = from.pop();
     if (!target) return false;
     const { writes } = this.form;
@@ -84,6 +88,7 @@ export class FormHistory {
     this.form.syncState();
     this.form.emitChange('');
     this.#isStepping = false;
+    this.form.live.announce(this.form.text(said));
     return true;
   }
 

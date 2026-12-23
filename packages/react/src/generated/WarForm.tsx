@@ -3,13 +3,18 @@
 import '@warlockcode/warui/components/form/war-form';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormArrayDirtyMode,
   WarFormChangeDetail,
+  WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldOptions,
+  WarFormHistoryOptions,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
   WarFormMissingPaths,
+  WarFormPersistOptions,
   WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
@@ -49,7 +54,16 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | undefined;
+  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
 };
 
 export interface WarFormProps extends Omit<
@@ -71,6 +85,15 @@ export interface WarFormProps extends Omit<
   | 'errorSummary'
   | 'errorFocus'
   | 'initialValues'
+  | 'fields'
+  | 'isEqual'
+  | 'keepValuesOnUnmount'
+  | 'arrayDirtyMode'
+  | 'history'
+  | 'persist'
+  | 'onInitialLoadError'
+  | 'onDraftRestored'
+  | 'notice'
   | 'onFormChange'
   | 'onFormStateChange'
   | 'onFormSubmit'
@@ -98,7 +121,16 @@ export interface WarFormProps extends Omit<
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | undefined;
+  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
@@ -135,6 +167,15 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     errorSummary,
     errorFocus,
     initialValues,
+    fields,
+    isEqual,
+    keepValuesOnUnmount,
+    arrayDirtyMode,
+    history,
+    persist,
+    onInitialLoadError,
+    onDraftRestored,
+    notice,
     onFormChange,
     onFormStateChange,
     onFormSubmit,
@@ -169,6 +210,15 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'errorSummary', errorSummary);
     syncProp(node, 'errorFocus', errorFocus);
     syncProp(node, 'initialValues', initialValues);
+    syncProp(node, 'fields', fields);
+    syncProp(node, 'isEqual', isEqual);
+    syncProp(node, 'keepValuesOnUnmount', keepValuesOnUnmount);
+    syncProp(node, 'arrayDirtyMode', arrayDirtyMode);
+    syncProp(node, 'history', history);
+    syncProp(node, 'persist', persist);
+    syncProp(node, 'onInitialLoadError', onInitialLoadError);
+    syncProp(node, 'onDraftRestored', onDraftRestored);
+    syncProp(node, 'notice', notice);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
     };

@@ -4,7 +4,7 @@ import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
 import { getFormDiff } from './form-diff.js';
 import { setFormPathValue } from './form-path.js';
-import type { WarFormModelState } from './form-types.js';
+import type { WarFormModelState, WarFormState } from './form-types.js';
 
 const isOpenable = (value: unknown): value is Record<string, unknown> =>
   Array.isArray(value) ||

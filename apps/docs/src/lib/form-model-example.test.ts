@@ -1,7 +1,6 @@
 /** Each form model example, driven as a reader would. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
-import selectorDemo from './form-selector-demo.js';
 import valuesDemo from './form-values-demo.js';
 
 const modules = import.meta.glob<{ default: Example }>('../examples/form/FORM-A01-*.ts', {
@@ -12,7 +11,6 @@ const examples = new Map<string, Pick<Example, 'render'>>([
   ...Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
   // Demos of functions that are not complete yet.
   ['values', valuesDemo],
-  ['selector', selectorDemo],
 ]);
 
 const render = async (id: string, values: Record<string, string | boolean> = {}) => {
@@ -175,7 +173,7 @@ describe('form model examples', () => {
   });
 
   it('counts only the slice a selector takes', async () => {
-    const target = await render('selector', { equality: 'shallow' });
+    const target = await render('FORM-A01-F16', { equality: 'shallow' });
     await type(target, 'note', 'hello');
     expect(panel(target)['notifications']).toBe(0);
     await type(target, 'country', 'Peru');
@@ -194,5 +192,71 @@ describe('form model examples', () => {
     expect(panel(target)).toEqual({});
     await type(target, 'tags[1]', 'art');
     expect(panel(target)).toEqual({ tags: [null, 'art'] });
+  });
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+describe('form option examples', () => {
+  it('F14 undoes what was typed', async () => {
+    const target = await render('FORM-A01-F14', { groupMs: '0' });
+    await type(target, 'title', 'Hello');
+    await click(target, 'Undo');
+    expect(getValue(target, 'title')).toBe('');
+    await click(target, 'Redo');
+    expect(getValue(target, 'title')).toBe('Hello');
+  });
+
+  it('F20 ignores a trailing space when trimmed', async () => {
+    const target = await render('FORM-A01-F20', { notes: 'trimmed' });
+    await type(target, 'notes', 'Call back ');
+    expect(panel(target)['patch']).toEqual({});
+  });
+
+  it('F21 holds a number', async () => {
+    const target = await render('FORM-A01-F21', { locale: 'de-DE' });
+    expect(getValue(target, 'price')).toBe('1.234,50');
+    await type(target, 'price', '2,5');
+    expect(panel(target)['model']).toEqual({ price: 2.5 });
+  });
+
+  it('F22 lists a moved task as moved', async () => {
+    const target = await render('FORM-A01-F22');
+    await click(target, 'Move last task first');
+    expect(getValue(target, 'tasks[0].title')).toBe('Ship');
+    expect(target.querySelector('ul')!.textContent).toBe('Moved from position 5 to 1');
+  });
+
+  it('F23 removes the hidden company when not kept', async () => {
+    const target = await render('FORM-A01-F23', { keep: false });
+    const radio = target.querySelector<HTMLInputElement>('[value="individual"]')!;
+    radio.click();
+    await settle();
+    expect(panel(target)['values']).toEqual({ type: 'individual' });
+  });
+
+  it('F24 fills the form when the values arrive', async () => {
+    const target = await render('FORM-A01-F24', { latency: '5' });
+    await settle();
+    expect(getValue(target, 'name')).toBe('Ada');
+    expect(panel(target)['isDirty']).toBe(false);
+  });
+
+  it('F25 refuses bad JSON', async () => {
+    const target = await render('FORM-A01-F25');
+    target.querySelector<HTMLTextAreaElement>('[data-in]')!.value = '{';
+    await click(target, 'Import');
+    await settle();
+    expect(target.querySelector('[data-error]')!.textContent).toContain('Not imported');
+  });
+
+  it('F26 brings the draft back', async () => {
+    const target = await render('FORM-A01-F26', { persist: true });
+    await type(target, 'story', 'Once');
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    await click(target, 'Reload demo');
+    await settle();
+    expect(getValue(target, 'story')).toBe('Once');
+    sessionStorage.clear();
   });
 });

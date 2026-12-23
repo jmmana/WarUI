@@ -1,4 +1,5 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type { PropertyDeclarations } from 'lit';
 import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormArrayChanges,
@@ -14,7 +15,7 @@ import type {
 import type { WarFormArray, WarFormValues } from './form-types.js';
 
 export abstract class WarFormOptions extends WarFormApi {
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     isEqual: { attribute: false },
     keepValuesOnUnmount: { attribute: false },

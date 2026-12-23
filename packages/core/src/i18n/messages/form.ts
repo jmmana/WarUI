@@ -26,6 +26,8 @@ export const en = {
   formDraftRestored: 'Draft restored.',
   formDraftDiscard: 'Discard draft',
   formDraftKeep: 'Keep',
+  formUndone: 'Change undone.',
+  formRedone: 'Change redone.',
   formSummaryTitle: {
     type: 'plural' as const,
     argument: 'count',
@@ -62,6 +64,8 @@ export const es: typeof en = {
   formDraftRestored: 'Borrador recuperado.',
   formDraftDiscard: 'Descartar borrador',
   formDraftKeep: 'Conservar',
+  formUndone: 'Cambio deshecho.',
+  formRedone: 'Cambio rehecho.',
   formSummaryTitle: {
     type: 'plural' as const,
     argument: 'count',
