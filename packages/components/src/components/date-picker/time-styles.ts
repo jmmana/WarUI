@@ -10,8 +10,14 @@ export const timeFieldStyles = css`
   [part='time'] .column {
     display: flex;
     flex-direction: column;
-    max-block-size: 14rem;
+    max-block-size: max(var(--war-time-column-height, 14rem), 7.5rem);
     overflow: auto;
+    scroll-behavior: var(--war-time-column-scroll, smooth);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part='time'] .column {
+      scroll-behavior: auto;
+    }
   }
   [part='time'] .column button {
     flex: none;

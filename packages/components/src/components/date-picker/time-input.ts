@@ -1,16 +1,19 @@
 import { TimePanelColumnKeys } from '../date-time-picker/time-panel-column-keys.js';
 import { handleDecorate } from './time-aria.js';
+import { TimeScroll } from './time-scroll.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
 /** Keyboard of the columns and the focus inside the panel. */
 export class TimeInput {
   private readonly columns: TimePanelColumnKeys;
   private hasColumns = false;
+  private readonly scroll: TimeScroll;
 
   constructor(
     private readonly host: WarDatePicker,
     handleBlocked: () => void,
   ) {
+    this.scroll = new TimeScroll(host);
     this.columns = new TimePanelColumnKeys({
       hostElement: host,
       options: () => ({
@@ -75,5 +78,6 @@ export class TimeInput {
     )
       columns[0]!.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
     this.hasColumns = columns.length > 0;
+    this.scroll.handleRendered(columns);
   }
 }

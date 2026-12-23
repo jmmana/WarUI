@@ -150,3 +150,16 @@ test('right to left mirrors the arrows between the columns, and segments type', 
   await page.keyboard.type('0745');
   expect(await value(page)).toBe('07:45');
 });
+
+test('each list opens with the chosen entry at its top', async ({ page }) => {
+  await mount(page, 'mode="time" hour-cycle="h23" value="08:40"');
+  await toggle(page).click();
+  const list = page.locator('war-date-picker [aria-label^="Minutes"]');
+  await expect
+    .poll(async () => {
+      const top = (await list.boundingBox())!.y;
+      const chosen = list.locator('[aria-selected="true"]');
+      return Math.abs((await chosen.boundingBox())!.y - top);
+    })
+    .toBeLessThan(4);
+});

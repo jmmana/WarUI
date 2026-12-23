@@ -26,11 +26,6 @@ const timed = (extra: Record<string, unknown> = {}) => ({
 });
 
 export const extraDemosA: Record<string, Feature> = {
-  'DATE-A07-F10': {
-    title: 'List presentation (scrolling columns)',
-    behaviour: 'Hours and minutes are scrolling lists beside the day grid.',
-    props: timed({ display: 'inline', pickerStyle: 'calendar' }),
-  },
   'DATE-A07-F11': {
     title: 'Wheel presentation (touch-friendly)',
     behaviour: 'Hours and minutes are wheels that can loop around.',

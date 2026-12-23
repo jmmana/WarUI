@@ -140,3 +140,11 @@ test('F25 sets the time from a button', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(el.value).toBe('2024-03-15T18:00');
 });
+
+test('F10 keeps one list for each unit with the value chosen', async () => {
+  const { column } = await open('F10');
+  const chosen = (label: string) =>
+    column(label).find((b) => b.getAttribute('aria-selected') === 'true')!;
+  expect(chosen('Hours').textContent!.trim()).toBe('08');
+  expect(chosen('Minutes').textContent!.trim()).toBe('40');
+});

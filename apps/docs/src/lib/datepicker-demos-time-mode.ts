@@ -240,4 +240,17 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       'Set 99:00': (picker) => void (picker as WarDatePicker).setTime('99:00'),
     },
   },
+  'DATE-A07-F10': {
+    title: 'Scrolling lists',
+    description:
+      'Each unit is its own list, opened with the chosen entry at the top.',
+    expectedBehavior:
+      'Opening shows 08 and 40 first; --war-time-column-height sets the height.',
+    attributes: {
+      label: 'Wake up',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      value: '08:40',
+    },
+  },
 };
