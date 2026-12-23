@@ -68,7 +68,7 @@ Web Components. Importing a component registers its element:
 import '@warlockcode/warui-themes/tokens.css';
 import '@warlockcode/warui-themes/themes/light.css';
 import '@warlockcode/warui/components/button/war-button';
-// or register everything: import '@warlockcode/warui';
+// or register everything (heavy): import '@warlockcode/warui/all';
 ```
 
 ```html

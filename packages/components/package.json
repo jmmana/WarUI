@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./all": {
+      "types": "./dist/all.d.ts",
+      "import": "./dist/all.js"
+    },
     "./components/*": {
       "types": "./dist/components/*.d.ts",
       "import": "./dist/components/*.js"
@@ -53,6 +57,8 @@
   },
   "sideEffects": [
     "./dist/index.js",
+    "./dist/all.js",
+    "./dist/all.generated.js",
     "./dist/components/**/war-*.js",
     "./dist/components/**/full.js",
     "./dist/components/icon/icons/*.js",
