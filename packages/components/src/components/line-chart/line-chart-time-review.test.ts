@@ -122,7 +122,11 @@ describe('time axis pointer', () => {
       });
       const places = xs(chart);
       const parts = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
-      const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'format', 'get');
+      const format = vi.spyOn(
+        Intl.DateTimeFormat.prototype as { readonly format: unknown },
+        'format',
+        'get',
+      );
       for (const i of [2, 0, 1]) {
         move(chart, 'pointermove', places[i]! + 3);
         await chart.updateComplete;
