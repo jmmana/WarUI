@@ -1,7 +1,6 @@
-import type { PropertyDeclarations } from 'lit';
+import type { LitElement, PropertyDeclarations } from 'lit';
 import { SpinnerBaseVisibilityRequests } from './spinner-base-visibility-requests.js';
 import { attributeUnlessFalse } from './spinner-constants.js';
-import { WarSpinner } from './war-spinner.js';
 
 /** Default ring stroke as a percentage of the size. */
 export const DEFAULT_STROKE_WIDTH = 8;
@@ -121,7 +120,8 @@ export class SpinnerPropsAppearanceMotion extends SpinnerBaseVisibilityRequests 
   constructor() {
     super();
     const preUpgrade: Record<string, unknown> = {};
-    for (const key of Object.keys(WarSpinner.properties)) {
+    // The instance's own class: no value import of war-spinner.js, and subclass properties count.
+    for (const key of (this.constructor as typeof LitElement).elementProperties.keys() as Iterable<string>) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         preUpgrade[key] = (this as unknown as Record<string, unknown>)[key];
         delete (this as unknown as Record<string, unknown>)[key];
