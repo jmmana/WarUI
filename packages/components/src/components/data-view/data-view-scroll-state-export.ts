@@ -2,7 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { applyFeatureCall, handlePartCall, loadStateAnswer } from './data-view-feature-calls.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -22,9 +22,6 @@ import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewRevealOptions } from './stateitems.js';
 import type { WarDataViewShareLinkOptions } from './statelink.js';
 import type { WarDataViewPrintOptions } from './themeprint.js';
-
-/** What a copy answers: the copied text, or nothing when it did not happen. */
-type CopyAnswer = { text: string; html: string; rowCount: number } | undefined;
 
 /** Executes getPageInfo for WarDataView. */
 export function getPageInfo(
@@ -125,68 +122,53 @@ export function applySelection(
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
   return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
 }
-/** Executes getState for WarDataView. */
+// The class answers these itself; the names stay for code that imports them.
 export function getState(host: DataViewHost, select?: WarDataViewStateSelect): WarDataViewState {
-  return handlePartCall(host, 'state', 'getState', { v: 1 }, select);
+  return host.getState(select);
 }
-/** Executes setState for WarDataView. */
 export function setState(host: DataViewHost, state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {
-  return handlePartCall(host, 'state', 'setState', [] as WarDataViewStateSlice[], state, select);
+  return host.setState(state, select);
 }
-/** Executes clearPersistedState for WarDataView. */
 export function clearPersistedState(host: DataViewHost): Promise<void> {
-  return loadStateAnswer(host, 'clearPersistedState', undefined as void);
+  return host.clearPersistedState();
 }
-/** Executes exportData for WarDataView. */
 export function exportData(host: DataViewHost, options?: WarDataViewExportOptions): WarDataViewExportResult | undefined {
-  return handlePartCall(host, 'state', 'exportData', undefined as WarDataViewExportResult | undefined, options);
+  return host.exportData(options);
 }
-/** Executes exportDataAsync for WarDataView. */
 export function exportDataAsync(host: DataViewHost, options?: WarDataViewAsyncExportOptions): Promise<WarDataViewExportResult | undefined> {
-  return loadStateAnswer(host, 'exportDataAsync', undefined as WarDataViewExportResult | undefined, options);
+  return host.exportDataAsync(options);
 }
-/** Executes getExportRowCount for WarDataView. */
 export function getExportRowCount(host: DataViewHost, options?: WarDataViewExportOptions): number {
-  return handlePartCall(host, 'state', 'getExportRowCount', 0, options);
+  return host.getExportRowCount(options);
 }
-/** Executes copySelection for WarDataView. */
-export function copySelection(host: DataViewHost, options?: WarDataViewClipboardOptions): Promise<CopyAnswer> {
-  return loadStateAnswer(host, 'copySelection', undefined as CopyAnswer, options);
+export function copySelection(host: DataViewHost, options?: WarDataViewClipboardOptions) {
+  return host.copySelection(options);
 }
-/** Executes getItemLink for WarDataView. */
 export function getItemLink(host: DataViewHost, key: WarDataViewKey): string {
-  return handlePartCall(host, 'state', 'getItemLink', '', key);
+  return host.getItemLink(key);
 }
-/** Executes revealItem for WarDataView. */
 export function revealItem(host: DataViewHost, key: WarDataViewKey, options?: WarDataViewRevealOptions): Promise<boolean> {
-  return loadStateAnswer(host, 'revealItem', false, key, options);
+  return host.revealItem(key, options);
 }
-/** Executes saveView for WarDataView. */
 export function saveView(host: DataViewHost, name: string): string | undefined {
-  return handlePartCall(host, 'state', 'saveView', undefined as string | undefined, name);
+  return host.saveView(name);
 }
-/** Executes applyView for WarDataView. */
 export function applyView(host: DataViewHost, id: string): boolean {
-  return handlePartCall(host, 'state', 'applyView', false, id);
+  return host.applyView(id);
 }
-/** Executes deleteView for WarDataView. */
 export function deleteView(host: DataViewHost, id: string): boolean {
-  return handlePartCall(host, 'state', 'deleteView', false, id);
+  return host.deleteView(id);
 }
-/** Executes listViews for WarDataView. */
 export function listViews(host: DataViewHost): { id: string; name: string }[] {
-  return handlePartCall(host, 'state', 'listViews', [] as { id: string; name: string }[]);
+  return host.listViews();
 }
-/** Executes getShareLink for WarDataView. */
 export function getShareLink(host: DataViewHost, options?: WarDataViewShareLinkOptions): Promise<string> {
-  return loadStateAnswer(host, 'getShareLink', '', options);
+  return host.getShareLink(options);
 }
-/** Executes applyShareLink for WarDataView. */
 export function applyShareLink(host: DataViewHost, link?: string, options?: WarDataViewShareLinkOptions): Promise<boolean> {
-  return loadStateAnswer(host, 'applyShareLink', false, link, options);
+  return host.applyShareLink(link, options);
 }
-/** Executes print for WarDataView. */
 function handlePrint(host: DataViewHost, options?: WarDataViewPrintOptions): void {
-  handlePartCall(host, 'look', 'printView', undefined as void, options);
+  host.print(options);
 }
 export { handlePrint as print };
