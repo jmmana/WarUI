@@ -11,6 +11,10 @@ export const ganttBarStyles = css`
     background: color-mix(in srgb, var(--bar) 35%, var(--war-color-surface));
     box-shadow: inset 0 0 0 1px var(--bar);
   }
+  .bar:focus-visible {
+    outline: 2px solid var(--war-color-primary);
+    outline-offset: 2px;
+  }
   .bar[data-drag='move'] {
     cursor: grab;
     touch-action: none;

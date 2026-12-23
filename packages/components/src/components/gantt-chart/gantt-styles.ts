@@ -14,6 +14,9 @@ export const ganttStyles = css`
     font-size: var(--war-gantt-font-size, 0.8125rem);
     overflow: hidden;
   }
+  .root:focus {
+    outline: none;
+  }
   .root {
     flex: 1;
     min-block-size: 0;

@@ -62,8 +62,7 @@ export function createTask(host: WarGanttChart, afterId?: string): void {
   const tasks = insertTask(host.tasks, calendar, task, after?.id);
   const parentId = after?.parent?.id ?? null;
   const detail = { task, parentId, tasks };
-  if (!host.emitEvent('task-add', detail, true)) return;
-  getHistory(host).applyData({ tasks });
+  if (!getHistory(host).applyEvent('task-add', detail, { tasks })) return;
   host.announce(fmt.text('Added', { name: task.name }));
   setSelectedTask(host, task.id);
   openRename(host, task.id);
@@ -82,8 +81,7 @@ export function applyDelete(host: WarGanttChart, id: string): void {
   );
   const at = getRows(host).index.get(node) ?? 0;
   const detail = { ids, tasks, dependencies };
-  if (!host.emitEvent('task-delete', detail, true)) return;
-  getHistory(host).applyData({ tasks, dependencies });
+  if (!getHistory(host).applyEvent('task-delete', detail, { tasks, dependencies })) return;
   const fmt = new GanttFormat(host.languageTag);
   host.announce(fmt.text('Removed', { name: node.task.name }));
   if (gone.has(host.selectedId)) host.selectedId = '';
@@ -111,8 +109,7 @@ export function applyRename(
     scheduled: [],
     tasks,
   };
-  if (!host.emitEvent('task-change', detail, true)) return;
-  getHistory(host).applyData({ tasks });
+  if (!getHistory(host).applyEvent('task-change', detail, { tasks })) return;
   host.announce(new GanttFormat(host.languageTag).text('Renamed', { name }));
 }
 
@@ -130,8 +127,8 @@ export function applyLevel(
   if (!tasks) return;
   const moved = buildGanttModel(tasks, calendar).byId.get(id)!;
   const parentId = moved.parent?.id ?? null;
-  if (!host.emitEvent('task-move', { id, parentId, tasks }, true)) return;
-  getHistory(host).applyData({ tasks });
+  const detail = { id, parentId, tasks };
+  if (!getHistory(host).applyEvent('task-move', detail, { tasks })) return;
   if (parentId !== null) host.expand(parentId);
   const fmt = new GanttFormat(host.languageTag);
   host.announce(

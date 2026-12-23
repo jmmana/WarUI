@@ -7,10 +7,13 @@ import { computePlace, type GanttView } from './gantt-view.js';
 
 const categories = new WeakMap<object, Map<string, number>>();
 
+// One CSS colour value: nothing that could end it and start a declaration.
+const ONE_VALUE = /^(?!.*\/\*)[\w\s#%.,()+*/-]+$/;
+
 /** Colour of a bar: its own, or the one of its category. */
 function resolveColor(view: GanttView, node: GanttNode): string {
   const { color, category } = node.task;
-  if (color) return color;
+  if (color && ONE_VALUE.test(color)) return color;
   if (!category) return '';
   let known = categories.get(view.host);
   if (!known) categories.set(view.host, (known = new Map<string, number>()));
@@ -62,6 +65,7 @@ function renderShape(
     class="bar ${shown.type}${critical}${under}${narrow} ${state}"
     part="bar ${shown.type}${critical}${state ? ` ${state}` : ''}"
     role="button"
+    tabindex="-1"
     aria-label=${`${shown.task.name}, ${view.fmt.text('BarDates', {
       start: view.fmt.date(start),
       end: view.fmt.date(end),

@@ -89,8 +89,8 @@ export async function applyChange(
     scheduled: [...pushed].map(([id, span]) => formatSpan(id, span)),
     tasks: patchTasks(host.tasks, patches),
   };
-  if (!host.emitEvent('task-change', detail, true)) return false;
-  getHistory(host).applyData({ tasks: detail.tasks });
+  const next = { tasks: detail.tasks };
+  if (!getHistory(host).applyEvent('task-change', detail, next)) return false;
   emitChangeNotice(host, node.id, pushed.size);
   return true;
 }
@@ -129,8 +129,9 @@ export function applyLink(
   }
   const dependencies = [...host.dependencies, dependency];
   const detail = { dependency, dependencies };
-  if (!host.emitEvent('dependency-add', detail, true)) return false;
-  getHistory(host).applyData({ dependencies });
+  const history = getHistory(host);
+  if (!history.applyEvent('dependency-add', detail, { dependencies }))
+    return false;
   emitLinkNotice(host, dependency, 'LinkAdded');
   return true;
 }
@@ -142,8 +143,9 @@ export function applyUnlink(
 ): boolean {
   const dependencies = host.dependencies.filter((item) => item !== dependency);
   const detail = { dependency, dependencies };
-  if (!host.emitEvent('dependency-remove', detail, true)) return false;
-  getHistory(host).applyData({ dependencies });
+  const history = getHistory(host);
+  if (!history.applyEvent('dependency-remove', detail, { dependencies }))
+    return false;
   emitLinkNotice(host, dependency, 'LinkRemoved');
   return true;
 }

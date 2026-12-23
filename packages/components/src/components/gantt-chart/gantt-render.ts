@@ -61,7 +61,7 @@ function renderFrame(view: GanttView) {
 /** The whole chart. */
 export function renderChart(host: WarGanttChart, fmt: GanttFormat) {
   const view = createView(host, fmt);
-  return html`<div class="root">
+  return html`<div class="root" tabindex="-1">
     ${
       host.hideToolbar
         ? nothing

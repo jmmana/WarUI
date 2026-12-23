@@ -16,6 +16,7 @@ interface Drag {
   node: GanttNode;
   kind: string;
   x: number;
+  y: number;
   /** Horizontal scroll and first day drawn when the drag began. */
   scrollX: number;
   firstDay: number;
@@ -23,6 +24,12 @@ interface Drag {
   /** Width of the bar, to turn pixels into progress. */
   width: number;
   isMoved: boolean;
+}
+
+/** True once the pointer left the press: a link may be drawn straight down. */
+function isFar(drag: Drag, event: PointerEvent): boolean {
+  const down = drag.kind.startsWith('link') ? event.clientY - drag.y : 0;
+  return Math.hypot(event.clientX - drag.x, down) > DRAG_THRESHOLD;
 }
 
 /** The sideways scroll of the timeline and the first day it draws. */
@@ -74,7 +81,7 @@ function handlePointerDrag(
     handleMove,
   );
   const move = (event: PointerEvent) => {
-    if (!drag.isMoved && Math.abs(event.clientX - drag.x) > DRAG_THRESHOLD) {
+    if (!drag.isMoved && isFar(drag, event)) {
       if (!emitDragStart(drag)) return cancel();
       drag.isMoved = true;
     }
@@ -170,12 +177,14 @@ export function createDrag(
   const node = getData(host).model.byId.get(bar?.dataset['id'] ?? '');
   if (!grip || !node || node.task.readonly || editor.stopDrag) return;
   event.preventDefault();
+  bar!.focus({ preventScroll: true });
   const [scrollX, firstDay] = measureOrigin(host);
   const drag: Drag = {
     editor,
     node,
     kind: grip === bar ? 'move' : grip.dataset['drag']!,
     x: event.clientX,
+    y: event.clientY,
     scrollX,
     firstDay,
     dayWidth: computeLayout(host, measureLane(host)).dayWidth,

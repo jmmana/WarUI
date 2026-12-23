@@ -51,7 +51,23 @@ export class GanttHistory {
     this.#syncData();
     const { tasks, dependencies } = this.host;
     const before = { tasks, dependencies };
-    const after = { ...before, ...next };
+    this.#applyRecord(before, { ...before, ...next });
+  }
+
+  /**
+   * Asks the application with a cancelable event, then applies. The old lists
+   * are read first, so a listener may assign the new ones itself.
+   */
+  applyEvent(name: string, detail: object, next: Partial<Snapshot>): boolean {
+    this.#syncData();
+    const { tasks, dependencies } = this.host;
+    const before = { tasks, dependencies };
+    if (!this.host.emitEvent(name, detail, true)) return false;
+    this.#applyRecord(before, { ...before, ...next });
+    return true;
+  }
+
+  #applyRecord(before: Snapshot, after: Snapshot): void {
     this.#engine.record<Step>('edit', { before, after });
     this.#setData(after);
   }

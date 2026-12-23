@@ -91,7 +91,8 @@ function handleChangeKey(
   press: GanttKeyPress,
   node: GanttNode,
 ): boolean {
-  if (host.readonly) return false;
+  // With Ctrl or Cmd the key belongs to the browser: zoom, the address bar.
+  if (host.readonly || press.ctrlKey || press.metaKey) return false;
   if (handleOutlineEditKey(host, press, node)) return true;
   if (!isEditKey(host, press)) return false;
   press.preventDefault();

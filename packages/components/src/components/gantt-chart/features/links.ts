@@ -35,7 +35,6 @@ export const styles = css`
     stroke-width: 10;
     pointer-events: stroke;
     cursor: pointer;
-    outline: none;
   }
   .arrow {
     stroke: none;
@@ -47,8 +46,7 @@ export const styles = css`
     stroke-width: 2.5;
     opacity: 1;
   }
-  .selected,
-  .hit:focus + .link {
+  .selected {
     stroke: var(--war-color-primary);
     stroke-width: 3;
     opacity: 1;
@@ -147,7 +145,7 @@ function renderLink(view: GanttView, { link, from, to }: ShownLink) {
   return svg`<g>${
     host.readonly
       ? nothing
-      : svg`<path class="hit" d=${path} data-link=${getLinkKey(link)} tabindex="-1"></path>`
+      : svg`<path class="hit" d=${path} data-link=${getLinkKey(link)}></path>`
   }<path class=${name} part=${name} d=${path}></path>
     <polygon class="arrow" points=${head}></polygon></g>`;
 }

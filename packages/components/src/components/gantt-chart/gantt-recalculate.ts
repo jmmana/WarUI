@@ -1,4 +1,5 @@
 /** `recalculate()`: the built-in rules or the application's engine. */
+import { parseDay } from '@warlockcode/warui-core/gantt/days';
 import { scheduleSuccessors } from '@warlockcode/warui-core/gantt/schedule';
 import { patchTasks } from '@warlockcode/warui-core/gantt/tree';
 import { formatSpan } from './gantt-commit.js';
@@ -26,6 +27,14 @@ function computeBuiltIn(host: WarGanttChart): WarGanttDates[] {
   return [...moved].map(([id, span]) => formatSpan(id, span));
 }
 
+/** Working days from the first to the last day of a task. */
+function computeDuration(host: WarGanttChart, start: string, end: string) {
+  const [first, last] = [parseDay(start), parseDay(end)];
+  if (first === undefined || last === undefined) return undefined;
+  const { calendar } = getData(host);
+  return calendar.ordinal(last + 1) - calendar.ordinal(first);
+}
+
 /** The engine's answer compared with the dates the tasks have. */
 function getChanges(host: WarGanttChart, moved: readonly WarGanttDates[]) {
   const { byId } = getData(host).model;
@@ -39,7 +48,12 @@ function getChanges(host: WarGanttChart, moved: readonly WarGanttDates[]) {
     if (old.start === start && old.end === end) continue;
     changes.push({ id: node.id, old, new: { start, end } });
     const patch: Partial<WarGanttTask> = { start };
-    if (node.type !== 'milestone') patch.end = end;
+    if (node.type !== 'milestone') {
+      patch.end = end;
+      const length = computeDuration(host, start, end);
+      if (node.task.duration !== undefined && length !== undefined)
+        patch.duration = length;
+    }
     patches.set(node.id, patch);
   }
   return { changes, patches };

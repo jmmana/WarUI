@@ -149,18 +149,25 @@ export class EditController implements ReactiveController {
   /** A press on a bar, a handle or a link. */
   handlePointer(event: PointerEvent, target: HTMLElement): void {
     const link = target.dataset['link'];
-    if (link) return this.#setSelectedLink(link, target);
+    if (link) {
+      // Keeps the press from moving the focus into the drawing.
+      event.preventDefault();
+      return this.#setSelectedLink(link);
+    }
     createDrag(this, event, target);
   }
 
   /** Selects a link so that Delete removes it. */
-  #setSelectedLink(key: string, target: HTMLElement): void {
+  #setSelectedLink(key: string): void {
     const [from, to] = key.split('\u0000');
     this.#selected = this.host.dependencies.find(
       (item) => String(item.from) === from && String(item.to) === to,
     );
     if (!this.#selected) return;
     const remove = this.#selected;
+    // The lines are decoration to assistive technology, so the chart takes
+    // the focus and the choice is announced.
+    const target = this.host.renderRoot.querySelector<HTMLElement>('.root')!;
     const handleKey = (event: Event) => {
       const { key: pressed } = event as KeyboardEvent;
       if (pressed !== 'Delete' && pressed !== 'Backspace') return;
