@@ -1,6 +1,7 @@
 /** Positions of the major and minor ticks of a linear value axis. */
 import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
+import { getNiceStep } from '../line-chart-scale.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 
 const MAX_MINOR_TICKS = 20;
@@ -28,6 +29,13 @@ export function getSteps(
     out.push(getCleanValue(value));
   }
   return out;
+}
+
+/** Readable linear ticks, for a scale whose own ticks leave the axis without labels. */
+export function applyLinearTicks(domain: Domain, count: number): void {
+  if (domain.ticks.length >= 2) return;
+  domain.step = getNiceStep((domain.max - domain.min) / Math.max(2, count));
+  domain.ticks = getSteps(domain.min, domain.max, domain.step);
 }
 
 /** Ticks at the asked interval, widened until no more than `maxTickCount` fit. */

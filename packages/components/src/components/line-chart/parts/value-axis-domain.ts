@@ -6,6 +6,7 @@ import { getNiceDomain } from '../line-chart-scale.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
 import { getLogDomain } from './value-axis-log.js';
 import {
+  applyLinearTicks,
   applyTickInterval,
   applyTickValues,
   getMinorCount,
@@ -63,9 +64,12 @@ function getSpacedTicks(
   domain: Domain,
   scale: ReturnType<typeof getSymlogScale>,
 ): number[] {
-  const room = (scale.map(domain.max) - scale.map(domain.min)) / 14;
+  const { min, max } = domain;
+  const room = (scale.map(max) - scale.map(min)) / 14;
+  // The shared scale always offers zero and the near decades.
   return scale
-    .ticks(domain.min, domain.max)
+    .ticks(min, max)
+    .filter((v) => v >= min && v <= max)
     .filter((v) => v === 0 || Math.abs(scale.map(v)) >= room);
 }
 
@@ -87,7 +91,10 @@ function getNumericDomain(
   if (axis.type === 'symlog') {
     const scale = getSymlogScale({ constant: axis.symlogConstant });
     domain.map = (value) => scale.map(value);
-    domain.ticks = getSpacedTicks(domain, scale);
+    if (axis.tickInterval === undefined) {
+      domain.ticks = getSpacedTicks(domain, scale);
+      applyLinearTicks(domain, count);
+    }
   }
   applyTickValues(domain, axis);
   if (axis.type !== 'symlog')
@@ -106,6 +113,7 @@ export function getAxisDomain(
   let domain: Domain;
   if (axis.type === 'log') {
     domain = getLogDomain(values, axis, owner);
+    applyLinearTicks(domain, count);
     applyTickValues(domain, axis);
   } else domain = getNumericDomain(values, axis, count);
   if (axis.reverse) domain.reverse = true;

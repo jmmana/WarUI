@@ -47,6 +47,10 @@ export const lineStrokeStyles = css`
   .minor-tick:not([stroke-width]) {
     stroke-width: var(--war-axis-tick-width, 1px);
   }
+  .axis-error {
+    color: var(--war-color-danger);
+    font-size: 12px;
+  }
   .emphasis-label {
     font-size: 11px;
     fill: var(--war-linechart-axis-label, var(--war-color-on-surface));

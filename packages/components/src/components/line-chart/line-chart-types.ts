@@ -29,6 +29,8 @@ export interface WarLineChartYAxis {
   type?: 'linear' | 'log' | 'symlog';
   /** Base of a `log` axis (default 10). */
   logBase?: number;
+  /** What a `log` axis does with values at or below 0: a gap (default), the axis minimum with a mark, or a message. */
+  nonPositive?: 'drop' | 'clamp' | 'error';
   /** Width of the linear zone around zero of a `symlog` axis (default 1). */
   symlogConstant?: number;
   /** `false` ends the axis at the data instead of at round numbers. */

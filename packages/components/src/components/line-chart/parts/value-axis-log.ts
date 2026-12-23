@@ -26,7 +26,7 @@ function handleLeftOutValues(values: readonly number[], owner: object): void {
   warned.add(owner);
   devWarn(
     'war-line-chart',
-    'a log axis cannot place values at or below 0; they are left as gaps.',
+    'a log axis cannot place values at or below 0; see `nonPositive`.',
   );
 }
 
@@ -57,6 +57,28 @@ function getLogTicks(
   return { ticks, minor };
 }
 
+/** The ends of the axis: rounded outward to powers, unless a hard bound is set. */
+function getLogEnds(
+  positive: readonly number[],
+  axis: WarLineChartYAxis,
+  base: number,
+): { min: number; max: number } {
+  const log = (v: number) => Math.log(v) / Math.log(base);
+  const hardMin = axis.min && axis.min > 0 ? axis.min : undefined;
+  const hardMax = axis.max && axis.max > 0 ? axis.max : undefined;
+  const low = hardMin ?? Math.min(...positive);
+  const high = hardMax ?? Math.max(...positive);
+  const isNice = axis.nice !== false;
+  const from = Number.isFinite(low) ? low : 1;
+  const to = Number.isFinite(high) ? Math.max(high, from) : base;
+  let min = hardMin ?? (isNice ? base ** Math.floor(log(from) + 1e-9) : from);
+  let max = hardMax ?? (isNice ? base ** Math.ceil(log(to) - 1e-9) : to);
+  if (max <= min && hardMax !== undefined && hardMin === undefined)
+    min = base ** (Math.ceil(log(max) - 1e-9) - 1);
+  if (max <= min) max = min * base;
+  return { min, max };
+}
+
 /** A log axis: decade ticks; values at zero or below are left out. */
 export function getLogDomain(
   values: readonly number[],
@@ -67,14 +89,7 @@ export function getLogDomain(
   handleLeftOutValues(values, owner);
   const positive = values.filter((v) => v > 0 && Number.isFinite(v));
   const log = (v: number) => Math.log(v) / Math.log(base);
-  const low = axis.min && axis.min > 0 ? axis.min : Math.min(...positive);
-  const high = axis.max && axis.max > 0 ? axis.max : Math.max(...positive);
-  const isNice = axis.nice !== false;
-  const from = Number.isFinite(low) ? low : 1;
-  const to = Number.isFinite(high) ? Math.max(high, from) : base;
-  const min = isNice && !axis.min ? base ** Math.floor(log(from) + 1e-9) : from;
-  let max = isNice && !axis.max ? base ** Math.ceil(log(to) - 1e-9) : to;
-  if (max <= min) max = min * base;
+  const { min, max } = getLogEnds(positive, axis, base);
   const hasMinor = Boolean(axis.minorTicks || axis.minorGrid);
   const { ticks, minor } = getLogTicks(base, min, max, hasMinor);
   return {
@@ -84,6 +99,7 @@ export function getLogDomain(
     ticks,
     minor,
     map: (v) => log(Math.max(v, min)),
-    isGap: (v) => !(v > 0),
+    // `clamp` draws them at the minimum, which `map` does.
+    isGap: axis.nonPositive === 'clamp' ? () => false : (v) => !(v > 0),
   };
 }

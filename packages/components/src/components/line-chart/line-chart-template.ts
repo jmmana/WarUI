@@ -77,7 +77,7 @@ export function render(chart: LineChartHost): TemplateResult {
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
   const axis = getAxisPart(chart);
-  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
+  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${axis?.renderClampedMarks(scene)}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${
@@ -91,7 +91,7 @@ export function render(chart: LineChartHost): TemplateResult {
           ></canvas>`
         : nothing
     }
-    ${axis?.renderAxisDescription(chart)}
+    ${axis?.renderAxisDescription(chart)} ${axis?.renderAxisError(chart)}
     ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
     ${getStylePart(chart)?.renderFlowControl(chart)}

@@ -56,15 +56,30 @@ export function getTitleLines(
   ];
 }
 
-/** The id of the text that describes the axes; undefined without titles. */
+/** The id of the text that describes the axes; undefined with nothing to say. */
 export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const axes = [chart.yAxis, chart.y2Axis, chart.xAxis];
-  return axes.some((axis) => getTitle(axis?.title))
-    ? `${chart.uid}-axes`
-    : undefined;
+  const isSaid =
+    axes.some((axis) => getTitle(axis?.title)) ||
+    chart.yAxis?.type === 'log' ||
+    chart.y2Axis?.type === 'log';
+  return isSaid ? `${chart.uid}-axes` : undefined;
 }
 
-/** The axis titles as the description of the drawing. */
+/** The log axes and their base, as sentences. */
+function getScaleNotes(chart: LineChartHost): string[] {
+  const named = [
+    ['lineChartLogAxis', chart.yAxis],
+    ['lineChartLogSecondAxis', chart.y2Axis],
+  ] as const;
+  return named.flatMap(([message, axis]) =>
+    axis?.type === 'log'
+      ? [chart.localize.message(message, { base: axis.logBase ?? 10 })]
+      : [],
+  );
+}
+
+/** The axis titles and scales as the description of the drawing. */
 export function renderAxisDescription(chart: LineChartHost) {
   const id = getAxisDescriptionId(chart);
   if (!id) return nothing;
@@ -80,6 +95,7 @@ export function renderAxisDescription(chart: LineChartHost) {
         ? [chart.localize.message(message, { title: getTitleName(title) })]
         : [];
     })
+    .concat(getScaleNotes(chart))
     .join(' ');
   return html`<div class="sr-only" id=${id}>${text}</div>`;
 }

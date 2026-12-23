@@ -65,6 +65,7 @@ const SCALE_KEYS = [
   'tickValues',
   'extendToTicks',
   'reverse',
+  'nonPositive',
 ] as const;
 
 /** Axis options that only add to the drawing. */
