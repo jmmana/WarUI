@@ -1,5 +1,5 @@
 import type { PropertyValues } from 'lit';
-import { willUpdateData } from './data-view-will-update-data.js';
+import { handleDataWillUpdate } from './data-view-will-update-data.js';
 import { syncWillUpdateLayout } from './data-view-will-update-layout.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
@@ -8,7 +8,7 @@ import { syncResponsiveObserver } from './data-view-responsive-templates.js';
 
 /** Executes willUpdate for WarDataView. */
 export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
-  willUpdateData(host, changes);
+  handleDataWillUpdate(host, changes);
   applyWillUpdateLayout(host, changes);
   if (
     changes.has('cardTemplate') ||

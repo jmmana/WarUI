@@ -41,6 +41,11 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
     return applyAppendedPoints(getLineChartHost(this), rows, where);
   }
 
+  /** Replaces the data; fills move from their old shape to the new one. */
+  updateData(rows: unknown[]): void {
+    getLineChartHost(this).data = rows;
+  }
+
   prependPoints(rows: unknown[]): void {
     return applyPrependedPoints(getLineChartHost(this), rows);
   }
@@ -71,6 +76,11 @@ export class LineChartSeriesApiBase extends LineChartStateBase {
   /** Toggles a series; `war-series-toggle` is cancelable and carries `id` and `visible`. Returns whether it changed. */
   toggleSeries(id: string): boolean {
     return toggleSeries(getLineChartHost(this), id);
+  }
+
+  /** Shows or hides a series, as a click on its legend entry does. */
+  setSeriesVisibility(id: string, visible: boolean): void {
+    if (this.isSeriesVisible(id) !== visible) this.toggleSeries(id);
   }
 
   /** Shows only this series; `restoreIsolation` brings the previous visibility back. */

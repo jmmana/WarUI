@@ -1,5 +1,5 @@
 import { getMatchRanges, getSortLabel, toolbarContext } from './data-view-sort-data-state.js';
-import { slotContext, itemCount, emptyContext, setFilterExpression, getFilterExpression, validateFilterExpression, registerOperator } from './data-view-slots-filter-expression.js';
+import { slotContext, itemCount, emptyContext, setFilterExpression, getFilterExpression, getExpressionErrors, registerOperator } from './data-view-slots-filter-expression.js';
 import type { WarDataViewItem, WarDataViewToolbarContext, WarDataViewSlotContext, WarDataViewEmptyContext, WarDataViewFilterExpression, WarDataViewActiveFilter } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import type {
@@ -56,7 +56,7 @@ export class DataViewToolbarFilterBase extends DataViewStateSortBase {
   }
 
   validateFilterExpression(expression: unknown): WarDataViewExpressionError[] {
-    return validateFilterExpression(getDataViewHost(this), expression);
+    return getExpressionErrors(getDataViewHost(this), expression);
   }
 
   registerOperator(name: string, operator: WarDataViewOperator): void {

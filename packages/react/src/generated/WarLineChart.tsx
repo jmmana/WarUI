@@ -11,6 +11,7 @@ import type {
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
+  WarLineChartSeriesEmphasis,
   WarLineChartSize,
   WarLineChartStroke,
   WarLineChartTooltip,
@@ -39,15 +40,24 @@ type NativeElement = HTMLElement & {
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -74,12 +84,14 @@ export interface WarLineChartProps extends Omit<
   | 'animation'
   | 'dataOptions'
   | 'y2Axis'
+  | 'emphasis'
   | 'source'
   | 'dataVersion'
   | 'xAxis'
   | 'yAxis'
   | 'tooltip'
   | 'legend'
+  | 'renderer'
   | 'width'
   | 'height'
   | 'autoResize'
@@ -87,6 +99,11 @@ export interface WarLineChartProps extends Omit<
   | 'label'
   | 'accessibility'
   | 'locale'
+  | 'onRenderComplete'
+  | 'onCrossover'
+  | 'onSeriesFocus'
+  | 'onBandHover'
+  | 'onLegendToggle'
   | 'onResize'
   | 'onAnimationStart'
   | 'onAnimationEnd'
@@ -107,15 +124,24 @@ export interface WarLineChartProps extends Omit<
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -123,6 +149,11 @@ export interface WarLineChartProps extends Omit<
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
+  onRenderComplete?: (event: CustomEvent<unknown>) => void;
+  onCrossover?: (event: CustomEvent<unknown>) => void;
+  onSeriesFocus?: (event: CustomEvent<unknown>) => void;
+  onBandHover?: (event: CustomEvent<unknown>) => void;
+  onLegendToggle?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
@@ -150,12 +181,14 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       animation,
       dataOptions,
       y2Axis,
+      emphasis,
       source,
       dataVersion,
       xAxis,
       yAxis,
       tooltip,
       legend,
+      renderer,
       width,
       height,
       autoResize,
@@ -163,6 +196,11 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       label,
       accessibility,
       locale,
+      onRenderComplete,
+      onCrossover,
+      onSeriesFocus,
+      onBandHover,
+      onLegendToggle,
       onResize,
       onAnimationStart,
       onAnimationEnd,
@@ -195,12 +233,14 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'animation', animation);
       syncProp(node, 'dataOptions', dataOptions);
       syncProp(node, 'y2Axis', y2Axis);
+      syncProp(node, 'emphasis', emphasis);
       syncProp(node, 'source', source);
       syncProp(node, 'dataVersion', dataVersion);
       syncProp(node, 'xAxis', xAxis);
       syncProp(node, 'yAxis', yAxis);
       syncProp(node, 'tooltip', tooltip);
       syncProp(node, 'legend', legend);
+      syncProp(node, 'renderer', renderer);
       syncProp(node, 'width', width);
       syncProp(node, 'height', height);
       syncProp(node, 'autoResize', autoResize);
@@ -208,6 +248,26 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'accessibility', accessibility);
       syncProp(node, 'locale', locale);
+      const handleonRenderComplete = (event: Event) => {
+        onRenderComplete?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-render-complete', handleonRenderComplete);
+      const handleonCrossover = (event: Event) => {
+        onCrossover?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-crossover', handleonCrossover);
+      const handleonSeriesFocus = (event: Event) => {
+        onSeriesFocus?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-series-focus', handleonSeriesFocus);
+      const handleonBandHover = (event: Event) => {
+        onBandHover?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-band-hover', handleonBandHover);
+      const handleonLegendToggle = (event: Event) => {
+        onLegendToggle?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-legend-toggle', handleonLegendToggle);
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -240,6 +300,11 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         handleonSeriesStateChange,
       );
       return () => {
+        node.removeEventListener('war-render-complete', handleonRenderComplete);
+        node.removeEventListener('war-crossover', handleonCrossover);
+        node.removeEventListener('war-series-focus', handleonSeriesFocus);
+        node.removeEventListener('war-band-hover', handleonBandHover);
+        node.removeEventListener('war-legend-toggle', handleonLegendToggle);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);

@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures as F, facetId } from './features.js';
+import { loadFeature } from '../../base/features.js';
 import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewTemplateResult } from './types.js';
 import { nothing, html } from 'lit';
@@ -47,7 +48,7 @@ export async function applyPresetRename(
     return false;
   const next = { ...preset, name: name.trim() };
   try {
-    await presetsAdapter(host).save(next);
+    await (await loadPresetsAdapter(host)).save(next);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not rename preset';
@@ -65,7 +66,7 @@ export async function closePreset(
   const preset = host.storedPresets.find((p) => p.id === id);
   if (!preset) return false;
   try {
-    await presetsAdapter(host).remove(id);
+    await (await loadPresetsAdapter(host)).remove(id);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not delete preset';
@@ -186,8 +187,9 @@ export function chipsTemplate(
     }
   </div>`;
 }
-/** Executes presetsAdapter for WarDataView. */
-export function presetsAdapter(host: DataViewHost): WarDataViewPresetStorage {
+/** The storage of the presets: the app's, or the browser's once its code is there. */
+export async function loadPresetsAdapter(host: DataViewHost): Promise<WarDataViewPresetStorage> {
+  if (!F.localPresetStorage) await loadFeature(host, 'presets');
   return (host.presetStorage ??= F.localPresetStorage!());
 }
 /** Executes getPresets for WarDataView. */
@@ -200,7 +202,7 @@ export function getPresets(host: DataViewHost): WarDataViewPreset[] {
 /** Executes loadPresets for WarDataView. */
 export async function loadPresets(host: DataViewHost): Promise<void> {
   try {
-    host.storedPresets = await presetsAdapter(host).list();
+    host.storedPresets = await (await loadPresetsAdapter(host)).list();
     host.presetError = '';
   } catch (error) {
     host.presetError =
@@ -222,6 +224,7 @@ export async function setPreset(
       : 'Name is required';
     return null;
   }
+  await loadFeature(host, 'presets');
   const preset: WarDataViewPreset = {
     id:
       existing?.id ??
@@ -234,7 +237,7 @@ export async function setPreset(
     ),
   };
   try {
-    await presetsAdapter(host).save(preset);
+    await (await loadPresetsAdapter(host)).save(preset);
   } catch (error) {
     host.presetError =
       error instanceof Error ? error.message : 'Could not save preset';

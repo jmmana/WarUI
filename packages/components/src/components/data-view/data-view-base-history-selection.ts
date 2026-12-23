@@ -1,6 +1,6 @@
 import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
-import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, applyKeySelection, applyKeyDeselection, applyMatchSelection, applySelectionInversion, scrollToSelectedKey, applySelectionBatch, getSelectAllState, toggleSelectAll, applySelectAll, applySelectionClear, applyDatasetSelection, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
+import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, applyKeySelection, applyKeyDeselection, applyMatchSelection, applySelectionInversion, handleScrollToSelected, applySelectionBatch, getSelectAllState, toggleSelectAll, applySelectAll, applySelectionClear, applyDatasetSelection, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
 import { setAnchorKey } from './data-view-render-setters.js';
 import type { WarDataViewKey, WarDataViewItem } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
@@ -92,7 +92,7 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   scrollToSelectedKey(key?: WarDataViewKey): Promise<boolean> {
-    return scrollToSelectedKey(getDataViewHost(this), key);
+    return handleScrollToSelected(getDataViewHost(this), key);
   }
 
   /** Runs fn and emits a single combined selection change. */

@@ -32,12 +32,14 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? Animation { get; set; }
     [Parameter] public JsonElement? DataOptions { get; set; }
     [Parameter] public JsonElement? Y2Axis { get; set; }
+    [Parameter] public JsonElement? Emphasis { get; set; }
     [Parameter] public JsonElement? Source { get; set; }
     [Parameter] public JsonElement? DataVersion { get; set; }
     [Parameter] public JsonElement? XAxis { get; set; }
     [Parameter] public JsonElement? YAxis { get; set; }
     [Parameter] public JsonElement? Tooltip { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public string? Renderer { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public JsonElement? Height { get; set; }
     [Parameter] public bool? AutoResize { get; set; }
@@ -45,6 +47,11 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public JsonElement? Accessibility { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCrossover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSeriesFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBandHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLegendToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationEnd { get; set; }
@@ -60,6 +67,7 @@ public partial class WarLineChart : IAsyncDisposable
         ["value-key"] = ValueKey,
         ["x-field"] = XField,
         ["y-field"] = YField,
+        ["renderer"] = Renderer,
         ["auto-resize"] = AutoResize,
         ["theme"] = Theme,
         ["label"] = Label,
@@ -74,6 +82,11 @@ public partial class WarLineChart : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
+                ["war-crossover"] = nameof(ReceiveOnCrossover),
+                ["war-series-focus"] = nameof(ReceiveOnSeriesFocus),
+                ["war-band-hover"] = nameof(ReceiveOnBandHover),
+                ["war-legend-toggle"] = nameof(ReceiveOnLegendToggle),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
                 ["war-animation-end"] = nameof(ReceiveOnAnimationEnd),
@@ -102,12 +115,14 @@ public partial class WarLineChart : IAsyncDisposable
             ["animation"] = Animation,
             ["dataOptions"] = DataOptions,
             ["y2Axis"] = Y2Axis,
+            ["emphasis"] = Emphasis,
             ["source"] = Source,
             ["dataVersion"] = DataVersion,
             ["xAxis"] = XAxis,
             ["yAxis"] = YAxis,
             ["tooltip"] = Tooltip,
             ["legend"] = Legend,
+            ["renderer"] = Renderer,
             ["width"] = Width,
             ["height"] = Height,
             ["autoResize"] = AutoResize,
@@ -116,6 +131,36 @@ public partial class WarLineChart : IAsyncDisposable
             ["accessibility"] = Accessibility,
             ["locale"] = Locale,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderComplete(JsonElement detail)
+    {
+        await OnRenderComplete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCrossover(JsonElement detail)
+    {
+        await OnCrossover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSeriesFocus(JsonElement detail)
+    {
+        await OnSeriesFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBandHover(JsonElement detail)
+    {
+        await OnBandHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLegendToggle(JsonElement detail)
+    {
+        await OnLegendToggle.InvokeAsync(detail);
     }
 
     [JSInvokable]

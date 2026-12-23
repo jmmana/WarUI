@@ -1,3 +1,7 @@
+import type {
+  LineFillSeriesOptions,
+  LineFillSeriesState,
+} from './line-chart-fill-types.js';
 import type { LineScene } from './line-chart-scene.js';
 import type { LineChartHost } from './line-chart-host.js';
 type LineArea = import('./features/line-chart-area.js').LineArea;
@@ -6,7 +10,7 @@ import {
   type LineMarkerContext,
   type LineMarkerRender,
   type LineMarkerStyle,
-} from './line-chart-markers.js';
+} from './line-chart-marker-core.js';
 
 import type { LineStroke } from './line-chart-stroke-types.js';
 export type {
@@ -18,7 +22,6 @@ export type {
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
-
 export type LineCurve =
   | 'linear'
   | 'monotoneX'
@@ -94,7 +97,7 @@ export type LinePaletteName = 'default' | 'cool' | 'mono';
 
 export type LineColorAssignment = 'byIndex' | 'byId';
 
-export interface LineSeriesOptions {
+export interface LineSeriesOptions extends LineFillSeriesOptions {
   id?: string;
   name?: string;
   /** Bar-chart compatible alias of `yField`. */
@@ -131,6 +134,10 @@ export interface LineSeriesOptions {
   noLine?: boolean;
   /** Keep at most 2 x this many points per line (min/max preserving). */
   decimate?: number;
+  /** Draw fewer points, none further than `simplifyTolerance` from the line. */
+  simplify?: boolean;
+  /** Pixels; 0.5 by default. */
+  simplifyTolerance?: number;
   unit?: string;
   precision?: number;
   format?: (value: number) => string;
@@ -146,10 +153,12 @@ export interface LinePoint {
   raw: number | null;
 }
 
-export interface ResolvedSeries {
+export interface ResolvedSeries extends LineFillSeriesState {
   id: string;
   name: string;
   visible: boolean;
+  /** The series settings turn it off, whatever the legend says. */
+  isOff?: boolean;
   curve: LineCurve;
   missing: LineMissing;
   markers: Required<Pick<LineMarkers, 'visible' | 'size' | 'shape' | 'mode'>> &
@@ -167,6 +176,7 @@ export interface ResolvedSeries {
   bands: LineBand[];
   noLine: boolean;
   decimate: number | undefined;
+  simplify: number | undefined;
   unit: string | undefined;
   precision: number | undefined;
   format: ((value: number) => string) | undefined;
@@ -180,6 +190,7 @@ export interface LineIssue {
   code:
     | 'duplicate-id'
     | 'missing-field'
+    | 'missing-link'
     | 'missing-category'
     | 'duplicate-category'
     | 'duplicate-x'

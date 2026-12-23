@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
+import { timeCellDemos } from './datepicker-demos-time-cells.js';
+import { featureExample } from './datetime-feature.js';
 
 HTMLElement.prototype.attachInternals = function () {
   const internals = {
@@ -26,10 +28,15 @@ afterEach(() => {
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Shown with war-date-time-picker only, so war-date-picker has no example for them yet.
+const demoOnly = ['DATE-A07-F12', 'DATE-A07-F19', 'DATE-A07-F20'];
+
 async function open(id: string) {
-  const module = (await import(`../examples/date-picker/${id}.ts`)) as {
-    default: Example;
-  };
+  const module = demoOnly.includes(id)
+    ? { default: featureExample(id, timeCellDemos[id]!) }
+    : ((await import(`../examples/date-picker/${id}.ts`)) as {
+        default: Example;
+      });
   const target = document.createElement('div');
   document.body.append(target);
   await module.default.render(target, {});
@@ -225,4 +232,61 @@ test('A10-F12 disabled reason', async () => {
   const cell = c.$(c.day('2024-03-08'));
   expect(off(cell)).toBe(true);
   expect(cell.getAttribute('aria-label')).toBeTruthy();
+});
+
+test('the clock dial picks an hour on either ring and then the minutes', async () => {
+  const { el, all, text, log } = await open('DATE-A07-F12');
+  // The marks are SVG: they have no click().
+  const tap = async (s: string) => {
+    all(s)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await el.updateComplete;
+  };
+  const marks = () => all('.mark').map((mark) => mark.dataset.value);
+  expect(marks()).toHaveLength(24);
+  await tap('.mark[data-value="15"]');
+  expect(text('[part=clock-hour]')).toBe('15');
+  expect(log()).toContain(
+    'clock-view-change {"view":"minute","previousView":"hour"}',
+  );
+  await tap('.mark[data-value="25"]');
+  expect(String(el.getValue())).toContain('15:25');
+});
+
+test('a time range on one day keeps the end after the start', async () => {
+  const { el, all, $, text, log } = await open('DATE-A07-F19');
+  expect(($('[part=input]') as HTMLInputElement).value).toBe('09:00 – 17:30');
+  const select = (edge: string, unit: string) =>
+    all(`select[data-time=${edge}][data-unit=${unit}]`)[0] as HTMLSelectElement;
+  const off = (edge: string, unit: string) =>
+    [...select(edge, unit).options]
+      .filter((o) => o.disabled)
+      .map((o) => o.value);
+  expect(off('end', 'hour')).toContain('08');
+  expect(off('end', 'hour')).not.toContain('10');
+  el.setRangeTimeValue('start', '18:00');
+  await el.updateComplete;
+  expect(($('[part=input]') as HTMLInputElement).value).toBe('18:00 – 18:30');
+  expect(text('[part=duration]')).toBe('30m');
+  expect(log()).toContain('"minutes":30');
+});
+
+test('each end of a date-time range has its own tab and time', async () => {
+  const { el, all, tap, day, log } = await open('DATE-A07-F20');
+  await tap(day('2024-03-18'));
+  await tap(day('2024-03-20'));
+  el.activeEnd = 'start';
+  el.requestUpdate();
+  await el.updateComplete;
+  const fields = () => all('[part=time-field]');
+  expect(fields()).toHaveLength(1);
+  await tap('#range-tab-end');
+  expect(all('#range-tab-end')[0]!.getAttribute('aria-selected')).toBe('true');
+  expect(all('[role=tabpanel]')[0]!.getAttribute('aria-labelledby')).toBe(
+    'range-tab-end',
+  );
+  expect(log()).toContain('range-endpoint-change {"endpoint":"end"}');
+  expect(el.getRangeDateTimes()).toEqual({
+    start: '2024-03-18T10:00',
+    end: '2024-03-20T18:00',
+  });
 });

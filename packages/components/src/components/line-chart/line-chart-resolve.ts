@@ -194,6 +194,7 @@ function createSeries(
       def.label ??
       (input.series.length ? input.seriesName(i + 1) : input.valueKey),
     visible: def.visible !== false && !input.hidden?.has(id),
+    isOff: def.visible === false,
     curve: def.curve ?? input.curve,
     missing,
     markers: resolveMarkers(def, input, i),
@@ -209,7 +210,10 @@ function createSeries(
     area: def.area === true ? {} : def.area || undefined,
     bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
     noLine: def.noLine === true,
+    linkedTo: def.linkedTo,
+    decimation: def.decimation,
     decimate: def.decimate,
+    simplify: def.simplify ? (def.simplifyTolerance ?? 0.5) : undefined,
     unit: def.unit,
     precision: def.precision,
     format: def.format,

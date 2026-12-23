@@ -83,8 +83,9 @@ export function getTickInstants(
   width: number,
   time: TimeText,
 ) {
-  const min = Math.min(...instants);
-  const max = Math.max(...instants);
+  // The instants are in order.
+  const min = instants[0]!;
+  const max = instants.at(-1)!;
   const interval = getTickInterval(chart, max - min, width);
   const found = min === max ? [min] : getTimeTicks(min, max, interval, time);
   return { interval, found };

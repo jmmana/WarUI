@@ -25,6 +25,9 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
     minPeriods: { type: Number, attribute: 'min-periods' },
     maxPeriods: { type: Number, attribute: 'max-periods' },
     showRangeTime: { type: Boolean, attribute: 'show-range-time' },
+    rangeStartPolicy: { attribute: 'range-start-policy' },
+    endpointTabs: { type: Boolean, attribute: 'endpoint-tabs' },
+    contiguousOnly: { type: Boolean, attribute: 'contiguous-only' },
     startTimeEnabled: { type: Boolean, attribute: 'start-time-enabled' },
     endTimeEnabled: { type: Boolean, attribute: 'end-time-enabled' },
     timeRequired: { type: Boolean, attribute: 'time-required' },
@@ -130,6 +133,15 @@ export class DateTimePickerPositionPropertiesBase extends DateTimePickerClockPro
 
   /** Shows start and end time inputs under the calendar. */
   declare showRangeTime: boolean | undefined;
+
+  /** What a start moved past the end does to it: keep the minimum duration, or empty it. */
+  declare rangeStartPolicy: 'shift' | 'clear' | undefined;
+
+  /** Start and End tabs: the time panel edits one end at a time. */
+  declare endpointTabs: boolean | undefined;
+
+  /** Refuses a range that spans disabled days or times. */
+  declare contiguousOnly: boolean | undefined;
 
   declare startTimeEnabled: boolean | undefined;
 

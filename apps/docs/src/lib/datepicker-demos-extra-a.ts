@@ -99,12 +99,6 @@ export const extraDemosA: Record<string, Feature> = {
     },
     setup: (h) => options(h, 'fiscalYearStartMonth', [1, 4, 7, 10]),
   },
-  'DATE-A04-F19': {
-    title: 'Linked vs independent panels',
-    behaviour: 'Two months are shown side by side and move together.',
-    props: { display: 'inline', numberOfMonths: 2, now },
-    setup: (h) => options(h, 'numberOfMonths', [1, 2, 3]),
-  },
   'DATE-A04-F21': {
     title: 'View transition animations with reduced motion',
     behaviour: 'Popup animation can be chosen or turned off.',

@@ -22,8 +22,9 @@ export function conformance(host: MultiSelectHost): MultiSelectConformanceCheck[
 export function formStateRestoreCallback(host: MultiSelectHost, state: unknown): void {
   if (!host.restoreState) return;
   let values = multiSelectRestoreValues(state, undefined);
-  // A delimited field saved one joined text.
-  if (host.serializeMode === 'delimited')
+  // What `syncForm` saves is the list of values. Any other delimited state is one joined text.
+  const isSavedList = typeof state === 'string' && state.startsWith('[');
+  if (host.serializeMode === 'delimited' && !isSavedList)
     values = values.flatMap((v) => String(v).split(host.delimiter));
   host.model.setValue(values, {
     force: true,
@@ -116,9 +117,21 @@ export function syncForm(host: MultiSelectHost): void {
     const data = new FormData();
     for (const [key, text] of getFormEntries(host))
       data.append(key, text);
-    setInternalsFormValue(host.internals, data);
+    setInternalsFormValue(host.internals, data, getFormState(host));
   }
   syncValidity(host);
+}
+
+/**
+ * What the browser keeps to restore the field: the values themselves, because
+ * the submitted texts depend on the submit mode. Undefined when they cannot be written.
+ */
+function getFormState(host: MultiSelectHost): string | undefined {
+  try {
+    return JSON.stringify(host.model.values);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The name and text pairs the field submits, mapped by submitValue when set. */

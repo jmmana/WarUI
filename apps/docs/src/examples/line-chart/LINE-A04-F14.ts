@@ -1,4 +1,8 @@
-import { lineChartExample } from '../../lib/line-chart-example.js';
+import {
+  button,
+  lineChartExample,
+  note,
+} from '../../lib/line-chart-example.js';
 
 export default lineChartExample({
   featureId: 'LINE-A04-F14',
@@ -29,6 +33,23 @@ export default lineChartExample({
       },
       { id: 'b', yField: 'b', name: 'B' },
     ],
-    setup: (chart, target) => {},
+    setup: (chart, target) => {
+      const say = note(target);
+      chart.addEventListener('war-crossover', (event) => {
+        const { positions } = (
+          event as CustomEvent<{ positions: { index: number }[] }>
+        ).detail;
+        say(
+          `${positions.length} crossings at ${positions.map((p) => p.index.toFixed(2)).join(', ')}`,
+        );
+      });
+      button(target, 'Regenerate', () => {
+        chart.data = ['Jan', 'Feb', 'Mar', 'Apr'].map((month) => ({
+          month,
+          a: Math.round(Math.random() * 9),
+          b: Math.round(Math.random() * 9),
+        }));
+      });
+    },
   },
 });

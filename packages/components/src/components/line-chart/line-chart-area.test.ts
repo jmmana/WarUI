@@ -31,7 +31,8 @@ async function mount(
   return chart;
 }
 const q = (c: WarLineChart, sel: string) => [
-  ...c.shadowRoot!.querySelectorAll(sel),
+  // The legend has swatch copies of the fills; count the plot's only.
+  ...c.shadowRoot!.querySelector('svg[part="svg"]')!.querySelectorAll(sel),
 ];
 afterEach(() => (document.body.innerHTML = ''));
 const A = [
@@ -212,7 +213,7 @@ describe('areas and bands (A04)', () => {
   });
   it('LINE-A04-F18 legend swatch is available per series', async () => {
     const c = await mount({ series: [{ id: 's', yField: 'w', area: true }] });
-    expect(q(c, '.legend .swatch')).toHaveLength(1);
+    expect(c.shadowRoot!.querySelectorAll('.legend .swatch')).toHaveLength(1);
   });
   it('LINE-A04-F19 fills sit below lines, above fills can be chosen', async () => {
     const c = await mount({

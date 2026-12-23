@@ -31,6 +31,7 @@ export class TimePanelController extends TimePanelDial {
       preview: this.preview,
       h12: h.hourCycle() === 'h12',
       inner: o.clockInnerRing,
+      split: this.splitHours(),
       pm: (parts?.hour ?? 0) >= 12,
       withSeconds: h.withSeconds(),
       locked: h.locked(),
@@ -49,6 +50,7 @@ export class TimePanelController extends TimePanelDial {
       onPointerDown: this.down,
       onPointerMove: this.move,
       onPointerUp: this.up,
+      onPointerLeave: this.leave,
       label: (text) => h.digits(text),
       t: (key, fallback, values) => h.t(key, fallback, values),
       proxy: this.proxy(
