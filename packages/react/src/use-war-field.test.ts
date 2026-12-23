@@ -49,14 +49,14 @@ async function mount<P extends object>(
           }
         },
       },
-      createElement(Child<P>, { ...props, formRef: ref }),
+      createElement(Child, { ...props, formRef: ref }),
     );
   }
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   const render = async (props: P) => {
     await act(() =>
-      Promise.resolve(root.render(createElement(Page<P>, props))),
+      Promise.resolve(root.render(createElement(Page, props))),
     );
   };
   await render(first);
