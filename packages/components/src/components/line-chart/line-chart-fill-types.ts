@@ -26,13 +26,15 @@ export interface LineBandPayload {
   intervals: LineBandInterval[];
 }
 
-export interface LineLinkOptions {
+export interface LineFillSeriesOptions {
   /** Id of the line this band belongs to: same colour, legend entry and visibility. */
   linkedTo?: string;
+  /** `minmax` draws the fills and bands with what each pixel column can show. */
+  decimation?: 'none' | 'minmax';
 }
 
 /** What linking adds to a resolved series. */
-export interface LineLinkState extends LineLinkOptions {
+export interface LineFillSeriesState extends LineFillSeriesOptions {
   /** The link has been applied. */
   isJoined?: boolean;
   /** The line it is linked to draws it and lists it. */

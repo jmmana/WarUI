@@ -1,6 +1,6 @@
 import type {
-  LineLinkOptions,
-  LineLinkState,
+  LineFillSeriesOptions,
+  LineFillSeriesState,
 } from './line-chart-fill-types.js';
 import type { LineScene } from './line-chart-scene.js';
 import type { LineChartHost } from './line-chart-host.js';
@@ -97,7 +97,7 @@ export type LinePaletteName = 'default' | 'cool' | 'mono';
 
 export type LineColorAssignment = 'byIndex' | 'byId';
 
-export interface LineSeriesOptions extends LineLinkOptions {
+export interface LineSeriesOptions extends LineFillSeriesOptions {
   id?: string;
   name?: string;
   /** Bar-chart compatible alias of `yField`. */
@@ -153,7 +153,7 @@ export interface LinePoint {
   raw: number | null;
 }
 
-export interface ResolvedSeries extends LineLinkState {
+export interface ResolvedSeries extends LineFillSeriesState {
   id: string;
   name: string;
   visible: boolean;

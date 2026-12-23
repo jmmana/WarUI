@@ -23,6 +23,7 @@ import {
 import { applyFillEmphasis } from '../parts/area-emphasis.js';
 import { emitBandHover } from '../parts/area-hover.js';
 import { renderFillMotion } from '../parts/area-motion.js';
+import { getThinnedEdges } from '../parts/area-thin.js';
 import type { LineChartHost } from '../line-chart-host.js';
 
 /** What the area module reads from the chart. */
@@ -143,6 +144,17 @@ function getEdge(
   );
 }
 
+/** The edges as drawn: every point, or the pixel columns of `decimation`. */
+function getDrawnEdges(
+  s: ResolvedSeries,
+  top: (XY | null)[],
+  bottom: (XY | null)[],
+) {
+  return s.decimation === 'minmax'
+    ? getThinnedEdges(top, bottom)
+    : ([top, bottom] as const);
+}
+
 /** The area path of one series: signed halves against `between`, or one filled shape. */
 function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
   const { dom, at } = c;
@@ -167,7 +179,8 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
   const { fill, defs } = resolveAreaPaint(s, c, a.color ?? s.color);
   const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
   if (a.signed && otherPts) {
-    const polys = getSignedPolygons(cut(topPts), cut(otherPts));
+    const [a1, a2] = getDrawnEdges(s, cut(topPts), cut(otherPts));
+    const polys = getSignedPolygons(a1, a2);
     const { above, below } = dom.reverse
       ? { above: a.signed.below, below: a.signed.above }
       : a.signed;
@@ -184,7 +197,8 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
       ...paths(polys.below, 'below', below),
     ];
   }
-  const d = areaPath(cut(topPts), cut(bottom), s.curve, mode === 'connect', {
+  const [drawnTop, drawnBottom] = getDrawnEdges(s, cut(topPts), cut(bottom));
+  const d = areaPath(drawnTop, drawnBottom, s.curve, mode === 'connect', {
     tension: s.tension,
     clamp: s.clamp,
   });
@@ -206,13 +220,8 @@ export function renderFills(
       const e = bandOf(host, s, b);
       const fill = (values: (number | null)[]) =>
         c.mk(s.missing === 'zero' ? values.map((v) => v ?? 0) : values);
-      const d = areaPath(
-        fill(e.high),
-        fill(e.low),
-        s.curve,
-        s.missing === 'connect',
-        {},
-      );
+      const [high, low] = getDrawnEdges(s, fill(e.high), fill(e.low));
+      const d = areaPath(high, low, s.curve, s.missing === 'connect', {});
       parts.push(
         svg`<path class="band" part="band" data-band=${bi} d=${d} fill=${b.color ?? s.color} fill-opacity=${b.opacity ?? 0.15}></path>`,
       );
