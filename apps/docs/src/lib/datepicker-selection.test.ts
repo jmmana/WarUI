@@ -156,6 +156,18 @@ test('A05-F12 week value', async () => {
   });
 });
 
+test('A05-F08/F12 controls change the live picker', async () => {
+  const module = await import('../examples/date-picker/DATE-A05-F12.ts');
+  expect(module.default.controls.map((c) => c.name)).toEqual([
+    'weekNumbering',
+    'valueFormat',
+  ]);
+  const target = document.createElement('div');
+  document.body.append(target);
+  await module.default.render(target, { valueFormat: '' });
+  expect(target.querySelector('war-date-time-picker')!.valueFormat).toBe('');
+});
+
 test('A05-F09 length limits', async () => {
   const c = await open('DATE-A05-F09');
   await c.tap(c.day('2024-03-11'));

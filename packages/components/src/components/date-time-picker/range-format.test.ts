@@ -49,6 +49,32 @@ describe('range serialization and partial ranges', () => {
     });
   });
 
+  it('still announces the start day when the partial change is held back', async () => {
+    const { picker, events } = await mount({
+      selection: 'range',
+      emitPartialRange: false,
+      rangeAnnouncements: true,
+    });
+    const messages: string[] = [];
+    picker.addEventListener('war-announce', (event) =>
+      messages.push((event as CustomEvent<{ message: string }>).detail.message),
+    );
+    picker.setRange('2024-03-20');
+    expect(events).toHaveLength(0);
+    expect(messages[0]).toMatch(/^Start date .*, choose an end date$/);
+  });
+
+  it('turns text that is not a day into null with value-format', async () => {
+    const { picker } = await mount({
+      selection: 'range',
+      valueFormat: 'dd/MM/yyyy',
+    });
+    picker.setRangeOutput({ start: 'junk', end: '' });
+    expect(picker.getRange()).toEqual({ start: null, end: null });
+    picker.setRangeOutput({ start: '2024-99-99', end: '20/03/2024' });
+    expect(picker.getRange()).toEqual({ start: null, end: '2024-03-20' });
+  });
+
   it('writes the output in value-format', async () => {
     const { picker } = await mount({
       selection: 'range',
@@ -95,5 +121,57 @@ describe('week value serialization', () => {
       value: '2024-12-29',
     });
     expect(picker.getValue()).toEqual(expected);
+  });
+
+  // 2025-W01 runs from Monday 2024-12-30 to Sunday 2025-01-05.
+  it.each([
+    [1, '2024-12-30'],
+    [0, '2024-12-29'],
+    [6, '2024-12-28'],
+  ])(
+    'reads every day of a week that starts on %i across the year',
+    async (firstDay, first) => {
+      for (let offset = 0; offset < 7; offset += 1) {
+        const value = new Date(Date.parse(first) + offset * 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        const { picker } = await mount({
+          mode: 'week',
+          valueFormat: 'week',
+          weekStartsOn: firstDay,
+          value,
+        });
+        expect(picker.getValue(), value).toEqual(expected);
+      }
+    },
+  );
+
+  it('keeps the week written as text for every week start', async () => {
+    for (let weekStartsOn = 0; weekStartsOn < 7; weekStartsOn += 1) {
+      const { picker } = await mount({
+        mode: 'week',
+        valueFormat: 'week',
+        weekStartsOn,
+        value: '2025-W01',
+      });
+      expect(picker.getValue(), String(weekStartsOn)).toEqual(expected);
+    }
+  });
+
+  it('accepts week 53 only in a year that has it', async () => {
+    const { picker } = await mount({
+      mode: 'week',
+      valueFormat: 'week',
+      value: '2020-W53',
+    });
+    expect(picker.getValue()).toEqual({
+      week: '2020-W53',
+      start: '2020-12-28',
+      end: '2021-01-03',
+    });
+    for (const value of ['2021-W53', '2025-W54', '2025-W00', 'junk']) {
+      const invalid = await mount({ mode: 'week', valueFormat: 'week', value });
+      expect(invalid.picker.getValue(), value).toBeNull();
+    }
   });
 });

@@ -218,13 +218,12 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
   }
   host.lastEmitted = { ...range };
   const complete = !!(range.start && range.end);
-  if (host.emitPartialRange === false && range.start && !range.end) {
-    syncForm(host);
-    return;
+  // A host that did not ask for partial ranges hears no change, only the prompt.
+  if (!(host.emitPartialRange === false && range.start && !range.end)) {
+    const output = host.getRangeOutput();
+    host.emit('range-change', { value: { ...range }, complete, output });
+    if (complete) host.emit('range-commit', { value: { ...range }, output });
   }
-  const output = host.getRangeOutput();
-  host.emit('range-change', { value: { ...range }, complete, output });
-  if (complete) host.emit('range-commit', { value: { ...range }, output });
   if (host.announce || host.rangeAnnouncements) {
     const text = !range.start
       ? 'Range cleared'
