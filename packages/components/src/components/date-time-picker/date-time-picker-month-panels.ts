@@ -18,11 +18,22 @@ export function handleScrollToMonth(host: DateTimePickerHost, target: number | s
   if (!el)
     return handlePanelCall(host, () => handleScrollToMonth(host, target));
   let index = target;
+  const extend = host.mode === 'date';
   if (typeof target === 'string') {
     const base_ = host.scrollBase ?? host.cursor;
     const base = wallParts(base_);
     const want = wallParts(dayWall(target) ?? base_);
     index = (want.year - base.year) * 12 + want.month - base.month;
+  }
+  // A month the list does not reach yet, with no limit that way, is added.
+  const past = (index as number) - getScrollTotal(host) + 1;
+  const early = typeof target === 'string' && (index as number) < 0 && host.min === undefined;
+  if (extend && (early || (past > 0 && host.max === undefined))) {
+    if (early) host.scrollBase = dayWall(target) ?? host.scrollBase;
+    else host.scrollExtra += past;
+    host.requestUpdate();
+    void host.updateComplete.then(() => handleScrollToMonth(host, target));
+    return true;
   }
   index = Math.min(Math.max(index as number, 0), getScrollTotal(host) - 1);
   const heights = Array.from(

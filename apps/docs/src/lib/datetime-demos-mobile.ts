@@ -1,3 +1,4 @@
+import { check } from './datetime-example.js';
 import type { Feature } from './datetime-feature.js';
 
 const sheet = (extra: Record<string, unknown> = {}) => ({
@@ -45,6 +46,31 @@ export const mobileDemos: Record<string, Feature> = {
     title: 'Swipe navigation between months',
     behaviour: 'Swipe left or right on the grid with a finger or pen.',
     props: { swipeNavigation: true },
+  },
+  'DATE-A17-F07': {
+    title: 'Vertical continuous month scroll',
+    behaviour:
+      'Open the calendar and scroll through the months from June 2023 to December 2024. Only the months in view and one buffer month on each side are in the page. Names used elsewhere map to: mobileNavigation "vertical-scroll" is scrollMode, scrollMonthsBuffer is overscanMonths, scrollToDate() is scrollToMonth() with a day, smooth is scrollBehavior.',
+    props: sheet({
+      mobilePresentation: 'fullscreen',
+      scrollMode: true,
+      virtualize: true,
+      overscanMonths: 1,
+      scrollBehavior: 'smooth',
+      stickyMonthHeaders: true,
+      min: '2023-06-01',
+      max: '2024-12-31',
+    }),
+    controls: [
+      check('scrollMode', 'Vertical scroll (off: swipe)', true),
+      check('stickyMonthHeaders', 'stickyMonthHeaders', true),
+    ],
+    setup: ({ el, button }) => {
+      button('Jump to November 2024', () => {
+        el.show();
+        el.scrollToMonth('2024-11-01');
+      });
+    },
   },
   'DATE-A17-F08': {
     title: 'Swipe-to-dismiss sheet',
