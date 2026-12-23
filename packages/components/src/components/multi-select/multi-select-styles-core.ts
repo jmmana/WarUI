@@ -105,7 +105,7 @@ export const MULTI_SELECT_CORE_STYLES = css`
       }
       @media (forced-colors: active) {
         :host([data-state='invalid']) [part='base'] {
-          border: 2px solid Mark;
+          border: 2px solid CanvasText;
         }
       }
       :host([disabled]) {
