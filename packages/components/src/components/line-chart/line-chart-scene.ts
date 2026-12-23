@@ -15,6 +15,7 @@ import {
   resolveSecondAxis,
 } from './line-chart-plot.js';
 import { getLinePart, getTimePart } from './line-chart-parts.js';
+import type { TimeScale } from './parts/time-axis.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
@@ -145,7 +146,11 @@ export function createScene(chart: LineChartHost) {
   const cats = chart.resolved.categories;
   const { domain, plot } = measureSizedPlot(chart, width, height);
   const { left, top, pw, ph } = plot;
-  const time = getTimePart(chart)?.createTimeScale(chart, left, pw);
+  const time: TimeScale | undefined = getTimePart(chart)?.createTimeScale(
+    chart,
+    left,
+    pw,
+  );
   const isEdge = chart.xAxis?.placement === 'edge';
   const xAt = time?.xAt ?? createXScale(cats.length, isEdge, left, pw);
   const yAt = createValueScale(domain, top, ph);

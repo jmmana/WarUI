@@ -1,7 +1,6 @@
 import type { LineMarkerPos } from './line-chart-markers.js';
 import type { LineShaped } from './line-chart-data.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
-import type { WarElement } from '../../base/war-element.js';
 import type { WarLineChart } from './war-line-chart.js';
 
 /** Private members of WarLineChart that the split files use. */

@@ -219,12 +219,21 @@ function renderTimeAxis(
   ${ticks.map(({ x, text }) => svg`<text x=${x} y=${y} dy=${rot ? '0.35em' : nothing} text-anchor=${anchor(x, text)} transform=${rot ? `rotate(${rot} ${x} ${y})` : nothing}>${text}</text>`)}</g>`;
 }
 
+/** What the scene asks of a time axis. */
+export interface TimeScale {
+  /** The position of a category index. */
+  xAt: (index: number) => number;
+  /** The positions of the ticks. */
+  grid: number[];
+  render: (scene: LineScene) => unknown;
+}
+
 /** Positions, grid and drawing over `width` pixels from `left`; undefined without instants. */
 export function createTimeScale(
   chart: LineChartHost,
   left: number,
   width: number,
-) {
+): TimeScale | undefined {
   const known = instantsByChart.get(chart);
   const instants = chart.resolved.categories.map((c) => known?.get(c) ?? NaN);
   if (!instants.length || instants.some(Number.isNaN)) return undefined;
