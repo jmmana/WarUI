@@ -110,8 +110,18 @@ type NativeElement = HTMLElement & {
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  descriptorProviders?:
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined;
+  progressiveDescriptors?: boolean | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  inheritMetadata?: boolean | undefined;
+  metaMergeStrategy?: 'deep' | 'override' | undefined;
   mergeFieldStrategies?:
     { readonly constraints?: 'override' | 'intersect' } | undefined;
   schema?: unknown;
@@ -152,6 +162,9 @@ type NativeElement = HTMLElement & {
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
       (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
+      (war-variant-change)="handleonVariantChange($event)"
+      (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
+      (war-metadata-recomputed)="handleonMetadataRecomputed($event)"
       (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
     >
@@ -243,10 +256,21 @@ export class WarPropertyGrid {
   readonly descriptorSources = input<
     readonly WarPropertyDescriptorSource[] | undefined
   >();
+  readonly descriptorProviders = input<
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined
+  >();
+  readonly progressiveDescriptors = input<boolean | undefined>();
+  readonly loadingTemplate = input<(() => unknown) | undefined>();
   readonly sourcePrecedence = input<
     readonly WarPropertyDescriptorSource[] | undefined
   >();
   readonly mergeStrategy = input<WarPropertyMergeStrategy | undefined>();
+  readonly inheritMetadata = input<boolean | undefined>();
+  readonly metaMergeStrategy = input<'deep' | 'override' | undefined>();
   readonly mergeFieldStrategies = input<
     { readonly constraints?: 'override' | 'intersect' } | undefined
   >();
@@ -304,6 +328,9 @@ export class WarPropertyGrid {
     output<CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>>();
   readonly descriptorDiagnostics =
     output<CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>>();
+  readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
+  readonly descriptorLoadError = output<CustomEvent<{ error: unknown }>>();
+  readonly metadataRecomputed = output<CustomEvent<{ keys: string[] }>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
 
@@ -382,8 +409,17 @@ export class WarPropertyGrid {
       syncProp(control, 'descriptorOverrides', this.descriptorOverrides());
       syncProp(control, 'descriptorSource', this.descriptorSource());
       syncProp(control, 'descriptorSources', this.descriptorSources());
+      syncProp(control, 'descriptorProviders', this.descriptorProviders());
+      syncProp(
+        control,
+        'progressiveDescriptors',
+        this.progressiveDescriptors(),
+      );
+      syncProp(control, 'loadingTemplate', this.loadingTemplate());
       syncProp(control, 'sourcePrecedence', this.sourcePrecedence());
       syncProp(control, 'mergeStrategy', this.mergeStrategy());
+      syncProp(control, 'inheritMetadata', this.inheritMetadata());
+      syncProp(control, 'metaMergeStrategy', this.metaMergeStrategy());
       syncProp(control, 'mergeFieldStrategies', this.mergeFieldStrategies());
       syncProp(control, 'schema', this.schema());
       syncProp(control, 'schemaOptions', this.schemaOptions());
@@ -529,6 +565,24 @@ export class WarPropertyGrid {
     }>;
 
     this.descriptorDiagnostics.emit(customEvent);
+  }
+
+  protected handleonVariantChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ from: string; to: string }>;
+
+    this.variantChange.emit(customEvent);
+  }
+
+  protected handleonDescriptorLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ error: unknown }>;
+
+    this.descriptorLoadError.emit(customEvent);
+  }
+
+  protected handleonMetadataRecomputed(event: Event): void {
+    const customEvent = event as CustomEvent<{ keys: string[] }>;
+
+    this.metadataRecomputed.emit(customEvent);
   }
 
   protected handleonLocaleChange(event: Event): void {

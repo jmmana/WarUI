@@ -13,6 +13,7 @@ public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPrope
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridVariantChangeDetail([property: JsonPropertyName("from")] string From, [property: JsonPropertyName("to")] string To);
 public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
@@ -89,8 +90,13 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? DescriptorOverrides { get; set; }
     [Parameter] public string? DescriptorSource { get; set; }
     [Parameter] public JsonElement? DescriptorSources { get; set; }
+    [Parameter] public JsonElement? DescriptorProviders { get; set; }
+    [Parameter] public JsonElement? ProgressiveDescriptors { get; set; }
+    [Parameter] public JsonElement? LoadingTemplate { get; set; }
     [Parameter] public JsonElement? SourcePrecedence { get; set; }
     [Parameter] public JsonElement? MergeStrategy { get; set; }
+    [Parameter] public JsonElement? InheritMetadata { get; set; }
+    [Parameter] public string? MetaMergeStrategy { get; set; }
     [Parameter] public JsonElement? MergeFieldStrategies { get; set; }
     [Parameter] public JsonElement? Schema { get; set; }
     [Parameter] public JsonElement? SchemaOptions { get; set; }
@@ -118,6 +124,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridVariantChangeDetail> OnVariantChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorLoadError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMetadataRecomputed { get; set; }
     [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
@@ -170,6 +179,9 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
                 ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
+                ["war-variant-change"] = nameof(ReceiveOnVariantChange),
+                ["war-descriptor-load-error"] = nameof(ReceiveOnDescriptorLoadError),
+                ["war-metadata-recomputed"] = nameof(ReceiveOnMetadataRecomputed),
                 ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
             });
@@ -243,8 +255,13 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["descriptorOverrides"] = DescriptorOverrides,
             ["descriptorSource"] = DescriptorSource,
             ["descriptorSources"] = DescriptorSources,
+            ["descriptorProviders"] = DescriptorProviders,
+            ["progressiveDescriptors"] = ProgressiveDescriptors,
+            ["loadingTemplate"] = LoadingTemplate,
             ["sourcePrecedence"] = SourcePrecedence,
             ["mergeStrategy"] = MergeStrategy,
+            ["inheritMetadata"] = InheritMetadata,
+            ["metaMergeStrategy"] = MetaMergeStrategy,
             ["mergeFieldStrategies"] = MergeFieldStrategies,
             ["schema"] = Schema,
             ["schemaOptions"] = SchemaOptions,
@@ -353,6 +370,24 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorDiagnostics(JsonElement detail)
     {
         await OnDescriptorDiagnostics.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVariantChange(WarPropertyGridVariantChangeDetail detail)
+    {
+        await OnVariantChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorLoadError(JsonElement detail)
+    {
+        await OnDescriptorLoadError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMetadataRecomputed(JsonElement detail)
+    {
+        await OnMetadataRecomputed.InvokeAsync(detail);
     }
 
     [JSInvokable]

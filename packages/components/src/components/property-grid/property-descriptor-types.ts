@@ -75,6 +75,8 @@ export interface WarPropertyEditorContext {
   readonly readOnly: boolean;
   /** The descriptor's `editorOptions`, as given. */
   readonly editorOptions?: unknown;
+  /** The descriptor's `meta`. */
+  readonly meta?: Readonly<Record<string, unknown>>;
   /** True when the selected objects hold different values. */
   readonly mixed: boolean;
   /** Writes a new value; false when it was invalid or the change was canceled. */
@@ -88,7 +90,12 @@ export interface WarPropertyEditorContext {
 export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
 
 /** Optional metadata of one property. Without it the type comes from the value. */
-export interface WarPropertyDescriptor {
+export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
+  /**
+   * Data of your own: units, icons, permission tags. It reaches editors,
+   * predicates and `war-value-change`; the grid never reads it.
+   */
+  readonly meta?: Meta;
   readonly label?: string;
   /** A built-in type, or a name registered in `editors`. */
   readonly type?: WarPropertyType | (string & {});
@@ -114,7 +121,10 @@ export interface WarPropertyDescriptor {
   /** Lower numbers come first; properties without it keep their order. */
   readonly order?: number;
   readonly readOnly?: boolean | ((object: object) => boolean);
-  readonly readOnlyWhen?: (object: object) => boolean;
+  readonly readOnlyWhen?: (
+    object: object,
+    descriptor: WarPropertyDescriptor,
+  ) => boolean;
   /** Why it cannot be edited; shown as a tooltip and read aloud. */
   readonly readOnlyReason?: string;
   readonly hidden?: boolean;
@@ -125,9 +135,30 @@ export interface WarPropertyDescriptor {
     descriptor: WarPropertyDescriptor,
   ) => boolean;
   readonly options?: readonly WarPropertyOption[];
+  /**
+   * Loads the options when the editor gets the focus, and again for what is
+   * typed in a combo.
+   */
+  readonly optionsProvider?: (
+    search: string,
+    signal: AbortSignal,
+  ) => PromiseLike<readonly WarPropertyOption[]>;
+  /** False asks the provider every time. */
+  readonly cacheOptions?: boolean;
   /** Accepts a value that is not one of the `options`. */
   readonly allowCustomValue?: boolean;
-  readonly constraints?: WarPropertyConstraints;
+  /** Limits, or a function of the object that returns them. */
+  readonly constraints?:
+    | WarPropertyConstraints
+    | ((
+        object: never,
+        descriptor: WarPropertyDescriptor,
+      ) => WarPropertyConstraints);
+  /**
+   * The keys of the object a function of this descriptor reads; without them
+   * it runs again after every change.
+   */
+  readonly dependsOn?: readonly string[];
   /** Replaces the comparison of the value with `defaultValue`. */
   readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
   readonly min?: number;
@@ -172,9 +203,10 @@ export interface WarPropertyDescriptor {
 }
 
 /** An entry of a `children` list. */
-export type WarPropertyDescriptorEntryLike = WarPropertyDescriptor & {
-  readonly key: string;
-};
+export type WarPropertyDescriptorEntryLike<Meta = Record<string, unknown>> =
+  WarPropertyDescriptor<Meta> & {
+    readonly key: string;
+  };
 
 /** Descriptors by property key. */
 export type WarPropertyDescriptors = Readonly<
@@ -182,7 +214,9 @@ export type WarPropertyDescriptors = Readonly<
 >;
 
 /** A descriptor that names its property, for the list form. */
-export interface WarPropertyDescriptorEntry extends WarPropertyDescriptor {
+export interface WarPropertyDescriptorEntry<
+  Meta = Record<string, unknown>,
+> extends WarPropertyDescriptor<Meta> {
   /** A property name, or a dotted path such as `style.width`. */
   readonly key: string;
 }
@@ -207,6 +241,16 @@ export interface WarPropertySchemaOptions {
   readonly locale?: string;
   /** `false` ignores the `x-war-*` keywords. */
   readonly extensions?: boolean;
+  /** The object the composition words are decided with. */
+  readonly value?: unknown;
+  /** How far a `$ref` is followed; 8 unless said. */
+  readonly maxRefDepth?: number;
+  /** Gives the schema of a `$ref` to another document; nothing is fetched. */
+  readonly refResolver?: (ref: string) => unknown;
+  /** What names the branches of `oneOf`: a `const`, `title` or the number. */
+  readonly variantSelector?: 'const' | 'title' | 'index';
+  /** The branch picked by hand, by dotted path. */
+  readonly variants?: Readonly<Record<string, number>>;
   /** Keywords of your own, each with what it adds to the descriptor. */
   readonly keywordMapping?: Readonly<
     Record<string, (value: unknown, schema: object) => object>

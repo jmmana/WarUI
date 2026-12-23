@@ -12,6 +12,11 @@ import {
 import { getSchemaDescriptors } from './schema-descriptors.js';
 import { validateDescriptors } from './validate-descriptors.js';
 import { getLocalized } from './localize.js';
+import { getDerived } from './derive.js';
+import { getChosen, getSchemaStamp, setVariants } from './schema-variants.js';
+import { getJoined, getProvided } from './async-sources.js';
+import { getState } from './grid-state.js';
+import { getPath } from './object-path.js';
 import type {
   WarPropertyDescriptor,
   WarPropertyDescriptorDiagnostic,
@@ -63,15 +68,25 @@ function getMistakesOf(
   });
 }
 
-/** One pass: reads every source, merges them and checks them. */
-function createResolution(
+const getDecoratedOf = (
   host: WarPropertyGrid,
-  decorated: readonly WarPropertyDescriptorEntry[],
-): Resolution {
+): readonly WarPropertyDescriptorEntry[] => {
+  const target = getTarget(host);
+  return target ? getDecoratedDescriptors(target, host) : [];
+};
+
+/** What every source says, before the merge, and what is wrong with it. */
+export function getSources(
+  host: WarPropertyGrid,
+  decorated = getDecoratedOf(host),
+) {
   const only = host.descriptorSource;
   const found: WarPropertyDescriptorDiagnostic[] = [];
   const sources: Sources = {};
-  const explicit = !only || only === 'explicit' ? host.descriptors : undefined;
+  let explicit = !only || only === 'explicit' ? host.descriptors : undefined;
+  const provided = !only || only === 'explicit' ? getProvided(host) : undefined;
+  // What is written on the grid wins over what arrived.
+  if (provided) explicit = getJoined([provided, explicit]);
   if (explicit) {
     sources.explicit = getSourceMap(explicit);
     found.push(...getMistakesOf(host, explicit, 'explicit'));
@@ -86,11 +101,23 @@ function createResolution(
       ...host.schemaOptions,
       keywordMapping: host.schemaKeywordMapping,
       locale: getLocale(host),
+      value: getTarget(host),
+      variants: getChosen(host),
     });
+    setVariants(host, read.variants);
     isFailed = !read.valid;
     sources.schema = getSourceMap(read.descriptors);
     found.push(...read.diagnostics);
   }
+  return { sources, explicit, found, isFailed };
+}
+
+/** One pass: reads every source, merges them and checks them. */
+function createResolution(
+  host: WarPropertyGrid,
+  decorated: readonly WarPropertyDescriptorEntry[],
+): Resolution {
+  const { sources, explicit, found, isFailed } = getSources(host, decorated);
   const set = createSet(host, sources, explicit, found);
   return { ...set, isFailed, diagnostics: getUniqueDiagnostics(found) };
 }
@@ -115,7 +142,7 @@ function createSet(
 /** The descriptors of the grid; worked out again when a source changes. */
 export function getHostDescriptors(host: WarPropertyGrid): Resolution {
   const target = getTarget(host);
-  const decorated = target ? getDecoratedDescriptors(target) : [];
+  const decorated = getDecoratedOf(host);
   const from = [
     host.descriptors,
     host.schema,
@@ -125,10 +152,14 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.sourcePrecedence,
     host.mergeStrategy,
     host.mergeFieldStrategies,
+    host.metaMergeStrategy,
+    host.inheritMetadata,
     host.schemaOptions,
     host.schemaKeywordMapping,
     host.editors,
     getLocale(host),
+    getProvided(host),
+    getSchemaStamp(host),
     host.sourcePrecedence || host.mergeStrategy === 'intersection'
       ? target
       : undefined,
@@ -169,7 +200,10 @@ export function getPathDescriptor(
 ): EffectiveDescriptor {
   const { map } = getHostDescriptors(host);
   const found = getOverridden(host, path, resolveDescriptor(map, path));
-  return getEffective(getLocalized(host, path, found));
+  const [target] = getState(host).targets;
+  const parent = getPath(target, path.slice(0, -1)) as object | undefined;
+  const derived = getDerived(host, path, parent, found);
+  return getEffective(getLocalized(host, path, derived));
 }
 
 /** The descriptor of one child of a row, with the rules of the host. */
@@ -185,5 +219,6 @@ export function getChildDescriptor(
       : {});
   const path = [...parent.path, key];
   const ruled = getRuled(host, path, given, parent.values);
-  return getEffective(getLocalized(host, path, ruled));
+  const derived = getDerived(host, path, parent.values[0], ruled);
+  return getEffective(getLocalized(host, path, derived));
 }

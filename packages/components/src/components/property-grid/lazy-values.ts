@@ -1,5 +1,6 @@
 /** Properties whose value is loaded when their row is first opened. */
 import { createNodeCopy, getPath, setPath } from './object-path.js';
+import { closeSignals } from './abort-signals.js';
 import { getRowId, getState } from './grid-state.js';
 import { parsePath } from './object-path.js';
 import type { PropertyRow } from './property-row.js';
@@ -99,6 +100,7 @@ export function closeLoad(host: WarPropertyGrid, id: string): void {
 
 /** Aborts every load that is still running. */
 export function closeLoads(host: WarPropertyGrid): void {
+  closeSignals(host);
   for (const id of getState(host).loads.keys()) closeLoad(host, id);
 }
 

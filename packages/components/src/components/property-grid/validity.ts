@@ -1,4 +1,6 @@
 /** `war-validation-change`: after a commit, and when a rule changes. */
+import { getRegion } from './binding.js';
+import { isRecomputed } from './derive.js';
 import { getRowId, getState } from './grid-state.js';
 import type { GridRow } from './property-row.js';
 import type { GridContext } from './features/grid.js';
@@ -37,6 +39,9 @@ export function emitValidityChanges(
     const before = validity.get(row.id) ?? '';
     if (before === row.message) continue;
     validity.set(row.id, row.message);
+    // A limit that moved under the value is not something the user typed.
+    if (isRecomputed(context.host, row.path.join('.')) && row.message)
+      getRegion(context.host).announce(`${row.label}: ${row.message}`);
     emitValidity(context, row.path, row.message);
   }
 }

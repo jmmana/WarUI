@@ -60,3 +60,19 @@ export {
   getSchemaDescriptors,
   type WarPropertySchemaResult,
 } from './schema-descriptors.js';
+export {
+  exportDescriptors,
+  type WarPropertyDescriptorFile,
+  type WarPropertyExport,
+  type WarPropertyExportOptions,
+} from './export-descriptors.js';
+export { exportAsJsonSchema } from './export-json-schema.js';
+export { importDescriptors } from './import-descriptors.js';
+export {
+  getDescriptorProvenance,
+  showProvenanceInspector,
+  type WarPropertyInspectorOptions,
+  type WarPropertyProvenance,
+  type WarPropertyProvenanceValue,
+} from './provenance.js';
+export { invalidateOptions } from './async-options.js';

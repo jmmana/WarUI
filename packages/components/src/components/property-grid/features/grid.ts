@@ -33,6 +33,7 @@ export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
 export * from '../grid-reports.js';
 export { updateFromSource, resolveConflict } from '../refresh.js';
 export { loadAgain } from '../lazy-values.js';
+export { loadFailedProviders } from '../async-sources.js';
 
 /** What the lazy code needs from the element. */
 export interface GridContext {

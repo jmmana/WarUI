@@ -53,6 +53,8 @@ function getTypeChoice(context: GridContext, row: PropertyRow): EditorChoice {
   const custom = getRegistered(context, type);
   if (custom) return { name: type, source, custom };
   let name = BY_TYPE[type] ?? type;
+  // Options that are loaded make a list of a text.
+  if (row.descriptor.optionsProvider && name === 'text') name = 'select';
   // A long list, or one that also takes other values, can be typed in.
   const { allowCustomValue, options } = row.descriptor;
   if (name === 'select' && (allowCustomValue || (options?.length ?? 0) > 500))

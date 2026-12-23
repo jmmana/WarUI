@@ -1,4 +1,5 @@
 /** Translation keys of descriptors, resolved by the host's `translateText`. */
+import { getStaticRules } from './constraints.js';
 import { formatName } from './property-infer.js';
 import type { WarPropertyDescriptor } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
@@ -72,12 +73,13 @@ export function getLocalized(
         label: formatText(host, option.labelKey, found, plain),
       };
     });
-  const message = find(constraints?.messageKey, {
+  const rules = getStaticRules({ constraints });
+  const message = find(rules?.messageKey, {
     label: out['label'] ?? label ?? name,
-    min: constraints?.min ?? descriptor.min,
-    max: constraints?.max ?? descriptor.max,
+    min: rules?.min ?? descriptor.min,
+    max: rules?.max ?? descriptor.max,
   });
-  if (message) out['constraints'] = { ...constraints, message };
+  if (message) out['constraints'] = { ...rules, message };
   return out;
 }
 

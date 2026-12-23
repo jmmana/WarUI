@@ -12,15 +12,13 @@ export function isReadOnlyPath(
   if (host.readOnly) return true;
   const { targets } = getState(host);
   return keys.some((_, end) => {
-    const { readOnly, readOnlyWhen } = getPathDescriptor(
-      host,
-      keys.slice(0, end + 1),
-    );
+    const descriptor = getPathDescriptor(host, keys.slice(0, end + 1));
+    const { readOnly, readOnlyWhen } = descriptor;
     return targets.some(
       (object) =>
-        getFlag(readOnlyWhen, object, false) ||
+        getFlag(readOnlyWhen, object, false, descriptor) ||
         (typeof readOnly === 'function'
-          ? getFlag(readOnly, object, true)
+          ? getFlag(readOnly, object, true, descriptor)
           : Boolean(readOnly)),
     );
   });

@@ -1,4 +1,5 @@
 /** What `createPropertyRow` reads about one property. */
+import type { EffectiveDescriptor } from './constraints.js';
 import { isEqual, getPath, resolveKey } from './object-path.js';
 import { resolveAccessor } from './property-infer.js';
 import type {
@@ -14,13 +15,16 @@ import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
 export const getFlag = (
-  test: ((object: object) => boolean) | undefined,
+  test:
+    | ((object: object, descriptor: WarPropertyDescriptor) => boolean)
+    | undefined,
   object: object,
   fallback: boolean,
+  descriptor: WarPropertyDescriptor,
 ): boolean => {
   if (!test) return fallback;
   try {
-    return Boolean(test(object));
+    return Boolean(test(object, descriptor));
   } catch {
     return fallback;
   }
@@ -41,9 +45,10 @@ export function isLocked(
       const accessor = resolveAccessor(object, key);
       return (
         (accessor !== undefined && !accessor.set) ||
-        (readOnlyWhen !== undefined && getFlag(readOnlyWhen, object, true)) ||
+        (readOnlyWhen !== undefined &&
+          getFlag(readOnlyWhen, object, true, descriptor)) ||
         (typeof readOnly === 'function'
-          ? getFlag(readOnly, object, true)
+          ? getFlag(readOnly, object, true, descriptor)
           : Boolean(readOnly))
       );
     })
@@ -105,7 +110,7 @@ export function isChanged(
 export function getBrokenMessage(
   options: RowOptions,
   parent: Parent,
-  descriptor: WarPropertyDescriptor,
+  descriptor: EffectiveDescriptor,
   values: readonly unknown[],
   label: string,
 ): string {

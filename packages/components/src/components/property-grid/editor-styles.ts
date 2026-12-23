@@ -39,4 +39,25 @@ export const editorStyles = css`
   .segmented .choice:has(:disabled) {
     opacity: 0.6;
   }
+  .loading::before {
+    content: '';
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-inline-end: 0.25em;
+    border: 2px solid currentColor;
+    border-block-start-color: transparent;
+    border-radius: 50%;
+    animation: war-property-spin 0.8s linear infinite;
+  }
+  @keyframes war-property-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading::before {
+      animation: none;
+    }
+  }
 `;

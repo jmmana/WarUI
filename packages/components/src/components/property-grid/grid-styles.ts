@@ -130,4 +130,20 @@ export const gridStyles = css`
   ${layoutStyles}
   ${rowStyles}
   ${bindingStyles}
+  .variants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .variants label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .hidden-text {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;

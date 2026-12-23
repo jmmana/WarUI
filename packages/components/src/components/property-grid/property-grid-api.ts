@@ -178,6 +178,11 @@ export abstract class PropertyGridApi extends WarElement {
     void this.#handle((grid, c) => grid.loadAgain(c.host, path), undefined);
   }
 
+  /** Asks again the `descriptorProviders` that failed. */
+  retryDescriptorLoad(): void {
+    void this.#handle((grid, c) => grid.loadFailedProviders(c.host), undefined);
+  }
+
   /** Focuses the row a circular reference points to. */
   navigateToRef(path: string | WarPropertyPath): Promise<boolean> {
     return this.focusProperty(path);
