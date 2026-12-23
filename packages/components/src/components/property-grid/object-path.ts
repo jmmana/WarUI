@@ -127,7 +127,7 @@ const parsePointer = (path: string): string[] =>
         .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'))
     : [];
 
-const toTextKey = (key: WarPropertyKey): string => {
+const formatTextKey = (key: WarPropertyKey): string => {
   if (typeof key === 'symbol') return createToken(key);
   return typeof key === 'object' ? createMapToken(key.mapKey) : String(key);
 };
@@ -138,7 +138,7 @@ export function parsePath(
   syntax: 'dot' | 'jsonPointer' = 'dot',
 ): string[] | undefined {
   let keys: string[];
-  if (typeof path !== 'string') keys = path.map(toTextKey);
+  if (typeof path !== 'string') keys = path.map(formatTextKey);
   else keys = syntax === 'dot' ? parseDots(path) : parsePointer(path);
   return keys.length && keys.every(isWritableKey) ? keys : undefined;
 }

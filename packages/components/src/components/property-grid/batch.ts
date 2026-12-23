@@ -3,7 +3,7 @@ import { getRegion } from './binding.js';
 import { applyChanges, createBatchId } from './property-write.js';
 import { createEdit, emitPartial } from './property-commit.js';
 import { updateHistory } from './history.js';
-import { getState } from './grid-state.js';
+import { getState, type Edit } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 
 /** Writes the edits as one change and one history step. */
@@ -34,7 +34,11 @@ export function applyTransaction(
     return !state.batch.failed;
   }
   const start = state.targets;
-  const batch = (state.batch = { edits: [], failed: false, error: '' });
+  const batch = (state.batch = {
+    edits: [] as Edit[],
+    failed: false,
+    error: '',
+  });
   let result: unknown;
   try {
     result = run();
@@ -51,7 +55,10 @@ export function applyTransaction(
   if (batch.failed) return false;
   if (!applyBatch(context, batch.edits, 'api')) return false;
   // Objects left out say more than a count of writes.
-  if (batch.edits.length && !batch.edits.some((edit) => edit.skipped))
+  if (
+    batch.edits.length &&
+    !(batch.edits as readonly Edit[]).some((edit) => edit.skipped)
+  )
     getRegion(host).announce(
       text('propertyGridUpdated', { count: batch.edits.length }),
     );

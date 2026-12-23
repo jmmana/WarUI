@@ -58,7 +58,9 @@ describe('war-property-grid validation of several objects', () => {
     expect(row.querySelector('[part="error"]')!.textContent).toContain(
       '1 of 3 objects',
     );
-    expect(row.querySelector('[part="failures"]')!.textContent).toContain('db:');
+    expect(row.querySelector('[part="failures"]')!.textContent).toContain(
+      'db:',
+    );
     expect(getValues(grid)).toEqual([10, 10, 10]);
     await setEditorValue(grid, getEditor(grid, 'timeout'), '11');
     expect(
@@ -80,7 +82,7 @@ describe('war-property-grid validation of several objects', () => {
     expect(getValues(grid)).toEqual([10, 20, 30]);
     expect(events).toBe(0);
     allow = true;
-    grid.transaction(() => {
+    await grid.transaction(() => {
       void grid.setValue('timeout', 120);
       expect(events).toBe(0);
     });
