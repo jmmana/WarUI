@@ -97,6 +97,9 @@ type NativeElement = HTMLElement & {
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
   groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
+  formValidators?: readonly WarFormValidate[] | undefined;
+  formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
+  formValidateOn?: 'change' | 'submit' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -154,6 +157,9 @@ export interface WarFormProps extends Omit<
   | 'asyncCache'
   | 'revalidateDependents'
   | 'groups'
+  | 'formValidators'
+  | 'formAsyncValidators'
+  | 'formValidateOn'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -228,6 +234,9 @@ export interface WarFormProps extends Omit<
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
   groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
+  formValidators?: readonly WarFormValidate[] | undefined;
+  formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
+  formValidateOn?: 'change' | 'submit' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -300,6 +309,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     asyncCache,
     revalidateDependents,
     groups,
+    formValidators,
+    formAsyncValidators,
+    formValidateOn,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -370,6 +382,9 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'asyncCache', asyncCache);
     syncProp(node, 'revalidateDependents', revalidateDependents);
     syncProp(node, 'groups', groups);
+    syncProp(node, 'formValidators', formValidators);
+    syncProp(node, 'formAsyncValidators', formAsyncValidators);
+    syncProp(node, 'formValidateOn', formValidateOn);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

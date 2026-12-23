@@ -269,4 +269,15 @@ describe('FORM-A03 rule examples', () => {
     await type(target, 'phone', '1');
     expect(line()).toBeUndefined();
   });
+
+  it('F20 names the difference until the total matches', async () => {
+    const target = await render('FORM-A03-F20');
+    const form = target.querySelector('war-form')!;
+    await type(target, 'rent', '60');
+    await wait();
+    expect(form.errors).toEqual(['The total is 60: 40 to go.']);
+    await type(target, 'food', '40');
+    await wait();
+    expect(form.errors).toEqual([]);
+  });
 });

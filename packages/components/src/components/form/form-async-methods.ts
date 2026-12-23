@@ -9,6 +9,10 @@ import { parseCanonicalPath } from './form-path.js';
 export function setAsyncMethods(form: FormController): void {
   const { remote } = form.checks;
   const getPath = (field: string) => parseCanonicalPath(field) ?? field;
+  Object.defineProperty(form.host, 'errors', {
+    configurable: true,
+    get: () => form.checks.errors[''] ?? [],
+  });
   Object.assign(form.host, {
     getGroupState: (name: string) => getGroupState(form, name),
     retry: async (field: string) => form.checks.retry(getPath(field)),

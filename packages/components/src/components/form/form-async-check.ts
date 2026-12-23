@@ -3,7 +3,7 @@ import type { WarFormResult } from './form-rule-types.js';
 import type { AsyncOutcome, FormAsync } from './form-async.js';
 import { createMessageResult, createWriter } from './form-messages.js';
 import { setFormResult, setValidatorResults } from './form-results.js';
-import { getFormPathValue } from './form-path.js';
+import { parseFormErrors, setFormError } from './form-server-errors.js';
 import type { FormCheck } from './form-validation.js';
 import type { WarFormValidatorContext } from './form-types.js';
 
@@ -35,7 +35,7 @@ async function applyPath(
   path: string,
   createContext: (signal: AbortSignal) => WarFormValidatorContext,
 ): Promise<void> {
-  const value = getFormPathValue(check.values, path);
+  const value = remote.read(check.values, path);
   const isAll = check.isAll?.(path) === true;
   // Like the other validators: the first answer that blocks ends the list.
   const isBlocker = (one: unknown): boolean => {
@@ -53,7 +53,12 @@ async function applyPath(
     return;
   }
   for (const answer of outcome.answers)
-    setValidatorResults(check, path, answer);
+    if (path || typeof answer !== 'object' || Array.isArray(answer))
+      setValidatorResults(check, path, answer);
+    else
+      // The form may name fields: `{ path: message }`.
+      for (const [name, list] of Object.entries(parseFormErrors(answer)))
+        for (const message of list) setFormError(check.errors!, name, message);
   if (outcome.reason) setFailure(check, remote, path, outcome.reason);
 }
 

@@ -73,6 +73,7 @@ export function createFormCheck(
       ...createGroupValidators(form, skipped),
     },
     validate: host.validate,
+    formValidators: host.formValidators,
     schema,
     text: form.text,
     messages: host.messages,
@@ -152,6 +153,9 @@ export function getChangePaths(
       paths.add(group);
     else paths.delete(group);
   }
+  const { formValidators, formAsyncValidators, formValidateOn } = form.host;
+  if (formValidateOn === 'change' && (formValidators ?? formAsyncValidators))
+    paths.add('');
   const trigger = getTrigger(form, path);
   const isWanted =
     trigger === 'change' || (trigger === undefined && checked.has(path));
@@ -182,7 +186,13 @@ export function emitFieldsValidated(
   errors: WarFormErrors,
   cause: RunCause,
 ): void {
+  const { formValidators, formAsyncValidators } = form.host;
+  if ((paths?.has('') ?? true) && (formValidators ?? formAsyncValidators)) {
+    const list = errors[''] ?? [];
+    form.emit('form-form-validated', { errors: list, valid: !list.length });
+  }
   for (const path of paths ?? form.groups.map((group) => group.path)) {
+    if (path === '') continue;
     const found = getFieldResults(results, path, errors[path] ?? []);
     const reason = getReason(path, cause);
     const detail = { path, errors: found, valid: !found.length, reason };

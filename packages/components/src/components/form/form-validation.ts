@@ -1,7 +1,6 @@
 /** Runs the rules of a form, synchronously when no rule is asynchronous. */
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import { devWarn } from '../../base/dev-warn.js';
-import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import { setFormResult, setValidatorResults } from './form-results.js';
 import type {
   WarFormMessageResolver,
@@ -9,6 +8,7 @@ import type {
   WarFormRules,
   WarFormSeverity,
 } from './form-rule-types.js';
+import { createContext } from './form-context.js';
 import { applyAsyncChecks } from './form-async-check.js';
 import type { FormAsync } from './form-async.js';
 import { applyDeclaredRules, getCoveredRule } from './form-rules.js';
@@ -48,6 +48,7 @@ export interface FormCheck {
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
   validate: WarFormValidate | null;
+  formValidators?: readonly WarFormValidate[] | undefined;
   schema: WarStandardSchema | undefined;
   text: FormText;
   messages: WarFormMessages;
@@ -117,30 +118,6 @@ function computeSafely<T>(
   } catch (error) {
     fail(error);
   }
-}
-
-/** A frozen copy, so that a validator cannot change what the next one reads. */
-function setFrozen<T>(value: T): T {
-  if (Array.isArray(value) || isPlainObject(value)) {
-    for (const item of Object.values(value as object)) setFrozen(item);
-    Object.freeze(value);
-  }
-  return value;
-}
-
-function createContext(
-  check: FormCheck,
-  path: string,
-): WarFormValidatorContext {
-  const values = setFrozen(check.values);
-  return {
-    values,
-    path,
-    field: path,
-    signal: check.signal,
-    getValue: (name) =>
-      getFormPathValue(values, parseCanonicalPath(name) ?? name),
-  };
 }
 
 /** Calls one validator, warning about one that is slow or answers later. */
@@ -251,9 +228,11 @@ function applySchema(check: FormCheck): Maybe<void> {
   );
 }
 
-function applyFormRule(check: FormCheck): Maybe<void> {
-  const { validate } = check;
-  if (!validate) return;
+/** One check of the whole form; its messages go to their paths, else to ``. */
+function applyFormRule(
+  check: FormCheck,
+  validate: WarFormValidate,
+): Maybe<void> {
   const context = createContext(check, '');
   return computeSafely<unknown>(
     check,
@@ -289,7 +268,15 @@ export function computeFormErrors(check: FormCheck): Maybe<WarFormErrors> {
   applyDeclaredRules(check, (path) => isWanted(check, path));
   applyFieldRules(check);
   const finish = (): Maybe<WarFormErrors> => {
-    const rest = getPromises([applySchema(check), applyFormRule(check)]);
+    // The form rules read the whole form: only a run that asks for it.
+    const rules = [check.validate, ...(check.formValidators ?? [])];
+    const rest = getPromises([
+      applySchema(check),
+      ...rules.map((rule) => {
+        const isAsked = rule === check.validate || isWanted(check, '');
+        return rule && isAsked ? applyFormRule(check, rule) : undefined;
+      }),
+    ]);
     return rest.length ? Promise.all(rest).then(askLater) : askLater();
   };
   const pending = getPromises(applyAllValidators(check));

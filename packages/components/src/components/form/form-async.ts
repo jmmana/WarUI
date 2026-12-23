@@ -74,6 +74,7 @@ export class FormAsync {
   getValidators(path: string): readonly WarFormAsyncValidator[] {
     if (path.startsWith(GROUP)) return getGroupAsyncValidators(this.form, path);
     const { host, values } = this.form;
+    if (!path) return host.formAsyncValidators ?? [];
     return [
       host.asyncValidators?.[path] ?? [],
       values.getRule(path)?.asyncValidators ?? [],
@@ -90,6 +91,8 @@ export class FormAsync {
       ...host.asyncValidators,
       ...host.fields,
       ...host.registered,
+      // The whole form is the empty path.
+      '': 0,
     }).filter((path) => this.getValidators(path).length);
   }
 
@@ -101,9 +104,10 @@ export class FormAsync {
       onAsyncFailure: own?.onAsyncFailure ?? host.onAsyncFailure,
       asyncWhen: own?.asyncWhen ?? host.asyncWhen,
       // A group reads several values: one value is no key for its answer.
-      asyncCache: path.startsWith(GROUP)
-        ? false
-        : (own?.asyncCache ?? host.asyncCache),
+      asyncCache:
+        !path || path.startsWith(GROUP)
+          ? false
+          : (own?.asyncCache ?? host.asyncCache),
     };
   }
 
@@ -112,9 +116,14 @@ export class FormAsync {
     return (cache && cache.key?.(value)) || (JSON.stringify(value) ?? '');
   }
 
+  /** What a path holds; all the values for the form. */
+  read(values: unknown, path: string): unknown {
+    return path ? getFormPathValue(values, path) : values;
+  }
+
   /** True when what a path holds is still what was asked about. */
   isCurrent(path: string, value: unknown): boolean {
-    const now = getFormPathValue(this.form.values.current, path);
+    const now = this.read(this.form.values.current, path);
     return this.#getKey(path, now) === this.#getKey(path, value);
   }
 

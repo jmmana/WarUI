@@ -1,4 +1,5 @@
 /** The optional settings of war-form and the methods that go with them. */
+import type { WarFormValidate } from './form-types.js';
 import type {
   WarFormGroupOptions,
   WarFormGroupState,
@@ -109,6 +110,13 @@ export abstract class WarFormOptions<
   declare groups?: Readonly<Record<string, WarFormGroupOptions>>;
   /** The errors, validity and pending state of a group. There once checked. */
   declare readonly getGroupState?: (name: string) => WarFormGroupState;
+  /** Checks of the whole form; what they say without a path is in `errors`. */
+  declare formValidators?: readonly WarFormValidate[];
+  declare formAsyncValidators?: readonly WarFormAsyncValidator[];
+  /** `change` runs the form checks on each change, once per tick. */
+  declare formValidateOn?: 'change' | 'submit';
+  /** The messages of the whole form. There once checked. */
+  declare readonly errors?: readonly string[];
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

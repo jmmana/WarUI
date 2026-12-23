@@ -144,6 +144,13 @@ export class FormChecks {
     });
     // Their own value is as asked, so an answer on its way would be reused.
     for (const name of paths) if (name !== path) this.remote.cancel([name]);
+    // Once per tick, however many fields were written.
+    if (paths.delete(''))
+      this.debounce.hold(
+        '',
+        0,
+        () => void this.run(new Set(['']), { reason: 'change' }),
+      );
     this.debounce.holdTyped(this.form, path, paths, (only) =>
       this.run(only, { reason: 'change', source: path }),
     );

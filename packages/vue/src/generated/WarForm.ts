@@ -94,6 +94,9 @@ type NativeElement = HTMLElement & {
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
   groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
+  formValidators?: readonly WarFormValidate[] | undefined;
+  formAsyncValidators?: readonly WarFormAsyncValidator[] | undefined;
+  formValidateOn?: 'change' | 'submit' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -232,6 +235,17 @@ export const WarForm = defineComponent({
         Readonly<Record<string, WarFormGroupOptions>> | undefined
       >,
     },
+    formValidators: {
+      type: null as unknown as PropType<readonly WarFormValidate[] | undefined>,
+    },
+    formAsyncValidators: {
+      type: null as unknown as PropType<
+        readonly WarFormAsyncValidator[] | undefined
+      >,
+    },
+    formValidateOn: {
+      type: null as unknown as PropType<'change' | 'submit' | undefined>,
+    },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -346,6 +360,9 @@ export const WarForm = defineComponent({
         syncProp(node, 'asyncCache', props.asyncCache);
         syncProp(node, 'revalidateDependents', props.revalidateDependents);
         syncProp(node, 'groups', props.groups);
+        syncProp(node, 'formValidators', props.formValidators);
+        syncProp(node, 'formAsyncValidators', props.formAsyncValidators);
+        syncProp(node, 'formValidateOn', props.formValidateOn);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);
