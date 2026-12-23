@@ -1,31 +1,71 @@
+import type { WarGanttDependency, WarGanttTask } from '@warlockcode/warui';
 import type { Example } from '../../lib/examples.js';
 import {
+  addButton,
+  addStatus,
   ganttChartSources,
   renderGanttChart,
 } from '../../lib/gantt-chart-example.js';
 
+const day = (at: number) =>
+  new Date(Date.UTC(2027, 2, at)).toISOString().slice(0, 10);
+
+/** Each task starts before the one it depends on has finished. */
+const TASKS: WarGanttTask[] = [
+  'Survey',
+  'Permits',
+  'Foundations',
+  'Frame',
+  'Roof',
+  'Wiring',
+  'Plaster',
+  'Handover',
+].map((name, i) => ({
+  id: `t${i}`,
+  name,
+  start: day(1 + i * 2),
+  duration: 4,
+}));
+
+const LINKS: WarGanttDependency[] = TASKS.slice(1).map((task, i) => ({
+  from: `t${i}`,
+  to: task.id,
+}));
+
 const example: Example = {
   featureId: 'GANT-A07-F01',
-  title: 'Automatic scheduling',
+  title: 'Opt-in automatic scheduling',
   description:
-    'Moving or stretching a task pushes the tasks that depend on it, on the working calendar.',
+    'Off by default: the dates are the ones given. `scheduling.enabled` or `recalculate()` moves each successor after its predecessor.',
   expectedBehavior:
-    'Successors move later, never earlier, and keep their working days; war-task-change lists them.',
+    'Turning it on moves the successors and a line says how many; turning it off keeps the new dates.',
   element: 'war-gantt-chart',
   status: 'stable',
   controls: [
     {
-      name: 'autoSchedule',
+      name: 'enabled',
       label: 'Automatic scheduling',
-      type: 'boolean',
-      default: true,
+      type: 'checkbox',
+      default: false,
     },
   ],
-  sources: ganttChartSources(' auto-schedule'),
+  sources: ganttChartSources('', ['scheduling']),
   async render(target, values) {
-    await renderGanttChart(target, {
-      autoSchedule: values['autoSchedule'] === true,
-    });
+    const chart = await renderGanttChart(
+      target,
+      {
+        tasks: TASKS,
+        dependencies: LINKS,
+        scheduling: { enabled: values['enabled'] === true },
+      },
+      (element) => {
+        element.onScheduleComplete = ({ changes }) => {
+          status.textContent = `Tasks moved: ${changes.length}`;
+        };
+      },
+    );
+    const status = addStatus(chart, 'Tasks moved: 0');
+    addButton(chart, 'Recalculate now', () => void chart.recalculate());
   },
 };
 

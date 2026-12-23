@@ -118,40 +118,66 @@ const TAGS = {
   blazor: 'WarGanttChart',
 } as const;
 
-/** The same markup for every framework, with its own tag and data binding. */
-export function ganttChartSources(attributes = ''): Example['sources'] {
+/** The same markup for every framework; `objects` are properties bound from code. */
+export function ganttChartSources(
+  attributes = '',
+  objects: readonly string[] = [],
+): Example['sources'] {
   const { react, angular, vue, blazor, html } = TAGS;
+  const names = ['tasks', 'dependencies', ...objects];
+  const bind = (map: (name: string) => string) => names.map(map).join(' ');
+  const script = names.map((name) => `  chart.${name} = ${name};`).join('\n');
+  const pascal = (name: string) => name[0]!.toUpperCase() + name.slice(1);
   return {
-    html: `<${html}${attributes}></${html}>\n<script type="module">\n  const chart = document.querySelector('${html}');\n  chart.tasks = tasks;\n  chart.dependencies = dependencies;\n</script>`,
-    react: `<${react} tasks={tasks} dependencies={dependencies}${attributes} />`,
-    angular: `<${angular} [tasks]="tasks" [dependencies]="dependencies"${attributes}></${angular}>`,
-    vue: `<${vue} :tasks="tasks" :dependencies="dependencies"${attributes} />`,
-    blazor: `<${blazor} Tasks="tasks" Dependencies="dependencies"${attributes} />`,
+    html: `<${html}${attributes}></${html}>\n<script type="module">\n  const chart = document.querySelector('${html}');\n${script}\n</script>`,
+    react: `<${react} ${bind((n) => `${n}={${n}}`)}${attributes} />`,
+    angular: `<${angular} ${bind((n) => `[${n}]="${n}"`)}${attributes}></${angular}>`,
+    vue: `<${vue} ${bind((n) => `:${n}="${n}"`)}${attributes} />`,
+    blazor: `<${blazor} ${bind((n) => `${pascal(n)}="${n}"`)}${attributes} />`,
   };
 }
 
-/** Puts a chart of the release plan and a line for the last change in `target`. */
+/** A line under a chart that screen readers announce when it changes. */
+export function addStatus(chart: HTMLElement, text = ''): HTMLElement {
+  const status = chart.ownerDocument.createElement('p');
+  status.setAttribute('aria-live', 'polite');
+  status.textContent = text;
+  chart.after(status);
+  return status;
+}
+
+/** A button under a chart. */
+export function addButton(
+  chart: HTMLElement,
+  label: string,
+  run: () => void,
+): void {
+  const button = chart.ownerDocument.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', run);
+  chart.after(button);
+}
+
+/**
+ * Puts a chart of the release plan in `target`. `prepare` runs before the chart
+ * is added to the page, to listen for its first events.
+ */
 export async function renderGanttChart(
   target: HTMLElement,
   properties: Partial<WarGanttChart> = {},
+  prepare?: (chart: WarGanttChart) => void,
 ): Promise<WarGanttChart> {
   await import('@warlockcode/warui/components/gantt-chart/war-gantt-chart');
-  const document = target.ownerDocument;
-  const chart = document.createElement('war-gantt-chart');
-  const output = document.createElement('p');
-  output.setAttribute('aria-live', 'polite');
+  const chart = target.ownerDocument.createElement('war-gantt-chart');
   Object.assign(chart, {
     tasks: GANTT_TASKS,
     dependencies: GANTT_LINKS,
     today: '2027-03-11',
     ...properties,
   });
-  chart.addEventListener('war-task-change', (event) => {
-    const { task, start, end, progress, scheduled } = (event as CustomEvent)
-      .detail;
-    output.textContent = `${task.name}: ${start} to ${end}, ${progress}%. Successors moved: ${scheduled.length}`;
-  });
-  target.replaceChildren(chart, output);
+  prepare?.(chart);
+  target.replaceChildren(chart);
   await chart.updateComplete;
   return chart;
 }

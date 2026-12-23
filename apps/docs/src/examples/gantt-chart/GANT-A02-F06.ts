@@ -1,31 +1,56 @@
+import type { WarGanttZoomLevel } from '@warlockcode/warui';
 import type { Example } from '../../lib/examples.js';
 import {
+  addStatus,
   ganttChartSources,
   renderGanttChart,
 } from '../../lib/gantt-chart-example.js';
 
+const LEVELS = [
+  'year/quarter',
+  'year/month',
+  'month/week',
+  'week/day',
+  'day/6h',
+  'day/hour',
+].map((value) => ({ value, label: value }));
+
 const example: Example = {
   featureId: 'GANT-A02-F06',
-  title: 'Time scales and zoom',
+  title: 'Zoom in and zoom out',
   description:
-    'Day, week, month and quarter headers, zoom buttons, fit to project and a button that scrolls to today.',
+    'The toolbar buttons, `zoomIn()` and `zoomOut()` move one step along the zoom ladder between the two limits.',
   expectedBehavior:
-    'The middle of the timeline stays in place when the scale changes.',
+    'Each step keeps the date in the middle; a button says it is unavailable at its limit.',
   element: 'war-gantt-chart',
   status: 'stable',
   controls: [
     {
-      name: 'scale',
-      label: 'Scale',
+      name: 'min',
+      label: 'Widest level',
       type: 'select',
-      default: 'week',
-      options: ['day', 'week', 'month', 'quarter'],
+      default: 'year/quarter',
+      options: LEVELS,
+    },
+    {
+      name: 'max',
+      label: 'Closest level',
+      type: 'select',
+      default: 'day/hour',
+      options: LEVELS,
     },
   ],
-  sources: ganttChartSources(' scale="week"'),
+  sources: ganttChartSources(' zoom-level="week/day"'),
   async render(target, values) {
-    await renderGanttChart(target, {
-      scale: String(values['scale']) as 'week',
+    const chart = await renderGanttChart(target, {
+      zoomLevel: 'week/day',
+      minZoomLevel: values['min'] as WarGanttZoomLevel,
+      maxZoomLevel: values['max'] as WarGanttZoomLevel,
+    });
+    const status = addStatus(chart, `Level: ${chart.zoomLevel}`);
+    chart.addEventListener('war-zoom-change', (event) => {
+      const { to } = (event as CustomEvent<{ to: string }>).detail;
+      status.textContent = `Level: ${to}`;
     });
   },
 };
