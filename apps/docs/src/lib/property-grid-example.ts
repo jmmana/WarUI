@@ -73,6 +73,8 @@ export function addPanel(
     panel.setAttribute('aria-live', 'polite');
   }
   panel.style.whiteSpace = 'pre-wrap';
+  // A line of JSON has no spaces to break at.
+  panel.style.overflowWrap = 'anywhere';
   target.append(panel);
   return (text) => {
     panel.textContent =

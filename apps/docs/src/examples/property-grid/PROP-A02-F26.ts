@@ -72,6 +72,8 @@ const example: Example = {
         .catch(() => undefined),
     );
     addPanel(target, 'Export')(text);
+    // The code view can be reached and scrolled with the keyboard.
+    target.querySelector<HTMLElement>('pre[aria-label="Export"]')!.tabIndex = 0;
     addPanel(target, 'Warnings')(warnings.join('\n'));
   },
 };
