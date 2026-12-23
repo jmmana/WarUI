@@ -370,7 +370,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 108 | **100.0 %** |
 | 🟢 WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 108 | **100.0 %** |
 | 🟢 WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 132 | **100.0 %** |
-| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 160 | **21.7 %** |
+| 🟡 WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 154 | **20.9 %** |
 | 🟢 WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 761 | **100.0 %** |
 | 🟢 WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 132 | **100.0 %** |
 | 🟢 WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 132 | **100.0 %** |

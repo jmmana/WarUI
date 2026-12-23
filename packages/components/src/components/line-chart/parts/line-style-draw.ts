@@ -91,6 +91,9 @@ export function renderThresholdSides(
     [top - ph, y - top + ph],
     [y, top + ph - y + ph],
   ];
+  // On a reversed axis the values above the threshold are drawn under it.
+  const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
+  if (dom.reverse) boxes.reverse();
   return sides.map((side, i) => {
     const id = `${cut.id}-${i}`;
     const color = side.color ?? s.color;

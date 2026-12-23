@@ -60,13 +60,17 @@ const SCALE_KEYS = [
   'softMin',
   'softMax',
   'tickInterval',
+  'tickOffset',
+  'maxTickCount',
   'tickValues',
+  'extendToTicks',
   'reverse',
 ] as const;
 
 /** Axis options that only add to the drawing. */
 const DECORATION_KEYS = [
   'tickSize',
+  'tickStyle',
   'minorTicks',
   'minorGrid',
   'stripes',
@@ -89,6 +93,11 @@ function isScaleChanged(chart: LineChartHost): boolean {
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
     Boolean(chart.xAxis?.title) ||
+    chart.xAxis?.tickSize !== undefined ||
+    chart.xAxis?.tickStyle !== undefined ||
+    Boolean(chart.yAxis?.grid?.emphasize?.length) ||
+    Boolean(chart.y2Axis?.grid?.emphasize?.length) ||
+    Boolean(chart.yAxis?.labels?.padding) ||
     isScaleChanged(chart) ||
     [chart.yAxis, chart.y2Axis].some((axis) =>
       DECORATION_KEYS.some((key) => axis?.[key] !== undefined),

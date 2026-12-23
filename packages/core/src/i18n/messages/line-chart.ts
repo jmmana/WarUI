@@ -12,6 +12,9 @@ export const en = {
   lineChartRetry: 'Retry',
   lineChartThreshold: '{series} threshold: {value}.',
   lineChartPauseFlow: 'Pause line animation',
+  lineChartValueAxis: 'Value axis: {title}.',
+  lineChartSecondAxis: 'Second value axis: {title}.',
+  lineChartCategoryAxis: 'Category axis: {title}.',
   lineChartResumeFlow: 'Play line animation',
 };
 
@@ -29,5 +32,8 @@ export const es = {
   lineChartRetry: 'Reintentar',
   lineChartThreshold: 'Umbral de {series}: {value}.',
   lineChartPauseFlow: 'Pausar la animación de las líneas',
+  lineChartValueAxis: 'Eje de valores: {title}.',
+  lineChartSecondAxis: 'Segundo eje de valores: {title}.',
+  lineChartCategoryAxis: 'Eje de categorías: {title}.',
   lineChartResumeFlow: 'Reanudar la animación de las líneas',
 };

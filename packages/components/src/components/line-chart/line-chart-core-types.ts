@@ -231,6 +231,8 @@ export interface Domain {
   map?: (value: number) => number;
   /** The minimum sits at the top. */
   reverse?: boolean;
+  /** True for a value the axis cannot place. */
+  isGap?: (value: number) => boolean;
 }
 
 export interface DomainOptions {

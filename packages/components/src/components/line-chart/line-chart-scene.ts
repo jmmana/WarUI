@@ -58,8 +58,11 @@ function measurePlot(
   );
   const xLen = Math.max(0, ...xTexts.map((t) => t.length));
   const yLen = Math.max(0, ...yTexts.map((t) => t.length));
-  const box = resolvePlotBox(chart, { W: width, H: height, yLen, xLen, rot });
-  return { rot, xLen, xTexts, yTexts, ...box };
+  const room = getAxisPart(chart)?.getAxisRoom(chart, width, height);
+  const size = { W: width, H: height, yLen, xLen, rot };
+  const box = resolvePlotBox(chart, size, room);
+  const gaps = room ?? { x: 0, y: 0, y2: 0 };
+  return { rot, xLen, xTexts, yTexts, gaps, ...box };
 }
 
 /** True when another series is emphasised, or this one was dimmed by `setSeriesState`. */
@@ -158,20 +161,20 @@ export function renderGrids(scene: LineScene): {
 
 /** Left value axis, with its tick labels. */
 function renderYAxis(scene: LineScene) {
-  const { domain, visible, left, top, ph, yAt, yTexts } = scene;
+  const { chart, domain, visible, left, top, ph, yAt, yTexts, gaps } = scene;
   if (visible.length && !visible.some((s) => s.axis === 'y')) return nothing;
   return svg`<g class="axis axis-y" part="axis" aria-hidden="true">
-  <line class="axis-line" x1=${left} x2=${left} y1=${top} y2=${top + ph}></line>
-      ${domain.ticks.map((t, i) => svg`<text x=${left - 8} y=${yAt(t)} dy="0.35em" text-anchor="end">${yTexts[i]}</text>`)}</g>`;
+  ${chart.yAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left} y1=${top} y2=${top + ph}></line>`}
+      ${domain.ticks.map((t, i) => svg`<text x=${left - 8 - gaps.y} y=${yAt(t)} dy="0.35em" text-anchor="end">${yTexts[i]}</text>`)}</g>`;
 }
 
 /** Right value axis of the series on `y2`. */
 function renderSecondYAxis(scene: LineScene) {
-  const { chart, domain2, left, top, pw, ph, yAt2 } = scene;
+  const { chart, domain2, left, top, pw, ph, yAt2, gaps } = scene;
   if (!domain2) return nothing;
   return svg`<g class="axis axis-y2" part="axis" aria-hidden="true" data-axis="y2">
-  <line class="axis-line" x1=${left + pw} x2=${left + pw} y1=${top} y2=${top + ph}></line>
-      ${domain2.ticks.map((t, i) => svg`<text x=${left + pw + 6} y=${yAt2(t)} dy="0.35em" text-anchor="start">${getYLabel(chart, t, i, domain2)}</text>`)}</g>`;
+  ${chart.y2Axis?.line === false ? nothing : svg`<line class="axis-line" x1=${left + pw} x2=${left + pw} y1=${top} y2=${top + ph}></line>`}
+      ${domain2.ticks.map((t, i) => svg`<text x=${left + pw + 6 + gaps.y2} y=${yAt2(t)} dy="0.35em" text-anchor="start">${getYLabel(chart, t, i, domain2)}</text>`)}</g>`;
 }
 
 /** Bottom category axis, skipping labels that would overlap. */
@@ -180,16 +183,17 @@ function renderXAxis(scene: LineScene) {
   const slot = cats.length ? pw / cats.length : pw;
   const skip = rot === 0 ? Math.max(1, Math.ceil((xLen * 6.4 + 8) / slot)) : 1;
   const base = top + ph;
+  const under = base + scene.gaps.x;
   return svg`<g class="axis axis-x" part="axis" aria-hidden="true">
-  <line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>
+  ${scene.chart.xAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>`}
       ${cats.map((_, i) => {
         if (i % skip) return nothing;
         const x = xAt(i);
         const text = xTexts[i];
         if (!rot)
-          return svg`<text x=${x} y=${base + 16} text-anchor="middle">${text}</text>`;
+          return svg`<text x=${x} y=${under + 16} text-anchor="middle">${text}</text>`;
         const anchor = rot < 0 ? 'end' : 'start';
-        return svg`<text x=${x} y=${base + 10} dy="0.35em" text-anchor=${anchor} transform=${`rotate(${rot} ${x} ${base + 10})`} data-rotation=${rot}>${text}</text>`;
+        return svg`<text x=${x} y=${under + 10} dy="0.35em" text-anchor=${anchor} transform=${`rotate(${rot} ${x} ${under + 10})`} data-rotation=${rot}>${text}</text>`;
       })}</g>`;
 }
 
@@ -219,7 +223,9 @@ export function renderSeriesFills(
   const topV = tops.get(s.id);
   const mk = (vals: readonly (number | null | undefined)[]) =>
     vals.map((v, i) =>
-      v === null || v === undefined ? null : { x: xAt(i), y: at(v) },
+      v === null || v === undefined || dom.isGap?.(v)
+        ? null
+        : { x: xAt(i), y: at(v) },
     );
   const topPts = mk(s.points.map((p, i) => (topV ? topV[i] : p?.value)));
   const dim = isDimmed(chart, s.id);

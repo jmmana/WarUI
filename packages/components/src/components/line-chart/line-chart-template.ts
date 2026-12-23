@@ -31,6 +31,7 @@ function renderSvg(scene: LineScene, content: unknown): TemplateResult {
     viewBox="0 0 ${width} ${height}"
     role=${isA11yOn ? role : 'presentation'}
     aria-label=${isA11yOn ? name : nothing}
+    aria-describedby=${(isA11yOn && getAxisPart(chart)?.getAxisDescriptionId(chart)) || nothing}
     aria-hidden=${isA11yOn ? nothing : 'true'}
     tabindex=${isA11yOn && chart.keyboard ? '0' : nothing}
     @keydown=${chart.handleKey}
@@ -76,7 +77,7 @@ export function render(chart: LineChartHost): TemplateResult {
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
   const axis = getAxisPart(chart);
-  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
+  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${
@@ -90,6 +91,7 @@ export function render(chart: LineChartHost): TemplateResult {
           ></canvas>`
         : nothing
     }
+    ${axis?.renderAxisDescription(chart)}
     ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
     ${getStylePart(chart)?.renderFlowControl(chart)}

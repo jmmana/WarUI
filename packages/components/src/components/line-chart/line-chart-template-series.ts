@@ -107,9 +107,10 @@ export function renderSeries(scene: LineScene, s: ResolvedSeries) {
   const { chart, xAt, yAt, yAt2, tops } = scene;
   const at = s.axis === 'y2' ? yAt2 : yAt;
   const top1 = tops.get(s.id);
+  const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
   const pts = s.points.map((p, i) => {
     const v = top1 ? top1[i] : (p?.value ?? null);
-    return p && v !== null && v !== undefined
+    return p && v !== null && v !== undefined && !dom.isGap?.(v)
       ? { x: xAt(p.index), y: at(v) }
       : null;
   });
@@ -188,6 +189,7 @@ function renderSeriesMarkers(
   const sizeOf = createSizeResolver(mk, valid);
   const lo = Math.min(...rawVals);
   const hi = Math.max(...rawVals);
+  const dom = (s.axis === 'y2' && scene.domain2) || scene.domain;
   const spacing =
     s.points.length > 1 ? scene.pw / (s.points.length - 1) : scene.pw;
   return valid.map((p, vi) => {
@@ -206,7 +208,9 @@ function renderSeriesMarkers(
       : isolated && dense
         ? 'isolated'
         : 'normal';
-    const y = at(top1 ? (top1[p.index] ?? p.raw!) : p.raw!);
+    const value = top1 ? (top1[p.index] ?? p.raw!) : p.raw!;
+    if (dom.isGap?.(value)) return nothing;
+    const y = at(value);
     return renderPointMarker(scene, s, p, sizeOf(vi), !!special, kind, y);
   });
 }

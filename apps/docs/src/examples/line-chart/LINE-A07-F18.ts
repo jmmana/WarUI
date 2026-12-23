@@ -4,11 +4,13 @@ export default lineChartExample({
   featureId: 'LINE-A07-F18',
   title: 'Axis titles',
   description: 'Name both axes.',
-  expectedBehavior: 'The titles sit beside the labels.',
-  code: '  xAxis: { title: "Month" }, yAxis: { title: "Net sales" },',
+  expectedBehavior: 'Titles with a unit line, the value one ending at the top.',
+  code: '  xAxis: { title: "Month" }, yAxis: { title: { text: "Net sales", subtitle: "US dollars", align: "end" } },',
   props: {
     series: [{ yField: 'net', name: 'Net' }],
     xAxis: { title: 'Month' },
-    yAxis: { title: 'Net sales' },
+    yAxis: {
+      title: { text: 'Net sales', subtitle: 'US dollars', align: 'end' },
+    },
   },
 });

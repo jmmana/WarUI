@@ -39,29 +39,92 @@ export interface WarLineChartYAxis {
   softMin?: number;
   softMax?: number;
   tickInterval?: number;
+  /** A value the `tickInterval` ticks start from (default 0). */
+  tickOffset?: number;
+  /** Most ticks `tickInterval` may make; the interval widens to fit (default 200). */
+  maxTickCount?: number;
   tickValues?: number[];
+  /** Widens the domain to hold every `tickValues` entry. */
+  extendToTicks?: boolean;
   /** Length of the tick marks in pixels (default none). */
   tickSize?: number;
-  /** Minor ticks between two major ones. */
-  minorTicks?: number;
+  tickStyle?: WarLineChartTickStyle;
+  /** `false` hides the axis line. */
+  line?: boolean;
+  /** Minor ticks between two major ones, or their parts and look. */
+  minorTicks?: number | WarLineChartMinorTicks;
   /** Lines at the minor ticks. */
-  minorGrid?: boolean;
+  minorGrid?: boolean | WarLineChartLineStyle;
   /** Shades every other interval. */
   stripes?: boolean | { color?: string };
   /** An emphasised line at zero. */
-  zeroLine?: boolean;
+  zeroLine?: boolean | WarLineChartLineStyle;
   reverse?: boolean;
-  title?: string;
+  title?: string | WarLineChartAxisTitle;
   min?: number;
   max?: number;
   includeZero?: boolean;
   tickCount?: number;
-  labels?: LabelOptions;
-  grid?: WarLineChartGrid;
+  labels?: LabelOptions & {
+    /** Gap between the tick marks and the labels, in pixels. */
+    padding?: number;
+  };
+  grid?: WarLineChartValueGrid;
 }
 
+export interface WarLineChartLineStyle {
+  color?: string;
+  width?: number;
+  /** An SVG dash array such as `4 2`. */
+  dash?: string;
+  opacity?: number;
+}
+
+export interface WarLineChartTickStyle {
+  /** Where the marks point (default `outside`). */
+  direction?: 'outside' | 'inside' | 'cross';
+  color?: string;
+  width?: number;
+  /** `false` hides the marks and keeps the labels where they are. */
+  visible?: boolean;
+}
+
+export interface WarLineChartMinorTicks {
+  /** Parts each major interval is cut into (default 5). */
+  count?: number;
+  length?: number;
+  color?: string;
+  width?: number;
+  visible?: boolean;
+}
+
+export interface WarLineChartAxisTitle {
+  text: string;
+  subtitle?: string;
+  align?: 'start' | 'center' | 'end';
+  /** Extra gap between the title and the tick labels, in pixels. */
+  offset?: number;
+  /** Of a value axis title: `0` writes it above the axis. */
+  rotation?: -90 | 0 | 90;
+  color?: string;
+  fontSize?: number;
+}
+
+/** A line drawn at a value, tick or not. */
+export type WarLineChartEmphasis = number | { value: number; label?: string };
+
+export type WarLineChartValueGrid = WarLineChartGrid & {
+  emphasize?: WarLineChartEmphasis[];
+  emphasizeStyle?: WarLineChartLineStyle;
+};
+
 export interface WarLineChartXAxis {
-  title?: string;
+  title?: string | WarLineChartAxisTitle;
+  /** Length of the tick marks in pixels (default none). */
+  tickSize?: number;
+  tickStyle?: WarLineChartTickStyle;
+  /** `false` hides the axis line. */
+  line?: boolean;
   categoryOrder?: 'data' | 'asc' | 'desc' | string[];
   /** `between` centres each point in its slot; `edge` puts the first point at the left edge and the last at the right. */
   placement?: 'between' | 'edge';

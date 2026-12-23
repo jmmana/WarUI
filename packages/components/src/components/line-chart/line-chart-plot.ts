@@ -3,7 +3,7 @@ import { getDomain } from './line-chart-point-data.js';
 import { applyRetry } from './line-chart-source.js';
 
 import type { Domain } from './line-chart-core-types.js';
-import { type WarLineChartGrid } from './line-chart-types.js';
+import type { WarLineChartGrid } from './line-chart-types.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 
 /** Grid lines for the line chart. */
@@ -46,20 +46,21 @@ export function createValueScale(
 export function resolvePlotBox(
   chart: LineChartHost,
   size: { W: number; H: number; yLen: number; xLen: number; rot: number },
+  room?: { left: number; right: number; top: number; bottom: number },
 ): { left: number; top: number; pw: number; ph: number } {
   const { W, H, yLen, xLen, rot } = size;
-  // Room for the axis titles.
-  const left =
-    Math.max(36, Math.ceil(yLen * 6.6) + 14) + (chart.yAxis?.title ? 18 : 0);
-  const right = chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
-    ? 52 + (chart.y2Axis?.title ? 18 : 0)
-    : 16;
-  const top = 12;
+  // `room` is what the axis titles and tick marks take.
+  const left = Math.max(36, Math.ceil(yLen * 6.6) + 14) + (room?.left ?? 0);
+  const right =
+    (chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
+      ? 52
+      : 16) + (room?.right ?? 0);
+  const top = 12 + (room?.top ?? 0);
   const rad = (Math.abs(rot) * Math.PI) / 180;
   const bottom =
     26 +
     (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0) +
-    (chart.xAxis?.title ? 18 : 0);
+    (room?.bottom ?? 0);
   const pw = Math.max(10, W - left - right);
   const ph = Math.max(10, H - top - bottom);
   chart.plot = { left, top, width: pw, height: ph };
