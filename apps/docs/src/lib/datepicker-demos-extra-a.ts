@@ -146,11 +146,19 @@ export const extraDemosA: Record<string, Feature> = {
     },
     controls: [
       check('virtualize', 'virtualization', true),
-      { name: 'overscanMonths', label: 'overscanMonths', type: 'number', default: 1, min: 0, max: 6 },
+      {
+        name: 'overscanMonths',
+        label: 'overscanMonths',
+        type: 'number',
+        default: 1,
+        min: 0,
+        max: 6,
+      },
     ],
     setup: (h) => {
       h.button('Smooth or instant', () => {
-        h.el.scrollBehavior = h.el.scrollBehavior === 'smooth' ? 'auto' : 'smooth';
+        h.el.scrollBehavior =
+          h.el.scrollBehavior === 'smooth' ? 'auto' : 'smooth';
       });
       h.button('Go to 4 July 2029', () => {
         h.log(`scrolled: ${h.el.scrollToMonth('2029-07-04', { focus: true })}`);

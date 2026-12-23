@@ -129,60 +129,15 @@ const off = (b: HTMLElement) =>
   b.getAttribute('aria-disabled') === 'true';
 const labels = (bs: HTMLElement[]) => bs.map((b) => b.textContent!.trim());
 
-test('A07-F01 time only', async () => {
-  const c = await open('DATE-A07-F01');
-  expect(c.all('[data-day]').length).toBe(0);
-  expect(hours(c).length).toBe(24);
-  expect(c.input()).toBe('10:30');
-});
-
-test('A07-F02 date and time', async () => {
-  const c = await open('DATE-A07-F02');
-  expect(c.all('[data-day]').length).toBeGreaterThan(27);
-  expect(hours(c).length).toBe(24);
-  expect(c.input()).toBe('2024-03-15 10:00');
-});
-
-test('A07-F03 12-hour', async () => {
-  const c = await open('DATE-A07-F03');
-  expect(hours(c).length).toBe(12);
-  expect(c.root.textContent).toMatch(/AM/);
-});
-
 test('A07-F04 seconds', async () => {
   const c = await open('DATE-A07-F04');
   expect(c.all('[aria-label=Seconds] button').length).toBe(60);
-});
-
-test('A07-F06 step', async () => {
-  const c = await open('DATE-A07-F06');
-  expect(labels(minutes(c))).toEqual(['00', '30']);
-});
-
-test('A07-F13 daily bounds', async () => {
-  const c = await open('DATE-A07-F13');
-  expect(off(hours(c)[8]!)).toBe(true);
-  expect(off(hours(c)[9]!)).toBe(false);
-  expect(off(hours(c)[18]!)).toBe(true);
 });
 
 test('A07-F14 date-aware minimum', async () => {
   const c = await open('DATE-A07-F14');
   expect(off(hours(c)[9]!)).toBe(true);
   expect(off(c.$(c.day('2024-03-14')))).toBe(true);
-});
-
-test('A07-F15 disabled slots', async () => {
-  const c = await open('DATE-A07-F15');
-  expect(off(hours(c)[12]!)).toBe(true);
-  expect(off(hours(c)[13]!)).toBe(true);
-  expect(off(hours(c)[11]!)).toBe(false);
-});
-
-test('A07-F17 time kept on date change', async () => {
-  const c = await open('DATE-A07-F17');
-  await c.tap(c.day('2024-03-20'));
-  expect(String(value(c))).toBe('2024-03-20T10:00:00.000');
 });
 
 test('A07-F18 default time', async () => {

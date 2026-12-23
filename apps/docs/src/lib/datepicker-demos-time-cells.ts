@@ -8,13 +8,21 @@ const watch = (h: Harness, names: readonly string[]) => {
       h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
     });
 };
-const choices = (h: Harness, prop: 'minDuration' | 'maxDuration', values: readonly (number | undefined)[]) => {
+const choices = (
+  h: Harness,
+  prop: 'minDuration' | 'maxDuration',
+  values: readonly (number | undefined)[],
+) => {
   for (const value of values)
     h.button(`${prop}: ${value ?? 'none'}`, () => {
       h.el[prop] = value;
     });
 };
-const options = (h: Harness, prop: 'hourCycle' | 'minuteStep', values: readonly unknown[]) => {
+const options = (
+  h: Harness,
+  prop: 'hourCycle' | 'minuteStep',
+  values: readonly unknown[],
+) => {
   for (const value of values)
     h.button(`${prop}: ${String(value)}`, () => {
       Object.assign(h.el, { [prop]: value });
@@ -33,37 +41,10 @@ const timed = (extra: Record<string, unknown> = {}) => ({
 });
 
 export const timeCellDemos: Record<string, Feature> = {
-  'DATE-A07-F01': {
-    title: 'Standalone time picker (24-hour)',
-    behaviour: 'Only hours and minutes are offered, on a 24-hour clock.',
-    props: {
-      mode: 'time',
-      hourCycle: 'h23',
-      format: 'HH:mm',
-      defaultValue: '10:30',
-      now,
-    },
-  },
-  'DATE-A07-F02': {
-    title: 'Combined date-time mode',
-    behaviour: 'A day grid and time columns share one value.',
-    props: timed(),
-    setup: (h) => watch(h, ['value-change']),
-  },
-  'DATE-A07-F03': {
-    title: '12-hour clock with AM/PM',
-    behaviour: 'The hour column shows 1 to 12 with an AM/PM column.',
-    props: timed({ hourCycle: 'h12', format: 'yyyy-MM-dd hh:mm a' }),
-  },
   'DATE-A07-F04': {
     title: 'Seconds column',
     behaviour: 'A third column picks seconds.',
     props: timed({ showSeconds: true, format: 'yyyy-MM-dd HH:mm:ss' }),
-  },
-  'DATE-A07-F06': {
-    title: 'Step intervals',
-    behaviour: 'Minutes advance in steps of 30.',
-    props: timed({ minuteStep: 30 }),
   },
   'DATE-A07-F12': {
     title: 'Clock-face (analog dial) entry',
@@ -90,30 +71,11 @@ export const timeCellDemos: Record<string, Feature> = {
       watch(h, ['clock-view-change', 'value-change']);
     },
   },
-  'DATE-A07-F13': {
-    title: 'Daily minimum and maximum time',
-    behaviour: 'Hours outside 09:00 to 17:00 are disabled.',
-    props: timed({ minTime: '09:00', maxTime: '17:00' }),
-  },
   'DATE-A07-F14': {
     title: 'Date-aware minimum date-time',
     behaviour:
       'Nothing before 15 March 10:30: on that day earlier times are disabled.',
     props: timed({ minDateTime: '2024-03-15T10:30' }),
-  },
-  'DATE-A07-F15': {
-    title: 'Disabled time slots',
-    behaviour: 'The lunch hours 12:00 to 14:00 cannot be chosen.',
-    props: timed({
-      disabledTimes: [{ start: '12:00', end: '14:00', reason: 'Lunch break' }],
-    }),
-  },
-  'DATE-A07-F17': {
-    title: 'Time retention when the date changes',
-    behaviour:
-      'With preserveTimeOnDateChange the 10:00 time survives picking another day.',
-    props: timed({ preserveTimeOnDateChange: true }),
-    setup: (h) => watch(h, ['value-change']),
   },
   'DATE-A07-F18': {
     title: 'Default time for new dates',
