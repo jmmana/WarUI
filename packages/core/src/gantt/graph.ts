@@ -17,11 +17,21 @@ export interface GanttGraph {
   links: GanttLink[];
   /** Links left out: unknown task, self link, parent to child, duplicate or circle. */
   rejected: GanttDependency[];
+  /** Links drawn as `FS` because their `type` is not one of the four. */
+  unknownTypes: GanttDependency[];
   /** Vertices in dependency order: a task is entered (`in`) before it is left (`out`). */
   order: { node: GanttNode; out: boolean }[];
 }
 
 const LINK_TYPES: readonly GanttLinkType[] = ['FS', 'SS', 'FF', 'SF'];
+
+/** The link type a value stands for; `undefined` when it is none of the four. */
+export function readLinkType(value: unknown): GanttLinkType | undefined {
+  if (value === undefined || value === null || value === '') return 'FS';
+  if (typeof value === 'number') return LINK_TYPES[value];
+  if (typeof value !== 'string') return undefined;
+  return LINK_TYPES.find((type) => type === value.toUpperCase());
+}
 
 // Vertex ids: 2i enters node i, 2i+1 leaves it. A parent is entered before its
 // children and left after them, so links to summaries need no expansion.
@@ -86,9 +96,7 @@ function readLinks(
       continue;
     }
     seen.add(key);
-    const type = LINK_TYPES.includes(dependency.type!)
-      ? dependency.type!
-      : 'FS';
+    const type = readLinkType(dependency.type) ?? 'FS';
     const lag = Math.round(Number(dependency.lag) || 0);
     links.push({ dependency, from, to, type, lag });
   }
@@ -148,6 +156,7 @@ export function buildGanttGraph(
     outgoing,
     links,
     rejected,
+    unknownTypes: dependencies.filter((item) => !readLinkType(item.type)),
     order: order.map((v) => ({ node: model.nodes[v >> 1]!, out: v % 2 === 1 })),
   };
 }

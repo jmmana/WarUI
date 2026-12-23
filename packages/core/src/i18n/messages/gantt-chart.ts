@@ -80,6 +80,37 @@ export const en = {
     'Alt and arrows move the task, Shift and arrows change its end, Alt Shift and arrows change its start, plus and minus change progress, L links it. Insert adds a task, F2 renames, Delete removes, Alt Shift and arrows on the table indent and outdent, Control Z undoes, Control Shift and arrows resize the column.',
   ganttChartSelectedLink:
     'Link from {from} to {to}. Press Delete to remove it.',
+  ganttChartGridRegion: 'Task grid',
+  ganttChartTimelineRows: 'Task bars',
+  ganttChartYear: 'Year',
+  ganttChartHour: 'Hour',
+  ganttChartSixHours: '6 hours',
+  ganttChartCriticalTask: 'Critical task',
+  ganttChartOnBaseline: 'On the baseline date',
+  ganttChartLater: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# day later than baseline',
+      other: '# days later than baseline',
+    },
+  },
+  ganttChartEarlier: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# day earlier than baseline',
+      other: '# days earlier than baseline',
+    },
+  },
+  ganttChartScheduled: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# task moved by scheduling',
+      other: '# tasks moved by scheduling',
+    },
+  },
 };
 
 export const es: typeof en = {
@@ -164,4 +195,35 @@ export const es: typeof en = {
     'Alt y flechas mueven la tarea, Mayús y flechas cambian su fin, Alt Mayús y flechas cambian su inicio, más y menos cambian el avance, L la enlaza. Insertar añade una tarea, F2 cambia el nombre, Suprimir la quita, Alt Mayús y flechas en la tabla cambian la sangría, Control Z deshace, Control Mayús y flechas ajustan la columna.',
   ganttChartSelectedLink:
     'Enlace de {from} a {to}. Pulse Suprimir para quitarlo.',
+  ganttChartGridRegion: 'Tabla de tareas',
+  ganttChartTimelineRows: 'Barras de tareas',
+  ganttChartYear: 'Año',
+  ganttChartHour: 'Hora',
+  ganttChartSixHours: '6 horas',
+  ganttChartCriticalTask: 'Tarea crítica',
+  ganttChartOnBaseline: 'En la fecha de la línea base',
+  ganttChartLater: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# día después de la línea base',
+      other: '# días después de la línea base',
+    },
+  },
+  ganttChartEarlier: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# día antes de la línea base',
+      other: '# días antes de la línea base',
+    },
+  },
+  ganttChartScheduled: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# tarea movida por la programación',
+      other: '# tareas movidas por la programación',
+    },
+  },
 };

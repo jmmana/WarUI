@@ -154,18 +154,38 @@ function rollUp(node: GanttNode, calendar: WorkCalendar): void {
       : clampProgress(node.task.progress);
 }
 
+/** The task fields that hold the planned dates. */
+export interface GanttBaselineFields {
+  start: string;
+  end: string;
+}
+
 /** Reads the baseline dates of a task. */
-function baselineOf(task: GanttTask): GanttSpan | undefined {
-  const start = parseDay(task.baselineStart);
+function baselineOf(
+  task: GanttTask,
+  fields: GanttBaselineFields,
+): GanttSpan | undefined {
+  const start = parseDay(task[fields.start]);
   if (start === undefined) return undefined;
-  const last = parseDay(task.baselineEnd);
+  const last = parseDay(task[fields.end]);
   return { start, end: last === undefined ? start : Math.max(start, last) + 1 };
+}
+
+/** A summary without planned dates of its own covers those of its children. */
+function rollUpBaseline(node: GanttNode): GanttSpan | undefined {
+  const spans = node.children.flatMap((child) => child.baseline ?? []);
+  if (!spans.length) return undefined;
+  return {
+    start: Math.min(...spans.map((span) => span.start)),
+    end: Math.max(...spans.map((span) => span.end)),
+  };
 }
 
 /** Builds the task tree from a flat (`parentId`) or nested (`children`) list. */
 export function buildGanttModel(
   tasks: readonly GanttTask[],
   calendar: WorkCalendar,
+  fields: GanttBaselineFields = { start: 'baselineStart', end: 'baselineEnd' },
 ): GanttModel {
   const { byId, list } = collect(tasks ?? []);
   const roots = link(list, byId);
@@ -175,7 +195,9 @@ export function buildGanttModel(
     const node = nodes[i]!;
     if (node.children.length) rollUp(node, calendar);
     else dateLeaf(node, calendar);
-    node.baseline = baselineOf(node.task);
+    node.baseline =
+      baselineOf(node.task, fields) ??
+      (node.children.length ? rollUpBaseline(node) : undefined);
   }
   return { roots, nodes, byId };
 }

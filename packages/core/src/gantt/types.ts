@@ -1,6 +1,13 @@
 /** How two tasks depend on each other: finish/start of the first to start/finish of the second. */
 export type GanttLinkType = 'FS' | 'SS' | 'FF' | 'SF';
 
+/** The four kinds of link, by name. Their numeric codes are 0 to 3 in this order. */
+export const LinkType = { FS: 'FS', SS: 'SS', FF: 'FF', SF: 'SF' } as const;
+
+/** What a dependency accepts as `type`: any case, or the code 0 to 3. */
+export type GanttLinkTypeInput =
+  GanttLinkType | Lowercase<GanttLinkType> | 0 | 1 | 2 | 3;
+
 export type GanttTaskType = 'task' | 'milestone' | 'summary';
 
 /** A task as the application gives it. Dates are `YYYY-MM-DD`; `end` is the last day worked. */
@@ -34,8 +41,8 @@ export interface GanttDependency {
   from: string;
   /** Id of the successor. */
   to: string;
-  /** Default `FS`. */
-  type?: GanttLinkType;
+  /** Default `FS`; an unknown value counts as `FS`. */
+  type?: GanttLinkTypeInput;
   /** Working days of delay; negative values are lead time. */
   lag?: number;
 }
