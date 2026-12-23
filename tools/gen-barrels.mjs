@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import './gen-all-entry.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dir = `${root}packages/components/src/components`;

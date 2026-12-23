@@ -276,8 +276,7 @@ describe('A15 schema and hydration', () => {
       e.addEventListener('war-hydrated', () => (hydrated = true));
     });
     expect(el.hydrating).toBe(true);
-    await new Promise((r) => setTimeout(r, 60));
-    expect(hydrated).toBe(true);
+    await vi.waitFor(() => expect(hydrated).toBe(true));
     expect(el.inputValue).toBe('Seven');
   });
 });

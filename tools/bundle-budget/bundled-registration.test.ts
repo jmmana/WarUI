@@ -21,7 +21,7 @@ const hasSideEffects = (id: string) =>
   !id.startsWith(src) || globs.some((glob) => matchesGlob(id, glob));
 
 /** The source modules that end up in the bundle of an app's one-line entry. */
-async function listBundled(code: string): Promise<string[]> {
+async function buildChunks(code: string) {
   const result = await build({
     root,
     configFile: false,
@@ -64,12 +64,15 @@ async function listBundled(code: string): Promise<string[]> {
     },
   });
   const outputs = [result].flat() as {
-    output: { type: string; moduleIds?: string[] }[];
+    output: { type: string; moduleIds?: string[]; code?: string }[];
   }[];
-  return outputs.flatMap((one) =>
-    one.output.flatMap((chunk) => chunk.moduleIds ?? []),
-  );
+  return outputs.flatMap((one) => one.output);
 }
+
+const listBundled = async (code: string) =>
+  (await buildChunks(code)).flatMap((chunk) => chunk.moduleIds ?? []);
+const buildCode = async (code: string) =>
+  (await buildChunks(code)).map((chunk) => chunk.code ?? '').join('\n');
 
 const named = (name: string, from: string) =>
   `import { ${name} } from '${src}${from}'; window.used = ${name};`;
@@ -123,5 +126,30 @@ it(
       `import '${src}components/gauge/war-gauge.ts';`,
     );
     expect(ids.some((id) => id.endsWith('gauge/war-gauge.ts'))).toBe(true);
+  },
+);
+
+// The component defines the config element only if the bundle keeps that file.
+for (const file of [
+  'rating/war-rating.ts',
+  'resizable-box/features/provider.ts',
+])
+  it(`keeps war-ui-config for ${file}`, { timeout: 120_000 }, async () => {
+    const code = await buildCode(
+      `import * as used from '${src}components/${file}'; window.used = used;`,
+    );
+    expect(code).toMatch(/define\([`'"]war-ui-config/u);
+  });
+
+it(
+  'keeps the palette importer, which the swatches take by name',
+  { timeout: 120_000 },
+  async () => {
+    const ids = await listBundled(
+      `import '${src}components/color-picker/war-color-picker.ts'; import '${src}components/color-picker/full.ts';`,
+    );
+    expect(ids.some((id) => id.endsWith('color-picker/swatch-import.ts'))).toBe(
+      true,
+    );
   },
 );
