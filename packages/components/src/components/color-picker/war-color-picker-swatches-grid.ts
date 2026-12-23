@@ -1,3 +1,4 @@
+import { renderStyleElement } from '../../base/style-element.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import type { SwatchesHost } from './features.js';
 import { type SwatchContext, type GridLayout, collapsed, type SwatchTemplate, createTooltipControls, warnOnTemplateControls, resolvePickedSwatch, resolveTabState, computeTabIndex, buildSwatchCss, activeTab } from './war-color-picker-swatches-layout.js';
@@ -166,7 +167,7 @@ function createSwatchContext(
   };
 }
 
-
+/** Renders the swatches panel, or nothing without swatches. */
 export function render(host: SwatchesHost): TemplateResult | undefined {
   const only = Boolean(rec(host).swatchOnly);
   const searching = Boolean(rec(host).swatchSearch);
@@ -195,9 +196,9 @@ export function render(host: SwatchesHost): TemplateResult | undefined {
   const css = buildSwatchCss(host, secs, flat, cols);
   const ctx = createSwatchContext(host, secs, view, cols, template, pick);
   return html`<section data-panel="swatches" aria-label="Swatches">
-    <style>
+    ${renderStyleElement(`
       ${css}
-    </style>
+    `)}
     ${searching ? searchBox(host, all.length, query) : nothing}
     ${tabbed ? renderTabs(host, named, active) : nothing}
     ${

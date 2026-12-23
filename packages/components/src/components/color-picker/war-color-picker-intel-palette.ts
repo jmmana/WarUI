@@ -1,3 +1,4 @@
+import { renderStyleElement } from '../../base/style-element.js';
 import { type FieldsHost, features } from './features.js';
 import { type TemplateResult, html, nothing } from 'lit';
 import { cssHex } from './war-color-picker-swatches.js';
@@ -158,7 +159,7 @@ function renderCvdPreview(host: FieldsHost): TemplateResult {
     </div>`;
 }
 
-
+/** Renders the colour insights panel, or nothing without insights. */
 export function render(host: FieldsHost): TemplateResult | undefined {
   const h = rec(host);
   const parts: (TemplateResult | typeof nothing)[] = [contrastBlock(host)];
@@ -173,7 +174,7 @@ export function render(host: FieldsHost): TemplateResult | undefined {
   if (gamut) parts.push(gamut);
   if (parts.every((p) => p === nothing)) return undefined;
   return html`<section data-panel="insights" aria-label="Color insights">
-    <style>
+    ${renderStyleElement(`
       .contrast,.harmonies,.scales,.cvd{display:grid;gap:6px}
       .crow,.hrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
       .badge{border:1px solid currentColor;border-radius:4px;padding:0 4px;font-size:12px}
@@ -185,7 +186,7 @@ export function render(host: FieldsHost): TemplateResult | undefined {
       ${[...new Set(parts.length ? collectChips(host) : [])]
         .map((hex) => `.chip[data-swatch="${hex}"]{--chip:${hex}}`)
         .join('')}
-    </style>
+    `)}
     ${parts}
   </section>`;
 }
