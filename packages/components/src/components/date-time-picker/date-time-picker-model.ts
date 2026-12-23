@@ -105,8 +105,8 @@ export function handleConfig(host: DateTimePickerHost): DateTimeConfig {
       valueType: 'iso',
       isoFormat: 'date',
     });
-  } else if (host.valueFormat === 'week' && host.mode === 'week') {
-    Object.assign(base, getWeekFormatConfig(() => getPeriodOptions(host).weekStartsOn ?? 1));
+  } else if (/^week(:|$)/.test(host.valueFormat ?? '') && host.mode === 'week') {
+    Object.assign(base, getWeekFormatConfig(host.valueFormat!, () => getPeriodOptions(host).weekStartsOn ?? 1));
   }
   return base;
 }

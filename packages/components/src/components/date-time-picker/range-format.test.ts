@@ -191,3 +191,48 @@ describe('week value serialization', () => {
     }
   });
 });
+
+describe('week value with a day pattern', () => {
+  const written = { week: '2025-W01', start: '30/12/2024', end: '05/01/2025' };
+  const settings = { mode: 'week', valueFormat: 'week:dd/MM/yyyy' };
+
+  it('writes start and end in the pattern and reads the object back', async () => {
+    for (const value of ['2025-W01', written, '2025-01-03']) {
+      const { picker } = await mount({ ...settings, value });
+      expect(picker.getValue(), JSON.stringify(value)).toEqual(written);
+    }
+  });
+
+  it('reads start or end in the pattern when the week text is missing', async () => {
+    const values = [
+      { start: '30/12/2024', end: '05/01/2025' },
+      { start: '30/12/2024' },
+      { end: '05/01/2025' },
+    ];
+    for (const value of values) {
+      const { picker } = await mount({ ...settings, value });
+      expect(picker.getValue(), JSON.stringify(value)).toEqual(written);
+    }
+  });
+
+  it('lets the week text win over start and end', async () => {
+    const value = { week: '2025-W01', start: '10/03/2025', end: '16/03/2025' };
+    const { picker } = await mount({ ...settings, value });
+    expect(picker.getValue()).toEqual(written);
+  });
+
+  it('treats a day it cannot read as invalid and an empty pattern as ISO', async () => {
+    const junk = await mount({ ...settings, value: { start: 'junk' } });
+    expect(junk.picker.getValue()).toBeNull();
+    const empty = await mount({
+      mode: 'week',
+      valueFormat: 'week:',
+      value: '2025-W01',
+    });
+    expect(empty.picker.getValue()).toEqual({
+      week: '2025-W01',
+      start: '2024-12-30',
+      end: '2025-01-05',
+    });
+  });
+});

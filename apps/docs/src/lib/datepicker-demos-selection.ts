@@ -59,11 +59,15 @@ export const selectionDemos: Record<string, Feature> = {
   'DATE-A05-F12': {
     title: 'Week value serialization',
     behaviour:
-      'With valueFormat "week" the value is the ISO week, its Monday and its Sunday, both always as ISO days (yyyy-MM-dd). The week text alone is accepted as input.',
+      'With valueFormat "week" the value is the ISO week, its Monday and its Sunday, as ISO days (yyyy-MM-dd), or in the pattern written after a colon, as in week:dd/MM/yyyy. The week text alone is accepted as input, and so are start or end in that pattern.',
     props: { mode: 'week', valueFormat: 'week', defaultValue: '2025-W01' },
     controls: [
       select('weekNumbering', 'weekNumbering', 'iso', ['iso', 'us', 'locale']),
-      select('valueFormat', 'valueFormat', 'week', ['week', '']),
+      select('valueFormat', 'valueFormat', 'week', [
+        'week',
+        'week:dd/MM/yyyy',
+        '',
+      ]),
     ],
     setup: (h) => {
       h.button('getValue()', () =>
