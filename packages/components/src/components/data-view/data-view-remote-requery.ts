@@ -85,7 +85,7 @@ function searchEntries(
 }
 
 /** Executes visible for WarDataView. */
-export function visible(
+function getVisibleEntries(
   host: DataViewHost,
 ): [WarDataViewKey, WarDataViewItem][] {
   let entries = [...host.keyed];
@@ -98,6 +98,7 @@ export function visible(
     ? undefined
     : host.filterExpression;
   entries = computeOperators(host, expression, entries);
+  entries = F.applyDrafts?.(host, [...host.keyed], entries) ?? entries;
   const shown = host.treeData
     ? (F.treeVisible?.(host, entries) ?? entries)
     : entries;
@@ -259,3 +260,5 @@ export function loadRequery(
   host.requeryQueued = true;
   queueMicrotask(() => runRequery(host));
 }
+
+export { getVisibleEntries as visible };

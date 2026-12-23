@@ -116,6 +116,8 @@ type NativeElement = HTMLElement & {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -445,6 +447,10 @@ export const WarDataView = defineComponent({
     anchorKey: {
       type: null as unknown as PropType<WarDataViewKey | undefined>,
     },
+    dataAdapter: {
+      type: null as unknown as PropType<WarDataViewDataProvider | undefined>,
+    },
+    optimisticUpdates: { type: Boolean, default: undefined },
     data: { type: null as unknown as PropType<WarDataViewData> },
     pointerAdaptive: { type: Boolean, default: undefined },
     coarsePointerSafeguard: { type: Boolean, default: undefined },
@@ -1153,6 +1159,8 @@ export const WarDataView = defineComponent({
         if (!node) return;
         syncProp(node, 'emptyTemplate', props.emptyTemplate);
         syncProp(node, 'anchorKey', props.anchorKey);
+        syncProp(node, 'dataAdapter', props.dataAdapter);
+        syncProp(node, 'optimisticUpdates', props.optimisticUpdates);
         syncProp(node, 'data', props.data);
         syncProp(node, 'pointerAdaptive', props.pointerAdaptive);
         syncProp(node, 'coarsePointerSafeguard', props.coarsePointerSafeguard);

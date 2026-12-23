@@ -117,6 +117,8 @@ type NativeElement = HTMLElement & {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -445,6 +447,8 @@ export class WarDataView {
   readonly emptyTemplate =
     input<(context: WarDataViewEmptyContext) => WarDataViewTemplateResult>();
   readonly anchorKey = input<WarDataViewKey | undefined>();
+  readonly dataAdapter = input<WarDataViewDataProvider | undefined>();
+  readonly optimisticUpdates = input<boolean>();
   readonly data = input<WarDataViewData>();
   readonly pointerAdaptive = input<boolean>();
   readonly coarsePointerSafeguard = input<boolean>();
@@ -831,6 +835,8 @@ export class WarDataView {
       if (!control) return;
       syncProp(control, 'emptyTemplate', this.emptyTemplate());
       syncProp(control, 'anchorKey', this.anchorKey());
+      syncProp(control, 'dataAdapter', this.dataAdapter());
+      syncProp(control, 'optimisticUpdates', this.optimisticUpdates());
       syncProp(control, 'data', this.data());
       syncProp(control, 'pointerAdaptive', this.pointerAdaptive());
       syncProp(
