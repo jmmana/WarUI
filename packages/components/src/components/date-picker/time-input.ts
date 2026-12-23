@@ -23,8 +23,22 @@ export class TimeInput {
     } as never);
   }
 
+  /** `focusColumn()`: the tab stop of one column. */
+  handleFocusColumn(column: string): void {
+    const columns = this.host.renderRoot.querySelectorAll('[role=listbox]');
+    const index = ['hours', 'minutes', 'seconds'].indexOf(column);
+    const found =
+      column === 'period' ? columns[columns.length - 1] : columns[index];
+    found?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  }
+
   /** Arrows and type-ahead move and choose, as the date and time picker moves. */
   handleColumnKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.host.commitMode === 'confirm') {
+      event.preventDefault();
+      this.host.time?.draft.handleApply();
+      return;
+    }
     this.columns.onColumnKey(event);
     if (!event.defaultPrevented) return;
     const active = this.host.shadowRoot?.activeElement as HTMLElement | null;

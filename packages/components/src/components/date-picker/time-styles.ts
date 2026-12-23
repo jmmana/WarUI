@@ -34,6 +34,13 @@ export const timeFieldStyles = css`
     padding-inline: 0.0625rem;
     font-variant-numeric: tabular-nums;
   }
+  [part='actions'] {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--war-space-sm, 0.5rem);
+  }
+  [part='apply'],
+  [part='cancel'],
   [part='now'] {
     inline-size: 100%;
   }

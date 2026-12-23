@@ -43,7 +43,7 @@ export function handleNow(time: TimeFieldController): void {
   const target = getNowTarget(time);
   if (!target || !time.host.isEditable) return;
   time.host.handleTimeEvent('now-click');
-  time.host.commit(
+  time.draft.handleChange(
     formatJoinedValue(target.day, target.seconds, time.host.showSeconds),
   );
 }

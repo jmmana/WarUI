@@ -7,6 +7,11 @@ export const en = {
   datePickersStepSeconds: 'Seconds, {step} second steps',
   datePickersSetNow: 'Set to current time',
   datePickersTimeBounds: 'Times from {min} to {max}.',
+  datePickersTimeEarliest: 'Earliest time on this day: {time}.',
+  datePickersTimeRounded: 'Adjusted to {time}.',
+  datePickersOffStep: 'This time is not on the step.',
+  datePickersApply: 'Apply',
+  datePickersCancel: 'Cancel',
 };
 
 export const es: typeof en = {
@@ -17,4 +22,9 @@ export const es: typeof en = {
   datePickersStepSeconds: 'Segundos, intervalos de {step} segundos',
   datePickersSetNow: 'Usar la hora actual',
   datePickersTimeBounds: 'Horas de {min} a {max}.',
+  datePickersTimeEarliest: 'Primera hora de este día: {time}.',
+  datePickersTimeRounded: 'Se ajustó a {time}.',
+  datePickersOffStep: 'Esta hora no está en el intervalo.',
+  datePickersApply: 'Aplicar',
+  datePickersCancel: 'Cancelar',
 };

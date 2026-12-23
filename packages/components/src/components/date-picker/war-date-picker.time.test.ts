@@ -48,11 +48,11 @@ describe('DATE-A07-F02 date and time', () => {
     getAll(el, '[data-date="2024-03-12"]')[0]!.click();
     await el.updateComplete;
     expect(el.value).toBe('2024-03-12T09:00');
-    expect(seen.map(([name]) => name)).toEqual(['change', 'date-change']);
+    expect(seen.map(([name]) => name)).toEqual(['date-change', 'change']);
     seen.length = 0;
     await handleChoose(el, 'Hours', '10');
     expect(el.value).toBe('2024-03-12T10:00');
-    expect(seen.map(([name]) => name)).toEqual(['change', 'time-change']);
+    expect(seen.map(([name]) => name)).toEqual(['time-change', 'change']);
     el.timePanelPosition = 'bottom';
     await el.updateComplete;
     expect(getAll(el, '.time-slot')[0]!.getAttribute('data-position')).toBe(
@@ -132,7 +132,9 @@ describe('DATE-A07-F06 steps', () => {
       '18',
       '21',
     ]);
-    expect(getAll(el, '[aria-label="Minutes, 15 minute steps"]')).toHaveLength(1);
+    expect(getAll(el, '[aria-label="Minutes, 15 minute steps"]')).toHaveLength(
+      1,
+    );
     const last = getColumn(el, 'Minutes')[3]!;
     last.focus();
     await handlePress(el, last, 'ArrowDown');

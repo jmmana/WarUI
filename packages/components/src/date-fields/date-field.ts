@@ -113,6 +113,9 @@ export abstract class WarDateField extends WarDateFieldValidity {
     this.emit('open-change', { open });
   }
 
+  /** Runs after a commit changed the value and before `war-change`. */
+  protected handleValueSet(previous: string): void {void previous;} // prettier-ignore
+
   /** Applies a value the user chose; false when `war-before-change` was canceled. */
   commit(value: string): boolean {
     this.isTouched = true;
@@ -126,8 +129,10 @@ export abstract class WarDateField extends WarDateFieldValidity {
       return false;
     }
     this.draft = null;
+    const previous = this.value;
     this.value = value;
     this.validate();
+    this.handleValueSet(previous);
     this.emit('change', { value });
     return true;
   }

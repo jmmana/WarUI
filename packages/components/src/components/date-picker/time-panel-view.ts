@@ -159,11 +159,59 @@ function renderNow(time: TimeFieldController): TemplateResult {
   </button>`;
 }
 
+/** Cancel and Apply of `commitMode="confirm"`. */
+function renderActions(time: TimeFieldController): TemplateResult {
+  const { host } = time;
+  return html`<div part="actions" role="group">
+    <button
+      type="button"
+      part="cancel"
+      @click=${() => time.draft.handleCancel()}
+    >
+      ${host.cancelLabel || host.text('Cancel')}
+    </button>
+    <button
+      type="button"
+      part="apply"
+      ?disabled=${!time.draft.canApply}
+      @click=${() => time.draft.handleApply()}
+    >
+      ${host.applyLabel || host.text('Apply')}
+    </button>
+  </div>`;
+}
+
+/** What the columns say about the allowed times. */
+function renderBounds(
+  time: TimeFieldController,
+  day: string,
+): TemplateResult | typeof nothing {
+  const { host } = time;
+  const { minTime, maxTime, minDateTime } = host;
+  const first = day && minDateTime?.startsWith(day) ? minDateTime : '';
+  if (!minTime && !maxTime && !first) return nothing;
+  return html`<p class="sr" id="time-bounds">
+    ${
+      minTime || maxTime
+        ? host.text('TimeBounds', {
+            min: minTime || '00:00',
+            max: maxTime || '23:59',
+          })
+        : nothing
+    }
+    ${
+      first
+        ? host.text('TimeEarliest', { time: first.slice(11, 16) || '00:00' })
+        : nothing
+    }
+  </p>`;
+}
+
 /** The columns of hours, minutes, seconds and day periods, with the Now button. */
 export function renderTimePanel(time: TimeFieldController): TemplateResult {
   const { host } = time;
-  const chosen = getValueSeconds(host.value);
-  const day = host.mode === 'datetime' ? getValueDay(host.value) : '';
+  const chosen = getValueSeconds(time.current);
+  const day = host.mode === 'datetime' ? getValueDay(time.current) : '';
   const first =
     time.slots
       .getHours()
@@ -180,17 +228,12 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
       class="columns"
       @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
     >
-      ${renderHours(view)}${renderMinutes(view)}${host.showSeconds ? renderSeconds(view) : nothing}
+      ${renderHours(view)}${time.slots.hasMinutes() ? renderMinutes(view) : nothing}${host.showSeconds ? renderSeconds(view) : nothing}
       ${periods ? renderPeriods(view) : nothing}
     </div>
     ${host.showNowButton ? renderNow(time) : nothing}
-    ${
-      host.minTime || host.maxTime
-        ? html`<p class="sr" id="time-bounds">
-            ${host.text('TimeBounds', { min: host.minTime || '00:00', max: host.maxTime || '23:59' })}
-          </p>`
-        : nothing
-    }
+    ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
+    ${renderBounds(time, day)}
     <p class="sr" role="status">${time.notice}</p>
   </div>`;
 }
