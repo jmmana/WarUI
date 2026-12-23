@@ -86,7 +86,7 @@ describe('dependent fields', () => {
   });
 
   it('reports a circle and a missing field, and ends', async () => {
-    const seen = vi.fn();
+    const seen = vi.fn<(message: string) => void>();
     const { form, runs } = await mount({
       a: { dependsOn: ['b'] },
       b: { dependsOn: ['a', 'nothing'] },
