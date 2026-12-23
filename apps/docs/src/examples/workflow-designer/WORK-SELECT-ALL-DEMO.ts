@@ -6,6 +6,7 @@ import {
 } from '../../lib/workflow-editing-example.js';
 
 const example: Example = {
+  featureId: 'WORK-SELECT-ALL-DEMO',
   title: 'Select all, invert and clear',
   description:
     'Control+A or Command+A selects everything, Escape clears, and the toolbar buttons also invert.',
