@@ -143,12 +143,4 @@ export function wrapRanges(
   return created;
 }
 
-/** Replaces highlight elements by their text and merges the split nodes. */
-export function unwrap(markElements: readonly HTMLElement[]): void {
-  for (const mark of markElements) {
-    const parent = mark.parentNode;
-    if (!parent) continue;
-    mark.replaceWith(...mark.childNodes);
-    parent.normalize();
-  }
-}
+export { unwrap } from './accordion-unwrap.js';

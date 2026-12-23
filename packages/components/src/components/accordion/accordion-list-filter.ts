@@ -1,5 +1,8 @@
 import { WarAccordionMatch } from './accordion-list-match.js';
-import { queryTerms, unwrap } from './accordion-search.js';
+import { unwrap } from './accordion-unwrap.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Search from './features/search.js';
+import type { AccordionSearchHost } from './features/search.js';
 import { WarAccordionItem } from './war-accordion-item.js';
 
 /** Applies the search and the filter. */
@@ -23,6 +26,13 @@ export abstract class WarAccordionFilter extends WarAccordionMatch {
     const active = this.isSearching();
     const signature = this.#getFilterSignature(items);
     if (signature === this.signature && !this.force) return;
+    const search = this.feature<typeof Search>('search');
+    if (!search && (active || this.filterPredicate)) {
+      // Nothing is written yet, so the pass runs when the module arrives.
+      this.visibleCount = items.length;
+      void loadFeature(this, 'search');
+      return;
+    }
     this.signature = signature;
     const source = this.force ?? 'query';
     this.force = undefined;
@@ -33,7 +43,7 @@ export abstract class WarAccordionFilter extends WarAccordionMatch {
       this.snapshot = this.getExpanded();
       this.touched.clear();
     }
-    const visible = this.#applyVisibility(items, active);
+    const visible = this.#applyVisibility(items, active, search);
     if (
       active &&
       !this.keepHiddenSelection &&
@@ -52,7 +62,7 @@ export abstract class WarAccordionFilter extends WarAccordionMatch {
     const total = items.length;
     this.announcement =
       this.announceResults && active ? this.getResultSummary() : '';
-    this.applyActiveMatch(false);
+    search?.applyActiveMatch(this as unknown as AccordionSearchHost, false);
     const ids = visible.map((item) => item.value);
     const key = ids.join('\u0000');
     if (key !== this.#lastIds || source === 'predicate') {
@@ -88,16 +98,21 @@ export abstract class WarAccordionFilter extends WarAccordionMatch {
   #applyVisibility(
     items: WarAccordionItem[],
     active: boolean,
+    search: typeof Search | undefined,
   ): WarAccordionItem[] {
+    const host = this as unknown as AccordionSearchHost;
     let matches = 0;
     const visible: WarAccordionItem[] = [];
-    const terms = active ? queryTerms(this.searchQuery, this.matchOptions) : [];
+    const terms =
+      search && active
+        ? search.queryTerms(this.searchQuery, search.getMatchOptions(host))
+        : [];
     for (const item of items) {
-      const show = this.isItemVisible(item);
+      const show = search?.isItemVisible(host, item) ?? true;
       item.hidden = !show;
       if (!show) continue;
       visible.push(item);
-      if (active) matches += this.applyHighlights(item, terms);
+      if (search && active) matches += search.applyHighlights(host, item, terms);
     }
     this.visibleCount = visible.length;
     this.matchCount = matches;
@@ -122,7 +137,12 @@ export abstract class WarAccordionFilter extends WarAccordionMatch {
     const limit = this.maxAutoExpanded > 0 ? this.maxAutoExpanded : Infinity;
     const wanted = visible.filter(
       (item) =>
-        this.autoExpandMatches === 'all' || this.isItemMatch(item, ['content']),
+        this.autoExpandMatches === 'all' ||
+        this.feature<typeof Search>('search')?.isItemMatch(
+          this as unknown as AccordionSearchHost,
+          item,
+          ['content'],
+        ),
     );
     for (const item of wanted.slice(0, limit))
       this.handleRequest(item, true, 'search');
