@@ -9,6 +9,7 @@ import { groupKeyOf, isGroupCollapsed, isGroupToggleEvent, setGroupsExpanded } f
 import { sectionGapFor, sectionStyle } from '../groupgrid.js';
 import { flattenGroups, groupTreeFor, groupsSignature, listGroups } from '../grouping-cache.js';
 import { stickyFor, watchPinnedGroup } from '../groupsticky.js';
+import { syncSearchGroups } from '../groupsearch.js';
 
 // Registered by name, so the grouping code travels with this chunk in every
 // build: a bundler drops a bare import of a module listed as free of side effects.
@@ -26,6 +27,7 @@ registerDataViewFeatures({
   sectionStyle,
   setGroupsExpanded,
   stickyFor,
+  syncSearchGroups,
   watchPinnedGroup,
 });
 

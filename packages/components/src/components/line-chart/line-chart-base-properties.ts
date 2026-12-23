@@ -1,3 +1,4 @@
+import type { WarLineChartSeriesEmphasis } from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
@@ -42,6 +43,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     y2Axis: { attribute: false },
     hiddenIds: { state: true },
     emphasized: { state: true },
+    emphasis: { converter: jsonConverter },
     dimmedIds: { state: true },
     selectedKeys: { state: true },
     keySeries: { state: true },
@@ -118,6 +120,9 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare private emphasized: string | undefined;
 
+  /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
+  declare emphasis: WarLineChartSeriesEmphasis | undefined;
+
   declare private dimmedIds: ReadonlySet<string> | undefined;
 
   declare private selectedKeys: ReadonlySet<string>;
@@ -142,7 +147,8 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare tooltip: WarLineChartTooltip | undefined;
 
-  declare legend: boolean | { visible?: boolean } | undefined;
+  declare legend:
+    boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
 
   /** `canvas` paints the lines and markers on a canvas; the rest stays SVG. */
   declare renderer: 'svg' | 'canvas' | undefined;

@@ -20,11 +20,12 @@ export function getLegendEntries(
   const seen = new Set<string>();
   const grouped = chart.resolved.series.some((s) => s.group);
   for (const s of chart.resolved.series) {
+    if (s.isLinked) continue;
     if (grouped && s.group && !seen.has(s.group)) {
       seen.add(s.group);
       out.push(s.group);
       for (const t of chart.resolved.series)
-        if (t.group === s.group) out.push(t);
+        if (t.group === s.group && !t.isLinked) out.push(t);
     } else if (!s.group) out.push(s);
   }
   return out;
@@ -83,6 +84,10 @@ export function renderLegendIcon(
   color: string,
 ): TemplateResult {
   const rs = chart.resolved.series.find((x) => x.id === id);
+  if (rs && (rs.area || rs.bands.length)) {
+    const area = getLinePart(chart, 'area');
+    if (area) return area.renderFillSwatch(rs, color);
+  }
   const mk = rs?.markers;
   const plain =
     !mk ||

@@ -73,4 +73,32 @@ describe('chart data table export (issue 3795)', () => {
     await chart.exportCsv();
     expect(await blobs[0]!.text()).toContain('Jan,5');
   });
+
+  it('writes line chart ISO categories as dates and values as numbers', async () => {
+    const chart = await mount<WarLineChart>('war-line-chart', {
+      data: [{ day: '2024-03-01', sales: 7.5 }],
+      categoryKey: 'day',
+      valueKey: 'sales',
+    });
+    expect(await chart.exportXlsx()).toBe(true);
+    const sheet = await readSheet(blobs[0]!);
+    expect(sheet).toContain('<v>45352</v>');
+    expect(sheet).toContain('<v>7.5</v>');
+  });
+
+  it('writes pie values and shares as numeric cells', async () => {
+    const chart = await mount<WarPieChart>('war-pie-chart', {
+      data: [
+        ['North', 30],
+        ['South', 10],
+      ],
+    });
+    await chart.exportXlsx();
+    const sheet = await readSheet(blobs[0]!);
+    for (const cell of ['<v>30</v>', '<v>75</v>', '<v>25</v>'])
+      expect(sheet).toContain(cell);
+    expect(sheet).not.toMatch(
+      /t="(?:s|inlineStr|str)"[^>]*>(?:<is>)?<[tv]>75</u,
+    );
+  });
 });

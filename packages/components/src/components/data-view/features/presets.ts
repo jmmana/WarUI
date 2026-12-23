@@ -1,6 +1,10 @@
 import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
 import type { WarDataViewTemplateResult } from '../types.js';
+import { localPresetStorage } from '../presets.js';
+
+// Taking a value by name keeps the module, which registers itself, in a bundle.
+export const presetParts = [localPresetStorage] as const;
 
 export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   const all = host.getPresets();

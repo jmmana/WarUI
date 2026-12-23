@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { featureModule, loadFeature } from '../../base/features.js';
+import { dataViewFeatures as F } from './features.js';
 
 /**
  * Runs a call into a lazy feature now, or as soon as its code arrives, so a
@@ -21,4 +22,14 @@ export async function loadFeatureAnswer<T>(host: DataViewHost, name: string, run
 /** Reads from a lazy feature; before its code is there, `fallback`. Reading downloads nothing. */
 export function getFeatureState<T>(host: DataViewHost, name: string, read: () => T | undefined, fallback: T): T {
   return featureModule(host, name) ? (read() ?? fallback) : fallback;
+}
+
+/** Applies the query kept in the URL, now or when the code that reads it arrives. */
+export function handleUrlRestore(host: DataViewHost): void {
+  const restore = (): void => {
+    const restored = F.parseQueryState?.(location.search, host.urlSync?.paramPrefix);
+    if (restored) host.setQueryState(restored);
+  };
+  if (F.parseQueryState) restore();
+  else void loadFeature(host, 'query').then(restore);
 }

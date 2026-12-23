@@ -2,6 +2,10 @@ import type { WarDataView } from "../war-data-view.js";
 import { nothing } from 'lit';
 import type { WarDataViewTemplateResult } from '../types.js';
 import { dataViewFeatures as F, facetId } from '../features.js';
+import { renderFacetPanel } from '../facets-panel-render.js';
+
+// Taking a value by name keeps the module, which registers itself, in a bundle.
+export const facetParts = [renderFacetPanel] as const;
 
 export function render(host: WarDataView): WarDataViewTemplateResult | typeof nothing {
   host.visible();
