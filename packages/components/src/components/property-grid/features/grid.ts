@@ -2,8 +2,7 @@
  * The grid itself (loaded when there is something to edit): the rows, their
  * basic editors, the keyboard, the history and the public methods.
  */
-import { en } from '@warlockcode/warui-core/i18n/messages/property-grid-data';
-import { registerMessages } from '../../../base/messages.js';
+import { registerGridMessages } from '../grid-messages.js';
 import { featureModule, loadFeature } from '../../../base/features.js';
 import type { MessageValues } from '@warlockcode/warui-core';
 import {
@@ -56,7 +55,7 @@ export interface GridContext {
 
 export type { WarPropertyChangeDetail };
 
-registerMessages('propertyGridData', 'en', en);
+registerGridMessages();
 
 const getAllRows = (context: GridContext): PropertyRow[] =>
   createRows({
