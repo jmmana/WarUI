@@ -7,6 +7,7 @@ import {
   normalizeMode,
   type WarDataViewSelectionOptions,
 } from './selection.js';
+import { getSelectionOptions } from './selection-options.js';
 
 type Key = string | number;
 
@@ -36,14 +37,14 @@ interface ActivateHost extends HTMLElement {
 }
 
 /** Fires one activation unless the item is disabled. */
-export function activateItem(
+export function applyItemActivation(
   host: ActivateHost,
   key: Key,
   item: unknown,
   source: WarDataViewActivation['source'],
   trigger: WarDataViewActivation['trigger'],
 ): boolean {
-  const options = host.selectionOptions;
+  const options = getSelectionOptions(host);
   if (!options || options.isItemDisabled?.(item, key)) return false;
   const activation: WarDataViewActivation = {
     key,
@@ -61,13 +62,13 @@ const modified = (event: MouseEvent): boolean =>
   event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1;
 
 /** Row click: selects, and activates when the trigger is 'click'. */
-export function onRowClick(
+export function handleRowClick(
   host: ActivateHost,
   key: Key,
   item: unknown,
   event: MouseEvent,
 ): void {
-  const options = host.selectionOptions;
+  const options = getSelectionOptions(host);
   if (!options) return;
   if (
     options.itemHref?.(item, key) &&
@@ -76,16 +77,16 @@ export function onRowClick(
     return;
   applySelection(host as never, key, event, 'pointer');
   if (options.activationTrigger === 'click' && !modified(event))
-    activateItem(host, key, item, 'pointer', 'click');
+    applyItemActivation(host, key, item, 'pointer', 'click');
 }
 
 /** Row double-click: activates once and keeps the item selected. */
-export function onRowDoubleClick(
+export function handleRowDoubleClick(
   host: ActivateHost,
   key: Key,
   item: unknown,
 ): void {
-  const options = host.selectionOptions;
+  const options = getSelectionOptions(host);
   if (!options || options.activationTrigger !== 'double-click') return;
   if (
     normalizeMode(host.selectionMode) !== 'none' &&
@@ -93,17 +94,17 @@ export function onRowDoubleClick(
     !isSelected(host as never, key)
   )
     applySelection(host as never, key, { ctrlKey: true }, 'pointer');
-  activateItem(host, key, item, 'pointer', 'double-click');
+  applyItemActivation(host, key, item, 'pointer', 'double-click');
 }
 
 /** Enter activates when a trigger is configured; true when consumed. */
-export function onRowEnter(
+export function handleRowEnter(
   host: ActivateHost,
   key: Key,
   item: unknown,
 ): boolean {
   if (!host.selectionOptions?.activationTrigger) return false;
-  activateItem(host, key, item, 'keyboard', 'enter');
+  applyItemActivation(host, key, item, 'keyboard', 'enter');
   return true;
 }
 
@@ -128,9 +129,9 @@ export function renderItemLink(
 }
 
 registerDataViewFeatures({
-  onRowClick: onRowClick,
-  onRowDoubleClick: onRowDoubleClick,
-  onRowEnter: onRowEnter,
+  onRowClick: handleRowClick,
+  onRowDoubleClick: handleRowDoubleClick,
+  onRowEnter: handleRowEnter,
   renderItemLink: renderItemLink,
-  activateItem: activateItem,
+  activateItem: applyItemActivation,
 });

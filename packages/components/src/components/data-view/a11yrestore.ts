@@ -87,6 +87,19 @@ function install(host: RestoreHost): void {
   });
 }
 
+/** Focuses the empty region; `retry` asks for one more look when it is not drawn yet. */
+function handleEmptyResult(host: RestoreHost, root: ShadowRoot, retry: () => void): void {
+  const empty = root.querySelector<HTMLElement>('[part="empty"]');
+  // The empty region comes with a later draw: keep the old rows until then.
+  if (!empty) return retry();
+  empty.setAttribute('tabindex', '-1');
+  if (!empty.getAttribute('aria-label') && host.a11y?.label)
+    empty.setAttribute('aria-label', host.a11y.label);
+  empty.focus();
+  fire(host, undefined, 'empty');
+}
+
+/** After a change of rows, puts the focus back where the user was. */
 export function syncRestore(host: RestoreHost): void {
   install(host);
   const state = stateOf(host);
@@ -109,14 +122,7 @@ export function syncRestore(host: RestoreHost): void {
   if (!changed) return;
   if (!state.hadFocus || !root || root.activeElement) return;
   if (!now.length) {
-    const empty = root.querySelector<HTMLElement>('[part="empty"]');
-    if (empty) {
-      empty.setAttribute('tabindex', '-1');
-      if (!empty.getAttribute('aria-label') && host.a11y?.label)
-        empty.setAttribute('aria-label', host.a11y.label);
-      empty.focus();
-      fire(host, undefined, 'empty');
-    }
+    handleEmptyResult(host, root, () => (state.order = previous));
     return;
   }
   const active = state.active;

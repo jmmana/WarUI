@@ -1,6 +1,7 @@
 /** The first paint while the saved layout or the breakpoint code is on its way. */
 import { featureModule, loadFeature } from '../../base/features.js';
 import type { DataViewHost } from './data-view-host.js';
+import { getSelectionOptions } from './selection-options.js';
 
 /**
  * Holds the first paint until the code that decides the layout is here, so it
@@ -28,7 +29,7 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     (!!host.urlSync && host.urlSync.enabled !== false),
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
-    host.selectionOptions !== undefined ||
+    !!getSelectionOptions(host) ||
     host.selectionMode !== 'multi' ||
     !!host.groupOptions?.groupSelectable,
 };
