@@ -37,6 +37,21 @@ export class FormSubmission {
   }
 
   /** The `submit` event of the form, before the page's own listeners see it. */
+  /** A reset of the form goes to the starting values, not the browser's. */
+  handleReset(event: Event): void {
+    if (event.target !== this.form.host.formElement) return;
+    event.preventDefault();
+    this.form.writes.reset();
+  }
+
+  /** Raises again a submit that was held while the form code arrived. */
+  replay(form: HTMLFormElement, submitter: HTMLElement | null): void {
+    // A new task: during a submit's own dispatch the browser ignores another.
+    setTimeout(() =>
+      form.requestSubmit(submitter?.isConnected ? submitter : undefined),
+    );
+  }
+
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
     const target = event.target as HTMLFormElement;

@@ -61,6 +61,12 @@ export function applyFormMethods(prototype: object): void {
         return this.formState[name as keyof WarFormModelState];
       },
     });
+  for (const name of ['canUndo', 'canRedo'] as const)
+    Object.defineProperty(target, name, {
+      get(this: Host) {
+        return this.loadedEngine?.extras.history[name] ?? false;
+      },
+    });
   // Writes wait for the form code.
   for (const name of LATER.split(' '))
     target[name] = function (this: Host, ...args: unknown[]) {

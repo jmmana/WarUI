@@ -238,21 +238,13 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.handleCall(() => undefined).then(
-      // A new task: during a submit's own dispatch the browser ignores another.
-      () =>
-        setTimeout(() =>
-          form.requestSubmit(submitter?.isConnected ? submitter : undefined),
-        ),
-      () => undefined,
-    );
+    void this.handleCall((code) =>
+      code.submission.replay(form, submitter),
+    ).catch(() => undefined);
   };
 
   readonly #handleReset = (event: Event): void => {
-    const engine = this.loadedEngine;
-    if (!engine || event.target !== this.formElement) return;
-    event.preventDefault();
-    engine.writes.reset();
+    this.loadedEngine?.submission.handleReset(event);
   };
 
   override updated(changed: Map<string, unknown>): void {

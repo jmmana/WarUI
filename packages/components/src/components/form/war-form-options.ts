@@ -106,13 +106,8 @@ export abstract class WarFormOptions<
   /** Calls the function in `initialValues` again and starts over. */
   declare readonly reloadInitialValues: () => Promise<void>;
 
-  get canUndo(): boolean {
-    return this.loadedEngine?.extras.history.canUndo ?? false;
-  }
-
-  get canRedo(): boolean {
-    return this.loadedEngine?.extras.history.canRedo ?? false;
-  }
+  declare readonly canUndo: boolean;
+  declare readonly canRedo: boolean;
 
   /** Goes back one change; false when there is none. */
   declare readonly undo: () => Promise<boolean>;
