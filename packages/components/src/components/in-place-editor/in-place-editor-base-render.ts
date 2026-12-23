@@ -1,5 +1,6 @@
 import { type TemplateResult, html, nothing } from 'lit';
 import { featureModule } from '../../base/features.js';
+import type * as Editor from './features/editor.js';
 import { inPlaceEditorNormalizeUrl, inPlaceEditorText } from './in-place-editor-model.js';
 import { getInPlaceEditorHost } from './in-place-editor-host.js';
 import { InPlaceEditorBaseDisplay } from './in-place-editor-base-display.js';
@@ -43,7 +44,7 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
             aria-label=${this.msg('confirm')}
           >
             ${host.confirmMessage || this.msg('confirm')}
-            <button type="button" @click=${() => void this.confirmSave()}>
+            <button type="button" @click=${() => void this.handleConfirm()}>
               ${this.msg('save')}
             </button>
             <button
@@ -82,12 +83,12 @@ export abstract class InPlaceEditorBaseRender extends InPlaceEditorBaseDisplay {
   }
 
 
-  private async confirmSave(): Promise<void> {
+  private async handleConfirm(): Promise<void> {
     const host = getInPlaceEditorHost(this);
-    host.confirming = true;
     const next = host.fromDraft(host.draft);
     host.confirming = false;
-    await host.commit(next);
+    // Only a save asks to confirm, so its code is here.
+    await featureModule<typeof Editor>(this, 'editor')?.handleCommit(host, next);
   }
 
 

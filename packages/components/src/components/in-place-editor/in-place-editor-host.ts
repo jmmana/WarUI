@@ -15,7 +15,6 @@ export interface InPlaceEditorHostInternals {
   draftReady: boolean;
   focusPending: boolean;
   fromDraft: (draft: unknown) => unknown;
-  runValidation: (value: unknown) => Promise<void>;
   confirming: boolean;
   pushUndo: (previous: unknown) => void;
   lastAction: (() => void) | null;
@@ -30,18 +29,19 @@ export interface InPlaceEditorHostInternals {
   writeDraft: (draft: unknown) => void;
   lookup: string[];
   revealed: boolean;
-  commit: (next: unknown) => Promise<boolean>;
   emptyLabel: string;
   onDisplayClick: (event: MouseEvent) => void;
   onDisplayKey: (event: KeyboardEvent) => void;
-  onFieldKey: (event: KeyboardEvent) => void;
-  onBlurOut: (event: FocusEvent) => void;
   queryLookup: (query: string) => void;
   joinGroup: () => void;
   formOwner: HTMLFormElement | null;
   onFormData: (event: Event) => void;
   leaveGroup: () => void;
   onOutside: (event: Event) => void;
+  finish: (reason: string) => void;
+  send: (name: string, detail: unknown, cancelable?: boolean) => boolean;
+  speak: (message: string, level?: 'minimal' | 'normal' | 'verbose') => void;
+  later: (key: string, run: () => void, ms: number) => void;
 }
 
 /** The element with its private members visible to the base classes. */
