@@ -102,6 +102,7 @@ export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
     return parseValue(getDataViewHost(this), kind, text, options);
   }
 
+  /** The keys `messages` can translate. Answers `[]` until the locale code is here (`locale` or `messages` bring it). */
   getMessageKeys(): string[] {
     return getMessageKeys();
   }
