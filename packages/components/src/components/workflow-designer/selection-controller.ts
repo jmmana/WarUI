@@ -1,6 +1,7 @@
 /** Modifier clicks, selection commands, their keys and their announcement. */
 import type { WorkflowModifierAction } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
+import { KeyboardFocus } from './keyboard-focus.js';
 import { createMarqueeListener } from './marquee.js';
 import { getScope } from './selection-scope.js';
 import { computeSelectable, getSelected } from './selection-state.js';
@@ -28,8 +29,15 @@ function isMac(host: WarWorkflowDesigner): boolean {
 export class SelectionController implements ReactiveController {
   announcement = '';
   #dispose: (() => void) | undefined;
+  readonly keyboard: KeyboardFocus;
 
-  constructor(private readonly host: WarWorkflowDesigner) {}
+  constructor(private readonly host: WarWorkflowDesigner) {
+    this.keyboard = new KeyboardFocus(host);
+  }
+
+  hostUpdated(): void {
+    this.keyboard.apply();
+  }
 
   hostConnected(): void {
     const { host } = this;
@@ -42,8 +50,11 @@ export class SelectionController implements ReactiveController {
     root.addEventListener('keydown', press, true);
     host.addEventListener('war-selection-change', say);
     const closeMarquee = createMarqueeListener(host);
+    const closeKeyboard = this.keyboard.listen();
+    this.keyboard.apply();
     this.#dispose = () => {
       closeMarquee();
+      closeKeyboard();
       root.removeEventListener('keydown', press, true);
       host.removeEventListener('war-selection-change', say);
     };

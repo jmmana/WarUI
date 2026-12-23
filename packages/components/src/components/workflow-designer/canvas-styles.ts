@@ -29,6 +29,13 @@ export const canvasStyles = css`
   .main {
     position: relative;
   }
+  .card[data-focused] {
+    outline: 3px dashed var(--war-color-focus-ring, Highlight);
+    outline-offset: 3px;
+  }
+  war-diagram[data-no-focus-ring] .card[data-focused] {
+    outline: none;
+  }
   .card[data-covered] {
     outline: 2px solid var(--war-color-focus-ring, Highlight);
   }

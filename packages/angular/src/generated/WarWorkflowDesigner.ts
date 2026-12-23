@@ -47,6 +47,7 @@ type NativeElement = HTMLElement & {
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
 };
 
 @Component({
@@ -88,6 +89,7 @@ type NativeElement = HTMLElement & {
       (war-move-end)="handleonMoveEnd($event)"
       (war-marquee-start)="handleonMarqueeStart($event)"
       (war-marquee-end)="handleonMarqueeEnd($event)"
+      (war-focus-change)="handleonFocusChange($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -115,6 +117,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly selection = input<readonly string[] | undefined>();
   readonly defaultSelection = input<readonly string[] | undefined>();
   readonly options = input<WorkflowOptions>();
+  readonly focusedId = input<string | null>();
   readonly change = output<
     CustomEvent<{
       value: WorkflowValue;
@@ -165,6 +168,10 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       rect: { x: number; y: number; width: number; height: number };
     }>
   >();
+  readonly focusChange =
+    output<
+      CustomEvent<{ focusedId: string | null; previous: string | null }>
+    >();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
   readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
@@ -188,6 +195,7 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
       syncProp(control, 'selection', this.selection());
       syncProp(control, 'defaultSelection', this.defaultSelection());
       syncProp(control, 'options', this.options());
+      syncProp(control, 'focusedId', this.focusedId());
       this.formValidity.refresh();
     });
   }
@@ -373,6 +381,15 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.marqueeEnd.emit(customEvent);
+  }
+
+  protected handleonFocusChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      focusedId: string | null;
+      previous: string | null;
+    }>;
+
+    this.focusChange.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

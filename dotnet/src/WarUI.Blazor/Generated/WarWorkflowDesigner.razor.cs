@@ -38,6 +38,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public JsonElement? Selection { get; set; }
     [Parameter] public JsonElement? DefaultSelection { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
+    [Parameter] public JsonElement? FocusedId { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
@@ -58,6 +59,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnMoveEnd { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerMarqueeStartDetail> OnMarqueeStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMarqueeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocusChange { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionCommitDetail> OnTransactionCommit { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionRollbackDetail> OnTransactionRollback { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
@@ -110,6 +112,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-move-end"] = nameof(ReceiveOnMoveEnd),
                 ["war-marquee-start"] = nameof(ReceiveOnMarqueeStart),
                 ["war-marquee-end"] = nameof(ReceiveOnMarqueeEnd),
+                ["war-focus-change"] = nameof(ReceiveOnFocusChange),
                 ["war-transaction-commit"] = nameof(ReceiveOnTransactionCommit),
                 ["war-transaction-rollback"] = nameof(ReceiveOnTransactionRollback),
             });
@@ -132,6 +135,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["selection"] = Selection,
             ["defaultSelection"] = DefaultSelection,
             ["options"] = Options,
+            ["focusedId"] = FocusedId,
         });
         await FieldValidity.WatchAsync(module, element);
     }
@@ -261,6 +265,12 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnMarqueeEnd(JsonElement detail)
     {
         await OnMarqueeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocusChange(JsonElement detail)
+    {
+        await OnFocusChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

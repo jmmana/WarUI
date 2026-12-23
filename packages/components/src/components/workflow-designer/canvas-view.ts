@@ -180,6 +180,7 @@ function renderLink(
         : html`<button
             type="button"
             class="insert"
+            tabindex=${host.options.keyboardNavigation === false ? 0 : -1}
             aria-pressed=${host.ui.selectedConnections.includes(link.id)}
             aria-label=${t('workflowInsert', { from: name(link.from), to: name(link.to) })}
             @click=${insert}

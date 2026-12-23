@@ -36,6 +36,7 @@ type NativeElement = HTMLElement & {
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
 };
 
 export interface WarWorkflowDesignerProps extends Omit<
@@ -54,6 +55,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'selection'
   | 'defaultSelection'
   | 'options'
+  | 'focusedId'
   | 'onChange'
   | 'onValueChange'
   | 'onSelect'
@@ -74,6 +76,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onMoveEnd'
   | 'onMarqueeStart'
   | 'onMarqueeEnd'
+  | 'onFocusChange'
   | 'onTransactionCommit'
   | 'onTransactionRollback'
   | 'toolbarContent'
@@ -92,6 +95,7 @@ export interface WarWorkflowDesignerProps extends Omit<
   selection?: readonly string[] | undefined;
   defaultSelection?: readonly string[] | undefined;
   options?: WorkflowOptions;
+  focusedId?: string | null;
   onChange?: (
     event: CustomEvent<{
       value: WorkflowValue;
@@ -149,6 +153,9 @@ export interface WarWorkflowDesignerProps extends Omit<
       rect: { x: number; y: number; width: number; height: number };
     }>,
   ) => void;
+  onFocusChange?: (
+    event: CustomEvent<{ focusedId: string | null; previous: string | null }>,
+  ) => void;
   onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
   onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
@@ -173,6 +180,7 @@ export const WarWorkflowDesigner = forwardRef<
     selection,
     defaultSelection,
     options,
+    focusedId,
     onChange,
     onValueChange,
     onSelect,
@@ -193,6 +201,7 @@ export const WarWorkflowDesigner = forwardRef<
     onMoveEnd,
     onMarqueeStart,
     onMarqueeEnd,
+    onFocusChange,
     onTransactionCommit,
     onTransactionRollback,
     toolbarContent,
@@ -221,6 +230,7 @@ export const WarWorkflowDesigner = forwardRef<
     syncProp(node, 'selection', selection);
     syncProp(node, 'defaultSelection', defaultSelection);
     syncProp(node, 'options', options);
+    syncProp(node, 'focusedId', focusedId);
     const handleonChange = (event: Event) => {
       onChange?.(
         event as CustomEvent<{
@@ -345,6 +355,15 @@ export const WarWorkflowDesigner = forwardRef<
       );
     };
     node.addEventListener('war-marquee-end', handleonMarqueeEnd);
+    const handleonFocusChange = (event: Event) => {
+      onFocusChange?.(
+        event as CustomEvent<{
+          focusedId: string | null;
+          previous: string | null;
+        }>,
+      );
+    };
+    node.addEventListener('war-focus-change', handleonFocusChange);
     const handleonTransactionCommit = (event: Event) => {
       onTransactionCommit?.(event as CustomEvent<{ label: string }>);
     };
@@ -386,6 +405,7 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-move-end', handleonMoveEnd);
       node.removeEventListener('war-marquee-start', handleonMarqueeStart);
       node.removeEventListener('war-marquee-end', handleonMarqueeEnd);
+      node.removeEventListener('war-focus-change', handleonFocusChange);
       node.removeEventListener(
         'war-transaction-commit',
         handleonTransactionCommit,

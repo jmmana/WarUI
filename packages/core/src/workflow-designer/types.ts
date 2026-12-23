@@ -182,6 +182,15 @@ export type WorkflowSelectionSource = 'user' | 'api';
 export type WorkflowModifierAction = 'add' | 'toggle';
 
 export interface WorkflowOptions {
+  /** False takes the arrows, `l` and Enter away from the focused step. */
+  readonly keyboardNavigation?: boolean;
+  /**
+   * What moves the focus: the nearest step in the direction of the arrow (the
+   * default), the connections, or Tab in document order.
+   */
+  readonly navigationMode?: 'spatial' | 'graph-order' | 'tab-order';
+  /** False hides the ring around the focused step. */
+  readonly showFocusRing?: boolean;
   /** False makes clicks and keys select nothing. */
   readonly selectable?: boolean;
   /** False keeps the selection on a click on the empty canvas. */
