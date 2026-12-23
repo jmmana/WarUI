@@ -1,7 +1,7 @@
-import { paletteTokens } from '@warlockcode/warui-themes';
 import { html, nothing } from 'lit';
 import { onServer } from '../../base/server-dialog.js';
 import { renderBar, renderFooter, renderStepper, renderTabList } from './tabs-render-bar.js';
+import type * as Palette from './features/palette.js';
 import type { TabsHost } from './tabs-host.js';
 
 /** Executes render for WarTabs. */
@@ -19,8 +19,9 @@ export function render(host: TabsHost) {
       }`;
   const total = tabs.length + hidden.length;
   const position = host.tabs().findIndex((tab) => tab.value === current) + 1;
+  // The colours arrive with the palette feature, which asks for a new render.
   const colors = host.groups.length
-    ? Object.values(paletteTokens(host.palette, 8))
+    ? (host.feature<typeof Palette>('palette')?.getGroupColors(host.palette) ?? [])
     : [];
   const list = renderTabList(host, tabs, current, total);
   const bar = renderBar(host, list, hidden, current);
