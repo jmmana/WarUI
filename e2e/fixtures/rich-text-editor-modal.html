@@ -13,6 +13,10 @@
     <script type="module">
       import '/packages/components/src/components/modal/war-modal.ts';
       import '/packages/components/src/components/rich-text-editor/war-rich-text-editor.ts';
+      if (new URLSearchParams(location.search).get('lang') === 'es') {
+        await import('/packages/components/src/components/rich-text-editor/locales/es.ts');
+        document.documentElement.lang = 'es';
+      }
       const modal = document.querySelector('war-modal');
       const editor = document.querySelector('war-rich-text-editor');
       editor.toolbar = ['bold', 'italic', 'heading2', 'heading3'];

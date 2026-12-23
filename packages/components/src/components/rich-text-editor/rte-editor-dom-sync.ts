@@ -75,6 +75,11 @@ export function applyDomSelection(host: RichTextEditorHost): void {
     ).getSelection?.() ?? doc.getSelection?.();
   if (!sel || !sel.setBaseAndExtent) return;
   const model = core.state.selection;
+  if (model.type === 'all') {
+    // Selected on screen too, or the next selectionchange reads a caret back.
+    sel.setBaseAndExtent(surface, 0, surface, surface.childNodes.length);
+    return;
+  }
   if (model.type !== 'text') return;
   const a = posToDom(internals.map, surface, model.anchor!);
   const h = posToDom(internals.map, surface, model.head!);
@@ -87,6 +92,16 @@ export function applyDomSelection(host: RichTextEditorHost): void {
     }
   }
 
+}
+
+/** True while the screen selection still covers everything the surface holds. */
+function isWholeSurface(selection: Selection, surface: HTMLElement): boolean {
+  return (
+    selection.anchorNode === surface &&
+    selection.focusNode === surface &&
+    selection.anchorOffset === 0 &&
+    selection.focusOffset === surface.childNodes.length
+  );
 }
 
 /** Executes syncModelFromDom for WarRichTextEditor. */
@@ -103,6 +118,7 @@ export function syncModelFromDom(host: RichTextEditorHost): void {
   if (!sel || !sel.anchorNode || !sel.focusNode) return;
   if (!surface.contains(sel.anchorNode) || !surface.contains(sel.focusNode))
     return;
+  if (core.state.selection.type === 'all' && isWholeSurface(sel, surface)) return;
   const a = domToPos(internals.map, surface, sel.anchorNode, sel.anchorOffset);
   const h = domToPos(internals.map, surface, sel.focusNode, sel.focusOffset);
   if (a === null || h === null) return;

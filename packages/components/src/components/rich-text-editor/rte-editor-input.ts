@@ -15,9 +15,17 @@ import '../../base/features.js';
 import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import './rte-editor-commands.js';
-import { applyDomSelection, renderEditorView } from './rte-editor-dom-sync.js';
+import { applyDomSelection, renderEditorView, syncModelFromDom } from './rte-editor-dom-sync.js';
 import './rte-editor-selection.js';
 import { runEditorCommand } from './rte-editor-values.js';
+
+/**
+ * Reads the caret from the screen before an edit: the browser reports a moved
+ * caret one task later, and a key pressed first would act at the old place.
+ */
+function syncCaretBeforeInput(host: RichTextEditorHost): void {
+  if (host.core.state.selection.type === 'text') syncModelFromDom(host);
+}
 
 /** Handles handleBeforeInput for WarRichTextEditor. */
 /** Executes the core editing command corresponding to a DOM `beforeinput` inputType. */
@@ -72,6 +80,7 @@ export function handleBeforeInput(host: RichTextEditorHost, event: InputEvent): 
   const type = event.inputType;
   if (type === 'insertCompositionText') return;
   event.preventDefault();
+  syncCaretBeforeInput(host);
   if (!core.editable) {
     core.emit('rejected', {
       reason: host.disabled ? 'disabled' : 'readonly',
@@ -87,6 +96,8 @@ export function handleEditorKeyDown(host: RichTextEditorHost, event: KeyboardEve
   const core = host.core;
   const mod = event.ctrlKey || event.metaKey;
   const key = event.key.toLowerCase();
+  // Shortcuts act on what the screen shows selected.
+  if (mod && key !== 'a') syncCaretBeforeInput(host);
   if (mod && key === 'a') {
     event.preventDefault();
     core.setSelection({ type: 'all' }, 'user');
@@ -150,6 +161,7 @@ export function handleCompositionEnd(host: RichTextEditorHost, event: Compositio
 
 /** Handles handleEditorPaste for WarRichTextEditor. */
 export function handleEditorPaste(host: RichTextEditorHost, event: ClipboardEvent): void {
+  syncCaretBeforeInput(host);
   event.preventDefault();
   if (!host.core.editable) return;
   const data = event.clipboardData;

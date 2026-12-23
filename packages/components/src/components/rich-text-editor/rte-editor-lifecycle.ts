@@ -23,7 +23,14 @@ import { mountEditorCore } from './rte-editor-mount.js';
 /** Executes handleEditorConnectedCallback for WarRichTextEditor. */
 export function handleEditorConnectedCallback(host: RichTextEditorHost): void {
   const internals = getRichTextEditorInternals(host);
-  if (internals.core) return;
+  if (internals.core) {
+    // Moved in the page: listen to the selection again.
+    if (internals.surface) {
+      internals.ready = true;
+      addDocumentListeners(host);
+    }
+    return;
+  }
   mountEditorCore(host);
   internals.mountedRaw = host.value ?? host.defaultValue;
 
