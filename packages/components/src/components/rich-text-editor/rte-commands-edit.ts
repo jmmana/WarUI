@@ -7,6 +7,7 @@ import { selRange, textSel, type RichTextState, type RichTextTransaction } from 
 import { addMark, addMarkTo, activeMarks, mapRangeMarks, removeMark, toggleMark } from './rte-commands-marks.js';
 import { lift, setBlockType, toggleBlockType, wrapIn } from './rte-commands-blocks.js';
 import { headingCommands } from './rte-commands-headings.js';
+import { handleDocumentSelection } from './rte-commands-document.js';
 import { deleteSelection, insertContent, insertFragment, insertText, selectAll, selectNode, updateAttributes } from './rte-commands-insert.js';
 
 /** Executes splitBlock. */
@@ -219,19 +220,20 @@ export const richTextCommands: RichTextCommandMap = {
   toggleBlockType,
   wrapIn,
   lift,
-  splitBlock,
+  splitBlock: handleDocumentSelection(splitBlock),
   joinBackward,
   joinForward,
-  deleteSelection,
-  insertText,
+  deleteSelection: handleDocumentSelection(deleteSelection),
+  insertText: handleDocumentSelection(insertText, true),
   insertContent,
   insertFragment,
   updateAttributes,
   selectNode,
   selectAll: (s) => selectAll(s),
-  deleteBackward: (s, atomSelectFirst?: boolean) =>
+  deleteBackward: handleDocumentSelection((s, atomSelectFirst?: boolean) =>
     deleteDirection(s, -1, !!atomSelectFirst),
-  deleteForward: (s) => deleteDirection(s, 1),
+  ),
+  deleteForward: handleDocumentSelection((s) => deleteDirection(s, 1)),
 };
 /** Runs a command and rejects results that would break the schema. */
 export function runCommand(

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rich text editor in a modal</title>
+  </head>
+  <body>
+    <button type="button" id="open">Edit proposal</button>
+    <war-modal heading="Edit proposal">
+      <war-rich-text-editor label="Proposal text"></war-rich-text-editor>
+      <button type="button" id="save">Save</button>
+    </war-modal>
+    <script type="module">
+      import '/packages/components/src/components/modal/war-modal.ts';
+      import '/packages/components/src/components/rich-text-editor/war-rich-text-editor.ts';
+      if (new URLSearchParams(location.search).get('lang') === 'es') {
+        await import('/packages/components/src/components/rich-text-editor/locales/es.ts');
+        document.documentElement.lang = 'es';
+      }
+      const modal = document.querySelector('war-modal');
+      const editor = document.querySelector('war-rich-text-editor');
+      editor.toolbar = ['bold', 'italic', 'heading2', 'heading3'];
+      editor.defaultValue = {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Scope' }] }],
+      };
+      document.querySelector('#open').addEventListener('click', () => modal.show());
+    </script>
+  </body>
+</html>
