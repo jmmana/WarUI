@@ -1,5 +1,5 @@
 import type { LineChartHost } from './line-chart-host.js';
-import { lineChartPointKey } from './line-chart-markers.js';
+import { lineChartPointKey } from './line-chart-marker-core.js';
 
 /** Shows the shared tooltip at a category index, or hides it. */
 export function setActive(

@@ -1,6 +1,7 @@
 /** First paint over server markup: a chart that uses parts is redrawn once they are here. */
 import { applyServerMarkupDrop } from '../../base/apply-server-markup-drop.js';
 import type { LineChartHost } from './line-chart-host.js';
+import { hasRecordMarker, isMarkerStyled } from './line-chart-marker-core.js';
 import {
   applyLinePart,
   type LineChartParts,
@@ -18,6 +19,19 @@ const RICH_KEYS = [
   'segment',
 ] as const;
 
+/** Whether the chart, a series or a record asks for more than plain circles. */
+function isAnyMarkerStyled(
+  chart: LineChartHost,
+  list: LineSeriesOptions[],
+): boolean {
+  return (
+    [chart.markers, ...list.map((s) => s.markers)].some(
+      (mk) => mk && isMarkerStyled(mk),
+    ) ||
+    (Array.isArray(chart.data) && chart.data.some(hasRecordMarker))
+  );
+}
+
 /** The parts the picture of this chart is drawn with, told from its options alone. */
 function getDrawnParts(chart: LineChartHost): (keyof LineChartParts)[] {
   const list: LineSeriesOptions[] = Array.isArray(chart.series)
@@ -30,6 +44,7 @@ function getDrawnParts(chart: LineChartHost): (keyof LineChartParts)[] {
     ['area', list.some((s) => s.area || s.band)],
     ['axis', isAxisStyled(chart)],
     ['time', chart.xAxis?.type === 'time'],
+    ['marks', isAnyMarkerStyled(chart, list)],
     ['stroke', strokes.some((st) => RICH_KEYS.some((key) => st?.[key]))],
     [
       'style',

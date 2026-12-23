@@ -6,7 +6,7 @@ import {
   type LineMarkerContext,
   type LineMarkerRender,
   type LineMarkerStyle,
-} from './line-chart-markers.js';
+} from './line-chart-marker-core.js';
 
 import type { LineStroke } from './line-chart-stroke-types.js';
 export type {

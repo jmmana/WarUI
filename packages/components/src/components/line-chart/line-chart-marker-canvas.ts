@@ -1,4 +1,7 @@
-import { type LineMarkerPos, lineChartPointKey } from './line-chart-markers.js';
+import {
+  type LineMarkerPos,
+  lineChartPointKey,
+} from './line-chart-marker-core.js';
 import {
   formatNumber as f,
   getMarkerPath as markerPath,

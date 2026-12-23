@@ -1,6 +1,6 @@
 import { getTimePart } from '../line-chart-parts.js';
 import type { LineChartHost } from '../line-chart-host.js';
-import { lineChartNearest } from '../line-chart-markers.js';
+import type { LineMarkerPos } from '../line-chart-marker-core.js';
 import {
   applySelectionClear,
   togglePoint,
@@ -16,6 +16,26 @@ export function getSvgPoint(
   const box = svgEl.getBoundingClientRect();
   const k = box.width ? chart.chartWidth / box.width : 1;
   return { x: (clientX - box.left) * k, y: (clientY - box.top) * k };
+}
+
+/** Nearest marker to a point in svg units. With `radius` only markers within it count. */
+export function lineChartNearest(
+  list: readonly LineMarkerPos[],
+  x: number,
+  y: number,
+  radius?: number,
+): LineMarkerPos | undefined {
+  let best: LineMarkerPos | undefined;
+  let bd = Infinity;
+  for (const m of list) {
+    if (!m.visible) continue;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d < bd) {
+      bd = d;
+      best = m;
+    }
+  }
+  return best && (radius === undefined || bd <= radius) ? best : undefined;
 }
 
 /** On click for the line chart. */

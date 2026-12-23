@@ -1,4 +1,4 @@
-import type { LineMarkerPos } from './line-chart-markers.js';
+import type { LineMarkerPos } from './line-chart-marker-core.js';
 import type { LineShaped } from './line-chart-data.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import type { WarLineChart } from './war-line-chart.js';
