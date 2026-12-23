@@ -9,7 +9,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
-import { getTrigger } from './form-rule-run.js';
+import { setFieldTouched } from './form-rule-run.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
@@ -18,7 +18,7 @@ import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
-import { createStateCopy } from './form-state.js';
+import { createStateCopy, getFormFlags } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
@@ -30,7 +30,7 @@ import {
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
 import { isRemovedItem } from './form-list-keys.js';
-import { getFormPathValue, parseCanonicalPath } from './form-path.js';
+import { getFormPathValue } from './form-path.js';
 import { FormSubmission } from './form-submit.js';
 import { createFormCalls } from './form-calls.js';
 import { FormSubscriptions } from './form-subscriptions.js';
@@ -241,13 +241,11 @@ export class FormController implements ReactiveController {
 
   /** Marks a field touched or not; a touched one is checked when checks run on blur. */
   setTouched(name: string, isTouched: boolean): void {
-    const path = parseCanonicalPath(name);
-    if (!path) return;
-    if (isTouched) this.values.touched.add(path);
-    else this.values.touched.delete(path);
-    this.syncState();
-    if (isTouched && getTrigger(this, path) === 'blur')
-      this.checks.handleBlur(path);
+    setFieldTouched(this, name, isTouched);
+  }
+
+  get flags() {
+    return getFormFlags(this);
   }
 
   getValues(): WarFormValues {

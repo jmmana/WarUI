@@ -51,6 +51,8 @@ export function getFieldSubscription(
     error: checks.errors[path]?.[0],
     errors: getFieldResults(checks.results, path, checks.errors[path] ?? []),
     invalid: Object.hasOwn(checks.errors, path),
+    warnings: checks.notes.get(path, 'warning'),
+    infos: checks.notes.get(path, 'info'),
   };
 }
 

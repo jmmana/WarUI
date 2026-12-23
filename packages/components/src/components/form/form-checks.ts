@@ -17,15 +17,10 @@ import {
 } from './form-rule-run.js';
 import { getFormPathValue } from './form-path.js';
 import type { WarFormResult } from './form-rule-types.js';
-import { computeFormErrors } from './form-validation.js';
+import { computeFormErrors, type FormCheck } from './form-validation.js';
+import { FormNotes } from './form-notes.js';
+import { createRun, type Run } from './form-runs.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
-
-interface Run {
-  abort: AbortController;
-  /** The paths this run still answers for; undefined means the whole form. */
-  paths: Set<string> | undefined;
-  cause?: RunCause;
-}
 
 const getErrorKey = (path: string, list: readonly string[]): string =>
   `${path}:${list.join(' ')}`;
@@ -44,6 +39,7 @@ export class FormChecks {
   /** What each message stands for. */
   readonly results = new Map<string, WarFormResult>();
   pending = 0;
+  readonly notes = new FormNotes();
 
   constructor(readonly form: FormController) {}
 
@@ -73,6 +69,7 @@ export class FormChecks {
     this.abort();
     this.#found = getMovedErrors(this.#found, getPath);
     this.#server = getMovedErrors(this.#server, getPath);
+    this.notes.move(getPath);
     this.#unread = getMovedErrors(this.#unread, getPath);
     const checked = [...this.#checked].map(getPath);
     this.#checked.clear();
@@ -91,6 +88,7 @@ export class FormChecks {
     this.#unread = {};
     this.#checked.clear();
     this.#left.clear();
+    this.notes.found = {};
     this.paint();
   }
 
@@ -108,7 +106,10 @@ export class FormChecks {
       Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
     delete this.#server[path];
     delete this.#server[''];
-    const paths = getChangePaths(this.form, path, this.#checked, this.#found);
+    const paths = getChangePaths(this.form, path, this.#checked, {
+      ...this.#found,
+      ...this.notes.found,
+    });
     if (paths.size)
       return Promise.resolve(
         this.run(paths, { reason: 'change', source: path }),
@@ -137,29 +138,12 @@ export class FormChecks {
     if (paths.length) void this.run(new Set(paths), { reason: 'change' });
   }
 
-  /** Drops from older runs the paths a new one checks. */
-  #createRun(paths: ReadonlySet<string> | undefined): Run {
-    for (const run of this.#runs) {
-      if (paths === undefined) run.paths = new Set();
-      else for (const path of paths) run.paths?.delete(path);
-      if (run.paths?.size !== 0) continue;
-      run.abort.abort();
-      this.#runs.delete(run);
-    }
-    const run = {
-      abort: new AbortController(),
-      paths: paths && new Set(paths),
-    };
-    this.#runs.add(run);
-    return run;
-  }
-
   /** Checks paths, or all; answers at once unless something is asynchronous. */
   run(
     paths?: ReadonlySet<string>,
     cause?: RunCause,
   ): boolean | Promise<boolean> {
-    const run = this.#createRun(paths);
+    const run = createRun(this.#runs, paths);
     run.cause = cause ?? {
       reason: this.form.submission.isChecking ? 'submit' : 'manual',
     };
@@ -191,7 +175,7 @@ export class FormChecks {
     schema: WarStandardSchema | undefined,
   ): boolean | Promise<boolean> {
     const { host } = this.form;
-    const result = computeFormErrors({
+    const check = {
       groups: this.form.groups,
       paths: run.paths,
       skipped: host.validateDisabled
@@ -213,11 +197,12 @@ export class FormChecks {
         this.results,
         run.cause!.reason === 'change' || run.cause!.reason === 'blur',
       ),
-    });
-    if (!isThenable(result)) return this.#apply(run, result);
+    };
+    const result = computeFormErrors(check);
+    if (!isThenable(result)) return this.#apply(run, result, check);
     this.#setPending(1);
     return result
-      .then((errors) => this.#apply(run, errors))
+      .then((errors) => this.#apply(run, errors, check))
       .finally(() => this.#setPending(-1));
   }
 
@@ -227,12 +212,13 @@ export class FormChecks {
   }
 
   /** Takes the answers that are still current. */
-  #apply(run: Run, errors: WarFormErrors): boolean {
+  #apply(run: Run, errors: WarFormErrors, check?: Partial<FormCheck>): boolean {
     const paths = run.paths;
     this.#runs.delete(run);
     const isValid = !Object.keys({ ...errors, ...this.#unread }).length;
     // A newer check took over: drawing the old messages would mislead it.
     if (run.abort.signal.aborted) return isValid;
+    this.notes.apply(paths, check?.notes ?? {});
     if (paths === undefined) {
       this.#found = errors;
       for (const group of this.form.groups) this.#checked.add(group.path);
@@ -270,7 +256,7 @@ export class FormChecks {
   /** Shows the messages, loading the display the first time there is one. */
   async #renderView(): Promise<void> {
     if (!this.#view) {
-      if (!Object.keys(this.errors).length) return;
+      if (!Object.keys({ ...this.errors, ...this.notes.found }).length) return;
       this.#view = await this.form.loadErrorView();
       const later = Object.entries(this.#announceLater ?? {})[0];
       this.#announceLater = undefined;
@@ -285,6 +271,7 @@ export class FormChecks {
     this.#isPainting = true;
     const errors = this.errors;
     this.#view.renderFieldErrors(this.form, errors);
+    this.#view.renderNotes(this.form, this.notes.found);
     this.#shown = new Set(
       Object.entries(errors).map(([path, list]) => getErrorKey(path, list)),
     );

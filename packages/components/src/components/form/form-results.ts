@@ -6,12 +6,22 @@ import type { FormCheck } from './form-validation.js';
 const getResultKey = (path: string, message: string): string =>
   `${path}\n${message}`;
 
-/** Adds a result to the check that is running. */
+/** True when a result of this severity stops a submit. */
+export const isBlocking = (
+  check: FormCheck,
+  { severity }: WarFormResult,
+): boolean => (check.blocking ?? ['error']).includes(severity);
+
+/** Adds a result to the check that is running: an error, or a note beside it. */
 export function setFormResult(
   check: FormCheck,
   path: string,
   result: WarFormResult,
 ): void {
+  if (!isBlocking(check, result)) {
+    ((check.notes ??= {})[path] ??= []).push(result);
+    return;
+  }
   check.results?.set(getResultKey(path, result.message), result);
   setFormError(check.errors!, path, result.message);
 }
@@ -59,18 +69,18 @@ function createInputResult(
   return { key, message: text, severity, ...(params && { params }) };
 }
 
-/** Writes what a validator returned; true when it said something. */
+/** Writes what a validator returned; true when something of it blocks. */
 export function setValidatorResults(
   check: FormCheck,
   path: string,
   returned: unknown,
 ): boolean {
-  let count = 0;
+  let isBlocked = false;
   for (const input of Array.isArray(returned) ? returned : [returned]) {
     const result = createInputResult(check, path, input);
     if (!result) continue;
     setFormResult(check, path, result);
-    count++;
+    isBlocked ||= isBlocking(check, result);
   }
-  return count > 0;
+  return isBlocked;
 }

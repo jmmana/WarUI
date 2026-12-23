@@ -3,7 +3,11 @@ import { isThenable } from '../../functions/misc/is-thenable.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 import { setFormResult, setValidatorResults } from './form-results.js';
-import type { WarFormResult, WarFormRules } from './form-rule-types.js';
+import type {
+  WarFormResult,
+  WarFormRules,
+  WarFormSeverity,
+} from './form-rule-types.js';
 import { applyDeclaredRules, getCoveredRule } from './form-rules.js';
 import {
   getFieldRuleMessage,
@@ -56,6 +60,10 @@ export interface FormCheck {
   /** Where results are kept, and the messages of this run. */
   results?: Map<string, WarFormResult>;
   errors?: WarFormErrors;
+  /** The severities that stop a submit; `error` by default. */
+  blocking?: readonly WarFormSeverity[] | undefined;
+  /** What was said that does not block, by path. */
+  notes?: Record<string, WarFormResult[]>;
   /** Told when a validator throws. */
   handleValidatorError?: (path: string, error: unknown) => void;
 }
@@ -175,7 +183,12 @@ function applyFieldRules(check: FormCheck): void {
       check.isDisabledChecked,
       getCoveredRule(check.getRules?.(group.path)),
     );
-    if (message) setFormError(check.errors!, group.path, message);
+    if (message)
+      setFormResult(check, group.path, {
+        key: 'invalid',
+        message,
+        severity: 'error',
+      });
   }
 }
 

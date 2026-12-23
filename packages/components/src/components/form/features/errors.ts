@@ -17,6 +17,7 @@ import type { WarFormErrors } from '../form-types.js';
 import type { WarForm } from '../war-form.js';
 
 export { styles } from '../form-error-styles.js';
+export { renderNotes } from '../form-note-view.js';
 
 registerMessages('form', 'en', en);
 

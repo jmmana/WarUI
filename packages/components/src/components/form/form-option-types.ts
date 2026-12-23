@@ -36,6 +36,9 @@ export interface WarFormFieldSubscription {
   errors: readonly WarFormResult[];
   /** True while the field has an error. */
   invalid: boolean;
+  /** Said about the field without blocking the submit. */
+  warnings: readonly WarFormResult[];
+  infos: readonly WarFormResult[];
   /** True while an async default is on its way. */
   isLoadingDefault: boolean;
 }

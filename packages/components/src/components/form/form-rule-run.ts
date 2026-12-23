@@ -1,6 +1,7 @@
 /** What a run of checks needs for the rules, and what it tells when it ends. */
 import { loadFeature } from '../../base/features.js';
 import type { FormController } from './form-controller.js';
+import { parseCanonicalPath } from './form-path.js';
 import { getFieldResults } from './form-results.js';
 import type { WarFormResult } from './form-rule-types.js';
 import type {
@@ -26,6 +27,8 @@ export function getRuleInput(
     isAutomatic,
     isFieldDirty: (path) => values.isFieldDirty(path),
     results,
+    blocking: host.submitBlockingSeverities,
+    notes: {},
     handleValidatorError: (path, error) =>
       void form.emit('form-validator-error', { path, error }),
   };
@@ -43,12 +46,27 @@ export const getTrigger = (
 ): WarFormValidateOn | undefined =>
   form.values.getRule(path)?.validateOn ?? form.host.validateOn;
 
+/** Marks a field touched or not; a touched one is checked when checks run on blur. */
+export function setFieldTouched(
+  form: FormController,
+  name: string,
+  isTouched: boolean,
+): void {
+  const path = parseCanonicalPath(name);
+  if (!path) return;
+  if (isTouched) form.values.touched.add(path);
+  else form.values.touched.delete(path);
+  form.syncState();
+  if (isTouched && getTrigger(form, path) === 'blur')
+    form.checks.handleBlur(path);
+}
+
 /** What a change of `path` checks again: the field itself only when its trigger says so. */
 export function getChangePaths(
   form: FormController,
   path: string,
   checked: ReadonlySet<string>,
-  found: WarFormErrors,
+  found: Readonly<Record<string, unknown>>,
 ): Set<string> {
   const paths = new Set(Object.keys(found));
   // Fields that may read this one: the ones already checked.

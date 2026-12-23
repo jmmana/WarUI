@@ -3,16 +3,21 @@ import { getFieldLabel } from './form-error-view.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { isSameFormData } from './form-data.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
-import type { WarFormResult, WarFormRules } from './form-rule-types.js';
+import type {
+  WarFormResult,
+  WarFormRuleOptions,
+  WarFormRules,
+} from './form-rule-types.js';
 import { computeEmail, computeUrl } from './form-rules-format.js';
 import { computeRange } from './form-rules-range.js';
 import {
   computeLength,
   computePattern,
   computeRequired,
+  getRuleSettings,
   type RuleProblem,
 } from './form-rules-text.js';
-import { setFormResult } from './form-results.js';
+import { isBlocking, setFormResult } from './form-results.js';
 import type { FormCheck } from './form-validation.js';
 
 interface Match {
@@ -75,31 +80,33 @@ const isCheckbox = (group: FormFieldGroup | undefined): boolean => {
   );
 };
 
-/** The first broken rule of a field. */
-function getProblem(
+/** The broken rules of a field in order, one by one so that a check can stop. */
+function* getProblems(
   check: FormCheck,
   path: string,
   rules: WarFormRules,
-): RuleProblem | undefined {
+): Generator<RuleProblem> {
   const value = getFormPathValue(check.values, path);
   const group = check.groups.find((other) => other.path === path);
   const element = group?.elements[0];
   // Text the browser cannot read leaves the value empty: that is not "missing".
-  if (element?.validity?.badInput)
-    return {
-      key: 'invalidType',
-      text: element.type === 'date' ? 'formDate' : 'formNumber',
-    };
+  if (element?.validity?.badInput) {
+    const text = element.type === 'date' ? 'formDate' : 'formNumber';
+    yield { key: 'invalidType', text };
+    return;
+  }
+  const required = computeRequired(value, rules, isCheckbox(group));
+  if (required) yield required;
   const match = getMatch(rules);
-  return (
-    computeRequired(value, rules, isCheckbox(group)) ??
-    computeLength(value, rules) ??
-    computeEmail(value, rules) ??
-    computeUrl(value, rules) ??
-    computeRange(value, rules, element?.type, check.locale ?? '') ??
-    computePattern(value, rules) ??
-    (match && computeMatch(check, path, value, match))
-  );
+  for (const problem of [
+    computeLength(value, rules),
+    computeEmail(value, rules),
+    computeUrl(value, rules),
+    computeRange(value, rules, element?.type, check.locale ?? ''),
+    computePattern(value, rules),
+    match && computeMatch(check, path, value, match),
+  ])
+    if (problem) yield problem;
 }
 
 /** The message of a problem: the rule's, the field's in `messages`, or the built-in. */
@@ -107,6 +114,7 @@ function createResult(
   check: FormCheck,
   path: string,
   problem: RuleProblem,
+  rules: WarFormRules,
 ): WarFormResult {
   const { key, params = {} } = problem;
   const override = Object.hasOwn(check.messages, path)
@@ -121,7 +129,9 @@ function createResult(
       : custom.replace(/\{(\w+)\}/g, (slot, name: string) =>
           Object.hasOwn(params, name) ? String(params[name]) : slot,
         );
-  return { key, message, params, severity: 'error' };
+  const rule = rules[key as keyof WarFormRules];
+  const { severity = 'error' } = getRuleSettings<WarFormRuleOptions>(rule);
+  return { key, message, params, severity };
 }
 
 /** The paths that have rules: those of the fields, and those declared by name. */
@@ -145,12 +155,14 @@ export function applyDeclaredRules(
       : undefined;
     const isShared = other !== undefined && isWanted(other);
     if (!isWanted(path) && !isShared) continue;
-    const problem = getProblem(check, path, rules);
-    if (!problem) continue;
-    const result = createResult(check, path, problem);
-    if (isWanted(path)) setFormResult(check, path, result);
-    if (isShared && problem.key === 'match')
-      setFormResult(check, other, result);
+    for (const problem of getProblems(check, path, rules)) {
+      const result = createResult(check, path, problem, rules);
+      if (isWanted(path)) setFormResult(check, path, result);
+      if (isShared && problem.key === 'match')
+        setFormResult(check, other, result);
+      // The first that blocks ends the list; warnings do not.
+      if (isBlocking(check, result)) break;
+    }
   }
 }
 

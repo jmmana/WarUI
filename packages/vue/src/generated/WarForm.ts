@@ -15,6 +15,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -64,6 +65,8 @@ type NativeElement = HTMLElement & {
   pathEscapeChar?: string | undefined;
   focusOnError?: boolean | undefined;
   focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -144,6 +147,10 @@ export const WarForm = defineComponent({
     focusOrder: {
       type: null as unknown as PropType<'dom' | 'registration' | undefined>,
     },
+    submitBlockingSeverities: {
+      type: null as unknown as PropType<readonly WarFormSeverity[] | undefined>,
+    },
+    confirmWarnings: { type: null as unknown as PropType<boolean | undefined> },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -239,6 +246,12 @@ export const WarForm = defineComponent({
         syncProp(node, 'pathEscapeChar', props.pathEscapeChar);
         syncProp(node, 'focusOnError', props.focusOnError);
         syncProp(node, 'focusOrder', props.focusOrder);
+        syncProp(
+          node,
+          'submitBlockingSeverities',
+          props.submitBlockingSeverities,
+        );
+        syncProp(node, 'confirmWarnings', props.confirmWarnings);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

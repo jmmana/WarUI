@@ -32,6 +32,9 @@ const ASSIGN: Readonly<Record<string, (form: WarForm) => void>> = {
   history: (form) => (form.history = undefined),
   persist: (form) => (form.persist = undefined),
   // Options without a reactive property.
+  submitBlockingSeverities: (form) =>
+    (form.submitBlockingSeverities = ['error']),
+  confirmWarnings: (form) => (form.confirmWarnings = true),
   defaultFieldMode: (form) => (form.defaultFieldMode = 'controlled'),
   defaultPrecedence: (form) => (form.defaultPrecedence = 'form-first'),
   createMissingContainers: (form) => (form.createMissingContainers = true),

@@ -1,6 +1,7 @@
 /** The optional settings of war-form and the methods that go with them. */
 import type { Untyped } from './form-path-types.js';
 import type { PropertyDeclarations } from 'lit';
+import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormArrayChanges,
@@ -58,6 +59,10 @@ export abstract class WarFormOptions<
   declare focusOnError?: boolean;
   /** `dom` (default) or `registration`: which invalid field comes first. */
   declare focusOrder?: 'dom' | 'registration';
+  /** The severities that stop a submit; `['error']` by default. */
+  declare submitBlockingSeverities?: readonly WarFormSeverity[];
+  /** Asks before sending a form that has warnings. */
+  declare confirmWarnings?: boolean;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */
@@ -108,6 +113,9 @@ export abstract class WarFormOptions<
 
   declare readonly canUndo: boolean;
   declare readonly canRedo: boolean;
+  /** False while a result of a blocking severity is shown. */
+  declare readonly valid: boolean;
+  declare readonly hasWarnings: boolean;
 
   /** Goes back one change; false when there is none. */
   declare readonly undo: () => Promise<boolean>;

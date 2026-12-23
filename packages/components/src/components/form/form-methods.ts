@@ -70,10 +70,10 @@ export function applyFormMethods(prototype: object): void {
         return this.formState[name as keyof WarFormModelState];
       },
     });
-  for (const name of ['canUndo', 'canRedo'] as const)
+  for (const name of ['canUndo', 'canRedo', 'valid', 'hasWarnings'] as const)
     Object.defineProperty(target, name, {
       get(this: Host) {
-        return this.loadedEngine?.extras.history[name] ?? false;
+        return this.loadedEngine?.flags[name] ?? name === 'valid';
       },
     });
   // Writes wait for the form code.

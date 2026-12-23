@@ -43,6 +43,8 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? PathEscapeChar { get; set; }
     [Parameter] public JsonElement? FocusOnError { get; set; }
     [Parameter] public string? FocusOrder { get; set; }
+    [Parameter] public JsonElement? SubmitBlockingSeverities { get; set; }
+    [Parameter] public JsonElement? ConfirmWarnings { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -117,6 +119,8 @@ public partial class WarForm : IAsyncDisposable
             ["pathEscapeChar"] = PathEscapeChar,
             ["focusOnError"] = FocusOnError,
             ["focusOrder"] = FocusOrder,
+            ["submitBlockingSeverities"] = SubmitBlockingSeverities,
+            ["confirmWarnings"] = ConfirmWarnings,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

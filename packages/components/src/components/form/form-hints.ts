@@ -12,14 +12,14 @@ const hints = new WeakMap<Element, Hint>();
 let count = 0;
 
 /** Adds one id to `aria-describedby`. */
-function setDescription(element: Element, id: string): void {
+export function setDescription(element: Element, id: string): void {
   const ids = element.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
   if (!ids.includes(id))
     element.setAttribute('aria-describedby', [...ids, id].join(' '));
 }
 
 /** Takes one id out of `aria-describedby`. */
-function applyDescriptionRemoval(element: Element, id: string): void {
+export function applyDescriptionRemoval(element: Element, id: string): void {
   const ids = element.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
   const rest = ids.filter((other) => other !== id).join(' ');
   if (rest) element.setAttribute('aria-describedby', rest);

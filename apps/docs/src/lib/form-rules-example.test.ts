@@ -116,4 +116,14 @@ describe('FORM-A03 rule examples', () => {
     expect(log).toContain('code: change');
     expect(log).not.toContain('name:');
   });
+
+  it('F12 keeps warnings from blocking until told', async () => {
+    const soft = await render('FORM-A03-F12');
+    await type(soft, 'password', 'a1');
+    const form = soft.querySelector('war-form')!;
+    expect([form.valid, form.hasWarnings]).toEqual([true, true]);
+    const strict = await render('FORM-A03-F12', { warning: true });
+    await type(strict, 'password', 'a1');
+    expect(strict.querySelector('war-form')!.valid).toBe(false);
+  });
 });

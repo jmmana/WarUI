@@ -118,6 +118,10 @@ export class FormSubmission {
     form: HTMLFormElement | null,
     submitter: HTMLElement | null,
   ): void {
+    if (!this.#isConfirmed()) {
+      event?.preventDefault();
+      return this.#resolveWaiting(false);
+    }
     const detail: WarFormSubmitDetail = {
       values: getSubmitValues(this.form),
       formData: form ? new FormData(form) : undefined,
@@ -131,6 +135,15 @@ export class FormSubmission {
       event?.preventDefault();
       this.#resolveWaiting(true);
     } else this.#handleNativeSend(event, form);
+  }
+
+  /** With `confirmWarnings`, a form with warnings is sent only when agreed. */
+  #isConfirmed(): boolean {
+    const { host, checks, text } = this.form;
+    if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
+    return !!host.ownerDocument.defaultView?.confirm(
+      text('formConfirmWarnings'),
+    );
   }
 
   /** Leaves the browser to send the form, and blocks a second click meanwhile. */

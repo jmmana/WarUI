@@ -95,3 +95,13 @@ export function createStateCopy(form: FormController): WarFormState {
     submitCount: submission.submitCount,
   };
 }
+
+/** What `canUndo`, `canRedo`, `valid` and `hasWarnings` of the element say. */
+export function getFormFlags({ extras, checks }: FormController) {
+  return {
+    canUndo: extras.history.canUndo,
+    canRedo: extras.history.canRedo,
+    valid: !Object.keys(checks.errors).length,
+    hasWarnings: checks.notes.hasWarnings,
+  };
+}

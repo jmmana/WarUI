@@ -88,6 +88,8 @@ function getFieldRender(
       error: state.error,
       errors: state.errors,
       invalid: state.invalid,
+      warnings: state.warnings,
+      infos: state.infos,
       isLoadingDefault: state.isLoadingDefault,
     },
   };

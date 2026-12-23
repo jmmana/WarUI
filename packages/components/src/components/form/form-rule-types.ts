@@ -17,6 +17,8 @@ export type WarFormResultInput = string | Partial<WarFormResult>;
 export interface WarFormRuleOptions {
   /** Replaces the built-in message; `{min}` and other parameters are filled in. */
   message?: string;
+  /** `error` (default) blocks the submit; see `submitBlockingSeverities`. */
+  severity?: WarFormSeverity;
 }
 
 /** A limit: a value, or a function read at each check. */
