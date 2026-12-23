@@ -68,7 +68,7 @@ export const timeCellDemos: Record<string, Feature> = {
   'DATE-A07-F12': {
     title: 'Clock-face (analog dial) entry',
     behaviour:
-      'A dial picks the hour and then the minutes by tap, drag or arrow keys. It needs registerWarDateTimePickerTimePanel(). Names used elsewhere map to: timePresentation "clock" is timeView, viewChange is the war-clock-view-change event.',
+      'Shown with war-date-time-picker; war-date-picker does not have this yet. A dial picks the hour and then the minutes by tap, drag or arrow keys. It needs registerWarDateTimePickerTimePanel(). Names used elsewhere map to: timePresentation "clock" is timeView, viewChange is the war-clock-view-change event.',
     props: timed({
       mode: 'time',
       format: 'HH:mm',
@@ -173,7 +173,7 @@ export const timeCellDemos: Record<string, Feature> = {
   'DATE-A07-F19': {
     title: 'Time range on a single day',
     behaviour:
-      'Start and end times in one popup. Ends that break the duration rules are disabled, and a start moved past the end shifts it. Names used elsewhere map to: selectionMode is selection, value is defaultStartTime with defaultEndTime, rangeChange is the war-range-time-change event (start, end, minutes).',
+      'Shown with war-date-time-picker; war-date-picker does not have this yet. Start and end times in one popup. Ends that break the duration rules are disabled, and a start moved past the end shifts it. Names used elsewhere map to: selectionMode is selection, value is defaultStartTime with defaultEndTime, rangeChange is the war-range-time-change event (start, end, minutes).',
     props: {
       mode: 'time',
       selection: 'range',
@@ -201,7 +201,7 @@ export const timeCellDemos: Record<string, Feature> = {
   'DATE-A07-F20': {
     title: 'Date-time range with per-endpoint times',
     behaviour:
-      'Pick two days, then give each end its time on the Start and End tabs. The 13th is disabled: contiguous only refuses a range over it. Names used elsewhere map to: selectionMode is selection, activeEndpoint is activeEnd, endpointChange is the war-range-endpoint-change event.',
+      'Shown with war-date-time-picker; war-date-picker does not have this yet. Pick two days, then give each end its time on the Start and End tabs. The 13th is disabled: contiguous only refuses a range over it. Names used elsewhere map to: selectionMode is selection, activeEndpoint is activeEnd, endpointChange is the war-range-endpoint-change event.',
     props: {
       mode: 'datetime',
       selection: 'range',
