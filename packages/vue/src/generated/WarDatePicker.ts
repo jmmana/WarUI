@@ -45,6 +45,11 @@ type NativeElement = HTMLElement & {
   outsideClick?: 'cancel' | 'apply' | undefined;
   applyLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -132,6 +137,13 @@ export const WarDatePicker = defineComponent({
     },
     applyLabel: { type: null as unknown as PropType<string | undefined> },
     cancelLabel: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
+    columnHeight: { type: null as unknown as PropType<number | undefined> },
+    scrollBehavior: {
+      type: null as unknown as PropType<'smooth' | 'instant' | undefined>,
+    },
     min: String,
     max: String,
     disabledDates: { type: null as unknown as PropType<readonly string[]> },
@@ -208,6 +220,11 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'outsideClick', props.outsideClick);
         syncProp(node, 'applyLabel', props.applyLabel);
         syncProp(node, 'cancelLabel', props.cancelLabel);
+        syncProp(node, 'numberingSystem', props.numberingSystem);
+        syncProp(node, 'timeZone', props.timeZone);
+        syncProp(node, 'wheelLoop', props.wheelLoop);
+        syncProp(node, 'columnHeight', props.columnHeight);
+        syncProp(node, 'scrollBehavior', props.scrollBehavior);
         syncProp(node, 'min', props.min);
         syncProp(node, 'max', props.max);
         syncProp(node, 'disabledDates', props.disabledDates);

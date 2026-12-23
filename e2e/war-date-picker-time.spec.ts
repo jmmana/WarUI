@@ -165,3 +165,22 @@ test('each list opens with the chosen entry at its top', async ({ page }) => {
     })
     .toBeLessThan(4);
 });
+
+test('a looping list goes round at both ends', async ({ page }) => {
+  await mount(page, 'mode="time" hour-cycle="h23" value="00:00" wheel-loop');
+  await toggle(page).click();
+  const list = page.locator('war-date-picker [aria-label^="Hours"]');
+  await expect(list.locator('[data-copy]')).toHaveCount(48);
+  // One entry above the first real one is the last hour.
+  await list.evaluate((el) => (el.scrollTop -= 30));
+  const top = () =>
+    list.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const root = el.getRootNode() as ShadowRoot;
+      const at = root.elementFromPoint(box.x + box.width / 2, box.y + 5);
+      return at?.textContent?.trim();
+    });
+  await expect.poll(top).toBe('23');
+  await list.locator('[data-copy]', { hasText: '23' }).first().click();
+  expect(await value(page)).toBe('23:00');
+});

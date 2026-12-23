@@ -14,6 +14,7 @@ import {
   getValueSeconds,
   isTwelveHour,
 } from './time-clock.js';
+import { formatDigits, parseDigits } from './time-digits.js';
 import type { WarDatePicker } from './war-date-picker.js';
 import type { WarHourCycle } from './time-types.js';
 
@@ -28,6 +29,10 @@ export const getPeriodLabels = (
 
 /** A time as the input shows it. */
 export function formatClock(host: WarDatePicker, seconds: number): string {
+  return formatDigits(host, formatLatinClock(host, seconds));
+}
+
+function formatLatinClock(host: WarDatePicker, seconds: number): string {
   if (host.timeFormat)
     return formatTokens(seconds * 1000, host.timeFormat, {
       locale: host.locale,
@@ -71,6 +76,7 @@ export function parseClock(
   host: WarDatePicker,
   text: string,
 ): number | undefined {
+  text = parseDigits(text);
   if (host.parseTime) return getValueSeconds(host.parseTime(text) ?? '');
   const period = getTypedPeriod(host, text);
   const digits = period ? text.replace(/[^\d:.h]+$/i, '') : text;
@@ -94,6 +100,7 @@ export function parseTypedValue(
   host: WarDatePicker,
   text: string,
 ): string | undefined {
+  text = parseDigits(text);
   const iso = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?)/.exec(text.trim());
   const split = /^(.*\S)[\s,T]+(\d[\d:.h]*\s*\D{0,5})$/i.exec(text.trim());
   const datetime = host.mode === 'datetime';

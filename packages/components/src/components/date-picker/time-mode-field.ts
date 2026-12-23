@@ -39,6 +39,11 @@ export abstract class WarTimeModeField extends WarCalendarField {
     outsideClick: { attribute: 'outside-click' },
     applyLabel: { attribute: 'apply-label' },
     cancelLabel: { attribute: 'cancel-label' },
+    numberingSystem: { attribute: 'numbering-system' },
+    timeZone: { attribute: 'time-zone' },
+    wheelLoop: { type: Boolean, attribute: 'wheel-loop' },
+    columnHeight: { type: Number, attribute: 'column-height' },
+    scrollBehavior: { attribute: 'scroll-behavior' },
   };
 
   /** What is picked. */
@@ -96,6 +101,15 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare outsideClick: 'cancel' | 'apply' | undefined;
   declare applyLabel: string | undefined;
   declare cancelLabel: string | undefined;
+  /** Digits of the time: `latn`, `arab`, `native`…; by default the locale's. */
+  declare numberingSystem: string | undefined;
+  /** IANA zone whose clock "now" and moments with an offset are read in. */
+  declare timeZone: string | undefined;
+  /** The time columns go round with no end. */
+  declare wheelLoop: boolean | undefined;
+  /** Height of the time columns in pixels; never less than three entries. */
+  declare columnHeight: number | undefined;
+  declare scrollBehavior: 'smooth' | 'instant' | undefined;
 
   constructor() {
     super();

@@ -1,4 +1,5 @@
 import { TimePanelColumnKeys } from '../date-time-picker/time-panel-column-keys.js';
+import { parseDigits } from './time-digits.js';
 import { handleDecorate } from './time-aria.js';
 import { TimeScroll } from './time-scroll.js';
 import type { WarDatePicker } from './war-date-picker.js';
@@ -23,7 +24,13 @@ export class TimeInput {
       }),
       emit: () => undefined,
       handleBlockedMatch: handleBlocked,
+      getLatinText: parseDigits,
     } as never);
+  }
+
+  /** Before each render. */
+  handleUpdate(): void {
+    this.scroll.handleUpdate();
   }
 
   /** `focusColumn()`: the tab stop of one column. */

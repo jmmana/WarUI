@@ -19,6 +19,8 @@ export interface TimePanelHost {
   update(): void;
   /** Typed digits named a choice that is disabled. */
   handleBlockedMatch?(): void;
+  /** Labels and keys written with 0 to 9, when the columns show other digits. */
+  getLatinText?(text: string): string;
   options(): {
     typeaheadTimeout: number;
     pageSize: number;

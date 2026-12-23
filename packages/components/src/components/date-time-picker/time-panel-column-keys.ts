@@ -54,9 +54,12 @@ export class TimePanelColumnKeys extends TimePanelState {
     if (from < 0) return;
     const enabled = options.map((o) => !o.disabled);
     const o = this.host.options();
-    const key = event.key;
+    const key = this.host.getLatinText?.(event.key) ?? event.key;
     let to: number | undefined;
-    const labels = options.map((b) => b.textContent.trim());
+    const labels = options.map((b) => {
+      const text = b.textContent.trim();
+      return this.host.getLatinText?.(text) ?? text;
+    });
     if (MOVES.includes(key)) to = getMoveTarget(key, enabled, from, o);
     else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       this.focusSiblingColumn(event, column, key);
@@ -82,7 +85,8 @@ export class TimePanelColumnKeys extends TimePanelState {
     labels: readonly string[],
     enabled: readonly boolean[],
   ): number | undefined {
-    const text = this.typed.push(event.key, event.timeStamp || Date.now());
+    const key = this.host.getLatinText?.(event.key) ?? event.key;
+    const text = this.typed.push(key, event.timeStamp || Date.now());
     const to = typeaheadMatch(text, labels, enabled);
     event.preventDefault();
     const all = labels.map(() => true);

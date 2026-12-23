@@ -49,6 +49,11 @@ type NativeElement = HTMLElement & {
   outsideClick?: 'cancel' | 'apply' | undefined;
   applyLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -102,6 +107,11 @@ export interface WarDatePickerProps extends Omit<
   | 'outsideClick'
   | 'applyLabel'
   | 'cancelLabel'
+  | 'numberingSystem'
+  | 'timeZone'
+  | 'wheelLoop'
+  | 'columnHeight'
+  | 'scrollBehavior'
   | 'min'
   | 'max'
   | 'disabledDates'
@@ -161,6 +171,11 @@ export interface WarDatePickerProps extends Omit<
   outsideClick?: 'cancel' | 'apply' | undefined;
   applyLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -223,6 +238,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       outsideClick,
       applyLabel,
       cancelLabel,
+      numberingSystem,
+      timeZone,
+      wheelLoop,
+      columnHeight,
+      scrollBehavior,
       min,
       max,
       disabledDates,
@@ -291,6 +311,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'outsideClick', outsideClick);
       syncProp(node, 'applyLabel', applyLabel);
       syncProp(node, 'cancelLabel', cancelLabel);
+      syncProp(node, 'numberingSystem', numberingSystem);
+      syncProp(node, 'timeZone', timeZone);
+      syncProp(node, 'wheelLoop', wheelLoop);
+      syncProp(node, 'columnHeight', columnHeight);
+      syncProp(node, 'scrollBehavior', scrollBehavior);
       syncProp(node, 'min', min);
       syncProp(node, 'max', max);
       syncProp(node, 'disabledDates', disabledDates);

@@ -1,5 +1,7 @@
 import type { ReactiveController, TemplateResult } from 'lit';
 import { formatIsoDay } from './time-today.js';
+import { getClock, getWallText } from './time-zone.js';
+import { parseDigits } from './time-digits.js';
 import {
   formatJoinedValue,
   getValueDay,
@@ -77,10 +79,10 @@ export class TimeFieldController implements ReactiveController {
 
   /** Whether a whole day is outside `minDateTime` and `maxDateTime`. */
   isDayOutside(date: string): boolean {
-    const { mode, minDateTime, maxDateTime } = this.host;
-    if (mode !== 'datetime') return false;
-    const min = minDateTime?.slice(0, 10);
-    const max = maxDateTime?.slice(0, 10);
+    const { host } = this;
+    if (host.mode !== 'datetime') return false;
+    const min = getWallText(host, host.minDateTime ?? '').slice(0, 10);
+    const max = getWallText(host, host.maxDateTime ?? '').slice(0, 10);
     if ((min && date < min) || (max && date > max)) return true;
     if (date !== min && date !== max) return false;
     return this.slots.getFreeTimes(date).length === 0;
@@ -88,6 +90,7 @@ export class TimeFieldController implements ReactiveController {
 
   hostUpdate(): void {
     this.slots.reset();
+    this.input.handleUpdate();
     this.handleDateObject();
   }
 
@@ -126,7 +129,7 @@ export class TimeFieldController implements ReactiveController {
   }
 
   formatHint(): string {
-    const clock = formatClock(this.host, 0)
+    const clock = parseDigits(formatClock(this.host, 0))
       .replace(/\d+/, 'HH')
       .replace(/:\d\d/, ':mm')
       .replace(/:\d\d/, ':ss');
@@ -234,8 +237,7 @@ export class TimeFieldController implements ReactiveController {
     const { host } = this;
     // Time mode keeps a day it was given; a date-time without one takes today.
     let day = getValueDay(this.current);
-    if (!day && host.mode === 'datetime')
-      day = formatIsoDay(host.getNow?.() ?? new Date());
+    if (!day && host.mode === 'datetime') day = formatIsoDay(getClock(host));
     this.draft.handleChange(formatJoinedValue(day, seconds, host.showSeconds));
   }
 
