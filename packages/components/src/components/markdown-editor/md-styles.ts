@@ -27,10 +27,14 @@ export const mdStructuralStyles = css`
     flex-direction: column;
   }
   .pane {
+    flex: 1 1 0;
     position: relative;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
+  }
+  .panes[data-layout='stacked'] > .pane {
+    flex-basis: auto;
   }
   .sr-only {
     position: absolute;

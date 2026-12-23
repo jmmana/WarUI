@@ -3,14 +3,10 @@ import { css } from 'lit';
 /** Styles of the toolbar, adopted when the toolbar feature loads. */
 export const markdownToolbarStyles = css`
   .toolbar-anchor {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
     min-inline-size: 0;
   }
   /* One row is 2.75rem, the space the editor keeps before this code arrives. */
   .toolbar {
-    align-self: stretch;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -78,11 +74,11 @@ export const markdownToolbarStyles = css`
   .toolbar .more {
     margin-inline-start: auto;
   }
-  /* Fixed with no insets: it opens at its place in the flow, and the editor's
-     own box does not cut it off. */
+  /* In the top layer where popovers exist; the controller places it. */
   .toolbar-menu {
     position: fixed;
-    margin-block-start: 2.75rem;
+    inset: auto;
+    margin: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;

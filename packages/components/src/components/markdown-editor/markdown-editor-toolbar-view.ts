@@ -152,7 +152,12 @@ export function renderBar(
     </div>
     ${
       view.isMenuOpen && view.overflowed.size
-        ? html`<div class="toolbar-menu" role="menu" aria-label=${more}>
+        ? html`<div
+            class="toolbar-menu"
+            popover="manual"
+            role="menu"
+            aria-label=${more}
+          >
             ${[...view.overflowed].map((id) => renderButton(view, id, true))}
           </div>`
         : nothing

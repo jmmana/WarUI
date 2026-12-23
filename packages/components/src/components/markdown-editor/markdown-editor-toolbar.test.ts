@@ -1,9 +1,10 @@
 // MARK-A03 F01, F02, F03, F05, F12, F24: the toolbar. Overflow (F10) needs
 // layout, which happy-dom lacks: it is checked in a real browser.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import './full.js';
 import './locales/es.js';
 import { mdAll, mdMake, mdPart, mdRecord, mdTextarea } from './md-test-kit.js';
+import * as focus from './markdown-editor-toolbar-focus.js';
 import { getNextButton } from './markdown-editor-toolbar-focus.js';
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 
@@ -72,6 +73,15 @@ describe('the default toolbar', () => {
     el.setSelection(0, 4);
     await press(el, 'bold');
     expect(button(el, 'undo').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('is still there after the editor moves in the page', async () => {
+    const el = await make();
+    document.body.appendChild(document.createElement('div')).append(el);
+    el.requestUpdate();
+    await frame();
+    await el.updateComplete;
+    expect(ids(el)).toHaveLength(11);
   });
 
   it('speaks the language of the editor', async () => {
@@ -197,5 +207,43 @@ describe('keyboard', () => {
     await frame();
     expect(mdPart(el, '.more')).toBeNull();
     expect(log).toHaveLength(0);
+  });
+});
+
+// Placement needs layout and is checked in a real browser.
+describe('the More menu closes', () => {
+  const open = async () => {
+    const el = await make({ toolbar: ['bold', 'italic'] });
+    const controller = el as unknown as { shadowRoot: ShadowRoot };
+    // happy-dom lays nothing out, so say that one button did not fit.
+    vi.spyOn(focus, 'getOverflowIds').mockReturnValue(['italic']);
+    el.requestUpdate();
+    await frame();
+    mdPart<HTMLButtonElement>(el, '.more')!.click();
+    await frame();
+    expect(mdPart(el, '.toolbar-menu')).not.toBeNull();
+    return { el, root: controller.shadowRoot };
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['a press outside', () => document.body, 'pointerdown'],
+    ['an outside scroll', () => document, 'scroll'],
+    ['a resize', () => window, 'resize'],
+  ] as const)('on %s', async (_name, target, type) => {
+    const { el } = await open();
+    target().dispatchEvent(new Event(type, { composed: true }));
+    await frame();
+    expect(mdPart(el, '.toolbar-menu')).toBeNull();
+  });
+
+  it('but not on a press or a scroll inside it', async () => {
+    const { el } = await open();
+    const menu = mdPart(el, '.toolbar-menu')!;
+    for (const type of ['pointerdown', 'scroll'])
+      menu.dispatchEvent(new Event(type, { composed: true }));
+    await frame();
+    expect(mdPart(el, '.toolbar-menu')).not.toBeNull();
   });
 });

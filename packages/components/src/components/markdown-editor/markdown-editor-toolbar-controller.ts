@@ -15,6 +15,10 @@ import {
   getToolbarButtons,
 } from './markdown-editor-toolbar-focus.js';
 import {
+  handleMenuDismiss,
+  setMenuPlace,
+} from './markdown-editor-toolbar-menu.js';
+import {
   getToolbarEntries,
   getToolbarOptions,
   type ToolbarEntry,
@@ -46,6 +50,7 @@ export class MdToolbarController implements WarFeatureController, ToolbarView {
   #warned = new Set<string>();
   #frame = 0;
   #observer: ResizeObserver | undefined;
+  #stopDismiss: (() => void) | undefined;
 
   constructor(readonly editor: WarMarkdownEditor) {}
 
@@ -69,6 +74,7 @@ export class MdToolbarController implements WarFeatureController, ToolbarView {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.isMenuOpen = false;
+    this.#handleMenu();
   }
 
   hostUpdated(): void {
@@ -76,6 +82,7 @@ export class MdToolbarController implements WarFeatureController, ToolbarView {
     this.#setOverflow(
       bar?.dataset['overflow'] === 'menu' ? getOverflowIds(bar) : [],
     );
+    this.#handleMenu();
   }
 
   render(): unknown {
@@ -162,9 +169,30 @@ export class MdToolbarController implements WarFeatureController, ToolbarView {
     this.#focus(`.toolbar [data-command="${this.active}"]`);
   }
 
+  /** Places an open menu and listens for what closes it, only while open. */
+  #handleMenu(): void {
+    if (!this.isMenuOpen) {
+      this.#stopDismiss?.();
+      this.#stopDismiss = undefined;
+      return;
+    }
+    setMenuPlace(
+      this.editor.renderRoot,
+      getComputedStyle(this.editor).direction === 'rtl',
+    );
+    this.#stopDismiss ??= handleMenuDismiss(this.editor, () => {
+      const active = this.editor.shadowRoot?.activeElement;
+      this.handleMore(false);
+      if (active?.closest('.toolbar-menu')) this.#focus('.more');
+    });
+  }
+
+  /** Focuses a part of the toolbar once drawn, without scrolling the page. */
   #focus(selector: string): void {
     void this.editor.updateComplete.then(() =>
-      this.editor.renderRoot.querySelector<HTMLElement>(selector)?.focus(),
+      this.editor.renderRoot
+        .querySelector<HTMLElement>(selector)
+        ?.focus({ preventScroll: true }),
     );
   }
 
