@@ -409,6 +409,13 @@ const checks: Record<string, Check> = {
     await c.pointer('[part=panel]', 'pointerup', 50, 5);
     expect(c.text('[part=title]')).toBe('April 2024');
   },
+  'DATE-A17-F07': async (c) => {
+    await c.button('Jump to November 2024');
+    expect(c.el.scrollMode).toBe(true);
+    // Only the selected month and its buffer are in the DOM.
+    expect(c.text('.month-title')).toBe('February 2024');
+    expect(c.el.shadowRoot!.querySelectorAll('.month').length).toBeLessThan(6);
+  },
   'DATE-A17-F08': async (c) => {
     await c.show();
     await c.pointer('[part=grabber]', 'pointerdown', 0, 0);
