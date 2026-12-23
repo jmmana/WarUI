@@ -78,7 +78,8 @@ function listCallbackEvents(
       .map((event) => ({
         name: event.name,
         callback: `on${upperCamel(event.name.slice(4))}`,
-        type: expandAliases(event.type?.text ?? 'CustomEvent<unknown>'),
+        // An empty detail is `object`: lint rejects the `{}` type in the wrappers.
+        type: expandAliases(event.type?.text ?? 'CustomEvent<unknown>').replace(/<\{\s*\}>/g, '<object>'),
       }))
   );
 }

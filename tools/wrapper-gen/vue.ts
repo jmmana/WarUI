@@ -37,9 +37,10 @@ function renderValueFeed(sources: readonly ValueSource[]): string {
   return sources
     .map(({ key, flag }) => {
       const test = flag ? ` && (props.${flag.name} === true) === ${flag.is}` : '';
-      const read = `(event as CustomEvent<{ ${key}: unknown }>).detail.${key}`;
+      // `never` fits any declared `v-model` type, so no second assertion is needed.
+      const read = `(event as unknown as CustomEvent<{ ${key}: never }>).detail.${key}`;
       return `
-        if (event.target === event.currentTarget && !event.defaultPrevented${test}) emit('update:modelValue', ${read} as never);`;
+        if (event.target === event.currentTarget && !event.defaultPrevented${test}) emit('update:modelValue', ${read});`;
     })
     .join('');
 }

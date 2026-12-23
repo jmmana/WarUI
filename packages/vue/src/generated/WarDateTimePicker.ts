@@ -3018,8 +3018,8 @@ export const WarDateTimePicker = defineComponent({
             if (event.target === event.currentTarget && !event.defaultPrevented)
               emit(
                 'update:modelValue',
-                (event as CustomEvent<{ value: unknown }>).detail
-                  .value as never,
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
               );
           },
           'on:war-invalid': (

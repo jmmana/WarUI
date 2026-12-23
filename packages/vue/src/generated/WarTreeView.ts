@@ -192,8 +192,8 @@ export const WarTreeView = defineComponent({
             )
               emit(
                 'update:modelValue',
-                (event as CustomEvent<{ selectedKeys: unknown }>).detail
-                  .selectedKeys as never,
+                (event as unknown as CustomEvent<{ selectedKeys: never }>)
+                  .detail.selectedKeys,
               );
           },
           'on:war-check-change': (event: CustomEvent<WarTreeCheckDetail>) => {
@@ -205,8 +205,8 @@ export const WarTreeView = defineComponent({
             )
               emit(
                 'update:modelValue',
-                (event as CustomEvent<{ checkedKeys: unknown }>).detail
-                  .checkedKeys as never,
+                (event as unknown as CustomEvent<{ checkedKeys: never }>).detail
+                  .checkedKeys,
               );
           },
           'on:war-activate': (event: CustomEvent<WarTreeActivateDetail>) => {

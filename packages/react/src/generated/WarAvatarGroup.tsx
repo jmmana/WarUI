@@ -79,7 +79,7 @@ export interface WarAvatarGroupProps extends Omit<
   onOverflow?: (
     event: CustomEvent<{ count: number; names: string[]; values: string[] }>,
   ) => void;
-  onAdd?: (event: CustomEvent<{}>) => void;
+  onAdd?: (event: CustomEvent<object>) => void;
   onSelectionChange?: (
     event: CustomEvent<{ value: string[]; mode: string }>,
   ) => void;
@@ -144,7 +144,7 @@ export const WarAvatarGroup = forwardRef<HTMLElement, WarAvatarGroupProps>(
       };
       node.addEventListener('war-overflow', handleonOverflow);
       const handleonAdd = (event: Event) => {
-        onAdd?.(event as CustomEvent<{}>);
+        onAdd?.(event as CustomEvent<object>);
       };
       node.addEventListener('war-add', handleonAdd);
       const handleonSelectionChange = (event: Event) => {

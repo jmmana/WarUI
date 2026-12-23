@@ -1961,8 +1961,7 @@ export class WarColorPicker implements ControlValueAccessor {
   }
   protected handleonValueSource(event: Event): void {
     if (event.target === event.currentTarget && !event.defaultPrevented) {
-      const next = (event as CustomEvent<{ value: string }>).detail
-        .value as string;
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
       if (
         this.formValue() !== undefined &&
         !isSameFormValue(next, this.formValue())

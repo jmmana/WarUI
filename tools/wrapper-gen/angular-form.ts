@@ -77,7 +77,7 @@ export function renderValueFeed(sources: readonly ValueSource[], formType: strin
       const read = `(event as CustomEvent<{ ${key}: ${formType} }>).detail.${key}`;
       return `
     if (event.target === event.currentTarget && !event.defaultPrevented${test}) {
-      const next = ${read} as ${formType};
+      const next = ${read};
       if (this.formValue() !== undefined && !isSameFormValue(next, this.formValue())) {
         this.formValue.set(next);
         this.onChange(next);

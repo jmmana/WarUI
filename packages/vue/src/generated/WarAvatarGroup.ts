@@ -66,7 +66,7 @@ export const WarAvatarGroup = defineComponent({
     overflow: (
       event: CustomEvent<{ count: number; names: string[]; values: string[] }>,
     ) => event instanceof CustomEvent,
-    add: (event: CustomEvent<{}>) => event instanceof CustomEvent,
+    add: (event: CustomEvent<object>) => event instanceof CustomEvent,
     'selection-change': (
       event: CustomEvent<{ value: string[]; mode: string }>,
     ) => event instanceof CustomEvent,
@@ -112,7 +112,7 @@ export const WarAvatarGroup = defineComponent({
           ) => {
             emit('overflow', event);
           },
-          'on:war-add': (event: CustomEvent<{}>) => {
+          'on:war-add': (event: CustomEvent<object>) => {
             emit('add', event);
           },
           'on:war-selection-change': (

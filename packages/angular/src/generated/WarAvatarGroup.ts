@@ -72,7 +72,7 @@ export class WarAvatarGroup {
   readonly disabled = input<boolean>();
   readonly overflow =
     output<CustomEvent<{ count: number; names: string[]; values: string[] }>>();
-  readonly add = output<CustomEvent<{}>>();
+  readonly add = output<CustomEvent<object>>();
   readonly selectionChange =
     output<CustomEvent<{ value: string[]; mode: string }>>();
 
@@ -112,7 +112,7 @@ export class WarAvatarGroup {
   }
 
   protected handleonAdd(event: Event): void {
-    const customEvent = event as CustomEvent<{}>;
+    const customEvent = event as CustomEvent<object>;
 
     this.add.emit(customEvent);
   }
