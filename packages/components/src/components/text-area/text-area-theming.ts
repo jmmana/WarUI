@@ -262,7 +262,7 @@ export function applyThemeMutationObserver(
   observer.observe(textAreaHost, opts);
   const root = textAreaHost.getRootNode();
   let cursor: Node | null =
-    textAreaHost.parentNode ?? (root instanceof ShadowRoot ? root.host : null);
+    textAreaHost.parentNode ?? (typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot ? root.host : null);
   while (cursor) {
     if (cursor instanceof Element) {
       observer.observe(cursor, opts);
@@ -271,7 +271,7 @@ export function applyThemeMutationObserver(
       cursor = cursor.parentNode;
     } else {
       const nextRoot = cursor.getRootNode();
-      cursor = nextRoot instanceof ShadowRoot ? nextRoot.host : null;
+      cursor = typeof ShadowRoot !== 'undefined' && nextRoot instanceof ShadowRoot ? nextRoot.host : null;
     }
   }
   textAreaHost.themeMutationObserver = observer;
