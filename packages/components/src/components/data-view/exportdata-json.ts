@@ -1,4 +1,5 @@
 import { registerDataViewFeatures } from './features.js';
+import { handleWorkbookExport, handleWorkbookExportAnswer } from './handle-workbook-export.js';
 import { type WarDataViewJsonOptions, type ExportTable, type Host, type WarDataViewExportOptions, type WarDataViewExportResult, buildTable, type WarDataViewExporter, exporters, toCsv, scopeItems, getExportRowCount, registerExporter } from './exportdata-csv.js';
 
 function grouped(
@@ -59,14 +60,6 @@ export function exportData(
   options: WarDataViewExportOptions = {},
 ): WarDataViewExportResult | undefined {
   const format = options.format ?? 'csv';
-  // The XLSX writer arrives with the first workbook; that call answers nothing.
-  if (format === 'xlsx' && !exporters.has('xlsx')) {
-    void import('./exportxlsx.js').then(
-      () => exportData(host, options),
-      () => console.warn('war-data-view: the XLSX writer failed to load'),
-    );
-    return undefined;
-  }
   const table = buildTable(host, options);
   const before = host.emit(
     'before-export',
@@ -127,8 +120,6 @@ export async function exportDataAsync(
   host: Host,
   options: WarDataViewAsyncExportOptions = {},
 ): Promise<WarDataViewExportResult | undefined> {
-  if (options.format === 'xlsx' && !exporters.has('xlsx'))
-    await import('./exportxlsx.js');
   const chunk = Math.max(1, options.chunkSize ?? 1000);
   const controller = new AbortController();
   const outer = options.signal;
@@ -215,8 +206,8 @@ function downloadResult(result: WarDataViewExportResult): void {
 
 
 registerDataViewFeatures({
-  exportData,
-  exportDataAsync,
+  exportData: handleWorkbookExport(exportData),
+  exportDataAsync: handleWorkbookExportAnswer(exportDataAsync),
   getExportRowCount,
   registerExporter,
   buildExportTable: buildTable,

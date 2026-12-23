@@ -78,7 +78,7 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   getState(select?: WarDataViewStateSelect): WarDataViewState {
-    return runStateCall(getDataViewHost(this), 'getState', { v: 1 } as WarDataViewState, select);
+    return runStateCall(getDataViewHost(this), 'getState', { v: 1 }, select);
   }
 
   setState(state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {

@@ -10,7 +10,7 @@ import { copySelection } from '../clipboard.js';
 import { exportData } from '../exportdata.js';
 import { getViewState } from '../groupexport.js';
 import { formatCell } from '../i18nformat-values.js';
-import { getPageInfo } from '../paging-render.js';
+import { getPageInfo } from '../paging.js';
 import { getScrollState } from '../scrollrestore.js';
 import { getState } from '../state.js';
 import { createDataBus } from '../statebus.js';

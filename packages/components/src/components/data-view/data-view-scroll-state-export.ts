@@ -8,20 +8,6 @@ import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
 import type { WarDataViewRange } from './virtualengine.js';
 import type { WarDataViewTransaction } from './perfharness.js';
-import type {
-  WarDataViewStateSelect,
-  WarDataViewState,
-  WarDataViewStateSlice,
-} from './state.js';
-import type {
-  WarDataViewExportOptions,
-  WarDataViewExportResult,
-  WarDataViewAsyncExportOptions,
-} from './exportdata.js';
-import type { WarDataViewClipboardOptions } from './clipboard.js';
-import type { WarDataViewRevealOptions } from './stateitems.js';
-import type { WarDataViewShareLinkOptions } from './statelink.js';
-import type { WarDataViewPrintOptions } from './themeprint.js';
 
 /** Executes getPageInfo for WarDataView. */
 export function getPageInfo(
