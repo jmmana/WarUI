@@ -13,7 +13,8 @@ import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { WorkflowDesignerBase } from './designer-base.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
-import { renderOutline, renderViews } from './outline-view.js';
+import { renderOutline } from './outline-view.js';
+import { renderPendingTools } from './pending-tools.js';
 import type { Translate } from './texts.js';
 import { workflowStyles } from './workflow-styles.js';
 
@@ -112,13 +113,16 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
     this.formDisabled = disabled;
   }
 
-  /** The canvas when it is in use and loaded; the outline until then. */
+  /**
+   * The view in use. A canvas still loading leaves its space empty, so nothing
+   * changes under the pointer; the outline stands in only when the load failed.
+   */
   #renderMain(t: Translate) {
-    const canvas = this.activeView === 'canvas';
-    if (canvas && this.feature('canvas'))
-      return renderFeature(this, 'canvas', [t]);
-    return html`${canvas && !this.hasFailed ? html`<p class="hint" role="status">${t('workflowLoading')}</p>` : nothing}
-    ${renderOutline(this, t)}`;
+    if (this.activeView !== 'canvas') return renderOutline(this, t);
+    if (this.feature('canvas')) return renderFeature(this, 'canvas', [t]);
+    return this.hasFailed
+      ? renderOutline(this, t)
+      : html`<p class="hint" role="status">${t('workflowLoading')}</p>`;
   }
 
   /** The message shown when a part could not be downloaded. */
@@ -133,7 +137,8 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
 
   override render() {
     const t = this.getText;
-    const editing = !this.isLocked && this.feature('editing');
+    // The palette's column is kept from the first paint, before its code arrives.
+    const editing = !this.isLocked;
     return html`<div
       class=${`frame${this.ui.isNarrow ? ' narrow' : ''}${editing ? ' editable' : ''}`}
       role="group"
@@ -143,16 +148,7 @@ export class WarWorkflowDesigner extends WorkflowDesignerBase {
       ${
         this.feature('editing')
           ? renderFeature(this, 'editing', [t])
-          : html`<div
-              class="toolbar"
-              part="toolbar"
-              role="group"
-              aria-label=${t('workflowToolbar')}
-            >
-              <span class="spacer"></span>${renderViews(this, t)}<slot
-                name="toolbar"
-              ></slot>
-            </div>`
+          : renderPendingTools(this, t)
       }
       <div class="main" part="main">${this.#renderMain(t)}</div>
       ${this.feature('properties') && this.selectedIds.length ? renderFeature(this, 'properties', [t]) : nothing}

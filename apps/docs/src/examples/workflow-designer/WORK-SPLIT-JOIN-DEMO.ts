@@ -5,7 +5,7 @@ import {
 } from '../../lib/workflow-designer-example.js';
 
 const example: Example = {
-  featureId: 'WORK-A02-F04',
+  featureId: 'WORK-SPLIT-JOIN-DEMO',
   title: 'Parallel split and join',
   description:
     'A split sends the flow down several paths at once and a join waits for them.',

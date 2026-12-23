@@ -28,7 +28,10 @@ export const workflowStyles = css`
     display: grid;
     block-size: 100%;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    /* The problems have a fixed row: their late arrival must not move the flow. */
+    grid-template-rows:
+      auto auto minmax(0, 1fr)
+      var(--war-workflow-designer-problems-height, 6rem);
     grid-template-areas: 'bar bar' 'note note' 'main side' 'problems side';
     gap: 0.5rem;
     background: var(--_surface);
@@ -72,6 +75,14 @@ export const workflowStyles = css`
   }
   .failure {
     grid-area: note;
+  }
+  .palette-space {
+    grid-area: tools;
+    min-block-size: 2rem;
+  }
+  .problems {
+    min-block-size: 0;
+    overflow: auto;
   }
   button,
   input,

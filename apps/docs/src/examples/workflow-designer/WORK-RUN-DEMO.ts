@@ -5,7 +5,7 @@ import {
 } from '../../lib/workflow-designer-example.js';
 
 const example: Example = {
-  featureId: 'WORK-A13-F01',
+  featureId: 'WORK-RUN-DEMO',
   title: 'Run view',
   description:
     'The application gives the status of each step; the designer shows it and becomes read-only.',

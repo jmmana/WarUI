@@ -5,8 +5,8 @@ import {
 } from '../../lib/workflow-designer-example.js';
 
 const example: Example = {
-  featureId: 'WORK-A01-F01',
-  title: 'Horizontal layout',
+  featureId: 'WORK-APPROVAL-DEMO',
+  title: 'Approval flow',
   description:
     'Steps are placed automatically, from top to bottom or along the reading direction.',
   expectedBehavior:
