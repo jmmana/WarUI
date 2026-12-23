@@ -2,7 +2,8 @@ import { type LineChartHost } from './line-chart-host.js';
 import { getDomain } from './line-chart-point-data.js';
 import { applyRetry } from './line-chart-source.js';
 
-import { type WarLineChartGrid } from './line-chart-types.js';
+import type { Domain } from './line-chart-core-types.js';
+import type { WarLineChartGrid } from './line-chart-types.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 
 /** Grid lines for the line chart. */
@@ -25,19 +26,41 @@ export function renderGridLines(
     </g>`;
 }
 
+/** Maps a value of one axis to its y position. */
+export function createValueScale(
+  domain: Domain,
+  top: number,
+  height: number,
+): (value: number) => number {
+  const map = domain.map ?? ((v: number) => v);
+  const low = map(domain.min);
+  const high = map(domain.max);
+  const span = high - low;
+  return (value) => {
+    const share = domain.reverse ? map(value) - low : high - map(value);
+    return top + (share / span) * height;
+  };
+}
+
 /** Measures the plot box inside the chart from the label sizes and the axes, and stores it on the chart. */
 export function resolvePlotBox(
   chart: LineChartHost,
   size: { W: number; H: number; yLen: number; xLen: number; rot: number },
+  room?: { left: number; right: number; top: number; bottom: number },
 ): { left: number; top: number; pw: number; ph: number } {
   const { W, H, yLen, xLen, rot } = size;
-  const left = Math.max(36, Math.ceil(yLen * 6.6) + 14);
-  const right = chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
-    ? 52
-    : 16;
-  const top = 12;
+  // `room` is what the axis titles and tick marks take.
+  const left = Math.max(36, Math.ceil(yLen * 6.6) + 14) + (room?.left ?? 0);
+  const right =
+    (chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
+      ? 52
+      : 16) + (room?.right ?? 0);
+  const top = 12 + (room?.top ?? 0);
   const rad = (Math.abs(rot) * Math.PI) / 180;
-  const bottom = 26 + (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0);
+  const bottom =
+    26 +
+    (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0) +
+    (room?.bottom ?? 0);
   const pw = Math.max(10, W - left - right);
   const ph = Math.max(10, H - top - bottom);
   chart.plot = { left, top, width: pw, height: ph };
@@ -77,9 +100,6 @@ export function resolveSecondAxis(
   )
     ? getDomain(chart, 'y2')
     : undefined;
-  const yAt2 = (v: number) =>
-    domain2
-      ? top + ((domain2.max - v) / (domain2.max - domain2.min)) * ph
-      : yAt(v);
+  const yAt2 = domain2 ? createValueScale(domain2, top, ph) : yAt;
   return { domain2, yAt2 };
 }

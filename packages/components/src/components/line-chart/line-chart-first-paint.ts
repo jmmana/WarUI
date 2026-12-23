@@ -6,7 +6,7 @@ import {
   type LineChartParts,
   lineParts,
 } from './line-chart-parts.js';
-import { isShapingNeeded } from './line-chart-records.js';
+import { isAxisStyled, isShapingNeeded } from './line-chart-records.js';
 import type { LineSeriesOptions } from './line-chart-core-types.js';
 
 const RICH_KEYS = [
@@ -28,6 +28,7 @@ function getDrawnParts(chart: LineChartHost): (keyof LineChartParts)[] {
     ['data', isShapingNeeded(chart.data, chart.dataOptions ?? {})],
     ['curves', chart.curve !== 'linear' || list.some((s) => s.curve)],
     ['area', list.some((s) => s.area || s.band)],
+    ['axis', isAxisStyled(chart)],
     ['stroke', strokes.some((st) => RICH_KEYS.some((key) => st?.[key]))],
     [
       'style',

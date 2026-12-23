@@ -44,8 +44,15 @@ export function bandOf(host: AreaHost, s: ResolvedSeries, b: LineBand) {
 }
 
 /** Values the area baselines and bands add to the value domain. */
-export function domainValues(host: AreaHost, s: ResolvedSeries, values: number[]): void {
-  if (s.area && (s.area.baseline === undefined || s.area.baseline === 'zero'))
+export function applyDomainValues(
+  host: AreaHost,
+  s: ResolvedSeries,
+  values: number[],
+  isLog = false,
+): void {
+  const baseline = s.area?.baseline;
+  // A log axis has no zero to reach.
+  if (!isLog && s.area && (baseline === undefined || baseline === 'zero'))
     values.push(0);
   if (typeof s.area?.baseline === 'number') values.push(s.area.baseline);
   for (const b of s.bands) {
@@ -91,7 +98,7 @@ function resolveAreaPaint(
     const g = a.gradient === true ? {} : a.gradient;
     const rad = (((g.angle ?? 90) - 90) * Math.PI) / 180;
     const x2 = 0.5 + Math.sin(rad) / 2;
-    const y2 = 0.5 + Math.cos(rad) / 2;
+    const y2 = 0.5 + (Math.cos(rad) / 2) * (dom.reverse ? -1 : 1);
     const stops = g.stops ?? [
       { offset: 0, color: fillColor },
       { offset: 1, color: fillColor },
@@ -124,7 +131,10 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
   const opacity = a.opacity ?? (a.gradient || a.pattern ? 1 : 0.2);
   if (a.signed && otherPts) {
     const polys = getSignedPolygons(cut(topPts), cut(otherPts));
-    return svg`<path class="area signed" data-side="above" d=${polys.above} fill=${a.signed.above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${a.signed.below} fill-opacity=${opacity}></path>`;
+    const { above, below } = dom.reverse
+      ? { above: a.signed.below, below: a.signed.above }
+      : a.signed;
+    return svg`<path class="area signed" data-side="above" d=${polys.above} fill=${above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${below} fill-opacity=${opacity}></path>`;
   }
   const d = areaPath(
     cut(topPts),
@@ -167,3 +177,5 @@ export function renderFills(
 }
 
 export { renderFills as fills };
+
+export { applyDomainValues as domainValues };

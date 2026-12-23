@@ -20,6 +20,12 @@ export {
   type WarLineChartStrokeSide,
   type WarLineChartSize,
   type WarLineChartTooltip,
+  type WarLineChartLineStyle,
+  type WarLineChartTickStyle,
+  type WarLineChartMinorTicks,
+  type WarLineChartAxisTitle,
+  type WarLineChartEmphasis,
+  type WarLineChartValueGrid,
   type WarLineChartXAxis,
   type WarLineChartYAxis,
 } from './war-line-chart.js';

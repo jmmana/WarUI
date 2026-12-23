@@ -4,6 +4,7 @@ import { devWarn } from '../../base/dev-warn.js';
 /** The modules of the line chart that download only when something needs them. */
 export interface LineChartParts {
   area: typeof import('./features/area.js');
+  axis: typeof import('./parts/value-axis.js');
   canvas: typeof import('./parts/canvas-markers.js');
   curves: typeof import('./line-chart-curves.js');
   data: typeof import('./line-chart-data.js');
@@ -18,6 +19,7 @@ export const linePartLoaders: {
   [K in keyof LineChartParts]: () => Promise<LineChartParts[K]>;
 } = {
   area: () => import('./features/area.js'),
+  axis: () => import('./parts/value-axis.js'),
   canvas: () => import('./parts/canvas-markers.js'),
   curves: () => import('./line-chart-curves.js'),
   data: () => import('./line-chart-data.js'),

@@ -106,6 +106,15 @@ it('takes live data while a part loads and draws the latest', async () => {
   expect(find('path.line')!.getAttribute('d')).toContain('C');
 });
 
+it('draws no series on a scale that is still to come', async () => {
+  const release = holdPart('axis');
+  const { find } = await mount({ yAxis: { type: 'log' } });
+  expect(find('path.line')).toBeNull();
+  release();
+  await settle();
+  expect(find('path.line')).not.toBeNull();
+});
+
 it.each([
   ['data', { data: [['Jan', 1]] }],
   ['curves', { curve: 'monotoneX' }],
@@ -122,6 +131,7 @@ it.each([
   ],
   ['area', { series: [{ yField: 'value', area: true }] }],
   ['canvas', { markers: { renderer: 'canvas' } }],
+  ['axis', { yAxis: { type: 'log' } }],
   ['source', { source: () => Promise.resolve(rows) }],
 ] as [keyof LineChartParts, Partial<WarLineChart>][])(
   'shows an error with Retry when "%s" fails, without looping',

@@ -31,6 +31,9 @@ export function getNiceDomain(
   const fixedHi = options.max !== undefined && Number.isFinite(options.max);
   if (fixedLo) lo = options.min!;
   if (fixedHi) hi = options.max!;
+  // A hard bound wins over data that lies wholly beyond it.
+  if (fixedHi && !fixedLo) lo = Math.min(lo, hi);
+  if (fixedLo && !fixedHi) hi = Math.max(hi, lo);
   if (hi <= lo) {
     const pad = lo === 0 ? 1 : Math.abs(lo) * 0.1;
     if (!fixedLo) lo -= pad;

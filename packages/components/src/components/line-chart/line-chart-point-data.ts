@@ -1,3 +1,5 @@
+import { getLinePart } from './line-chart-parts.js';
+import { isAxisStyled, isScalePending } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import type { LineBand } from './line-chart-core.js';
 import { niceDomain, stackTops } from './line-chart-scale.js';
@@ -191,6 +193,7 @@ export function getDomain(
 ): Domain {
   const values: number[] = [];
   const tops = getStackTops(chart);
+  const axisType = (axis === 'y2' ? chart.y2Axis : chart.yAxis)?.type;
   for (const s of chart.resolved.series)
     if (s.visible && s.axis === axis) {
       const t = tops.get(s.id);
@@ -201,14 +204,21 @@ export function getDomain(
       } else
         for (const p of s.points)
           if (p && p.value !== null) values.push(p.value);
-      lineParts.area?.domainValues(chart, s, values);
+      lineParts.area?.applyDomainValues(chart, s, values, axisType === 'log');
     }
   const y = (axis === 'y2' ? chart.y2Axis : chart.yAxis) ?? {};
+  const count =
+    y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48));
+  if (isAxisStyled(chart)) {
+    const part = getLinePart(chart, 'axis');
+    if (part) return part.getAxisDomain(values, y, count, chart);
+    // No labels on the wrong scale while the code is on its way.
+    if (isScalePending(chart)) return { min: 0, max: 1, step: 1, ticks: [] };
+  }
   return niceDomain(values, {
     min: y.min,
     max: y.max,
     includeZero: y.includeZero,
-    tickCount:
-      y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48)),
+    tickCount: count,
   });
 }

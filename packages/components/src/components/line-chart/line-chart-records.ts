@@ -53,6 +53,66 @@ export function isLineStyled(chart: LineChartHost): boolean {
   );
 }
 
+/** Axis options that move the points. */
+const SCALE_KEYS = [
+  'nice',
+  'padding',
+  'softMin',
+  'softMax',
+  'tickInterval',
+  'tickOffset',
+  'maxTickCount',
+  'tickValues',
+  'extendToTicks',
+  'reverse',
+  'nonPositive',
+] as const;
+
+/** Axis options that only add to the drawing. */
+const DECORATION_KEYS = [
+  'tickSize',
+  'tickStyle',
+  'minorTicks',
+  'minorGrid',
+  'stripes',
+  'zeroLine',
+  'title',
+] as const;
+
+/** True when a value axis option changes where the points go. */
+function isScaleChanged(chart: LineChartHost): boolean {
+  return [chart.yAxis, chart.y2Axis].some(
+    (axis) =>
+      axis !== undefined &&
+      ((axis.type ?? 'linear') !== 'linear' ||
+        (axis.min ?? -Infinity) > (axis.max ?? Infinity) ||
+        SCALE_KEYS.some((key) => axis[key] !== undefined)),
+  );
+}
+
+/** True when an axis option needs the `axis` part to scale or draw it. */
+export function isAxisStyled(chart: LineChartHost): boolean {
+  return (
+    Boolean(chart.xAxis?.title) ||
+    chart.xAxis?.tickSize !== undefined ||
+    chart.xAxis?.tickStyle !== undefined ||
+    Boolean(chart.yAxis?.grid?.emphasize?.length) ||
+    Boolean(chart.y2Axis?.grid?.emphasize?.length) ||
+    Boolean(chart.yAxis?.labels?.padding) ||
+    isScaleChanged(chart) ||
+    [chart.yAxis, chart.y2Axis].some((axis) =>
+      DECORATION_KEYS.some((key) => axis?.[key] !== undefined),
+    )
+  );
+}
+
+/** True while the scale is unknown: nothing is drawn on a scale that would change. */
+export function isScalePending(chart: LineChartHost): boolean {
+  return (
+    !lineParts.axis && !chart.failedParts.has('axis') && isScaleChanged(chart)
+  );
+}
+
 /** The `style` part, for a chart that uses it: a plain chart draws the same with or without it. */
 export function getStylePart(chart: LineChartHost) {
   return isLineStyled(chart) ? lineParts.style : undefined;
@@ -69,6 +129,7 @@ export function hasPartsInUse(chart: LineChartHost): boolean {
     (chart.source ?? chart.markers) ||
     chart.curve !== 'linear' ||
     isLineStyled(chart) ||
+    isAxisStyled(chart) ||
     isShapingNeeded(chart.data, chart.dataOptions ?? {}) ||
     (Array.isArray(chart.series) &&
       chart.series.some((s) => s.area || s.band || s.curve || s.stroke)),

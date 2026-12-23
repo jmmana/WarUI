@@ -44,6 +44,8 @@ const charts = {
   plain: {},
   width: { series: [{ yField: 'value', stroke: { width: 4 } }] },
   chartStroke: { stroke: { width: 4 } },
+  logAxis: { yAxis: { type: 'log' as const } },
+  axisTitle: { yAxis: { title: 'Units', stripes: true } },
   threshold: {
     series: [
       {
@@ -152,8 +154,10 @@ describe('war-line-chart server rendering and hydration', () => {
       expect(errors).toEqual([]);
       expect(linesOf(chart)).toBeGreaterThan(0);
       // A server line is on screen at every step. The normal server entry has
-      // no code for a threshold line, so it has none to keep.
-      const hasServerLine = !(server === 'normal' && name === 'threshold');
+      // no code for a threshold line or a log scale, so it has none to keep.
+      const hasServerLine = !(
+        server === 'normal' && ['threshold', 'logAxis'].includes(name)
+      );
       expect(before > 0).toBe(hasServerLine);
       if (hasServerLine) expect(Math.min(...seen)).toBeGreaterThan(0);
       // The chart is live: it follows new data.
