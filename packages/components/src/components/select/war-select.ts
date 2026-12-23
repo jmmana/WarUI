@@ -160,6 +160,11 @@ export class WarSelect extends SelectForm {
       props: { multiple: false },
       load: () => import('./features/multiple.js'),
     },
+    // Fetched by `willUpdate`, so setting `loader` again never replays it.
+    loader: {
+      props: [] as string[],
+      load: () => import('./features/loader.js'),
+    },
   });
 
 

@@ -21,13 +21,12 @@ import type {
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
 } from './element-tree.js';
-import {
-  mountChrome,
-  mountIssueSummary,
-  type WarGridContextMenu,
-  type WarGridHeaderMenu,
-  type WarGridStatusBarOptions,
-  type WarGridToolbarOptions,
+import { chromePart, mountElementBars } from './element-bars.js';
+import type {
+  WarGridContextMenu,
+  WarGridHeaderMenu,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
 } from './element-chrome.js';
 import type {
   ElementValidation,
@@ -2594,32 +2593,29 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountExtras(view: GridView<Row>): void {
-      const element = this as unknown as WarGridElement<Row>;
-      this.releases.push(
-        mountChrome(element, {
+      const checking = this.checking;
+      mountElementBars(
+        this as unknown as WarGridElement<Row>,
+        {
           texts: this.texts(),
           toolbar: this.tools,
           statusBar: this.status,
           headerMenu: this.headMenu,
           contextMenu: this.cellMenu,
           workspace: this.space,
-        }),
-        this.space.mount(view.element, view.gridElement),
+        },
+        checking && this.checks?.summary
+          ? {
+              read: () => checking.api.getIssues(),
+              bind: (draw) => (this.drawChecks = draw),
+            }
+          : undefined,
+        { isCurrent: () => this.currentView === view, releases: this.releases, fail: (e) => this.fail(e) },
       );
+      this.releases.push(this.space.mount(view.element, view.gridElement));
       if (this.tracking)
         this.releases.push(this.tracking.mount(view.element, view.gridElement));
-      const checking = this.checking;
-      if (!checking) return;
-      if (this.checks?.summary) {
-        const summary = mountIssueSummary(element, this.texts());
-        this.drawChecks = () => summary.draw(checking.api.getIssues());
-        this.drawChecks();
-        this.releases.push(() => {
-          this.drawChecks = undefined;
-          summary.destroy();
-        });
-      }
-      if (this.checks?.trigger === 'load')
+      if (checking && this.checks?.trigger === 'load')
         queueMicrotask(() => {
           if (this.currentView === view) void checking.validate();
         });
@@ -2789,6 +2785,7 @@ function positive(value: number | undefined | null): number | undefined {
 /** Loaded lazy parts; `full.ts` fills them in before the first grid exists. */
 const features: {
   validation?: typeof import('./element-validation.js');
+  chrome?: typeof import('./element-chrome.js');
   changes?: typeof import('./element-changes.js');
   grouping?: typeof import('./element-grouping.js');
   tree?: typeof import('./element-tree.js');
@@ -2802,6 +2799,7 @@ const features: {
 export function provideGridFeatures(loaded: typeof features): void {
   Object.assign(features, loaded);
   if (loaded.grouping) groupingModule = loaded.grouping;
+  if (loaded.chrome) chromePart.provide(loaded.chrome);
   if (loaded.serverBlocks && loaded.serverExtras)
     serverParts = { blocks: loaded.serverBlocks, extras: loaded.serverExtras };
   if (loaded.sync) syncModule = loaded.sync;

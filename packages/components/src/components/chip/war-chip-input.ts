@@ -6,8 +6,9 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocaleController } from '../../controllers/locale-controller.js';
 
-import './war-chip.js';
-import type { WarChip } from './war-chip.js';
+import { provideFeatures } from '../../base/features.js';
+import { WarChip } from './war-chip.js';
+import * as removal from './features/removal.js';
 import {
   type WarChipInputDuplicates,
   type WarChipValidator,
@@ -47,6 +48,9 @@ export type {
 } from './chip-input-model.js';
 
 let inputId = 0;
+
+// The field's chips are always removable: their removal code loads with it.
+provideFeatures(WarChip, { removal });
 
 /**
  * Tagging field: typed text becomes chips on Enter, a separator or paste.

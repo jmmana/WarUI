@@ -1,6 +1,14 @@
 /** Flips the actions popup above the chip, or aligns it to the other edge, when it would leave the viewport. */
 import type { WarChip } from '../war-chip.js';
 
+export {
+  handleChipOutsideClick,
+  handleChipMenuButtonClick,
+  handleChipMenuButtonKeydown,
+  handleChipMenuKeydown,
+  handleChipMenuClick,
+} from '../chip-menu-actions.js';
+
 export function positionMenu(host: WarChip): void {
   const root = host.shadowRoot;
   const menu = root?.querySelector<HTMLElement>('[part="menu"]');
