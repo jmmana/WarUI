@@ -50,7 +50,8 @@ export abstract class CheckboxBaseInteraction extends CheckboxBaseGroup {
     const explicit = this.getAttribute('dir');
     if (explicit === 'rtl') return 'rtl';
     if (explicit === 'ltr') return 'ltr';
-    const computed = getComputedStyle(this).direction;
+    const computed =
+      typeof getComputedStyle === 'function' ? getComputedStyle(this).direction : '';
     return computed === 'rtl' ? 'rtl' : host.localize.direction;
   }
 
