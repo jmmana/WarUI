@@ -1,13 +1,12 @@
 /** State and commands of `war-workflow-designer`; the element itself draws them. */
-import type {
-  WorkflowPlace,
-  WorkflowTypes,
-} from '@warlockcode/warui-core/workflow-designer/model';
-import { readWorkflow } from '@warlockcode/warui-core/workflow-designer/model';
+import type { WorkflowPlace } from '@warlockcode/warui-core/workflow-designer/model';
+import type { WorkflowTypes } from '@warlockcode/warui-core/workflow-designer/read';
+import { readWorkflow } from '@warlockcode/warui-core/workflow-designer/read';
 import { getWorkflowTypes } from '@warlockcode/warui-core/workflow-designer/step-types';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import type {
   WorkflowChangeReason,
+  WorkflowOptions,
   WorkflowProblem,
   WorkflowRunStatus,
   WorkflowStep,
@@ -45,6 +44,7 @@ export class WorkflowDesignerBase extends WarElement {
     view: { reflect: true },
     orientation: { reflect: true },
     runStatus: { attribute: false },
+    options: { attribute: false },
     selectedIds: { attribute: false },
     hasFailed: { state: true },
     formDisabled: { state: true },
@@ -66,6 +66,8 @@ export class WorkflowDesignerBase extends WarElement {
   /** Status of each step of a run, by step id. Setting it makes the designer read-only. */
   declare runStatus: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   declare selectedIds: string[];
+  /** Keyboard keys, deletion policy and label editing. */
+  declare options: WorkflowOptions;
   declare protected hasFailed: boolean;
   declare protected formDisabled: boolean;
 
@@ -85,6 +87,7 @@ export class WorkflowDesignerBase extends WarElement {
     this.view = 'auto';
     this.orientation = 'vertical';
     this.selectedIds = [];
+    this.options = {};
     this.hasFailed = false;
   }
 
@@ -137,7 +140,7 @@ export class WorkflowDesignerBase extends WarElement {
 
   /** Removes steps; neighbours with one way in and out stay joined. */
   async removeSteps(ids: readonly string[]): Promise<void> {
-    (await this.getEditing())?.remove(ids);
+    await (await this.getEditing())?.remove(ids);
   }
 
   /** Changes the label, properties or branches of a step. */
@@ -241,6 +244,20 @@ export class WorkflowDesignerBase extends WarElement {
     this.value = value;
     this.emit('value-change', { value });
     return true;
+  }
+
+  /** @internal Fires an event for the code that runs outside the element. */
+  notify(
+    name: string,
+    detail: unknown,
+    options?: { cancelable?: boolean },
+  ): boolean {
+    return this.emit(name, detail, options);
+  }
+
+  /** @internal True once the code of a feature is here. */
+  hasFeature(name: string): boolean {
+    return Boolean(this.feature(name));
   }
 
   /** @internal The editing feature, loaded. */

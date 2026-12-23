@@ -144,6 +144,15 @@ export const workflowStyles = css`
   .type {
     opacity: 0.8;
   }
+  .outline .label-editor {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .outline .label-field {
+    flex: 1;
+  }
   .links {
     margin: 0.25rem 0 0;
     padding-inline-start: 2.25rem;

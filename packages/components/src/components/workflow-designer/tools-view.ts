@@ -42,11 +42,18 @@ function renderToolbar(
             renderButton(t('workflowCopy'), !host.selectedIds.length, () =>
               editing.copy(),
             ),
+            renderButton(
+              t('workflowCutButton'),
+              !host.selectedIds.length,
+              () => void editing.cut(),
+            ),
             renderButton(t('workflowPaste'), !editing.clipboard, () =>
               editing.paste(),
             ),
-            renderButton(t('workflowDelete'), nothingSelected, () =>
-              editing.removeSelection(),
+            renderButton(
+              t('workflowDelete'),
+              nothingSelected,
+              () => void editing.removeSelection(),
             ),
           ]
     }
@@ -167,5 +174,6 @@ export function renderTools(
   t: Translate,
 ) {
   return html`${renderToolbar(host, editing, t)}
+  ${host.ui.notice ? html`<p class="notice">${host.ui.notice}</p>` : nothing}
   ${host.isLocked ? nothing : [renderPalette(host, editing, t), renderConnectHint(host, t)]}`;
 }

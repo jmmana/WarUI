@@ -9,7 +9,7 @@ import type {
   WorkflowStep,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import '../diagram/war-diagram.js';
-import { createCanvasModel } from './canvas-model.js';
+import { createCanvasModel, getMissingId } from './canvas-model.js';
 import { renderBadge, renderStatus } from './outline-view.js';
 import {
   getPortName,
@@ -19,7 +19,9 @@ import {
 } from './texts.js';
 import { renderStepIcon } from './step-icons.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
-import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/model';
+import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/read';
+import { renderFeature } from '../../base/features.js';
+import { hasLabelTrigger } from './label-triggers.js';
 import { handleZoomLevel, renderZoom } from './zoom-view.js';
 import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
 
@@ -106,10 +108,15 @@ function renderCard(
     data-status=${host.runStatus?.[step.id] ?? nothing}
     data-kind=${type?.kind ?? 'action'}
     @click=${() => host.pick(step.id)}
+    @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
   >
     <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
     <span class="text">
-      <bdi class="name">${getStepName(step, host.types, t)}</bdi>
+      ${
+        host.ui.editing === step.id && host.hasFeature('labels')
+          ? renderFeature(host, 'labels', [step, t])
+          : html`<bdi class="name">${getStepName(step, host.types, t)}</bdi>`
+      }
       <span class="type"
         >${host.runStatus?.[step.id] ? renderStatus(host, step.id, t) : getTypeName(type, t)}</span
       >
@@ -125,9 +132,9 @@ function renderLink(
   branch: string,
   t: Translate,
 ) {
-  const name = (id: string) => {
+  const name = (id: string | null) => {
     const step = host.flow.steps.find((item) => item.id === id);
-    return step ? getStepName(step, host.types, t) : id;
+    return step ? getStepName(step, host.types, t) : t('workflowMissingStep');
   };
   const insert = () => {
     host.select([], link.id);
@@ -140,7 +147,7 @@ function renderLink(
   return html`<div slot=${`edge:${link.id}`} class="link" data-edge=${link.id}>
     ${branch ? html`<bdi class="branch-name">${branch}</bdi>` : nothing}
     ${
-      host.isLocked
+      host.isLocked || link.from === null || link.to === null
         ? nothing
         : html`<button
             type="button"
@@ -152,6 +159,27 @@ function renderLink(
             +
           </button>`
     }
+  </div>`;
+}
+
+/** The dashed stand-in for the deleted end of a connection. */
+function renderMissing(
+  host: WarWorkflowDesigner,
+  link: WorkflowConnection,
+  t: Translate,
+) {
+  const id = getMissingId(link.id);
+  const other = link.from ?? link.to;
+  const step = host.flow.steps.find((item) => item.id === other);
+  const name = step ? getStepName(step, host.types, t) : String(other);
+  return html`<div
+    slot=${`node:${id}`}
+    class="card missing"
+    data-place=${id}
+    role="img"
+    aria-label=${t(link.to === null ? 'workflowMissingTarget' : 'workflowMissingSource', { name })}
+  >
+    <span class="name">${t('workflowMissingStep')}</span>
   </div>`;
 }
 
@@ -187,6 +215,13 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
         host.flow.steps.filter((step) => model.getNode(step.id)),
         (step) => step.id,
         (step) => renderCard(host, step, t),
+      )}
+      ${repeat(
+        host.flow.connections.filter(
+          (c) => branches.has(c.id) && (c.from === null || c.to === null),
+        ),
+        (c) => c.id,
+        (c) => renderMissing(host, c, t),
       )}
       ${repeat(
         host.flow.connections.filter((c) => branches.has(c.id)),

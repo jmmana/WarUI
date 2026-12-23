@@ -1,26 +1,48 @@
 /** The commands of the designer: each one asks the application and is kept for undo. */
-import { DiagramHistory } from '@warlockcode/warui-core/diagram/history';
 import * as model from '@warlockcode/warui-core/workflow-designer/model';
 import type {
   WorkflowChangeReason,
+  WorkflowDanglingEdgePolicy,
+  WorkflowDeletionResult,
   WorkflowStep,
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
+import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
+import { WorkflowHistory, type HistoryRecord } from './history.js';
+import { Transactions } from './transactions.js';
 import { getStepName } from './texts.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 export class EditingController implements ReactiveController {
-  history = new DiagramHistory({ limit: 100 });
+  history: WorkflowHistory;
   clipboard: WorkflowValue | undefined;
   readonly live: LiveRegionController;
+  readonly transactions: Transactions;
   #applied: unknown;
   #unbind: (() => void) | undefined;
 
   constructor(private readonly host: WarWorkflowDesigner) {
     this.live = new LiveRegionController(host);
+    this.transactions = new Transactions(host, this);
+    this.history = this.#createHistory();
+  }
+
+  #createHistory(): WorkflowHistory {
+    return new WorkflowHistory(
+      (value, reason) => {
+        if (!this.host.apply(value, reason)) return false;
+        this.#applied = value;
+        return true;
+      },
+      () => {
+        this.host.notify('history-change', this.history.depth);
+        this.host.requestUpdate();
+      },
+    );
   }
 
   hostConnected(): void {
@@ -28,6 +50,7 @@ export class EditingController implements ReactiveController {
   }
 
   hostDisconnected(): void {
+    if (this.transactions.isOpen) this.transactions.rollback();
     this.#unbind?.();
     this.#unbind = undefined;
   }
@@ -38,26 +61,35 @@ export class EditingController implements ReactiveController {
       return;
     if (JSON.stringify(this.host.value) === JSON.stringify(this.#applied))
       return;
-    this.history = new DiagramHistory({ limit: 100 });
+    this.history = this.#createHistory();
     this.#applied = undefined;
   }
 
   /** Applies a change and records it; false when the application cancels it. */
-  change(next: WorkflowValue, reason: WorkflowChangeReason): boolean {
+  change(
+    next: WorkflowValue,
+    reason: WorkflowChangeReason,
+    label = this.host.getText(`workflowEdit_${reason}`),
+  ): boolean {
     const previous = this.host.flow;
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
-    let isFirst = true;
-    this.history.execute({
-      label: reason,
-      execute: () => {
-        // The first run has been applied already; a redo asks again.
-        if (!isFirst) this.#applyRestore(next, 'redo');
-        isFirst = false;
-      },
-      undo: () => this.#applyRestore(previous, 'undo'),
-    });
+    // A transaction records once, when it ends.
+    if (!this.transactions.isOpen)
+      this.record({ label, type: reason, previous, next });
     return true;
+  }
+
+  /** Adds an entry for a change that has been applied. */
+  record(record: HistoryRecord): void {
+    this.history.push(record);
+  }
+
+  /** Puts a flow back without asking: a rollback cannot be refused. */
+  restore(value: WorkflowValue): void {
+    this.#applied = value;
+    this.host.value = value;
+    this.host.notify('value-change', { value });
   }
 
   /** Goes to an earlier or later flow; throws when canceled, so history stays. */
@@ -67,7 +99,7 @@ export class EditingController implements ReactiveController {
   }
 
   say(key: string, values?: Record<string, string | number>): void {
-    this.live.announce(this.host.getText(key, values));
+    this.tell(this.host.getText(key, values));
   }
 
   #getName(id: string): string {
@@ -99,21 +131,44 @@ export class EditingController implements ReactiveController {
     void this.host.reveal(id);
   }
 
-  remove(ids: readonly string[]): void {
-    if (
-      !ids.length ||
-      !this.change(model.removeSteps(this.host.flow, ids), 'remove')
-    )
-      return;
-    this.host.select(this.host.selectedIds.filter((id) => !ids.includes(id)));
-    this.say('workflowRemoved');
+  async startLabelEdit(id: string): Promise<void> {
+    if (this.host.isLocked || !(await loadFeature(this.host, 'labels'))) return;
+    if (!this.host.flow.steps.some((step) => step.id === id)) return;
+    this.host.ui.editing = id;
+    this.host.notify('label-edit-start', { id });
   }
 
-  removeSelection(): void {
+  cancelLabelEdit(): void {
+    const id = this.host.ui.editing;
+    if (id === null) return;
+    this.host.ui.editing = null;
+    this.host.notify('label-edit-cancel', { id });
+  }
+
+  /** Announces a change, unless a transaction speaks for it when it ends. */
+  tell(text: string): void {
+    if (!this.transactions.isOpen) this.live.announce(text);
+  }
+
+  remove(
+    ids: readonly string[],
+    policy?: WorkflowDanglingEdgePolicy,
+  ): Promise<WorkflowDeletionResult> {
+    return handleDeletion(this, this.host, ids, policy);
+  }
+
+  removeSelection(): Promise<WorkflowDeletionResult> {
     const connection = this.host.ui.selectedConnection;
-    if (!connection) return this.remove(this.host.selectedIds);
-    this.disconnect(connection);
-    this.host.select([]);
+    return this.remove(connection ? [connection] : this.host.selectedIds);
+  }
+
+  /** Copies the selection, then deletes it as one entry. */
+  async cut(): Promise<void> {
+    const ids = [...this.host.selectedIds];
+    if (!ids.length) return;
+    this.copy();
+    const result = await handleDeletion(this, this.host, ids, undefined, 'cut');
+    if (result.nodeIds.length) this.host.notify('cut', { ids: result.nodeIds });
   }
 
   update(id: string, patch: Partial<Omit<WorkflowStep, 'id' | 'type'>>): void {
@@ -151,14 +206,30 @@ export class EditingController implements ReactiveController {
     this.change(model.disconnect(this.host.flow, connectionId), 'disconnect');
   }
 
+  #handleOpenTransaction(name: string): void {
+    if (this.transactions.isOpen)
+      throw new Error(`${name}() is not possible during a transaction`);
+  }
+
+  /** Takes back or repeats an entry, and says which. */
+  #applyStep(direction: 'undo' | 'redo'): void {
+    this.#handleOpenTransaction(direction);
+    const entry = this.history[direction]();
+    if (!entry) return;
+    const { history } = this.host.options;
+    const label =
+      this.history.getEntry(entry.id, history?.describe)?.label ?? entry.label;
+    this.say(direction === 'undo' ? 'workflowUndid' : 'workflowRedid', {
+      name: label,
+    });
+  }
+
   undo(): void {
-    if (this.history.canUndo) this.history.undo();
-    this.host.requestUpdate();
+    this.#applyStep('undo');
   }
 
   redo(): void {
-    if (this.history.canRedo) this.history.redo();
-    this.host.requestUpdate();
+    this.#applyStep('redo');
   }
 
   copy(): void {

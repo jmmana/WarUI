@@ -11,6 +11,7 @@ const COMMANDS = [
   'workflowUndo',
   'workflowRedo',
   'workflowCopy',
+  'workflowCutButton',
   'workflowPaste',
   'workflowDelete',
 ] as const;

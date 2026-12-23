@@ -6,7 +6,11 @@ import {
   type DiagramModel,
   type DiagramNode,
 } from '@warlockcode/warui-core/diagram/model';
-import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/model';
+import { getConnectionOutput } from '@warlockcode/warui-core/workflow-designer/read';
+import type {
+  WorkflowConnection,
+  WorkflowStep,
+} from '@warlockcode/warui-core/workflow-designer/types';
 import {
   getBranchName,
   getStepName,
@@ -25,6 +29,22 @@ interface Built {
 const built = new WeakMap<WarWorkflowDesigner, Built>();
 
 const NODE = { width: 208, height: 68, x: 0, y: 0, type: 'step' };
+
+/** The id of the placeholder at the empty end of a connection. */
+export const getMissingId = (linkId: string): string => `missing:${linkId}`;
+
+/** A null end is drawn as a placeholder; an id nobody has is not drawn. */
+function isDrawn(
+  link: WorkflowConnection,
+  source: WorkflowStep | undefined,
+  target: WorkflowStep | undefined,
+): boolean {
+  if (!link.id.trim() || (!source && !target)) return false;
+  return (
+    (link.from === null || Boolean(source?.id.trim())) &&
+    (link.to === null || Boolean(target?.id.trim()))
+  );
+}
 
 /** The steps and connections that can be drawn: unique ids, both ends present. */
 function getGraph(host: WarWorkflowDesigner, t: Translate) {
@@ -48,26 +68,25 @@ function getGraph(host: WarWorkflowDesigner, t: Translate) {
     });
   const connectors: DiagramConnector[] = [];
   for (const link of host.flow.connections) {
-    const source = steps.get(link.from);
-    if (
-      !source?.id.trim() ||
-      !steps.get(link.to)?.id.trim() ||
-      !link.id.trim() ||
-      branches.has(link.id)
-    )
-      continue;
+    const known = (id: string | null) =>
+      id === null ? undefined : steps.get(id);
+    const [source, target] = [known(link.from), known(link.to)];
+    if (branches.has(link.id) || !isDrawn(link, source, target)) continue;
+    const gone = getMissingId(link.id);
+    if (!source || !target)
+      nodes.push({
+        ...NODE,
+        id: gone,
+        data: { label: t('workflowMissingStep') },
+      });
+    const output = getConnectionOutput(host.flow, host.types, link);
     branches.set(
       link.id,
-      getBranchName(
-        source,
-        host.types,
-        getConnectionOutput(host.flow, host.types, link),
-        t,
-      ),
+      source ? getBranchName(source, host.types, output, t) : '',
     );
-    const ends = { source: { nodeId: link.from }, target: { nodeId: link.to } };
     connectors.push({
-      ...ends,
+      source: { nodeId: link.from ?? gone },
+      target: { nodeId: link.to ?? gone },
       id: link.id,
       type: 'orthogonal',
       targetDecorator: 'arrow',

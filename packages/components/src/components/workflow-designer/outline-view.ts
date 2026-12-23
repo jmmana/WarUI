@@ -11,6 +11,8 @@ import {
   getTypeName,
   type Translate,
 } from './texts.js';
+import { renderFeature } from '../../base/features.js';
+import { hasLabelTrigger } from './label-triggers.js';
 import { renderStepIcon } from './step-icons.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -67,7 +69,59 @@ function handleOutlineKey(event: KeyboardEvent): void {
   buttons[to].focus();
 }
 
-/** One step with where it leads. */
+/** Where a step leads, one line for each connection. */
+function renderLinks(
+  host: WarWorkflowDesigner,
+  { step, links }: WorkflowOutlineItem,
+  t: Translate,
+) {
+  if (!links.length) return nothing;
+  return html`<ul class="links">
+    ${links.map((link) => {
+      const target = host.flow.steps.find((other) => other.id === link.to);
+      return html`<li>
+        ${getBranchName(step, host.types, link.output, t) || t('workflowNext')}:
+        ${
+          target
+            ? html`${link.number}.
+                <bdi>${getStepName(target, host.types, t)}</bdi>`
+            : t('workflowMissingStep')
+        }
+      </li>`;
+    })}
+  </ul>`;
+}
+
+/** The button of one step. */
+function renderStepButton(
+  host: WarWorkflowDesigner,
+  { step, number }: WorkflowOutlineItem,
+  tabStop: string,
+  t: Translate,
+) {
+  const type = host.types.get(step.type);
+  const selected = host.selectedIds.includes(step.id);
+  return html`<button
+    type="button"
+    class="outline-step"
+    part="step"
+    data-step=${step.id}
+    data-status=${host.runStatus?.[step.id] ?? nothing}
+    tabindex=${step.id === tabStop ? 0 : -1}
+    aria-current=${selected ? 'true' : nothing}
+    @click=${() => host.pick(step.id)}
+    @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
+  >
+    <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
+    <span class="name"
+      >${number}. <bdi>${getStepName(step, host.types, t)}</bdi></span
+    >
+    <span class="type">${getTypeName(type, t)}</span>
+    ${renderStatus(host, step.id, t)} ${renderBadge(host, step.id, t)}
+  </button>`;
+}
+
+/** One step with where it leads; its label editor while it is renamed. */
 function renderItem(
   host: WarWorkflowDesigner,
   item: WorkflowOutlineItem,
@@ -75,42 +129,16 @@ function renderItem(
   t: Translate,
 ) {
   const { step } = item;
-  const type = host.types.get(step.type);
-  const selected = host.selectedIds.includes(step.id);
+  const isEditing = host.ui.editing === step.id && host.hasFeature('labels');
   return html`<li data-place=${step.id}>
-    <button
-      type="button"
-      class="outline-step"
-      part="step"
-      data-step=${step.id}
-      data-status=${host.runStatus?.[step.id] ?? nothing}
-      tabindex=${step.id === tabStop ? 0 : -1}
-      aria-current=${selected ? 'true' : nothing}
-      @click=${() => host.pick(step.id)}
-    >
-      <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
-      <span class="name"
-        >${item.number}. <bdi>${getStepName(step, host.types, t)}</bdi></span
-      >
-      <span class="type">${getTypeName(type, t)}</span>
-      ${renderStatus(host, step.id, t)} ${renderBadge(host, step.id, t)}
-    </button>
     ${
-      item.links.length
-        ? html`<ul class="links">
-            ${item.links.map((link) => {
-              const target = host.flow.steps.find(
-                (other) => other.id === link.to,
-              )!;
-              return html`<li>
-                ${getBranchName(step, host.types, link.output, t) || t('workflowNext')}:
-                ${link.number}.
-                <bdi>${getStepName(target, host.types, t)}</bdi>
-              </li>`;
-            })}
-          </ul>`
-        : nothing
+      isEditing
+        ? html`<div class="outline-step">
+            ${renderFeature(host, 'labels', [step, t])}
+          </div>`
+        : renderStepButton(host, item, tabStop, t)
     }
+    ${renderLinks(host, item, t)}
   </li>`;
 }
 

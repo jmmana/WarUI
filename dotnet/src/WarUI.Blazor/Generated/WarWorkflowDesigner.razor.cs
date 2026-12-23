@@ -8,6 +8,12 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarWorkflowDesignerLabelEditStartDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarWorkflowDesignerLabelEditCommitDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("previous")] string Previous);
+public sealed record WarWorkflowDesignerLabelEditCancelDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarWorkflowDesignerHistoryChangeDetail([property: JsonPropertyName("undo")] double Undo, [property: JsonPropertyName("redo")] double Redo);
+public sealed record WarWorkflowDesignerTransactionCommitDetail([property: JsonPropertyName("label")] string Label);
+public sealed record WarWorkflowDesignerTransactionRollbackDetail([property: JsonPropertyName("label")] string Label);
 
 public partial class WarWorkflowDesigner : IAsyncDisposable
 {
@@ -28,10 +34,21 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? RunStatus { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
     [Parameter] public EventCallback<JsonElement> OnProblems { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeNodeDelete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnElementsDeleted { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnEdgesBridged { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCut { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerLabelEditStartDetail> OnLabelEditStart { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerLabelEditCommitDetail> OnLabelEditCommit { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerLabelEditCancelDetail> OnLabelEditCancel { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerHistoryChangeDetail> OnHistoryChange { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerTransactionCommitDetail> OnTransactionCommit { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerTransactionRollbackDetail> OnTransactionRollback { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
@@ -66,6 +83,16 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-select"] = nameof(ReceiveOnSelect),
                 ["war-problems"] = nameof(ReceiveOnProblems),
+                ["war-before-node-delete"] = nameof(ReceiveOnBeforeNodeDelete),
+                ["war-elements-deleted"] = nameof(ReceiveOnElementsDeleted),
+                ["war-edges-bridged"] = nameof(ReceiveOnEdgesBridged),
+                ["war-cut"] = nameof(ReceiveOnCut),
+                ["war-label-edit-start"] = nameof(ReceiveOnLabelEditStart),
+                ["war-label-edit-commit"] = nameof(ReceiveOnLabelEditCommit),
+                ["war-label-edit-cancel"] = nameof(ReceiveOnLabelEditCancel),
+                ["war-history-change"] = nameof(ReceiveOnHistoryChange),
+                ["war-transaction-commit"] = nameof(ReceiveOnTransactionCommit),
+                ["war-transaction-rollback"] = nameof(ReceiveOnTransactionRollback),
             });
         }
 
@@ -83,6 +110,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["orientation"] = Orientation,
             ["runStatus"] = RunStatus,
             ["selectedIds"] = SelectedIds,
+            ["options"] = Options,
         });
         await FieldValidity.WatchAsync(module, element);
     }
@@ -116,6 +144,66 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnProblems(JsonElement detail)
     {
         await OnProblems.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeNodeDelete(JsonElement detail)
+    {
+        await OnBeforeNodeDelete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnElementsDeleted(JsonElement detail)
+    {
+        await OnElementsDeleted.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnEdgesBridged(JsonElement detail)
+    {
+        await OnEdgesBridged.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCut(JsonElement detail)
+    {
+        await OnCut.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelEditStart(WarWorkflowDesignerLabelEditStartDetail detail)
+    {
+        await OnLabelEditStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelEditCommit(WarWorkflowDesignerLabelEditCommitDetail detail)
+    {
+        await OnLabelEditCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelEditCancel(WarWorkflowDesignerLabelEditCancelDetail detail)
+    {
+        await OnLabelEditCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHistoryChange(WarWorkflowDesignerHistoryChangeDetail detail)
+    {
+        await OnHistoryChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransactionCommit(WarWorkflowDesignerTransactionCommitDetail detail)
+    {
+        await OnTransactionCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransactionRollback(WarWorkflowDesignerTransactionRollbackDetail detail)
+    {
+        await OnTransactionRollback.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

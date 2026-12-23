@@ -1,6 +1,6 @@
 /** The texts of the designer in the language of the page, and the names built from them. */
 import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-types';
-import type { WorkflowTypes } from '@warlockcode/warui-core/workflow-designer/model';
+import type { WorkflowTypes } from '@warlockcode/warui-core/workflow-designer/read';
 import type {
   WorkflowPort,
   WorkflowStep,

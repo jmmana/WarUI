@@ -35,6 +35,24 @@ export const canvasStyles = css`
     border-radius: 2rem;
     padding-inline: 1.25rem;
   }
+  .card.missing {
+    justify-content: center;
+    border-style: dashed;
+    cursor: default;
+    opacity: 0.75;
+  }
+  .label-editor {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+  .label-field {
+    flex: 1;
+    min-inline-size: 0;
+    resize: none;
+  }
   .card.selected {
     border: 2px solid var(--_accent);
   }
