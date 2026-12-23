@@ -18,6 +18,7 @@ import { handleApi } from './date-time-picker-api-events.js';
 import { getMultiple } from './date-time-picker-multi-select.js';
 import { handleWriteDates } from './date-time-picker-day-selection.js';
 import { formatDay } from './date-time-picker-formatting.js';
+import { handleFmtTime } from './date-time-picker-range-time.js';
 import { handleBeginCombined } from './date-time-picker-combined-value.js';
 
 /** Executes commitRangeText for WarDateTimePicker. */
@@ -174,8 +175,19 @@ export function handleClearRange(host: DateTimePickerHost): void {
   host.applyRange(EMPTY_RANGE);
 }
 
+/** The text of a time-only range, such as 09:00 – 17:30; empty until a time is set. */
+function handleTimeRangeText(host: DateTimePickerHost): string {
+  const start = host.rangeClock.start ?? host.defaultStartTime;
+  const end = host.rangeClock.end ?? host.defaultEndTime;
+  if (!start && !end) return '';
+  const text = (time: string | undefined) => (time ? handleFmtTime(host, time) : '—');
+  return `${text(start)}${host.rangeSeparator ?? ' – '}${text(end)}`;
+}
+
 /** Executes formatRangeText for WarDateTimePicker. */
 export function handleRangeText(host: DateTimePickerHost): string {
+  // A time-only range shows its two times: it has no days.
+  if (host.mode === 'time' && host.showRangeTime) return handleTimeRangeText(host);
   const { start, end } = host.rangeValue ?? EMPTY_RANGE;
   if (!start) return '';
   const g = host.rangeGranularity;

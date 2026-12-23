@@ -8,6 +8,12 @@ const watch = (h: Harness, names: readonly string[]) => {
       h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
     });
 };
+const choices = (h: Harness, prop: 'minDuration' | 'maxDuration', values: readonly (number | undefined)[]) => {
+  for (const value of values)
+    h.button(`${prop}: ${value ?? 'none'}`, () => {
+      h.el[prop] = value;
+    });
+};
 const options = (h: Harness, prop: 'hourCycle' | 'minuteStep', values: readonly unknown[]) => {
   for (const value of values)
     h.button(`${prop}: ${String(value)}`, () => {
@@ -162,6 +168,68 @@ export const timeCellDemos: Record<string, Feature> = {
       now,
       disabledDates: ['2024-03-08'],
       showDisabledReason: true,
+    },
+  },
+  'DATE-A07-F19': {
+    title: 'Time range on a single day',
+    behaviour:
+      'Start and end times in one popup. Ends that break the duration rules are disabled, and a start moved past the end shifts it. Names used elsewhere map to: selectionMode is selection, value is defaultStartTime with defaultEndTime, rangeChange is the war-range-time-change event (start, end, minutes).',
+    props: {
+      mode: 'time',
+      selection: 'range',
+      showRangeTime: true,
+      rangeTimeLayout: 'columns',
+      rangeStartPolicy: 'shift',
+      showDuration: true,
+      hourCycle: 'h23',
+      minuteStep: 30,
+      minDuration: 30,
+      defaultStartTime: '09:00',
+      defaultEndTime: '17:30',
+      timeZone: 'UTC',
+      now,
+    },
+    setup: (h) => {
+      choices(h, 'minDuration', [30, 60, 120]);
+      choices(h, 'maxDuration', [undefined, 240, 600]);
+      h.button('toggle overnight', () => {
+        h.el.allowOvernight = !h.el.allowOvernight;
+      });
+      watch(h, ['range-time-change']);
+    },
+  },
+  'DATE-A07-F20': {
+    title: 'Date-time range with per-endpoint times',
+    behaviour:
+      'Pick two days, then give each end its time on the Start and End tabs. The 13th is disabled: contiguous only refuses a range over it. Names used elsewhere map to: selectionMode is selection, activeEndpoint is activeEnd, endpointChange is the war-range-endpoint-change event.',
+    props: {
+      mode: 'datetime',
+      selection: 'range',
+      display: 'inline',
+      showRangeTime: true,
+      rangeTimeLayout: 'columns',
+      endpointTabs: true,
+      showDuration: true,
+      hourCycle: 'h23',
+      minuteStep: 30,
+      defaultStartTime: '10:00',
+      defaultEndTime: '18:00',
+      disabledDates: ['2024-03-13'],
+      allowDisabledInRange: true,
+      now,
+    },
+    setup: (h) => {
+      h.button('toggle contiguous only', () => {
+        h.el.contiguousOnly = !h.el.contiguousOnly;
+        h.el.clearRange();
+      });
+      for (const end of ['start', 'end'] as const)
+        h.button(`edit ${end}`, () => {
+          h.el.activeEnd = end;
+          h.el.requestUpdate();
+        });
+      choices(h, 'minDuration', [undefined, 60, 480]);
+      watch(h, ['range-change', 'range-time-change', 'range-endpoint-change']);
     },
   },
 };

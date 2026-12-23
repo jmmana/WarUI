@@ -142,7 +142,7 @@ export function rangeDateTimes(
       start,
       end: exclusiveEnd ? `${addDay(endDay)}T00:00` : `${endDay}T23:59:59.999`,
     };
-  return { start, end: `${endDay}T${times.end}` };
+  return { start, end: times.end ? `${endDay}T${times.end}` : null };
 }
 
 /** The UTC instant of a local date-time in an IANA zone; null when the time falls in a DST gap and gaps are rejected. */
