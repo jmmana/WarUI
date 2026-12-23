@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures as F } from './features.js';
+import { applyFeatureCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import type {
   WarDataViewKey,
   WarDataViewItem,
@@ -24,14 +25,18 @@ export function setTheme(
   mode: 'light' | 'dark' | 'auto' | 'high-contrast',
   options?: { persist?: boolean },
 ): void {
-  F.setTheme?.(host, mode, options);
+  const run = () => F.setTheme?.(host, mode, options);
+  if (F.setTheme) run();
+  else applyFeatureCall(host, 'theme', run, undefined);
 }
 /** Executes setDensity for WarDataView. */
 export function setDensity(
   host: DataViewHost,
   density: 'compact' | 'standard' | 'comfortable',
 ): void {
-  F.setDensity?.(host, density);
+  const run = () => F.setDensity?.(host, density);
+  if (F.setDensity) run();
+  else applyFeatureCall(host, 'theme', run, undefined);
 }
 /** Executes getRowProps for WarDataView. */
 export function getRowProps(
@@ -67,7 +72,9 @@ export function auditLayers(host: DataViewHost): {
 }
 /** Executes refreshStyles for WarDataView. */
 export function refreshStyles(host: DataViewHost): void {
-  F.refreshStyles?.(host);
+  const run = () => F.refreshStyles?.(host);
+  if (F.refreshStyles) run();
+  else applyFeatureCall(host, 'theme', run, undefined);
 }
 /** Executes getResolvedTheme for WarDataView. */
 export function getResolvedTheme(host: DataViewHost): string {
@@ -87,7 +94,8 @@ export function getMessage(
 }
 /** Executes setLocale for WarDataView. */
 export function setLocale(host: DataViewHost, tag: string): Promise<string> {
-  return F.setLocale?.(host as never, tag) ?? Promise.resolve(tag);
+  const run = () => F.setLocale?.(host as never, tag);
+  return run() ?? loadFeatureAnswer(host, 'locale', run, tag);
 }
 /** Computes resolvedLocale for WarDataView. */
 export function resolvedLocale(host: DataViewHost): string {

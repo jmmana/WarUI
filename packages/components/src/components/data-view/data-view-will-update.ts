@@ -13,6 +13,8 @@ export function willUpdate(host: DataViewHost, changes: PropertyValues<WarDataVi
   if (
     changes.has('cardTemplate') ||
     changes.has('rowColumns') ||
+    changes.has('locale') ||
+    changes.has('formatting') ||
     changes.has('tableWidth') ||
     changes.has('templates') ||
     changes.has('highlight') ||

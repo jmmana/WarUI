@@ -250,5 +250,7 @@ export function print(
   host: DataViewHost,
   options?: WarDataViewPrintOptions,
 ): void {
-  F.printView?.(host, options);
+  const run = () => F.printView?.(host, options);
+  if (F.printView) run();
+  else applyFeatureCall(host, 'theme', run, undefined);
 }
