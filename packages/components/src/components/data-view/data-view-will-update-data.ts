@@ -12,7 +12,7 @@ import { queryStateChanged } from './data-view-facets-search-layout.js';
 type PersistedLayout = typeof PersistedModule;
 
 /** Reacts to changed data, source and query properties before an update. */
-export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
+export function handleDataWillUpdate(host: DataViewHost, changes: PropertyValues<WarDataView>): void {
   if (
     changes.has('selectionMode') &&
     changes.get('selectionMode') !== undefined
@@ -20,16 +20,31 @@ export function willUpdateData(host: DataViewHost, changes: PropertyValues<WarDa
     F.reconcileSelectionMode?.(host);
   if (changes.has('virtualization') && host.virtualization?.enabled)
     host.virtual = true;
-  handleGroupOptions(host, changes);
+  const isFiltered = isNewFilter(host, changes);
+  handleGroupOptions(host, changes, isFiltered);
   if (!host.hasUpdated && (host.presetStorage || host.presets.length))
     void host.loadPresets().then(() => {
       if (host.defaultPresetId) host.applyPreset(host.defaultPresetId);
     });
-  handleHasUpdated(host, changes);
+  handleHasUpdated(host, changes, isFiltered);
+}
+
+/** Per host, the filter expression last acted on. */
+const actedFilters = new WeakMap<DataViewHost, unknown>();
+
+/**
+ * True when the filter itself changed. The query code asks for another update
+ * when it arrives, and that one must not send the same filter again.
+ */
+function isNewFilter(host: DataViewHost, changes: PropertyValues<WarDataView>): boolean {
+  if (!changes.has('filterExpression')) return false;
+  const last = actedFilters.get(host);
+  actedFilters.set(host, host.filterExpression);
+  return last !== host.filterExpression;
 }
 
 /** Handles has updated for willUpdateData. */
-function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataView>) {
+function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataView>, isFiltered: boolean) {
   if (host.hasUpdated &&
     changes.has('urlSync') &&
     host.urlSync?.enabled !== false) {
@@ -41,7 +56,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
       changes.has('searchText') ||
       changes.has('searchScope') ||
       changes.has('facetState') ||
-      changes.has('filterExpression')))
+      isFiltered))
     queueMicrotask(() => queryStateChanged(host));
   handleHas(changes, host);
   if (changes.has('groupDescriptors') && host.remoteOperations.grouping) {
@@ -51,7 +66,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
   }
   if (changes.has('sortDescriptors') && host.remoteOperations.sort)
     loadRequery(host, 'sort');
-  if (changes.has('filterExpression') && host.remoteOperations.filter) {
+  if (isFiltered && host.remoteOperations.filter) {
     if (host.remoteOperations.paging && host.pageIndex !== 0)
       host.pageIndex = 0;
     loadRequery(host, 'filter', host.filterDebounce);
@@ -108,7 +123,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
 }
 
 /** Handles group options for willUpdateData. */
-function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataView>) {
+function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataView>, isFiltered: boolean) {
   if (host.groupOptions?.expansionPersistence)
     F.restoreExpansion?.(host);
   if (changes.has('mode') && host.mode === 'server')
@@ -147,6 +162,6 @@ function handleGroupOptions(host: DataViewHost, changes: PropertyValues<WarDataV
     (changes.has('searchText') ||
       changes.has('searchScope') ||
       changes.has('facetState') ||
-      changes.has('filterExpression')))
+      isFiltered))
     loadRequery(host, 'filter');
 }
