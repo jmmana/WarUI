@@ -45,7 +45,7 @@ export class DatePopupController implements ReactiveController {
     this.isShown = true;
     this.content.opened();
     this.host.requestUpdate();
-    await this.host.updateComplete;
+    await this.host.getRenderComplete();
     const dialog = this.dialog;
     if (!dialog || !this.host.open) {
       this.isShown = false;

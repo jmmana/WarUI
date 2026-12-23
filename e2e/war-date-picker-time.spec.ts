@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const PICKER =
+  '/packages/components/src/components/date-picker/war-date-picker.ts';
+const TIME_CODE = /date-picker\/features\/time\.ts/;
+
+async function mount(page: Page, attributes: string) {
+  await page.goto('/e2e/fixtures/war-date-time-picker.html');
+  // The dev server may reload the page once while it prepares dependencies.
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(
+    async ([path, markup]) => {
+      await import(/* @vite-ignore */ path!);
+      await customElements.whenDefined('war-date-picker');
+      document.body.innerHTML = `<war-date-picker label="When" ${markup}></war-date-picker>`;
+    },
+    [PICKER, attributes],
+  );
+}
+
+const value = (page: Page) =>
+  page.evaluate(
+    () =>
+      (
+        document.querySelector('war-date-picker') as unknown as {
+          value: string;
+        }
+      ).value,
+  );
+const toggle = (page: Page) => page.locator('war-date-picker [part=toggle]');
+const option = (page: Page, column: string, text: string) =>
+  page
+    .locator(`war-date-picker [aria-label^="${column}"] [role=option]`, {
+      hasText: text,
+    })
+    .first();
+
+test('time mode picks with the pointer and the keyboard, with no calendar', async ({
+  page,
+}) => {
+  await mount(page, 'mode="time" hour-cycle="h23" minute-step="5"');
+  await toggle(page).click();
+  await option(page, 'Hours', '10').click();
+  await expect(page.locator('war-date-picker [part=grid]')).toHaveCount(0);
+  await option(page, 'Hours', '10').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('4');
+  await page.keyboard.press('5');
+  expect(await value(page)).toBe('11:45');
+});
+
+test('time mode shows loading, never a calendar, then the failure and a retry', async ({
+  page,
+}) => {
+  let release = () => undefined as void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(TIME_CODE, async (route) => {
+    await held;
+    await route.abort();
+  });
+  await mount(page, 'mode="time"');
+  await toggle(page).click();
+  const dialog = page.locator('war-date-picker dialog');
+  await expect(dialog.getByRole('status').first()).toBeVisible();
+  await expect(dialog.locator('[part=grid]')).toHaveCount(0);
+  release();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.locator('[part=retry]')).toBeVisible();
+  await expect(dialog.locator('[part=grid]')).toHaveCount(0);
+});
+
+test('date and time: the calendar opens first and the popup does not jump', async ({
+  page,
+}) => {
+  let release = () => undefined as void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(TIME_CODE, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await mount(
+    page,
+    'mode="datetime" hour-cycle="h23" value="2024-03-15T09:00"',
+  );
+  await toggle(page).click();
+  const dialog = page.locator('war-date-picker dialog');
+  await expect(dialog.locator('[part=grid]')).toBeVisible();
+  const before = await dialog.boundingBox();
+  release();
+  await expect(dialog.locator('[part=time]')).toBeVisible();
+  const after = await dialog.boundingBox();
+  expect(Math.abs(after!.x - before!.x)).toBeLessThan(2);
+  expect(Math.abs(after!.width - before!.width)).toBeLessThan(2);
+  expect(Math.abs(after!.height - before!.height)).toBeLessThan(2);
+});
