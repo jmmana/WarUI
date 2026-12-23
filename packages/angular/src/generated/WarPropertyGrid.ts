@@ -52,7 +52,9 @@ type NativeElement = HTMLElement & {
   commitMode?: 'input' | 'commit' | 'manual';
   commitDebounceMs?: number;
   beforeChange?:
-    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | ((
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;
@@ -123,7 +125,9 @@ export class WarPropertyGrid {
   readonly commitMode = input<'input' | 'commit' | 'manual'>();
   readonly commitDebounceMs = input<number>();
   readonly beforeChange = input<
-    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | ((
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined
   >();
   readonly rejectMode = input<'revert' | 'keepEditing'>();

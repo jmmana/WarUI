@@ -2,8 +2,8 @@
 import type { PropertyDeclarations } from 'lit';
 import { PropertyGridApi } from './property-grid-api.js';
 import type {
-  WarChangeDecision,
-  WarProposedChange,
+  WarPropertyChangeDecision,
+  WarPropertyProposedChange,
   ChangeRecord,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
@@ -24,9 +24,10 @@ import type {
 /** Reactive options that only the lazy code reads. */
 export abstract class PropertyGridOptions extends PropertyGridApi {
   static override properties: PropertyDeclarations = {
-    // Read by the lazy code only; no attribute.
+    // Read by the lazy code only; no attribute. Callbacks and hooks need no
+    // redraw, so they are plain fields.
     ...Object.fromEntries(
-      'defaultValue onValueChange onPropertyChange discovery arrays onArrayChange onPendingChange onParseError beforeChange onChangeRejected onDirtyChange history onHistoryChange targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy onConflict store selector changeOrigin proxyMode toRaw notifyVia collections loadTimeoutMs onLoadError cycles maxDepth onCycleDetected diagnostics onDiagnostic'
+      'defaultValue onValueChange discovery arrays history targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy store selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics'
         .split(' ')
         .map((name) => [name, { attribute: false }]),
     ),
@@ -96,8 +97,8 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
    */
   declare beforeChange:
     | ((
-        change: WarProposedChange,
-      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   /** @ignore */
   declare onChangeRejected:
@@ -165,13 +166,11 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
 
   constructor() {
     super();
-    this.defaultValue = undefined;
     this.controlled = false;
     this.bindingMode = 'twoWay';
     this.pathSyntax = 'dot';
     this.writeVia = 'setter';
     this.emitMode = 'value';
-    this.targets = undefined;
     this.commitMode = 'commit';
     this.commitDebounceMs = 250;
     this.rejectMode = 'revert';

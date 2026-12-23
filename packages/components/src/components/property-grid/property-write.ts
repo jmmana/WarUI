@@ -235,9 +235,9 @@ function emitChange(context: GridContext, written: Written): void {
   });
   const define = host.writeVia === 'defineProperty';
   host.onValueChange?.(
-    host.emitMode === 'updater'
+    (host.emitMode === 'updater'
       ? (previous: object) => createWritten(previous, edits, 0, false, define)
-      : value,
+      : value) as never,
     records.at(-1)!,
     records,
   );

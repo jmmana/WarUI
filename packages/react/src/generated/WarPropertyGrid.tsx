@@ -54,7 +54,9 @@ type NativeElement = HTMLElement & {
   commitMode?: 'input' | 'commit' | 'manual';
   commitDebounceMs?: number;
   beforeChange?:
-    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | ((
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;
@@ -161,7 +163,9 @@ export interface WarPropertyGridProps extends Omit<
   commitMode?: 'input' | 'commit' | 'manual';
   commitDebounceMs?: number;
   beforeChange?:
-    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | ((
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;

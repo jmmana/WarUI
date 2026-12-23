@@ -20,7 +20,7 @@ import {
   getTypeMessage,
   getRowValues,
 } from './row-facts.js';
-export { getDescriptor, getOriginal } from './row-facts.js';
+export { getDescriptor, getFlag, getOriginal } from './row-facts.js';
 /** One property row: its value, type, state and message. */
 
 export interface PropertyRow {
@@ -94,20 +94,6 @@ export interface Parent {
   /** The objects above, with the path of each. */
   readonly ancestors: ReadonlyMap<unknown, readonly string[]>;
 }
-
-/** A descriptor flag, fixed or worked out from the object. */
-export const getFlag = (
-  test: ((object: object) => boolean) | undefined,
-  object: object,
-  fallback: boolean,
-): boolean => {
-  if (!test) return fallback;
-  try {
-    return Boolean(test(object));
-  } catch {
-    return fallback;
-  }
-};
 
 /** The row of one property of the parent objects. */
 export function createPropertyRow(

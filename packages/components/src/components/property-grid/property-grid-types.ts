@@ -294,6 +294,6 @@ export interface WarPropertyDiagnosticsOptions {
 }
 
 /** `ProposedChange`, under the prefix the framework wrappers import. */
-export type WarProposedChange = ProposedChange;
+export type WarPropertyProposedChange = ProposedChange;
 /** `ChangeDecision`, under the prefix the framework wrappers import. */
-export type WarChangeDecision = ChangeDecision;
+export type WarPropertyChangeDecision = ChangeDecision;

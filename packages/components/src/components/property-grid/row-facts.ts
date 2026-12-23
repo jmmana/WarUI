@@ -10,6 +10,20 @@ import { getValueMessage } from './property-validation.js';
 import { isHeld } from './refresh.js';
 import type { Parent, RowOptions } from './property-row.js';
 
+/** A descriptor flag, fixed or worked out from the object. */
+export const getFlag = (
+  test: ((object: object) => boolean) | undefined,
+  object: object,
+  fallback: boolean,
+): boolean => {
+  if (!test) return fallback;
+  try {
+    return Boolean(test(object));
+  } catch {
+    return fallback;
+  }
+};
+
 /** True when no object accepts a write to the key. */
 export function isLocked(
   descriptor: WarPropertyDescriptor,

@@ -1,8 +1,8 @@
 export {
   WarPropertyGrid,
   type ChangeDecision,
-  type WarChangeDecision,
-  type WarProposedChange,
+  type WarPropertyChangeDecision,
+  type WarPropertyProposedChange,
   type ChangeRecord,
   type WarPropertyDiagnostic,
   type WarPropertyDiagnosticsOptions,

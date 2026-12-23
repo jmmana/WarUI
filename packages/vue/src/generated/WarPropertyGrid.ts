@@ -50,7 +50,9 @@ type NativeElement = HTMLElement & {
   commitMode?: 'input' | 'commit' | 'manual';
   commitDebounceMs?: number;
   beforeChange?:
-    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | ((
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;
@@ -126,8 +128,8 @@ export const WarPropertyGrid = defineComponent({
     beforeChange: {
       type: null as unknown as PropType<
         | ((
-            change: ProposedChange,
-          ) => ChangeDecision | PromiseLike<ChangeDecision>)
+            change: WarProposedChange,
+          ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
         | undefined
       >,
     },

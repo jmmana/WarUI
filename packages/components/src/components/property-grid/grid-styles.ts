@@ -114,11 +114,7 @@ const bindingStyles = css`
   }
   @keyframes war-recomputed {
     from {
-      background: color-mix(
-        in srgb,
-        var(--war-color-primary) 22%,
-        transparent
-      );
+      background: color-mix(in srgb, var(--war-color-primary) 22%, transparent);
     }
   }
   @media (prefers-reduced-motion: reduce) {

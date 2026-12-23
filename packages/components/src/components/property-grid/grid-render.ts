@@ -186,9 +186,10 @@ function renderContent(context: GridContext): TemplateResult {
   reportValidity(context);
   emitDiscovery(context, found);
   if (context.host.diagnostics?.enabled)
-    loadOptional<typeof Diagnostics>(context.host, 'diagnostics')?.handleInspection(
-      context,
-    );
+    loadOptional<typeof Diagnostics>(
+      context.host,
+      'diagnostics',
+    )?.handleInspection(context);
   const { diagnostics } = context.host;
   const overlay =
     diagnostics?.enabled && diagnostics.overlay

@@ -21,7 +21,7 @@ export abstract class PropertyGridApi extends WarElement {
    * The grid's own copy of `defaultValue`, with the edits.
    * @ignore
    */
-  heldValue: object | undefined = undefined;
+  declare heldValue: object | undefined;
 
   protected abstract createContext(): Grid.GridContext;
 
