@@ -40,10 +40,13 @@ const data = [
   { category: 'b', value: 3 },
   { category: 'c', value: 2 },
 ];
+const marked = data.map((row) => ({ ...row, marker: { size: 9 } }));
 const charts = {
   plain: {},
   width: { series: [{ yField: 'value', stroke: { width: 4 } }] },
   chartStroke: { stroke: { width: 4 } },
+  chartMarkers: { data: marked },
+  seriesMarkers: { series: [{ yField: 'value', data: marked }] },
   logAxis: { yAxis: { type: 'log' as const } },
   axisTitle: { yAxis: { title: 'Units', stripes: true } },
   threshold: {
@@ -129,6 +132,9 @@ function hydrate(server: string, name: ChartName): WarLineChart {
 const linesOf = (el: Element) =>
   el.shadowRoot!.querySelectorAll('path.line').length;
 
+const markersOf = (el: Element) =>
+  el.shadowRoot!.querySelectorAll('.series [part="marker"]').length;
+
 const cases = ['normal', 'full'].flatMap((server) =>
   (Object.keys(charts) as ChartName[]).flatMap((name) =>
     (['slow', 'blocked'] as const).map((chunk) => [server, name, chunk]),
@@ -143,7 +149,11 @@ describe('war-line-chart server rendering and hydration', () => {
       const chart = hydrate(server, name);
       const before = linesOf(chart);
       const seen: number[] = [];
-      const watch = new MutationObserver(() => seen.push(linesOf(chart)));
+      const markers = [markersOf(chart)];
+      const watch = new MutationObserver(() => {
+        seen.push(linesOf(chart));
+        markers.push(markersOf(chart));
+      });
       watch.observe(chart.shadowRoot!, { childList: true, subtree: true });
       await settle();
       seen.push(linesOf(chart));
@@ -152,7 +162,14 @@ describe('war-line-chart server rendering and hydration', () => {
       await chart.updateComplete;
       watch.disconnect();
       expect(errors).toEqual([]);
+      // One picture: server markup is taken over or replaced, never doubled.
+      expect(chart.shadowRoot!.querySelectorAll('.frame')).toHaveLength(1);
       expect(linesOf(chart)).toBeGreaterThan(0);
+      // A record marker never replaces server markers with none while its code loads.
+      if (name.endsWith('Markers') && server === 'full') {
+        expect(before).toBeGreaterThan(0);
+        expect(Math.min(...markers)).toBe(3);
+      }
       // A server line is on screen at every step. The normal server entry has
       // no code for a threshold line or a log scale, so it has none to keep.
       const hasServerLine = !(
@@ -161,7 +178,10 @@ describe('war-line-chart server rendering and hydration', () => {
       expect(before > 0).toBe(hasServerLine);
       if (hasServerLine) expect(Math.min(...seen)).toBeGreaterThan(0);
       // The chart is live: it follows new data.
-      chart.data = [...data, { category: 'd', value: 5 }];
+      const next = [...data, { category: 'd', value: 5 }];
+      chart.data = next;
+      if (name === 'seriesMarkers')
+        chart.series = [{ yField: 'value', data: next }];
       await chart.updateComplete;
       expect(chart.shadowRoot!.querySelector('.axis-x')!.textContent).toContain(
         'd',

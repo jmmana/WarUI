@@ -28,7 +28,9 @@ function isAnyMarkerStyled(
     [chart.markers, ...list.map((s) => s.markers)].some(
       (mk) => mk && isMarkerStyled(mk),
     ) ||
-    (Array.isArray(chart.data) && chart.data.some(hasRecordMarker))
+    [chart.data, ...list.map((s) => s.data)].some(
+      (rows) => Array.isArray(rows) && rows.some(hasRecordMarker),
+    )
   );
 }
 
