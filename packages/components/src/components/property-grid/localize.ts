@@ -107,5 +107,7 @@ export function applyDirection(host: WarPropertyGrid): void {
   }
   if (host.hasAttribute('dir') && !owned.has(host)) return;
   owned.add(host);
-  host.setAttribute('dir', RTL.test(locale) ? 'rtl' : 'ltr');
+  const dir = RTL.test(locale) ? 'rtl' : 'ltr';
+  // Written only when it changes: the page watches `dir` and draws again.
+  if (host.getAttribute('dir') !== dir) host.setAttribute('dir', dir);
 }
