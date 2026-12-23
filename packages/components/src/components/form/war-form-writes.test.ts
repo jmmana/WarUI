@@ -70,6 +70,14 @@ describe('batches, partial resets and snapshots', () => {
     expect(other.restore(token)).toBe(false);
   });
 
+  it('gives changed values whole or item by item', async () => {
+    const form = await createMounted({ initialValues: { tags: ['a', 'b'] } }, '<form></form>');
+    expect(form.getDirtyValues()).toEqual({});
+    await form.setValue('tags', ['a', 'c']);
+    expect(form.getDirtyValues()).toEqual({ tags: ['a', 'c'] });
+    expect(form.getDirtyValues({ arrayPolicy: 'items' })).toEqual({ tags: [undefined, 'c'] });
+  });
+
   it('brings back the keys a snapshot had', async () => {
     const form = await createMounted({ initialValues: { items: ['a', 'b'] } }, '<form></form>');
     const list = form.fieldArray('items');

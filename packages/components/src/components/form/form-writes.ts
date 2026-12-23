@@ -201,6 +201,7 @@ export class FormWrites {
       lists: values.lists,
       leaf: createFormCopy,
       isWholeList: options.arrayPolicy !== 'items',
+      isEveryList: options.arrayPolicy === 'items',
     });
     return (found ?? {}) as WarFormValues;
   }

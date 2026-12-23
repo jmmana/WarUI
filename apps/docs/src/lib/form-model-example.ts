@@ -61,8 +61,9 @@ export async function renderFormDemo(target: HTMLElement, demo: FormDemo): Promi
   bar.append(...buttons);
   target.replaceChildren(bar, element, status, panel);
   await element.updateComplete;
-  element.subscribe(print);
   demo.setup?.(element, say);
+  // Last, so the panel shows what the demo's own listeners did.
+  element.subscribe(print);
   void element.getState().then(print);
   return element;
 }

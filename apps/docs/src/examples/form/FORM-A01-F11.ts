@@ -19,7 +19,7 @@ const example: Example = {
     "form.subscribe((state, previous) => {\n  state.values.address === previous.values.address; // true unless address changed\n});",
   ),
   async render(target) {
-    const { setDevMode } = await import('@warlockcode/warui');
+    const { setDevMode } = await import('@warlockcode/warui/components/form/exports');
     setDevMode(true);
     let report: Record<string, string> = {};
     await renderFormDemo(target, {

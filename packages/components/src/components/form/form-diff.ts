@@ -9,6 +9,8 @@ export interface FormDiffOptions {
   leaf: (value: unknown) => unknown;
   /** A changed list is given whole instead of item by item. */
   isWholeList: boolean;
+  /** A list of plain values is also compared item by item. */
+  isEveryList?: boolean;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -47,7 +49,7 @@ export function getFormDiff(
   options: FormDiffOptions,
 ): unknown {
   if (isSameFormData(now, start)) return undefined;
-  if (Array.isArray(now) && (isItemList(now) || options.lists.has(path)))
+  if (Array.isArray(now) && (options.isEveryList || isItemList(now) || options.lists.has(path)))
     return getListDiff(now, Array.isArray(start) ? start : [], path, options);
   if (!isObject(now) || !isObject(start)) return options.leaf(now);
   const entries = Object.keys({ ...start, ...now }).flatMap((key) => {

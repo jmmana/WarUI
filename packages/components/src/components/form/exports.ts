@@ -23,3 +23,4 @@ export {
 } from './war-form.js';
 export type { JsonSchema, JsonSchemaOptions } from './json-schema.js';
 export { shallowEqual } from '../data-list/perf-cache.js';
+export { setDevMode } from '../../base/dev-warn.js';
