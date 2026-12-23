@@ -35,8 +35,18 @@ export interface WarLineChartYAxis {
   symlogConstant?: number;
   /** `false` ends the axis at the data instead of at round numbers. */
   nice?: boolean;
-  /** Extra domain at both ends, as a share of the data span. */
-  padding?: number;
+  /** Extra domain at both ends, as a share of the data span, or each end on its own. */
+  padding?: number | WarLineChartPadding;
+  /** Smallest distance between two ticks, in pixels; the step widens to keep it. */
+  minTickSpacing?: number;
+  /** `clamp` draws values beyond `min` or `max` on the bound, with a mark. */
+  overflow?: 'clamp';
+  /** A value the domain always holds, in the place of zero. */
+  baseline?: number;
+  /** Labels take the colour of the first series of the axis. Give such an axis a `title`. */
+  colorLink?: boolean;
+  /** Keeps the axis when all its series are hidden. */
+  keepWhenEmpty?: boolean;
   /** Ends the axis at least here; data beyond still fits. */
   softMin?: number;
   softMax?: number;
@@ -58,7 +68,7 @@ export interface WarLineChartYAxis {
   /** Lines at the minor ticks. */
   minorGrid?: boolean | WarLineChartLineStyle;
   /** Shades every other interval. */
-  stripes?: boolean | { color?: string };
+  stripes?: boolean | WarLineChartStripes;
   /** An emphasised line at zero. */
   zeroLine?: boolean | WarLineChartLineStyle;
   reverse?: boolean;
@@ -70,8 +80,28 @@ export interface WarLineChartYAxis {
   labels?: LabelOptions & {
     /** Gap between the tick marks and the labels, in pixels. */
     padding?: number;
+    /** How the powers of a log axis are written (default `plain`). */
+    logNotation?: 'superscript' | 'plain' | 'compact';
+    /** Labels 2× and 5× between the powers; automatic below two decades. */
+    showMinorLabels?: boolean;
   };
   grid?: WarLineChartValueGrid;
+}
+
+export interface WarLineChartPadding {
+  start?: number;
+  end?: number;
+  /** Shares of the data span (default) or pixels. */
+  unit?: 'ratio' | 'pixel';
+}
+
+export interface WarLineChartStripes {
+  color?: string;
+  /** Colours taken in turn; `none` leaves a band empty. */
+  colors?: string[];
+  /** The colour of the first full interval (default 0). */
+  startIndex?: number;
+  opacity?: number;
 }
 
 export interface WarLineChartLineStyle {
@@ -130,10 +160,20 @@ export interface WarLineChartXAxis {
   categoryOrder?: 'data' | 'asc' | 'desc' | string[];
   /** `between` centres each point in its slot; `edge` puts the first point at the left edge and the last at the right. */
   placement?: 'between' | 'edge';
+  /** Puts the last category first. */
+  reverse?: boolean;
   labels?: {
     formatter?: (category: string, index: number) => unknown;
     /** Degrees; negative leans left, so the end of the label sits at its tick. */
     rotation?: number;
+    /** What labels that do not fit do; `auto` turns, then wraps, then skips. */
+    overflow?: 'auto' | 'rotate' | 'wrap' | 'truncate' | 'hide';
+    /** Widest a label may be, in pixels. */
+    maxWidth?: number;
+    /** Lines of a wrapped label (default 2). */
+    maxLines?: number;
+    /** `false` never leaves a label out. */
+    autoSkip?: boolean;
   };
   grid?: WarLineChartGrid;
 }

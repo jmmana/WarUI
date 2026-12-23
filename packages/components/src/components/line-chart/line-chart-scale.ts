@@ -1,8 +1,8 @@
-import {
-  type Domain,
-  type DomainOptions,
-  type LabelOptions,
-  type ResolvedSeries,
+import type {
+  Domain,
+  DomainOptions,
+  LabelOptions,
+  ResolvedSeries,
 } from './line-chart-core-types.js';
 
 // ---- scales -----------------------------------------------------------------

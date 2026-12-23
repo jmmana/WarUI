@@ -49,7 +49,6 @@ function getUprightStops(
   return undefined;
 }
 
-
 /** Vertical user-space gradient stops (0 = plot top) for value based stroke colours, placed as the axis maps values; undefined when none apply. */
 export function getValueStops(
   stroke: LineStroke,

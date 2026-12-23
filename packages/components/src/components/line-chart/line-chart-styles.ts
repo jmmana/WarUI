@@ -45,8 +45,10 @@ export const lineChartStyles = [
       fill: none;
     }
     .grid-line {
-      stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
       fill: none;
+    }
+    .grid-line:not([stroke]) {
+      stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
     }
     .grid-above {
       pointer-events: none;

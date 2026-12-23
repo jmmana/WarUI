@@ -20,8 +20,8 @@ export function renderGridLines(
       ${positions.map((pos) => {
         const v = w % 2 ? snap(pos) : Math.round(pos);
         return kind === 'y'
-          ? svg`<line class="grid-line" x1=${p.left} x2=${p.left + p.width} y1=${v} y2=${v} stroke=${grid.color ?? ''} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`
-          : svg`<line class="grid-line" y1=${p.top} y2=${p.top + p.height} x1=${v} x2=${v} stroke=${grid.color ?? ''} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`;
+          ? svg`<line class="grid-line" x1=${p.left} x2=${p.left + p.width} y1=${v} y2=${v} stroke=${grid.color ?? nothing} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`
+          : svg`<line class="grid-line" y1=${p.top} y2=${p.top + p.height} x1=${v} x2=${v} stroke=${grid.color ?? nothing} stroke-width=${w} stroke-dasharray=${grid.dash ?? '4 4'} opacity=${grid.opacity ?? 1}></line>`;
       })}
     </g>`;
 }
@@ -36,10 +36,27 @@ export function createValueScale(
   const low = map(domain.min);
   const high = map(domain.max);
   const span = high - low;
-  return (value) => {
+  return (input) => {
+    const value = domain.clamp
+      ? Math.min(domain.max, Math.max(domain.min, input))
+      : input;
     const share = domain.reverse ? map(value) - low : high - map(value);
     return top + (share / span) * height;
   };
+}
+
+/** The margin a label `reach` long needs beside a plot that may take `room` pixels. */
+function getTurnedRoom(
+  chart: LineChartHost,
+  reach: number,
+  room: number,
+): number {
+  const count = Math.max(1, chart.resolved.categories.length);
+  // How much of the plot already lies beyond the outer label.
+  const share = chart.xAxis?.placement === 'edge' ? 0 : 1 / (2 * count);
+  const margin = share < 1 ? (reach - share * room) / (1 - share) : 0;
+  // Some plot always stays.
+  return Math.min(Math.ceil(margin), Math.max(0, room - 40));
 }
 
 /** Measures the plot box inside the chart from the label sizes and the axes, and stores it on the chart. */
@@ -50,9 +67,10 @@ export function resolvePlotBox(
 ): { left: number; top: number; pw: number; ph: number } {
   const { W, H, yLen, xLen, rot } = size;
   // `room` is what the axis titles and tick marks take.
-  const left = Math.max(36, Math.ceil(yLen * 6.6) + 14) + (room?.left ?? 0);
-  const right =
-    (chart.resolved.series.some((s) => s.visible && s.axis === 'y2')
+  let left = Math.max(36, Math.ceil(yLen * 6.6) + 14) + (room?.left ?? 0);
+  const isKept = chart.y2Axis?.keepWhenEmpty;
+  let right =
+    (chart.resolved.series.some((s) => (s.visible || isKept) && s.axis === 'y2')
       ? 52
       : 16) + (room?.right ?? 0);
   const top = 12 + (room?.top ?? 0);
@@ -61,6 +79,10 @@ export function resolvePlotBox(
     26 +
     (rot ? Math.ceil(xLen * 6.4 * Math.sin(rad)) : 0) +
     (room?.bottom ?? 0);
+  // A turned label reaches past its tick; the margin on that side grows.
+  const reach = xLen * 6.4 * Math.cos(rad);
+  if (rot < 0) left = Math.max(left, getTurnedRoom(chart, reach, W - right));
+  if (rot > 0) right = Math.max(right, getTurnedRoom(chart, reach, W - left));
   const pw = Math.max(10, W - left - right);
   const ph = Math.max(10, H - top - bottom);
   chart.plot = { left, top, width: pw, height: ph };
@@ -95,8 +117,9 @@ export function resolveSecondAxis(
   yAt2: (v: number) => number;
 } {
   const { top, ph, yAt } = plot;
+  const isKept = chart.y2Axis?.keepWhenEmpty;
   const domain2 = chart.resolved.series.some(
-    (s) => s.visible && s.axis === 'y2',
+    (s) => (s.visible || isKept) && s.axis === 'y2',
   )
     ? getDomain(chart, 'y2')
     : undefined;

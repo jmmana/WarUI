@@ -5,7 +5,7 @@ import type {
 } from './line-chart-core-types.js';
 import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
-import { getBand } from './line-chart-point-data.js';
+import { getBand, getDomain } from './line-chart-point-data.js';
 
 /** Y label for the line chart. */
 export function getYLabel(
@@ -13,14 +13,18 @@ export function getYLabel(
   value: number,
   index: number,
   domain: Domain,
+  labels = chart.yAxis?.labels,
 ): string {
+  // A scale with its own way of writing ticks, unless a formatter is given.
+  const own = labels?.formatter ? undefined : domain.format?.(value);
+  if (own !== undefined) return own;
   return formatTick(
     value,
     index,
     domain.ticks,
     domain.step,
     chart.locale ?? chart.localize.locale,
-    chart.yAxis?.labels,
+    labels,
   );
 }
 
@@ -57,6 +61,16 @@ export function getAccessibleName(chart: LineChartHost): string {
   return chart.title || chart.label || '';
 }
 
+/** The domain of the second axis, once per resolved data. */
+const secondDomains = new WeakMap<object, Domain>();
+
+function getSecondDomain(chart: LineChartHost): Domain {
+  let domain = secondDomains.get(chart.resolved);
+  if (!domain)
+    secondDomains.set(chart.resolved, (domain = getDomain(chart, 'y2')));
+  return domain;
+}
+
 /** Value text for the line chart. */
 export function getValueText(
   chart: LineChartHost,
@@ -66,16 +80,25 @@ export function getValueText(
 ): string {
   const placeholder = chart.tooltip?.placeholder ?? '—';
   if (!point || point.raw === null) return placeholder;
+  // Each series is written as its own axis writes numbers; values, not powers.
+  const isSecond = s.axis === 'y2';
+  const labels = isSecond ? chart.y2Axis?.labels : chart.yAxis?.labels;
+  const scale = isSecond ? getSecondDomain(chart) : domain;
+  const write = (value: number) =>
+    getYLabel(
+      chart,
+      value,
+      0,
+      { ...scale, format: undefined, ticks: [value] },
+      labels,
+    );
   if (s.bands.length && !s.format) {
     const e = getBand(chart, s, s.bands[0]!);
     const lo = e.low[point.index];
     const hi = e.high[point.index];
-    const mid = getYLabel(chart, point.raw, 0, {
-      ...domain,
-      ticks: [point.raw],
-    });
+    const mid = write(point.raw);
     return lo !== null && lo !== undefined && hi !== null && hi !== undefined
-      ? `${mid} (${getYLabel(chart, lo, 0, { ...domain, ticks: [lo] })} – ${getYLabel(chart, hi, 0, { ...domain, ticks: [hi] })})`
+      ? `${mid} (${write(lo)} – ${write(hi)})`
       : mid;
   }
   if (s.format) return s.format(point.raw);
@@ -89,5 +112,5 @@ export function getValueText(
       /* fall back to the axis format */
     }
   }
-  return getYLabel(chart, point.raw, 0, { ...domain, ticks: [point.raw] });
+  return write(point.raw);
 }

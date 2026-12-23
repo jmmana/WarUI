@@ -54,8 +54,9 @@ export function getAxisRoom(
   width: number,
   height: number,
 ): AxisRoom {
+  const isKept = chart.y2Axis?.keepWhenEmpty;
   const hasSecond = chart.resolved.series.some(
-    (s) => s.visible && s.axis === 'y2',
+    (s) => (s.visible || isKept) && s.axis === 'y2',
   );
   const first = getTitle(chart.yAxis?.title);
   const second = hasSecond ? getTitle(chart.y2Axis?.title) : undefined;

@@ -157,6 +157,14 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
   </ul>`;
 }
 
+/** The column of a series: with two axes, its name says which one by title. */
+function getColumnName(chart: LineChartHost, s: ResolvedSeries): string {
+  const hasTwo = chart.resolved.series.some((x) => x.axis === 'y2');
+  const title = (s.axis === 'y2' ? chart.y2Axis : chart.yAxis)?.title;
+  const text = typeof title === 'object' ? title.text : title;
+  return hasTwo && text ? `${s.name} (${text})` : s.name;
+}
+
 /** Render table for the line chart. */
 export function renderTable(
   chart: LineChartHost,
@@ -171,7 +179,7 @@ export function renderTable(
     <thead>
       <tr>
         <th scope="col">${chart.localize.message('lineChartCategory')}</th>
-        ${visible.map((s) => html`<th scope="col">${s.name}</th>`)}
+        ${visible.map((s) => html`<th scope="col">${getColumnName(chart, s)}</th>`)}
       </tr>
     </thead>
     <tbody>

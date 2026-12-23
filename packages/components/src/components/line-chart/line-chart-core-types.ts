@@ -196,6 +196,8 @@ export interface LineIssue {
 // ---- series -----------------------------------------------------------------
 
 export interface ResolveInput {
+  /** Puts the last category first. */
+  isReversed?: boolean;
   data: unknown[];
   series: LineSeriesOptions[];
   categoryKey: string;
@@ -231,6 +233,14 @@ export interface Domain {
   map?: (value: number) => number;
   /** The minimum sits at the top. */
   reverse?: boolean;
+  /** Draws values beyond the ends on the ends. */
+  clamp?: boolean;
+  /** The text of a tick, when the scale writes its own. */
+  format?: ((value: number) => string | undefined) | undefined;
+  /** Ticks written as powers, to be read aloud. */
+  power?: (value: number) => { base: string; exponent: number } | undefined;
+  /** Minor ticks that get a label. */
+  labelled?: number[];
   /** True for a value the axis cannot place. */
   isGap?: (value: number) => boolean;
 }

@@ -66,6 +66,9 @@ const SCALE_KEYS = [
   'extendToTicks',
   'reverse',
   'nonPositive',
+  'minTickSpacing',
+  'overflow',
+  'baseline',
 ] as const;
 
 /** Axis options that only add to the drawing. */
@@ -96,6 +99,10 @@ export function isAxisStyled(chart: LineChartHost): boolean {
     Boolean(chart.xAxis?.title) ||
     chart.xAxis?.tickSize !== undefined ||
     chart.xAxis?.tickStyle !== undefined ||
+    ['overflow', 'maxWidth', 'maxLines', 'autoSkip'].some(
+      (key) => key in (chart.xAxis?.labels ?? {}),
+    ) ||
+    chart.yAxis?.includeZero === false ||
     Boolean(chart.yAxis?.grid?.emphasize?.length) ||
     Boolean(chart.y2Axis?.grid?.emphasize?.length) ||
     Boolean(chart.yAxis?.labels?.padding) ||

@@ -51,6 +51,11 @@ export const lineStrokeStyles = css`
     color: var(--war-color-danger);
     font-size: 12px;
   }
+  .minor-label {
+    font-size: 10px;
+    opacity: 0.8;
+    fill: var(--war-linechart-axis-label, var(--war-color-on-surface));
+  }
   .emphasis-label {
     font-size: 11px;
     fill: var(--war-linechart-axis-label, var(--war-color-on-surface));
@@ -68,6 +73,16 @@ export const lineStrokeStyles = css`
     .zero-line,
     .emphasis-line {
       stroke: CanvasText;
+    }
+    .axis-stripe,
+    .clamped-mark {
+      fill: CanvasText;
+    }
+    .axis-stripe {
+      fill-opacity: 0.15;
+    }
+    .axis text[style] {
+      fill: CanvasText !important;
     }
   }
   .zero-line,

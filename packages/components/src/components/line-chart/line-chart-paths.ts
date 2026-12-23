@@ -1,4 +1,4 @@
-import { type LineDash, type XY } from './line-chart-core-types.js';
+import type { LineDash, XY } from './line-chart-core-types.js';
 
 /** Formats a coordinate with at most two decimals. */
 export const formatNumber = (n: number): string =>

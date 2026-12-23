@@ -24,6 +24,8 @@ export type {
   WarLineChartYAxis,
   WarLineChartXAxis,
   WarLineChartLineStyle,
+  WarLineChartPadding,
+  WarLineChartStripes,
   WarLineChartTickStyle,
   WarLineChartMinorTicks,
   WarLineChartAxisTitle,
@@ -60,6 +62,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-animation-start - Detail has `duration` (0 when animation is off).
  * @fires war-animation-end - Detail has `duration`.
  * @fires war-a11y-warning - Detail has `code` (`missing-name`).
+ * @fires war-axis-domain-change - A value axis ends somewhere else; detail has `axis`, `min` and `max`.
  * @fires war-data-issue - Detail has `issues`.
  * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @csspart svg - The drawing.

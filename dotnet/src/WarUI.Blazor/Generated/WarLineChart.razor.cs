@@ -49,6 +49,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnA11yWarning { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAxisDomainChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataIssue { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesStateChange { get; set; }
 
@@ -77,6 +78,7 @@ public partial class WarLineChart : IAsyncDisposable
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
                 ["war-animation-end"] = nameof(ReceiveOnAnimationEnd),
                 ["war-a11y-warning"] = nameof(ReceiveOnA11yWarning),
+                ["war-axis-domain-change"] = nameof(ReceiveOnAxisDomainChange),
                 ["war-data-issue"] = nameof(ReceiveOnDataIssue),
                 ["war-series-state-change"] = nameof(ReceiveOnSeriesStateChange),
             });
@@ -138,6 +140,12 @@ public partial class WarLineChart : IAsyncDisposable
     public async Task ReceiveOnA11yWarning(JsonElement detail)
     {
         await OnA11yWarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAxisDomainChange(JsonElement detail)
+    {
+        await OnAxisDomainChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

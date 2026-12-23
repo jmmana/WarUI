@@ -4,23 +4,10 @@ import type { LineScene } from '../line-chart-scene.js';
 import type { WarLineChartLineStyle } from '../line-chart-types.js';
 import { getDrawnAxes, type DrawnAxis } from './value-axis-axes.js';
 import { getSpacedMinor } from './value-axis-marks.js';
+import { renderStripes } from './value-axis-stripes.js';
 
 /** Minor gridlines closer than this are left out. */
 const MIN_GRID_GAP = 4;
-
-/** Every other interval between ticks, shaded. */
-function renderStripes(scene: LineScene, axis: DrawnAxis) {
-  const { stripes } = axis.options;
-  if (!stripes) return nothing;
-  const color = typeof stripes === 'object' ? stripes.color : undefined;
-  const { left, pw } = scene;
-  return axis.domain.ticks.slice(1).map((tick, i) => {
-    if (i % 2) return nothing;
-    const a = axis.at(tick);
-    const b = axis.at(axis.domain.ticks[i]!);
-    return svg`<rect class="axis-stripe" x=${left} y=${Math.min(a, b)} width=${pw} height=${Math.abs(a - b)} fill=${color ?? nothing}></rect>`;
-  });
-}
 
 /** A horizontal line across the plot in the asked style. */
 function renderRule(
