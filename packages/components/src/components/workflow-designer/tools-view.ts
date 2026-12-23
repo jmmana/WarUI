@@ -55,12 +55,33 @@ function renderToolbar(
               nothingSelected,
               () => void editing.removeSelection(),
             ),
+            renderSelectionButtons(host, t),
           ]
     }
     <span class="spacer"></span>
     ${renderViews(host, t)}
     <slot name="toolbar"></slot>
   </div>`;
+}
+
+/** Select all, invert and clear, with their keys for screen readers. */
+function renderSelectionButtons(host: WarWorkflowDesigner, t: Translate) {
+  if (host.options.multiSelect === false) return nothing;
+  const commands = [
+    ['workflowSelectAll', 'Control+A Meta+A', () => host.selectAll()],
+    ['workflowInvertSelection', nothing, () => host.invertSelection()],
+    ['workflowClearSelection', 'Escape', () => host.clearSelection()],
+  ] as const;
+  return commands.map(
+    ([key, shortcut, run]) =>
+      html`<button
+        type="button"
+        aria-keyshortcuts=${shortcut}
+        @click=${() => void run()}
+      >
+        ${t(key)}
+      </button>`,
+  );
 }
 
 /** The types that match the search, grouped by category. */

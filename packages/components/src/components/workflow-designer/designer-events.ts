@@ -2,6 +2,7 @@
 import type { WorkflowShortcut } from '@warlockcode/warui-core/workflow-designer/types';
 import type { EditingController } from './editing-controller.js';
 import { hasLabelTrigger } from './label-triggers.js';
+import { isTypingTarget } from './typing-target.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
 export const STEP_DRAG_TYPE = 'application/x-war-workflow-step';
@@ -56,14 +57,6 @@ function getPlace(event: Event): { after?: string; connection?: string } {
   return {};
 }
 
-/** True when the keys belong to a field, not to the flow. */
-function isTyping(event: Event): boolean {
-  const target = event.composedPath()[0] as HTMLElement;
-  return (
-    target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
-  );
-}
-
 /** F2 or Enter, as configured, edits the label of the selected step. */
 function openLabelEditByKey(
   host: WarWorkflowDesigner,
@@ -92,7 +85,7 @@ function handleKey(
     host.isLocked ||
     event.defaultPrevented ||
     event.isComposing ||
-    isTyping(event)
+    isTypingTarget(event)
   )
     return;
   if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
@@ -118,7 +111,7 @@ function handleDrop(
   if (!type || host.isLocked) return;
   event.preventDefault();
   const id = editing.add(type, getPlace(event));
-  if (id) host.select([id]);
+  if (id) host.choose([id]);
 }
 
 /** Ends a connection drawn by dragging from an output handle to another step. */

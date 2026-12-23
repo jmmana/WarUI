@@ -20,6 +20,8 @@ import { WarElement } from '../../base/war-element.js';
 import type { Translate } from './texts.js';
 import { DesignerUi } from './ui-state.js';
 import type { EditingController } from './features/editing.js';
+import type { SelectionController } from './features/selection.js';
+import { handleSelectionRequest } from './selection-state.js';
 import type { ValidationController } from './features/validation.js';
 
 const flowAttribute = {
@@ -46,6 +48,8 @@ export class WorkflowDesignerBase extends WarElement {
     runStatus: { attribute: false },
     options: { attribute: false },
     selectedIds: { attribute: false },
+    selection: { attribute: false },
+    defaultSelection: { attribute: false },
     hasFailed: { state: true },
     formDisabled: { state: true },
   };
@@ -66,6 +70,10 @@ export class WorkflowDesignerBase extends WarElement {
   /** Status of each step of a run, by step id. Setting it makes the designer read-only. */
   declare runStatus: Readonly<Record<string, WorkflowRunStatus>> | undefined;
   declare selectedIds: string[];
+  /** Set it to control the selection: clicks then only report what they ask for. */
+  declare selection: readonly string[] | undefined;
+  /** The steps and connections selected at first. */
+  declare defaultSelection: readonly string[] | undefined;
   /** Keyboard keys, deletion policy and label editing. */
   declare options: WorkflowOptions;
   declare protected hasFailed: boolean;
@@ -205,7 +213,12 @@ export class WorkflowDesignerBase extends WarElement {
 
   /** Selects a step and moves the focus to it. */
   async focusStep(id: string): Promise<void> {
-    this.select([id]);
+    this.choose([id]);
+    await this.focusElement(id);
+  }
+
+  /** @internal Brings a step into view and focuses it. */
+  async focusElement(id: string): Promise<void> {
     await this.updateComplete;
     const canvas = this.renderRoot.querySelector<Canvas>('war-diagram');
     canvas?.ensureVisible(id);
@@ -217,24 +230,32 @@ export class WorkflowDesignerBase extends WarElement {
     found?.focus();
   }
 
-  /** @internal Selects steps or one connection, and says so. */
-  select(stepIds: string[], connectionId: string | null = null): void {
-    if (
-      connectionId === this.ui.selectedConnection &&
-      stepIds.join('\n') === this.selectedIds.join('\n')
-    )
-      return;
-    this.selectedIds = stepIds;
-    this.ui.selectedConnection = connectionId;
-    this.emit('select', { stepIds, connectionId });
+  /** @internal The selection is asked to be these steps and connections. */
+  choose(ids: readonly string[], source: 'user' | 'api' = 'user'): void {
+    handleSelectionRequest(this, ids, source);
   }
 
   /** @internal A step was activated: it is selected, or ends a connection being drawn. */
   pick(id: string): void {
     const from = this.ui.connectingFrom;
-    if (from === null || from === id) return this.select([id]);
-    void this.connect(from, id).then((done) => done && this.select([id]));
+    if (from === null || from === id) return this.choose([id]);
+    void this.connect(from, id).then((done) => done && this.choose([id]));
     this.ui.connectingFrom = null;
+  }
+
+  /** @internal A step was clicked, maybe with a key that adds to the selection. */
+  activate(id: string, event: MouseEvent): void {
+    // A way out starts a connection; it does not select its step.
+    if ((event.composedPath()[0] as Element).closest?.('.handle')) return;
+    const isModified = event.shiftKey || event.ctrlKey || event.metaKey;
+    if (!isModified || this.ui.connectingFrom !== null) return this.pick(id);
+    void this.getSelector().then((s) => s?.handleModified([id], event));
+  }
+
+  /** @internal The selection feature, loaded. */
+  async getSelector(): Promise<SelectionController | undefined> {
+    await loadFeature(this, 'selection');
+    return getFeatureController<SelectionController>(this, 'selection');
   }
 
   /** @internal Asks the application, then applies a new flow. */

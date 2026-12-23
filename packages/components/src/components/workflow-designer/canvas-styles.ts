@@ -9,6 +9,8 @@ export const canvasStyles = css`
     --_war-diagram-node-overflow: visible;
     --war-diagram-node-stroke: transparent;
     --war-diagram-selection: transparent;
+    /* The cards outline themselves; a selected connection is still painted. */
+    --_war-diagram-connector-selection: var(--war-color-focus-ring, Highlight);
   }
   war-diagram::part(read-only) {
     display: none;
@@ -24,6 +26,8 @@ export const canvasStyles = css`
     padding: 0.25rem 0.75rem;
     pointer-events: auto;
     cursor: pointer;
+    /* Shift-click adds to the selection; it must not mark the text. */
+    user-select: none;
     color: var(--war-color-on-surface);
     background: var(--_surface);
     border: 1px solid var(--_line);

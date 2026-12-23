@@ -28,13 +28,28 @@ import { getStepOutputs } from '@warlockcode/warui-core/workflow-designer/step-t
 /** Takes the selection of the diagram over, and keeps its events inside. */
 function handleSelection(
   host: WarWorkflowDesigner,
-  event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+  event: CustomEvent<{
+    added: string[];
+    removed: string[];
+    current: string[];
+    source: string;
+  }>,
 ): void {
   event.stopPropagation();
-  const { ids, connectorIds } = event.detail;
-  const [first] = ids;
-  if (first !== undefined) host.pick(first);
-  else host.select([], connectorIds[0] ?? null);
+  const { added, removed, current, source } = event.detail;
+  const { keys } = host.ui;
+  const isModified =
+    source !== 'keyboard' && (keys.shiftKey || keys.ctrlKey || keys.metaKey);
+  // The diagram has already changed its own copy: draw ours over it.
+  host.requestUpdate();
+  if (isModified) {
+    const clicked = [...added, ...removed];
+    // A modified click on the empty canvas keeps the selection.
+    if (!current.length && removed.length > 1) return;
+    void host.getSelector().then((s) => s?.handleModified(clicked, keys));
+  } else if (current.length === 1) host.pick(current[0]!);
+  else if (current.length) host.choose(current);
+  else if (host.options.clearOnCanvasClick !== false) host.choose([]);
 }
 
 /** Starts a connection from a way out: drag to a step, or click it and then a step. */
@@ -107,7 +122,7 @@ function renderCard(
     data-place=${step.id}
     data-status=${host.runStatus?.[step.id] ?? nothing}
     data-kind=${type?.kind ?? 'action'}
-    @click=${() => host.pick(step.id)}
+    @click=${(event: MouseEvent) => host.activate(step.id, event)}
     @dblclick=${() => hasLabelTrigger(host, 'dblclick') && void host.startLabelEdit(step.id)}
   >
     <span class="icon" aria-hidden="true">${renderStepIcon(type)}</span>
@@ -137,7 +152,7 @@ function renderLink(
     return step ? getStepName(step, host.types, t) : t('workflowMissingStep');
   };
   const insert = () => {
-    host.select([], link.id);
+    host.choose([link.id]);
     void host.updateComplete.then(() =>
       host.shadowRoot
         ?.querySelector<HTMLInputElement>('.palette input')
@@ -152,7 +167,7 @@ function renderLink(
         : html`<button
             type="button"
             class="insert"
-            aria-pressed=${host.ui.selectedConnection === link.id}
+            aria-pressed=${host.ui.selectedConnections.includes(link.id)}
             aria-label=${t('workflowInsert', { from: name(link.from), to: name(link.to) })}
             @click=${insert}
           >
@@ -196,12 +211,14 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
       a11y
       toolbar="none"
       aria-readonly=${host.isLocked ? 'true' : 'false'}
-      selection-mode="single"
+      selection-mode=${host.options.multiSelect === false ? 'single' : 'multiple'}
       exportparts="surface"
       .readOnly=${true}
       .showScrollbars=${false}
       .model=${model}
       .selectedIds=${selected}
+      .selectedConnectorIds=${[...host.ui.selectedConnections]}
+      @pointerdown=${(event: PointerEvent) => (host.ui.keys = event)}
       label=${host.label || t('workflowLabel')}
       @war-selection-change=${(event: CustomEvent) => handleSelection(host, event as never)}
       @war-viewport-change=${(event: CustomEvent) => handleZoomLevel(host, event as never)}

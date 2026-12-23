@@ -165,7 +165,7 @@ export const DIAGRAM_CORE_STYLES = css`
         color: var(--war-diagram-connector-hover);
       }
       .diagram-connector.selected {
-        color: var(--war-diagram-selection);
+        color: var(--_war-diagram-connector-selection, var(--war-diagram-selection));
       }
       .connector {
         fill: none;
