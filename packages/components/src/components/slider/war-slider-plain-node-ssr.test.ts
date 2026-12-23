@@ -15,7 +15,7 @@ describe('war-slider server render with referenced ids', () => {
         attributes: { [attribute]: 'x', label: 'Amount' },
         properties: {},
       });
-      expect(markup).toContain('<input');
+      expect(markup).toContain('role="slider"');
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
     },
