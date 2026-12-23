@@ -22,6 +22,7 @@ import type { isAutoExpanded, syncSearchGroups } from './groupsearch.js';
 import type { pageSlice } from './paging.js';
 import type { getScrollState, restoreScrollState, saveScrollState, syncScrollRestore } from './scrollrestore.js';
 import type { scrollToItemKey } from './scrolltokey.js';
+import type { getPagedIndex } from './paging-state.js';
 import type { getItemOffset, measureItemHeight, measuredCount, scrollToIndexAligned, remeasure, resetItemSizes, sizedWindow } from './virtualoffsets.js';
 import type { ariaColumnAttributes, ariaRowAttributes, directionalOverscan, columnWindow, engineWindow, getVisibleRange, gridColumns, gridWindow, navigateGrid, notifyColumnRange, notifyLayout, stableColumns } from './virtualengine.js';
 import type { applySelection, syncSelection } from './selection.js';
@@ -153,6 +154,8 @@ export interface WarDataViewQueryGroupFeatures {
   engineWindow?: typeof engineWindow;
   getItemOffset?: typeof getItemOffset;
   scrollToItemKey?: typeof scrollToItemKey;
+  scrollToKey?: (...args: Parameters<typeof scrollToItemKey>) => Promise<boolean>;
+  pagedIndexOf?: typeof getPagedIndex;
   getScrollState?: typeof getScrollState;
   restoreScrollState?: typeof restoreScrollState;
   saveScrollState?: typeof saveScrollState;

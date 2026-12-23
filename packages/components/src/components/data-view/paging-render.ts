@@ -1,7 +1,7 @@
 import { type TemplateResult, nothing, html } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { type PagingHost, remoteOf, type WarDataViewPagingOptions, type WarDataViewPageInfo } from './paging-options.js';
-import { rawSizeOf, msg, setPageSize, num, getPageInfo, goToPagerPage, activeVariant, observeWidth, icon, pageLabel, pageWindow, stateOf, commitJump, pageSlice, setPagerContainerWidth } from './paging-state.js';
+import { rawSizeOf, msg, setPageSize, num, getPageInfo, goToPagerPage, activeVariant, observeWidth, icon, pageLabel, pageWindow, stateOf, commitJump, pageSlice, setPagerContainerWidth, getPagedIndex } from './paging-state.js';
 
 function sizeSelector(host: PagingHost): TemplateResult | typeof nothing {
   const options = host.paging;
@@ -206,6 +206,7 @@ export function refreshPaging(host: PagingHost): void {
 registerDataViewFeatures({
   refreshPaging,
   pageSlice,
+  pagedIndexOf: getPagedIndex,
   getPageInfo,
   goToPagerPage,
   setPageSize,
