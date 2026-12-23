@@ -16,8 +16,7 @@ import { renderHeaderAndControl } from './slider-render-header.js';
 import { renderModeControls } from './slider-render-controls.js';
 import { renderStatusPanels } from './slider-render-status.js';
 import { renderFooterPanels } from './slider-render-footer.js';
-import { resolvePortalContainer } from './slider-portal.js';
-import { togglePopoverPanel, handlePopoverApply, handlePopoverKeyDown } from './slider-popover.js';
+import { resolvePortalContainer } from './slider-optional-calls.js';
 import { isPseudoActive } from './slider-messages.js';
 import { getTestId, getEffectiveAnimate } from './slider-reliability-ops.js';
 
@@ -118,7 +117,7 @@ function renderFloatingPopover(host: SliderHost, context: ReturnType<typeof comp
       <div
         class="popover-root"
         dir=${direction}
-        @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
+        @keydown=${(e: KeyboardEvent) => host.feature<typeof import('./features/floating.js')>('floating')?.handlePopoverKeyDown(host, e)}
       >
         <button
           type="button"
@@ -130,7 +129,7 @@ function renderFloatingPopover(host: SliderHost, context: ReturnType<typeof comp
           aria-label=${host.popoverLabel ||
           host.getMessage('sliderPopoverOpen', { label: accessibleName })}
           ?disabled=${host.disabled}
-          @click=${() => togglePopoverPanel(host)}
+          @click=${() => host.feature<typeof import('./features/floating.js')>('floating')?.togglePopoverPanel(host)}
         >
           ${triggerText}
         </button>
@@ -153,7 +152,7 @@ function createPopoverPanelBuilder(host: SliderHost, context: ReturnType<typeof 
       data-placement=${placement}
       ?data-portal=${isPortal}
       dir=${direction}
-      @keydown=${(e: KeyboardEvent) => handlePopoverKeyDown(host, e)}
+      @keydown=${(e: KeyboardEvent) => host.feature<typeof import('./features/floating.js')>('floating')?.handlePopoverKeyDown(host, e)}
     >
       ${sliderBody}
       <div class="popover-actions">
@@ -170,7 +169,7 @@ function createPopoverPanelBuilder(host: SliderHost, context: ReturnType<typeof 
           class="popover-btn"
           part="popover-apply"
           data-primary
-          @click=${() => handlePopoverApply(host)}
+          @click=${() => host.feature<typeof import('./features/floating.js')>('floating')?.handlePopoverApply(host)}
         >
           ${host.getMessage('sliderPopoverApply')}
         </button>

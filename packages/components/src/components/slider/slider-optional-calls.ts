@@ -1,4 +1,7 @@
+import { loadFeature } from '../../base/features.js';
 import type { SliderHost } from './slider-host.js';
+
+type Floating = typeof import('./features/floating.js');
 
 /* Calls into optional slider features: each does nothing until the feature has loaded. */
 
@@ -10,4 +13,41 @@ export function handleStartHold(host: SliderHost, source: 'pointer' | 'keyboard'
 /** Cancels a running hold-to-fill gesture. */
 export function handleCancelHold(host: SliderHost, announce: boolean): void {
   host.feature<typeof import('./features/hold.js')>('hold')?.handleCancelHold(host, announce);
+}
+
+/** Moves the popover panel to its portal container. */
+export function syncPortal(host: SliderHost): void {
+  host.feature<typeof import('./features/floating.js')>('floating')?.syncPortal(host);
+}
+
+/** Removes the portal, if one was created. */
+export function closePortal(host: SliderHost): void {
+  host.feature<typeof import('./features/floating.js')>('floating')?.closePortal(host);
+}
+
+/** Listens for pointer presses outside the popover. */
+export function syncBindPopoverOutside(host: SliderHost): void {
+  host.feature<typeof import('./features/floating.js')>('floating')?.syncBindPopoverOutside(host);
+}
+
+/** Stops listening for outside presses. */
+export function closePopoverOutside(host: SliderHost): void {
+  host.feature<typeof import('./features/floating.js')>('floating')?.closePopoverOutside(host);
+}
+
+/** Resolves the portal container, or null while there is none. */
+export function resolvePortalContainer(host: SliderHost): HTMLElement | null {
+  return host.feature<typeof import('./features/floating.js')>('floating')?.resolvePortalContainer(host) ?? null;
+}
+
+/** Handles a popover call now, or once the popover code has loaded, in call order. */
+export function handlePopoverCall(host: SliderHost, call: (floating: Floating) => void): void {
+  const loaded = host.feature<Floating>('floating');
+  if (loaded) {
+    call(loaded);
+  } else if (host.floating || host.popoverOpen) {
+    void loadFeature<Floating>(host, 'floating').then((floating) => {
+      if (floating) call(floating);
+    });
+  }
 }

@@ -5,8 +5,8 @@ import { getPortalContainer, getPortalRoot } from './slider-observers.js';
 import { getSliderHost } from './slider-host.js';
 import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
 import { handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
+import { handlePopoverCall } from './slider-optional-calls.js';
 import { handleRetry } from './slider-interaction-reset.js';
-import { openPopover, closePopover, handleDocumentPointerDown } from './slider-popover.js';
 import { WarSlider } from './war-slider.js';
 import { SliderLocaleThemeBase } from './slider-base-locale-theme.js';
 
@@ -136,12 +136,12 @@ export class SliderPointerPopoverBase extends SliderLocaleThemeBase {
   retry(): void { handleRetry(getSliderHost(this)); }
 
   /** Opens the floating popover panel (when `floating` is enabled). */
-  openPopover(): void { openPopover(getSliderHost(this)); }
+  openPopover(): void { const host = getSliderHost(this); handlePopoverCall(host, (floating) => floating.openPopover(host)); }
 
   /** Closes the floating popover panel and optionally restores focus to the trigger button. */
-  closePopover(restoreFocus = true): void { closePopover(getSliderHost(this), restoreFocus); }
+  closePopover(restoreFocus = true): void { const host = getSliderHost(this); handlePopoverCall(host, (floating) => floating.closePopover(host, restoreFocus)); }
 
-  private readonly handleDocumentPointerDown = (event: PointerEvent): void => handleDocumentPointerDown(getSliderHost(this), event);
+  private readonly handleDocumentPointerDown = (event: PointerEvent): void => this.feature<typeof import('./features/floating.js')>('floating')?.handleDocumentPointerDown(getSliderHost(this), event);
 
   private static getPortalCssText(): string {
     const out: string[] = [];

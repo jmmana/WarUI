@@ -30,6 +30,10 @@ export const sliderFeatures = defineFeatures({
     props: { holdToFill: false },
     load: () => import('./features/hold.js'),
   },
+  floating: {
+    props: { floating: false, popoverOpen: false },
+    load: () => import('./features/floating.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

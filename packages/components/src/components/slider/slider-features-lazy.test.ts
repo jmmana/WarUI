@@ -107,3 +107,32 @@ describeLazyFeature(
     ),
   (el) => el.shadowRoot!.querySelector('[data-holding]') !== null || el.hasAttribute('data-holding'),
 );
+
+describeLazyFeature(
+  'floating',
+  { floating: '' },
+  (el) => el.openPopover(),
+  (el) => el.popoverOpen,
+);
+
+describe('war-slider lazy floating calls', () => {
+  it('replays open and close in call order', async () => {
+    const gate = deferLoad('floating');
+    const el = mount({ floating: '' });
+    const events: string[] = [];
+    el.addEventListener('war-slider-popover-open', () => {
+      events.push('open');
+    });
+    el.addEventListener('war-slider-popover-close', () => {
+      events.push('close');
+    });
+    await tick();
+    el.openPopover();
+    el.closePopover(false);
+    gate.release();
+    await el.updateComplete;
+    await tick();
+    expect(events).toEqual(['open', 'close']);
+    expect(el.popoverOpen).toBe(false);
+  });
+});
