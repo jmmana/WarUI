@@ -22,7 +22,7 @@ const assigned = new WeakMap();
 const watchers = new WeakMap();
 
 export function attach(element, receiver, events, models = {}) {
-  detach(element);
+  unsubscribe(element);
   const bindings = [
     ...Object.entries(events).map((entry) => [...entry, false]),
     ...Object.entries(models).map((entry) => [...entry, true]),
@@ -41,12 +41,16 @@ export function attach(element, receiver, events, models = {}) {
   subscriptions.set(element, listeners);
 }
 
-export function detach(element) {
+function unsubscribe(element) {
   for (const [name, listener] of subscriptions.get(element) ?? []) {
     element.removeEventListener(name, listener);
   }
   subscriptions.delete(element);
   assigned.delete(element);
+}
+
+export function detach(element) {
+  unsubscribe(element);
   watchers.get(element)?.stop();
   watchers.delete(element);
 }
@@ -124,6 +128,79 @@ export function watchValidity(element, receiver) {
   };
   if (customElements.get(element.localName)) start();
   else void customElements.whenDefined(element.localName).then(start);
+}
+
+/**
+ * Shows a form field's state on the element: its classes (those of other code
+ * stay) and, on the inner input, `aria-invalid` and the message that describes it.
+ */
+export async function setFieldState(element, previous, classes, isInvalid, messageId) {
+  element.classList.remove(...previous);
+  element.classList.add(...classes);
+  await customElements.whenDefined(element.localName);
+  await element.updateComplete;
+  const input = element.shadowRoot?.querySelector('[part~="input"]');
+  if (!input) return;
+  const message = isInvalid ? element.ownerDocument.getElementById(messageId) : null;
+  describeInput(input, message);
+}
+
+// What setFieldState added to each input, and what the element itself says.
+const described = new WeakMap();
+const ARIA_NAMES = ['aria-describedby', 'aria-invalid'];
+
+/** Keeps the element's own error attributes, so they can be put back. */
+function keepOwnAria(state, records) {
+  for (const { attributeName, target } of records)
+    state.own[attributeName] = target.getAttribute(attributeName);
+}
+
+/** Writes the element's own description and invalid state, with the message added. */
+function writeAria(input, state) {
+  const { own, message, observer } = state;
+  for (const name of ARIA_NAMES) {
+    if (own[name] === null) input.removeAttribute(name);
+    else input.setAttribute(name, own[name]);
+  }
+  input.removeAttribute('aria-description');
+  if (message) {
+    input.setAttribute('aria-invalid', 'true');
+    const ids = (own['aria-describedby'] ?? '').split(' ').filter(Boolean);
+    const linked = ids.flatMap((id) => input.getRootNode().getElementById(id) ?? []);
+    // References, not ids: the message is outside the element's shadow tree.
+    if ('ariaDescribedByElements' in input)
+      input.ariaDescribedByElements = [...linked, message];
+    else {
+      input.removeAttribute('aria-describedby');
+      const texts = [...linked, message].map((item) => item.textContent.trim());
+      input.setAttribute('aria-description', texts.join(' '));
+    }
+  }
+  // Only changes made by the element are worth hearing about.
+  observer.takeRecords();
+}
+
+/** Adds the form's message to the input, or takes back only what was added. */
+function describeInput(input, message) {
+  let state = described.get(input);
+  if (!state) {
+    if (!message) return;
+    const own = Object.fromEntries(ARIA_NAMES.map((name) => [name, input.getAttribute(name)]));
+    state = { own, message: null };
+    // The element may show or hide its own error after this call.
+    state.observer = new MutationObserver((records) => {
+      keepOwnAria(state, records);
+      writeAria(input, state);
+    });
+    state.observer.observe(input, { attributeFilter: ARIA_NAMES });
+    described.set(input, state);
+  }
+  keepOwnAria(state, state.observer.takeRecords());
+  state.message = message;
+  writeAria(input, state);
+  if (message) return;
+  state.observer.disconnect();
+  described.delete(input);
 }
 
 /** Calls a public method of the element, once it is defined. */
