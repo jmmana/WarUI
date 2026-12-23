@@ -17,18 +17,10 @@ describe('lean entry (no optional feature imported)', () => {
     expect(el.shadowRoot!.querySelectorAll('[role=option]')).toHaveLength(3);
   });
 
-  it('names the missing feature when it is used', async () => {
+  it('names the missing feature when a method needs it', async () => {
     const el = new WarAutocomplete();
-    el.options = [{ n: 'a', g: 'x' }];
-    el.textField = 'n';
-    el.groupBy = 'g';
     document.body.append(el);
-    await expect(
-      (async () => {
-        await el.updateComplete;
-        el.shadowRoot!.querySelector('input')!.click();
-        await el.updateComplete;
-      })(),
-    ).rejects.toThrow(/"groups" feature is not loaded/);
+    await el.updateComplete;
+    expect(() => el.setTheme('dark')).toThrow(/"theme" feature is not loaded/);
   });
 });
