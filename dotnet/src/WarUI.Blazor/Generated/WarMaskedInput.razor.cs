@@ -69,6 +69,7 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public bool? Secret { get; set; }
     [Parameter] public double? RevealTimeout { get; set; }
     [Parameter] public bool? Multiline { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public double? Rows { get; set; }
     [Parameter] public bool? AutoGrow { get; set; }
     [Parameter] public bool? NoShrink { get; set; }
@@ -418,6 +419,7 @@ public partial class WarMaskedInput : IAsyncDisposable
             ["secret"] = Secret,
             ["revealTimeout"] = RevealTimeout,
             ["multiline"] = Multiline,
+            ["answerWait"] = AnswerWait,
             ["rows"] = Rows,
             ["autoGrow"] = AutoGrow,
             ["noShrink"] = NoShrink,

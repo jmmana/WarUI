@@ -51,7 +51,7 @@ export class MarkdownEditorStateBase extends WarElement {
     const host = getMarkdownEditorHost(this);
     return mdNormalizeEol(
       host.value !== undefined
-        ? String(host.value ?? '')
+        ? String(getMarkdownEditorInternals(this).pending ?? host.value ?? '')
         : getMarkdownEditorInternals(this).internalText,
     );
   }

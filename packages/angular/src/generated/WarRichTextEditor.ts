@@ -449,14 +449,18 @@ export class WarRichTextEditor implements ControlValueAccessor {
   }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
-    const value = this.control()?.nativeElement.value as string | undefined;
-    // Kept too, so a later input change does not write an older value back.
-    // The form's own write also raises this event: it is not a change to report.
-    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
-      this.formValue.set(value);
-      this.onChange(value);
+
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
     }
-    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 

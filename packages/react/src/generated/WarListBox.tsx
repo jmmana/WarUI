@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/list-box/war-list-box';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarListBoxAction,
   WarListBoxAdapter,
@@ -634,6 +635,7 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -740,6 +742,7 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       syncProp(node, 'items', items);
       syncProp(node, 'valueField', valueField);
       syncProp(node, 'textField', textField);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'multiple', multiple);
       syncProp(node, 'allowDeselect', allowDeselect);
@@ -774,8 +777,12 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       syncProp(node, 'activeIndex', activeIndex);
       syncProp(node, 'model', model);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<unknown>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonSelect = (event: Event) => {

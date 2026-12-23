@@ -19,6 +19,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public JsonElement? Mode { get; set; }
     [Parameter] public JsonElement? DefaultMode { get; set; }
@@ -235,6 +236,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         {
             ["toolbar"] = Toolbar,
             ["value"] = Value,
+            ["answerWait"] = AnswerWait,
             ["defaultValue"] = DefaultValue,
             ["mode"] = Mode,
             ["defaultMode"] = DefaultMode,

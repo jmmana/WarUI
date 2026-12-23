@@ -44,6 +44,7 @@ export const warMarkdownEditorModes: readonly WarMarkdownEditorMode[] = [
 export class MarkdownEditorContentPropertiesBase extends MarkdownEditorLayoutPropertiesBase {
   static override properties: PropertyDeclarations = {
     value: { attribute: false },
+    answerWait: { attribute: false },
     defaultValue: { attribute: 'default-value' },
     mode: { attribute: 'mode', reflect: true },
     defaultMode: { attribute: 'default-mode' },
@@ -76,6 +77,9 @@ export class MarkdownEditorContentPropertiesBase extends MarkdownEditorLayoutPro
 
   /** The markdown. When defined, the editor is controlled and the host must echo war-change back. */
   declare value: string | undefined;
+
+  /** Milliseconds a controlled editor keeps the typed text while the app answers; 0 (default) reverts at once. */
+  declare answerWait: number;
 
   /** Initial markdown of an uncontrolled editor, applied once and on reset. */
   declare defaultValue: string;
@@ -230,6 +234,7 @@ export class MarkdownEditorContentPropertiesBase extends MarkdownEditorLayoutPro
     super();
     this.value = undefined;
     this.defaultValue = '';
+    this.answerWait = 0;
     this.mode = undefined;
     this.defaultMode = 'source';
     this.modes = warMarkdownEditorModes;

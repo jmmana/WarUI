@@ -18,6 +18,7 @@ public partial class WarTextBox : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public bool? Multiline { get; set; }
+    [Parameter] public double? AnswerWait { get; set; }
     [Parameter] public double? Rows { get; set; }
     [Parameter] public bool? AutoGrow { get; set; }
     [Parameter] public bool? NoShrink { get; set; }
@@ -277,6 +278,7 @@ public partial class WarTextBox : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["multiline"] = Multiline,
+            ["answerWait"] = AnswerWait,
             ["rows"] = Rows,
             ["autoGrow"] = AutoGrow,
             ["noShrink"] = NoShrink,

@@ -53,14 +53,11 @@ export function sync(host: TextBoxHost): void {
   }
 }
 
-/** Executes revertUnlessAccepted for WarTextBox. */
-export function revertUnlessAccepted(host: TextBoxHost): void {
-  if (!host.controlled) return;
-  host.hostSet = false;
-  // Hosts answer synchronously or in a microtask queued by their listener.
-  queueMicrotask(() => {
-    if (!host.hostSet && !host.composing) host.write(host.hostValue);
-  });
+/** Tells a controlled field to wait for the app; call it before the events that propose `value`. */
+export function revertUnlessAccepted(host: TextBoxHost, value: string): () => void {
+  if (!host.controlled) return () => undefined;
+  host.answer.send(value);
+  return () => host.answer.listen();
 }
 
 /** Executes edit for WarTextBox. */
@@ -86,10 +83,12 @@ export function edit(host: TextBoxHost, input: HTMLInputElement): void {
   host.sync();
   host.requestUpdate();
   host.scheduleMeasure();
+  const isProposal = changed && !host.composing;
+  const listen = isProposal ? host.revertUnlessAccepted(value) : undefined;
   host.emit<WarTextBoxValueDetail>('input', { value });
-  if (host.composing || !changed) return;
+  if (!isProposal) return;
   host.emit<WarTextBoxValueDetail>('value-change', { value });
-  host.revertUnlessAccepted();
+  listen?.();
   host.feature<typeof Timing>('timing')?.push(host as unknown as WarTextBox, value);
   void host.feature<typeof Suggestions>('suggestions')?.suggest(host as unknown as WarTextBox, value);
   if (host.perfMarks) performance.mark('war-text-box:input');

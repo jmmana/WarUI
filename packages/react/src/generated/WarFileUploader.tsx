@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/file-uploader/war-file-uploader';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarFileUploaderBackgroundRegistration,
   WarFileUploaderCaptureKind,
@@ -558,6 +559,7 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -676,6 +678,7 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       syncProp(node, 'initialFiles', initialFiles);
       syncProp(node, 'action', action);
       syncProp(node, 'method', method);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonFilesAdd = (event: Event) => {
         onFilesAdd?.(event as CustomEvent<{ files: File[]; items: object[] }>);
@@ -698,8 +701,12 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       };
       node.addEventListener('war-files-clear', handleonFilesClear);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: string[] }>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       return () => {

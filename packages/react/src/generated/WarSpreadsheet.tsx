@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/spreadsheet/war-spreadsheet';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarSpreadsheetChangeDetail,
   WarSpreadsheetImportWarningDetail,
@@ -95,6 +96,7 @@ export const WarSpreadsheet = forwardRef<HTMLElement, WarSpreadsheetProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -110,10 +112,15 @@ export const WarSpreadsheet = forwardRef<HTMLElement, WarSpreadsheetProps>(
       syncProp(node, 'fileName', fileName);
       syncProp(node, 'maxFileBytes', maxFileBytes);
       syncProp(node, 'maxFileCells', maxFileCells);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<WarSpreadsheetChangeDetail>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonImportWarning = (event: Event) => {

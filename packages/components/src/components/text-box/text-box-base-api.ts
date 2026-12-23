@@ -44,7 +44,7 @@ export class TextBoxApiBase extends TextBoxValueBase {
 
   protected sync(): void { sync(getTextBoxHost(this)); }
 
-  protected revertUnlessAccepted(): void { revertUnlessAccepted(getTextBoxHost(this)); }
+  protected revertUnlessAccepted(value: string): () => void { return revertUnlessAccepted(getTextBoxHost(this), value); }
 
   protected edit(input: HTMLInputElement): void { edit(getTextBoxHost(this), input); }
 

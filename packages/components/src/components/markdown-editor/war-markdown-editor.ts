@@ -240,6 +240,7 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
     clearTimeout(internals.previewTimer);
     clearTimeout(internals.parseTimer);
     internals.ready = false;
+    internals.answer.clear();
   }
 
   override willUpdate(changed: PropertyValues): void {

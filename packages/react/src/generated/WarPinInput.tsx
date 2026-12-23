@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/pin-input/war-pin-input';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import {
   createElement,
   forwardRef,
@@ -449,6 +450,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -534,6 +536,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       syncProp(node, 'revealed', revealed);
       syncProp(node, 'label', label);
       syncProp(node, 'name', name);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'required', required);
       syncProp(node, 'disabled', disabled);
@@ -563,8 +566,12 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       };
       node.addEventListener('war-alternative', handleonAlternative);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: string }>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonComplete = (event: Event) => {

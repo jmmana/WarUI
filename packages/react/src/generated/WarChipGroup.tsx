@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/chip/war-chip-group';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type { WarChipGroupSelectionMode } from '@warlockcode/warui';
 import {
   createElement,
@@ -235,6 +236,7 @@ export const WarChipGroup = forwardRef<HTMLElement, WarChipGroupProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -246,6 +248,7 @@ export const WarChipGroup = forwardRef<HTMLElement, WarChipGroupProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'labelHidden', labelHidden);
       syncProp(node, 'selectionMode', selectionMode);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'required', required);
       syncProp(node, 'maxSelected', maxSelected);
@@ -275,10 +278,14 @@ export const WarChipGroup = forwardRef<HTMLElement, WarChipGroupProps>(
       syncProp(node, 'persistKey', persistKey);
       syncProp(node, 'maxRecent', maxRecent);
       const handleonSelectionChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onSelectionChange?.(
           event as CustomEvent<{ value: string[]; mode: string }>,
         );
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
       const handleonAdd = (event: Event) => {

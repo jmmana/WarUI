@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/markdown-editor/war-markdown-editor';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarMarkdownEditorDialect,
   WarMarkdownEditorDialectPreset,
@@ -28,6 +29,7 @@ import {
 type NativeElement = HTMLElement & {
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -96,6 +98,7 @@ export interface WarMarkdownEditorProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'toolbar'
   | 'value'
+  | 'answerWait'
   | 'defaultValue'
   | 'mode'
   | 'defaultMode'
@@ -199,6 +202,7 @@ export interface WarMarkdownEditorProps extends Omit<
 > {
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -310,6 +314,7 @@ export const WarMarkdownEditor = forwardRef<
   {
     toolbar,
     value,
+    answerWait,
     defaultValue,
     mode,
     defaultMode,
@@ -415,13 +420,16 @@ export const WarMarkdownEditor = forwardRef<
   ref,
 ) {
   const element = useRef<NativeElement>(null);
+  const ownWrites = useRef(createOwnWrites());
   useImperativeHandle(ref, () => element.current as NativeElement, []);
 
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
     syncProp(node, 'toolbar', toolbar);
+    ownWrites.current.apply(node, 'value', value);
     syncProp(node, 'value', value);
+    syncProp(node, 'answerWait', answerWait ?? 100);
     syncProp(node, 'defaultValue', defaultValue);
     syncProp(node, 'mode', mode);
     syncProp(node, 'defaultMode', defaultMode);
@@ -483,8 +491,12 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'showStatus', showStatus);
     syncProp(node, 'helpOpen', helpOpen);
     const handleonChange = (event: Event) => {
+      if (ownWrites.current.isEcho(event)) return;
       onChange?.(event as CustomEvent);
-      if (value !== undefined) node.value = value;
+      if (value !== undefined) {
+        ownWrites.current.restore(node, 'value', value);
+        node.value = value;
+      }
     };
     node.addEventListener('war-change', handleonChange);
     const handleonInput = (event: Event) => {

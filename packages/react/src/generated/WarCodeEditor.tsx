@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/code-editor/war-code-editor';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarCodeCompletions,
   WarCodeEditorDiagnostic,
@@ -139,6 +140,7 @@ export const WarCodeEditor = forwardRef<HTMLElement, WarCodeEditorProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -148,6 +150,7 @@ export const WarCodeEditor = forwardRef<HTMLElement, WarCodeEditorProps>(
       syncProp(node, 'name', name);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'required', required);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'readOnly', readOnly);
       syncProp(node, 'placeholder', placeholder);
@@ -170,8 +173,12 @@ export const WarCodeEditor = forwardRef<HTMLElement, WarCodeEditorProps>(
       };
       node.addEventListener('war-input', handleonInput);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: string }>);
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonRun = (event: Event) => {

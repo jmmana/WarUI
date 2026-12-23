@@ -22,6 +22,7 @@ import {
   type WarMarkdownEditorPreviewStats,
   type WarMarkdownEditorSelection,
 } from './markdown-editor-types.js';
+import { createControlledAnswer } from '../../base/controlled-answer.js';
 import { type MdPosition } from './md-ast.js';
 import { MdHistory } from './md-history.js';
 import type {
@@ -35,6 +36,15 @@ import { type MdContainerRenderer } from './md-render.js';
 export class MarkdownEditorInternals {
   constructor(readonly element: WarMarkdownEditor) {}
   internalText = '';
+  /** Text shown while a controlled app has not answered it. */
+  pending: string | undefined;
+  readonly answer = createControlledAnswer<string>({
+    wait: () => this.element.answerWait,
+    revert: () => {
+      this.pending = undefined;
+      this.element.requestUpdate();
+    },
+  });
   modeInternal: WarMarkdownEditorMode = 'source';
   splitInternal = 0.5;
   sel: WarMarkdownEditorSelection = { start: 0, end: 0, direction: 'none' };

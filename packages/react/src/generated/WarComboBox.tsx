@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/combo-box/war-combo-box';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   AutoCompleteAdornmentContext,
   AutoCompleteAsyncValidator,
@@ -2554,6 +2555,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -2568,6 +2570,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       syncProp(node, 'openOnFocus', openOnFocus);
       syncProp(node, 'toggleLabel', toggleLabel);
       syncProp(node, 'multiple', multiple);
+      ownWrites.current.apply(node, 'values', values);
       syncProp(node, 'values', values);
       syncProp(node, 'defaultValues', defaultValues);
       syncProp(node, 'textAccessor', textAccessor);
@@ -3020,6 +3023,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       syncProp(node, 'spinnerMinMs', spinnerMinMs);
       syncProp(node, 'adornmentOrder', adornmentOrder);
       syncProp(node, 'options', options);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'placeholder', placeholder);
       syncProp(node, 'label', label);
@@ -3073,9 +3077,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       syncProp(node, 'persistGroupState', persistGroupState);
       syncProp(node, 'inputValue', inputValue);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(event as CustomEvent<{ value: unknown; reason: string }>);
-        if (value !== undefined) node.value = value;
-        if (values !== undefined) node.values = values;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
+        if (values !== undefined) {
+          ownWrites.current.restore(node, 'values', values);
+          node.values = values;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonInput = (event: Event) => {

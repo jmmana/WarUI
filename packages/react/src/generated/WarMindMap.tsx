@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/mind-map/war-mind-map';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import type {
   WarMindMapChangeReason,
   WarMindMapLayout,
@@ -80,11 +81,13 @@ export const WarMindMap = forwardRef<HTMLElement, WarMindMapProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'layout', layout);
       syncProp(node, 'readOnly', readOnly);
@@ -93,6 +96,7 @@ export const WarMindMap = forwardRef<HTMLElement, WarMindMapProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'selectedIds', selectedIds);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(
           event as CustomEvent<{
             value: WarMindMapTopic;
@@ -100,7 +104,10 @@ export const WarMindMap = forwardRef<HTMLElement, WarMindMapProps>(
             reason: WarMindMapChangeReason;
           }>,
         );
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       const handleonValueChange = (event: Event) => {

@@ -179,9 +179,13 @@ export function applyCommit(
     origin,
     group: group || (origin === 'api' ? internals.commandGroup : ''),
   };
+  // A framework answers after the event: keep the text on screen until then.
+  const isProposal = editor.isControlled && editor.answerWait > 0;
   if (!editor.isControlled) internals.internalText = normalized;
+  if (isProposal) internals.answer.send((internals.pending = normalized));
   editor.requestUpdate();
   editor.emit('change', { value: normalized, previousValue: previous, origin });
+  if (isProposal) internals.answer.listen();
   emitViewStateChange(editor);
 }
 

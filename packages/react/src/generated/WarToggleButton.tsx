@@ -2,6 +2,7 @@
 'use client';
 import '@warlockcode/warui/components/toggle-button/war-toggle-button';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
+import { createOwnWrites } from '../own-writes.js';
 import {
   createElement,
   forwardRef,
@@ -249,6 +250,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
     ref,
   ) {
     const element = useRef<NativeElement>(null);
+    const ownWrites = useRef(createOwnWrites());
     useImperativeHandle(ref, () => element.current as NativeElement, []);
 
     useLayoutEffect(() => {
@@ -264,6 +266,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       syncProp(node, 'trackHistory', trackHistory);
       syncProp(node, 'label', label);
       syncProp(node, 'pressed', pressed);
+      ownWrites.current.apply(node, 'value', value);
       syncProp(node, 'value', value);
       syncProp(node, 'tone', tone);
       syncProp(node, 'appearance', appearance);
@@ -308,6 +311,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       };
       node.addEventListener('war-input', handleonInput);
       const handleonChange = (event: Event) => {
+        if (ownWrites.current.isEcho(event)) return;
         onChange?.(
           event as CustomEvent<{
             pressed: boolean;
@@ -316,7 +320,10 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
             source: 'pointer' | 'keyboard' | 'programmatic';
           }>,
         );
-        if (value !== undefined) node.value = value;
+        if (value !== undefined) {
+          ownWrites.current.restore(node, 'value', value);
+          node.value = value;
+        }
       };
       node.addEventListener('war-change', handleonChange);
       return () => {

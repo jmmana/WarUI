@@ -40,6 +40,7 @@ import {
 type NativeElement = HTMLElement & {
   toolbar?: WarMarkdownEditorToolbar | undefined;
   value?: string | undefined;
+  answerWait?: number;
   defaultValue?: string;
   mode?: WarMarkdownEditorMode | undefined;
   defaultMode?: WarMarkdownEditorMode;
@@ -171,6 +172,7 @@ type NativeElement = HTMLElement & {
 export class WarMarkdownEditor implements ControlValueAccessor {
   readonly toolbar = input<WarMarkdownEditorToolbar | undefined>();
   readonly value = input<string | undefined>();
+  readonly answerWait = input<number>();
   readonly defaultValue = input<string>();
   readonly mode = input<WarMarkdownEditorMode | undefined>();
   readonly defaultMode = input<WarMarkdownEditorMode>();
@@ -290,6 +292,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       if (!control) return;
       syncProp(control, 'toolbar', this.toolbar());
       syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'answerWait', this.answerWait() ?? 100);
       syncProp(control, 'defaultValue', this.defaultValue());
       syncProp(control, 'mode', this.mode());
       syncProp(control, 'defaultMode', this.defaultMode());
@@ -384,14 +387,18 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent;
-    const value = this.control()?.nativeElement.value;
-    // Kept too, so a later input change does not write an older value back.
-    // The form's own write also raises this event: it is not a change to report.
-    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
-      this.formValue.set(value);
-      this.onChange(value);
+
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string }>).detail.value;
+      if (
+        this.formValue() !== undefined &&
+        !isSameFormValue(next, this.formValue())
+      ) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
     }
-    this.formValidity.refresh();
     this.change.emit(customEvent);
   }
 
