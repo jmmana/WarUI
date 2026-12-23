@@ -1,4 +1,5 @@
 import { SheetError, isSheetError } from './sheet-errors.js';
+import { formatPlainDigits, formatScalarText } from './scalar-text.js';
 
 export type Scalar = number | string | boolean | null | SheetError;
 /** A rectangular block of cells, row by row. */
@@ -119,17 +120,7 @@ export function toNumber(value: Scalar): number | SheetError {
     : n;
 }
 
-export function toText(value: Scalar): string {
-  if (isSheetError(value)) return value.code;
-  if (value === null) return '';
-  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-  return String(value);
-}
-
-/** Rounding policy: results show 15 significant digits, so 0.1+0.2 displays as 0.3. */
-export function formatSheetNumber(n: number): string {
-  return String(Number(n.toPrecision(15)));
-}
+export { formatScalarText as toText, formatPlainDigits as formatSheetNumber };
 
 export interface EvaluationEnvironment {
   cell(column: number, row: number): Scalar;
@@ -331,7 +322,7 @@ export function evaluateFormula(
     let left = sum();
     while (isOp('&')) {
       take();
-      left = toText(scalar(left)) + toText(scalar(sum()));
+      left = formatScalarText(scalar(left)) + formatScalarText(scalar(sum()));
     }
     return left;
   }

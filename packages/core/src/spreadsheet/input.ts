@@ -1,5 +1,5 @@
 /** What a typed or pasted text becomes. */
-import { toSerial } from '../grid/sheet-date-functions.js';
+import { computeSerialDay as toSerial } from '../grid/serial-day.js';
 import { parseNumber } from '../grid/number-parse.js';
 import type { Scalar } from '../grid/sheet-functions.js';
 import { plainNumber } from './format.js';
