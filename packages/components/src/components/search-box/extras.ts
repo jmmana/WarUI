@@ -1,5 +1,6 @@
 /** Pure helpers of WarSearchBox: dates, formats, scanning and pseudo-locale. */
 
+import { getRelativeFormatter as formatter } from './relative-formatter.js';
 /** Time source of a search box; replace it to test with a fixed or fake clock. */
 export interface WarSearchBoxClock {
   now(): number;
@@ -37,18 +38,9 @@ const relative: Record<DatePreset, [number, Intl.RelativeTimeFormatUnit]> = {
   'last-month': [-1, 'month'],
 };
 
-/** A relative-time formatter for the locale, English when the locale is unknown. */
-export function getRelativeFormatter(locale: string): Intl.RelativeTimeFormat {
-  try {
-    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  } catch {
-    return new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-  }
-}
-
 /** The localised words for a preset, such as "yesterday" or "la semana pasada". */
 export function presetLabel(preset: DatePreset, locale: string): string {
-  return getRelativeFormatter(locale).format(...relative[preset]);
+  return formatter(locale).format(...relative[preset]);
 }
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
@@ -115,6 +107,28 @@ export interface MetaFormat {
   now: number;
 }
 
+export {
+  formatSuggestionAmount,
+  formatSuggestionDate,
+} from './suggestion-format.js';
+
+/** Shortens a label to `max` user-perceived characters without splitting any. */
+export function abbreviate(text: string, max: number, locale: string): string {
+  if (!(max > 0)) return text;
+  const parts =
+    typeof Intl.Segmenter === 'function'
+      ? [...new Intl.Segmenter(locale || undefined).segment(text)].map(
+          (part) => part.segment,
+        )
+      : [...text];
+  return parts.length <= max
+    ? text
+    : `${parts
+        .slice(0, Math.max(1, max - 1))
+        .join('')
+        .trimEnd()}…`;
+}
+
 /**
  * Recognises a barcode scanner: at least four characters, each following the
  * previous one faster than a person types.
@@ -140,28 +154,6 @@ export class ScanDetector {
     this.times = [];
     return scanned;
   }
-}
-
-export {
-  formatSuggestionAmount,
-  formatSuggestionDate,
-} from './suggestion-format.js';
-
-/** Shortens a label to `max` user-perceived characters without splitting any. */
-export function abbreviate(text: string, max: number, locale: string): string {
-  if (!(max > 0)) return text;
-  const parts =
-    typeof Intl.Segmenter === 'function'
-      ? [...new Intl.Segmenter(locale || undefined).segment(text)].map(
-          (part) => part.segment,
-        )
-      : [...text];
-  return parts.length <= max
-    ? text
-    : `${parts
-        .slice(0, Math.max(1, max - 1))
-        .join('')
-        .trimEnd()}…`;
 }
 
 const accents = 'àƀçðéƒĝĥîĵķļɱñöþǫŕšţüṽŵẋýž';

@@ -1,8 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import './war-search-box.js';
+import type { WarSearchBox } from './war-search-box.js';
 
 function mount() {
-  const field = document.createElement('war-search-box');
+  const field = document.createElement('war-search-box') as WarSearchBox;
   field.suggestions = 'apple;banana';
   document.body.append(field);
   return field;

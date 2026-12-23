@@ -1,4 +1,5 @@
-import { getRelativeFormatter, type MetaFormat } from './extras.js';
+import type { MetaFormat } from './extras.js';
+import { getRelativeFormatter } from './relative-formatter.js';
 
 const conversions: Record<string, [string, string, number]> = {
   kilometer: ['imperial', 'mile', 0.621371],
