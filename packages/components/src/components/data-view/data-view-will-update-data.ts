@@ -1,4 +1,5 @@
 import type { PropertyValues } from 'lit';
+import { handleUrlRestore } from './data-view-feature-calls.js';
 import { dataViewFeatures as F } from './features.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
@@ -32,11 +33,7 @@ function handleHasUpdated(host: DataViewHost, changes: PropertyValues<WarDataVie
   if (host.hasUpdated &&
     changes.has('urlSync') &&
     host.urlSync?.enabled !== false) {
-    const restored = F.parseQueryState?.(
-      location.search,
-      host.urlSync?.paramPrefix
-    );
-    if (restored) host.setQueryState(restored);
+    handleUrlRestore(host);
   }
   if (host.hasUpdated &&
     !host.restoringState &&

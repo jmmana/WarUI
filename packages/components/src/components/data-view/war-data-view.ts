@@ -51,6 +51,16 @@ export class WarDataView extends DataViewRenderBase {
       props: { a11y: undefined, a11yRole: undefined, keyboardNavigation: undefined },
       load: () => import('./features/a11y.js'),
     },
+    query: {
+      props: {
+        filterExpression: undefined,
+        fuzzy: undefined,
+        operators: {},
+        searchSensitivity: undefined,
+        urlSync: undefined,
+      },
+      load: () => import('./features/query.js'),
+    },
     selection: {
       props: { selectionOptions: undefined, selectionMode: 'multi' },
       load: () => import('./features/selection.js'),
