@@ -57,6 +57,20 @@ export const en = {
   propertyGridReadError: 'This property could not be read',
   propertyGridStepSkipped:
     'The data changed outside the grid, so that step was skipped',
+  propertyGridItemName: '{name} item {position}',
+  propertyGridMoved: 'Moved to position {position} of {count}',
+  propertyGridRejected: 'The change to {name} was rejected',
+  propertyGridPending: 'modified, not applied',
+  propertyGridModified: 'modified',
+  propertyGridApply: 'Apply',
+  propertyGridDiscard: 'Discard',
+  propertyGridUndone: 'Undone: {name}',
+  propertyGridRedone: 'Redone: {name}',
+  propertyGridUpdated: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: '# property updated', other: '# properties updated' },
+  },
 };
 
 export const es = {
@@ -122,4 +136,21 @@ export const es = {
   propertyGridReadError: 'No se pudo leer esta propiedad',
   propertyGridStepSkipped:
     'Los datos cambiaron fuera de la cuadrícula; se omitió ese paso',
+  propertyGridItemName: 'elemento {position} de {name}',
+  propertyGridMoved: 'Movido a la posición {position} de {count}',
+  propertyGridRejected: 'Se rechazó el cambio de {name}',
+  propertyGridPending: 'modificada, sin aplicar',
+  propertyGridModified: 'modificada',
+  propertyGridApply: 'Aplicar',
+  propertyGridDiscard: 'Descartar',
+  propertyGridUndone: 'Deshecho: {name}',
+  propertyGridRedone: 'Rehecho: {name}',
+  propertyGridUpdated: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: '# propiedad actualizada',
+      other: '# propiedades actualizadas',
+    },
+  },
 };

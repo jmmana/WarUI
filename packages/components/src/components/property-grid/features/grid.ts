@@ -7,7 +7,12 @@ import type { MessageValues } from '@warlockcode/warui-core';
 import { getPath, isObjectLike, parsePath, resolveKey } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
-import { applyValue, applyDefault, applyHistory } from '../property-commit.js';
+import {
+  applyValue,
+  applyDefault,
+  type Outcome,
+} from '../property-commit.js';
+import { applyHistory, hasHistory } from '../history.js';
 import type {
   WarPropertyChangeDetail,
   WarPropertyError,
@@ -18,6 +23,8 @@ import type { WarPropertyGrid } from '../war-property-grid.js';
 export { gridStyles as styles } from '../grid-styles.js';
 export { createController } from '../grid-controller.js';
 export { render } from '../grid-render.js';
+export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
+export * from '../grid-reports.js';
 
 /** What the lazy code needs from the element. */
 export interface GridContext {
@@ -55,7 +62,7 @@ export function setValue(
   context: GridContext,
   path: string | WarPropertyPath,
   value: unknown,
-): boolean {
+): Outcome {
   const keys = readPath(context, path);
   return keys ? applyValue(context, keys, value, 'api') : false;
 }
@@ -78,7 +85,7 @@ export function setProperty(
   path: string | WarPropertyPath,
   value: unknown,
   createMissing = false,
-): boolean {
+): Outcome {
   const keys = readPath(context, path);
   if (!keys)
     throw new Error(`war-property-grid: "${String(path)}" is not a valid path.`);
@@ -99,7 +106,7 @@ export function getProperty(
 export function applyReset(
   context: GridContext,
   path?: string | WarPropertyPath,
-): boolean {
+): Outcome {
   if (path !== undefined) {
     const keys = readPath(context, path);
     return keys ? applyDefault(context, keys) : false;
@@ -114,7 +121,7 @@ export function applyReset(
     const covered = picked.some((id) => row.id.startsWith(id));
     if (!row.changed || covered || row.type === 'object') continue;
     picked.push(`${row.id.slice(0, -1)},`);
-    isDone = applyDefault(context, row.path) && isDone;
+    isDone = applyDefault(context, row.path) !== false && isDone;
   }
   // Joins the writes into one history step.
   const joined: (typeof state.past)[number] = [];
@@ -131,6 +138,16 @@ export function applyStep(
   direction: 'undo' | 'redo',
 ): boolean {
   return applyHistory(context, direction);
+}
+
+/** True when there is a step to take back or to repeat. */
+export function hasStep(
+  host: WarPropertyGrid,
+  direction: 'undo' | 'redo',
+): boolean {
+  const state = getState(host);
+  const steps = direction === 'undo' ? state.past : state.future;
+  return hasHistory(host) && steps.length > 0;
 }
 
 /** True when a frozen or sealed object was bound. */

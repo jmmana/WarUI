@@ -38,6 +38,10 @@ export interface PropertyRow {
   readonly expandable: boolean;
   readonly expanded: boolean;
   readonly circular: boolean;
+  /** Waiting for `apply()`. */
+  readonly pending: boolean;
+  /** Waiting for `beforeChange`. */
+  readonly busy: boolean;
   readonly changed: boolean;
   readonly message: string;
   /** Position in the parent array, when it is an item of one. */
@@ -218,7 +222,9 @@ export function createPropertyRow(
   const own = descriptor.bindingMode ?? parent.mode;
   const mode = own ?? options.host.bindingMode;
   const failed = parent.values.some((object) => isUnreadable(object, key));
-  const values = getShownValues(options, parent, key, id, mode);
+  const stored = getShownValues(options, parent, key, id, mode);
+  const waiting = options.state.pending.get(id);
+  const values = waiting ? stored.map(() => waiting.value) : stored;
   const value = values[0];
   const type =
     failed || isOpaque(value) ? 'opaque' : resolveType(descriptor, value);
@@ -256,6 +262,8 @@ export function createPropertyRow(
     mode,
     inherited: own,
     expandable,
+    pending: Boolean(waiting),
+    busy: options.state.busy.has(id),
     expanded: expandable && options.state.open.has(id),
     circular,
     changed: isChanged(options, path, descriptor, values),

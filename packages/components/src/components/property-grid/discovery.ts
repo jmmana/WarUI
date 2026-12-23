@@ -81,8 +81,7 @@ export function getKeys(
     (key) =>
       !own.includes(key) &&
       isSafeKey(key) &&
-      !Object.hasOwn(target, key) &&
-      !(key in target),
+      typeof Object.getOwnPropertyDescriptor(target, key)?.value !== 'function',
   );
   return sortKeys([...own, ...declared], options.order);
 }

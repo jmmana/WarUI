@@ -1,4 +1,4 @@
-/** Writing one edit into the objects, and telling the host about it. */
+/** Writing edits into the objects, and telling the host about them. */
 import { getRegion, isControlled, warnOnce } from './binding.js';
 import {
   createPublicPath,
@@ -22,13 +22,20 @@ import {
 import type { GridContext } from './features/grid.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
+let batches = 0;
+
+/** A new id shared by the records of one batch. */
+export const createBatchId = (): string => `batch-${++batches}`;
+
 /** In place only when asked, allowed and not owned by the host. */
 function isInPlace(
   state: GridState,
   host: WarPropertyGrid,
-  path: readonly string[],
+  edits: readonly Edit[],
 ): boolean {
-  const locked = state.targets.some((target) => isLockedPath(target, path));
+  const locked = edits.some(({ path }) =>
+    state.targets.some((target) => isLockedPath(target, path)),
+  );
   if (locked) state.frozen = true;
   if (host.updateStrategy !== 'mutate' || isControlled(host)) return false;
   if (!locked) return true;
@@ -40,18 +47,34 @@ function isInPlace(
   return false;
 }
 
-/** The next objects with the value written; undefined when a write failed. */
+/** One object with every edit written; an edit may leave it as it is. */
+export function createWritten(
+  target: object,
+  edits: readonly Edit[],
+  index: number,
+  mutate: boolean,
+  define: boolean,
+): object {
+  return edits.reduce(
+    (next, edit) =>
+      edit.skip?.[index]
+        ? next
+        : setPath(next, edit.path, edit.after[index], mutate, define),
+    target,
+  );
+}
+
+/** The next objects with the edits written; undefined when a write failed. */
 function createNext(
   state: GridState,
   host: WarPropertyGrid,
-  path: readonly string[],
-  values: readonly unknown[],
+  edits: readonly Edit[],
 ): object[] | undefined {
-  const mutate = isInPlace(state, host, path);
+  const mutate = isInPlace(state, host, edits);
   const define = host.writeVia === 'defineProperty';
   try {
     return state.targets.map((target, i) =>
-      setPath(target, path, values[i], mutate, define),
+      createWritten(target, edits, i, mutate, define),
     );
   } catch {
     return undefined;
@@ -70,7 +93,8 @@ function storeNext(
   }
   // Known before the host gets them, so they do not start a new history.
   state.targets = next;
-  if (host.objects?.length) host.objects = next;
+  if (host.targets?.length) host.targets = next;
+  else if (host.objects?.length) host.objects = next;
   else if (host.value !== undefined) host.value = next[0];
   else host.heldValue = next[0];
 }
@@ -94,57 +118,128 @@ function checkRejection(
   });
 }
 
-/** `onPropertyChange`, then `war-value-change` and `onValueChange`. */
-function sendChange(
+const isMixed = (edit: Edit) =>
+  edit.before.some((value) => !isEqual(value, edit.before[0]));
+
+/** `war-change` for every edit; false when the host cancels one of them. */
+function isAccepted(
   context: GridContext,
-  edit: Edit,
-  next: readonly object[],
-  record: ChangeRecord,
-): void {
-  const { host } = context;
-  const value = host.objects?.length ? next : next[0];
-  host.onPropertyChange?.(record);
-  context.emit('value-change', { value, path: record.path });
-  const [written] = edit.after;
-  host.onValueChange?.(
-    host.emitMode === 'updater'
-      ? (previous: object) => setPath(previous, edit.path, written, false)
-      : value,
-    record,
+  edits: readonly Edit[],
+  source: WarPropertyChangeSource,
+): boolean {
+  return edits.every((edit) =>
+    context.emit(
+      'change',
+      {
+        path: edit.path,
+        oldValue: isMixed(edit) ? undefined : edit.before[0],
+        value: edit.after[0],
+        source,
+      },
+      { cancelable: true },
+    ),
   );
 }
 
-/** Sends `war-change`, writes, and reports the change. */
-export function applyChange(
+interface Written {
+  readonly edits: readonly Edit[];
+  readonly next: readonly object[];
+  readonly source: WarPropertyChangeSource;
+  readonly batchId?: string;
+}
+
+/** One record per edit, or one per edited object when several are bound. */
+function createRecords(context: GridContext, written: Written): ChangeRecord[] {
+  const { edits, next, source } = written;
+  const many = Boolean(
+    context.host.targets?.length || context.host.objects?.length,
+  );
+  const batchId =
+    written.batchId ?? (next.length > 1 ? createBatchId() : undefined);
+  const root = many ? next : next[0];
+  return edits.flatMap((edit) =>
+    next.flatMap((object, i) =>
+      edit.skip?.[i]
+        ? []
+        : [
+            {
+              path: createPublicPath(object, edit.path),
+              prev: edit.before[i],
+              next: getPath(object, edit.path),
+              source,
+              root,
+              ...(batchId && { batchId }),
+              ...(many && { target: i }),
+            },
+          ],
+    ),
+  );
+}
+
+/** `onArrayChange` with `set` for each edited item of an array. */
+function sendItemChanges(context: GridContext, written: Written): void {
+  const { host } = context;
+  const [first] = written.next;
+  for (const { path, after } of written.edits) {
+    const parent = path.slice(0, -1);
+    if (!parent.length || !Array.isArray(getPath(first, parent))) continue;
+    host.onArrayChange?.({
+      type: 'set',
+      path: createPublicPath(first, parent),
+      index: Number(path.at(-1)),
+      value: after[0],
+    });
+  }
+}
+
+/** `onPropertyChange`, then `war-value-change` and `onValueChange`. */
+function sendChange(context: GridContext, written: Written): void {
+  const { host } = context;
+  const { edits, next } = written;
+  const records = createRecords(context, written);
+  sendItemChanges(context, written);
+  for (const record of records) host.onPropertyChange?.(record);
+  const many = Boolean(host.targets?.length || host.objects?.length);
+  const value = many ? next : next[0];
+  const [first] = records;
+  context.emit('value-change', {
+    value,
+    path: first?.path,
+    records,
+    batchId: first?.batchId,
+  });
+  const define = host.writeVia === 'defineProperty';
+  host.onValueChange?.(
+    host.emitMode === 'updater'
+      ? (previous: object) => createWritten(previous, edits, 0, false, define)
+      : value,
+    records.at(-1)!,
+    records,
+  );
+}
+
+/** Sends `war-change`, writes every edit at once, and reports the change. */
+export function applyChanges(
   context: GridContext,
-  edit: Edit,
+  edits: readonly Edit[],
   source: WarPropertyChangeSource,
+  batchId?: string,
 ): boolean {
   const { host } = context;
   const state = getState(host);
-  const { path, after } = edit;
-  const mixed = edit.before.some((v) => !isEqual(v, edit.before[0]));
-  const prev = mixed ? undefined : edit.before[0];
-  const accepted = context.emit(
-    'change',
-    { path, oldValue: prev, value: after[0], source },
-    { cancelable: true },
-  );
-  const next = accepted ? createNext(state, host, path, after) : undefined;
+  const accepted = isAccepted(context, edits, source);
+  const next = accepted ? createNext(state, host, edits) : undefined;
   host.requestUpdate();
   if (!next) return false;
   const controlled = isControlled(host);
   storeNext(state, host, next);
-  const written = getPath(next[0], path);
-  const id = getRowId(path);
-  if (state.sent.has(id)) state.sent.set(id, written);
-  sendChange(context, edit, next, {
-    path: createPublicPath(next[0], path),
-    prev,
-    next: written,
-    source,
-    root: host.objects?.length ? next : next[0],
-  });
-  if (controlled) checkRejection(context, path, written);
+  for (const { path } of edits) {
+    const id = getRowId(path);
+    if (state.sent.has(id)) state.sent.set(id, getPath(next[0], path));
+  }
+  sendChange(context, { edits, next, source, batchId });
+  if (controlled)
+    for (const { path } of edits)
+      checkRejection(context, path, getPath(next[0], path));
   return true;
 }

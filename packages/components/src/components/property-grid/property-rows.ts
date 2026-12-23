@@ -30,6 +30,8 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
   if (!first) return [];
   const list = (object: object) =>
     getKeys(object, parent.descriptors, options.host.discovery);
+  if (options.host.multiMode === 'union')
+    return [...new Set(parent.values.flatMap(list))];
   return list(first).filter((key) => {
     const descriptor = getDescriptor(parent, key);
     const type = resolveType(descriptor, getPath(first, [key]));
@@ -45,7 +47,8 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
 function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
   const array = Array.isArray(parent.values[0]);
   const keys = array
-    ? (parent.values[0] as unknown[]).map((_, index) => String(index))
+    ? // `from` also visits the holes of a sparse array.
+      Array.from(parent.values[0] as unknown[], (_, index) => String(index))
     : getSharedKeys(options, parent).filter((key) =>
         isShown(getDescriptor(parent, key), parent.values),
       );

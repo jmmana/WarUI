@@ -39,3 +39,38 @@ export async function renderPropertyGrid(
   await grid.updateComplete;
   return grid;
 }
+
+/** Adds a button under the grid of an example. */
+export function addButton(
+  target: HTMLElement,
+  label: string,
+  run: () => unknown,
+): void {
+  const button = target.ownerDocument.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', () => void run());
+  target.append(button);
+}
+
+/**
+ * Adds a block of text under the grid; returns how to set it. With `log`, every
+ * call adds a line and it is announced.
+ */
+export function addPanel(
+  target: HTMLElement,
+  label: string,
+  log = false,
+): (text: string) => void {
+  const panel = target.ownerDocument.createElement('pre');
+  panel.setAttribute('aria-label', label);
+  if (log) {
+    panel.setAttribute('role', 'log');
+    panel.setAttribute('aria-live', 'polite');
+  }
+  panel.style.whiteSpace = 'pre-wrap';
+  target.append(panel);
+  return (text) => {
+    panel.textContent = log && panel.textContent ? `${panel.textContent}\n${text}` : text;
+  };
+}

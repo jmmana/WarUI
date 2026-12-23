@@ -6,17 +6,14 @@ import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { PropertyGridApi } from './property-grid-api.js';
+import { PropertyGridOptions } from './property-grid-options.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 import type * as Grid from './features/grid.js';
 import { propertyGridStyles } from './property-grid-styles.js';
 import type {
-  ChangeRecord,
-  WarPropertyBindingMode,
   WarPropertyDescriptors,
-  WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
   WarPropertyPath,
@@ -52,14 +49,14 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{value: unknown, path: WarPropertyPath}>} war-value-change - A value changed; `value` is the new root (or the new `objects`).
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  */
-export class WarPropertyGrid extends PropertyGridApi {
+export class WarPropertyGrid extends PropertyGridOptions {
   static readonly formAssociated = true;
 
   static override styles = [WarElement.styles, propertyGridStyles];
 
   static override features = defineFeatures({
     grid: {
-      props: { value: undefined, defaultValue: undefined, objects: undefined },
+      props: { value: undefined, defaultValue: undefined, objects: undefined, targets: undefined },
       load: () => import('./features/grid.js'),
     },
     editors: { props: {}, load: () => import('./features/editors.js') },
@@ -72,15 +69,6 @@ export class WarPropertyGrid extends PropertyGridApi {
 
   static override properties = {
     value: { attribute: false, hasChanged: () => true },
-    defaultValue: { attribute: false },
-    onValueChange: { attribute: false },
-    onPropertyChange: { attribute: false },
-    controlled: { type: Boolean },
-    bindingMode: { type: String, attribute: 'binding-mode' },
-    pathSyntax: { type: String, attribute: 'path-syntax' },
-    discovery: { attribute: false },
-    writeVia: { type: String, attribute: 'write-via' },
-    emitMode: { type: String, attribute: 'emit-mode' },
     objects: { attribute: false },
     descriptors: { attribute: false },
     editors: { attribute: false },
@@ -99,37 +87,6 @@ export class WarPropertyGrid extends PropertyGridApi {
     isFormDisabled: { state: true },
   };
 
-  /**
-   * The object to edit when the grid keeps its own copy (uncontrolled). Read
-   * once: later changes do not reset the grid.
-   */
-  declare defaultValue: object | undefined;
-  /**
-   * Receives the next root value (or an updater, see `emitMode`) and the
-   * change record. With `value`, it makes the grid controlled.
-   * @ignore
-   */
-  declare onValueChange:
-    ((value: never, record: ChangeRecord) => void) | undefined;
-  /**
-   * Receives each change record, before `onValueChange`.
-   * @ignore
-   */
-  declare onPropertyChange: ((record: ChangeRecord) => void) | undefined;
-  /**
-   * The host owns `value`: the grid only proposes changes, in
-   * `war-value-change`, and shows what `value` holds.
-   */
-  declare controlled: boolean;
-  declare bindingMode: WarPropertyBindingMode;
-  /** How text paths are read: `a.b[0]` or the JSON Pointer `/a/b/0`. */
-  declare pathSyntax: 'dot' | 'jsonPointer';
-  /** Which keys become rows. */
-  declare discovery: WarPropertyDiscovery | undefined;
-  /** `defineProperty` writes data properties without calling inherited setters. */
-  declare writeVia: 'setter' | 'defineProperty';
-  /** What `onValueChange` receives: the next value or `(previous) => next`. */
-  declare emitMode: 'value' | 'updater';
   /** Several objects edited at once; when set, `value` is not used. */
   declare objects: readonly object[] | undefined;
   declare descriptors: WarPropertyDescriptors | undefined;
@@ -162,12 +119,6 @@ export class WarPropertyGrid extends PropertyGridApi {
   constructor() {
     super();
     this.value = undefined;
-    this.defaultValue = undefined;
-    this.controlled = false;
-    this.bindingMode = 'twoWay';
-    this.pathSyntax = 'dot';
-    this.writeVia = 'setter';
-    this.emitMode = 'value';
     this.objects = undefined;
     this.descriptors = undefined;
     this.editors = undefined;
@@ -229,9 +180,14 @@ export class WarPropertyGrid extends PropertyGridApi {
     };
   }
 
+  /** The objects edited at once. */
+  #list(): readonly object[] {
+    return (this.targets?.length ? this.targets : this.objects) ?? [];
+  }
+
   /** Submits the edited object (or objects) as JSON. */
   #updateFormValue(): void {
-    const value = this.objects ?? this.getValue();
+    const value = this.targets ?? this.objects ?? this.getValue();
     let text: string | null = null;
     try {
       if (value && !this.disabled && !this.isFormDisabled)
@@ -246,10 +202,10 @@ export class WarPropertyGrid extends PropertyGridApi {
     super.willUpdate(changed);
     this.heldValue ??= this.defaultValue;
     // Asked here too, so that a failed download shows Retry.
-    const given = ['value', 'defaultValue', 'objects'].some((name) =>
+    const given = ['value', 'defaultValue', 'objects', 'targets'].some((name) =>
       changed.has(name),
     );
-    const needed = given && (this.getValue() || this.objects?.length);
+    const needed = given && (this.getValue() || this.#list().length);
     if (needed && !this.feature('grid')) void this.loadGrid();
   }
 
@@ -260,7 +216,7 @@ export class WarPropertyGrid extends PropertyGridApi {
   }
 
   override render() {
-    if (!this.getValue() && !this.objects?.length)
+    if (!this.getValue() && !this.#list().length)
       return html`<slot name="empty"
         ><p part="status">
           ${this.createContext().text('propertyGridEmpty')}

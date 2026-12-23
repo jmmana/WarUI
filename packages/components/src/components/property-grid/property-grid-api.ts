@@ -33,9 +33,65 @@ export abstract class PropertyGridApi extends WarElement {
     return grid;
   }
 
+  /** Runs now when the code is here, so that `transaction` sees each write. */
   async #run<T>(run: Run<T>, fallback: Awaited<T>): Promise<Awaited<T>> {
-    const grid = await this.loadGrid();
+    const grid =
+      featureModule<typeof Grid>(this, 'grid') ?? (await this.loadGrid());
     return grid ? await run(grid, this.createContext()) : fallback;
+  }
+
+  /** Reads from the grid code; before it is there, `fallback`. */
+  #read<T>(read: (grid: typeof Grid, host: WarPropertyGrid) => T, fallback: T) {
+    const grid = featureModule<typeof Grid>(this, 'grid');
+    return grid ? read(grid, this as unknown as WarPropertyGrid) : fallback;
+  }
+
+  /** True when a value differs from the clean copy. */
+  get isDirty(): boolean {
+    return this.#read((grid, host) => grid.isDirty(host), false);
+  }
+
+  /** True when edits wait for `apply()`. */
+  get hasPendingChanges(): boolean {
+    return this.#read((grid, host) => grid.getPendingCount(host) > 0, false);
+  }
+
+  get canUndo(): boolean {
+    return this.#read((grid, host) => grid.hasStep(host, 'undo'), false);
+  }
+
+  get canRedo(): boolean {
+    return this.#read((grid, host) => grid.hasStep(host, 'redo'), false);
+  }
+
+  /** The paths that differ from the clean copy. */
+  getDirtyPaths(): (string | symbol)[][] {
+    return this.#read((grid, host) => grid.getDirtyPaths(host), []);
+  }
+
+  /** The differences as paths, an RFC 6902 patch or a merge patch. */
+  getDiff(format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths'): unknown {
+    return this.#read((grid, host) => grid.getDiff(host, format), undefined);
+  }
+
+  /** Takes the values as they are now as the clean ones. */
+  markClean(): void {
+    this.#read((grid, host) => grid.markClean(host), undefined);
+  }
+
+  /** Writes what waits in the `manual` commit mode, as one change. */
+  apply(): Promise<boolean> {
+    return this.#run((grid, c) => grid.applyPending(c), false);
+  }
+
+  /** Forgets what waits in the `manual` commit mode. */
+  discard(): void {
+    void this.#run((grid, c) => grid.applyDiscard(c), undefined);
+  }
+
+  /** Runs `run`; its writes are one change, one undo step, or nothing. */
+  transaction(run: () => unknown): Promise<boolean> {
+    return this.#run((grid, c) => grid.applyTransaction(c, run), false);
   }
 
   /** The edited object, with every committed change. */

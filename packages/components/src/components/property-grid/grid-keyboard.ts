@@ -2,7 +2,8 @@
 import { nextRovingIndex } from '../../controllers/roving-tabindex.js';
 import type { GridRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
-import { applyDefault, applyHistory } from './property-commit.js';
+import { applyDefault, applyValue } from './property-commit.js';
+import { applyHistory, hasHistory } from './history.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { getText } from './editor-render.js';
@@ -107,6 +108,7 @@ function handleTypeAhead(press: Press): boolean {
 /** Ctrl or Cmd with Z or Y. */
 function handleHistory({ context, event }: Press): boolean {
   if (!(event.ctrlKey || event.metaKey) || context.host.readOnly) return false;
+  if (!hasHistory(context.host)) return false;
   const key = event.key.toLowerCase();
   const redo = (key === 'z' && event.shiftKey) || key === 'y';
   if (key !== 'z' && !redo) return false;
@@ -170,6 +172,10 @@ function handleEditorKey(press: Press): boolean {
   if (key === 'Escape') {
     const state = getState(context.host);
     state.drafts.delete(row.id);
+    state.typing = undefined;
+    const start = state.editing;
+    if (context.host.commitMode === 'input' && start?.id === row.id)
+      applyValue(context, (row as PropertyRow).path, start.value, 'user');
     // Setting the value by code keeps `change` from firing on blur.
     if (input.matches('textarea, input:not([type=checkbox], [type=color])'))
       input.value = input.dataset.value ?? getText(row as PropertyRow);

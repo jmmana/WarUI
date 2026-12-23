@@ -8,6 +8,8 @@ export interface Edit {
   readonly path: readonly string[];
   readonly before: readonly unknown[];
   readonly after: readonly unknown[];
+  /** True for the objects that keep what they have. */
+  readonly skip?: readonly boolean[];
 }
 
 /** Text typed into an editor that was not accepted. */
@@ -47,6 +49,16 @@ export interface GridState {
   discovery: unknown;
   /** The editor holding text that was not committed yet. */
   typing: HTMLElement | undefined;
+  /** The value of the row whose editor got the focus. */
+  editing: { id: string; value: unknown } | undefined;
+  /** Edits waiting for `apply()`, by row id. */
+  readonly pending: Map<string, { path: readonly string[]; value: unknown }>;
+  /** The open transaction. */
+  batch: { edits: Edit[]; failed: boolean; error: string } | undefined;
+  /** Rows waiting for `beforeChange`, with the edit they wait for. */
+  readonly busy: Map<string, object>;
+  /** What the host was last told. */
+  told: { pending: boolean; dirty: boolean; history: string };
 }
 
 const states = new WeakMap<WarPropertyGrid, GridState>();
@@ -57,6 +69,7 @@ export const getRowId = (path: readonly string[]): string =>
 
 /** The objects being edited. */
 export function getTargets(host: WarPropertyGrid): readonly object[] {
+  if (host.targets?.length) return host.targets;
   if (host.objects?.length) return host.objects;
   const root = host.value !== undefined ? host.value : host.heldValue;
   return root ? [root] : [];
@@ -82,6 +95,11 @@ function createState(): GridState {
     mode: '',
     discovery: undefined,
     typing: undefined,
+    editing: undefined,
+    pending: new Map(),
+    batch: undefined,
+    busy: new Map(),
+    told: { pending: false, dirty: false, history: '0,0' },
   };
 }
 
@@ -117,12 +135,16 @@ function applyTargets(
   state.future = [];
   state.drafts.clear();
   state.sent.clear();
+  state.pending.clear();
+  state.busy.clear();
 }
 
 /** The state of an element; new objects from outside start a new history. */
 export function getState(host: WarPropertyGrid): GridState {
   let state = states.get(host);
   if (!state) states.set(host, (state = createState()));
+  // A transaction works on its own copy until it ends.
+  if (state.batch) return state;
   copyDefault(host);
   const targets = getTargets(host);
   const same =

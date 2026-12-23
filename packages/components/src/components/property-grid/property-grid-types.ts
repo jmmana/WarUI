@@ -77,6 +77,8 @@ export interface WarPropertyDescriptor {
   /** Creates the element that "add" appends to an array. */
   readonly newItem?: () => unknown;
   readonly editor?: WarPropertyEditor;
+  /** Translates between the stored value and the text of the editor. */
+  readonly converter?: WarPropertyConverter;
   /** Overrides the grid's `bindingMode` for this property and its children. */
   readonly bindingMode?: WarPropertyBindingMode;
 }
@@ -145,10 +147,86 @@ export interface ChangeRecord {
   readonly source: WarPropertyChangeSource;
   /** The next root value; with `objects`, the next list. */
   readonly root: unknown;
+  /** Shared by the records written together. */
+  readonly batchId?: string;
+  /** Index of the edited object, when several are bound. */
+  readonly target?: number;
 }
 
 /** What `setProperty` may do besides writing. */
 export interface WarPropertySetOptions {
   /** Creates the missing objects of the path instead of throwing. */
   readonly createMissing?: boolean;
+}
+
+/** Text shown and typed for a stored value. */
+export interface WarPropertyConverter {
+  format(value: unknown, context: { readonly locale: string }): string;
+  /** Throws (or returns NaN) when the text is not valid. */
+  parse(text: string, context: { readonly locale: string }): unknown;
+}
+
+/** A text a converter refused. */
+export interface WarPropertyParseError {
+  readonly path: WarPropertyPath;
+  readonly text: string;
+  readonly message: string;
+}
+
+/** A change that `beforeChange` may stop or alter. */
+export interface ProposedChange {
+  readonly path: readonly (string | number | symbol)[];
+  readonly prev: unknown;
+  readonly next: unknown;
+  readonly source: WarPropertyChangeSource;
+}
+
+/** `reject` may carry the reason to announce; `value` replaces the value. */
+export type ChangeDecision =
+  | 'accept'
+  | 'reject'
+  | { readonly reject: string }
+  | { readonly value: unknown };
+
+/** What the array buttons and keys may do, and what "add" appends. */
+export interface WarPropertyArrayOptions {
+  readonly allowAdd?: boolean;
+  readonly allowRemove?: boolean;
+  readonly allowReorder?: boolean;
+  readonly itemFactory?: (
+    path: readonly (string | number | symbol)[],
+    list: readonly unknown[],
+  ) => unknown;
+}
+
+/** One change of an array. */
+export interface WarPropertyArrayChange {
+  readonly type: 'insert' | 'remove' | 'move' | 'set';
+  readonly path: readonly (string | number | symbol)[];
+  readonly index: number;
+  /** New position of a moved item. */
+  readonly to?: number;
+  readonly value?: unknown;
+}
+
+/** One operation of an RFC 6902 JSON Patch. */
+export interface WarPropertyPatchOperation {
+  readonly op: 'add' | 'remove' | 'replace' | 'move';
+  readonly path: string;
+  readonly from?: string;
+  readonly value?: unknown;
+}
+
+/** The built-in history; on by default, with 100 steps. */
+export interface WarPropertyHistoryOptions {
+  readonly enabled?: boolean;
+  readonly limit?: number;
+}
+
+export interface WarPropertyHistoryState {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  /** Steps that can be undone and redone. */
+  readonly past: number;
+  readonly future: number;
 }

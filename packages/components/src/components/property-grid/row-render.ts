@@ -3,7 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyDefault } from './property-commit.js';
-import { renderEditor } from './editor-render.js';
+import { getErrorId, renderEditor } from './editor-render.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
 
@@ -46,6 +46,18 @@ export function renderCategory(
       <span class="count">${row.count}</span>
     </div>
   </div>`;
+}
+
+/** What a screen reader adds about the value of a row. */
+function describeRow(context: GridContext, row: PropertyRow): string {
+  return [
+    row.computed && 'propertyGridComputed',
+    row.pending && 'propertyGridPending',
+    row.changed && !row.pending && 'propertyGridModified',
+    row.mixed && 'propertyGridMixed',
+  ]
+    .flatMap((key) => (key ? [context.text(key)] : []))
+    .join(', ');
 }
 
 /** True when the user cannot edit the row. */
@@ -110,6 +122,7 @@ export function renderRow(
   const tab = active ? 0 : -1;
   const parts = ['row'];
   if (row.changed) parts.push('changed');
+  if (row.pending) parts.push('pending');
   if (row.message) parts.push('invalid');
   if (active) parts.push('active');
   return html`<div
@@ -118,6 +131,7 @@ export function renderRow(
     data-row=${row.id}
     tabindex=${tab}
     aria-level=${row.level}
+    aria-busy=${row.busy ? 'true' : nothing}
     aria-expanded=${row.expandable ? String(row.expanded) : nothing}
     style="--_level:${row.level - 1}"
   >
@@ -126,14 +140,14 @@ export function renderRow(
       part="value"
       role="gridcell"
       aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
-      aria-description=${row.computed ? context.text('propertyGridComputed') : nothing}
+      aria-description=${describeRow(context, row) || nothing}
     >
       <div class="line">
         ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>
       ${
         row.message
-          ? html`<div part="error" id="error-${row.path.join('-')}">
+          ? html`<div part="error" id=${getErrorId(row)}>
               ${row.message}
             </div>`
           : nothing
