@@ -133,7 +133,8 @@ export class OverlayController implements ReactiveController {
     }
   }
 
-  close(reason: OverlayCloseReason = 'api'): boolean {
+  /** Pass `asked` when the host has already announced `before-close` itself. */
+  close(reason: OverlayCloseReason = 'api', asked = false): boolean {
     const layer = this.active;
     if (
       !layer ||
@@ -143,7 +144,7 @@ export class OverlayController implements ReactiveController {
       return false;
     this.closing = true;
     try {
-      if (!this.emit('before-close', { reason }, true)) return false;
+      if (!asked && !this.emit('before-close', { reason }, true)) return false;
       this.finish(
         reason,
         reason !== 'outside-pointer' && reason !== 'focus-leave',
