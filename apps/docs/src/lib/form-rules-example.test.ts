@@ -75,7 +75,9 @@ describe('FORM-A03 rule examples', () => {
 
   it('F05 refuses the bad samples', async () => {
     const mail = await render('FORM-A03-F05', { sample: 'ana@@example' });
-    expect(getError(mail, 'email')).toBe('Enter an email address like name@example.com.');
+    expect(getError(mail, 'email')).toBe(
+      'Enter an email address like name@example.com.',
+    );
     const local = { sample: 'http://localhost' };
     const site = await render('FORM-A03-F05', local);
     expect(getError(site, 'website')).toBeDefined();
@@ -104,5 +106,14 @@ describe('FORM-A03 rule examples', () => {
     const boom = await render('FORM-A03-F07', { boom: true });
     await type(boom, 'coupon', 'x');
     expect(boom.querySelector('pre')!.textContent).toContain('broke');
+  });
+
+  it('F09 logs why each check ran', async () => {
+    const target = await render('FORM-A03-F09', { code: 'change' });
+    await type(target, 'name', 'a');
+    await type(target, 'code', '1');
+    const log = target.querySelector('pre')!.textContent;
+    expect(log).toContain('code: change');
+    expect(log).not.toContain('name:');
   });
 });
