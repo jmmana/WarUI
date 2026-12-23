@@ -125,6 +125,22 @@ describe('war-geo-map key bindings', () => {
     expect(hit(map, { key: 'g' })).toBe(false);
   });
 
+  it('binds again a key that was removed', async () => {
+    const map = await mountKeys({ keyboard: { preset: 'vim' } });
+    map.interactions.keyboard.removeBinding({ key: 'h' });
+    await map.updateComplete;
+    expect(map.interactions.keyboard.getBindings()).not.toContainEqual(
+      expect.objectContaining({ key: 'h' }),
+    );
+    map.interactions.keyboard.addBinding({ key: 'h', action: 'zoomIn' });
+    await map.updateComplete;
+    expect(hit(map, { key: 'h' })).toBe(true);
+    expect(map.getView().zoom).toBeCloseTo(1.5);
+    map.interactions.keyboard.removeBinding({ action: 'zoomIn' });
+    await map.updateComplete;
+    expect(hit(map, { key: 'h' })).toBe(false);
+  });
+
   it('works with every binding removed', async () => {
     const map = await mountKeys({
       keyboard: {

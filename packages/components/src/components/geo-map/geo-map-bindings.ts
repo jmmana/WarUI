@@ -100,6 +100,13 @@ export function resolveBindings(options: WarGeoKeyboardOptions): {
   const conflicts: GeoBindingConflict[] = [];
   const preset = PRESETS[options.preset ?? 'default'] ?? COMMON;
   for (const binding of preset) own.set(getCombo(binding), binding);
+  // Taken from the preset first: a key added again afterwards stays.
+  for (const gone of options.removed ?? []) {
+    const combo = gone.key || gone.code ? getCombo(gone) : '';
+    for (const [key, binding] of own)
+      if (combo ? key === combo : binding.action === gone.action)
+        own.delete(key);
+  }
   for (const binding of options.bindings ?? []) {
     if (isReserved(binding)) {
       conflicts.push({ reason: 'reserved', binding });
@@ -110,12 +117,6 @@ export function resolveBindings(options: WarGeoKeyboardOptions): {
     if (before && before.action !== binding.action)
       conflicts.push({ reason: 'duplicate', binding, previous: before.action });
     own.set(combo, binding);
-  }
-  for (const gone of options.removed ?? []) {
-    const combo = gone.key || gone.code ? getCombo(gone) : '';
-    for (const [key, binding] of own)
-      if (combo ? key === combo : binding.action === gone.action)
-        own.delete(key);
   }
   const bindings = [...own.values()].filter(
     (binding) => options.singleKeys !== false || !isSingleKey(binding),

@@ -12,7 +12,14 @@ registerMessages('geoMap', 'en', en);
 
 /** How long a slow resolver is waited for. */
 const PATIENCE = 2000;
-const GESTURES = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'click'];
+const GESTURES = [
+  'pointerdown',
+  'pointermove',
+  'wheel',
+  'keydown',
+  'click',
+  'war-user-key',
+];
 
 /** The name the resolver gives; empty when it fails or takes too long. */
 async function getPlaceName(

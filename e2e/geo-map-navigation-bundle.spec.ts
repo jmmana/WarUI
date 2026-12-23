@@ -138,7 +138,7 @@ for (const [bundler, load] of [
       await page.keyboard.press('KeyD');
       await page.keyboard.press('0');
       await expect.poll(() => getZoom(page)).toBe(1);
-      expect(errors).toEqual([]);
+      expect(errors.join('\n')).toBe('');
     });
 
     test('plays, pauses and is interrupted by a drag', async ({ page }) => {
@@ -161,6 +161,6 @@ for (const [bundler, load] of [
       await bar.getByRole('button', { name: 'Play' }).click();
       await expect(bar).toContainText('Step 2 of 2');
       await expect.poll(() => getZoom(page)).toBeCloseTo(4);
-      expect(errors).toEqual([]);
+      expect(errors.join('\n')).toBe('');
     });
   });

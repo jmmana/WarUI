@@ -7,6 +7,22 @@ import type {
   WarGeoKeyboardOptions,
 } from './geo-map-types.js';
 
+/** The key `gone` names, or without one the action. */
+function isSameKey(
+  item: WarGeoKeyBinding,
+  gone: Partial<WarGeoKeyBinding>,
+): boolean {
+  if (!gone.key && !gone.code) return item.action === gone.action;
+  return (
+    item.key?.toLowerCase() === gone.key?.toLowerCase() &&
+    item.code === gone.code &&
+    !item.ctrlKey === !gone.ctrlKey &&
+    !item.metaKey === !gone.metaKey &&
+    !item.altKey === !gone.altKey &&
+    !item.shiftKey === !gone.shiftKey
+  );
+}
+
 /** Builds the object `map.interactions` answers with. */
 export function createInteractions(
   host: GeoMapHost,
@@ -25,10 +41,7 @@ export function createInteractions(
         change({
           removed: [...(keyboard.removed ?? []), binding],
           bindings: keyboard.bindings?.filter(
-            (item) =>
-              item.key !== binding.key ||
-              item.code !== binding.code ||
-              (binding.action !== undefined && item.action !== binding.action),
+            (item) => !isSameKey(item, binding),
           ),
         }),
       getBindings: () =>

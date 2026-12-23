@@ -82,7 +82,7 @@ export interface WarGeoKeyboardOptions {
   preset?: 'default' | 'wasd' | 'vim';
   /** Added over the preset; the same key replaces it. */
   bindings?: readonly WarGeoKeyBinding[];
-  /** Keys taken away from the preset and from `bindings`. */
+  /** Keys, or actions, taken away from the preset. */
   removed?: readonly Partial<WarGeoKeyBinding>[];
   /** Named actions of your own. */
   actions?: Readonly<Record<string, WarGeoKeyAction>>;

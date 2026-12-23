@@ -48,6 +48,11 @@ export function handleClick(host: GeoMapHost, event: MouseEvent): void {
   }
 }
 
+/** Says that the move to come is the user's, though its key was pressed before. */
+function handleLateKey(host: GeoMapHost): void {
+  host.renderRoot.dispatchEvent(new Event('war-user-key'));
+}
+
 /** Hands any key to the bindings, keeping a plain one from the page meanwhile. */
 function handleBoundKey(host: GeoMapHost, event: KeyboardEvent): void {
   const target = getTarget(event.target);
@@ -56,7 +61,10 @@ function handleBoundKey(host: GeoMapHost, event: KeyboardEvent): void {
   handleFeatureCall<typeof import('./features/bindings.js')>(
     host,
     'bindings',
-    (bindings) => bindings.handleKey(host, event, target),
+    (bindings) => {
+      handleLateKey(host);
+      bindings.handleKey(host, event, target);
+    },
   );
 }
 
@@ -80,6 +88,9 @@ export function handleKeyDown(host: GeoMapHost, event: KeyboardEvent): void {
   handleFeatureCall<typeof import('./features/keyboard.js')>(
     host,
     'keyboard',
-    (keyboard) => void keyboard.handleKey(host, key, target),
+    (keyboard) => {
+      handleLateKey(host);
+      keyboard.handleKey(host, key, target);
+    },
   );
 }
