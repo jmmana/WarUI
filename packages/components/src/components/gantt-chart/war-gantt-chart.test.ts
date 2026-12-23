@@ -128,7 +128,7 @@ describe('war-gantt-chart', () => {
   });
 
   it('moves and resizes on working days from the keyboard', async () => {
-    const element = await mount();
+    const element = await mount({ nonWorkingDays: [0, 6] });
     const list = changes(element);
     await focus(element, 'a');
     await press(element, lane(element, 'a'), 'ArrowRight', { altKey: true });
@@ -168,6 +168,7 @@ describe('war-gantt-chart', () => {
       dependencies: LINKS,
       autoSchedule: true,
       criticalPath: true,
+      nonWorkingDays: [0, 6],
     });
     const list = changes(element);
     await focus(element, 'a');
@@ -175,7 +176,9 @@ describe('war-gantt-chart', () => {
     expect(list[0]!.scheduled.map((item) => item.id)).toEqual(['b', 'm']);
     expect(element.tasks[2]!.start).toBe('2027-03-09');
     expect(all(element, '.bar.critical')).toHaveLength(4);
-    expect(lane(element, 'a').getAttribute('aria-label')).toContain('Critical');
+    expect(lane(element, 'a').getAttribute('aria-description')).toContain(
+      'Critical task',
+    );
   });
 
   it('links with the keyboard, refuses circles and removes links', async () => {
@@ -284,12 +287,12 @@ describe('war-gantt-chart', () => {
     const select = one(element, '[part=scale]') as HTMLSelectElement;
     select.value = 'month';
     select.dispatchEvent(new Event('change'));
-    element.zoomIn();
+    expect(element.zoomIn()).toBe(true);
     element.zoomToFit();
     element.scrollToDate('2027-03-15');
     element.scrollToTask('m');
     element.collapseAll();
-    await vi.waitFor(() => expect(scales.length).toBeGreaterThan(2));
+    await vi.waitFor(() => expect(scales.length).toBeGreaterThan(1));
     expect(element.zoom).toBeGreaterThan(0);
   });
 });

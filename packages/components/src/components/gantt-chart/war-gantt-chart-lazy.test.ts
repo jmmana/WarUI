@@ -10,6 +10,8 @@ it('keeps a first click and a first key while their code loads', async () => {
   document.body.append(element);
   await element.updateComplete;
   const root = element.shadowRoot!;
+  const rows = () =>
+    root.querySelectorAll('[role=treegrid] [role=row][data-id]');
   const cell = root.querySelector<HTMLElement>('.row[data-id="p"] .name')!;
   const key = new KeyboardEvent('keydown', {
     key: 'ArrowLeft',
@@ -19,7 +21,7 @@ it('keeps a first click and a first key while their code loads', async () => {
   });
   cell.dispatchEvent(key);
   expect(key.defaultPrevented).toBe(true);
-  await vi.waitFor(() => expect(root.querySelectorAll('.row')).toHaveLength(1));
+  await vi.waitFor(() => expect(rows()).toHaveLength(1));
   root.querySelector<HTMLElement>('[data-toggle="p"]')!.click();
-  await vi.waitFor(() => expect(root.querySelectorAll('.row')).toHaveLength(2));
+  await vi.waitFor(() => expect(rows()).toHaveLength(2));
 });

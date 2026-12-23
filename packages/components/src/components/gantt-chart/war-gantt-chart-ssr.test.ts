@@ -22,7 +22,7 @@ describe('war-gantt-chart on the server', () => {
       ),
     );
     expect(out).toContain('role="treegrid"');
-    expect(out.match(/role="row"/g)).toHaveLength(3);
+    expect(out.match(/role="row"/g)).toHaveLength(6);
     expect(out).toContain('Design');
     expect(out).toContain('finish to start');
   });
