@@ -90,3 +90,10 @@ describeLazyFeature(
     ),
   (el) => Number(el.getValue()) !== 50,
 );
+
+describeLazyFeature(
+  'buttons',
+  { buttons: '' },
+  (el) => part(el, '[part="increment-button"]').click(),
+  (el) => Number(el.getValue()) === 51,
+);

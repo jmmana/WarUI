@@ -9,7 +9,7 @@ import { applyModelWithAdapter } from './slider-ssr.js';
 import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
 import { emitHoldEvent, emitSliderEvent } from './slider-events.js';
 import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout, createScheduledInterval } from './slider-clock.js';
-import { handleClearRepeatTimers } from './slider-buttons.js';
+import { handleClearRepeatTimers } from './slider-interaction-reset.js';
 import { handleCancelDrag } from './slider-drag.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
