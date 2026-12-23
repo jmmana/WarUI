@@ -227,3 +227,6 @@ export function resultsMessage(host: MultiSelectHost, n: number): string {
     return msInterpolate(template, { n }, host.locale || 'en');
   return new MsI18n(host.locale || 'en').plural('results', n);
 }
+
+/** The published name. */
+export { handleStateChange as afterStateChange };

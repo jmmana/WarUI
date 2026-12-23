@@ -193,3 +193,6 @@ function syncValidity(host: MultiSelectHost): void {
       host.input ?? undefined,
     );
 }
+
+/** The published name. */
+export { getDirty as dirty };

@@ -210,3 +210,6 @@ export function getSelectedItems(host: MultiSelectHost): unknown[] {
     .map((value) => getItemOfValue(host, value))
     .filter((item) => item !== undefined);
 }
+
+/** The published name. */
+export { getErrorsVisible as errorsVisible };
