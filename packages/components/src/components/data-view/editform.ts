@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { getEditorMode, getEditorStyle, getPopupTitle, isReplaceEditor, renderBackdrop } from './editoptions.js';
 
 type Key = string | number;
 type Item = Record<string, unknown>;
@@ -23,7 +24,7 @@ export interface WarDataViewEditorContext {
 declare module './edit.js' {
   interface WarDataViewEditing {
     /** Dialog, docked panel, or panel that replaces the view. */
-    editMode?: 'inline' | 'dialog' | 'panel' | 'replace';
+    editMode?: 'inline' | 'dialog' | 'popup' | 'panel' | 'form' | 'replace';
     formFields?: (string | WarDataViewFormField)[];
     editorTemplate?: (context: WarDataViewEditorContext) => TemplateResult;
     editorTitle?: (item: Item) => string;
@@ -106,8 +107,9 @@ export function openEditorForm(host: FormHost, key: Key): boolean {
     scroll: host.scrollTop,
     errors: [],
   });
-  host.toggleAttribute('data-editor-replace', options.editMode === 'replace');
+  host.toggleAttribute('data-editor-replace', isReplaceEditor(options));
   host.requestUpdate();
+  fire(host, 'editor-open', { key, item });
   void host.updateComplete.then(() =>
     host.shadowRoot
       ?.querySelector<HTMLElement>('[part="edit-form"] input:not([readonly])')
@@ -177,6 +179,7 @@ const focusables = (root: HTMLElement): HTMLElement[] => [
   ),
 ];
 
+/** The popup or panel editor, when one is open. */
 export function renderEditorForm(
   host: FormHost,
 ): TemplateResult | typeof nothing {
@@ -184,12 +187,13 @@ export function renderEditorForm(
   const options = host.editing;
   if (!form || !options) return nothing;
   const { mode, context, title, body }: { mode: string; context: WarDataViewEditorContext; title: string; body: TemplateResult; } = computeMode(options, form, host);
-  return html`<div
+  return html`${renderBackdrop(options, () => context.cancel())}<div
     part="edit-form"
+    style=${getEditorStyle(options)}
     role=${mode === 'dialog' ? 'dialog' : 'region'}
     aria-modal=${mode === 'dialog' ? 'true' : ''}
     aria-labelledby="war-edit-title"
-    data-mode=${options.editMode}
+    data-mode=${options.editMode ?? mode}
     @keydown=${(event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -207,7 +211,7 @@ export function renderEditorForm(
   >
     <h2 id="war-edit-title">${title}</h2>
     ${
-      options.editMode === 'replace'
+      isReplaceEditor(options)
         ? html`<button type="button" data-back @click=${() => context.cancel()}>
             Back
           </button>`
@@ -224,8 +228,7 @@ registerDataViewFeatures({
   saveEditorForm: saveEditorForm,
   renderEditorForm: renderEditorForm,
   beginEdit: ((host: FormHost, key: Key, field?: string, initial?: string) => {
-    const mode = host.editing?.editMode;
-    return mode && mode !== 'inline'
+    return getEditorMode(host.editing) !== 'inline'
       ? openEditorForm(host, key)
       : base?.(host as never, key, field, initial);
   }) as never,
@@ -233,8 +236,8 @@ registerDataViewFeatures({
 
 /** Computes mode for renderEditorForm. */
 function computeMode(options: WarDataViewEditing, form: Form, host: FormHost) {
-  const mode = options.editMode === 'dialog' ? 'dialog' : 'panel';
-  const title = options.editorTitle?.(form.draft) ??
+  const mode = getEditorMode(options) === 'dialog' ? 'dialog' : 'panel';
+  const title = getPopupTitle(options, form.draft) ??
     String(form.draft.name ?? form.draft.title ?? `Item ${String(form.key)}`);
   const context: WarDataViewEditorContext = {
     draft: form.draft,

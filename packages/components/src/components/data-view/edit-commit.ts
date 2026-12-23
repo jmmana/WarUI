@@ -6,7 +6,7 @@ export type Item = Record<string, unknown>;
 
 
 export interface WarDataViewEditing {
-  /** false disables every editor, including beginEdit(). Default true. */
+  /** false disables every editor, including handleEditBegin(). Default true. */
   editable?: boolean;
   /** Fields that can become editors; others never do. */
   editableFields?: string[];
@@ -52,6 +52,8 @@ export interface Session {
   value: unknown;
   initial?: string;
   errors: { field: string; message: string }[];
+  /** The value the async validator passed. */
+  passed?: unknown;
 }
 
 export const sessions = new WeakMap<object, Session>();
@@ -93,7 +95,7 @@ export const canEditField = (host: EditHost, field: string): boolean => {
 
 
 /** Opens an editor on a field; false when disabled, unknown or vetoed. */
-export function beginEdit(
+function handleEditBegin(
   host: EditHost,
   key: Key,
   field?: string,
@@ -108,7 +110,7 @@ export function beginEdit(
   if (!target || !canEditField(host, target)) return false;
   const current = sessions.get(host);
   if (current && !(current.key === key && current.field === target)) {
-    if (!commitEdit(host)) return false;
+    if (!applyEditCommit(host)) return false;
   } else if (current) return true;
   const detail = { item, key, field: target, value: item[target] };
   if (!fire(host, 'edit-start', detail, true)) return false;
@@ -161,8 +163,18 @@ export async function validateEdit(
 }
 
 
+/** Commits once the async validator passes the value still in the editor. */
+function applyAfterCheck(host: EditHost, session: Session): void {
+  const value = session.value;
+  void validateEdit(host).then((errors) => {
+    if (!errors || errors.length || sessions.get(host) !== session || !Object.is(session.value, value)) return;
+    session.passed = value;
+    applyEditCommit(host);
+  });
+}
+
 /** Writes the editor value to the item and closes the editor. */
-export function commitEdit(host: EditHost): boolean {
+function applyEditCommit(host: EditHost): boolean {
   const session = sessions.get(host);
   if (!session) return false;
   const item = host.getItemByKey?.(session.key) as Item | undefined;
@@ -177,6 +189,10 @@ export function commitEdit(host: EditHost): boolean {
       host.requestUpdate();
       return false;
     }
+  }
+  if (item && host.editing?.asyncValidator && !Object.is(session.passed, session.value)) {
+    applyAfterCheck(host, session);
+    return false;
   }
   sessions.delete(host);
   host.requestUpdate();
@@ -205,3 +221,7 @@ export function commitEdit(host: EditHost): boolean {
   rowOf(host, session.key)?.focus();
   return true;
 }
+
+export { applyEditCommit as commitEdit };
+
+export { handleEditBegin as beginEdit };

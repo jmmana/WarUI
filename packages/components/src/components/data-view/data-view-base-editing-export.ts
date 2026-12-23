@@ -50,6 +50,41 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
     return applySelection(getDataViewHost(this), key, event, source);
   }
 
+  /** Opens the editor the edit mode asks for; the same answer as beginEdit. */
+  openEditor(key: WarDataViewKey): boolean {
+    return this.beginEdit(key);
+  }
+
+  /** Closes the open editor and drops its draft. */
+  closeEditor(): void {
+    const host = getDataViewHost(this);
+    F.closeEditorForm?.(host, 'cancel');
+    F.cancelEdit?.(host);
+  }
+
+  /** Puts one item's changed fields back; false when it has none. */
+  resetItem(key: WarDataViewKey): boolean {
+    return F.resetItem?.(getDataViewHost(this), key) ?? false;
+  }
+
+  /** The same as `dataProvider`. */
+  get dataAdapter(): this['dataProvider'] {
+    return this.dataProvider;
+  }
+
+  set dataAdapter(value: this['dataProvider']) {
+    this.dataProvider = value;
+  }
+
+  /** The same as `optimistic`. */
+  get optimisticUpdates(): boolean {
+    return this.optimistic;
+  }
+
+  set optimisticUpdates(value: boolean) {
+    this.optimistic = value;
+  }
+
   beginEdit(key: WarDataViewKey, field?: string): boolean {
     const host = getDataViewHost(this);
     return applyFeatureCall(host, 'editing', () => F.beginEdit?.(host, key, field), false);

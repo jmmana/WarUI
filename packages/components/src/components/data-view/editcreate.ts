@@ -18,6 +18,7 @@ declare module './edit.js' {
 }
 
 interface CreateHost extends HTMLElement {
+  readonly updateComplete: Promise<unknown>;
   editing?: WarDataViewEditing;
   keyField: string;
   data: unknown;
@@ -57,6 +58,14 @@ export const forgetCreated = (host: object, keys?: Key[]): void => {
   if (!set) return;
   for (const key of keys ?? [...set]) set.delete(key);
 };
+
+/** The filtered entries plus any item still being created. */
+export function applyDrafts<T extends [Key, unknown]>(host: object, all: T[], shown: T[]): T[] {
+  const open = drafts.get(host);
+  if (!open?.size) return shown;
+  const present = new Set(shown.map(([key]) => key));
+  return [...all.filter(([key]) => open.has(key) && !present.has(key)), ...shown];
+}
 
 export const isDraft = (host: object, key: Key): boolean =>
   drafts.get(host)?.has(key) ?? false;
@@ -119,8 +128,21 @@ export function discardDraft(host: CreateHost, key: Key): boolean {
   return true;
 }
 
+/** Says when the filter or search hides the item just created. */
+function applyHiddenFlag(host: CreateHost, key: Key): void {
+  void host.updateComplete.then(() => {
+    const list = host as unknown as { visibleKeys?(): Key[] };
+    if (!list.visibleKeys || list.visibleKeys().includes(key)) return;
+    host.announcement = 'New item is hidden by the current filter';
+    host.dispatchEvent(
+      new CustomEvent('war-item-hidden', { detail: { key, reason: 'filter' }, bubbles: true, composed: true }),
+    );
+    host.requestUpdate();
+  });
+}
+
 /** Called when an editor closes; settles the draft it belonged to. */
-export function settleDraft(
+function applyDraftSettle(
   host: CreateHost,
   key: Key,
   outcome: 'commit' | 'cancel',
@@ -139,6 +161,7 @@ export function settleDraft(
   let set = created.get(host);
   if (!set) created.set(host, (set = new Set()));
   set.add(key);
+  applyHiddenFlag(host, key);
   host.dispatchEvent(
     new CustomEvent('war-item-create', {
       detail: { item: host.getItemByKey?.(key), key, temporary: true },
@@ -151,5 +174,8 @@ export function settleDraft(
 registerDataViewFeatures({
   addItem: addItem,
   isDraft: isDraft,
-  settleDraft: settleDraft,
+  applyDrafts: applyDrafts,
+  settleDraft: applyDraftSettle,
 });
+
+export { applyDraftSettle as settleDraft };
