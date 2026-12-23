@@ -3,6 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import type { WarDataView } from './war-data-view.js';
 import type { WarDataViewGroupContext } from './types.js';
+import type { WarDataViewGroupInfo } from './grouping.js';
 import { buildRowModel, heightOf, offsetOfRow, stateOf, type VirtualHost, type WarDataViewVirtualRow } from './groupvirtual-offsets.js';
 import { ariaForRow, measureRow, notifyVisibleRange, setFocusedRow, setStickyOffset, windowRows } from './groupvirtual-window.js';
 
@@ -75,7 +76,8 @@ function pinnedIndex(rows: WarDataViewVirtualRow[], start: number): number {
 }
 
 export function renderVirtualGroups(host: WarDataView, header: Header): TemplateResult {
-  const rows = buildRowModel(host as unknown as VirtualHost);
+  const contexts = host.localGroups;
+  const rows = buildRowModel(host as unknown as VirtualHost, {}, contexts as unknown as WarDataViewGroupInfo[]);
   const state = stateOf(host);
   const viewport = Math.min(host.clientHeight || 600, globalThis.innerHeight || 600);
   const view = windowRows(host as unknown as VirtualHost, rows, Math.max(0, host.scrollTop - state.base), viewport);
@@ -83,7 +85,7 @@ export function renderVirtualGroups(host: WarDataView, header: Header): Template
   const pinned = host.stickyGroupHeaders ? pinnedIndex(rows, view.start) : -1;
   const pinnedSize = pinned < 0 ? 0 : heightOf(host as unknown as VirtualHost, rows[pinned]!);
   setStickyOffset(host, pinned < 0 ? 0 : pinnedSize);
-  const groups = new Map(host.localGroups.map((group, at) => [group.key, { group, at }]));
+  const groups = new Map(contexts.map((group, at) => [group.key, { group, at }]));
   const shown = view.rows.map((row, i) => ({ row, index: view.start + i }));
   if (pinned >= 0) shown.unshift({ row: rows[pinned]!, index: pinned });
   const draw = ({ row, index }: (typeof shown)[number]): TemplateResult => {

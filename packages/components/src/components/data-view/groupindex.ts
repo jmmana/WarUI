@@ -11,6 +11,8 @@ export interface WarDataViewIndexBarConfig {
   alphabet?: string[] | 'auto';
   /** Locale used for upper-casing and ordering. */
   locale?: string;
+  /** Arrow keys pass over letters with no group. Default true. */
+  skipEmpty?: boolean;
 }
 export interface WarDataViewIndexJump {
   letter: string;
@@ -78,9 +80,9 @@ export function scrollToIndex(host: IndexHost, letter: string): boolean {
 }
 
 /** Arrow keys, Home and End move between the letters that have groups. */
-function moveLetter(event: KeyboardEvent): void {
+function moveLetter(event: KeyboardEvent, skipEmpty: boolean): void {
   const nav = event.currentTarget as HTMLElement;
-  const letters = [...nav.querySelectorAll<HTMLElement>('button[aria-disabled="false"]')];
+  const letters = [...nav.querySelectorAll<HTMLElement>(skipEmpty ? 'button[aria-disabled="false"]' : 'button')];
   const at = letters.indexOf(event.target as HTMLElement);
   const next: Record<string, number> = {
     ArrowUp: at - 1,
@@ -142,7 +144,7 @@ export function renderIndexBar(
     part="index-bar"
     aria-label="Index"
     data-position=${bar.position ?? 'end'}
-    @keydown=${moveLetter}
+    @keydown=${(event: KeyboardEvent) => moveLetter(event, bar.skipEmpty !== false)}
   >
     ${entries.map(
       ({ letter, group }) =>

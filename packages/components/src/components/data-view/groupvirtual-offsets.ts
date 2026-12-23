@@ -92,8 +92,9 @@ export function buildRowModel(
     detailKeys?: ReadonlySet<Key>;
     loadingGroups?: ReadonlySet<string>;
   } = {},
+  /** A caller that already has the groups on screen saves reading them again. */
+  groups: WarDataViewGroupInfo[] = host.getGroups(),
 ): WarDataViewVirtualRow[] {
-  const groups = host.getGroups();
   const rows: WarDataViewVirtualRow[] = [];
   const hidden: string[] = [];
   const siblings = new Map<string | undefined, number>();

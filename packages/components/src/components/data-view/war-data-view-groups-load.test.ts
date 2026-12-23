@@ -190,6 +190,13 @@ describe('F13 index bar', () => {
     expect(root(view).activeElement === letter(view, 0)).toBe(true);
   });
 
+  it('can be told to stop on empty letters too', async () => {
+    const view = await start({ groupOptions: { indexBar: { alphabet: ['A', 'B', 'Z', 'E'], skipEmpty: false } } });
+    letter(view, 1).focus();
+    press(letter(view, 1), 'ArrowDown');
+    expect(root(view).activeElement === letter(view, 2)).toBe(true);
+  });
+
   it('answers scrollToIndex asked before its code', async () => {
     const view = make({ data: directory, groupBy: 'initial', groupOptions: { indexBar: true } }, 200);
     const jumps = record(view, 'index-jump');
