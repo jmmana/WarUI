@@ -4,7 +4,7 @@
  * CSV, JSON, XLSX and later PDF or print share one event flow.
  */
 import type { GridExportOptions, GridExportScope } from './csv-export.js';
-import type { createGridEvents } from './events.js';
+import type { GridEventHub } from './events.js';
 
 export type ExportStartOptions = {
   -readonly [K in keyof Omit<GridExportOptions, 'format'>]: Omit<
@@ -105,7 +105,7 @@ export interface ExportRequest {
 
 export interface ExportRunHost {
   /** @internal */
-  readonly events: ReturnType<typeof createGridEvents>;
+  readonly events: GridEventHub;
   /** Override for tests and non-DOM hosts. */
   readonly download?: (blob: Blob, fileName: string) => boolean;
   /** Override for tests: opens a preview tab; returns false when it was blocked. */
