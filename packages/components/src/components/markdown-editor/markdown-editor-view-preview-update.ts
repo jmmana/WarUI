@@ -1,4 +1,5 @@
 /** Keeps the rendered preview in step with the text. */
+import { applyPreviewPatch } from './markdown-editor-preview-patch.js';
 import type { PropertyValues } from 'lit';
 import { mdRenderDoc } from './md-render.js';
 import type { MdSanitizeReport } from './md-sanitize.js';
@@ -58,6 +59,8 @@ export function setStale(editor: MarkdownEditorHost, value: boolean): void {
   if (editor.isStale !== value) editor.isStale = value;
 }
 
+export { applyPreviewPatch };
+
 /** Do render preview for the markdown editor. */
 export function renderPreviewNow(
   editor: MarkdownEditorHost,
@@ -97,6 +100,7 @@ export function renderPreviewNow(
     reused: stats.reused,
     rendered: stats.rendered,
     length: text.length,
+    changedBlocks: stats.changedBlocks,
   };
   editor.emit('previewrender', {
     ...internals.stats,
@@ -107,43 +111,4 @@ export function renderPreviewNow(
     durationMs,
     blocks: stats.total,
   });
-}
-
-/** Replaces only the blocks whose markup changed. */
-export function applyPreviewPatch(
-  editor: MarkdownEditorHost,
-  host: HTMLElement,
-  htmlText: string,
-  incremental: boolean,
-): { total: number; reused: number; rendered: number } {
-  const tpl = document.createElement('template');
-  tpl.innerHTML = htmlText;
-  const next = [...tpl.content.children];
-  if (!incremental) {
-    host.replaceChildren(...next);
-    return { total: next.length, reused: 0, rendered: next.length };
-  }
-  const strip = (el: Element): string =>
-    el.outerHTML.replace(/ data-(?:line|end)="\d+"/g, '');
-  const cur = [...host.children];
-  let reused = 0;
-  let rendered = 0;
-  next.forEach((n, i) => {
-    const c = cur[i];
-    if (c && strip(c) === strip(n)) {
-      for (const a of ['data-line', 'data-end']) {
-        const v = n.getAttribute(a);
-        if (v !== null && c.getAttribute(a) !== v) c.setAttribute(a, v);
-      }
-      reused++;
-    } else if (c) {
-      c.replaceWith(n);
-      rendered++;
-    } else {
-      host.append(n);
-      rendered++;
-    }
-  });
-  for (const c of cur.slice(next.length)) c.remove();
-  return { total: next.length, reused, rendered };
 }

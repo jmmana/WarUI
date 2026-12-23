@@ -126,6 +126,8 @@ export interface WarMarkdownEditorPreviewStats {
   reused: number;
   rendered: number;
   length: number;
+  /** The source lines of the blocks this render built. */
+  changedBlocks: { startLine: number; endLine: number }[];
 }
 
 export type WarMarkdownEditorKeyBindings = Record<string, string>;
