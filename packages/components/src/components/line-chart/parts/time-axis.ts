@@ -5,6 +5,7 @@ import { resolveFirstDay } from '../../../calendar/month.js';
 import { lineChartParseTime } from '../line-chart-data-parse.js';
 import { readField } from '../line-chart-fields.js';
 import type { LineShaped } from '../line-chart-data-types.js';
+import type { TimeScale } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineScene } from '../line-chart-scene.js';
 import {
@@ -48,7 +49,10 @@ function getTimeText(chart: LineChartHost): TimeText {
 }
 
 /** The milliseconds of an x value; undefined when it is not a time. */
-function readInstant(chart: LineChartHost, value: unknown): number | undefined {
+function parseInstant(
+  chart: LineChartHost,
+  value: unknown,
+): number | undefined {
   const parse = chart.xAxis?.parse;
   const text = lineChartParseTime(parse ? parse(value) : value, {
     unit: 'ms',
@@ -89,7 +93,7 @@ export function getTimeShape(chart: LineChartHost, shaped: LineShaped) {
   const found = new Set<number>();
   const read = (rows: unknown[], field: string) =>
     rows.flatMap((row) => {
-      const instant = readInstant(chart, readField(row, field));
+      const instant = parseInstant(chart, readField(row, field));
       if (instant === undefined) {
         isBad = true;
         return [];
@@ -217,15 +221,6 @@ function renderTimeAxis(
   return svg`<g class="axis axis-x" part="axis" role="img" aria-label=${name}>
   ${chart.xAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>`}
   ${ticks.map(({ x, text }) => svg`<text x=${x} y=${y} dy=${rot ? '0.35em' : nothing} text-anchor=${anchor(x, text)} transform=${rot ? `rotate(${rot} ${x} ${y})` : nothing}>${text}</text>`)}</g>`;
-}
-
-/** What the scene asks of a time axis. */
-export interface TimeScale {
-  /** The position of a category index. */
-  xAt: (index: number) => number;
-  /** The positions of the ticks. */
-  grid: number[];
-  render: (scene: LineScene) => unknown;
 }
 
 /** Positions, grid and drawing over `width` pixels from `left`; undefined without instants. */

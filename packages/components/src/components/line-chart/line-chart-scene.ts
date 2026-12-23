@@ -15,7 +15,7 @@ import {
   resolveSecondAxis,
 } from './line-chart-plot.js';
 import { getLinePart, getTimePart } from './line-chart-parts.js';
-import type { TimeScale } from './parts/time-axis.js';
+import type { TimeScale } from './line-chart-core-types.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */

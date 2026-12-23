@@ -6,7 +6,7 @@ export interface TimeText extends TimeCalendar {
   locale: string | undefined;
 }
 
-function write(
+function getZonedText(
   instant: number,
   time: TimeText,
   options: Intl.DateTimeFormatOptions,
@@ -58,11 +58,11 @@ export function formatTemplate(
   const tokens: Record<string, () => string> = {
     yyyy: () => String(date.getUTCFullYear()),
     yy: () => two(date.getUTCFullYear() % 100),
-    MMMM: () => write(instant, time, { month: 'long' }),
-    MMM: () => write(instant, time, { month: 'short' }),
+    MMMM: () => getZonedText(instant, time, { month: 'long' }),
+    MMM: () => getZonedText(instant, time, { month: 'short' }),
     MM: () => two(month),
     M: () => String(month),
-    EEE: () => write(instant, time, { weekday: 'short' }),
+    EEE: () => getZonedText(instant, time, { weekday: 'short' }),
     dd: () => two(date.getUTCDate()),
     d: () => String(date.getUTCDate()),
     HH: () => two(date.getUTCHours()),
@@ -98,17 +98,18 @@ export function formatTick(
       time,
     );
   if (unit === 'month')
-    return write(
+    return getZonedText(
       instant,
       time,
       isNewYear ? { year: 'numeric' } : { month: 'short' },
     );
   if (unit === 'day' || unit === 'week') {
-    if (isNewYear) return write(instant, time, { year: 'numeric' });
-    if (isNewMonth) return write(instant, time, { month: 'short' });
-    return write(instant, time, { month: 'short', day: 'numeric' });
+    if (isNewYear) return getZonedText(instant, time, { year: 'numeric' });
+    if (isNewMonth) return getZonedText(instant, time, { month: 'short' });
+    return getZonedText(instant, time, { month: 'short', day: 'numeric' });
   }
-  if (isNewDay) return write(instant, time, { month: 'short', day: 'numeric' });
+  if (isNewDay)
+    return getZonedText(instant, time, { month: 'short', day: 'numeric' });
   if (unit === 'millisecond')
     return formatTemplate('{ss}.{SSS}', instant, time);
   return formatTemplate(
@@ -124,7 +125,7 @@ export function formatPoint(
   finest: number,
   time: TimeText,
 ): string {
-  return write(instant, time, {
+  return getZonedText(instant, time, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -135,7 +136,7 @@ export function formatPoint(
 
 /** A day written out, for the name of the axis. */
 export function formatDay(instant: number, time: TimeText): string {
-  return write(instant, time, {
+  return getZonedText(instant, time, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
