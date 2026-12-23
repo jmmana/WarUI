@@ -2,7 +2,7 @@
  * Size or visibility rules by viewport width, such as "480:sm,320:hidden".
  * Roadmap IDs: none in source (responsive).
  */
-import { parseResponsive } from '../icon-button-actions.js';
+import { parseResponsive } from '../icon-button-responsive-rules.js';
 
 /** Applies the rules to the host; returns the function that stops watching. */
 export function watch(
