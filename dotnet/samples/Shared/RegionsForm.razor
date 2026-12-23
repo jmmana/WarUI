@@ -1,15 +1,20 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Text.Json
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
 @using WarUI.Blazor
 @namespace WarUI.Samples
+@inject NavigationManager Navigation
 
 <main>
     <h1>WarMultiSelect in an EditForm</h1>
     <EditForm EditContext="editContext" OnValidSubmit="() => result = Chosen" OnInvalidSubmit="() => result = Invalid" FormName="regions">
         <DataAnnotationsValidator />
-        <WarElementValidator />
+        @if (!Navigation.Uri.EndsWith("-plain", StringComparison.Ordinal))
+        {
+            <WarElementValidator />
+        }
         <WarMultiSelectField TItem="string" @bind-Values="model.Items" Label="Regions" Options="Options" />
         <button type="submit">Submit</button>
         <button type="button" @onclick="Reset">Reset</button>

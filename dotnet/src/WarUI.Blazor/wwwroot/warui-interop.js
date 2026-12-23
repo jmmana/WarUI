@@ -142,14 +142,65 @@ export async function setFieldState(element, previous, classes, isInvalid, messa
   const input = element.shadowRoot?.querySelector('[part~="input"]');
   if (!input) return;
   const message = isInvalid ? element.ownerDocument.getElementById(messageId) : null;
-  if (message) input.setAttribute('aria-invalid', 'true');
-  else input.removeAttribute('aria-invalid');
-  // A reference, not an id: the message is outside the element's shadow tree.
-  if ('ariaDescribedByElements' in input)
-    input.ariaDescribedByElements = message ? [message] : null;
-  else if (message)
-    input.setAttribute('aria-description', message.textContent.trim());
-  else input.removeAttribute('aria-description');
+  describeInput(input, message);
+}
+
+// What setFieldState added to each input, and what the element itself says.
+const described = new WeakMap();
+const ARIA_NAMES = ['aria-describedby', 'aria-invalid'];
+
+/** Keeps the element's own error attributes, so they can be put back. */
+function keepOwnAria(state, records) {
+  for (const { attributeName, target } of records)
+    state.own[attributeName] = target.getAttribute(attributeName);
+}
+
+/** Writes the element's own description and invalid state, with the message added. */
+function writeAria(input, state) {
+  const { own, message, observer } = state;
+  for (const name of ARIA_NAMES) {
+    if (own[name] === null) input.removeAttribute(name);
+    else input.setAttribute(name, own[name]);
+  }
+  input.removeAttribute('aria-description');
+  if (message) {
+    input.setAttribute('aria-invalid', 'true');
+    const ids = (own['aria-describedby'] ?? '').split(' ').filter(Boolean);
+    const linked = ids.flatMap((id) => input.getRootNode().getElementById(id) ?? []);
+    // References, not ids: the message is outside the element's shadow tree.
+    if ('ariaDescribedByElements' in input)
+      input.ariaDescribedByElements = [...linked, message];
+    else {
+      input.removeAttribute('aria-describedby');
+      const texts = [...linked, message].map((item) => item.textContent.trim());
+      input.setAttribute('aria-description', texts.join(' '));
+    }
+  }
+  // Only changes made by the element are worth hearing about.
+  observer.takeRecords();
+}
+
+/** Adds the form's message to the input, or takes back only what was added. */
+function describeInput(input, message) {
+  let state = described.get(input);
+  if (!state) {
+    if (!message) return;
+    const own = Object.fromEntries(ARIA_NAMES.map((name) => [name, input.getAttribute(name)]));
+    state = { own, message: null };
+    // The element may show or hide its own error after this call.
+    state.observer = new MutationObserver((records) => {
+      keepOwnAria(state, records);
+      writeAria(input, state);
+    });
+    state.observer.observe(input, { attributeFilter: ARIA_NAMES });
+    described.set(input, state);
+  }
+  keepOwnAria(state, state.observer.takeRecords());
+  state.message = message;
+  writeAria(input, state);
+  if (message) return;
+  state.observer.disconnect();
+  described.delete(input);
 }
 
 /** Calls a public method of the element, once it is defined. */

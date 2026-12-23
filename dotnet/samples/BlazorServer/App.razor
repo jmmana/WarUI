@@ -5,6 +5,7 @@
 @page "/integrations"
 @page "/regions"
 @page "/regions-post"
+@page "/regions-plain"
 @using BlazorServer
 @inject NavigationManager Navigation
 
@@ -24,7 +25,7 @@
     {
         <RegionsPost />
     }
-    else if (Navigation.ToBaseRelativePath(Navigation.Uri) == "regions")
+    else if (Navigation.ToBaseRelativePath(Navigation.Uri) is "regions" or "regions-plain")
     {
         <RegionsForm @rendermode="InteractiveServer" />
     }
