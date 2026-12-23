@@ -3,14 +3,18 @@ import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { timeDemos1 } from './time-demos-1.js';
 
+// Loaded with the file: loading them inside a test ran out of its time on a busy machine.
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/time-picker/TIME-*.ts',
+  { eager: true },
+);
+
 afterEach(() => {
   document.body.innerHTML = '';
 });
 
 async function open(id: string) {
-  const mod = (await import(`../examples/time-picker/${id}.ts`)) as {
-    default: Example;
-  };
+  const mod = modules[`../examples/time-picker/${id}.ts`]!;
   const target = document.createElement('div');
   document.body.append(target);
   await mod.default.render(target, {});

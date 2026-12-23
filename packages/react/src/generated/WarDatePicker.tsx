@@ -38,6 +38,16 @@ type NativeElement = HTMLElement & {
   segmentEditing?: boolean;
   editable?: boolean;
   typeAheadTimeout?: number;
+  stepStrict?: 'off' | 'round' | 'reject' | undefined;
+  stepRounding?: 'nearest' | 'floor' | 'ceil' | undefined;
+  showMinutes?: boolean;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  timeFormat?: string | undefined;
+  commitMode?: 'immediate' | 'confirm' | undefined;
+  outsideClick?: 'cancel' | 'apply' | undefined;
+  applyLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -81,6 +91,16 @@ export interface WarDatePickerProps extends Omit<
   | 'segmentEditing'
   | 'editable'
   | 'typeAheadTimeout'
+  | 'stepStrict'
+  | 'stepRounding'
+  | 'showMinutes'
+  | 'minDateTime'
+  | 'maxDateTime'
+  | 'timeFormat'
+  | 'commitMode'
+  | 'outsideClick'
+  | 'applyLabel'
+  | 'cancelLabel'
   | 'min'
   | 'max'
   | 'disabledDates'
@@ -130,6 +150,16 @@ export interface WarDatePickerProps extends Omit<
   segmentEditing?: boolean;
   editable?: boolean;
   typeAheadTimeout?: number;
+  stepStrict?: 'off' | 'round' | 'reject' | undefined;
+  stepRounding?: 'nearest' | 'floor' | 'ceil' | undefined;
+  showMinutes?: boolean;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  timeFormat?: string | undefined;
+  commitMode?: 'immediate' | 'confirm' | undefined;
+  outsideClick?: 'cancel' | 'apply' | undefined;
+  applyLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -182,6 +212,16 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       segmentEditing,
       editable,
       typeAheadTimeout,
+      stepStrict,
+      stepRounding,
+      showMinutes,
+      minDateTime,
+      maxDateTime,
+      timeFormat,
+      commitMode,
+      outsideClick,
+      applyLabel,
+      cancelLabel,
       min,
       max,
       disabledDates,
@@ -239,6 +279,16 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'segmentEditing', segmentEditing);
       syncProp(node, 'editable', editable);
       syncProp(node, 'typeAheadTimeout', typeAheadTimeout);
+      syncProp(node, 'stepStrict', stepStrict);
+      syncProp(node, 'stepRounding', stepRounding);
+      syncProp(node, 'showMinutes', showMinutes);
+      syncProp(node, 'minDateTime', minDateTime);
+      syncProp(node, 'maxDateTime', maxDateTime);
+      syncProp(node, 'timeFormat', timeFormat);
+      syncProp(node, 'commitMode', commitMode);
+      syncProp(node, 'outsideClick', outsideClick);
+      syncProp(node, 'applyLabel', applyLabel);
+      syncProp(node, 'cancelLabel', cancelLabel);
       syncProp(node, 'min', min);
       syncProp(node, 'max', max);
       syncProp(node, 'disabledDates', disabledDates);
