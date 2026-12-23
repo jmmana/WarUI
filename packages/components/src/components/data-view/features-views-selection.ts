@@ -2,7 +2,7 @@ import type { groupsSignature } from './grouping.js';
 import type { getPageInfo, goToPagerPage, activeVariant, commitJump, pageWindow, refreshPaging, setPageSize, setPagerContainerWidth, renderPager } from './paging.js';
 import type { clearSelection, getSelectionModel, isSelectable, isSelected, renderSelectAllBanner, selectAll, selectAllState, selectEntireDataset, toggleSelectAll, commitSelection, batchSelection, reconcileSelectionMode, renderSelectionCheckbox, setAnchorKey } from './selection.js';
 import type { hiddenSelectedKeys, pruneSelection, renderSelectionBar, selectionSummary } from './selectionkeep.js';
-import type { onRowFocus, rowTabindex, selectionKeydown } from './selectionkeys.js';
+import type { handleRowFocus, rowTabindex, selectionKeydown } from './selectionkeys.js';
 import type { activateItem, onRowClick, onRowDoubleClick, onRowEnter, renderItemLink } from './selectionactivate.js';
 import type { bulkEnablement, confirmBulkAction, renderBulkBar, runBulkAction, undoBulkAction } from './selectionbulk.js';
 import type { closeContextMenu, keyboardContextMenu, menuEscape, onRowContextMenu, positionMenu, renderContextMenu } from './selectionmenu.js';
@@ -160,7 +160,7 @@ export interface WarDataViewViewSelectionFeatures {
   onRowEnter?: typeof onRowEnter;
   renderItemLink?: typeof renderItemLink;
   rowTabindex?: typeof rowTabindex;
-  onRowFocus?: typeof onRowFocus;
+  onRowFocus?: typeof handleRowFocus;
   selectionKeydown?: typeof selectionKeydown;
   renderSelectionBar?: typeof renderSelectionBar;
   hiddenSelectedKeys?: typeof hiddenSelectedKeys;

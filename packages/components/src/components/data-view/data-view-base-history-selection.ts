@@ -1,6 +1,6 @@
 import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
-import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, selectKeys, deselectKeys, selectWhere, invertSelection, scrollToSelectedKey, batchSelection, selectAllState, toggleSelectAll, selectAll, clearSelection, selectEntireDataset, getSelectionModel, isSelected, anchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
+import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, selectKeys, deselectKeys, selectWhere, invertSelection, scrollToSelectedKey, batchSelection, selectAllState, toggleSelectAll, selectAll, clearSelection, selectEntireDataset, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
 import { setAnchorKey } from './data-view-render-setters.js';
 import type { WarDataViewKey, WarDataViewItem } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
@@ -129,7 +129,7 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   get anchorKey(): WarDataViewKey | undefined {
-    return anchorKey(getDataViewHost(this));
+    return getAnchorKey(getDataViewHost(this));
   }
 
   set anchorKey(key: WarDataViewKey | undefined) {

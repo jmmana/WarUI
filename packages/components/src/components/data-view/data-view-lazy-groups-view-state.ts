@@ -230,7 +230,7 @@ export function isSelected(host: DataViewHost, key: WarDataViewKey): boolean {
   return applySelectionCall(host, () => F.isSelected?.(host, key), host.selectedKeys.includes(key));
 }
 /** Computes anchorKey for WarDataView. */
-export function anchorKey(host: DataViewHost): WarDataViewKey | undefined {
+export function getAnchorKey(host: DataViewHost): WarDataViewKey | undefined {
   return applySelectionCall(host, () => F.anchorKeyOf?.(host), undefined);
 }
 /** Executes focusIndex for WarDataView. */

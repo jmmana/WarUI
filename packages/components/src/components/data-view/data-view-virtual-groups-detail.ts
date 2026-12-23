@@ -38,11 +38,11 @@ export function visibleKeys(host: DataViewHost): WarDataViewKey[] {
   return host.visible().map(([key]) => key);
 }
 /** Executes selectGroup for WarDataView. */
-export function selectGroup(host: DataViewHost, keyPath: string[]): void {
+export function applyGroupSelection(host: DataViewHost, keyPath: string[]): void {
   applySelectionCall(host, () => F.selectGroup?.(host, keyPath), undefined);
 }
 /** Executes deselectGroup for WarDataView. */
-export function deselectGroup(host: DataViewHost, keyPath: string[]): void {
+export function applyGroupDeselection(host: DataViewHost, keyPath: string[]): void {
   applySelectionCall(host, () => F.deselectGroup?.(host, keyPath), undefined);
 }
 /** Executes getSelection for WarDataView. */

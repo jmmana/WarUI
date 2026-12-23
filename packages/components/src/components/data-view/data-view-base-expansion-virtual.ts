@@ -1,6 +1,6 @@
 import { toggleLocalGroup, updateExpandGroup, updateCollapseGroup } from './data-view-virtual-groups-detail.js';
 import { getDataViewHost } from './data-view-host.js';
-import { openDetail, closeDetail, expandItem, collapseItem, reloadChildren, expandToItem, visibleKeys, selectGroup, deselectGroup, getSelection } from './data-view-virtual-groups-detail.js';
+import { openDetail, closeDetail, expandItem, collapseItem, reloadChildren, expandToItem, visibleKeys, applyGroupSelection, applyGroupDeselection, getSelection } from './data-view-virtual-groups-detail.js';
 import { getPageInfo, scrollToItemKey, getScrollState, restoreScrollState, remeasure, measureVirtualItem, getItemOffset, resetItemSizes, getVisibleRange, hasMoreBefore, hasMoreAfter } from './data-view-scroll-state-export.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
@@ -54,11 +54,11 @@ export class DataViewExpansionVirtualBase extends DataViewHooksVirtualBase {
   }
 
   selectGroup(keyPath: string[]): void {
-    selectGroup(getDataViewHost(this), keyPath);
+    applyGroupSelection(getDataViewHost(this), keyPath);
   }
 
   deselectGroup(keyPath: string[]): void {
-    deselectGroup(getDataViewHost(this), keyPath);
+    applyGroupDeselection(getDataViewHost(this), keyPath);
   }
 
   getSelection(): WarDataViewGroupSelection | undefined {
