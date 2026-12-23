@@ -5,6 +5,7 @@ import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
@@ -15,6 +16,7 @@ import type {
   WarPropertyGridView,
   WarPropertyHistoryOptions,
   WarPropertyPath,
+  WarPropertyProposedChange,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import {
@@ -55,8 +57,8 @@ type NativeElement = HTMLElement & {
   commitDebounceMs?: number;
   beforeChange?:
     | ((
-        change: WarProposedChange,
-      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;
@@ -164,8 +166,8 @@ export interface WarPropertyGridProps extends Omit<
   commitDebounceMs?: number;
   beforeChange?:
     | ((
-        change: WarProposedChange,
-      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;

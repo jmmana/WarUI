@@ -2,6 +2,7 @@
 import type {
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyChangeDecision,
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
@@ -12,6 +13,7 @@ import type {
   WarPropertyGridView,
   WarPropertyHistoryOptions,
   WarPropertyPath,
+  WarPropertyProposedChange,
   WarPropertyStore,
 } from '@warlockcode/warui';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
@@ -51,8 +53,8 @@ type NativeElement = HTMLElement & {
   commitDebounceMs?: number;
   beforeChange?:
     | ((
-        change: WarProposedChange,
-      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
+        change: WarPropertyProposedChange,
+      ) => WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
     | undefined;
   rejectMode?: 'revert' | 'keepEditing';
   history?: WarPropertyHistoryOptions | undefined;
@@ -128,8 +130,9 @@ export const WarPropertyGrid = defineComponent({
     beforeChange: {
       type: null as unknown as PropType<
         | ((
-            change: WarProposedChange,
-          ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
+            change: WarPropertyProposedChange,
+          ) =>
+            WarPropertyChangeDecision | PromiseLike<WarPropertyChangeDecision>)
         | undefined
       >,
     },

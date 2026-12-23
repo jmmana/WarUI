@@ -166,22 +166,24 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
 
   constructor() {
     super();
-    this.controlled = false;
-    this.bindingMode = 'twoWay';
-    this.pathSyntax = 'dot';
-    this.writeVia = 'setter';
-    this.emitMode = 'value';
-    this.commitMode = 'commit';
-    this.commitDebounceMs = 250;
-    this.rejectMode = 'revert';
-    this.multiMode = 'intersection';
-    this.createMissing = false;
-    this.autoRefresh = 'reference';
-    this.refreshIntervalMs = 1000;
-    this.conflictPolicy = 'keepEdit';
-    this.notifyVia = 'grid';
-    this.loadTimeoutMs = 0;
-    this.cycles = 'link';
-    this.maxDepth = 100;
+    Object.assign(this, {
+      controlled: false,
+      bindingMode: 'twoWay',
+      pathSyntax: 'dot',
+      writeVia: 'setter',
+      emitMode: 'value',
+      commitMode: 'commit',
+      commitDebounceMs: 250,
+      rejectMode: 'revert',
+      multiMode: 'intersection',
+      createMissing: false,
+      autoRefresh: 'reference',
+      refreshIntervalMs: 1000,
+      conflictPolicy: 'keepEdit',
+      notifyVia: 'grid',
+      loadTimeoutMs: 0,
+      cycles: 'link',
+      maxDepth: 100,
+    });
   }
 }

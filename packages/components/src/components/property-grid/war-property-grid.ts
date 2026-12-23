@@ -209,9 +209,9 @@ export class WarPropertyGrid extends PropertyGridOptions {
     super.willUpdate(changed);
     this.heldValue ??= this.defaultValue;
     // Asked here too, so that a failed download shows Retry.
-    const given = ['value', 'defaultValue', 'objects', 'targets', 'store'].some(
-      (name) => changed.has(name),
-    );
+    const given = 'value defaultValue objects targets store'
+      .split(' ')
+      .some((name) => changed.has(name));
     const needed =
       given && (this.store || this.getValue() || this.#getList().length);
     if (needed && !this.feature('grid')) void this.loadGrid();
