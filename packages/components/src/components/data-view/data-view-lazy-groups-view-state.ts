@@ -16,11 +16,11 @@ export function getLazyGroups(host: DataViewHost): WarDataViewLazyGroupState[] {
   return F.lazyGroupsOf?.(host) ?? [];
 }
 /** Executes expandLazyGroup for WarDataView. */
-export function expandLazyGroup(host: DataViewHost, keyPath: string[]): void {
+function openLazyGroup(host: DataViewHost, keyPath: string[]): void {
   handlePartCall(host, 'localGroups', 'expandLazyGroup', undefined, keyPath);
 }
 /** Executes collapseLazyGroup for WarDataView. */
-export function collapseLazyGroup(host: DataViewHost, keyPath: string[]): void {
+function closeLazyGroup(host: DataViewHost, keyPath: string[]): void {
   handlePartCall(host, 'localGroups', 'collapseLazyGroup', undefined, keyPath);
 }
 /** Executes loadMoreGroup for WarDataView. */
@@ -28,7 +28,7 @@ export function loadMoreGroup(host: DataViewHost, keyPath: string[]): void {
   handlePartCall(host, 'localGroups', 'loadMoreGroup', undefined, keyPath);
 }
 /** Executes exportGroupedView for WarDataView. */
-export function exportGroupedView(
+function formatGroupedView(
   host: DataViewHost,
   options: WarDataViewGroupExportOptions,
 ): string {
@@ -228,3 +228,5 @@ function isRedoable(host: DataViewHost): boolean {
   return host.canRedo;
 }
 export { isUndoable as canUndo, isRedoable as canRedo };
+
+export { openLazyGroup as expandLazyGroup, closeLazyGroup as collapseLazyGroup, formatGroupedView as exportGroupedView };

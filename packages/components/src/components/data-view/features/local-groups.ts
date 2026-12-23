@@ -109,6 +109,7 @@ function renderWindow(host: WarDataView): WarDataViewTemplateResult {
   return html`${renderVirtualGroups(host, header)}${applyRenderOfRenderMain(host)}`;
 }
 
+/** Draws the grouped rows, as a window of them with `virtualize`. */
 export function render(host: WarDataView): WarDataViewTemplateResult {
   if (host.virtualize) return renderWindow(host);
   const counter = { index: 0 };

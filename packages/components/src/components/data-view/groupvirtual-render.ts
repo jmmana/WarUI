@@ -13,7 +13,7 @@ const observers = new WeakMap<WarDataView, ResizeObserver>();
 
 /** Redraws once per frame, however many scrolls or size changes arrive. */
 const frames = new WeakSet<WarDataView>();
-function redraw(host: WarDataView): void {
+function updateOnFrame(host: WarDataView): void {
   if (frames.has(host)) return;
   frames.add(host);
   requestAnimationFrame(() => {
@@ -27,36 +27,36 @@ function measure(host: WarDataView, entries: ResizeObserverEntry[]): void {
   const top = host.getBoundingClientRect().top;
   const heights = stateOf(host).heights;
   let shift = 0;
-  let changed = false;
+  let isChanged = false;
   for (const { target } of entries) {
     const el = target as HTMLElement;
     const id = el.dataset['virtual']!;
     const size = el.offsetHeight;
     const known = heights.get(id);
     if (!size || size === known) continue;
-    changed = true;
+    isChanged = true;
     shift += measureRow(host, id, size, el.getBoundingClientRect().bottom <= top, known ?? size);
   }
   if (shift) host.scrollTop += shift;
-  if (changed) redraw(host);
+  if (isChanged) updateOnFrame(host);
 }
 
-function observerOf(host: WarDataView): ResizeObserver {
+function getObserver(host: WarDataView): ResizeObserver {
   let observer = observers.get(host);
   if (observer) return observer;
   observers.set(host, (observer = new ResizeObserver((entries) => measure(host, entries))));
-  host.addEventListener('scroll', () => redraw(host), { passive: true });
+  host.addEventListener('scroll', () => updateOnFrame(host), { passive: true });
   return observer;
 }
 
 /** After the draw: full-dataset ARIA on the rows, and their sizes observed. */
-function annotate(host: WarDataView, rows: WarDataViewVirtualRow[]): void {
+function applyRowAria(host: WarDataView, rows: WarDataViewVirtualRow[]): void {
   const root = host.shadowRoot;
   const box = root?.querySelector<HTMLElement>('[part="virtual-groups"]');
   if (!root || !box) return;
   stateOf(host).base = box.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
   root.querySelector('[role="grid"]')?.setAttribute('aria-rowcount', String(rows.length));
-  const observer = observerOf(host);
+  const observer = getObserver(host);
   observer.disconnect();
   for (const wrapper of box.querySelectorAll<HTMLElement>('[data-virtual]')) {
     const attributes = ariaForRow(rows, Number(wrapper.dataset['index']));
@@ -67,7 +67,7 @@ function annotate(host: WarDataView, rows: WarDataViewVirtualRow[]): void {
 }
 
 /** The header of the group the window starts inside, kept so it can stay pinned. */
-function pinnedIndex(rows: WarDataViewVirtualRow[], start: number): number {
+function getPinnedIndex(rows: WarDataViewVirtualRow[], start: number): number {
   const key = rows[start]?.groupKey;
   if (rows[start]?.kind === 'header') return -1;
   for (let i = start - 1; i >= 0; i--)
@@ -75,6 +75,7 @@ function pinnedIndex(rows: WarDataViewVirtualRow[], start: number): number {
   return -1;
 }
 
+/** Draws the grouped rows near the viewport. */
 export function renderVirtualGroups(host: WarDataView, header: Header): TemplateResult {
   const contexts = host.localGroups;
   const rows = buildRowModel(host as unknown as VirtualHost, {}, contexts as unknown as WarDataViewGroupInfo[]);
@@ -82,7 +83,7 @@ export function renderVirtualGroups(host: WarDataView, header: Header): Template
   const viewport = Math.min(host.clientHeight || 600, globalThis.innerHeight || 600);
   const view = windowRows(host as unknown as VirtualHost, rows, Math.max(0, host.scrollTop - state.base), viewport);
   notifyVisibleRange(host as unknown as VirtualHost, view);
-  const pinned = host.stickyGroupHeaders ? pinnedIndex(rows, view.start) : -1;
+  const pinned = host.stickyGroupHeaders ? getPinnedIndex(rows, view.start) : -1;
   const pinnedSize = pinned < 0 ? 0 : heightOf(host as unknown as VirtualHost, rows[pinned]!);
   setStickyOffset(host, pinned < 0 ? 0 : pinnedSize);
   const groups = new Map(contexts.map((group, at) => [group.key, { group, at }]));
@@ -104,7 +105,7 @@ export function renderVirtualGroups(host: WarDataView, header: Header): Template
       </div>
       ${stuck ? html`<div style="block-size: ${Math.max(0, offsetOfRow(host as unknown as VirtualHost, rows, view.start) - pinnedSize)}px"></div>` : nothing}`;
   };
-  void host.updateComplete.then(() => annotate(host, rows));
+  void host.updateComplete.then(() => applyRowAria(host, rows));
   return html`<div
     part="virtual-groups"
     role="presentation"

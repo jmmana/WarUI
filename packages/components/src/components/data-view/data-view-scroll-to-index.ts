@@ -4,7 +4,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 
 /** Scrolls a strip to an item index, or a grouped list to an index letter. */
-export function scrollToIndex(
+function handleScrollToIndex(
   host: DataViewHost,
   target: number | string,
   options?: WarDataViewScrollToIndexOptions,
@@ -22,3 +22,5 @@ export function scrollToIndex(
     inline: host.snap === 'center' ? 'center' : 'start',
   });
 }
+
+export { handleScrollToIndex as scrollToIndex };

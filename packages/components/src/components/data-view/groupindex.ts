@@ -59,7 +59,7 @@ function letters(
 }
 
 /** Jumps to the first group of a letter, expanding it unless indexJumpExpands is false. */
-export function scrollToIndex(host: IndexHost, letter: string): boolean {
+function handleIndexJump(host: IndexHost, letter: string): boolean {
   const entry = letters(host).find((l) => l.letter === letter);
   if (!entry?.group) return false;
   const group = entry.group;
@@ -80,7 +80,7 @@ export function scrollToIndex(host: IndexHost, letter: string): boolean {
 }
 
 /** Arrow keys, Home and End move between the letters that have groups. */
-function moveLetter(event: KeyboardEvent, skipEmpty: boolean): void {
+function handleLetterKeys(event: KeyboardEvent, skipEmpty: boolean): void {
   const nav = event.currentTarget as HTMLElement;
   const letters = [...nav.querySelectorAll<HTMLElement>(skipEmpty ? 'button[aria-disabled="false"]' : 'button')];
   const at = letters.indexOf(event.target as HTMLElement);
@@ -101,7 +101,7 @@ function moveLetter(event: KeyboardEvent, skipEmpty: boolean): void {
 const tracked = new WeakSet<IndexHost>();
 
 /** Marks the letter of the first group still in view. */
-function markLetter(host: IndexHost): void {
+function updateCurrentLetter(host: IndexHost): void {
   const config = host.groupOptions?.indexBar;
   if (!config) return;
   const line = Math.max(0, host.getBoundingClientRect().top) + 2;
@@ -118,12 +118,12 @@ function markLetter(host: IndexHost): void {
 }
 
 /** Follows the scroll of the component and of the page. */
-function trackLetter(host: IndexHost): void {
-  void (host as { updateComplete?: Promise<unknown> }).updateComplete?.then(() => markLetter(host));
+function syncCurrentLetter(host: IndexHost): void {
+  void (host as { updateComplete?: Promise<unknown> }).updateComplete?.then(() => updateCurrentLetter(host));
   if (tracked.has(host)) return;
   tracked.add(host);
   const onScroll = (): void => {
-    if (host.isConnected) return void requestAnimationFrame(() => markLetter(host));
+    if (host.isConnected) return void requestAnimationFrame(() => updateCurrentLetter(host));
     tracked.delete(host);
     host.removeEventListener('scroll', onScroll);
     document.removeEventListener('scroll', onScroll, true);
@@ -132,6 +132,7 @@ function trackLetter(host: IndexHost): void {
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
 }
 
+/** Draws the letter bar of `groupOptions.indexBar`. */
 export function renderIndexBar(
   host: IndexHost,
 ): TemplateResult | typeof nothing {
@@ -139,12 +140,12 @@ export function renderIndexBar(
   if (!config) return nothing;
   const entries = letters(host);
   const bar = config === true ? {} : config;
-  trackLetter(host);
+  syncCurrentLetter(host);
   return html`<nav
     part="index-bar"
     aria-label="Index"
     data-position=${bar.position ?? 'end'}
-    @keydown=${(event: KeyboardEvent) => moveLetter(event, bar.skipEmpty !== false)}
+    @keydown=${(event: KeyboardEvent) => handleLetterKeys(event, bar.skipEmpty !== false)}
   >
     ${entries.map(
       ({ letter, group }) =>
@@ -153,7 +154,7 @@ export function renderIndexBar(
           part="index-letter"
           aria-disabled=${group ? 'false' : 'true'}
           tabindex=${group ? '0' : '-1'}
-          @click=${() => group && scrollToIndex(host, letter)}
+          @click=${() => group && handleIndexJump(host, letter)}
         >
           ${letter}
         </button>`,
@@ -161,4 +162,6 @@ export function renderIndexBar(
   </nav>`;
 }
 
-registerDataViewFeatures({ renderIndexBar, scrollToIndex });
+registerDataViewFeatures({ renderIndexBar, scrollToIndex: handleIndexJump });
+
+export { handleIndexJump as scrollToIndex };

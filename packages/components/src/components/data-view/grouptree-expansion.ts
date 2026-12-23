@@ -1,6 +1,7 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import { type TemplateResult, nothing, html } from 'lit';
 import { childrenStateOf } from './grouplazy.js';
+import { msg } from './paging-state.js';
 import { type TreeHost, type Key, expandedOf, internal, parentKeys, decor, flattenTree, treeVisible } from './grouptree-visibility.js';
 
 /** Sets expansion and emits itemToggle once per change. */
@@ -30,13 +31,13 @@ export function setItemExpanded(
 
 
 /** Expands every ancestor of an item and scrolls it into view. */
-export function expandToItem(host: TreeHost, key: Key, drawn = false): void {
+function openToItem(host: TreeHost, key: Key, drawn = false): void {
   const map = parentKeys.get(host);
   if (!map?.has(key)) {
     // Asked before the tree was drawn: try once more after the next draw.
     if (!drawn)
       void (host as { updateComplete?: Promise<unknown> }).updateComplete?.then(() =>
-        expandToItem(host, key, true),
+        openToItem(host, key, true),
       );
     return;
   }
@@ -78,6 +79,7 @@ export function treeRowAttributes(
 }
 
 
+/** Draws the expander of a tree row, or its loading, empty or retry state. */
 export function renderTreeToggle(
   host: TreeHost,
   key: Key,
@@ -89,7 +91,7 @@ export function renderTreeToggle(
     return html`<span part="tree-indent"
       >${
         state === 'loading'
-          ? html`<span part="tree-loading" role="status">Loading</span>`
+          ? html`<span part="tree-loading" role="status">${msg(host, 'group.loading', 'Loading')}</span>`
           : html`<button
               type="button"
               part="tree-retry"
@@ -98,12 +100,12 @@ export function renderTreeToggle(
                 dataViewFeatures.reloadChildren?.(host, key);
               }}
             >
-              Retry
+              ${msg(host, 'group.retry', 'Retry')}
             </button>`
       }</span
     >`;
   if (state === 'empty' && d.expanded)
-    return html`<span part="tree-indent"><span part="tree-empty" role="status">No items</span></span>`;
+    return html`<span part="tree-indent"><span part="tree-empty" role="status">${msg(host, 'empty.title', 'No items')}</span></span>`;
   return html`<span
     part="tree-indent"
     data-lines=${String(!!host.treeData.lines)}
@@ -130,7 +132,9 @@ registerDataViewFeatures({
   flattenTree,
   treeVisible,
   setItemExpanded,
-  expandToItem,
+  expandToItem: openToItem,
   treeRowAttributes,
   renderTreeToggle,
 });
+
+export { openToItem as expandToItem };

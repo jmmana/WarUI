@@ -61,7 +61,8 @@ interface State {
 
 const states = new WeakMap<object, State>();
 
-export const stateOf = (host: object): State => {
+/** Measured heights and scroll bookkeeping of one list. */
+const getVirtualState = (host: object): State => {
   let state = states.get(host);
   if (!state)
     states.set(
@@ -85,7 +86,7 @@ export const optionsOf = (
 
 
 /** Flattens the visible hierarchy into one virtual row list. */
-export function buildRowModel(
+function createRowModel(
   host: VirtualHost,
   extras: {
     footers?: boolean;
@@ -126,8 +127,9 @@ export function buildRowModel(
 }
 
 
-export const heightOf = (host: VirtualHost, row: WarDataViewVirtualRow): number => {
-  const cached = stateOf(host).heights.get(row.id);
+/** The measured height of a row, or the estimate until it is drawn. */
+const getRowHeight = (host: VirtualHost, row: WarDataViewVirtualRow): number => {
+  const cached = getVirtualState(host).heights.get(row.id);
   if (cached !== undefined) return cached;
   const options = optionsOf(host);
   return row.kind === 'header' || row.kind === 'footer'
@@ -182,14 +184,20 @@ function handleChildCount(group: WarDataViewGroupInfo, rows: WarDataViewVirtualR
     });
 }
 
-/** Offset (px from the content start) of the row at an index. */
-export function offsetOfRow(
+/** Pixels from the first row to the row at an index. */
+function getRowOffset(
   host: VirtualHost,
   rows: WarDataViewVirtualRow[],
   index: number,
 ): number {
   let offset = 0;
   for (let i = 0; i < index && i < rows.length; i++)
-    offset += heightOf(host, rows[i]!);
+    offset += getRowHeight(host, rows[i]!);
   return offset;
 }
+
+export { getVirtualState as stateOf, createRowModel as buildRowModel };
+
+export { getRowHeight as heightOf };
+
+export { getRowOffset as offsetOfRow };

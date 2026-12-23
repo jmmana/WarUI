@@ -201,6 +201,7 @@ export function getViewState(host: ExportHost): WarDataViewViewState {
   };
 }
 
+/** Applies a saved grouping, sorting, expansion, search and facets. */
 export function setViewState(
   host: ExportHost,
   state: WarDataViewViewState,

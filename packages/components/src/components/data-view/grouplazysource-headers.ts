@@ -88,7 +88,8 @@ const stores = new WeakMap<object, Store>();
 export const idOf = (keyPath: readonly string[]): string => JSON.stringify(keyPath);
 
 
-export function storeOf(host: object): Store {
+/** The server groups kept for one list. */
+function getStore(host: object): Store {
   let store = stores.get(host);
   if (!store)
     stores.set(
@@ -148,7 +149,7 @@ export async function loadGroupHeaders(
 ): Promise<void> {
   const source = host.groupDataSource;
   if (!source) return;
-  const store = storeOf(host);
+  const store = getStore(host);
   const id = `groups:${idOf(parentPath)}`;
   if (store.controllers.has(id)) return;
   const controller = new AbortController();
@@ -191,3 +192,5 @@ export async function loadGroupHeaders(
     host.requestUpdate();
   }
 }
+
+export { getStore as storeOf };

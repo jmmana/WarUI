@@ -19,19 +19,19 @@ export function closeDetail(host: DataViewHost, key: WarDataViewKey): void {
   handlePartCall(host, 'localGroups', 'setDetailOpen', undefined, key, false, 'api');
 }
 /** Executes expandItem for WarDataView. */
-export function expandItem(host: DataViewHost, key: WarDataViewKey): void {
+function openItem(host: DataViewHost, key: WarDataViewKey): void {
   handlePartCall(host, 'localGroups', 'setItemExpanded', undefined, [key], true, 'api');
 }
 /** Executes collapseItem for WarDataView. */
-export function collapseItem(host: DataViewHost, key: WarDataViewKey): void {
+function closeItem(host: DataViewHost, key: WarDataViewKey): void {
   handlePartCall(host, 'localGroups', 'setItemExpanded', undefined, [key], false, 'api');
 }
 /** Executes reloadChildren for WarDataView. */
-export function reloadChildren(host: DataViewHost, key: WarDataViewKey): void {
+function loadChildrenAgain(host: DataViewHost, key: WarDataViewKey): void {
   handlePartCall(host, 'localGroups', 'reloadChildren', undefined, key);
 }
 /** Executes expandToItem for WarDataView. */
-export function expandToItem(host: DataViewHost, key: WarDataViewKey): void {
+function openToItem(host: DataViewHost, key: WarDataViewKey): void {
   handlePartCall(host, 'localGroups', 'expandToItem', undefined, key);
 }
 /** Executes visibleKeys for WarDataView. */
@@ -186,3 +186,5 @@ export function updateCollapseGroup(host: DataViewHost, keyPath: string[]): void
 
 // The old names stay importable from this path (deep imports of `./components/*`).
 export { handleRunHooks } from './features/hooks.js';
+
+export { openItem as expandItem, closeItem as collapseItem, loadChildrenAgain as reloadChildren, openToItem as expandToItem };

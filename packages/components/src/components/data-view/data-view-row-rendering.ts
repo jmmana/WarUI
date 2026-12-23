@@ -20,7 +20,7 @@ import { getSelectionOptions } from './selection-options.js';
 import { handlePartCall } from './data-view-feature-calls.js';
 
 /** Executes clearPersistedExpansion for WarDataView. */
-export function clearPersistedExpansion(host: DataViewHost): void {
+function handleExpansionClear(host: DataViewHost): void {
   handlePartCall(host, 'localGroups', 'clearPersistedExpansion', undefined);
 }
 /** Executes expandAll for WarDataView. */
@@ -287,3 +287,5 @@ function computeRows(host: DataViewHost, event: KeyboardEvent, index: number) {
         : -1);
   rows[Math.max(0, Math.min(rows.length - 1, target))]?.focus();
 }
+
+export { handleExpansionClear as clearPersistedExpansion };

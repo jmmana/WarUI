@@ -84,13 +84,13 @@ export function setStickyOffset(host: object, px: number): void {
 }
 
 
-const topFor = (host: VirtualHost, rows: WarDataViewVirtualRow[], index: number): number => {
+const getTopFor = (host: VirtualHost, rows: WarDataViewVirtualRow[], index: number): number => {
   const { base, stickyOffset } = stateOf(host);
   return Math.max(0, base + offsetOfRow(host, rows, index) - stickyOffset);
 };
 
 /** Scroll position that places a group header just under the sticky offset. */
-export function scrollTopForGroup(
+function getScrollTopForGroup(
   host: VirtualHost,
   rows: WarDataViewVirtualRow[],
   keyPath: string[],
@@ -100,11 +100,11 @@ export function scrollTopForGroup(
     .find((g) => g.keyPath.join('\u0000') === keyPath.join('\u0000'));
   const index = group ? rows.findIndex((r) => r.id === `h:${group.key}`) : -1;
   if (index < 0) return undefined;
-  return topFor(host, rows, index);
+  return getTopFor(host, rows, index);
 }
 
 
-export function scrollTopForItem(
+function getScrollTopForItem(
   host: VirtualHost,
   rows: WarDataViewVirtualRow[],
   itemKey: Key,
@@ -113,7 +113,7 @@ export function scrollTopForItem(
     (r) => r.kind === 'item' && r.itemKey === itemKey,
   );
   if (index < 0) return undefined;
-  return topFor(host, rows, index);
+  return getTopFor(host, rows, index);
 }
 
 
@@ -167,14 +167,15 @@ export function virtualGroupWindow(
 
 
 /** Scrolls the host's scroller so a group header lands under the sticky offset. */
-export function scrollToGroup(host: VirtualHost, keyPath: string[]): void {
-  const top = scrollTopForGroup(host, buildRowModel(host), keyPath);
+function handleWindowGroupScroll(host: VirtualHost, keyPath: string[]): void {
+  const top = getScrollTopForGroup(host, buildRowModel(host), keyPath);
   if (top !== undefined) host.scrollTo({ top });
 }
 
 
-export function scrollToItem(host: VirtualHost, itemKey: Key): void {
-  const top = scrollTopForItem(host, buildRowModel(host), itemKey);
+/** Scrolls the component so an item lands under the pinned header. */
+function handleWindowItemScroll(host: VirtualHost, itemKey: Key): void {
+  const top = getScrollTopForItem(host, buildRowModel(host), itemKey);
   if (top !== undefined) host.scrollTo({ top });
 }
 
@@ -186,7 +187,11 @@ registerDataViewFeatures({
   setFocusedRow,
   measureRow,
   setStickyOffset,
-  scrollToGroupVirtual: scrollToGroup,
-  scrollToItemVirtual: scrollToItem,
+  scrollToGroupVirtual: handleWindowGroupScroll,
+  scrollToItemVirtual: handleWindowItemScroll,
   ariaForRow,
 });
+
+export { getScrollTopForGroup as scrollTopForGroup, getScrollTopForItem as scrollTopForItem };
+
+export { handleWindowGroupScroll as scrollToGroup, handleWindowItemScroll as scrollToItem };
