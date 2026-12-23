@@ -12,7 +12,8 @@ import {
   renderPeriodOverlay,
   renderLiveControls,
 } from './bar-chart-stream-view.js';
-import { applyRaceSlide } from './bar-chart-stream-slide.js';
+import { featureModule } from '../../base/features.js';
+import type * as Race from './features/race.js';
 import {
   openLiveSource,
   syncVisibilityWatch,
@@ -177,7 +178,7 @@ export class StreamController {
   }
 
   slide(): void {
-    return applyRaceSlide(this);
+    featureModule<typeof Race>(this.host.element, 'race')?.applyRaceSlide(this);
   }
 
   domainMax(peak: number): number | undefined {
