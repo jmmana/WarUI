@@ -14,6 +14,7 @@ import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
 import { getLineChartHost } from './line-chart-host.js';
 import { hasPartsInUse } from './line-chart-records.js';
+import { lineParts } from './line-chart-parts.js';
 import { en as lineChartEnglish } from '@warlockcode/warui-core/i18n/messages/line-chart';
 import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
@@ -154,6 +155,7 @@ export class WarLineChart extends LineChartPropertiesBase {
   override updated(changed: PropertyValues): void {
     const host = getLineChartHost(this);
     renderCanvas(getLineChartHost(this));
+    lineParts.area?.renderFillMotion(host);
     this.style.setProperty(
       '--war-linechart-duration',
       `${host.animated ? host.duration : 0}ms`,

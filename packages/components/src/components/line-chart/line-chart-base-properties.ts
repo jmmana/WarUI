@@ -101,7 +101,13 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   /** `false` or `{ enabled: false }` turns every animation off. */
   declare animation:
-    boolean | { enabled?: boolean; duration?: number } | undefined;
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
 
   declare dataOptions: WarLineChartDataOptions | undefined;
 
