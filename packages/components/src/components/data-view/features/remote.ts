@@ -5,3 +5,7 @@ export {
   renderGroupRows,
   loadFacetOptions,
 } from '../data-view-remote-groups.js';
+import { registerDataViewFeatures } from '../features.js';
+import { applySettle, loadFromProvider } from '../remotecalls.js';
+
+registerDataViewFeatures({ applySettle, loadFromProvider });

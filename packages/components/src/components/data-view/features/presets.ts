@@ -2,6 +2,10 @@ import type { WarDataView } from "../war-data-view.js";
 import { html, nothing } from 'lit';
 import type { WarDataViewTemplateResult } from '../types.js';
 import { localPresetStorage } from '../presets.js';
+import { registerDataViewFeatures } from '../features.js';
+import { applyPreset, applyPresetRename, closePreset, isPresetModified, loadPresets, loadPresetsAdapter, setPreset } from '../presetops.js';
+
+registerDataViewFeatures({ applyPreset, applyPresetRename, closePreset, isPresetModified, loadPresets, loadPresetsAdapter, setPreset });
 
 // Taking a value by name keeps the module, which registers itself, in a bundle.
 export const presetParts = [localPresetStorage] as const;

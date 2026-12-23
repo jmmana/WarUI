@@ -139,48 +139,24 @@ export function updateScrollToItem(host: DataViewHost, index: number): void {
 }
 /** Computes localGroups for WarDataView. */
 export function getLocalGroups(host: DataViewHost): WarDataViewGroupContext[] {
-  const tree = groupTree(host);
-  return tree
-    ? (F.flattenGroups?.(
-        tree,
-        (k) => host.toggleLocalGroup(k),
-        (g) => !!F.isGroupCollapsed?.(host, g),
-        host.groupOptions,
-      ) ?? [])
-    : [];
+  return F.getLocalGroups?.(host) ?? [];
 }
 /** Executes groupTree for WarDataView. */
-export function groupTree(
+function getGroupTree(
   host: DataViewHost,
 ): ReturnType<NonNullable<typeof F.groupTreeFor>> | null {
-  if (!host.groupBy || host.grouped || !F.groupTreeFor) return null;
-  return F.groupTreeFor(host, host.visible(), {
-    ...host.groupOptions,
-    groupBy: host.groupBy,
-    groupHeaderLabel: host.groupHeaderLabel,
-    groupKeyEquals: host.groupKeyEquals,
-    maxGroupDepth: host.maxGroupDepth,
-  });
+  return F.computeGroupTree?.(host) ?? null;
 }
+export { getGroupTree as groupTree };
 /** Executes getGroups for WarDataView. */
 export function getGroups(host: DataViewHost): WarDataViewGroupInfo[] {
-  const tree = groupTree(host);
-  return tree ? (F.listGroups?.(tree) ?? []) : [];
+  return F.getGroups?.(host) ?? [];
 }
 /** Executes notifyGroups for WarDataView. */
-export function notifyGroups(host: DataViewHost): void {
-  const groups = host.getGroups();
-  const signature = F.groupsSignature?.(groups) ?? '';
-  if (signature === host.groupsSeen) return;
-  host.groupsSeen = signature;
-  host.emit('groups-change', { groups });
-  if (groups.some((g) => g.aggregates))
-    host.emit('aggregates-change', {
-      aggregates: Object.fromEntries(
-        groups.map((g) => [g.key, g.aggregates ?? {}]),
-      ),
-    });
+function emitGroupChanges(host: DataViewHost): void {
+  F.emitGroups?.(host);
 }
+export { emitGroupChanges as notifyGroups };
 /** Executes setGroups for WarDataView. */
 export function setGroups(
   host: DataViewHost,
@@ -189,22 +165,11 @@ export function setGroups(
   source: 'user' | 'api',
   level?: number,
 ): void {
-  const wanted = keyPaths?.map((p) => F.groupKeyOf?.(p));
-  F.setGroupsExpanded?.(
-    host,
-    host
-      .getGroups()
-      .filter((g) =>
-        wanted ? wanted.includes(g.key) : level == null || g.level === level,
-      ),
-    mode,
-    source,
-  );
+  F.setGroups?.(host, keyPaths, mode, source, level);
 }
 /** Executes toggleLocalGroup for WarDataView. */
 export function toggleLocalGroup(host: DataViewHost, key: string): void {
-  const group = host.getGroups().find((g) => g.key === key);
-  if (group) setGroups(host, [group.keyPath], 'toggle', 'user');
+  F.toggleLocalGroup?.(host, key);
 }
 /** Executes expandGroup for WarDataView. */
 export function updateExpandGroup(host: DataViewHost, keyPath: string[]): void {

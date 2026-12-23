@@ -26,6 +26,8 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !!host.fuzzy?.enabled ||
     !!host.searchSensitivity ||
     (!!host.urlSync && host.urlSync.enabled !== false),
+  controls: (host) =>
+    !!host.slots?.toolbar || host.showFilterChips || host.showClearAll,
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
     host.selectionOptions !== undefined ||

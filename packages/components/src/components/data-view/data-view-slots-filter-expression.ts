@@ -18,52 +18,13 @@ import { dataViewFeatures as F, facetId } from './features.js';
 import type { WarDataViewFilterChange } from './facets.js';
 
 /** Executes toolbarTemplate for WarDataView. */
-export function toolbarTemplate(
+function renderToolbarSlot(
   host: DataViewHost,
   position: 'top' | 'bottom',
 ): WarDataViewTemplateResult | typeof nothing {
-  const template = host.slots?.toolbar;
-  if (!template || host.toolbarPosition !== position) return nothing;
-  const content = host.safeTemplate(() => template(host.toolbarContext));
-  const controls = (root: HTMLElement): HTMLElement[] =>
-    [
-      ...root.querySelectorAll<HTMLElement>(
-        'button, input, select, textarea, [tabindex]',
-      ),
-    ].filter((node) => !node.hasAttribute('disabled'));
-  const rove = (root: HTMLElement, active?: HTMLElement): void =>
-    controls(root).forEach((node, index, all) =>
-      node.setAttribute(
-        'tabindex',
-        (active ? node === active : index === 0) || all.length === 1
-          ? '0'
-          : '-1',
-      ),
-    );
-  return html`<div
-    role="toolbar"
-    aria-label="Toolbar"
-    aria-orientation="horizontal"
-    part="toolbar"
-    @focusin=${(event: FocusEvent) =>
-      rove(event.currentTarget as HTMLElement, event.target as HTMLElement)}
-    @keydown=${(event: KeyboardEvent) => {
-      const key = event.key;
-      if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
-      const root = event.currentTarget as HTMLElement;
-      const all = controls(root);
-      const at = all.indexOf(event.target as HTMLElement);
-      if (at < 0) return;
-      if ((event.target as HTMLElement).tagName === 'INPUT') return;
-      event.preventDefault();
-      all[
-        (at + (key === 'ArrowRight' ? 1 : all.length - 1)) % all.length
-      ]!.focus();
-    }}
-  >
-    ${content}
-  </div>`;
+  return F.renderToolbar?.(host, position) ?? nothing;
 }
+export { renderToolbarSlot as toolbarTemplate };
 /** Computes slotContext for WarDataView. */
 export function slotContext(host: DataViewHost): WarDataViewSlotContext {
   return {
