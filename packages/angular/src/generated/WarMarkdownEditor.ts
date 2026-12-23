@@ -128,6 +128,10 @@ type NativeElement = HTMLElement & {
       (war-shortcut)="handleonShortcut($event)"
       (war-viewstatechange)="handleonViewstatechange($event)"
       (war-performancemark)="handleonPerformancemark($event)"
+      (war-beforecommand)="handleonBeforecommand($event)"
+      (war-aftercommand)="handleonAftercommand($event)"
+      (war-commanderror)="handleonCommanderror($event)"
+      (war-activestatechange)="handleonActivestatechange($event)"
       (war-compositionstart)="handleonCompositionstart($event)"
       (war-compositionend)="handleonCompositionend($event)"
       (focusout)="onTouched()"
@@ -228,6 +232,10 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly shortcut = output<CustomEvent>();
   readonly viewstatechange = output<CustomEvent>();
   readonly performancemark = output<CustomEvent>();
+  readonly beforecommand = output<CustomEvent>();
+  readonly aftercommand = output<CustomEvent>();
+  readonly commanderror = output<CustomEvent>();
+  readonly activestatechange = output<CustomEvent>();
   readonly compositionstart = output<CustomEvent>();
   readonly compositionend = output<CustomEvent>();
 
@@ -477,6 +485,30 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.performancemark.emit(customEvent);
+  }
+
+  protected handleonBeforecommand(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.beforecommand.emit(customEvent);
+  }
+
+  protected handleonAftercommand(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.aftercommand.emit(customEvent);
+  }
+
+  protected handleonCommanderror(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.commanderror.emit(customEvent);
+  }
+
+  protected handleonActivestatechange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.activestatechange.emit(customEvent);
   }
 
   protected handleonCompositionstart(event: Event): void {

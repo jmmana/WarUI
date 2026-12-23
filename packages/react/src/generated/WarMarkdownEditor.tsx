@@ -172,6 +172,10 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onShortcut'
   | 'onViewstatechange'
   | 'onPerformancemark'
+  | 'onBeforecommand'
+  | 'onAftercommand'
+  | 'onCommanderror'
+  | 'onActivestatechange'
   | 'onCompositionstart'
   | 'onCompositionend'
 > {
@@ -260,6 +264,10 @@ export interface WarMarkdownEditorProps extends Omit<
   onShortcut?: (event: CustomEvent) => void;
   onViewstatechange?: (event: CustomEvent) => void;
   onPerformancemark?: (event: CustomEvent) => void;
+  onBeforecommand?: (event: CustomEvent) => void;
+  onAftercommand?: (event: CustomEvent) => void;
+  onCommanderror?: (event: CustomEvent) => void;
+  onActivestatechange?: (event: CustomEvent) => void;
   onCompositionstart?: (event: CustomEvent) => void;
   onCompositionend?: (event: CustomEvent) => void;
 }
@@ -353,6 +361,10 @@ export const WarMarkdownEditor = forwardRef<
     onShortcut,
     onViewstatechange,
     onPerformancemark,
+    onBeforecommand,
+    onAftercommand,
+    onCommanderror,
+    onActivestatechange,
     onCompositionstart,
     onCompositionend,
     ...attributes
@@ -528,6 +540,22 @@ export const WarMarkdownEditor = forwardRef<
       onPerformancemark?.(event as CustomEvent);
     };
     node.addEventListener('war-performancemark', handleonPerformancemark);
+    const handleonBeforecommand = (event: Event) => {
+      onBeforecommand?.(event as CustomEvent);
+    };
+    node.addEventListener('war-beforecommand', handleonBeforecommand);
+    const handleonAftercommand = (event: Event) => {
+      onAftercommand?.(event as CustomEvent);
+    };
+    node.addEventListener('war-aftercommand', handleonAftercommand);
+    const handleonCommanderror = (event: Event) => {
+      onCommanderror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-commanderror', handleonCommanderror);
+    const handleonActivestatechange = (event: Event) => {
+      onActivestatechange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-activestatechange', handleonActivestatechange);
     const handleonCompositionstart = (event: Event) => {
       onCompositionstart?.(event as CustomEvent);
     };
@@ -572,6 +600,13 @@ export const WarMarkdownEditor = forwardRef<
       node.removeEventListener('war-shortcut', handleonShortcut);
       node.removeEventListener('war-viewstatechange', handleonViewstatechange);
       node.removeEventListener('war-performancemark', handleonPerformancemark);
+      node.removeEventListener('war-beforecommand', handleonBeforecommand);
+      node.removeEventListener('war-aftercommand', handleonAftercommand);
+      node.removeEventListener('war-commanderror', handleonCommanderror);
+      node.removeEventListener(
+        'war-activestatechange',
+        handleonActivestatechange,
+      );
       node.removeEventListener(
         'war-compositionstart',
         handleonCompositionstart,

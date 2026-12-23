@@ -4,10 +4,11 @@
  */
 import { provideFeatures } from '../../base/features.js';
 import { WarMarkdownEditor } from './war-markdown-editor.js';
+import * as commands from './features/commands.js';
 import * as help from './features/help.js';
 import * as highlighting from './features/highlighting.js';
 import * as views from './features/views.js';
 
-provideFeatures(WarMarkdownEditor, { help, highlighting, views });
+provideFeatures(WarMarkdownEditor, { commands, help, highlighting, views });
 
 export * from './war-markdown-editor.js';

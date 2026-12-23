@@ -28,6 +28,10 @@ import {
 } from './markdown-editor-types.js';
 import { type MdPosition } from './md-ast.js';
 import { MdHistory } from './md-history.js';
+import type {
+  WarMarkdownEditorCommand,
+  WarMarkdownEditorCommandWrapper,
+} from './markdown-editor-command-types.js';
 import { type MdBlock, type MdDocument } from './md-parse.js';
 import { type MdContainerRenderer } from './md-render.js';
 
@@ -73,6 +77,12 @@ export class MarkdownEditorInternals {
   dialectAnnouncement = '';
   warnedModes = false;
   richStatus = '';
+  /** The undo group that open commands write into. */
+  commandGroup = '';
+  /** Registered commands, by id. */
+  commands = new Map<string, WarMarkdownEditorCommand>();
+  /** What was put around a command, by id. */
+  wrappers = new Map<string, WarMarkdownEditorCommandWrapper[]>();
   selectionDirty = false;
   onInput = (event: Event): void =>
     handleInput(getMarkdownEditorHost(this.element), event);
