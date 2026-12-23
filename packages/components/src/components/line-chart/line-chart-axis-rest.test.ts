@@ -30,7 +30,7 @@ const all = (chart: WarLineChart, selector: string) => [
 ];
 const num = (node: Element, name: string) => Number(node.getAttribute(name));
 const texts = (chart: WarLineChart, selector: string) =>
-  all(chart, selector).map((n) => n.textContent!.trim());
+  all(chart, selector).map((n) => n.textContent.trim());
 
 describe('clamped marks', () => {
   it.each([false, true])('sit at the minimum, reverse %s', async (reverse) => {
@@ -262,7 +262,7 @@ describe('LINE-A07-F09 rotated labels', () => {
       const cos = Math.cos((rotation * Math.PI) / 180);
       for (const node of all(chart, '.axis-x text')) {
         const x = num(node, 'x');
-        const reach = node.textContent!.length * 6.4 * cos;
+        const reach = node.textContent.length * 6.4 * cos;
         const end = rotation < 0 ? x - reach : x + reach;
         expect(end).toBeGreaterThanOrEqual(-0.5);
         expect(end).toBeLessThanOrEqual(320.5);

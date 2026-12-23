@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import './war-line-chart.js';
 import { getCategoryLayout } from './parts/category-labels.js';
 
 const long = Array.from({ length: 40 }, (_, i) => `Department number ${i}`);
@@ -60,5 +61,23 @@ describe('LINE-A06-F07 category label overflow', () => {
     );
     expect(layout.items[0]!.lines).toHaveLength(3);
     expect(layout.items[0]!.lines.at(-1)!.endsWith('…')).toBe(true);
+  });
+});
+
+describe('LINE-A06-F01 axis range', () => {
+  it('names each value axis and its range for screen readers', async () => {
+    const chart = document.createElement('war-line-chart');
+    Object.assign(chart, {
+      label: 'Sales',
+      width: 600,
+      data: [{ category: 'a', value: 900 }],
+      yAxis: { title: 'Revenue', min: 0, max: 1000 },
+    });
+    document.body.append(chart);
+    await chart.updateComplete;
+    const axis = chart.shadowRoot!.querySelector('.axis-y')!;
+    expect(axis.getAttribute('role')).toBe('img');
+    expect(axis.getAttribute('aria-label')).toBe('Y axis, Revenue, 0 to 1,000');
+    chart.remove();
   });
 });

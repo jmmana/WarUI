@@ -12,6 +12,24 @@ function getLinkedStyle(chart: LineChartHost, axis: 'y' | 'y2') {
   return options?.colorLink && first ? `fill:${first.color}` : nothing;
 }
 
+/** The name of a value axis and its range, as read aloud; nothing for powers, which are read one by one. */
+function getAxisName(chart: LineChartHost, domain: Domain, axis: 'y' | 'y2') {
+  if (domain.power || !domain.ticks.length) return nothing;
+  const options = axis === 'y' ? chart.yAxis : chart.y2Axis;
+  const title = options?.title;
+  const text = typeof title === 'object' ? title.text : title;
+  const side = chart.localize.message(
+    axis === 'y' ? 'lineChartAxisY' : 'lineChartAxisY2',
+  );
+  const write = (value: number) =>
+    getYLabel(chart, value, 0, domain, options?.labels);
+  return chart.localize.message('lineChartAxisRange', {
+    axis: text ? `${side}, ${text}` : side,
+    min: write(domain.min),
+    max: write(domain.max),
+  });
+}
+
 /** One tick label; a power is read in words. */
 function renderTickLabel(
   chart: LineChartHost,
@@ -31,7 +49,8 @@ function renderYAxis(scene: LineScene) {
   if (scene.isFirstUnused) return nothing;
   const style = getLinkedStyle(chart, 'y');
   // Powers have spoken names, so that axis is not hidden.
-  return svg`<g class="axis axis-y" part="axis" aria-hidden=${domain.power ? nothing : 'true'}>
+  const name = getAxisName(chart, domain, 'y');
+  return svg`<g class="axis axis-y" part="axis" role=${name === nothing ? nothing : 'img'} aria-label=${name}>
   ${chart.yAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left} y1=${top} y2=${top + ph}></line>`}
       ${domain.ticks.map((t, i) => renderTickLabel(chart, domain, t, yTexts[i]!, { x: left - 8 - gaps.y, y: yAt(t), anchor: 'end', style }))}</g>`;
 }
@@ -42,7 +61,8 @@ function renderSecondYAxis(scene: LineScene) {
   if (!domain2) return nothing;
   const style = getLinkedStyle(chart, 'y2');
   const x = left + pw + 6 + gaps.y2;
-  return svg`<g class="axis axis-y2" part="axis" aria-hidden=${domain2.power ? nothing : 'true'} data-axis="y2">
+  const name = getAxisName(chart, domain2, 'y2');
+  return svg`<g class="axis axis-y2" part="axis" role=${name === nothing ? nothing : 'img'} aria-label=${name} data-axis="y2">
   ${chart.y2Axis?.line === false ? nothing : svg`<line class="axis-line" x1=${left + pw} x2=${left + pw} y1=${top} y2=${top + ph}></line>`}
       ${domain2.ticks.map((t, i) => renderTickLabel(chart, domain2, t, getYLabel(chart, t, i, domain2, chart.y2Axis?.labels), { x, y: yAt2(t), anchor: 'start', style }))}</g>`;
 }
