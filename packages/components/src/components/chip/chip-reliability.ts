@@ -12,7 +12,7 @@ import type {
 } from './chip-reliability-types.js';
 import {
   createManualClock,
-  createSharedObservers,
+  type SharedObserverStats,
 } from '../../base/reliability-kit.js';
 
 /** A clock the chip reads time and schedules timers from; swap it to make tests deterministic. */
@@ -211,16 +211,35 @@ export class ChipRingLog<T> {
   }
 }
 
-const sharedObservers = createSharedObservers();
+export {
+  observeChipSize,
+  observeChipVisibility,
+} from './chip-observers.js';
 
-/** Observes container size through one `ResizeObserver` shared by all `war-chip` instances. */
-export const observeChipSize = sharedObservers.observeSize;
+// Nothing is observed until the observer code loads, so every count is zero.
+let getLoadedObserverStats: () => SharedObserverStats = getIdleObserverStats;
 
-/** Observes visibility through one `IntersectionObserver` shared by all `war-chip` instances. */
-export const observeChipVisibility = sharedObservers.observeVisibility;
+/** Get the statistics of a page where nothing is observed yet. */
+function getIdleObserverStats(): SharedObserverStats {
+  return {
+    resizeObservers: 0,
+    resizeTargets: 0,
+    visibilityObservers: 0,
+    visibilityTargets: 0,
+  };
+}
 
-/** Statistics for the shared resize and visibility observers. */
-export const sharedChipObserverStats = sharedObservers.stats;
+/** Get the statistics for the shared resize and visibility observers. */
+function getChipObserverStats(): SharedObserverStats {
+  return getLoadedObserverStats();
+}
+
+export { getChipObserverStats as sharedChipObserverStats };
+
+/** Set where the observer statistics come from once their code has loaded. */
+export function setChipObserverStats(read: () => SharedObserverStats): void {
+  getLoadedObserverStats = read;
+}
 
 export {
   WAR_CHIP_TEST_IDS,

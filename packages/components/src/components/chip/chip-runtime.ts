@@ -2,8 +2,6 @@ import { type PropertyValues } from 'lit';
 import { isDevMode } from '../../base/dev-warn.js';
 import {
   DEFAULT_CHIP_RENDER_BUDGET_MS,
-  observeChipSize,
-  observeChipVisibility,
   systemChipClock,
   warChipTestHooks,
   type WarChipClock,
@@ -14,6 +12,8 @@ import { applyUpdateData } from '../../base/reliability-kit.js';
 import { closeChipTooltipTimer } from './chip-tooltip.js';
 import { closeChipRemoveTimer, hasChipFocus } from './chip-removal.js';
 import type { WarChipHost } from './chip-host.js';
+import { handleChipCode } from './chip-code.js';
+import type * as Observers from './features/observers.js';
 import { WarChip } from './war-chip.js';
 
 /** Get chip clock. */
@@ -97,42 +97,15 @@ export function applyChipDestroy(host: WarChipHost): void {
   if (focused && host.focusReturn?.isConnected) host.focusReturn.focus();
 }
 
-/** Sync chip observers. */
+/** Sync chip observers: their code loads when lazy parts or resize watching is on. */
 export function syncChipObservers(host: WarChipHost): void {
   closeChipObservers(host);
   if (!host.isConnected) return;
-  if (host.lazyParts && !host.partsReady) {
-    host.stopVisible = observeChipVisibility(host, (visible) => {
-      if (visible) {
-        host.partsObserved = true;
-        host.partsReady = true;
-        host.stopVisible?.();
-        host.stopVisible = undefined;
-      }
-    });
-    if (host.partsReady) {
-      host.stopVisible?.();
-      host.stopVisible = undefined;
-    }
-  }
-  if (host.resizeMode === 'observe' || host.resizeMode === 'adapt') {
-    host.stopSize = observeChipSize(host, (size) => {
-      // Hidden containers report 0x0 and perform no work.
-      if (size.width === 0 && size.height === 0) return;
-      if (
-        host.lastSize &&
-        host.lastSize.width === size.width &&
-        host.lastSize.height === size.height
-      ) {
-        return;
-      }
-      host.lastSize = size;
-      host.compact =
-        host.resizeMode === 'adapt' &&
-        host.minSize > 0 &&
-        size.width < host.minSize;
-    });
-  }
+  const resize = host.resizeMode === 'observe' || host.resizeMode === 'adapt';
+  if (!resize && !(host.lazyParts && !host.partsReady)) return;
+  handleChipCode<typeof Observers>(host, 'observers', (code) =>
+    code.applyChipObservers(host),
+  );
 }
 
 /** Close chip observers. */
