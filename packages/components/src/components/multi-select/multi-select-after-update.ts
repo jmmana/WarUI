@@ -65,7 +65,7 @@ export function syncSelectAttributes(host: MultiSelectHost) {
   }
   host.toggleAttribute('data-focused', host.focused);
   host.toggleAttribute('data-open', host.open);
-  host.toggleAttribute('data-disabled', host.disabled);
+  host.toggleAttribute('data-disabled', host.disabled || host.isFormDisabled);
   host.toggleAttribute('data-readonly', host.readonly);
   host.toggleAttribute('data-loading', host.source?.state === 'loading');
   host.toggleAttribute('data-invalid', host.errorsVisible);
@@ -99,9 +99,11 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
     changed.has('validators') ||
     changed.has('validateDeps') ||
     changed.has('siblings') ||
-    changed.has('errorMessages')
+    changed.has('errorMessages') ||
+    changed.has('allowOrphans') ||
+    changed.has('submitValue')
   ) {
-    if (changed.has('value') && host.serverIssues.length > 0)
+    if (changed.has('value') && host.serverErrorClearOn === 'change')
       host.serverIssues = [];
     syncForm(host);
     if (changed.has('value')) handleRunAsync(host);

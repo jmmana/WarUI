@@ -3,6 +3,7 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
 import { afterStateChange } from './multi-select-open-state.js';
+import { getItemOfValue } from './multi-select-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
@@ -19,7 +20,12 @@ export function conformance(host: MultiSelectHost): MultiSelectConformanceCheck[
 
 /** Executes formStateRestoreCallback for WarMultiSelect. */
 export function formStateRestoreCallback(host: MultiSelectHost, state: unknown): void {
-  host.model.setValue(multiSelectRestoreValues(state, undefined), {
+  if (!host.restoreState) return;
+  let values = multiSelectRestoreValues(state, undefined);
+  // A delimited field saved one joined text.
+  if (host.serializeMode === 'delimited')
+    values = values.flatMap((v) => String(v).split(host.delimiter));
+  host.model.setValue(values, {
     force: true,
     reason: 'api',
   });
@@ -80,12 +86,16 @@ export function formResetCallback(host: MultiSelectHost): void {
   host.shownError = false;
   host.serverIssues = [];
   host.asyncIssues = [];
+  host.entryError = '';
   host.model.setValue(host.initial, { force: true, reason: 'reset' });
 }
 
 /** Executes formDisabledCallback for WarMultiSelect. */
 export function formDisabledCallback(host: MultiSelectHost, disabled: boolean): void {
-  host.disabled = disabled || host.disabled;
+  // Not the disabled property: setting it would keep the field disabled afterwards.
+  host.isFormDisabled = disabled;
+  if (disabled) host.open = false;
+  afterStateChange(host);
 }
 
 /** Computes input for WarMultiSelect. */
@@ -104,11 +114,33 @@ export function syncForm(host: MultiSelectHost): void {
   if (host.disabled || host.name === '') setInternalsFormValue(host.internals, null);
   else {
     const data = new FormData();
-    for (const [key, text] of host.model.formEntries(host.name))
+    for (const [key, text] of getFormEntries(host))
       data.append(key, text);
     setInternalsFormValue(host.internals, data);
   }
-  const issues = host.errors;
+  syncValidity(host);
+}
+
+/** The name and text pairs the field submits, mapped by submitValue when set. */
+function getFormEntries(host: MultiSelectHost): [string, string][] {
+  const map = host.submitValue;
+  if (!map) return host.model.formEntries(host.name);
+  const texts = host.model.values.map((value) =>
+    String(map(getItemOfValue(host, value), value)),
+  );
+  if (host.serializeMode === 'json') return [[host.name, JSON.stringify(texts)]];
+  if (host.serializeMode === 'delimited')
+    return texts.length ? [[host.name, texts.join(host.delimiter)]] : [];
+  return texts.map((text) => [host.name, text]);
+}
+
+/** Mirrors the current issues into the element's validity. */
+function syncValidity(host: MultiSelectHost): void {
+  if (!host.internals) return;
+  // Errors left for the server to check again do not block the next submit.
+  const issues = host.errors.filter(
+    (issue) => host.serverErrorClearOn !== 'submit' || !host.serverIssues.includes(issue),
+  );
   if (issues.length === 0) setInternalsValidity(host.internals, {});
   else if (issues[0]?.key === 'required')
     setInternalsValidity(
@@ -124,6 +156,7 @@ export function syncForm(host: MultiSelectHost): void {
         customError: true,
         rangeUnderflow: issues[0]?.key === 'min',
         rangeOverflow: issues[0]?.key === 'max',
+        patternMismatch: issues[0]?.key === 'orphan',
       },
       issues[0]?.message ?? '',
       host.input ?? undefined,

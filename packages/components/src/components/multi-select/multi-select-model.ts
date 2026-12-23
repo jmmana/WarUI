@@ -11,7 +11,7 @@ import { canonicalValue, isLockedValue } from './multi-select-selection.js';
 /** Executes createModel for WarMultiSelect. */
 export function createModel(host: MultiSelectHost): MultiValueModel<unknown> {
   return new MultiValueModel<unknown>({
-    ...(host.maxSelected !== undefined
+    ...(host.maxSelected !== undefined && host.maxBehavior !== 'flag'
       ? { maxSelected: host.maxSelected }
       : {}),
     ...(host.minSelected !== undefined

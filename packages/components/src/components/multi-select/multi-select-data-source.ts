@@ -5,9 +5,9 @@ import { multiSelectLoadMoreNeeded } from './ms-large.js';
 import { MultiSelectModuleLoader } from './ms-perf.js';
 import type { AsyncSource } from '@warlockcode/warui-core/listbox/async-source';
 import { featureModule, loadFeature } from '../../base/features.js';
+import { getValidationContext } from './multi-select-validation.js';
 import { syncForm } from './multi-select-form.js';
 import { afterStateChange } from './multi-select-open-state.js';
-import { siblingValues } from './multi-select-selection.js';
 
 /** Executes checkLoadMore for WarMultiSelect. */
 export function checkLoadMore(host: MultiSelectHost, lastVisible: number): boolean {
@@ -64,21 +64,42 @@ export function retryLoadChildren(host: MultiSelectHost, id: unknown): Promise<b
   return host.expandNode(id);
 }
 
-/** Executes runAsync for WarMultiSelect. */
+/** Runs the async validators once the other rules pass, after asyncDebounce. */
 export function handleRunAsync(host: MultiSelectHost): void {
   if (host.asyncValidators.length === 0) return;
+  clearTimeout(host.asyncTimer);
+  host.asyncRunner.cancel();
+  host.asyncIssues = [];
+  if (host.errors.some((issue) => !host.serverIssues.includes(issue)))
+    return renderPending(host, false);
+  host.asyncRunner.pending = true;
+  renderPending(host, true);
+  syncForm(host);
+  if (host.asyncDebounce > 0)
+    host.asyncTimer = setTimeout(() => handleStartAsync(host), host.asyncDebounce);
+  else handleStartAsync(host);
+}
+
+/** Marks the field busy while a check is waiting or running. */
+function renderPending(host: MultiSelectHost, pending: boolean): void {
+  host.toggleAttribute('data-pending', pending);
+  host.toggleAttribute('aria-busy', pending);
+  host.requestUpdate();
+}
+
+/** Calls the async validators and applies the newest answer only. */
+function handleStartAsync(host: MultiSelectHost): void {
   const values = [...host.model.values];
-  host.toggleAttribute('data-pending', true);
+  host.emit('validationstart', { value: values });
   void host.asyncRunner
-    .run(host.asyncValidators, values, {
-      options: values,
-      siblings: siblingValues(host),
-    })
+    .run(host.asyncValidators, values, getValidationContext(host, values))
     .then((issues) => {
       if (!issues) return;
       host.asyncIssues = issues;
+      renderPending(host, false);
       syncForm(host);
       afterStateChange(host);
+      host.emit('validationend', { value: values, errors: issues });
     });
 }
 

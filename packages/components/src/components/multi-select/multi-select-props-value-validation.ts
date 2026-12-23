@@ -2,6 +2,7 @@ import { VirtualAxis } from '@warlockcode/warui-core/virtualizer/axis';
 import type { MultiSelectOptionsInput } from './ms-options.js';
 import { MultiSelectAsyncRunner, type MultiSelectAsyncValidator, type MultiSelectIssue, type MultiSelectValidateOn, type MultiSelectValidator } from './ms-validation.js';
 import type { PropertyDeclarations } from 'lit';
+import { defaultTrueConverter } from '../../base/converters.js';
 import { MultiSelectBaseVirtualScroll } from './multi-select-base-virtual-scroll.js';
 
 export class MultiSelectPropsValueValidation extends MultiSelectBaseVirtualScroll {
@@ -18,6 +19,16 @@ export class MultiSelectPropsValueValidation extends MultiSelectBaseVirtualScrol
     revalidateOn: { attribute: 'revalidate-on' },
     showErrors: { type: Boolean, attribute: 'show-errors' },
     errorPlacement: { attribute: 'error-placement' },
+    errorTemplate: { attribute: false },
+    maxBehavior: { attribute: 'max-behavior' },
+    asyncDebounce: { type: Number, attribute: 'async-debounce' },
+    serverErrorClearOn: { attribute: 'server-error-clear-on' },
+    errorSummaryId: { attribute: 'error-summary-id' },
+    scrollIntoViewOnInvalid: { attribute: 'scroll-into-view-on-invalid' },
+    submitValue: { attribute: false },
+    allowOrphans: { attribute: 'allow-orphans', converter: defaultTrueConverter },
+    restoreState: { attribute: 'restore-state', converter: defaultTrueConverter },
+    isFormDisabled: { state: true },
     errorMessages: { attribute: false },
     validators: { attribute: false },
     validateDeps: { attribute: false },
@@ -75,7 +86,36 @@ export class MultiSelectPropsValueValidation extends MultiSelectBaseVirtualScrol
 
   declare showErrors: boolean;
 
-  declare errorPlacement: 'below' | 'none';
+  declare errorPlacement: 'below' | 'tooltip' | 'none';
+
+  /** Replaces the built-in error block, for example to add an icon. */
+  declare errorTemplate: ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+
+  /** At maxSelected: `block` disables the other options, `flag` accepts and reports. */
+  declare maxBehavior: 'block' | 'flag' | undefined;
+
+  /** Milliseconds to wait before the async validators run. */
+  declare asyncDebounce: number;
+
+  /** When server errors go away. */
+  declare serverErrorClearOn: 'change' | 'submit' | 'manual';
+
+  /** Element that receives focus on a failed submit, instead of the field. */
+  declare errorSummaryId: string | undefined;
+
+  /** Scroll behavior that brings the invalid field into view. */
+  declare scrollIntoViewOnInvalid: ScrollBehavior | 'none' | undefined;
+
+  /** Text submitted for one value; overrides valueField. */
+  declare submitValue: ((item: unknown, value: unknown) => string) | undefined;
+
+  /** When false, a value that is not among the options is an error. */
+  declare allowOrphans: boolean;
+
+  /** When false, the browser's form restoration is ignored. */
+  declare restoreState: boolean;
+
+  declare private isFormDisabled: boolean;
 
   /** Per-rule message overrides (required, min, max, orphan, or custom keys). */
   declare errorMessages: Record<string, string> | undefined;
@@ -161,6 +201,16 @@ export class MultiSelectPropsValueValidation extends MultiSelectBaseVirtualScrol
     this.revalidateOn = 'change';
     this.showErrors = true;
     this.errorPlacement = 'below';
+    this.errorTemplate = undefined;
+    this.maxBehavior = undefined;
+    this.asyncDebounce = 0;
+    this.serverErrorClearOn = 'change';
+    this.errorSummaryId = undefined;
+    this.scrollIntoViewOnInvalid = undefined;
+    this.submitValue = undefined;
+    this.allowOrphans = true;
+    this.restoreState = true;
+    this.isFormDisabled = false;
     this.errorMessages = undefined;
     this.validators = [];
     this.validateDeps = undefined;
