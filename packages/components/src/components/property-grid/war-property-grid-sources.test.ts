@@ -148,7 +148,7 @@ describe('PROP-A01-F17 and F18 stores', () => {
     expect(listeners.size).toBe(0);
   });
 
-  it('keeps two grids in step without echo', async () => {
+  it('PROP-A01-F18 keeps two grids in step without echo', async () => {
     const { store, updates } = createStore({ layout: { x: 1 } });
     const first = vi.fn<(value: unknown, record: ChangeRecord) => void>();
     const second = vi.fn();
