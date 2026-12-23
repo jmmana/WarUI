@@ -96,7 +96,7 @@ export class MarkdownEditorCommandsBase extends MarkdownEditorContentPropertiesB
   }
 
   async beginUndoGroup(): Promise<void> {
-    await this.loadCommandCall((api) => api.openGroup(this.editor));
+    await this.loadCommandCall((api) => api.openGroup(this.editor, true));
   }
 
   async endUndoGroup(): Promise<void> {

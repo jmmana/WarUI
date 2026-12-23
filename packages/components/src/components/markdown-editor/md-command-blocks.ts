@@ -11,16 +11,50 @@ const PREFIXES: Readonly<Record<MdBlockKind, RegExp>> = {
   orderedList: /^ {0,3}\d{1,9}[.)](?:\s+|$)/,
 };
 
+/** A fenced code block: its fence lines and, between them, its body. */
+export interface Fence {
+  from: number;
+  bodyFrom: number;
+  bodyTo: number;
+  to: number;
+}
+
+/** Looks for the block that holds an offset, fence lines included. */
+function getFenceAt(text: string, offset: number): Fence | undefined {
+  const lines = /^ {0,3}(`{3,}|~{3,})([^\n]*)$/gm;
+  let open: { mark: string; from: number; bodyFrom: number } | undefined;
+  for (let m = lines.exec(text); m; m = lines.exec(text)) {
+    const [line, mark, rest] = m as unknown as [string, string, string];
+    if (!open) {
+      if (m.index > offset) return undefined;
+      // A backtick fence cannot have a backtick after it; that is inline code.
+      if (mark[0] !== '`' || !rest.includes('`'))
+        open = { mark, from: m.index, bodyFrom: m.index + line.length + 1 };
+    } else if (mark.startsWith(open.mark) && !rest.trim()) {
+      const to = m.index + line.length;
+      if (offset <= to)
+        return { ...open, bodyTo: Math.max(open.bodyFrom, m.index - 1), to };
+      open = undefined;
+    }
+  }
+  if (!open || offset < open.from) return undefined;
+  const to = text.length;
+  return { ...open, bodyFrom: Math.min(open.bodyFrom, to), bodyTo: to, to };
+}
+
+let last: { text: string; offset: number; fence: Fence | undefined } | undefined;
+
+/** The block at an offset; every command of one check asks for the same one. */
+export function getFence(text: string, offset: number): Fence | undefined {
+  if (last?.text !== text || last.offset !== offset)
+    last = { text, offset, fence: getFenceAt(text, offset) };
+  return last.fence;
+}
+
 /** Whether an offset is inside a fenced code block, where markdown is literal. */
 export function isInsideFence(text: string, offset: number): boolean {
-  let open = '';
-  for (const line of text.slice(0, offset).split('\n').slice(0, -1)) {
-    const fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (!fence) continue;
-    if (!open) open = fence;
-    else if (fence[0] === open[0] && fence.length >= open.length) open = '';
-  }
-  return open !== '';
+  const fence = getFence(text, offset);
+  return !!fence && offset >= fence.bodyFrom;
 }
 
 const getLines = (state: MdState): string[] => {
@@ -89,46 +123,104 @@ export function toggleBlock(
   return { text: out.text, start: move(state.start), end: move(state.end) };
 }
 
-/** Puts the selected lines in a code fence, or removes the fence around them. */
-export function toggleFence(state: MdState): MdState {
-  const [from, to] = mdSelectedLines(state);
-  const body = state.text.slice(from, to);
-  const before = /(^|\n)```[^\n]*\n$/.exec(state.text.slice(0, from));
-  const after = /^\n```(?=\n|$)/.exec(state.text.slice(to));
-  if (before && after) {
-    const start = before.index + before[1]!.length;
-    const out = mdReplace(state, start, to + after[0].length, body);
-    return { text: out.text, start, end: start + body.length };
-  }
-  const out = mdReplace(state, from, to, `\`\`\`\n${body}\n\`\`\``);
-  return { text: out.text, start: from + 4, end: from + 4 + body.length };
+/** Removes the fence lines of a block and keeps the selection on its text. */
+function applyFenceRemoval(state: MdState, fence: Fence): MdState {
+  const body = state.text.slice(fence.bodyFrom, fence.bodyTo);
+  const out = mdReplace(state, fence.from, fence.to, body);
+  const opening = fence.bodyFrom - fence.from;
+  const move = (offset: number): number =>
+    Math.min(Math.max(offset - opening, fence.from), fence.from + body.length);
+  return { text: out.text, start: move(state.start), end: move(state.end) };
 }
 
-/** The markdown link around a selection, if any. */
-export function getLink(
-  state: MdState,
-): { from: number; to: number; label: string } | undefined {
-  const links = /(?<!!)\[((?:\\.|[^\]\\\n])*)\]\((?:\\.|[^)\\\n])*\)/g;
-  for (let m = links.exec(state.text); m; m = links.exec(state.text))
-    if (state.start >= m.index && state.end <= m.index + m[0].length)
-      return { from: m.index, to: m.index + m[0].length, label: m[1]! };
+/**
+ * Removes the fence around the caret, or puts the selected lines in one; the
+ * new fence is longer than any the lines hold.
+ */
+export function toggleFence(state: MdState): MdState {
+  let [from, to] = mdSelectedLines(state);
+  const first = getFence(state.text, state.start);
+  if (first && to <= first.to) return applyFenceRemoval(state, first);
+  const lastBlock = getFence(state.text, to);
+  from = Math.min(from, first?.from ?? from);
+  to = Math.max(to, lastBlock?.to ?? to);
+  const body = state.text.slice(from, to);
+  const runs = [...body.matchAll(/^ {0,3}(`{3,})/gm)].map((m) => m[1]!.length);
+  const mark = '`'.repeat(Math.max(3, ...runs.map((length) => length + 1)));
+  const out = mdReplace(state, from, to, `${mark}\n${body}\n${mark}`);
+  const start = from + mark.length + 1;
+  return { text: out.text, start, end: start + body.length };
+}
+
+/** A markdown link: where it is, its text and its title. */
+export interface MdLink {
+  from: number;
+  to: number;
+  label: string;
+  title: string;
+}
+
+/** How far from the selection a link's text may start or end. */
+const LINK_REACH = 4096;
+
+/** The paragraph around a selection, no further than a link can reach. */
+function getSurroundings({ text, start, end }: MdState) {
+  const low = Math.max(0, start - LINK_REACH);
+  const head = text.slice(low, start);
+  const blank = head.lastIndexOf('\n\n');
+  const line = head.indexOf('\n');
+  const skip = blank >= 0 ? blank + 2 : low > 0 ? line + 1 : 0;
+  const tail = text.slice(end, end + LINK_REACH);
+  const stop = tail.indexOf('\n\n');
+  const offset = low + skip;
+  const paragraph = text.slice(offset, end + (stop < 0 ? tail.length : stop));
+  return { offset, paragraph };
+}
+
+/** The markdown link around a selection; only its paragraph is searched. */
+export function getLink(state: MdState): MdLink | undefined {
+  const { start, end } = state;
+  const { offset, paragraph } = getSurroundings(state);
+  const links =
+    /(?<!!)\[((?:\\.|\[(?:\\.|[^[\]\\])*\]|[^[\]\\])*)\]\((?:\\.|\([^()\s]*\)|[^()\s\\])*((?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?)[ \t]*\)/g;
+  for (const m of paragraph.matchAll(links)) {
+    const from = offset + m.index;
+    const to = from + m[0].length;
+    if (start >= from && end <= to)
+      return { from, to, label: m[1]!, title: m[2]! };
+  }
   return undefined;
 }
 
-/** Turns the selection into a link, or a link back into its text. */
+/** An address written so that it cannot end the link early. */
+const getSafeUrl = (url: string): string =>
+  url
+    .replace(/\s/g, (c) => encodeURIComponent(c))
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29');
+
+/**
+ * Turns the selection into a link, or a link back into its text. With a url on
+ * a link, only its address changes.
+ */
 export function toggleLink(state: MdState, url?: string): MdState {
   const link = getLink(state);
   if (link && url === undefined) {
-    const out = mdReplace(state, link.from, link.to, link.label);
-    return {
-      text: out.text,
-      start: link.from,
-      end: link.from + link.label.length,
-    };
+    const text = link.label.replace(/\\([[\]])/g, '$1');
+    const out = mdReplace(state, link.from, link.to, text);
+    return { text: out.text, start: link.from, end: link.from + text.length };
   }
-  const label = state.text.slice(state.start, state.end);
-  const target = (url ?? 'url').replace(/[\s()]/g, (c) => encodeURI(c));
-  const safe = target.replace(/\(/g, '%28').replace(/\)/g, '%29');
+  if (link) {
+    const next = `[${link.label}](${getSafeUrl(url!)}${link.title})`;
+    const out = mdReplace(state, link.from, link.to, next);
+    const move = (offset: number): number =>
+      Math.min(offset, link.from + next.length);
+    return { text: out.text, start: move(state.start), end: move(state.end) };
+  }
+  const label = state.text
+    .slice(state.start, state.end)
+    .replace(/\\.|[[\]]/g, (c) => (c.length === 2 ? c : `\\${c}`));
+  const safe = getSafeUrl(url ?? 'url');
   const out = mdReplace(state, state.start, state.end, `[${label}](${safe})`);
   const at = state.start + label.length + 3;
   if (!label) {

@@ -6,8 +6,13 @@ import {
   getCommandInfo,
   isCommandEnabled,
 } from './markdown-editor-command-table.js';
-import { applyCommit, applyState } from './markdown-editor-source.js';
-import { setSelection } from './markdown-editor-value.js';
+import { applyState } from './markdown-editor-source.js';
+import {
+  applyRollback,
+  handleWrites,
+  type Start,
+  type Writes,
+} from './markdown-editor-command-writes.js';
 import { emitHistory } from './markdown-editor-history.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
@@ -58,17 +63,15 @@ function handleChain(
 }
 
 /** Keeps the state a command starts from, to record it or to put it back. */
-function getStart(editor: WarMarkdownEditor) {
+function getStart(editor: WarMarkdownEditor, isReplay: boolean): Start {
   const internals = getMarkdownEditorInternals(editor);
   const { start, end } = editor.getSelection();
   const text = editor.text;
   const saved = internals.history.save();
-  if (text === internals.lastText)
+  if (text === internals.lastText && !isReplay)
     internals.history.record({ text, start, end }, internals.commandGroup);
   return { text, start, end, saved };
 }
-
-type Start = ReturnType<typeof getStart>;
 
 /** Records what a command wrote as its own undo step. */
 function setHistoryEnd(editor: WarMarkdownEditor, before: string): boolean {
@@ -83,22 +86,17 @@ function setHistoryEnd(editor: WarMarkdownEditor, before: string): boolean {
   return true;
 }
 
-/** Puts the document back after a command threw, and says so. */
+/** Takes back what a failed command wrote, and says so. */
 function handleFailure(
   editor: WarMarkdownEditor,
   id: string,
   from: Start,
+  writes: Writes,
   error: unknown,
 ): Result {
-  const host = getMarkdownEditorHost(editor);
-  const internals = getMarkdownEditorInternals(editor);
-  if (editor.text !== from.text) applyCommit(host, from.text, 'api');
-  setSelection(host, from.start, from.end);
-  internals.history.load(from.saved);
-  internals.lastText = editor.text;
-  internals.meta = undefined;
+  applyRollback(editor, from, writes);
   devWarn('war-markdown-editor', `command "${id}" failed: ${String(error)}`);
-  host.emit('commanderror', { id, error });
+  getMarkdownEditorHost(editor).emit('commanderror', { id, error });
   return { ok: false, changed: false, reason: 'error', error };
 }
 
@@ -109,14 +107,22 @@ function handleRun(
   args: unknown,
 ): Result | Promise<Result> {
   const replay = id === 'undo' || id === 'redo';
-  const from = replay ? undefined : getStart(editor);
-  const text = editor.text;
-  const end = (): Result => ({
-    ok: true,
-    changed: replay ? editor.text !== text : setHistoryEnd(editor, text),
-  });
-  const fail = (error: unknown): Result =>
-    handleFailure(editor, id, from ?? getStart(editor), error);
+  const from = getStart(editor, replay);
+  // Undo and redo are the replay itself: there is nothing of theirs to take back.
+  const writes = handleWrites(editor);
+  const end = (): Result => {
+    writes.stop();
+    return {
+      ok: true,
+      changed: replay
+        ? editor.text !== from.text
+        : setHistoryEnd(editor, from.text),
+    };
+  };
+  const fail = (error: unknown): Result => {
+    writes.stop();
+    return handleFailure(editor, id, from, writes, error);
+  };
   try {
     const done = handleChain(editor, id, args);
     return done instanceof Promise ? done.then(end, fail) : end();

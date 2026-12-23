@@ -174,7 +174,11 @@ export function applyCommit(
   const normalized = mdNormalizeEol(next);
   const previous = editor.text;
   if (normalized === previous) return;
-  internals.meta = { origin, group };
+  // Inside an undo group, what the API writes joins it.
+  internals.meta = {
+    origin,
+    group: group || (origin === 'api' ? internals.commandGroup : ''),
+  };
   if (!editor.isControlled) internals.internalText = normalized;
   editor.requestUpdate();
   editor.emit('change', { value: normalized, previousValue: previous, origin });

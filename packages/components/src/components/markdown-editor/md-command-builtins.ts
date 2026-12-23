@@ -1,6 +1,7 @@
 /** What the built-in commands do, written over the markdown source. */
 import {
   getBlockState,
+  getFence,
   getLink,
   isInsideFence,
   type MdBlockKind,
@@ -58,12 +59,13 @@ function createBlock(kind: MdBlockKind): BuiltInCommand {
 
 const code: BuiltInCommand = {
   isActive: (context) =>
-    isInFence(context) || getLinesState(getState(context), '`'),
+    !!getFence(context.text, context.selection.start) ||
+    getLinesState(getState(context), '`'),
   run: (context) => {
     const state = getState(context);
     const isBlock =
       state.text.slice(state.start, state.end).includes('\n') ||
-      isInFence(context);
+      !!getFence(state.text, state.start);
     context.replace(isBlock ? toggleFence(state) : toggleInline(state, '`'));
   },
 };
