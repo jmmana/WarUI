@@ -83,6 +83,10 @@ export function renderLegendIcon(
   color: string,
 ): TemplateResult {
   const rs = chart.resolved.series.find((x) => x.id === id);
+  if (rs && (rs.area || rs.bands.length)) {
+    const area = getLinePart(chart, 'area');
+    if (area) return area.renderFillSwatch(rs, color);
+  }
   const mk = rs?.markers;
   const plain =
     !mk ||

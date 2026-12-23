@@ -1,4 +1,4 @@
-import { nothing, svg } from 'lit';
+import { html, nothing, svg } from 'lit';
 import {
   readField,
   toNumber,
@@ -150,8 +150,9 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
   const topPts = getEdge(s, c, mode);
   const cut = (pts: typeof topPts) =>
     o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
+  // A hidden target leaves the fill on its baseline.
   const other = a.between
-    ? host.resolved.series.find((t) => t.id === a.between)
+    ? host.resolved.series.find((t) => t.id === a.between && t.visible)
     : undefined;
   const otherPts = other ? getEdge(other, c, mode) : undefined;
   if (other && otherPts) {
@@ -218,6 +219,40 @@ export function renderFills(
 }
 
 export { renderFills as fills };
+/** The legend swatch of a series with fills: its area or band paint under its line. */
+export function renderFillSwatch(s: ResolvedSeries, color: string) {
+  const value = s.area?.threshold?.value ?? 0;
+  const dom = { min: value - 1, max: value + 1 } as Domain;
+  const paint = s.area
+    ? resolveAreaPaint(
+        s,
+        { gid: `swatch-${s.slot}`, dom, top: 0, ph: 12 } as FillContext,
+        s.area.color ?? color,
+      )
+    : { fill: s.bands[0]!.color ?? color, defs: nothing };
+  const opacity = s.area
+    ? (s.area.opacity ?? (s.area.gradient || s.area.pattern ? 1 : 0.35))
+    : 0.35;
+  return html`<svg
+    class="swatch swatch-marker"
+    part="legend-icon"
+    width="24"
+    height="12"
+    viewBox="0 0 24 12"
+    aria-hidden="true"
+  >
+    ${paint.defs}
+    <rect
+      class="fill"
+      width="24"
+      height="12"
+      fill=${paint.fill}
+      fill-opacity=${opacity}
+    ></rect>
+    <line x1="0" x2="24" y1="1" y2="1" stroke=${color} stroke-width="2"></line>
+  </svg>`;
+}
+
 /** After each render: tells the crossings, then moves the fills that changed. */
 export function renderFillEffects(chart: LineChartHost): void {
   emitCrossovers(chart);

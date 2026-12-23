@@ -154,6 +154,8 @@ export interface ResolvedSeries {
   id: string;
   name: string;
   visible: boolean;
+  /** The series settings turn it off, whatever the legend says. */
+  isOff?: boolean;
   curve: LineCurve;
   missing: LineMissing;
   markers: Required<Pick<LineMarkers, 'visible' | 'size' | 'shape' | 'mode'>> &
