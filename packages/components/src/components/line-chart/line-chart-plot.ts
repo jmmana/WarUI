@@ -34,10 +34,11 @@ export function createValueScale(
 ): (value: number) => number {
   const map = domain.map ?? ((v: number) => v);
   const low = map(domain.min);
-  const span = map(domain.max) - low;
+  const high = map(domain.max);
+  const span = high - low;
   return (value) => {
-    const share = (map(value) - low) / span;
-    return top + (domain.reverse ? share : 1 - share) * height;
+    const share = domain.reverse ? map(value) - low : high - map(value);
+    return top + (share / span) * height;
   };
 }
 

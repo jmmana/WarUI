@@ -1,5 +1,5 @@
 import { getLinePart } from './line-chart-parts.js';
-import { isAxisStyled } from './line-chart-records.js';
+import { isAxisStyled, isScalePending } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import type { LineBand } from './line-chart-core.js';
 import { niceDomain, stackTops } from './line-chart-scale.js';
@@ -212,8 +212,7 @@ export function getDomain(
     const part = getLinePart(chart, 'axis');
     if (part) return part.getAxisDomain(values, y, count);
     // No labels on the wrong scale while the code is on its way.
-    if (!chart.failedParts.has('axis'))
-      return { min: 0, max: 1, step: 1, ticks: [] };
+    if (isScalePending(chart)) return { min: 0, max: 1, step: 1, ticks: [] };
   }
   return niceDomain(values, {
     min: y.min,

@@ -11,7 +11,7 @@ import {
   resolveSecondAxis,
 } from './line-chart-plot.js';
 import { getLinePart } from './line-chart-parts.js';
-import { isAxisStyled } from './line-chart-records.js';
+import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
 export type LineScene = ReturnType<typeof createScene>;
@@ -101,7 +101,10 @@ export function createScene(chart: LineChartHost) {
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   const visible = chart.resolved.series.filter((s) => s.visible);
   // The emphasised series paints last, so it is on top.
-  const painted = [...chart.resolved.series].sort(
+  // No series on a scale that is still to come.
+  const painted = (
+    isScalePending(chart) ? [] : [...chart.resolved.series]
+  ).sort(
     (a, b) =>
       Number(a.id === chart.emphasized) - Number(b.id === chart.emphasized) ||
       a.zIndex - b.zIndex,

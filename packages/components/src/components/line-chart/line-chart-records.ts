@@ -53,33 +53,53 @@ export function isLineStyled(chart: LineChartHost): boolean {
   );
 }
 
-const AXIS_KEYS = [
+/** Axis options that move the points. */
+const SCALE_KEYS = [
   'nice',
   'padding',
   'softMin',
   'softMax',
   'tickInterval',
   'tickValues',
+  'reverse',
+] as const;
+
+/** Axis options that only add to the drawing. */
+const DECORATION_KEYS = [
   'tickSize',
   'minorTicks',
   'minorGrid',
   'stripes',
   'zeroLine',
-  'reverse',
   'title',
 ] as const;
+
+/** True when a value axis option changes where the points go. */
+function isScaleChanged(chart: LineChartHost): boolean {
+  return [chart.yAxis, chart.y2Axis].some(
+    (axis) =>
+      axis !== undefined &&
+      ((axis.type ?? 'linear') !== 'linear' ||
+        (axis.min ?? -Infinity) > (axis.max ?? Infinity) ||
+        SCALE_KEYS.some((key) => axis[key] !== undefined)),
+  );
+}
 
 /** True when an axis option needs the `axis` part to scale or draw it. */
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
     Boolean(chart.xAxis?.title) ||
-    [chart.yAxis, chart.y2Axis].some(
-      (axis) =>
-        axis !== undefined &&
-        ((axis.type ?? 'linear') !== 'linear' ||
-          (axis.min ?? -Infinity) > (axis.max ?? Infinity) ||
-          AXIS_KEYS.some((key) => axis[key] !== undefined)),
+    isScaleChanged(chart) ||
+    [chart.yAxis, chart.y2Axis].some((axis) =>
+      DECORATION_KEYS.some((key) => axis?.[key] !== undefined),
     )
+  );
+}
+
+/** True while the scale is unknown: nothing is drawn on a scale that would change. */
+export function isScalePending(chart: LineChartHost): boolean {
+  return (
+    !lineParts.axis && !chart.failedParts.has('axis') && isScaleChanged(chart)
   );
 }
 
