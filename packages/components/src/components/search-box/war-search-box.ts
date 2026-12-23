@@ -86,6 +86,10 @@ export class WarSearchBox extends SearchBoxBaseOptionsProperties {
 
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    popup: {
+      props: { menuOpen: false },
+      load: () => import('./features/popup.js'),
+    },
     finder: {
       props: { findIn: '' },
       load: () => import('./features/finder.js'),

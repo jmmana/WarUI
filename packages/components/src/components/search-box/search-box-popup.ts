@@ -1,6 +1,8 @@
 import { html, nothing } from 'lit';
-import { abbreviate } from './extras.js';
-import { highlightParts, parseSuggestions } from './suggest.js';
+import { highlightParts } from './highlight-parts.js';
+import { parseSuggestions } from './suggest.js';
+import { abbreviate } from './suggestion-format.js';
+import { renderMetaValues } from './suggestion-meta.js';
 import type { Entry } from './search-box-types.js';
 import { SYMBOLS } from './search-box-constants.js';
 import type { SearchBoxHost } from './search-box-host.js';
@@ -17,9 +19,9 @@ function renderPopupOption(host: SearchBoxHost, entry: Entry, index: number, hea
           @mousedown=${(event: Event) => event.preventDefault()}
           @click=${() => host.choose(entry)}
         >
-          <span>${host.renderLabel(entry)}</span>
+          <span>${renderLabel(host, entry)}</span>
           ${entry.detail ? html`<span class="detail">${entry.detail}</span>` : nothing}
-          ${entry.suggestion ? host.renderMetaValues(entry.suggestion) : nothing}
+          ${entry.suggestion ? renderMetaValues(host, entry.suggestion) : nothing}
           ${
             entry.kind === 'recent'
               ? html`<button
@@ -50,7 +52,7 @@ function renderPopupEntries(host: SearchBoxHost, entries: Entry[]) {
           ? (entry.group ??
             (entry.kind === 'suggestion' || entry.kind === 'manual'
               ? ''
-              : host.kindLabel(entry.kind)))
+              : kindLabel(host, entry.kind)))
           : '';
       group = entry.group;
       kind = entry.kind;
