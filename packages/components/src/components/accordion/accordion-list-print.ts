@@ -1,6 +1,6 @@
 import { WarAccordionPersistence } from './accordion-list-persistence.js';
 import type { WarAccordionPrintOptions } from './accordion-reorder.js';
-import { unwrap } from './accordion-search.js';
+import { unwrap } from './accordion-unwrap.js';
 import { WarAccordionItem } from './war-accordion-item.js';
 import type { WarAccordion } from './war-accordion.js';
 
