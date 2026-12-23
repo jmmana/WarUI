@@ -223,6 +223,21 @@ function setNativeValue(element: FormField, value: unknown): void {
   if (element.value !== text) element.value = text;
 }
 
+interface TextBoxLike {
+  controlled?: boolean;
+  setValue: (value: string) => void;
+}
+
+/** True for a war-text-box that was never given a `value`. */
+const isUncontrolledTextBox = (element: Element): boolean => {
+  const box = globalThis.customElements?.get('war-text-box');
+  return (
+    !!box &&
+    element instanceof box &&
+    (element as unknown as TextBoxLike).controlled === false
+  );
+};
+
 /** Shows a value in the elements of a group. */
 export function setFieldValue(
   group: FormFieldGroup,
@@ -247,7 +262,11 @@ export function setFieldValue(
     for (const e of group.elements) setNativeValue(e, value);
   } else {
     try {
-      first.value = Array.isArray(value) ? [...(value as unknown[])] : value;
+      if (isUncontrolledTextBox(first))
+        // Its `value` setter is for hosts that own the value, and warns here.
+        (first as unknown as TextBoxLike).setValue(formatText(value));
+      else
+        first.value = Array.isArray(value) ? [...(value as unknown[])] : value;
     } catch {
       // Some fields only report their value (a file list, for example).
     }

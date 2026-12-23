@@ -136,6 +136,14 @@ function createBindCalls(form: FormController) {
       const group = form.groups.find((other) => other.path === path);
       if (group) form.syncValue(group);
     },
+    setAccess: (name: string, access: WarFormFieldOptions) => {
+      const path = parseCanonicalPath(name);
+      if (!path) return;
+      const { registered } = form.host;
+      const next = { ...registered?.[path], ...access };
+      form.host.registered = { ...registered, [path]: next };
+      form.applyAccess();
+    },
     setFieldElement: (path: string, element?: Element) => {
       if (element) form.refs.set(path, element);
       else form.refs.delete(path);

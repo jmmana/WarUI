@@ -46,24 +46,70 @@ export interface WarFieldSource {
   destroy: () => void;
 }
 
+/** Gives the form `disabled` and `readOnly` again whenever `options` changed. */
+function createAccessSync(
+  form: WarForm,
+  path: string,
+  options: WarFieldOptions,
+): () => void {
+  const getKey = () => `${options.disabled} ${options.readOnly}`;
+  let sent = getKey();
+  return () => {
+    if (getKey() === sent) return;
+    sent = getKey();
+    const access = {
+      disabled: options.disabled === true,
+      readOnly: options.readOnly === true,
+    };
+    void handleFormCall(form, (engine) => engine.calls.setAccess(path, access));
+  };
+}
+
+/** What the component gets now. */
+function getFieldRender(
+  form: WarForm,
+  path: string,
+  options: WarFieldOptions,
+  handlers: Pick<WarFieldBinding, 'onChange' | 'onBlur' | 'ref'>,
+): WarFieldRender {
+  const { dirty, touched, error, isLoadingDefault } = form.getFieldState(path);
+  const rule = form.fields?.[path];
+  return {
+    field: {
+      name: path,
+      value: form.getValue(path) ?? options.defaultValue,
+      ...handlers,
+      disabled: (options.disabled ?? rule?.disabled) === true,
+      readOnly: (options.readOnly ?? rule?.readOnly) === true,
+    },
+    fieldState: { dirty, touched, error, isLoadingDefault },
+  };
+}
+
 /**
  * The binding of one path for any component; `handleUpdate` runs when the value
- * or the state changes. A controller field is always controlled.
+ * or the state changes. A controller field is always controlled. `disabled` and
+ * `readOnly` are read from `options` each time, so they may change.
  */
 export function createFieldBinding(
   form: WarForm,
   path: string,
   handleUpdate: () => void,
-  { defaultValue, ...access }: WarFieldOptions = {},
+  options: WarFieldOptions = {},
 ): WarFieldSource {
+  const { defaultValue, disabled, readOnly } = options;
   form.register(path, {
     mode: 'controlled',
     ...(defaultValue !== undefined && { defaultValue }),
-    ...access,
+    ...(disabled !== undefined && { disabled }),
+    ...(readOnly !== undefined && { readOnly }),
   });
-  const stop = form.subscribeField(path, handleUpdate);
+  const syncAccess = createAccessSync(form, path, options);
+  let isDone = false;
+  const tell = () => void (isDone || handleUpdate());
+  const stop = form.subscribeField(path, tell);
   // The state from before the form code arrived is drawn once it is here.
-  void form.getState().then(handleUpdate, () => undefined);
+  void form.getState().then(tell, () => undefined);
   const onChange = (next: unknown): void =>
     void form.setValue(path, getChangedValue(next));
   const onBlur = (): void => void form.setTouched(path);
@@ -73,25 +119,13 @@ export function createFieldBinding(
     );
   return {
     get: () => {
-      const { dirty, touched, error, isLoadingDefault } =
-        form.getFieldState(path);
-      const fieldState = { dirty, touched, error, isLoadingDefault };
-      const rule = { ...form.fields?.[path], ...access };
-      const value = form.getValue(path) ?? defaultValue;
-      return {
-        field: {
-          name: path,
-          value,
-          onChange,
-          onBlur,
-          ref,
-          disabled: rule.disabled === true,
-          readOnly: rule.readOnly === true,
-        },
-        fieldState,
-      };
+      syncAccess();
+      return getFieldRender(form, path, options, { onChange, onBlur, ref });
     },
-    destroy: stop,
+    destroy: () => {
+      isDone = true;
+      stop();
+    },
   };
 }
 

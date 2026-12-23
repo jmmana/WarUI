@@ -15,14 +15,15 @@ export function useFieldArray(
   ref: WarFormRef,
   path: string,
 ): UseFieldArrayResult {
-  const items = useRef(NONE);
+  // Kept with its path: another list must not show these rows.
+  const rows = useRef({ path, items: NONE });
   const subscribe = useCallback(
     (handleChange: () => void) => {
       const form = ref.current;
       if (!form) return () => {};
       let isStopped = false;
       const keep = () => {
-        items.current = form.fieldArray(path).items;
+        rows.current = { path, items: form.fieldArray(path).items };
         handleChange();
       };
       const stop = form.subscribeField(path, keep, { slices: ['value'] });
@@ -38,7 +39,7 @@ export function useFieldArray(
   );
   const fields = useSyncExternalStore(
     subscribe,
-    () => items.current,
+    () => (rows.current.path === path ? rows.current.items : NONE),
     getServerItems,
   );
   const run =

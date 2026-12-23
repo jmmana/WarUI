@@ -210,8 +210,10 @@ export class FormValues {
     applyPathRemoval(this.current, path);
     applyPathRemoval(this.initial, path);
     const declared = getFormPathValue(this.#declared, path);
-    if (declared !== undefined)
-      this.#setPath(this.initial, path, createFormCopy(declared));
+    // A path without an element has no scan to bring its value back.
+    if (declared === undefined) return;
+    this.#setPath(this.initial, path, createFormCopy(declared));
+    this.#setPath(this.current, path, createFormCopy(declared));
   }
 
   /** What a field started with; a field of an added item starts empty. */

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type {
   WarForm,
   WarFormFieldSlice,
@@ -8,7 +8,6 @@ import {
   createFieldBinding,
   type WarFieldOptions,
   type WarFieldRender,
-  type WarFieldSource,
 } from '@warlockcode/warui/components/form/field-controller';
 import type { WarFormRef } from './use-form-selector.js';
 
@@ -23,14 +22,17 @@ export function useFieldState(
   path: string,
   slices?: readonly WarFormFieldSlice[],
 ): WarFormFieldSubscription | undefined {
-  const state = useRef<WarFormFieldSubscription>(undefined);
+  // Kept with its path: another path must not show what this one held.
+  const state = useRef<{ path: string; field: WarFormFieldSubscription }>(
+    undefined,
+  );
   const key = slices?.join();
   const subscribe = useCallback(
     (handleChange: () => void) => {
       const form = ref.current;
       if (!form) return () => {};
       const keep = (next: WarFormFieldSubscription) => {
-        state.current = next;
+        state.current = { path, field: next };
         handleChange();
       };
       const options = key
@@ -49,7 +51,11 @@ export function useFieldState(
     },
     [ref, path, key],
   );
-  return useSyncExternalStore(subscribe, () => state.current, getServerState);
+  return useSyncExternalStore(
+    subscribe,
+    () => (state.current?.path === path ? state.current.field : undefined),
+    getServerState,
+  );
 }
 
 /** The value of one field, rendering again only when it changes. */
@@ -63,9 +69,16 @@ export function useWarField(
   path: string,
   options?: WarFieldOptions,
 ): WarFieldRender | undefined {
-  const source = useRef<WarFieldSource>(undefined);
   const drawn = useRef<WarFieldRender>(undefined);
-  const defaults = useRef(options);
+  // The binding reads this object, so later options reach it.
+  const live = useRef<WarFieldOptions>({ ...options });
+  const redraw = useRef<() => void>(undefined);
+  const { disabled, readOnly } = options ?? {};
+  // Before the store subscribes, so a new binding starts with these.
+  useEffect(() => {
+    Object.assign(live.current, { disabled, readOnly });
+    redraw.current?.();
+  }, [disabled, readOnly]);
   const subscribe = useCallback(
     (handleChange: () => void) => {
       const form: WarForm | null = ref.current;
@@ -77,17 +90,23 @@ export function useWarField(
           drawn.current = binding.get();
           handleChange();
         },
-        defaults.current,
+        live.current,
       );
-      source.current = binding;
-      drawn.current = binding.get();
-      handleChange();
+      redraw.current = () => {
+        drawn.current = binding.get();
+        handleChange();
+      };
+      redraw.current();
       return () => {
         binding.destroy();
-        source.current = undefined;
+        redraw.current = undefined;
       };
     },
     [ref, path],
   );
-  return useSyncExternalStore(subscribe, () => drawn.current, getServerState);
+  return useSyncExternalStore(
+    subscribe,
+    () => (drawn.current?.field.name === path ? drawn.current : undefined),
+    getServerState,
+  );
 }
