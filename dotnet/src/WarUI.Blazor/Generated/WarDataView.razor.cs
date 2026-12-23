@@ -198,6 +198,14 @@ public partial class WarDataView : IAsyncDisposable
     [Parameter] public JsonElement? ItemInteractive { get; set; }
     [Parameter] public JsonElement? ReorderOptions { get; set; }
     [Parameter] public JsonElement? OnSelectionChange { get; set; }
+    [Parameter] public JsonElement? LassoSelection { get; set; }
+    [Parameter] public string? LassoIntersectMode { get; set; }
+    [Parameter] public JsonElement? LassoThreshold { get; set; }
+    [Parameter] public string? LassoModifierBehavior { get; set; }
+    [Parameter] public JsonElement? AutoScrollEdge { get; set; }
+    [Parameter] public string? AutoScrollSpeed { get; set; }
+    [Parameter] public JsonElement? OnLassoStart { get; set; }
+    [Parameter] public JsonElement? OnLassoEnd { get; set; }
     [Parameter] public JsonElement? Paging { get; set; }
     [Parameter] public JsonElement? Virtualize { get; set; }
     [Parameter] public JsonElement? GroupDataSource { get; set; }
@@ -576,6 +584,14 @@ public partial class WarDataView : IAsyncDisposable
             ["itemInteractive"] = ItemInteractive,
             ["reorderOptions"] = ReorderOptions,
             ["onSelectionChange"] = OnSelectionChange,
+            ["lassoSelection"] = LassoSelection,
+            ["lassoIntersectMode"] = LassoIntersectMode,
+            ["lassoThreshold"] = LassoThreshold,
+            ["lassoModifierBehavior"] = LassoModifierBehavior,
+            ["autoScrollEdge"] = AutoScrollEdge,
+            ["autoScrollSpeed"] = AutoScrollSpeed,
+            ["onLassoStart"] = OnLassoStart,
+            ["onLassoEnd"] = OnLassoEnd,
             ["paging"] = Paging,
             ["virtualize"] = Virtualize,
             ["groupDataSource"] = GroupDataSource,

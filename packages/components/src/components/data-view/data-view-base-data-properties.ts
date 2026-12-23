@@ -24,6 +24,7 @@ export class DataViewDataPropertiesBase extends DataViewDataCorePropertiesBase {
     itemInteractive: { type: Boolean, attribute: 'item-interactive' },
     reorderOptions: { attribute: false },
     onSelectionChange: { attribute: false },
+    lassoSelection: { type: Boolean, attribute: 'lasso-selection' },
     paging: { attribute: false },
     virtualize: { attribute: false },
     groupDataSource: { attribute: false },
@@ -75,6 +76,35 @@ export class DataViewDataPropertiesBase extends DataViewDataCorePropertiesBase {
   declare reorderOptions?: WarDataViewReorderOptions;
 
   declare onSelectionChange?: (change: WarDataViewSelectionChange) => void;
+
+  /** A drag on the empty space of the list selects the items its rectangle reaches. */
+  declare lassoSelection?: boolean;
+
+  /*
+   * The settings below are read during a drag only (lasso-options.ts), so they
+   * are not reactive properties.
+   */
+
+  /** `touch` (default) selects any overlap; `contain` only fully covered items. */
+  declare lassoIntersectMode?: 'touch' | 'contain';
+
+  /** Pixels the pointer travels before a press becomes a drag (default 4). */
+  declare lassoThreshold?: number;
+
+  /** What Ctrl or Cmd does during a drag (default `add`); Ctrl+Shift always toggles. */
+  declare lassoModifierBehavior?: 'add' | 'toggle';
+
+  /** Height of the zones that autoscroll during a drag, in pixels (default 40). */
+  declare autoScrollEdge?: number;
+
+  declare autoScrollSpeed?: 'slow' | 'normal' | 'fast';
+
+  declare onLassoStart?: (detail: { keys: (string | number)[] }) => void;
+
+  declare onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void;
 
   declare paging?: WarDataViewPagingOptions;
 
@@ -167,6 +197,7 @@ export class DataViewDataPropertiesBase extends DataViewDataCorePropertiesBase {
   constructor() {
     super();
     this.stickyGroupHeaders = false;
+    this.lassoSelection = false;
     this.collapsedGroups = [];
     this.errorMode = 'replace';
     this.preserveScroll = true;

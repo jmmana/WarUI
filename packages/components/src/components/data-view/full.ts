@@ -14,6 +14,7 @@ import * as facets from './features/facets.js';
 import * as remote from './features/remote.js';
 import * as masonry from './features/masonry.js';
 import * as stickyWarn from './features/sticky-warn.js';
+import * as lasso from './features/lasso.js';
 import * as breakpoints from './features/breakpoints.js';
 import * as persistedLayout from './features/persisted-layout.js';
 import * as hooks from './features/hooks.js';
@@ -34,6 +35,7 @@ provideFeatures(WarDataView, {
   persistedLayout,
   hooks,
   transition,
+  lasso,
 });
 
 export * from './war-data-view.js';
