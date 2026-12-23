@@ -499,6 +499,16 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
     await c.key('PageUp');
     expect(c.focused()).toBe('2024-03-10');
   },
+  'DATE-A15-F11': async (c) => {
+    c.el.show();
+    await c.settle();
+    const clear = c.$('[part=clear-button]');
+    clear.focus();
+    clear.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+    );
+    expect(c.el.isOpen()).toBe(false);
+  },
   'DATE-A15-F12': async (c) => {
     c.el.style.direction = 'rtl';
     await c.key('ArrowRight');
