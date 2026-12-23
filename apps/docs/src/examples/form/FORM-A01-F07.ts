@@ -31,7 +31,7 @@ function createRows(form: WarForm, host: Element, say: (text: string) => void): 
       void list.remove(list.items.findIndex((item) => item.key === key)),
     );
     row.append(input, document.createElement('small'), up, down, remove);
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center';
+    row.style.cssText = 'display:flex;flex-direction:row;flex-wrap:wrap;gap:0.5rem;align-items:center';
     input.style.cssText = 'flex:1 1 12rem;inline-size:auto';
     for (const button of [up, down, remove]) button.style.cssText = 'inline-size:auto';
     rows.set(key, row);
