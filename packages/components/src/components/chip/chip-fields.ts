@@ -32,12 +32,11 @@ import {
   handleChipPin,
 } from './chip-interaction.js';
 import {
-  handleChipOutsideClick,
-  handleChipMenuButtonClick,
-  handleChipMenuButtonKeydown,
-  handleChipMenuKeydown,
-  handleChipMenuClick,
+  handleChipMenuOpenRequest,
+  handleChipMenuToggleRequest,
 } from './chip-menu.js';
+import { featureModule } from '../../base/features.js';
+import type * as Menu from './features/menu-position.js';
 
 /** Holds the internal state fields of the chip. */
 export abstract class WarChipFields extends WarChipContentProperties {
@@ -157,20 +156,29 @@ export abstract class WarChipFields extends WarChipContentProperties {
     handleChipPin(getWarChipHost(this), event);
 
   protected readonly handleOutsideClick = (event: Event): void =>
-    handleChipOutsideClick(getWarChipHost(this), event);
+    featureModule<typeof Menu>(this, 'menuPosition')?.handleChipOutsideClick(
+      getWarChipHost(this),
+      event,
+    );
 
   protected readonly handleMenuButtonClick = (): void =>
-    handleChipMenuButtonClick(getWarChipHost(this));
+    handleChipMenuToggleRequest(getWarChipHost(this));
 
   protected readonly handleMenuButtonKeydown = (event: KeyboardEvent): void =>
-    handleChipMenuButtonKeydown(getWarChipHost(this), event);
+    handleChipMenuOpenRequest(getWarChipHost(this), event);
 
   /** Listens on the host: slotted items are light DOM children, so the events reach it in every engine. */
   protected readonly handleMenuKeydown = (event: KeyboardEvent): void =>
-    handleChipMenuKeydown(getWarChipHost(this), event);
+    featureModule<typeof Menu>(this, 'menuPosition')?.handleChipMenuKeydown(
+      getWarChipHost(this),
+      event,
+    );
 
   protected readonly handleMenuClick = (event: MouseEvent): void =>
-    handleChipMenuClick(getWarChipHost(this), event);
+    featureModule<typeof Menu>(this, 'menuPosition')?.handleChipMenuClick(
+      getWarChipHost(this),
+      event,
+    );
 
   protected readonly handleKeydown = (event: KeyboardEvent): void =>
     handleChipKeydown(getWarChipHost(this), event);
