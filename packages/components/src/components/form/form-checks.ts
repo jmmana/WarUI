@@ -18,6 +18,7 @@ import {
 import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors, type FormCheck } from './form-validation.js';
 import { FormNotes } from './form-notes.js';
+import { getGroupPaths } from './form-field-groups.js';
 import { createRun, type Run } from './form-runs.js';
 import { FormPainter } from './form-painter.js';
 import { FormAsync } from './form-async.js';
@@ -159,6 +160,10 @@ export class FormChecks {
 
   /** A field was left: checks it, unless it is as when it was last left. */
   handleBlur(path: string): void {
+    const groups = getGroupPaths(this.form, path).filter(
+      (group) => this.form.host.groups![group.slice(1)]!.validateOn === 'blur',
+    );
+    if (groups.length) void this.run(new Set(groups), { reason: 'blur' });
     const seen = readFieldText(this.form, path);
     if (this.#checked.has(path) && this.#left.get(path) === seen) return;
     this.#left.set(path, seen);

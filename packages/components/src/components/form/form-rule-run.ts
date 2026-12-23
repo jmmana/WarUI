@@ -4,6 +4,11 @@ import type { MessageContext } from './form-messages.js';
 import { loadFeature } from '../../base/features.js';
 import { getDisabledPaths } from './form-access.js';
 import type { Run } from './form-runs.js';
+import {
+  GROUP,
+  createGroupValidators,
+  getGroupPaths,
+} from './form-field-groups.js';
 import { getDependents, getSources } from './form-dependencies.js';
 import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
@@ -52,17 +57,21 @@ export function createFormCheck(
   results: Map<string, WarFormResult>,
 ): FormCheck {
   const { host } = form;
+  const skipped = host.validateDisabled
+    ? form.values.detached
+    : new Set([...form.values.detached, ...getDisabledPaths(form)]);
   const check = {
     groups: form.groups,
     paths: run.paths,
-    skipped: host.validateDisabled
-      ? form.values.detached
-      : new Set([...form.values.detached, ...getDisabledPaths(form)]),
+    skipped,
     isDisabledChecked: host.validateDisabled === true,
     values: form.getValues(),
     remote: form.checks.remote,
     isAsyncOnly: run.isAsyncOnly === true,
-    validators: host.validators,
+    validators: {
+      ...host.validators,
+      ...createGroupValidators(form, skipped),
+    },
     validate: host.validate,
     schema,
     text: form.text,
@@ -135,6 +144,14 @@ export function getChangePaths(
   for (const name of getDependents(form, path))
     if (isAlways || checked.has(name) || Object.hasOwn(found, name))
       paths.add(name);
+  for (const group of getGroupPaths(form, path)) {
+    const when =
+      form.host.groups![group.slice(GROUP.length)]!.validateOn ??
+      form.host.validateOn;
+    if (when === 'change' || (when === undefined && checked.has(group)))
+      paths.add(group);
+    else paths.delete(group);
+  }
   const trigger = getTrigger(form, path);
   const isWanted =
     trigger === 'change' || (trigger === undefined && checked.has(path));

@@ -1,4 +1,6 @@
 /** Error display (loaded with the first message): inline, summary, focus and speech. */
+import { GROUP, getMembers } from '../form-field-groups.js';
+import { getGroupLabel, renderGroupErrors } from '../form-group-view.js';
 import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { registerMessages } from '../../../base/messages.js';
 import type { FormController } from '../form-controller.js';
@@ -38,6 +40,17 @@ function getEntry(
   path: string,
   message: string,
 ): SummaryEntry {
+  if (path.startsWith(GROUP)) {
+    const name = path.slice(GROUP.length);
+    const first = getMembers(form, name)[0];
+    const member = form.groups.find((g) => g.path === first);
+    return {
+      message,
+      label: getGroupLabel(form, name),
+      id: member?.elements[0]?.id ?? '',
+      focus: () => member && focusField(member),
+    };
+  }
   const group = form.groups.find((g) => g.path === path);
   if (!group) return { message: path ? `${path}: ${message}` : message };
   return {
@@ -90,6 +103,7 @@ export function renderFieldErrors(
   for (const group of form.groups)
     if (Object.hasOwn(errors, group.path))
       renderFieldError(form, group, errors[group.path]!.join(' '));
+  renderGroupErrors(form, errors);
   entries.set(form.host, { list: getEntries(form, errors), form });
   form.host.requestUpdate();
 }
@@ -119,10 +133,11 @@ export function emitErrorAnnouncement(
 ): void {
   const group = form.groups.find((g) => g.path === path);
   const message = list.join(' ');
+  const label = path.startsWith(GROUP)
+    ? getGroupLabel(form, path.slice(GROUP.length))
+    : group && getFieldLabel(group);
   form.polite.announce(
-    group
-      ? form.text('formErrorItem', { label: getFieldLabel(group), message })
-      : message,
+    label ? form.text('formErrorItem', { label, message }) : message,
   );
 }
 

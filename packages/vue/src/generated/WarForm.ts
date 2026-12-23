@@ -9,6 +9,7 @@ import type {
   WarFormErrors,
   WarFormFieldMode,
   WarFormFieldOptions,
+  WarFormGroupOptions,
   WarFormHistoryOptions,
   WarFormInitialValues,
   WarFormInvalidDetail,
@@ -92,6 +93,7 @@ type NativeElement = HTMLElement & {
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
+  groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -225,6 +227,11 @@ export const WarForm = defineComponent({
     revalidateDependents: {
       type: null as unknown as PropType<'validated' | 'always' | undefined>,
     },
+    groups: {
+      type: null as unknown as PropType<
+        Readonly<Record<string, WarFormGroupOptions>> | undefined
+      >,
+    },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -338,6 +345,7 @@ export const WarForm = defineComponent({
         syncProp(node, 'asyncWhen', props.asyncWhen);
         syncProp(node, 'asyncCache', props.asyncCache);
         syncProp(node, 'revalidateDependents', props.revalidateDependents);
+        syncProp(node, 'groups', props.groups);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

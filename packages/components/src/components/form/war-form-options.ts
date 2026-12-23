@@ -1,5 +1,9 @@
 /** The optional settings of war-form and the methods that go with them. */
 import type {
+  WarFormGroupOptions,
+  WarFormGroupState,
+} from './form-field-groups.js';
+import type {
   WarFormAsyncOptions,
   WarFormAsyncValidator,
 } from './form-async-types.js';
@@ -101,6 +105,10 @@ export abstract class WarFormOptions<
   declare readonly clearAsyncCache?: (field?: string) => void;
   /** `validated` (default) rechecks dependents checked before; `always` all. */
   declare revalidateDependents?: 'validated' | 'always';
+  /** Fields checked together, shown at `<fieldset data-war-group="name">`. */
+  declare groups?: Readonly<Record<string, WarFormGroupOptions>>;
+  /** The errors, validity and pending state of a group. There once checked. */
+  declare readonly getGroupState?: (name: string) => WarFormGroupState;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

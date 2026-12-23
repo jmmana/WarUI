@@ -254,4 +254,19 @@ describe('FORM-A03 rule examples', () => {
       document.body.innerHTML = '';
     }
   });
+
+  it('F19 shows the group message at the legend until a field is filled', async () => {
+    const target = await render('FORM-A03-F19', { mark: true });
+    const line = () =>
+      target.querySelector('fieldset > [data-war-error]')?.textContent;
+    target.querySelector('form')!.requestSubmit();
+    await wait();
+    await wait();
+    expect(line()).toBe('Give a phone or an email.');
+    expect(
+      target.querySelector('[name="phone"]')!.getAttribute('aria-invalid'),
+    ).toBe('true');
+    await type(target, 'phone', '1');
+    expect(line()).toBeUndefined();
+  });
 });

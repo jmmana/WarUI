@@ -12,6 +12,7 @@ import type {
   WarFormErrors,
   WarFormFieldMode,
   WarFormFieldOptions,
+  WarFormGroupOptions,
   WarFormHistoryOptions,
   WarFormInitialValues,
   WarFormInvalidDetail,
@@ -95,6 +96,7 @@ type NativeElement = HTMLElement & {
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
+  groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -151,6 +153,7 @@ export interface WarFormProps extends Omit<
   | 'asyncWhen'
   | 'asyncCache'
   | 'revalidateDependents'
+  | 'groups'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -224,6 +227,7 @@ export interface WarFormProps extends Omit<
   asyncWhen?: WarFormAsyncOptions['asyncWhen'] | undefined;
   asyncCache?: WarFormAsyncOptions['asyncCache'] | undefined;
   revalidateDependents?: 'validated' | 'always' | undefined;
+  groups?: Readonly<Record<string, WarFormGroupOptions>> | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -295,6 +299,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     asyncWhen,
     asyncCache,
     revalidateDependents,
+    groups,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -364,6 +369,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'asyncWhen', asyncWhen);
     syncProp(node, 'asyncCache', asyncCache);
     syncProp(node, 'revalidateDependents', revalidateDependents);
+    syncProp(node, 'groups', groups);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

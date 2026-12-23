@@ -57,6 +57,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? AsyncWhen { get; set; }
     [Parameter] public JsonElement? AsyncCache { get; set; }
     [Parameter] public string? RevalidateDependents { get; set; }
+    [Parameter] public JsonElement? Groups { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -145,6 +146,7 @@ public partial class WarForm : IAsyncDisposable
             ["asyncWhen"] = AsyncWhen,
             ["asyncCache"] = AsyncCache,
             ["revalidateDependents"] = RevalidateDependents,
+            ["groups"] = Groups,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

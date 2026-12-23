@@ -2,6 +2,7 @@
  * Runs the async validators of a field: one run at a time, the newer one
  * replacing the older, with a time limit and, when asked, a cache.
  */
+import { GROUP, getGroupAsyncValidators } from './form-field-groups.js';
 import { FormAsyncCache } from './form-async-cache.js';
 import type {
   WarFormAsyncOptions,
@@ -71,6 +72,7 @@ export class FormAsync {
 
   /** The async validators of a path: those of the form, then of the field. */
   getValidators(path: string): readonly WarFormAsyncValidator[] {
+    if (path.startsWith(GROUP)) return getGroupAsyncValidators(this.form, path);
     const { host, values } = this.form;
     return [
       host.asyncValidators?.[path] ?? [],
@@ -82,6 +84,9 @@ export class FormAsync {
   getPaths(): string[] {
     const { host } = this.form;
     return Object.keys({
+      ...Object.fromEntries(
+        Object.keys(host.groups ?? {}).map((name) => [GROUP + name, 0]),
+      ),
       ...host.asyncValidators,
       ...host.fields,
       ...host.registered,
@@ -95,7 +100,10 @@ export class FormAsync {
       asyncTimeoutMs: own?.asyncTimeoutMs ?? host.asyncTimeoutMs,
       onAsyncFailure: own?.onAsyncFailure ?? host.onAsyncFailure,
       asyncWhen: own?.asyncWhen ?? host.asyncWhen,
-      asyncCache: own?.asyncCache ?? host.asyncCache,
+      // A group reads several values: one value is no key for its answer.
+      asyncCache: path.startsWith(GROUP)
+        ? false
+        : (own?.asyncCache ?? host.asyncCache),
     };
   }
 
