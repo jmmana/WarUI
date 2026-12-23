@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { warmUpExample } from './warm-up-example.js';
@@ -507,7 +507,8 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
     clear.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
     );
-    expect(c.el.isOpen()).toBe(false);
+    // The popup closes after the browser has had its turn to move focus.
+    await vi.waitFor(() => expect(c.el.isOpen()).toBe(false));
   },
   'DATE-A15-F12': async (c) => {
     c.el.style.direction = 'rtl';

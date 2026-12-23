@@ -201,6 +201,11 @@ export function isOpen(host: DateTimePickerHost): boolean {
   return host.open || host.display === 'inline';
 }
 
+/** Whether the focused element sits ahead of the first stop (a button at its limit). */
+function isBefore(active: Element | null, first: HTMLElement | undefined) {
+  return !!active && !!first && !!(active.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 /**
  * Handles Tab inside the popup. A modal or trapping popup wraps at both ends; in
  * date mode a popup that is neither closes when Tab moves past its last stop.
@@ -222,10 +227,11 @@ export function handlePopupTrap(host: DateTimePickerHost, event: KeyboardEvent):
   const last = items.at(-1);
   const active = (host.renderRoot as ShadowRoot).activeElement;
   if (!isWrapping) {
-    // The browser still moves focus on; the value is left as it is.
+    // Close once the browser has moved focus on: closing during the key press
+    // hands focus back to the input first, and WebKit then stays there.
     if (!event.shiftKey && active && active === last)
-      host.hide({ reason: 'blur' });
-  } else if (event.shiftKey && (active === first || !popup.contains(active))) {
+      setTimeout(() => host.hide({ reason: 'blur' }));
+  } else if (event.shiftKey && (active === first || !popup.contains(active) || isBefore(active, first))) {
     event.preventDefault();
     last?.focus();
   } else if (!event.shiftKey && active === last) {

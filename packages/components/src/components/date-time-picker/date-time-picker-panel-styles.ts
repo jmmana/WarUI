@@ -27,6 +27,10 @@ export const dateTimePickerPanelStyles = css`
         justify-content: space-between;
         gap: var(--war-space-xs);
       }
+      .header [aria-disabled='true'] {
+        opacity: 0.4;
+        cursor: default;
+      }
       .dropdowns {
         display: flex;
         align-items: center;

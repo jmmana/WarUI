@@ -1,4 +1,4 @@
-import { resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
+import { periodBounds, resolveViews, viewLadder } from '@warlockcode/warui-core/datetime/period';
 import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
@@ -8,6 +8,7 @@ import { virtualWindow } from './range-more.js';
 import { getPanelCount, getScrollTotal, handleFirstMonth } from './date-time-picker-month-panels.js';
 import { handleHeaderText } from './date-time-picker-render-panel.js';
 import { renderCells, renderDays } from './date-time-picker-calendar-days.js';
+import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleViewConfig } from './date-time-picker-constraints.js';
 import { renderDropdowns, renderFastJump } from './date-time-picker-render-dropdowns.js';
 import { handleAutoNavigate } from './date-time-picker-drag-selection.js';
@@ -93,12 +94,25 @@ const NAV_UNIT_LABELS: Record<ViewName, string> = {
   decade: 'century',
 };
 
+/** Whether min or max leaves no day to reach that way (mode "date", one month). */
+function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  const limit = direction === 'previous' ? host.model?.limits.min : host.model?.limits.max;
+  if (limit === undefined || host.mode !== 'date' || host.view !== 'day') return false;
+  if (host.numberOfMonths !== undefined || host.navigationStep !== undefined || host.weekStrip)
+    return false;
+  const month = periodBounds('month', host.cursor, getPeriodOptions(host));
+  const wall = host.model!.toWall(limit);
+  return direction === 'previous' ? month.start - 1 < wall : month.end + 1 > wall;
+}
+
 /** Renders the previous or next navigation button. */
 function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next') {
   const unit = NAV_UNIT_LABELS[host.view];
   const isPrevious = direction === 'previous';
   const custom = isPrevious ? host.prevLabel : host.nextLabel;
   const fallback = isPrevious ? `Previous ${unit}` : `Next ${unit}`;
+  // Not the disabled attribute: the button in use would drop focus to the page.
+  const off = isPastLimit(host, direction);
   return html`<button
     type="button"
     part=${direction}
@@ -110,8 +124,10 @@ function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next
       handleAutoNavigate(host, direction, false);
     }}
     aria-label=${custom ?? host.ariaLabels?.[direction] ?? host.getUi(direction, fallback, { unit: host.text(unit) })}
+    aria-disabled=${off ? 'true' : nothing}
+    tabindex=${off ? '-1' : nothing}
     @click=${() => {
-      host.navigate(direction);
+      if (!off) host.navigate(direction);
     }}
   >
     ${isPrevious ? '‹' : '›'}
