@@ -114,7 +114,7 @@ export function renderTreeToggle(
         ? html`<button
             type="button"
             part="tree-toggle"
-            aria-label=${d.expanded ? 'Collapse' : 'Expand'}
+            aria-label=${d.expanded ? msg(host, 'group.collapse', 'Collapse') : msg(host, 'group.expand', 'Expand')}
             @click=${(event: Event) => {
               event.stopPropagation();
               setItemExpanded(host, [key], !d.expanded, 'user');

@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { registerDataViewFeatures } from './features.js';
+import { msg } from './paging-state.js';
 import type { WarDataViewGroupOptions } from './grouping.js';
 import type { WarDataViewGroupBy, WarDataViewGroupSpec } from './types.js';
 
@@ -24,6 +25,8 @@ interface PanelHost {
   requestUpdate(): void;
 }
 
+type GetText = (key: string, fallback: string, params?: Record<string, string>) => string;
+
 const listOf = (by: WarDataViewGroupBy | undefined): WarDataViewGroupSpec[] =>
   by == null || by === '' ? [] : Array.isArray(by) ? [...by] : [by];
 
@@ -40,9 +43,12 @@ export function renderGroupPanel(
     ? all.filter((f) => config.fields!.includes(f.field))
     : all;
   const active = listOf(host.groupBy);
+  // Attributes carry no direction marks: a label reads as it did before translation.
+  const getText: GetText = (key, fallback, params) =>
+    msg(host as never, key, fallback, params).replace(/[\u2066-\u2069]/g, '');
   const labelOf = (spec: WarDataViewGroupSpec): string =>
     typeof spec === 'function'
-      ? 'Custom'
+      ? getText('group.custom', 'Custom')
       : (all.find((f) => f.field === spec)?.label ?? spec);
   const commit = (next: WarDataViewGroupSpec[]): void => {
     host.groupBy = next.length ? next : undefined;
@@ -56,32 +62,32 @@ export function renderGroupPanel(
     [next[index], next[target]] = [next[target]!, next[index]!];
     commit(next);
   };
-  return applyRenderGroupPanelForRenderGroupPanel(config, active, move, labelOf, commit, allowed);
+  return applyRenderGroupPanelForRenderGroupPanel(config, active, move, labelOf, commit, allowed, getText);
 }
 
 registerDataViewFeatures({ renderGroupPanel });
 
 /** Applies render group panel for render group panel for renderGroupPanel. */
-function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelConfig, active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, allowed: WarDataViewGroupableField[]) {
+function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelConfig, active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, allowed: WarDataViewGroupableField[], getText: GetText) {
   return html`<div
     part="group-panel"
     role="group"
-    aria-label="Group by"
+    aria-label=${getText('group.by', 'Group by')}
     data-position=${config.position ?? 'top'}
   >
     <ul part="group-chips">
-      ${applyRenderGroupPanel(active, move, labelOf, commit)}
+      ${applyRenderGroupPanel(active, move, labelOf, commit, getText)}
     </ul>
     <select
       part="group-add"
-      aria-label="Add group field"
+      aria-label=${getText('group.addField', 'Add group field')}
       @change=${(event: Event) => {
       const select = event.target as HTMLSelectElement;
       if (select.value) commit([...active, select.value]);
       select.value = '';
     } }
     >
-      <option value="">Add field</option>
+      <option value="">${getText('group.addOption', 'Add field')}</option>
       ${allowed.map(
       (f) => html`<option value=${f.field} ?disabled=${active.includes(f.field)}>
             ${f.label ?? f.field}
@@ -92,7 +98,7 @@ function applyRenderGroupPanelForRenderGroupPanel(config: WarDataViewGroupPanelC
 }
 
 /** Applies render group panel for renderGroupPanel. */
-function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void) {
+function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: number, delta: number) => void, labelOf: (spec: WarDataViewGroupSpec) => string, commit: (next: WarDataViewGroupSpec[]) => void, getText: GetText) {
   return active.map(
     (spec, index) => html`<li
             part="group-chip"
@@ -108,7 +114,7 @@ function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: num
             <span>${labelOf(spec)}</span>
             <button
               type="button"
-              aria-label=${`Move ${labelOf(spec)} earlier`}
+              aria-label=${getText('group.moveEarlier', `Move ${labelOf(spec)} earlier`, { label: labelOf(spec) })}
               ?disabled=${index === 0}
               @click=${() => move(index, -1)}
             >
@@ -116,7 +122,7 @@ function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: num
             </button>
             <button
               type="button"
-              aria-label=${`Move ${labelOf(spec)} later`}
+              aria-label=${getText('group.moveLater', `Move ${labelOf(spec)} later`, { label: labelOf(spec) })}
               ?disabled=${index === active.length - 1}
               @click=${() => move(index, 1)}
             >
@@ -124,7 +130,7 @@ function applyRenderGroupPanel(active: WarDataViewGroupSpec[], move: (index: num
             </button>
             <button
               type="button"
-              aria-label=${`Remove ${labelOf(spec)}`}
+              aria-label=${getText('group.remove', `Remove ${labelOf(spec)}`, { label: labelOf(spec) })}
               @click=${() => commit(active.filter((_, i) => i !== index))}
             >
               &times;

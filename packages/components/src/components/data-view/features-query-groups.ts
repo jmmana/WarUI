@@ -75,6 +75,7 @@ import type { syncHelp } from './a11yhelp.js';
 import type { isGrabbed, reorderFocusOut, handleReorderKeydown } from './reorderkey.js';
 import type { syncCursor } from './pagingcursor.js';
 import type { syncPaging } from './pagingremote.js';
+import type { exportAllGroups } from './groupserver-export.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
@@ -148,6 +149,7 @@ export interface WarDataViewQueryGroupFeatures {
   syncSearchGroups?: typeof syncSearchGroups;
   isAutoExpanded?: typeof isAutoExpanded;
   exportGroupedView?: typeof exportGroupedView;
+  exportAllGroups?: typeof exportAllGroups;
   getViewState?: typeof getViewState;
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;

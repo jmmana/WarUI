@@ -124,7 +124,8 @@ export function abortAll(store: Store): void {
 }
 
 
-function makeNode(
+/** The state of a server group that nothing was asked about yet. */
+function createNode(
   parent: string[],
   group: WarDataViewServerGroup,
 ): WarDataViewLazyGroupState {
@@ -168,7 +169,7 @@ export async function loadGroupHeaders(
       signal: controller.signal,
     });
     if (controller.signal.aborted || generation !== store.generation) return;
-    const nodes = groups.map((group) => makeNode(parentPath, group));
+    const nodes = groups.map((group) => createNode(parentPath, group));
     for (const node of nodes) store.nodes.set(idOf(node.keyPath), node);
     if (parent) {
       parent.children = nodes;
@@ -194,3 +195,5 @@ export async function loadGroupHeaders(
 }
 
 export { getStore as storeOf };
+
+export { createNode };
