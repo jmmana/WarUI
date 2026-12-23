@@ -6,10 +6,12 @@ import { getXLabel, getYLabel } from './line-chart-label-text.js';
 import { getDomain, getStackTops } from './line-chart-point-data.js';
 import {
   renderGridLines,
+  createValueScale,
   resolvePlotBox,
   resolveSecondAxis,
 } from './line-chart-plot.js';
 import { getLinePart } from './line-chart-parts.js';
+import { isAxisStyled } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
 export type LineScene = ReturnType<typeof createScene>;
@@ -95,8 +97,7 @@ export function createScene(chart: LineChartHost) {
     left,
     pw,
   );
-  const yAt = (v: number) =>
-    top + ((domain.max - v) / (domain.max - domain.min)) * ph;
+  const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   const visible = chart.resolved.series.filter((s) => s.visible);
   // The emphasised series paints last, so it is on top.
@@ -122,6 +123,11 @@ export function createScene(chart: LineChartHost) {
     visible,
     isCanvas: isCanvasRenderer(chart, visible),
   };
+}
+
+/** The axis part, for a chart whose axis options use it. */
+export function getAxisPart(chart: LineChartHost) {
+  return isAxisStyled(chart) ? getLinePart(chart, 'axis') : undefined;
 }
 
 /** Grid lines of both axes and whether any grid is drawn above the series. */

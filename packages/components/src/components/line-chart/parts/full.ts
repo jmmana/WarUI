@@ -1,5 +1,6 @@
 /** Puts every part of the line chart in place, for `line-chart/full`. */
 import * as area from '../features/area.js';
+import * as axis from './value-axis.js';
 import * as canvas from './canvas-markers.js';
 import * as curves from '../line-chart-curves.js';
 import * as data from '../line-chart-data.js';
@@ -11,6 +12,7 @@ import { lineParts } from '../line-chart-parts.js';
 
 Object.assign(lineParts, {
   area,
+  axis,
   canvas,
   curves,
   data,

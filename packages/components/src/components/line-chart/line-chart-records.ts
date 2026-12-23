@@ -53,6 +53,36 @@ export function isLineStyled(chart: LineChartHost): boolean {
   );
 }
 
+const AXIS_KEYS = [
+  'nice',
+  'padding',
+  'softMin',
+  'softMax',
+  'tickInterval',
+  'tickValues',
+  'tickSize',
+  'minorTicks',
+  'minorGrid',
+  'stripes',
+  'zeroLine',
+  'reverse',
+  'title',
+] as const;
+
+/** True when an axis option needs the `axis` part to scale or draw it. */
+export function isAxisStyled(chart: LineChartHost): boolean {
+  return (
+    Boolean(chart.xAxis?.title) ||
+    [chart.yAxis, chart.y2Axis].some(
+      (axis) =>
+        axis !== undefined &&
+        ((axis.type ?? 'linear') !== 'linear' ||
+          (axis.min ?? -Infinity) > (axis.max ?? Infinity) ||
+          AXIS_KEYS.some((key) => axis[key] !== undefined)),
+    )
+  );
+}
+
 /** The `style` part, for a chart that uses it: a plain chart draws the same with or without it. */
 export function getStylePart(chart: LineChartHost) {
   return isLineStyled(chart) ? lineParts.style : undefined;
@@ -69,6 +99,7 @@ export function hasPartsInUse(chart: LineChartHost): boolean {
     (chart.source ?? chart.markers) ||
     chart.curve !== 'linear' ||
     isLineStyled(chart) ||
+    isAxisStyled(chart) ||
     isShapingNeeded(chart.data, chart.dataOptions ?? {}) ||
     (Array.isArray(chart.series) &&
       chart.series.some((s) => s.area || s.band || s.curve || s.stroke)),

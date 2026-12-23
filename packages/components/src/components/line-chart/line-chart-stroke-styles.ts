@@ -27,6 +27,24 @@ export const lineStrokeStyles = css`
     stroke-dasharray: none;
     stroke-dashoffset: 0;
   }
+  .axis-stripe:not([fill]) {
+    fill: var(--war-linechart-grid, var(--war-color-border-subtle));
+    opacity: 0.35;
+  }
+  .minor-grid {
+    stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
+    stroke-dasharray: 2 4;
+    opacity: 0.6;
+  }
+  .zero-line,
+  .tick-mark,
+  .minor-tick {
+    stroke: var(--war-linechart-axis-line, var(--war-color-border));
+  }
+  .zero-line {
+    stroke: var(--war-linechart-axis-label, var(--war-color-on-surface));
+    stroke-width: 1.5;
+  }
   .threshold-line {
     stroke-dasharray: 4 4;
   }

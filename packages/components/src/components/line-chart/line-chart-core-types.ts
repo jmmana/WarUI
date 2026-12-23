@@ -225,6 +225,12 @@ export interface Domain {
   max: number;
   step: number;
   ticks: number[];
+  /** Ticks between the major ones, without labels. */
+  minor?: number[];
+  /** Position of a value on a scale that is not linear. */
+  map?: (value: number) => number;
+  /** The minimum sits at the top. */
+  reverse?: boolean;
 }
 
 export interface DomainOptions {

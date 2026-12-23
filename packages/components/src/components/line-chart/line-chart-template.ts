@@ -5,6 +5,7 @@ import { getAccessibleName } from './line-chart-label-text.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
   createScene,
+  getAxisPart,
   type LineScene,
   renderAxes,
   renderGrids,
@@ -74,7 +75,8 @@ export function render(chart: LineChartHost): TemplateResult {
     ui && chart.tooltipMode === 'shared'
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
-  const content = svg`${gridY}${gridX}${axes}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
+  const axis = getAxisPart(chart);
+  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${

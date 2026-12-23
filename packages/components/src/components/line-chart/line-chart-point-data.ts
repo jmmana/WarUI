@@ -1,3 +1,5 @@
+import { getLinePart } from './line-chart-parts.js';
+import { isAxisStyled } from './line-chart-records.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import type { LineBand } from './line-chart-core.js';
 import { niceDomain, stackTops } from './line-chart-scale.js';
@@ -204,11 +206,19 @@ export function getDomain(
       lineParts.area?.domainValues(chart, s, values);
     }
   const y = (axis === 'y2' ? chart.y2Axis : chart.yAxis) ?? {};
+  const count =
+    y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48));
+  if (isAxisStyled(chart)) {
+    const part = getLinePart(chart, 'axis');
+    if (part) return part.getAxisDomain(values, y, count);
+    // No labels on the wrong scale while the code is on its way.
+    if (!chart.failedParts.has('axis'))
+      return { min: 0, max: 1, step: 1, ticks: [] };
+  }
   return niceDomain(values, {
     min: y.min,
     max: y.max,
     includeZero: y.includeZero,
-    tickCount:
-      y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48)),
+    tickCount: count,
   });
 }

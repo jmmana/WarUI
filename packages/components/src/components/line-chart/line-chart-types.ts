@@ -25,6 +25,33 @@ export interface WarLineChartGrid {
 }
 
 export interface WarLineChartYAxis {
+  /** `log` and `symlog` space values by powers. */
+  type?: 'linear' | 'log' | 'symlog';
+  /** Base of a `log` axis (default 10). */
+  logBase?: number;
+  /** Width of the linear zone around zero of a `symlog` axis (default 1). */
+  symlogConstant?: number;
+  /** `false` ends the axis at the data instead of at round numbers. */
+  nice?: boolean;
+  /** Extra domain at both ends, as a share of the data span. */
+  padding?: number;
+  /** Ends the axis at least here; data beyond still fits. */
+  softMin?: number;
+  softMax?: number;
+  tickInterval?: number;
+  tickValues?: number[];
+  /** Length of the tick marks in pixels (default none). */
+  tickSize?: number;
+  /** Minor ticks between two major ones. */
+  minorTicks?: number;
+  /** Lines at the minor ticks. */
+  minorGrid?: boolean;
+  /** Shades every other interval. */
+  stripes?: boolean | { color?: string };
+  /** An emphasised line at zero. */
+  zeroLine?: boolean;
+  reverse?: boolean;
+  title?: string;
   min?: number;
   max?: number;
   includeZero?: boolean;
@@ -34,6 +61,7 @@ export interface WarLineChartYAxis {
 }
 
 export interface WarLineChartXAxis {
+  title?: string;
   categoryOrder?: 'data' | 'asc' | 'desc' | string[];
   /** `between` centres each point in its slot; `edge` puts the first point at the left edge and the last at the right. */
   placement?: 'between' | 'edge';
