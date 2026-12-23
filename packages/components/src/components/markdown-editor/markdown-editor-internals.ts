@@ -28,6 +28,7 @@ import {
 } from './markdown-editor-types.js';
 import { type MdPosition } from './md-ast.js';
 import { MdHistory } from './md-history.js';
+import type { MdCommandRegistry } from './md-command-registry.js';
 import { type MdBlock, type MdDocument } from './md-parse.js';
 import { type MdContainerRenderer } from './md-render.js';
 
@@ -73,6 +74,10 @@ export class MarkdownEditorInternals {
   dialectAnnouncement = '';
   warnedModes = false;
   richStatus = '';
+  /** The undo group that open commands write into. */
+  commandGroup = '';
+  /** Command changes asked before the commands loaded. */
+  commandQueue: ((registry: MdCommandRegistry) => void)[] = [];
   selectionDirty = false;
   onInput = (event: Event): void =>
     handleInput(getMarkdownEditorHost(this.element), event);

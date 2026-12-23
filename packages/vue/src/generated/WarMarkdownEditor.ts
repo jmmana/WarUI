@@ -226,6 +226,10 @@ export const WarMarkdownEditor = defineComponent({
     shortcut: (event: CustomEvent) => event instanceof CustomEvent,
     viewstatechange: (event: CustomEvent) => event instanceof CustomEvent,
     performancemark: (event: CustomEvent) => event instanceof CustomEvent,
+    beforecommand: (event: CustomEvent) => event instanceof CustomEvent,
+    aftercommand: (event: CustomEvent) => event instanceof CustomEvent,
+    commanderror: (event: CustomEvent) => event instanceof CustomEvent,
+    activestatechange: (event: CustomEvent) => event instanceof CustomEvent,
     compositionstart: (event: CustomEvent) => event instanceof CustomEvent,
     compositionend: (event: CustomEvent) => event instanceof CustomEvent,
     'update:modelValue': (value: unknown) => value !== undefined,
@@ -387,6 +391,18 @@ export const WarMarkdownEditor = defineComponent({
           },
           'on:war-performancemark': (event: CustomEvent) => {
             emit('performancemark', event);
+          },
+          'on:war-beforecommand': (event: CustomEvent) => {
+            emit('beforecommand', event);
+          },
+          'on:war-aftercommand': (event: CustomEvent) => {
+            emit('aftercommand', event);
+          },
+          'on:war-commanderror': (event: CustomEvent) => {
+            emit('commanderror', event);
+          },
+          'on:war-activestatechange': (event: CustomEvent) => {
+            emit('activestatechange', event);
           },
           'on:war-compositionstart': (event: CustomEvent) => {
             emit('compositionstart', event);

@@ -101,6 +101,10 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnShortcut { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewstatechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPerformancemark { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforecommand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAftercommand { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCommanderror { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActivestatechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
 
@@ -188,6 +192,10 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-shortcut"] = nameof(ReceiveOnShortcut),
                 ["war-viewstatechange"] = nameof(ReceiveOnViewstatechange),
                 ["war-performancemark"] = nameof(ReceiveOnPerformancemark),
+                ["war-beforecommand"] = nameof(ReceiveOnBeforecommand),
+                ["war-aftercommand"] = nameof(ReceiveOnAftercommand),
+                ["war-commanderror"] = nameof(ReceiveOnCommanderror),
+                ["war-activestatechange"] = nameof(ReceiveOnActivestatechange),
                 ["war-compositionstart"] = nameof(ReceiveOnCompositionstart),
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
             });
@@ -418,6 +426,30 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnPerformancemark(JsonElement detail)
     {
         await OnPerformancemark.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforecommand(JsonElement detail)
+    {
+        await OnBeforecommand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAftercommand(JsonElement detail)
+    {
+        await OnAftercommand.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommanderror(JsonElement detail)
+    {
+        await OnCommanderror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActivestatechange(JsonElement detail)
+    {
+        await OnActivestatechange.InvokeAsync(detail);
     }
 
     [JSInvokable]
