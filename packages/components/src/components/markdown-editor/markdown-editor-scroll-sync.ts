@@ -86,6 +86,15 @@ function getPreviewLine(
   return block.line + passed * Math.max(0, block.end - block.line);
 }
 
+/** How far below the top of what scrolls the first line of the source starts. */
+function getTextOffset(area: HTMLElement, scroller: HTMLElement): number {
+  const padding = parseFloat(getComputedStyle(area).paddingTop) || 0;
+  if (scroller === area) return padding;
+  const above =
+    area.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  return above + scroller.scrollTop + padding;
+}
+
 /** Moves the follower of one scroll and returns the source line the panes now share. */
 function applyFollow(
   editor: MarkdownEditorHost,
@@ -101,17 +110,16 @@ function applyFollow(
     editor.lineWrapping,
   );
   const isBySource = origin === 'source';
+  const offset = getTextOffset(editor.sourceElement!, isBySource ? from : to);
   const line = isBySource
-    ? getLineAt(tops, from.scrollTop)
+    ? getLineAt(tops, from.scrollTop - offset)
     : getPreviewLine(editor, from);
   if (editor.syncScrollMode === 'proportional')
     to.scrollTop = (from.scrollTop / Math.max(1, room(from))) * room(to);
   else if (from.scrollTop > 0 && from.scrollTop >= room(from) - 1)
     to.scrollTop = room(to);
-  else
-    to.scrollTop = isBySource
-      ? getPreviewTop(editor, line, to)
-      : getTopOfLine(tops, line);
+  else if (isBySource) to.scrollTop = getPreviewTop(editor, line, to);
+  else to.scrollTop = line > 0 ? getTopOfLine(tops, line) + offset : 0;
   return Math.min(line, tops.length - 2);
 }
 
