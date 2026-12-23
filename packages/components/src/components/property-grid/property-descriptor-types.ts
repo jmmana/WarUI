@@ -31,6 +31,8 @@ export type WarPropertyOption =
   | {
       readonly value: unknown;
       readonly label: string;
+      /** Translated by `translateText`; `label` is the fallback. */
+      readonly labelKey?: string;
       /** Shown, but it cannot be chosen. */
       readonly disabled?: boolean;
       /** A short text, such as an emoji, before the label. */
@@ -55,6 +57,13 @@ export interface WarPropertyConstraints {
   readonly uniqueItems?: boolean;
   /** Replaces the message; `{label}`, `{min}`, `{max}` and `{value}`. */
   readonly message?: string;
+  /** The number must be greater, or lower, than this. */
+  readonly exclusiveMin?: number;
+  readonly exclusiveMax?: number;
+  /** A text that must look like an email or a web address. */
+  readonly format?: 'email' | 'uri';
+  /** Like `message`, translated by `translateText`. */
+  readonly messageKey?: string;
 }
 
 /** What a custom editor receives. */
@@ -85,6 +94,10 @@ export interface WarPropertyDescriptor {
   readonly type?: WarPropertyType | (string & {});
   readonly category?: string;
   readonly description?: string;
+  /** Translation keys; the literal text is the fallback. */
+  readonly labelKey?: string;
+  readonly descriptionKey?: string;
+  readonly categoryKey?: string;
   /** `markdown` reads bold, italic, code and links; the default is plain. */
   readonly descriptionFormat?: 'plain' | 'markdown';
   /** Like `properties`; also a list with `key`. */
@@ -180,3 +193,34 @@ export type WarPropertySortMode = 'order' | 'alphabetical' | 'declaration';
 /** Category names first to last, or a number for each name. */
 export type WarPropertyCategoryOrder =
   readonly string[] | Readonly<Record<string, number>>;
+
+export type WarPropertyDescriptorSource =
+  'explicit' | 'decorators' | 'schema' | 'inferred';
+
+/** Which keys a merge lists. */
+export type WarPropertyMergeStrategy = 'union' | 'explicit' | 'intersection';
+
+export interface WarPropertySchemaOptions {
+  /** `false` ignores `required`. */
+  readonly requiredAsConstraint?: boolean;
+  /** The language of the diagnostics. */
+  readonly locale?: string;
+  /** `false` ignores the `x-war-*` keywords. */
+  readonly extensions?: boolean;
+  /** Keywords of your own, each with what it adds to the descriptor. */
+  readonly keywordMapping?: Readonly<
+    Record<string, (value: unknown, schema: object) => object>
+  >;
+}
+
+/** A mistake in the descriptors; the code is stable. */
+export interface WarPropertyDescriptorDiagnostic {
+  readonly code: string;
+  readonly severity: 'error' | 'warning' | 'info';
+  /** The key, dotted, or a JSON Pointer into the schema. */
+  readonly path: string;
+  readonly source: string;
+  readonly message: string;
+  /** How to fix it. */
+  readonly hint: string;
+}

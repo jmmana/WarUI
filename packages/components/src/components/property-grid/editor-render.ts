@@ -80,7 +80,8 @@ function renderText(props: EditorProps): TemplateResult {
   const { row, tab, locked, errorId, draft } = props;
   return html`<input
     part="editor"
-    type="text"
+    type=${row.descriptor.editor === 'password' ? 'password' : 'text'}
+    autocomplete="off"
     dir="auto"
     tabindex=${tab}
     aria-label=${row.label}
@@ -224,6 +225,7 @@ function renderSummary(props: EditorProps): TemplateResult {
 
 const basic: Record<string, (props: EditorProps) => TemplateResult> = {
   text: renderText,
+  password: renderText,
   number: renderNumber,
   spinner: renderNumber,
   checkbox: renderBoolean,

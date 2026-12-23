@@ -6,7 +6,7 @@
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 const NAMES =
-  'onValueChange discovery arrays history computed announceComputed autoRefresh refreshIntervalMs conflictPolicy selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics groupByCategory defaultCategory categoryOrder sortMode showHiddenProperties inferDescriptors inferenceDepth inferenceRules showModifiedIndicator invalidCommitPolicy showHelpPanel helpPanelPosition descriptionRenderer showDescriptionTooltips descriptorOverrides descriptorSource'.split(
+  'onValueChange discovery arrays history computed announceComputed autoRefresh refreshIntervalMs conflictPolicy selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics groupByCategory defaultCategory categoryOrder sortMode showHiddenProperties inferDescriptors inferenceDepth inferenceRules showModifiedIndicator invalidCommitPolicy showHelpPanel helpPanelPosition descriptionRenderer showDescriptionTooltips descriptorOverrides descriptorSource descriptorSources sourcePrecedence mergeStrategy mergeFieldStrategies schema schemaOptions schemaKeywordMapping diagnosticsLevel showDiagnosticsOverlay strictDescriptors translateText locale showMissingKeys'.split(
     ' ',
   );
 

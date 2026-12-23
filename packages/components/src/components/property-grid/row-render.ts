@@ -23,7 +23,7 @@ export function toggleRow(
   row: CategoryRow | PropertyRow,
 ): void {
   if (row.kind === 'category')
-    return setCategory(context, row.label, !row.expanded);
+    return setCategory(context, row.name, !row.expanded);
   const { open } = getState(context.host);
   const opened = !open.delete(row.id);
   if (opened) open.add(row.id);

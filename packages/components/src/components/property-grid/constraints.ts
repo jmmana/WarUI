@@ -16,7 +16,15 @@ export interface Choice {
 
 /** A descriptor with its `constraints` moved up to where they are read. */
 export type EffectiveDescriptor = WarPropertyDescriptor &
-  Pick<WarPropertyConstraints, 'minItems' | 'maxItems' | 'uniqueItems'> & {
+  Pick<
+    WarPropertyConstraints,
+    | 'minItems'
+    | 'maxItems'
+    | 'uniqueItems'
+    | 'exclusiveMin'
+    | 'exclusiveMax'
+    | 'format'
+  > & {
     /** `step` came from `constraints`, so a value must land on it. */
     readonly exactStep?: boolean;
   };

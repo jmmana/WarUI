@@ -6,6 +6,7 @@ import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
 import { closeLoads } from './lazy-values.js';
 import { applyLazyOptions } from './lazy-options.js';
+import { applyDirection } from './localize.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** Text typed before a change of mode is committed under the old one. */
@@ -88,6 +89,7 @@ export function createController(host: WarPropertyGrid) {
       timer.sync();
       subscription.sync();
       applyChangedOptions(host);
+      applyDirection(host);
     },
     updated(): void {
       const now = (host.renderRoot as ShadowRoot).activeElement;

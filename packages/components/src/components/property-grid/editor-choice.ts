@@ -1,6 +1,7 @@
 /** Which editor a row gets, and why. */
 import { devWarn } from '../../base/dev-warn.js';
 import { getState } from './grid-state.js';
+import { BUILT_IN } from './built-in-editors.js';
 import type { WarPropertyEditor } from './property-grid-types.js';
 import type { PropertyRow } from './property-row.js';
 import type { GridContext } from './features/grid.js';
@@ -11,22 +12,6 @@ export interface EditorChoice {
   readonly source: 'explicit' | 'type';
   readonly custom?: WarPropertyEditor;
 }
-
-/** The types each built-in editor can write. */
-const BUILT_IN: Readonly<Record<string, string>> = {
-  text: 'text string number color date multiline',
-  multiline: 'text string multiline',
-  number: 'number',
-  spinner: 'number',
-  slider: 'number',
-  checkbox: 'boolean',
-  select: 'select enum text string number boolean',
-  combo: 'text string number select enum',
-  radio: 'select enum text string number boolean',
-  segmented: 'select enum text string number boolean',
-  color: 'color text string',
-  date: 'date text string',
-};
 
 /** The editor of each type that does not go by its own name. */
 const BY_TYPE: Readonly<Record<string, string>> = {

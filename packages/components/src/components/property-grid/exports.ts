@@ -26,6 +26,10 @@ export {
   type WarPropertyChangeSource,
   type WarPropertyCategoryOrder,
   type WarPropertyConstraints,
+  type WarPropertyDescriptorDiagnostic,
+  type WarPropertyDescriptorSource,
+  type WarPropertyMergeStrategy,
+  type WarPropertySchemaOptions,
   type WarPropertyInferenceRules,
   type WarPropertyResolvedDescriptor,
   type WarPropertyDescriptor,
@@ -48,3 +52,11 @@ export {
   WarProperty,
   type WarPropertyDecorator,
 } from './decorators.js';
+export {
+  validateDescriptors,
+  type WarPropertyValidateOptions,
+} from './validate-descriptors.js';
+export {
+  getSchemaDescriptors,
+  type WarPropertySchemaResult,
+} from './schema-descriptors.js';

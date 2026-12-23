@@ -1,4 +1,5 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
+import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -86,6 +87,7 @@ function renderGrid(
       <div
         part="grid"
         role="treegrid"
+        lang=${context.locale}
         aria-label=${getName(host) || text('propertyGridLabel')}
         aria-keyshortcuts=${
           hasHistory(host)
@@ -165,21 +167,36 @@ function renderPending(context: GridContext) {
   </div>`;
 }
 
+/** A schema that cannot be read leaves no rows, only why. */
+function renderSchemaError(context: GridContext): TemplateResult {
+  return html`<p part="error" role="alert">
+      ${context.text('propertyGridD009', { name: '', detail: '' })}
+    </p>
+    ${renderDiagnostics(context)}`;
+}
+
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
   try {
     return renderContent(context);
   } catch (error) {
     // A revoked or throwing proxy: nothing can be read.
-    devWarn(context.host.localName, String(error));
+    const message = String((error as Error).message ?? error);
+    devWarn(context.host.localName, message);
     return html`<p part="error" role="alert">
-      ${context.text('propertyGridReadError')}
+      ${
+        message.startsWith('WPG-')
+          ? message
+          : context.text('propertyGridReadError')
+      }
     </p>`;
   }
 }
 
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
+  if (handleResolution(context.host).isFailed)
+    return renderSchemaError(context);
   const seen: Seen = new Map();
   const rows = createRows({ ...context, state, seen });
   applyVisibility(context, rows, seen);
@@ -219,5 +236,5 @@ function renderContent(context: GridContext): TemplateResult {
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
   ${renderPending(context)}${beside ? nothing : panel}
-  ${overlay?.renderOverlay(context) ?? nothing}`;
+  ${overlay?.renderOverlay(context) ?? nothing} ${renderDiagnostics(context)}`;
 }

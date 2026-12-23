@@ -66,6 +66,8 @@ export interface PropertyRow {
 export interface CategoryRow {
   readonly kind: 'category';
   readonly id: string;
+  /** The category as the descriptors give it; `label` may be translated. */
+  readonly name: string;
   readonly label: string;
   readonly level: 1;
   readonly expanded: boolean;

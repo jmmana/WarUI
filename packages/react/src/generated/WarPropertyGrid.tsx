@@ -11,7 +11,9 @@ import type {
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
+  WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
+  WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
@@ -19,9 +21,11 @@ import type {
   WarPropertyGridView,
   WarPropertyHistoryOptions,
   WarPropertyInferenceRules,
+  WarPropertyMergeStrategy,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
+  WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -106,7 +110,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
-  descriptorSource?: 'decorators' | undefined;
+  descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
+  descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
+  mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  mergeFieldStrategies?:
+    { readonly constraints?: 'override' | 'intersect' } | undefined;
+  schema?: unknown;
+  schemaOptions?: WarPropertySchemaOptions | undefined;
+  schemaKeywordMapping?: WarPropertySchemaOptions['keywordMapping'];
+  diagnosticsLevel?: 'off' | 'error' | 'warning' | 'info' | undefined;
+  showDiagnosticsOverlay?: boolean | undefined;
+  strictDescriptors?: boolean | undefined;
+  translateText?:
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined;
+  locale?: string | undefined;
+  showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -176,6 +196,19 @@ export interface WarPropertyGridProps extends Omit<
   | 'showDescriptionTooltips'
   | 'descriptorOverrides'
   | 'descriptorSource'
+  | 'descriptorSources'
+  | 'sourcePrecedence'
+  | 'mergeStrategy'
+  | 'mergeFieldStrategies'
+  | 'schema'
+  | 'schemaOptions'
+  | 'schemaKeywordMapping'
+  | 'diagnosticsLevel'
+  | 'showDiagnosticsOverlay'
+  | 'strictDescriptors'
+  | 'translateText'
+  | 'locale'
+  | 'showMissingKeys'
   | 'selectedObject'
   | 'onChange'
   | 'onValueChange'
@@ -192,6 +225,8 @@ export interface WarPropertyGridProps extends Omit<
   | 'onPropertyReset'
   | 'onValidationChange'
   | 'onDescriptorsResolved'
+  | 'onDescriptorDiagnostics'
+  | 'onLocaleChange'
   | 'onNameWidthChange'
   | 'emptyContent'
 > {
@@ -265,7 +300,23 @@ export interface WarPropertyGridProps extends Omit<
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
-  descriptorSource?: 'decorators' | undefined;
+  descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
+  descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
+  mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  mergeFieldStrategies?:
+    { readonly constraints?: 'override' | 'intersect' } | undefined;
+  schema?: unknown;
+  schemaOptions?: WarPropertySchemaOptions | undefined;
+  schemaKeywordMapping?: WarPropertySchemaOptions['keywordMapping'];
+  diagnosticsLevel?: 'off' | 'error' | 'warning' | 'info' | undefined;
+  showDiagnosticsOverlay?: boolean | undefined;
+  strictDescriptors?: boolean | undefined;
+  translateText?:
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined;
+  locale?: string | undefined;
+  showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
@@ -310,6 +361,10 @@ export interface WarPropertyGridProps extends Omit<
   onDescriptorsResolved?: (
     event: CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>,
   ) => void;
+  onDescriptorDiagnostics?: (
+    event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
+  ) => void;
+  onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   emptyContent?: ReactNode;
 }
@@ -381,6 +436,19 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       showDescriptionTooltips,
       descriptorOverrides,
       descriptorSource,
+      descriptorSources,
+      sourcePrecedence,
+      mergeStrategy,
+      mergeFieldStrategies,
+      schema,
+      schemaOptions,
+      schemaKeywordMapping,
+      diagnosticsLevel,
+      showDiagnosticsOverlay,
+      strictDescriptors,
+      translateText,
+      locale,
+      showMissingKeys,
       selectedObject,
       onChange,
       onValueChange,
@@ -397,6 +465,8 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onPropertyReset,
       onValidationChange,
       onDescriptorsResolved,
+      onDescriptorDiagnostics,
+      onLocaleChange,
       onNameWidthChange,
       emptyContent,
       children,
@@ -474,6 +544,19 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
       syncProp(node, 'descriptorOverrides', descriptorOverrides);
       syncProp(node, 'descriptorSource', descriptorSource);
+      syncProp(node, 'descriptorSources', descriptorSources);
+      syncProp(node, 'sourcePrecedence', sourcePrecedence);
+      syncProp(node, 'mergeStrategy', mergeStrategy);
+      syncProp(node, 'mergeFieldStrategies', mergeFieldStrategies);
+      syncProp(node, 'schema', schema);
+      syncProp(node, 'schemaOptions', schemaOptions);
+      syncProp(node, 'schemaKeywordMapping', schemaKeywordMapping);
+      syncProp(node, 'diagnosticsLevel', diagnosticsLevel);
+      syncProp(node, 'showDiagnosticsOverlay', showDiagnosticsOverlay);
+      syncProp(node, 'strictDescriptors', strictDescriptors);
+      syncProp(node, 'translateText', translateText);
+      syncProp(node, 'locale', locale);
+      syncProp(node, 'showMissingKeys', showMissingKeys);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
@@ -579,6 +662,21 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptors-resolved',
         handleonDescriptorsResolved,
       );
+      const handleonDescriptorDiagnostics = (event: Event) => {
+        onDescriptorDiagnostics?.(
+          event as CustomEvent<{
+            diagnostics: WarPropertyDescriptorDiagnostic[];
+          }>,
+        );
+      };
+      node.addEventListener(
+        'war-descriptor-diagnostics',
+        handleonDescriptorDiagnostics,
+      );
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(event as CustomEvent<{ locale: string }>);
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonNameWidthChange = (event: Event) => {
         onNameWidthChange?.(event as CustomEvent<{ nameWidth: number }>);
       };
@@ -617,6 +715,11 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-descriptors-resolved',
           handleonDescriptorsResolved,
         );
+        node.removeEventListener(
+          'war-descriptor-diagnostics',
+          handleonDescriptorDiagnostics,
+        );
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(
           'war-name-width-change',
           handleonNameWidthChange,

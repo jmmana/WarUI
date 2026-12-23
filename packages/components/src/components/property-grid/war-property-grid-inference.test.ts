@@ -104,7 +104,12 @@ describe('war-property-grid decorators', () => {
     expect(getDecoratedDescriptors(Employee)).toBe(list);
     expect(getDecoratedDescriptors({})).toEqual([]);
     const grid = await createGrid({ value: new Employee() });
-    expect(getLabels(grid)).toEqual(['Identity', 'Full name', 'Misc', 'salary']);
+    expect(getLabels(grid)).toEqual([
+      'Identity',
+      'Full name',
+      'Misc',
+      'salary',
+    ]);
     expect(getEditor(grid, 'salary').getAttribute('min')).toBe('0');
     grid.inferDescriptors = true;
     await grid.updateComplete;
@@ -112,9 +117,20 @@ describe('war-property-grid decorators', () => {
     grid.descriptors = { extra: { label: 'Listed' } };
     grid.inferDescriptors = false;
     await grid.updateComplete;
-    expect(getLabels(grid)).toEqual(['Listed']);
+    expect(getLabels(grid)).toEqual([
+      'Identity',
+      'Full name',
+      'Misc',
+      'salary',
+      'Listed',
+    ]);
     grid.descriptorSource = 'decorators';
     await grid.updateComplete;
-    expect(getLabels(grid)).toEqual(['Identity', 'Full name', 'Misc', 'salary']);
+    expect(getLabels(grid)).toEqual([
+      'Identity',
+      'Full name',
+      'Misc',
+      'salary',
+    ]);
   });
 });

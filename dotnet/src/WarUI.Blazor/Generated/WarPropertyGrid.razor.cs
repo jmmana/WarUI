@@ -13,6 +13,7 @@ public sealed record WarPropertyGridCategoryCollapsedDetail([property: JsonPrope
 public sealed record WarPropertyGridRowExpandedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridRowCollapsedDetail([property: JsonPropertyName("key")] string Key);
 public sealed record WarPropertyGridItemMovedDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("fromIndex")] double FromIndex, [property: JsonPropertyName("toIndex")] double ToIndex);
+public sealed record WarPropertyGridLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPropertyGridNameWidthChangeDetail([property: JsonPropertyName("nameWidth")] double NameWidth);
 
 public partial class WarPropertyGrid : IAsyncDisposable
@@ -87,6 +88,19 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public JsonElement? ShowDescriptionTooltips { get; set; }
     [Parameter] public JsonElement? DescriptorOverrides { get; set; }
     [Parameter] public string? DescriptorSource { get; set; }
+    [Parameter] public JsonElement? DescriptorSources { get; set; }
+    [Parameter] public JsonElement? SourcePrecedence { get; set; }
+    [Parameter] public JsonElement? MergeStrategy { get; set; }
+    [Parameter] public JsonElement? MergeFieldStrategies { get; set; }
+    [Parameter] public JsonElement? Schema { get; set; }
+    [Parameter] public JsonElement? SchemaOptions { get; set; }
+    [Parameter] public JsonElement? SchemaKeywordMapping { get; set; }
+    [Parameter] public string? DiagnosticsLevel { get; set; }
+    [Parameter] public JsonElement? ShowDiagnosticsOverlay { get; set; }
+    [Parameter] public JsonElement? StrictDescriptors { get; set; }
+    [Parameter] public JsonElement? TranslateText { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? ShowMissingKeys { get; set; }
     [Parameter] public JsonElement? SelectedObject { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -103,6 +117,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPropertyReset { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDescriptorsResolved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDescriptorDiagnostics { get; set; }
+    [Parameter] public EventCallback<WarPropertyGridLocaleChangeDetail> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
 
@@ -153,6 +169,8 @@ public partial class WarPropertyGrid : IAsyncDisposable
                 ["war-property-reset"] = nameof(ReceiveOnPropertyReset),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-descriptors-resolved"] = nameof(ReceiveOnDescriptorsResolved),
+                ["war-descriptor-diagnostics"] = nameof(ReceiveOnDescriptorDiagnostics),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-name-width-change"] = nameof(ReceiveOnNameWidthChange),
             });
         }
@@ -224,6 +242,19 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["showDescriptionTooltips"] = ShowDescriptionTooltips,
             ["descriptorOverrides"] = DescriptorOverrides,
             ["descriptorSource"] = DescriptorSource,
+            ["descriptorSources"] = DescriptorSources,
+            ["sourcePrecedence"] = SourcePrecedence,
+            ["mergeStrategy"] = MergeStrategy,
+            ["mergeFieldStrategies"] = MergeFieldStrategies,
+            ["schema"] = Schema,
+            ["schemaOptions"] = SchemaOptions,
+            ["schemaKeywordMapping"] = SchemaKeywordMapping,
+            ["diagnosticsLevel"] = DiagnosticsLevel,
+            ["showDiagnosticsOverlay"] = ShowDiagnosticsOverlay,
+            ["strictDescriptors"] = StrictDescriptors,
+            ["translateText"] = TranslateText,
+            ["locale"] = Locale,
+            ["showMissingKeys"] = ShowMissingKeys,
             ["selectedObject"] = SelectedObject,
         });
     }
@@ -316,6 +347,18 @@ public partial class WarPropertyGrid : IAsyncDisposable
     public async Task ReceiveOnDescriptorsResolved(JsonElement detail)
     {
         await OnDescriptorsResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDescriptorDiagnostics(JsonElement detail)
+    {
+        await OnDescriptorDiagnostics.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(WarPropertyGridLocaleChangeDetail detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

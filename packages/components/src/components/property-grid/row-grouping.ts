@@ -1,5 +1,7 @@
 /** The category headings over the top properties. */
 import { getHostDescriptors } from './host-descriptors.js';
+import { getTranslation } from './localize.js';
+import { formatName } from './property-infer.js';
 import type {
   CategoryRow,
   GridRow,
@@ -38,6 +40,18 @@ function getSortedNames(
   );
 }
 
+/** The heading of a category: translated when it has a key. */
+function getHeading(
+  { host }: RowOptions,
+  name: string,
+  { path, descriptor }: PropertyRow,
+): string {
+  const { categoryKey, category } = descriptor;
+  if (!categoryKey) return name;
+  const found = getTranslation(host, categoryKey, path, descriptor);
+  return found ?? category ?? formatName(categoryKey);
+}
+
 /** True when the top rows go under headings. */
 export function isGrouped(
   { host }: RowOptions,
@@ -47,7 +61,9 @@ export function isGrouped(
     return false;
   return (
     Boolean(host.groupByCategory || host.defaultCategory) ||
-    groups.some((group) => group[0]!.descriptor.category)
+    groups.some(
+      ({ 0: row }) => row!.descriptor.category || row!.descriptor.categoryKey,
+    )
   );
 }
 
@@ -63,7 +79,8 @@ export function getGroupedRows(
     (getHostDescriptors(host).keys ? 'Misc' : text('propertyGridOther'));
   const byName = new Map<string, PropertyRow[][]>();
   for (const group of groups) {
-    const name = group[0]!.descriptor.category || fallback;
+    const { category, categoryKey } = group[0]!.descriptor;
+    const name = category || categoryKey || fallback;
     byName.set(name, [...(byName.get(name) ?? []), group]);
   }
   const names = getSortedNames(options, [...byName.keys()], fallback);
@@ -74,7 +91,8 @@ export function getGroupedRows(
     const heading: CategoryRow = {
       kind: 'category',
       id,
-      label: name,
+      name,
+      label: getHeading(options, name, members[0]![0]!),
       level: 1,
       expanded,
       count: members.length,

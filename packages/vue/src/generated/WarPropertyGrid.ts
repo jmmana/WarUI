@@ -8,7 +8,9 @@ import type {
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
+  WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
+  WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
@@ -16,9 +18,11 @@ import type {
   WarPropertyGridView,
   WarPropertyHistoryOptions,
   WarPropertyInferenceRules,
+  WarPropertyMergeStrategy,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
+  WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -102,7 +106,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
-  descriptorSource?: 'decorators' | undefined;
+  descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
+  descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
+  mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  mergeFieldStrategies?:
+    { readonly constraints?: 'override' | 'intersect' } | undefined;
+  schema?: unknown;
+  schemaOptions?: WarPropertySchemaOptions | undefined;
+  schemaKeywordMapping?: WarPropertySchemaOptions['keywordMapping'];
+  diagnosticsLevel?: 'off' | 'error' | 'warning' | 'info' | undefined;
+  showDiagnosticsOverlay?: boolean | undefined;
+  strictDescriptors?: boolean | undefined;
+  translateText?:
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined;
+  locale?: string | undefined;
+  showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -263,8 +283,56 @@ export const WarPropertyGrid = defineComponent({
       type: null as unknown as PropType<WarPropertyDescriptors | undefined>,
     },
     descriptorSource: {
-      type: null as unknown as PropType<'decorators' | undefined>,
+      type: null as unknown as PropType<
+        'explicit' | 'decorators' | 'schema' | undefined
+      >,
     },
+    descriptorSources: {
+      type: null as unknown as PropType<
+        readonly WarPropertyDescriptorSource[] | undefined
+      >,
+    },
+    sourcePrecedence: {
+      type: null as unknown as PropType<
+        readonly WarPropertyDescriptorSource[] | undefined
+      >,
+    },
+    mergeStrategy: {
+      type: null as unknown as PropType<WarPropertyMergeStrategy | undefined>,
+    },
+    mergeFieldStrategies: {
+      type: null as unknown as PropType<
+        { readonly constraints?: 'override' | 'intersect' } | undefined
+      >,
+    },
+    schema: { type: null as unknown as PropType<unknown> },
+    schemaOptions: {
+      type: null as unknown as PropType<WarPropertySchemaOptions | undefined>,
+    },
+    schemaKeywordMapping: {
+      type: null as unknown as PropType<
+        WarPropertySchemaOptions['keywordMapping']
+      >,
+    },
+    diagnosticsLevel: {
+      type: null as unknown as PropType<
+        'off' | 'error' | 'warning' | 'info' | undefined
+      >,
+    },
+    showDiagnosticsOverlay: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    strictDescriptors: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    translateText: {
+      type: null as unknown as PropType<
+        | ((key: string, params: object, context: object) => string | undefined)
+        | undefined
+      >,
+    },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    showMissingKeys: { type: null as unknown as PropType<boolean | undefined> },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -317,6 +385,11 @@ export const WarPropertyGrid = defineComponent({
     'descriptors-resolved': (
       event: CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>,
     ) => event instanceof CustomEvent,
+    'descriptor-diagnostics': (
+      event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
+    ) => event instanceof CustomEvent,
+    'locale-change': (event: CustomEvent<{ locale: string }>) =>
+      event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
       event instanceof CustomEvent,
   },
@@ -394,6 +467,19 @@ export const WarPropertyGrid = defineComponent({
         );
         syncProp(node, 'descriptorOverrides', props.descriptorOverrides);
         syncProp(node, 'descriptorSource', props.descriptorSource);
+        syncProp(node, 'descriptorSources', props.descriptorSources);
+        syncProp(node, 'sourcePrecedence', props.sourcePrecedence);
+        syncProp(node, 'mergeStrategy', props.mergeStrategy);
+        syncProp(node, 'mergeFieldStrategies', props.mergeFieldStrategies);
+        syncProp(node, 'schema', props.schema);
+        syncProp(node, 'schemaOptions', props.schemaOptions);
+        syncProp(node, 'schemaKeywordMapping', props.schemaKeywordMapping);
+        syncProp(node, 'diagnosticsLevel', props.diagnosticsLevel);
+        syncProp(node, 'showDiagnosticsOverlay', props.showDiagnosticsOverlay);
+        syncProp(node, 'strictDescriptors', props.strictDescriptors);
+        syncProp(node, 'translateText', props.translateText);
+        syncProp(node, 'locale', props.locale);
+        syncProp(node, 'showMissingKeys', props.showMissingKeys);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -491,6 +577,16 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('descriptors-resolved', event);
+          },
+          'on:war-descriptor-diagnostics': (
+            event: CustomEvent<{
+              diagnostics: WarPropertyDescriptorDiagnostic[];
+            }>,
+          ) => {
+            emit('descriptor-diagnostics', event);
+          },
+          'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
+            emit('locale-change', event);
           },
           'on:war-name-width-change': (
             event: CustomEvent<{ nameWidth: number }>,

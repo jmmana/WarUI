@@ -1,7 +1,9 @@
+import { diagnosticsStyles } from './diagnostics-styles.js';
 import { css } from 'lit';
 import { rowStyles } from './row-styles.js';
 
 const layoutStyles = css`
+  ${diagnosticsStyles}
   .scroller {
     flex: 1;
     min-block-size: 0;

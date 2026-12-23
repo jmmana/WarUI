@@ -18,7 +18,9 @@ import type {
   WarPropertyCollectionOptions,
   WarPropertyComputed,
   WarPropertyDescriptor,
+  WarPropertyDescriptorDiagnostic,
   WarPropertyDescriptorEntry,
+  WarPropertyDescriptorSource,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
   WarPropertyDiscovery,
@@ -26,9 +28,11 @@ import type {
   WarPropertyGridView,
   WarPropertyHistoryOptions,
   WarPropertyInferenceRules,
+  WarPropertyMergeStrategy,
   WarPropertyPath,
   WarPropertyProposedChange,
   WarPropertyResolvedDescriptor,
+  WarPropertySchemaOptions,
   WarPropertySortMode,
   WarPropertyStore,
 } from '@warlockcode/warui';
@@ -104,7 +108,23 @@ type NativeElement = HTMLElement & {
     | undefined;
   showDescriptionTooltips?: boolean | undefined;
   descriptorOverrides?: WarPropertyDescriptors | undefined;
-  descriptorSource?: 'decorators' | undefined;
+  descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
+  descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
+  mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  mergeFieldStrategies?:
+    { readonly constraints?: 'override' | 'intersect' } | undefined;
+  schema?: unknown;
+  schemaOptions?: WarPropertySchemaOptions | undefined;
+  schemaKeywordMapping?: WarPropertySchemaOptions['keywordMapping'];
+  diagnosticsLevel?: 'off' | 'error' | 'warning' | 'info' | undefined;
+  showDiagnosticsOverlay?: boolean | undefined;
+  strictDescriptors?: boolean | undefined;
+  translateText?:
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined;
+  locale?: string | undefined;
+  showMissingKeys?: boolean | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -131,6 +151,8 @@ type NativeElement = HTMLElement & {
       (war-property-reset)="handleonPropertyReset($event)"
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
+      (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-name-width-change)="handleonNameWidthChange($event)"
     >
       <ng-content select="[slot='empty']"></ng-content>
@@ -215,7 +237,34 @@ export class WarPropertyGrid {
   >();
   readonly showDescriptionTooltips = input<boolean | undefined>();
   readonly descriptorOverrides = input<WarPropertyDescriptors | undefined>();
-  readonly descriptorSource = input<'decorators' | undefined>();
+  readonly descriptorSource = input<
+    'explicit' | 'decorators' | 'schema' | undefined
+  >();
+  readonly descriptorSources = input<
+    readonly WarPropertyDescriptorSource[] | undefined
+  >();
+  readonly sourcePrecedence = input<
+    readonly WarPropertyDescriptorSource[] | undefined
+  >();
+  readonly mergeStrategy = input<WarPropertyMergeStrategy | undefined>();
+  readonly mergeFieldStrategies = input<
+    { readonly constraints?: 'override' | 'intersect' } | undefined
+  >();
+  readonly schema = input<unknown>();
+  readonly schemaOptions = input<WarPropertySchemaOptions | undefined>();
+  readonly schemaKeywordMapping =
+    input<WarPropertySchemaOptions['keywordMapping']>();
+  readonly diagnosticsLevel = input<
+    'off' | 'error' | 'warning' | 'info' | undefined
+  >();
+  readonly showDiagnosticsOverlay = input<boolean | undefined>();
+  readonly strictDescriptors = input<boolean | undefined>();
+  readonly translateText = input<
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined
+  >();
+  readonly locale = input<string | undefined>();
+  readonly showMissingKeys = input<boolean | undefined>();
   readonly selectedObject = input<object | undefined>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
   readonly valueChange = output<
@@ -253,6 +302,9 @@ export class WarPropertyGrid {
     output<CustomEvent<{ key: string; valid: boolean; messages: string[] }>>();
   readonly descriptorsResolved =
     output<CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>>();
+  readonly descriptorDiagnostics =
+    output<CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>>();
+  readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly nameWidthChange = output<CustomEvent<{ nameWidth: number }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -329,6 +381,23 @@ export class WarPropertyGrid {
       );
       syncProp(control, 'descriptorOverrides', this.descriptorOverrides());
       syncProp(control, 'descriptorSource', this.descriptorSource());
+      syncProp(control, 'descriptorSources', this.descriptorSources());
+      syncProp(control, 'sourcePrecedence', this.sourcePrecedence());
+      syncProp(control, 'mergeStrategy', this.mergeStrategy());
+      syncProp(control, 'mergeFieldStrategies', this.mergeFieldStrategies());
+      syncProp(control, 'schema', this.schema());
+      syncProp(control, 'schemaOptions', this.schemaOptions());
+      syncProp(control, 'schemaKeywordMapping', this.schemaKeywordMapping());
+      syncProp(control, 'diagnosticsLevel', this.diagnosticsLevel());
+      syncProp(
+        control,
+        'showDiagnosticsOverlay',
+        this.showDiagnosticsOverlay(),
+      );
+      syncProp(control, 'strictDescriptors', this.strictDescriptors());
+      syncProp(control, 'translateText', this.translateText());
+      syncProp(control, 'locale', this.locale());
+      syncProp(control, 'showMissingKeys', this.showMissingKeys());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -452,6 +521,20 @@ export class WarPropertyGrid {
     }>;
 
     this.descriptorsResolved.emit(customEvent);
+  }
+
+  protected handleonDescriptorDiagnostics(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      diagnostics: WarPropertyDescriptorDiagnostic[];
+    }>;
+
+    this.descriptorDiagnostics.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonNameWidthChange(event: Event): void {
