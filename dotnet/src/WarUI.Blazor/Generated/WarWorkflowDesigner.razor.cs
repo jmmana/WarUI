@@ -37,6 +37,11 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["readonly"] = ReadOnly,
@@ -46,6 +51,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
         ["label"] = Label,
         ["view"] = View,
         ["orientation"] = Orientation,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -78,6 +84,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
             ["runStatus"] = RunStatus,
             ["selectedIds"] = SelectedIds,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -128,6 +135,7 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }
