@@ -63,11 +63,18 @@ function getMistakesOf(
   });
 }
 
-/** One pass: reads every source, merges them and checks them. */
-function createResolution(
+const getDecoratedOf = (
   host: WarPropertyGrid,
-  decorated: readonly WarPropertyDescriptorEntry[],
-): Resolution {
+): readonly WarPropertyDescriptorEntry[] => {
+  const target = getTarget(host);
+  return target ? getDecoratedDescriptors(target, host) : [];
+};
+
+/** What every source says, before the merge, and what is wrong with it. */
+export function getSources(
+  host: WarPropertyGrid,
+  decorated = getDecoratedOf(host),
+) {
   const only = host.descriptorSource;
   const found: WarPropertyDescriptorDiagnostic[] = [];
   const sources: Sources = {};
@@ -91,6 +98,15 @@ function createResolution(
     sources.schema = getSourceMap(read.descriptors);
     found.push(...read.diagnostics);
   }
+  return { sources, explicit, found, isFailed };
+}
+
+/** One pass: reads every source, merges them and checks them. */
+function createResolution(
+  host: WarPropertyGrid,
+  decorated: readonly WarPropertyDescriptorEntry[],
+): Resolution {
+  const { sources, explicit, found, isFailed } = getSources(host, decorated);
   const set = createSet(host, sources, explicit, found);
   return { ...set, isFailed, diagnostics: getUniqueDiagnostics(found) };
 }
@@ -115,7 +131,7 @@ function createSet(
 /** The descriptors of the grid; worked out again when a source changes. */
 export function getHostDescriptors(host: WarPropertyGrid): Resolution {
   const target = getTarget(host);
-  const decorated = target ? getDecoratedDescriptors(target, host) : [];
+  const decorated = getDecoratedOf(host);
   const from = [
     host.descriptors,
     host.schema,

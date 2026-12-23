@@ -153,7 +153,9 @@ describe('war-property-grid class hierarchies', () => {
     WarProperty({ constraints: { max: 5 } })(Rectangle.prototype, 'width');
     class Circle extends Shape {}
     WarHidden()(Circle.prototype, 'fill');
-    const rounded = <T extends new () => object>(Base: T) => {
+    // A mixin needs exactly this constructor.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rounded = <T extends new (...args: any[]) => object>(Base: T) => {
       class Rounded extends Base {
         radius = 3;
       }
