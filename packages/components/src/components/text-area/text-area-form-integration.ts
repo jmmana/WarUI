@@ -24,7 +24,7 @@ export function getForm(host: WarTextAreaHost): HTMLFormElement | null {
   const formAttr = host.getAttribute('form');
   if (formAttr) {
     const root = host.getRootNode();
-    if (root instanceof Document || root instanceof ShadowRoot) {
+    if (typeof ShadowRoot !== 'undefined' && (root instanceof Document || root instanceof ShadowRoot)) {
       const el = root.getElementById(formAttr);
       if (el instanceof HTMLFormElement) return el;
     }
