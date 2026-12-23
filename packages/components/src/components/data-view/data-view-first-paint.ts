@@ -17,6 +17,8 @@ export async function handleFirstPaint(host: DataViewHost): Promise<void> {
 
 /** The features whose code decides what a list draws, and when a list needs each. */
 const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
+  a11y: (host) =>
+    !!host.a11y || !!host.a11yRole || !!host.keyboardNavigation?.enabled,
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
     host.selectionOptions !== undefined ||

@@ -2,6 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewLazyGroupState } from './grouplazysource.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
+import { applyFeatureCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
@@ -65,33 +66,33 @@ export function getMessageKeys(): string[] {
 }
 /** Executes openShortcutHelp for WarDataView. */
 export function openShortcutHelp(host: DataViewHost): void {
-  F.openShortcutHelp?.(host);
+  applyFeatureCall(host, 'a11y', () => F.openShortcutHelp?.(host), undefined);
 }
 /** Executes getActiveItem for WarDataView. */
 export function getActiveItem(host: DataViewHost): WarDataViewItem | undefined {
-  return F.getActiveItem?.(host);
+  return applyFeatureCall(host, 'a11y', () => F.getActiveItem?.(host), undefined);
 }
 /** Executes announce for WarDataView. */
-export function announce(
+export function applyAnnouncement(
   host: DataViewHost,
   message: string,
   politeness: 'polite' | 'assertive' = 'polite',
 ): void {
-  F.announce?.(host, message, politeness);
+  applyFeatureCall(host, 'a11y', () => F.announce?.(host, message, politeness), undefined);
 }
 /** Executes getColumnCount for WarDataView. */
 export function getColumnCount(host: DataViewHost): number {
-  return F.getColumnCount?.(host) ?? 1;
+  return applyFeatureCall(host, 'a11y', () => F.getColumnCount?.(host), 1);
 }
 /** Executes getA11yIssues for WarDataView. */
 export function getA11yIssues(host: DataViewHost): string[] {
-  return F.auditNames?.(host) ?? [];
+  return applyFeatureCall(host, 'a11y', () => F.auditNames?.(host), []);
 }
 /** Executes getResolvedRole for WarDataView. */
 export function getResolvedRole(
   host: DataViewHost,
 ): 'list' | 'listbox' | 'grid' {
-  return F.resolveRole?.(host) ?? 'grid';
+  return applyFeatureCall(host, 'a11y', () => F.resolveRole?.(host), 'grid');
 }
 /** Executes moveItem for WarDataView. */
 export function moveItem(
@@ -189,11 +190,11 @@ export function applySelectionInversion(
   return applySelectionCall(host, () => F.invertSelection?.(host as never, options), false);
 }
 /** Executes scrollToSelectedKey for WarDataView. */
-export function scrollToSelectedKey(
+export function handleScrollToSelected(
   host: DataViewHost,
   key?: WarDataViewKey,
 ): Promise<boolean> {
-  return F.scrollToSelectedKey?.(host as never, key) ?? Promise.resolve(false);
+  return loadFeatureAnswer(host, 'selection', () => F.scrollToSelectedKey?.(host as never, key), false);
 }
 /** Executes batchSelection for WarDataView. */
 export function applySelectionBatch(host: DataViewHost, fn: () => void): boolean {
@@ -235,7 +236,7 @@ export function getAnchorKey(host: DataViewHost): WarDataViewKey | undefined {
 }
 /** Executes focusIndex for WarDataView. */
 export function focusIndex(host: DataViewHost, index: number): Promise<void> {
-  return F.focusIndex?.(host, index) ?? Promise.resolve();
+  return loadFeatureAnswer(host, 'a11y', () => F.focusIndex?.(host, index), undefined);
 }
 /** Executes retryBatch for WarDataView. */
 export function retryBatch(host: DataViewHost): void {
