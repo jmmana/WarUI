@@ -70,4 +70,14 @@ describe('state restore', () => {
     second.el.formStateRestoreCallback(first.getState());
     expect(second.el.value).toEqual([1, 3]);
   });
+
+  it('restores without a change event or a visible error', async () => {
+    const { el } = await make((el) => (el.required = true));
+    const changed = vi.fn();
+    el.addEventListener('change', changed);
+    el.formStateRestoreCallback(JSON.stringify(picked));
+    await el.updateComplete;
+    expect(changed).not.toHaveBeenCalled();
+    expect(el.shadowRoot?.querySelector('[aria-invalid="true"]')).toBeNull();
+  });
 });
