@@ -77,7 +77,9 @@ test.each(CASES)('$tag: the user choosing it makes the control valid', async (en
   };
   const click = async () => {
     await element.updateComplete;
-    element.shadowRoot!.querySelector<HTMLElement>('[part~="control"], [part~="base"], button')!.click();
+    // One selector at a time: a list returns the wrapper `base`, which ignores clicks on itself.
+    const find = (selector: string) => element.shadowRoot!.querySelector<HTMLElement>(selector);
+    (find('[part~="control"]') ?? find('[part~="base"]') ?? find('button'))!.click();
     fixture.detectChanges();
   };
   await click();
