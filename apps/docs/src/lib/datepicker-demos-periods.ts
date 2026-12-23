@@ -7,7 +7,8 @@ export const periodDemos: Record<string, Feature> = {
       'Click months to toggle them; Shift-click fills the months between. The value is a sorted array such as 2024-03.',
     props: {
       mode: 'month',
-      selection: 'multiple',
+      periodMultiple: true,
+      maxSelections: 6,
       modifierSelection: true,
       defaultValue: undefined,
       viewDate: Date.UTC(2024, 2, 15),

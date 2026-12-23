@@ -7,7 +7,7 @@ import { getSegmented } from './date-time-picker-segments.js';
 import { getStepMinutes } from './date-time-picker-time-limits.js';
 
 /** Executes ensureEditor for WarDateTimePicker. */
-export function handleEnsureEditor(host: DateTimePickerHost): SegmentEditor | undefined {
+export function handleEnsureEditor(host: DateTimePickerHost, largeStep?: Record<string, number>): SegmentEditor | undefined {
   if (!getSegmented(host)) return undefined;
   const options = {
     ...(host.locale === undefined ? {} : { locale: getFormatLocale(host) }),
@@ -18,10 +18,14 @@ export function handleEnsureEditor(host: DateTimePickerHost): SegmentEditor | un
     ...(host.meridiemParseAliases
       ? { meridiemAliases: host.meridiemParseAliases }
       : {}),
-    segmentWrap: host.segmentWrap,
+    segmentWrap: host.segmentOverflow
+      ? host.segmentOverflow === 'carry'
+        ? ('roll' as const)
+        : host.segmentOverflow
+      : host.segmentWrap,
     minuteStep: getStepMinutes(host) ?? 1,
     secondStep: host.secondStep,
-    ...(host.pageStep === undefined ? {} : { pageStep: host.pageStep }),
+    ...(host.pageStep === undefined && !largeStep ? {} : { pageStep: { ...host.pageStep, ...largeStep } }),
     expandYear: (yy: number) =>
       parseTokens(String(yy).padStart(2, '0'), 'yy', {
         twoDigitYear: getTwoDigitYearOptions(host),

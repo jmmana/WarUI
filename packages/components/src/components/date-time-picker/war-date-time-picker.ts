@@ -7,7 +7,7 @@ import { DateTimePickerClockPropertiesBase } from './date-time-picker-base-clock
 import { DateTimePickerPositionPropertiesBase } from './date-time-picker-base-position-properties.js';
 import { DateTimePickerComparePropertiesBase } from './date-time-picker-base-compare-properties.js';
 import { DateTimePickerSelectionPropertiesBase } from './date-time-picker-base-selection-properties.js';
-import { DateTimePickerDefaultsPropertiesBase } from './date-time-picker-base-defaults-properties.js';
+import { DateTimePickerAliasPropertiesBase } from './date-time-picker-base-alias-properties.js';
 import { type CSSResultGroup } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -147,7 +147,7 @@ export type { WarDateTimePickerOffsetLabelFormat, WarDateTimePickerZoneMessageKe
  * @slot footer - Content below the calendar.
  * @fires {CustomEvent<{viewDate: string, view: string}>} war-calendar-update - The state of slotted header, navigation or footer content changed.
  */
-export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
+export class WarDateTimePicker extends DateTimePickerAliasPropertiesBase {
 
   static readonly formAssociated = true;
 
@@ -222,7 +222,7 @@ export class WarDateTimePicker extends DateTimePickerDefaultsPropertiesBase {
     ...DateTimePickerPositionPropertiesBase.properties,
     ...DateTimePickerComparePropertiesBase.properties,
     ...DateTimePickerSelectionPropertiesBase.properties,
-    ...DateTimePickerDefaultsPropertiesBase.properties,
+    ...DateTimePickerAliasPropertiesBase.properties,
   };
 
   /** An open or inline picker is ready once its panel is drawn. */

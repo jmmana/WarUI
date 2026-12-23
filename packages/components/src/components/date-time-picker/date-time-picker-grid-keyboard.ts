@@ -4,6 +4,7 @@ import type { ViewName } from '@warlockcode/warui-core/datetime/period';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { DAY_MS, dayProblem, dayWall, isoDay } from './day-rules.js';
 import { getCommandFor } from './keymap-chords.js';
+import { handleKeyCommand } from './key-command.js';
 import { addIsoDays } from './range-granularity.js';
 import { rangeViolation } from './range-selection.js';
 import { getRangeFromWalls } from './range-picking.js';
@@ -237,22 +238,13 @@ function handleGridCommand(host: DateTimePickerHost, event: KeyboardEvent, comma
 /** Handles onGridKey callback for WarDateTimePicker. */
 export function handleGridKey(host: DateTimePickerHost, event: KeyboardEvent): void {
   if (handleLayeredEscape(host, event)) return;
+  const command = getCommandFor(event, host.keyBindings, host.platform);
+  if (command && handleKeyCommand(host, event, command)) return;
   if (handlePeriodArrow(host, event) || handleSkipDisabledArrow(host, event)) return;
   if (handleShiftExtend(host, event)) return;
-  const command = getCommandFor(event, host.keyBindings);
   if (handleModifierKey(host, command, event)) return;
   if (!command) return handleTypeToJump(host, event);
   const view = host.view;
-  if (
-    !host.emit(
-      'keyboard-command',
-      { command, date: isoDay(host.cursor), view },
-      { cancelable: true },
-    )
-  ) {
-    event.preventDefault();
-    return;
-  }
   if (handleGridCommand(host, event, command) && host.announce)
     host.live = formatTokens(
       host.cursor,

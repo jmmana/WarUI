@@ -102,13 +102,22 @@ function handleSegmentArrow(host: DateTimePickerHost, editor: SegmentEditor, eve
   host.segTick++;
 }
 
+/** Makes the next page step the one of `segmentLargeStep`; false when the segment has none. */
+function handleLargeStep(host: DateTimePickerHost, kind: string): boolean {
+  const asked = host.segmentLargeStep;
+  const size = typeof asked === 'number' ? asked : asked?.[kind];
+  if (size) handleEnsureEditor(host, { [kind]: size });
+  return !!size;
+}
+
 /** Steps the active segment with the up, down and page keys. */
 function handleSegmentStep(host: DateTimePickerHost, editor: SegmentEditor, event: KeyboardEvent): void {
   event.preventDefault();
   if (host.locked) return;
   const key = event.key;
   const kind = editor.segments[editor.active]?.kind;
-  if (editor.step(key === 'ArrowUp' || key === 'PageUp' ? 1 : -1, key.startsWith('Page'))) {
+  const large = event.shiftKey && key.startsWith('Arrow') && !!kind && handleLargeStep(host, kind);
+  if (editor.step(key === 'ArrowUp' || key === 'PageUp' ? 1 : -1, large || key.startsWith('Page'))) {
     host.emit('segment-change', { segment: kind, partial: editor.partial() });
     host.say('segment', {
       name: handleSegmentName(host, kind),

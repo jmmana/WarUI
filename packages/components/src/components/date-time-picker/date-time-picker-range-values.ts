@@ -4,6 +4,7 @@ import { dayWall, isoDay } from './day-rules.js';
 import { periodLabel, periodsIn, snapRange } from './range-granularity.js';
 import type { WarDateTimePickerPeriod } from './range-granularity.js';
 import { toExclusiveEnd } from './range-more.js';
+import { getDisabledDays } from './range-limits.js';
 import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
 import { rangeInput, rangeOutput, sameRange as sameRangeValue } from './range-shape.js';
@@ -233,7 +234,12 @@ export function applyRange(host: DateTimePickerHost, range: WarDateTimePickerRan
   // A host that did not ask for partial ranges hears no change, only the prompt.
   if (!(host.emitPartialRange === false && range.start && !range.end)) {
     const output = host.getRangeOutput();
-    host.emit('range-change', { value: { ...range }, complete, output });
+    const disabledDates =
+      host.rangeDisabledPolicy === 'allow' && range.start && range.end
+        ? { disabledDates: getDisabledDays(host, range.start, range.end) }
+        : {};
+    const detail = { value: { ...range }, complete, output, ...disabledDates };
+    host.emit('range-change', detail);
     if (complete) host.emit('range-commit', { value: { ...range }, output });
   }
   if (host.announce || host.rangeAnnouncements) {

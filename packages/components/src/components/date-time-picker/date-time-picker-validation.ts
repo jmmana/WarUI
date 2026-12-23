@@ -1,3 +1,4 @@
+import { getRangeLimits } from './range-limits.js';
 import { summarizeValidity } from './api.js';
 import type { ValidationResult } from './api.js';
 import { timeProblem } from './constraints.js';
@@ -18,7 +19,6 @@ import { handleLinkedStart } from './date-time-picker-linked-ranges.js';
 import { handleTimeErrors } from './date-time-picker-time-limits.js';
 import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
 import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
-
 /** Executes checkValidity for WarDateTimePicker. */
 export function handleCheckValidity(host: DateTimePickerHost): boolean {
   syncForm(host);
@@ -82,9 +82,9 @@ function resolveMultipleProblem(host: DateTimePickerHost, days: readonly string[
 /** Builds the message for a range length or availability violation. */
 function getRangeViolationMessage(host: DateTimePickerHost, violation: string): string {
   if (violation === 'min-length')
-    return `Choose at least ${host.minRangeLength} ${host.rangeUnit ?? 'days'}.`;
+    return `Choose at least ${getRangeLimits(host).minLength} ${getRangeLimits(host).unit}.`;
   if (violation === 'max-length')
-    return `Choose at most ${host.maxRangeLength} ${host.rangeUnit ?? 'days'}.`;
+    return `Choose at most ${getRangeLimits(host).maxLength} ${getRangeLimits(host).unit}.`;
   if (violation === 'disabled-inside')
     return 'The range includes unavailable dates.';
   return 'Choose both dates of the range.';

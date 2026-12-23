@@ -9,6 +9,7 @@ import { annotationText, heatLevel } from './range-annotations.js';
 import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleSameUnit, handleUnitMode } from './date-time-picker-period-picking.js';
 import { formatTodayWall, getFormatOptions, handleNowWall } from './date-time-picker-formatting.js';
+import { isEndRefused } from './range-limits.js';
 import { handleRules } from './date-time-picker-constraints.js';
 import { handleRangePosition } from './date-time-picker-range-position.js';
 import { getAnnotated, handleHeatRange } from './date-time-picker-day-marks.js';
@@ -57,12 +58,13 @@ export function computeCellStatus(host: DateTimePickerHost, view: ViewName, wall
       host.blocked(bounds.start, bounds.end) ||
       (view === 'day' && outside && !host.selectAdjacentDays),
     full:
-      view === 'day' &&
+      (view === 'day' && isEndRefused(host, isoDay(wall))) ||
+      (      view === 'day' &&
       getMultiple(host) &&
       !selected &&
       host.maxSelectionsBehavior !== 'replace-oldest' &&
       host.maxSelections !== undefined &&
-      (host.selectedDates?.length ?? 0) >= host.maxSelections,
+      (host.selectedDates?.length ?? 0) >= host.maxSelections),
     reason: found && {
       code: found.code,
       message: host.errorMessages?.[found.code] ?? found.message,

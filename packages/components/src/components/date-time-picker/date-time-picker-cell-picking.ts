@@ -5,6 +5,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { dayProblem, dayWall, isoDay } from './day-rules.js';
 import type { WarDateTimePickerSelectionSource } from './multi-selection.js';
 import { getAdvancedEdge, getReselectedRange } from './range-pick-rules.js';
+import { getTruncatedDay } from './range-limits.js';
 import { EMPTY_RANGE, rangeViolation } from './range-selection.js';
 import { getPickedRange } from './range-picking.js';
 import type { WarDateTimePickerRange } from './range-selection.js';
@@ -212,7 +213,10 @@ function applyRangePick(host: DateTimePickerHost, range: WarDateTimePickerRange,
 /** Executes pickRangeDay for WarDateTimePicker. */
 export function handlePickRangeDay(host: DateTimePickerHost, wall: number, source: WarDateTimePickerSelectionSource = 'api',): void {
   const current = host.rangeValue ?? EMPTY_RANGE;
-  const day = isoDay(wall);
+  const day =
+    current.start && !current.end
+      ? getTruncatedDay(host, current.start, isoDay(wall))
+      : isoDay(wall);
   if (handlePickPeriodDay(host, day, source)) return;
   handleShiftPanesForPick(host, wall, current);
   if (handleOpenStartPick(host, current, day, source)) return;
