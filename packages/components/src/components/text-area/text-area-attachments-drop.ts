@@ -1,15 +1,11 @@
-import {
-  isAcceptedDropFile,
-  DEFAULT_DROP_MAX_BYTES,
-  formatByteSize,
-  cleanPastedText,
-} from './text-area-editing-helpers.js';
-import { normalizeNonNegativeLimit } from './text-area-helpers.js';
+import { cleanPastedText } from './text-area-editing-helpers.js';
 import type { WarTextAreaDropDetail } from './text-area-event-types.js';
 import { getMessage } from './text-area-i18n-messages.js';
 import { getActiveSelectionRange } from './text-area-selection.js';
 import { applyEditedValue } from './text-area-value-commit.js';
 import type { WarTextAreaHost } from './text-area-host.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Attachments from './features/attachments.js';
 
 /** Is drop enabled for the text area. */
 export function isDropEnabled(host: WarTextAreaHost): boolean {
@@ -85,49 +81,6 @@ export function handleFileInputChange(
   }
 }
 
-/** Process dropped file for the text area. */
-export async function handleProcessDroppedFile(
-  host: WarTextAreaHost,
-  file: File,
-): Promise<void> {
-  if (!host.acceptFiles.trim() || !isAcceptedDropFile(file, host.acceptFiles)) {
-    const msg = getMessage(host, 'textAreaDropUnsupportedType');
-    host.transientNotice = msg;
-    host.announce(msg);
-    return;
-  }
-  const maxBytes =
-    normalizeNonNegativeLimit(host.maxDropFileSize) ?? DEFAULT_DROP_MAX_BYTES;
-  if (file.size > maxBytes) {
-    const msg = getMessage(host, 'textAreaDropTooLarge', {
-      max: formatByteSize(maxBytes),
-    });
-    host.transientNotice = msg;
-    host.announce(msg);
-    return;
-  }
-
-  try {
-    const rawText =
-      typeof file.text === 'function'
-        ? await file.text()
-        : await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () =>
-              resolve(typeof reader.result === 'string' ? reader.result : '');
-            reader.onerror = () =>
-              reject(reader.error ?? new Error('File read failed'));
-            reader.readAsText(file);
-          });
-    const clean = rawText.replace(/^\uFEFF/, '');
-    handleInsertDroppedContent(host, clean, 'file', file.name, file.size);
-  } catch {
-    const msg = getMessage(host, 'textAreaDropReadFailed');
-    host.transientNotice = msg;
-    host.announce(msg);
-  }
-}
-
 /** Insert dropped content for the text area. */
 export function handleInsertDroppedContent(
   host: WarTextAreaHost,
@@ -166,4 +119,13 @@ export function handleChatAttachChange(
     host.addAttachments(input.files);
   }
   input.value = '';
+}
+
+/** Runs `handleProcessDroppedFile` of the attachments code, which arrives with its options. */
+export async function handleProcessDroppedFile(host: WarTextAreaHost, file: File): Promise<void> {
+  const loaded = host.feature<typeof Attachments>('attachments') ?? (await loadFeature<typeof Attachments>(host, 'attachments'));
+  if (loaded) return loaded.handleProcessDroppedFile(host, file);
+  const msg = getMessage(host, 'textAreaAttachmentUploadFailed');
+  host.transientNotice = msg;
+  host.announce(msg);
 }

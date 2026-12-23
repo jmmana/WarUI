@@ -1,5 +1,6 @@
-/** Transform and file import arrive on demand: late, failed and cancelled downloads. */
+/** Transform, file import, attachment processing and mentions arrive on demand: late, failed and cancelled downloads. */
 import { afterEach, expect, it, vi } from 'vitest';
+import * as attachmentsModule from './features/attachments.js';
 import * as importModule from './features/import-file.js';
 import * as transformModule from './features/transform.js';
 import { WarTextArea } from './war-text-area.js';
@@ -9,14 +10,14 @@ const features = WarTextArea.features as unknown as Record<string, { load: () =>
 const originals = { ...features };
 
 /** A fresh, not yet loaded feature whose download the test settles. */
-function stubLoad(name: 'transform' | 'importFile', module: object) {
+function stubLoad(name: 'transform' | 'importFile' | 'attachments' | 'mentions', module: object) {
   let release!: () => void;
   const code = new Promise<object>((done) => (release = () => done(module)));
   features[name] = { ...originals[name], load: () => code };
   return release;
 }
 
-const failLoad = (name: 'transform' | 'importFile') => {
+const failLoad = (name: 'transform' | 'importFile' | 'attachments' | 'mentions') => {
   features[name] = { ...originals[name], load: () => Promise.reject(new Error('offline')) };
 };
 
@@ -80,4 +81,37 @@ it('reports the import error and keeps the value when the code cannot be fetched
   const element = await mount({ value: 'old' });
   await expect(element.importFile(new File(['new'], 'note.txt'))).resolves.toMatchObject({ ok: false });
   expect(element.value).toBe('old');
+});
+
+/** Calls the upload through `addAttachments` and returns the stored item's status. */
+const status = (element: WarTextArea) => element.attachments[0]?.status;
+
+it('uploads an attachment added before the upload code arrived', async () => {
+  const release = stubLoad('attachments', attachmentsModule);
+  const uploadHandler = vi.fn(() => Promise.resolve({}));
+  const element = await mount({ uploadHandler });
+  element.addAttachments([{ name: 'a.txt', size: 1 }]);
+  expect(uploadHandler).not.toHaveBeenCalled();
+  release();
+  await vi.waitFor(() => expect(status(element)).toBe('uploaded'));
+});
+
+it('marks the attachment as failed, not pending, when the upload code cannot be fetched', async () => {
+  failLoad('attachments');
+  const uploadHandler = vi.fn(() => Promise.resolve({}));
+  const element = await mount({ uploadHandler });
+  element.addAttachments([{ name: 'a.txt', size: 1 }]);
+  await vi.waitFor(() => expect(status(element)).toBe('error'));
+  expect(uploadHandler).not.toHaveBeenCalled();
+});
+
+it('keeps typing when the mentions code cannot be fetched', async () => {
+  failLoad('mentions');
+  const element = await mount({ mentions: [{ id: '1', label: 'Ada' }] });
+  const field = element.shadowRoot!.querySelector('textarea')!;
+  field.value = '@a';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((done) => setTimeout(done));
+  expect(element.value).toBe('@a');
+  expect(element.shadowRoot!.querySelector('[part="mention-list"]')).toBeNull();
 });
