@@ -83,7 +83,7 @@ afterEach(() => {
 
 describeLazyFeature(
   'wheel',
-  { wheel: '' },
+  { wheel: '', 'wheel-modifier': 'none' },
   (el) =>
     part(el, '.base').dispatchEvent(
       new WheelEvent('wheel', { deltaY: -100, bubbles: true, composed: true, cancelable: true }),
