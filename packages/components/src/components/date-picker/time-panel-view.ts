@@ -243,12 +243,13 @@ function renderColumns(view: View): unknown[] {
   return isPeriodFirst(host.locale) ? [periods, ...clock] : [...clock, periods];
 }
 
-function renderLists(view: View): TemplateResult {
+/** Lists side by side, with the keys that move among them. */
+function renderKeyed(view: View, lists: unknown): TemplateResult {
   return html`<div
     class="columns"
     @keydown=${(event: KeyboardEvent) => view.time.input.handleColumnKey(event)}
   >
-    ${renderColumns(view)}
+    ${lists}
   </div>`;
 }
 
@@ -258,7 +259,7 @@ function renderFace(view: View): unknown[] {
   return [
     time.renderDial(),
     time.host.showMilliseconds
-      ? html`<div class="columns">${renderMillis(time, view.chosen)}</div>`
+      ? renderKeyed(view, renderMillis(time, view.chosen))
       : nothing,
   ];
 }
@@ -279,7 +280,7 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
     hour: chosen === undefined ? first : Math.floor(chosen / 3600),
   };
   return html`<div part="time">
-    ${host.timePresentation === 'clock' ? renderFace(view) : renderLists(view)}
+    ${host.timePresentation === 'clock' ? renderFace(view) : renderKeyed(view, renderColumns(view))}
     ${renderOffsets(time)} ${host.showNowButton ? renderNow(time) : nothing}
     ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
     ${renderBounds(time, day)}

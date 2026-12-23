@@ -3,6 +3,7 @@ import {
   createPicker,
   getAll,
   getEvents,
+  handlePress,
 } from './__fixtures__/time-test-support.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
@@ -73,5 +74,29 @@ describe('DATE-A07-F12 clock face', () => {
     expect(el.value).toBe('03:00:00.300');
     await handleMark(el, '5');
     expect(el.value).toBe('05:00:00.300');
+  });
+  it('moves in that list with the keys, after the dial in the tab order', async () => {
+    const el = await createClock({
+      value: '03:00:00.250',
+      showMilliseconds: true,
+      millisecondStep: 50,
+    });
+    const list = getAll(el, '[aria-label="Milliseconds"]')[0]!;
+    expect(
+      getProxy(el).compareDocumentPosition(list) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const stops = getAll(el, '[aria-label="Milliseconds"] [tabindex="0"]');
+    expect(stops).toHaveLength(1);
+    stops[0]!.focus();
+    await handlePress(el, stops[0]!, 'ArrowDown');
+    expect(el.value).toBe('03:00:00.300');
+    const chosen = getAll(el, '[data-at="6"]')[0]!;
+    chosen.focus();
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await handlePress(el, chosen, key);
+      expect(el.shadowRoot!.activeElement).toBe(chosen);
+    }
+    expect(el.value).toBe('03:00:00.300');
   });
 });
