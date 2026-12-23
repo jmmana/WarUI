@@ -14,9 +14,24 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'controlled', label: 'Controlled without handler', type: 'checkbox', default: true },
-    { name: 'renew', label: 'New object every render', type: 'checkbox', default: false },
-    { name: 'slow', label: 'Slow getter (50ms)', type: 'checkbox', default: false },
+    {
+      name: 'controlled',
+      label: 'Controlled without handler',
+      type: 'checkbox',
+      default: true,
+    },
+    {
+      name: 'renew',
+      label: 'New object every render',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'slow',
+      label: 'Slow getter (50ms)',
+      type: 'checkbox',
+      default: false,
+    },
     { name: 'overlay', label: 'Overlay', type: 'checkbox', default: true },
   ],
   sources: propertyGridSources(
@@ -24,7 +39,7 @@ const example: Example = {
   ),
   async render(target, values) {
     const create = () => {
-      const value: Record<string, unknown> = { name: 'demo' };
+      const value: Record<string, unknown> = { name: 'demo', version: 1 };
       if (values['slow'])
         Object.defineProperty(value, 'report', {
           enumerable: true,

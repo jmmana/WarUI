@@ -1,0 +1,176 @@
+/** What `createPropertyRow` reads about one property. */
+import { isEqual, getPath, resolveKey } from './object-path.js';
+import { resolveAccessor } from './property-infer.js';
+import type {
+  WarPropertyBindingMode,
+  WarPropertyDescriptor,
+} from './property-grid-types.js';
+import { getRowId, type GridState } from './grid-state.js';
+import { getValueMessage } from './property-validation.js';
+import { isHeld } from './refresh.js';
+import type { Parent, RowOptions } from './property-row.js';
+
+/** True when no object accepts a write to the key. */
+export function isLocked(
+  descriptor: WarPropertyDescriptor,
+  parent: Parent,
+  key: string,
+): boolean {
+  const { readOnly } = descriptor;
+  return (
+    parent.readOnly ||
+    parent.values.some((object) => {
+      if (object instanceof Set) return false;
+      if (object instanceof Map) return typeof resolveKey(key) === 'object';
+      const accessor = resolveAccessor(object, key);
+      return (
+        (accessor !== undefined && !accessor.set) ||
+        (typeof readOnly === 'function'
+          ? getFlag(readOnly, object, true)
+          : Boolean(readOnly))
+      );
+    })
+  );
+}
+
+const firsts = new WeakMap<
+  GridState['baselines'][number],
+  Map<string, unknown>
+>();
+
+/**
+ * The value as given: from the copy of the object, or, when a copy cannot be
+ * read (private fields), the first value seen.
+ */
+export function getOriginal(
+  state: GridState,
+  index: number,
+  path: readonly string[],
+  current: unknown,
+): unknown {
+  const baseline = state.baselines[index]!;
+  try {
+    path.reduce<unknown>(
+      (node, key) => (node as Record<PropertyKey, unknown>)[resolveKey(key)],
+      baseline,
+    );
+    return getPath(baseline, path);
+  } catch {
+    let seen = firsts.get(baseline);
+    if (!seen) firsts.set(baseline, (seen = new Map()));
+    const id = getRowId(path);
+    if (!seen.has(id)) seen.set(id, current);
+    return seen.get(id);
+  }
+}
+
+/** True when the value differs from its default, or from the one given. */
+export function isChanged(
+  options: RowOptions,
+  path: readonly string[],
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+): boolean {
+  return values.some((value, index) => {
+    const base =
+      descriptor.defaultValue !== undefined
+        ? descriptor.defaultValue
+        : getOriginal(options.state, index, path, value);
+    return !isEqual(value, base);
+  });
+}
+
+/** The descriptor that applies to a path. */
+export const getDescriptor = (
+  parent: Parent,
+  key: string,
+): WarPropertyDescriptor =>
+  parent.items ??
+  (parent.descriptors && Object.hasOwn(parent.descriptors, key)
+    ? parent.descriptors[key]!
+    : {});
+
+/** The message of the first object whose value breaks a constraint. */
+export function getBrokenMessage(
+  options: RowOptions,
+  parent: Parent,
+  descriptor: WarPropertyDescriptor,
+  values: readonly unknown[],
+): string {
+  let broken = '';
+  values.some((other, i) => {
+    const object = parent.values[i]!;
+    broken = getValueMessage(other, descriptor, object, options.text);
+    return broken;
+  });
+  return broken;
+}
+
+/** True when reading the property throws, as a broken getter does. */
+export function isUnreadable(object: object, key: string): boolean {
+  try {
+    void (object as Record<PropertyKey, unknown>)[resolveKey(key)];
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The values a row shows; `oneWayToSource` keeps what it first read. */
+export function getShownValues(
+  options: RowOptions,
+  parent: Parent,
+  key: string,
+  id: string,
+  mode: WarPropertyBindingMode,
+): readonly unknown[] {
+  const read = () => parent.values.map((object) => getPath(object, [key]));
+  if (mode !== 'oneWayToSource' && !isHeld(options.host)) return read();
+  const { sent } = options.state;
+  // Kept values are not read from the object again.
+  if (sent.has(id)) return parent.values.map(() => sent.get(id));
+  const values = read();
+  const [first] = values;
+  if (typeof first !== 'object' || first === null) sent.set(id, first);
+  return values;
+}
+
+/** True when one of the parent objects computes the key. */
+export const hasGetter = (parent: Parent, key: string): boolean =>
+  parent.values.some(
+    (object) => resolveAccessor(object, key)?.get !== undefined,
+  );
+
+/** Why a value of this kind cannot be shown, or nothing. */
+export function getTypeMessage(
+  options: RowOptions,
+  value: unknown,
+  circular: boolean,
+): string {
+  if (circular && options.host.cycles === 'error')
+    return options.text('propertyGridCircular');
+  return value instanceof WeakMap ? options.text('propertyGridWeakMap') : '';
+}
+
+/** What a row reads: its values, with the edit that waits for `apply()`. */
+export function getRowValues(
+  options: RowOptions,
+  parent: Parent,
+  key: string,
+  descriptor: WarPropertyDescriptor,
+) {
+  const path = [...parent.path, key];
+  const id = getRowId(path);
+  const own = descriptor.bindingMode ?? parent.mode;
+  const mode = own ?? options.host.bindingMode;
+  const isFailed =
+    !options.state.sent.has(id) &&
+    parent.values.some((object) => isUnreadable(object, key));
+  const stored = getShownValues(options, parent, key, id, mode);
+  const waiting = options.state.pending.get(id);
+  const values = waiting ? stored.map(() => waiting.value) : stored;
+  const load = options.state.loads.get(id);
+  const value = load?.status === 'done' ? load.value : values[0];
+  const isWaiting = Boolean(waiting);
+  return { path, id, own, mode, values, value, isFailed, isWaiting };
+}

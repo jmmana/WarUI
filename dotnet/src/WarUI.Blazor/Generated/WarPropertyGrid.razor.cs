@@ -18,7 +18,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? Objects { get; set; }
     [Parameter] public JsonElement? Descriptors { get; set; }
     [Parameter] public JsonElement? Editors { get; set; }
@@ -33,6 +32,40 @@ public partial class WarPropertyGrid : IAsyncDisposable
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public JsonElement? BindingMode { get; set; }
+    [Parameter] public string? PathSyntax { get; set; }
+    [Parameter] public JsonElement? Discovery { get; set; }
+    [Parameter] public string? WriteVia { get; set; }
+    [Parameter] public string? EmitMode { get; set; }
+    [Parameter] public JsonElement? Arrays { get; set; }
+    [Parameter] public string? CommitMode { get; set; }
+    [Parameter] public double? CommitDebounceMs { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public string? RejectMode { get; set; }
+    [Parameter] public JsonElement? History { get; set; }
+    [Parameter] public JsonElement? Targets { get; set; }
+    [Parameter] public string? MultiMode { get; set; }
+    [Parameter] public string? MixedValueDisplay { get; set; }
+    [Parameter] public bool? CreateMissing { get; set; }
+    [Parameter] public JsonElement? Computed { get; set; }
+    [Parameter] public bool? AnnounceComputed { get; set; }
+    [Parameter] public string? AutoRefresh { get; set; }
+    [Parameter] public double? RefreshIntervalMs { get; set; }
+    [Parameter] public string? ConflictPolicy { get; set; }
+    [Parameter] public JsonElement? Store { get; set; }
+    [Parameter] public JsonElement? Selector { get; set; }
+    [Parameter] public string? ChangeOrigin { get; set; }
+    [Parameter] public string? ProxyMode { get; set; }
+    [Parameter] public JsonElement? ToRaw { get; set; }
+    [Parameter] public string? NotifyVia { get; set; }
+    [Parameter] public JsonElement? Collections { get; set; }
+    [Parameter] public double? LoadTimeoutMs { get; set; }
+    [Parameter] public string? Cycles { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
+    [Parameter] public JsonElement? Diagnostics { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<WarPropertyGridNameWidthChangeDetail> OnNameWidthChange { get; set; }
@@ -50,6 +83,16 @@ public partial class WarPropertyGrid : IAsyncDisposable
         ["name"] = Name,
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
+        ["controlled"] = Controlled,
+        ["path-syntax"] = PathSyntax,
+        ["write-via"] = WriteVia,
+        ["emit-mode"] = EmitMode,
+        ["commit-mode"] = CommitMode,
+        ["commit-debounce-ms"] = CommitDebounceMs,
+        ["reject-mode"] = RejectMode,
+        ["multi-mode"] = MultiMode,
+        ["mixed-value-display"] = MixedValueDisplay,
+        ["create-missing"] = CreateMissing,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -69,7 +112,6 @@ public partial class WarPropertyGrid : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["value"] = Value,
             ["objects"] = Objects,
             ["descriptors"] = Descriptors,
             ["editors"] = Editors,
@@ -84,6 +126,40 @@ public partial class WarPropertyGrid : IAsyncDisposable
             ["name"] = Name,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
+            ["value"] = Value,
+            ["defaultValue"] = DefaultValue,
+            ["controlled"] = Controlled,
+            ["bindingMode"] = BindingMode,
+            ["pathSyntax"] = PathSyntax,
+            ["discovery"] = Discovery,
+            ["writeVia"] = WriteVia,
+            ["emitMode"] = EmitMode,
+            ["arrays"] = Arrays,
+            ["commitMode"] = CommitMode,
+            ["commitDebounceMs"] = CommitDebounceMs,
+            ["beforeChange"] = BeforeChange,
+            ["rejectMode"] = RejectMode,
+            ["history"] = History,
+            ["targets"] = Targets,
+            ["multiMode"] = MultiMode,
+            ["mixedValueDisplay"] = MixedValueDisplay,
+            ["createMissing"] = CreateMissing,
+            ["computed"] = Computed,
+            ["announceComputed"] = AnnounceComputed,
+            ["autoRefresh"] = AutoRefresh,
+            ["refreshIntervalMs"] = RefreshIntervalMs,
+            ["conflictPolicy"] = ConflictPolicy,
+            ["store"] = Store,
+            ["selector"] = Selector,
+            ["changeOrigin"] = ChangeOrigin,
+            ["proxyMode"] = ProxyMode,
+            ["toRaw"] = ToRaw,
+            ["notifyVia"] = NotifyVia,
+            ["collections"] = Collections,
+            ["loadTimeoutMs"] = LoadTimeoutMs,
+            ["cycles"] = Cycles,
+            ["maxDepth"] = MaxDepth,
+            ["diagnostics"] = Diagnostics,
         });
     }
 

@@ -1,5 +1,10 @@
 /** What differs from the clean copy, as paths, JSON Patch or a merge patch. */
-import { getKey, isEditableObject, isEqual, resolveKey } from './object-path.js';
+import {
+  getKey,
+  isEditableObject,
+  isEqual,
+  resolveKey,
+} from './object-path.js';
 import type { WarPropertyPatchOperation } from './property-grid-types.js';
 
 /** One difference, by keys from the root. */
@@ -10,10 +15,10 @@ export interface Difference {
   readonly value?: unknown;
 }
 
-const sameList = (a: unknown, b: unknown) => isEqual(a, b);
+const isSameList = (a: unknown, b: unknown) => isEqual(a, b);
 
 /** Removes, adds and moves that turn one list into the other, in order. */
-function findListDifferences(
+function computeListDifferences(
   before: readonly unknown[],
   after: readonly unknown[],
   path: readonly string[],
@@ -22,16 +27,16 @@ function findListDifferences(
   const work = before.slice();
   after.forEach((value, i) => {
     const at = [...path, String(i)];
-    if (i < work.length && sameList(work[i], value)) return;
-    const from = work.findIndex((item, j) => j > i && sameList(item, value));
+    if (i < work.length && isSameList(work[i], value)) return;
+    const from = work.findIndex((item, j) => j > i && isSameList(item, value));
     if (from >= 0) {
       found.push({ op: 'move', from: [...path, String(from)], path: at });
       work.splice(i, 0, ...work.splice(from, 1));
-    } else if (i >= work.length || after.some((v) => sameList(v, work[i]))) {
+    } else if (i >= work.length || after.some((v) => isSameList(v, work[i]))) {
       found.push({ op: 'add', path: at, value });
       work.splice(i, 0, value);
     } else {
-      findDifferences(work[i], value, at, found);
+      computeDifferences(work[i], value, at, found);
       work[i] = value;
     }
   });
@@ -40,7 +45,7 @@ function findListDifferences(
 }
 
 /** Every difference between two values; equal ones give nothing. */
-export function findDifferences(
+export function computeDifferences(
   before: unknown,
   after: unknown,
   path: readonly string[] = [],
@@ -51,7 +56,7 @@ export function findDifferences(
   if (isEqual(before, after) || seen.has(after)) return found;
   seen.add(after);
   if (Array.isArray(before) && Array.isArray(after)) {
-    findListDifferences(before, after, path, found);
+    computeListDifferences(before, after, path, found);
     seen.delete(after);
     return found;
   }
@@ -65,7 +70,7 @@ export function findDifferences(
     else if (!Object.hasOwn(before, key))
       found.push({ op: 'add', path: next, value: getKey(after, key) });
     else
-      findDifferences(
+      computeDifferences(
         getKey(before, key),
         getKey(after, key),
         next,
@@ -118,21 +123,27 @@ export const createJsonPatch = (
   }));
 
 /** The differences as an RFC 7386 merge patch; lists are sent whole. */
-export function createMergePatch(before: unknown, after: unknown): unknown {
+export function createMergePatch(
+  before: unknown,
+  after: unknown,
+  seen = new Set<unknown>(),
+): unknown {
+  if (seen.has(after)) return '[circular]';
   if (!isEditableObject(before) || !isEditableObject(after))
     return formatJson(after);
   const patch: Record<string, unknown> = {};
+  seen.add(after);
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const next = getKey(after, key);
     if (!Object.hasOwn(after, key)) patch[key] = null;
     else if (!isEqual(getKey(before, key), next))
-      patch[key] = createMergePatch(getKey(before, key), next);
+      patch[key] = createMergePatch(getKey(before, key), next, seen);
   }
+  seen.delete(after);
   return patch;
 }
 
 /** The changed paths, with real keys and numbers for array positions. */
 export const createDirtyPaths = (
   differences: readonly Difference[],
-): (string | symbol)[][] =>
-  differences.map(({ path }) => path.map(resolveKey));
+): (string | symbol)[][] => differences.map(({ path }) => path.map(resolveKey));

@@ -1,5 +1,11 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
-import { getPath, createSnapshot, isEqual } from './object-path.js';
+import {
+  getPath,
+  createNodeCopy,
+  createSnapshot,
+  isCopyable,
+  isEqual,
+} from './object-path.js';
 import { formatScalar } from './property-infer.js';
 import type {
   WarPropertyChangeSource,
@@ -9,7 +15,7 @@ import type {
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
-import { addStep } from './history.js';
+import { updateHistory } from './history.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
 import type { GridContext } from './features/grid.js';
@@ -74,12 +80,12 @@ export function applyEdit(
     return true;
   }
   if (!applyChanges(context, [edit], source)) return false;
-  addStep(host, [edit]);
+  updateHistory(host, [edit]);
   return true;
 }
 
 /** The message of the first object the value does not suit. */
-function findMessage(
+function getMessage(
   context: GridContext,
   path: readonly string[],
   value: unknown,
@@ -136,9 +142,8 @@ export function applyValue(
   if (!applyLoaded(context.host, path)) return false;
   const edit = createEdit(context, path, value);
   // The same value (also NaN again) is no change, so nothing to check.
-  if (isSame(edit.before, edit.after))
-    return applyEdit(context, edit, source);
-  const message = findMessage(context, path, value);
+  if (isSame(edit.before, edit.after)) return applyEdit(context, edit, source);
+  const message = getMessage(context, path, value);
   if (!message) return applyHook(context, edit, source);
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),
@@ -157,7 +162,11 @@ function getOriginals(
   const state = getState(context.host);
   const { defaultValue } = resolveDescriptor(context.host.descriptors, path);
   return state.baselines.map((baseline) =>
-    createSnapshot(defaultValue ?? getPath(baseline, path)),
+    createSnapshot(
+      defaultValue ?? getPath(baseline, path),
+      isCopyable,
+      createNodeCopy,
+    ),
   );
 }
 

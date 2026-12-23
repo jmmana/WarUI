@@ -5,30 +5,28 @@
 import {
   createCopy,
   getKey,
-  getPath as readPath,
+  getPath as resolvePath,
+  isEditableObject,
+  isEqual as isSameContent,
   isSafeKey,
   parseKeys,
   setPath as writePath,
 } from '../../base/object-path.js';
 import {
-  copyCollection,
+  createCollectionCopy,
   createMapToken,
   isMapToken,
-  readEntry,
+  getEntry,
   resolveMapKey,
-  writeEntry,
+  setEntry,
 } from './builtins.js';
-import type {
-  WarPropertyKey,
-  WarPropertyPath,
-} from './property-grid-types.js';
+import type { WarPropertyKey, WarPropertyPath } from './property-grid-types.js';
 
 export {
   createCopy,
   createSnapshot,
   getKey,
   isEditableObject,
-  isEqual,
   isObjectLike,
   isSafeKey,
 } from '../../base/object-path.js';
@@ -53,20 +51,21 @@ export function resolveKey(key: string): string | symbol {
 }
 
 // Symbols and Map keys work at run time in the shared reader and writer.
-const toKeys = (path: readonly string[]) => path.map(resolveKey) as string[];
+const parseSegments = (path: readonly string[]) =>
+  path.map(resolveKey) as string[];
 
-const readKey = (target: unknown, key: string): unknown => {
-  const entry = readEntry(target, key);
+const getEntryKey = (target: unknown, key: string): unknown => {
+  const entry = getEntry(target, key);
   return entry ? entry.value : getKey(target, key);
 };
 
 /** The value at a path, or undefined. */
 export const getPath = (root: unknown, path: readonly string[]): unknown =>
-  readPath(root, toKeys(path), readKey);
+  resolvePath(root, parseSegments(path), getEntryKey);
 
 /** A shallow copy of one node; a class with a `clone()` method makes its own. */
 export function createNodeCopy<T extends object>(node: T): T {
-  const collection = copyCollection(node);
+  const collection = createCollectionCopy(node);
   if (collection) return collection as T;
   const clone = (node as { clone?: unknown }).clone;
   return typeof clone === 'function' && !Object.hasOwn(node, 'clone')
@@ -75,7 +74,7 @@ export function createNodeCopy<T extends object>(node: T): T {
 }
 
 /** Writes through `defineProperty`; an accessor still goes through its setter. */
-function defineValue(
+function setDefinedValue(
   target: Record<string, unknown>,
   key: string,
   value: unknown,
@@ -99,11 +98,11 @@ export const setPath = (
   mutate: boolean,
   define = false,
 ): object =>
-  writePath(root, toKeys(path), value, mutate, readKey, undefined, {
+  writePath(root, parseSegments(path), value, mutate, getEntryKey, undefined, {
     copy: createNodeCopy,
     write: (target, key, next) => {
-      if (writeEntry(target, key, next)) return;
-      if (define) defineValue(target, key, next);
+      if (setEntry(target, key, next)) return;
+      if (define) setDefinedValue(target, key, next);
       else target[key] = next;
     },
   });
@@ -165,8 +164,40 @@ export function isLockedPath(root: unknown, path: readonly string[]): boolean {
     const field = Object.getOwnPropertyDescriptor(node, real);
     const locked =
       Object.isFrozen(node) ||
-      (field ? field.writable === false : !(real in node) && !Object.isExtensible(node));
-    node = readPath(node, [real as string]);
+      (field
+        ? field.writable === false
+        : !(real in node) && !Object.isExtensible(node));
+    node = resolvePath(node, [real as string]);
     return locked;
   });
 }
+
+/** True for objects the clean copy has to copy: plain ones, Maps and Sets. */
+export const isCopyable = (value: unknown): boolean =>
+  isEditableObject(value) || value instanceof Map || value instanceof Set;
+
+/** Maps and Sets as lists, so that the shared comparison can read them. */
+function createPlain(
+  value: unknown,
+  seen = new Map<object, unknown>(),
+): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  if (seen.has(value)) return seen.get(value);
+  if (!Array.isArray(value) && !isCopyable(value)) return value;
+  const listed = !isEditableObject(value);
+  const plain = (listed ? [] : {}) as Record<string, unknown>;
+  seen.set(value, plain);
+  const entries =
+    value instanceof Set
+      ? [...(value as Set<unknown>)].entries()
+      : value instanceof Map
+        ? [...(value as Map<unknown, unknown>)].entries()
+        : Object.entries(value);
+  for (const [key, item] of entries)
+    plain[String(key)] = createPlain(item, seen);
+  return plain;
+}
+
+/** Equality by content, also of Maps and Sets. */
+export const isEqual = (a: unknown, b: unknown): boolean =>
+  isSameContent(a, b) || isSameContent(createPlain(a), createPlain(b));

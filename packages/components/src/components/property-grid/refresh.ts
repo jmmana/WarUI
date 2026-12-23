@@ -3,7 +3,8 @@
  * text being typed when its value changes underneath.
  */
 import { getRegion } from './binding.js';
-import { createPublicPath, getPath, parsePath } from './object-path.js';
+import { createPublicPath, parsePath } from './object-path.js';
+import type { PropertyRow } from './property-row.js';
 import { formatScalar } from './property-infer.js';
 import { getRowId, getState } from './grid-state.js';
 import type { WarPropertyConflict } from './property-grid-types.js';
@@ -14,13 +15,12 @@ export const isHeld = (host: WarPropertyGrid): boolean =>
   host.autoRefresh !== 'reference' || host.proxyMode === 'snapshot';
 
 /** Reads again everything, or the subtree of one path. */
-export function refresh(
+export function updateFromSource(
   host: WarPropertyGrid,
   path?: string | readonly (string | number)[],
 ): void {
   const state = getState(host);
-  const keys =
-    path === undefined ? [] : parsePath(path, host.pathSyntax);
+  const keys = path === undefined ? [] : parsePath(path, host.pathSyntax);
   if (!keys) return;
   const prefix = keys.length ? getRowId(keys).slice(0, -1) : '';
   for (const id of state.sent.keys())
@@ -46,7 +46,7 @@ export function createRefreshTimer(host: WarPropertyGrid) {
     if (wanted === every) return;
     stop();
     every = wanted;
-    if (wanted) timer = setInterval(() => refresh(host), wanted);
+    if (wanted) timer = setInterval(() => updateFromSource(host), wanted);
   };
   return { sync, stop };
 }
@@ -55,15 +55,22 @@ export function createRefreshTimer(host: WarPropertyGrid) {
  * Called for the row being typed in, when the value it was opened with is no
  * longer the stored one.
  */
-export function findConflict(
+export function resolveOutsideEdit(
   host: WarPropertyGrid,
-  id: string,
-  path: readonly string[],
+  row: PropertyRow,
+  news: (value: string) => string,
 ): WarPropertyConflict | undefined {
   const state = getState(host);
   const { editing, typing } = state;
-  if (!typing || editing?.id !== id) return undefined;
-  const theirs = getPath(state.targets[0], path);
+  const { id, path, value: theirs } = row;
+  if (editing?.id !== id) return undefined;
+  if (!typing) {
+    const last = state.seen?.id === id ? state.seen.value : editing.value;
+    state.seen = { id, value: theirs };
+    if (!Object.is(theirs, last) && typeof theirs !== 'object')
+      getRegion(host).announce(news(formatScalar(theirs)));
+    return undefined;
+  }
   if (Object.is(theirs, editing.value)) return undefined;
   const mine = (typing as HTMLInputElement).value;
   const conflict = {
@@ -75,7 +82,7 @@ export function findConflict(
   if (!Object.is(state.conflict?.theirs, theirs)) {
     state.conflict = { id, theirs };
     queueMicrotask(() => host.onConflict?.(conflict));
-    getRegion(host).announce(formatScalar(theirs));
+    getRegion(host).announce(news(formatScalar(theirs)));
   }
   if (host.conflictPolicy === 'takeExternal') {
     state.typing = undefined;

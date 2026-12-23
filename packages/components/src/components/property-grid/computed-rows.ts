@@ -4,6 +4,7 @@ import { formatName } from './property-infer.js';
 import { getRowId } from './grid-state.js';
 import type { PropertyRow, RowOptions } from './property-row.js';
 
+/** One read-only row for each computed property. */
 export function createComputedRows(options: RowOptions): PropertyRow[] {
   const { host, state, text } = options;
   const [target] = state.targets;
@@ -13,9 +14,7 @@ export function createComputedRows(options: RowOptions): PropertyRow[] {
     const message =
       error &&
       text(
-        error === 'circular'
-          ? 'propertyGridCircular'
-          : 'propertyGridReadError',
+        error === 'circular' ? 'propertyGridCircular' : 'propertyGridReadError',
       );
     return {
       kind: 'property',

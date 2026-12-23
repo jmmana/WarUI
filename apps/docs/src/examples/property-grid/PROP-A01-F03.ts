@@ -1,6 +1,4 @@
-import type {
-  WarPropertyGrid,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { WarPropertyGrid } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
@@ -18,7 +16,12 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'accepts', label: 'Parent accepts changes', type: 'checkbox', default: true },
+    {
+      name: 'accepts',
+      label: 'Parent accepts changes',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "let state = { name: 'Node A', x: 10, y: 20 };\ngrid.value = state;\ngrid.onValueChange = (next) => {\n  state = next;\n  grid.value = state;\n};",

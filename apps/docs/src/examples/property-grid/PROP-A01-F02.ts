@@ -14,24 +14,55 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'inherited', label: 'includeInherited', type: 'checkbox', default: false },
-    { name: 'hidden', label: 'includeNonEnumerable', type: 'checkbox', default: false },
-    { name: 'symbols', label: 'includeSymbols', type: 'checkbox', default: false },
+    {
+      name: 'inherited',
+      label: 'includeInherited',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'hidden',
+      label: 'includeNonEnumerable',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'symbols',
+      label: 'includeSymbols',
+      type: 'checkbox',
+      default: false,
+    },
     {
       name: 'order',
       label: 'order',
       type: 'select',
       default: 'insertion',
-      options: [{ value: 'insertion', label: 'insertion' }, { value: 'alphabetical', label: 'alphabetical' }, { value: 'custom', label: 'custom' }],
+      options: [
+        { value: 'insertion', label: 'insertion' },
+        { value: 'alphabetical', label: 'alphabetical' },
+        { value: 'custom', label: 'custom' },
+      ],
     },
   ],
   sources: propertyGridSources(
     "grid.value = bound;\ngrid.discovery = { includeSymbols: true, includeInherited: true, order: 'alphabetical' };",
   ),
   async render(target, values) {
-    const bound = Object.create({ inherited: 'from the prototype' }) as Record<PropertyKey, unknown>;
-    Object.assign(bound, { name: 'Node', size: 12, active: true, [Symbol('internal')]: 'secret' });
-    Object.defineProperty(bound, 'cache', { value: 42, enumerable: false, writable: true });
+    const bound = Object.create({ inherited: 'from the prototype' }) as Record<
+      PropertyKey,
+      unknown
+    >;
+    Object.assign(bound, {
+      name: 'Node',
+      size: 12,
+      active: true,
+      [Symbol('internal')]: 'secret',
+    });
+    Object.defineProperty(bound, 'cache', {
+      value: 42,
+      enumerable: false,
+      writable: true,
+    });
     await renderPropertyGrid(target, {
       value: bound,
       discovery: {

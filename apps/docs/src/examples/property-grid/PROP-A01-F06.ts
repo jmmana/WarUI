@@ -21,7 +21,10 @@ const example: Example = {
       label: 'pathSyntax',
       type: 'select',
       default: 'dot',
-      options: [{ value: 'dot', label: 'dot' }, { value: 'jsonPointer', label: 'jsonPointer' }],
+      options: [
+        { value: 'dot', label: 'dot' },
+        { value: 'jsonPointer', label: 'jsonPointer' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -32,8 +35,12 @@ const example: Example = {
     let show = (_: string) => {};
     const grid = await renderPropertyGrid(target, {
       pathSyntax: pointer ? 'jsonPointer' : 'dot',
-      value: { title: 'Card', style: { border: { width: 1, style: 'solid' }, radius: 4 } },
-      onPropertyChange: ({ path, next }) => show(`${JSON.stringify(path)} = ${JSON.stringify(next)}`),
+      value: {
+        title: 'Card',
+        style: { border: { width: 1, style: 'solid' }, radius: 4 },
+      },
+      onPropertyChange: ({ path, next }) =>
+        show(`${JSON.stringify(path)} = ${JSON.stringify(next)}`),
     });
     const input = target.ownerDocument.createElement('input');
     input.setAttribute('aria-label', 'Path');

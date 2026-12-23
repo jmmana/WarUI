@@ -1,6 +1,4 @@
-import type {
-  WarPropertyGrid,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { WarPropertyGrid } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
@@ -24,7 +22,11 @@ const example: Example = {
       label: 'diff format',
       type: 'select',
       default: 'paths',
-      options: [{ value: 'paths', label: 'paths' }, { value: 'jsonPatch', label: 'jsonPatch' }, { value: 'mergePatch', label: 'mergePatch' }],
+      options: [
+        { value: 'paths', label: 'paths' },
+        { value: 'jsonPatch', label: 'jsonPatch' },
+        { value: 'mergePatch', label: 'mergePatch' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -40,10 +42,11 @@ const example: Example = {
         state = dirty ? 'dirty' : 'clean';
       },
     });
-    const draw = () => queueMicrotask(async () => {
-      await grid.updateComplete;
-      show(`${state}\n${JSON.stringify(grid.getDiff(format))}`);
-    });
+    const draw = () =>
+      queueMicrotask(async () => {
+        await grid.updateComplete;
+        show(`${state}\n${JSON.stringify(grid.getDiff(format))}`);
+      });
     grid.addEventListener('war-value-change', draw);
     await grid.expandAll();
     addButton(target, 'Reset all', async () => {

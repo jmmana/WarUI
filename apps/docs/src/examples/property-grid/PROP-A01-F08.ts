@@ -21,7 +21,10 @@ const example: Example = {
       label: 'updateStrategy',
       type: 'select',
       default: 'copyOnWrite',
-      options: [{ value: 'copyOnWrite', label: 'copyOnWrite' }, { value: 'mutate', label: 'mutate' }],
+      options: [
+        { value: 'copyOnWrite', label: 'copyOnWrite' },
+        { value: 'mutate', label: 'mutate' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -43,8 +46,12 @@ const example: Example = {
       },
     });
     await grid.expandAll();
-    addButton(target, 'Edit a.x', () => grid.setProperty('a.x', Number(grid.getProperty('a.x')) + 1));
-    addButton(target, 'Edit b.y', () => grid.setProperty('b.y', Number(grid.getProperty('b.y')) + 1));
+    addButton(target, 'Edit a.x', () =>
+      grid.setProperty('a.x', Number(grid.getProperty('a.x')) + 1),
+    );
+    addButton(target, 'Edit b.y', () =>
+      grid.setProperty('b.y', Number(grid.getProperty('b.y')) + 1),
+    );
     show = addPanel(target, 'Identity checks');
   },
 };

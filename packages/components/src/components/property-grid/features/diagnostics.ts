@@ -9,7 +9,8 @@ import type { GridContext } from './grid.js';
 
 export { diagnosticsStyles as styles } from '../diagnostics-styles.js';
 
-const DOCS = 'https://ui.warlockcode.com/components/property-grid/PROP-A01-F26/';
+const DOCS =
+  'https://ui.warlockcode.com/components/property-grid/PROP-A01-F26/';
 /** How often each code was seen on the page, to warn once for many grids. */
 const seen = new Map<string, number>();
 
@@ -32,7 +33,7 @@ function getWatch(host: WarPropertyGrid): Watch {
   return watch;
 }
 
-function report(
+function emitDiagnostic(
   host: WarPropertyGrid,
   code: string,
   message: string,
@@ -45,8 +46,8 @@ function report(
   watch.dismissed = false;
   const count = (seen.get(code) ?? 0) + 1;
   seen.set(code, count);
-  if (count === 1)
-    devWarn(host.localName, `${code}: ${message} ${DOCS}#${code}`, true);
+  const grids = count > 1 ? ` (${count} grids)` : '';
+  devWarn(host.localName, `${code}: ${message}${grids} ${DOCS}#${code}`, true);
   queueMicrotask(() => {
     host.onDiagnostic?.(diagnostic);
     host.requestUpdate();
@@ -54,7 +55,7 @@ function report(
 }
 
 /** A new object with the same content, three renders in a row. */
-function inspectIdentity(host: WarPropertyGrid): void {
+function handleIdentity(host: WarPropertyGrid): void {
   const watch = getWatch(host);
   const value = host.value;
   if (!value || value === watch.last) return;
@@ -62,7 +63,7 @@ function inspectIdentity(host: WarPropertyGrid): void {
   watch.renewed = renewed ? watch.renewed + 1 : 0;
   watch.last = value;
   if (watch.renewed >= 3)
-    report(
+    emitDiagnostic(
       host,
       'PROP-BIND-003',
       'value is a new object with the same content on every render.',
@@ -70,7 +71,7 @@ function inspectIdentity(host: WarPropertyGrid): void {
 }
 
 /** Times one read of each own getter. */
-function inspectGetters(host: WarPropertyGrid): void {
+function measureGetters(host: WarPropertyGrid): void {
   const [target] = getState(host).targets;
   const limit = host.diagnostics?.slowGetterMs ?? 16;
   if (!target) return;
@@ -83,24 +84,30 @@ function inspectGetters(host: WarPropertyGrid): void {
       continue;
     }
     if (performance.now() - start > limit)
-      report(host, 'PROP-BIND-004', `the getter "${key}" is slow.`, [key]);
+      emitDiagnostic(host, 'PROP-BIND-004', `the getter "${key}" is slow.`, [
+        key,
+      ]);
   }
 }
 
 /** Looks for the known binding mistakes. */
-export function inspect(context: GridContext): void {
+export function handleInspection(context: GridContext): void {
   const { host } = context;
   if (host.controlled && !host.onValueChange)
-    report(
+    emitDiagnostic(
       host,
       'PROP-BIND-001',
       'controlled without onValueChange: edits only reach war-value-change.',
     );
   const [target] = getState(host).targets;
   if (host.updateStrategy === 'mutate' && target && Object.isFrozen(target))
-    report(host, 'PROP-BIND-002', 'mutate cannot write a frozen object.');
-  inspectIdentity(host);
-  inspectGetters(host);
+    emitDiagnostic(
+      host,
+      'PROP-BIND-002',
+      'mutate cannot write a frozen object.',
+    );
+  handleIdentity(host);
+  measureGetters(host);
 }
 
 /** The list of what was found; `Escape` or its button closes it. */

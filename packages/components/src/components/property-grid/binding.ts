@@ -24,7 +24,7 @@ export function getRegion(host: WarPropertyGrid): LiveRegionController {
 }
 
 /** Logs one development warning per grid. */
-export function warnOnce(
+export function emitWarningOnce(
   state: GridState,
   host: WarPropertyGrid,
   message: string,
@@ -35,9 +35,9 @@ export function warnOnce(
 }
 
 /** Warns about mixing `value` with `defaultValue`, or changing who owns it. */
-export function checkOwnership(state: GridState, host: WarPropertyGrid): void {
+export function handleOwnership(state: GridState, host: WarPropertyGrid): void {
   if (host.value !== undefined && host.defaultValue !== undefined)
-    warnOnce(
+    emitWarningOnce(
       state,
       host,
       'value and defaultValue are both set; value is used.',
@@ -45,6 +45,10 @@ export function checkOwnership(state: GridState, host: WarPropertyGrid): void {
   if (host.value === undefined && host.defaultValue === undefined) return;
   const mode = isControlled(host) ? 'controlled' : 'uncontrolled';
   if (state.ownership && state.ownership !== mode)
-    warnOnce(state, host, `the grid switched from ${state.ownership} to ${mode}.`);
+    emitWarningOnce(
+      state,
+      host,
+      `the grid switched from ${state.ownership} to ${mode}.`,
+    );
   state.ownership = mode;
 }

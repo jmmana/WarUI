@@ -1,6 +1,4 @@
-import type {
-  WarPropertyBindingMode,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { WarPropertyBindingMode } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   propertyGridSources,
@@ -22,16 +20,29 @@ const example: Example = {
       label: 'Grid bindingMode',
       type: 'select',
       default: 'oneWay',
-      options: [{ value: 'oneWay', label: 'oneWay' }, { value: 'twoWay', label: 'twoWay' }, { value: 'oneWayToSource', label: 'oneWayToSource' }],
+      options: [
+        { value: 'oneWay', label: 'oneWay' },
+        { value: 'twoWay', label: 'twoWay' },
+        { value: 'oneWayToSource', label: 'oneWayToSource' },
+      ],
     },
     {
       name: 'label',
       label: 'Label bindingMode',
       type: 'select',
       default: 'twoWay',
-      options: [{ value: 'twoWay', label: 'twoWay' }, { value: 'oneWay', label: 'oneWay' }, { value: 'oneWayToSource', label: 'oneWayToSource' }],
+      options: [
+        { value: 'twoWay', label: 'twoWay' },
+        { value: 'oneWay', label: 'oneWay' },
+        { value: 'oneWayToSource', label: 'oneWayToSource' },
+      ],
     },
-    { name: 'ticker', label: 'Run source ticker', type: 'checkbox', default: true },
+    {
+      name: 'ticker',
+      label: 'Run source ticker',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "grid.bindingMode = 'oneWay';\ngrid.descriptors = { label: { bindingMode: 'twoWay' } };\nsetInterval(() => (grid.value = { ...grid.value, counter: grid.value.counter + 1 }), 1000);",

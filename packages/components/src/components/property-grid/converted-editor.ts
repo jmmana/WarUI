@@ -13,9 +13,19 @@ import {
 } from './editor-render.js';
 
 /** A value shown and typed through `descriptor.converter`. */
+/** A `RegExp` as `/source/flags`. */
+const expression = {
+  format: (value: unknown) => String(value),
+  parse(text: string): RegExp {
+    const [, source, flags] = /^\/(.*)\/([a-z]*)$/s.exec(text) ?? [];
+    return new RegExp(source ?? text, flags);
+  },
+};
+
+/** A text field that shows and parses the value with a converter. */
 export function renderConverted(props: EditorProps): TemplateResult {
   const { row, tab, locked, errorId, draft, context } = props;
-  const converter = row.descriptor.converter!;
+  const converter = row.descriptor.converter ?? expression;
   let shown = '';
   try {
     shown = row.mixed ? '' : converter.format(row.value, context);
@@ -49,7 +59,7 @@ function applyParsed(props: EditorProps, text: string): void {
   let value: unknown;
   let message = '';
   try {
-    value = row.descriptor.converter!.parse(text, context);
+    value = (row.descriptor.converter ?? expression).parse(text, context);
     if (Number.isNaN(value)) message = context.text('propertyGridNotNumber');
   } catch (error) {
     message =

@@ -20,16 +20,29 @@ const example: Example = {
       label: 'autoRefresh',
       type: 'select',
       default: 'none',
-      options: [{ value: 'none', label: 'none' }, { value: 'reference', label: 'reference' }, { value: 'interval', label: 'interval' }],
+      options: [
+        { value: 'none', label: 'none' },
+        { value: 'reference', label: 'reference' },
+        { value: 'interval', label: 'interval' },
+      ],
     },
     {
       name: 'conflict',
       label: 'conflictPolicy',
       type: 'select',
       default: 'keepEdit',
-      options: [{ value: 'keepEdit', label: 'keepEdit' }, { value: 'takeExternal', label: 'takeExternal' }, { value: 'prompt', label: 'prompt' }],
+      options: [
+        { value: 'keepEdit', label: 'keepEdit' },
+        { value: 'takeExternal', label: 'takeExternal' },
+        { value: 'prompt', label: 'prompt' },
+      ],
     },
-    { name: 'simulate', label: 'Simulate updates every 2 seconds', type: 'checkbox', default: false },
+    {
+      name: 'simulate',
+      label: 'Simulate updates every 2 seconds',
+      type: 'checkbox',
+      default: false,
+    },
   ],
   sources: propertyGridSources(
     "grid.autoRefresh = 'none';\ngrid.refresh();\ngrid.conflictPolicy = 'prompt';\ngrid.onConflict = ({ path, mine, theirs }) => console.log(path, mine, theirs);",
@@ -40,7 +53,8 @@ const example: Example = {
       value: server,
       autoRefresh: values['refresh'] as 'none' | 'reference' | 'interval',
       refreshIntervalMs: 2000,
-      conflictPolicy: values['conflict'] as 'keepEdit' | 'takeExternal' | 'prompt',
+      conflictPolicy: values['conflict'] as
+        'keepEdit' | 'takeExternal' | 'prompt',
     });
     const change = () => {
       server.load += 1;

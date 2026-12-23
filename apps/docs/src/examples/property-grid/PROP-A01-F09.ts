@@ -20,9 +20,17 @@ const example: Example = {
       label: 'emit',
       type: 'select',
       default: 'value',
-      options: [{ value: 'value', label: 'value' }, { value: 'updater', label: 'updater' }],
+      options: [
+        { value: 'value', label: 'value' },
+        { value: 'updater', label: 'updater' },
+      ],
     },
-    { name: 'mutate', label: 'Force mutate strategy', type: 'checkbox', default: false },
+    {
+      name: 'mutate',
+      label: 'Force mutate strategy',
+      type: 'checkbox',
+      default: false,
+    },
   ],
   sources: propertyGridSources(
     "grid.value = Object.freeze(state);\ngrid.controlled = true;\ngrid.emitMode = 'updater';\ngrid.onValueChange = (update) => {\n  state = update(state);\n  grid.value = Object.freeze(state);\n};",
@@ -38,7 +46,9 @@ const example: Example = {
       onValueChange: (next: Bound | ((previous: Bound) => Bound)) => {
         state = Object.freeze(typeof next === 'function' ? next(state) : next);
         grid.value = state;
-        show(`received a ${typeof next === 'function' ? 'function' : 'value'}: ${JSON.stringify(state)}`);
+        show(
+          `received a ${typeof next === 'function' ? 'function' : 'value'}: ${JSON.stringify(state)}`,
+        );
       },
     });
     show = addPanel(target, 'Result');

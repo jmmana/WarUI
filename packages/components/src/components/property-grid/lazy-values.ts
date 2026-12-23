@@ -3,6 +3,7 @@ import { createNodeCopy, getPath, setPath } from './object-path.js';
 import { getRowId, getState } from './grid-state.js';
 import { parsePath } from './object-path.js';
 import type { PropertyRow } from './property-row.js';
+import type { WarPropertyDescriptor } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 export interface Load {
@@ -10,6 +11,10 @@ export interface Load {
   value?: unknown;
   readonly controller: AbortController;
 }
+
+/** `load`, or its other name `lazyChildren`. */
+export const getLoader = (descriptor: WarPropertyDescriptor) =>
+  descriptor.load ?? descriptor.lazyChildren;
 
 /** Puts a loaded value in the clean copy, so it does not count as a change. */
 function applyBaseline(
@@ -24,7 +29,7 @@ function applyBaseline(
 }
 
 /** The loader's answer, or a failure when it takes longer than the limit. */
-function withTimeout(
+function resolveWithTimeout(
   host: WarPropertyGrid,
   answer: PromiseLike<unknown>,
   controller: AbortController,
@@ -49,7 +54,7 @@ function withTimeout(
 }
 
 /** Loads the value of a row once; a late answer for other data is dropped. */
-export async function startLoad(
+export async function loadValue(
   host: WarPropertyGrid,
   row: PropertyRow,
 ): Promise<void> {
@@ -65,8 +70,8 @@ export async function startLoad(
     getPath(state.targets[0], parent) !== owner;
   let failure: unknown;
   try {
-    const answer = row.descriptor.load!(controller.signal);
-    load.value = await withTimeout(host, answer, controller);
+    const answer = getLoader(row.descriptor)!(controller.signal);
+    load.value = await resolveWithTimeout(host, answer, controller);
   } catch (error) {
     failure = error;
   }
@@ -84,7 +89,7 @@ export async function startLoad(
 }
 
 /** Closing a row that is still loading cancels the request. */
-export function stopLoad(host: WarPropertyGrid, id: string): void {
+export function closeLoad(host: WarPropertyGrid, id: string): void {
   const state = getState(host);
   const load = state.loads.get(id);
   if (load?.status !== 'loading') return;
@@ -92,12 +97,13 @@ export function stopLoad(host: WarPropertyGrid, id: string): void {
   state.loads.delete(id);
 }
 
-export function stopLoads(host: WarPropertyGrid): void {
-  for (const id of getState(host).loads.keys()) stopLoad(host, id);
+/** Aborts every load that is still running. */
+export function closeLoads(host: WarPropertyGrid): void {
+  for (const id of getState(host).loads.keys()) closeLoad(host, id);
 }
 
 /** Forgets a failed (or old) load, so that the row loads again. */
-export function retryLoad(
+export function loadAgain(
   host: WarPropertyGrid,
   path: string | readonly (string | number)[],
 ): void {
@@ -119,6 +125,7 @@ export function applyLoaded(
 ): boolean {
   const state = getState(host);
   if (!state.loads.size) return true;
+  if (state.loads.get(getRowId(path))?.status === 'loading') return false;
   for (let end = 1; end < path.length; end++) {
     const part = path.slice(0, end);
     const load = state.loads.get(getRowId(part));

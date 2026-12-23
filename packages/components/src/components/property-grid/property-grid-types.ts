@@ -68,6 +68,8 @@ export interface WarPropertyDescriptor {
    * the row closes or the grid leaves the page.
    */
   readonly load?: (signal: AbortSignal) => PromiseLike<unknown>;
+  /** Another name for `load`, for a property whose value is a group. */
+  readonly lazyChildren?: (signal: AbortSignal) => PromiseLike<unknown>;
   /** Returns a message when the value is not valid. */
   readonly validate?: (
     value: unknown,
@@ -290,3 +292,8 @@ export interface WarPropertyDiagnosticsOptions {
   readonly overlay?: boolean;
   readonly slowGetterMs?: number;
 }
+
+/** `ProposedChange`, under the prefix the framework wrappers import. */
+export type WarProposedChange = ProposedChange;
+/** `ChangeDecision`, under the prefix the framework wrappers import. */
+export type WarChangeDecision = ChangeDecision;

@@ -27,14 +27,14 @@ function createView(
           ? host.computed?.find((entry) => entry.key === key)
           : undefined;
       if (!other) return Reflect.get(object, key) as unknown;
-      const result = evaluate(host, other, object, reading);
+      const result = computeEntry(host, other, object, reading);
       if (result.error) throw new CircularError(other.key);
       return result.value;
     },
   });
 }
 
-function evaluate(
+function computeEntry(
   host: WarPropertyGrid,
   entry: WarPropertyComputed,
   target: object,
@@ -50,7 +50,7 @@ function evaluate(
   reading.add(entry.key);
   let result: ComputedResult;
   try {
-    const value = entry.get(createView(host, target, reading));
+    const value = entry.get(createView(host, target, reading) as never);
     result = { value, error: '' };
   } catch (error) {
     result = {
@@ -68,7 +68,7 @@ export const getComputed = (
   host: WarPropertyGrid,
   entry: WarPropertyComputed,
   target: object,
-): ComputedResult => evaluate(host, entry, target, new Set());
+): ComputedResult => computeEntry(host, entry, target, new Set());
 
 /** A dependency matches a change at it, above it or below it. */
 const isAffected = (dep: string, changed: readonly string[]) => {
@@ -77,14 +77,14 @@ const isAffected = (dep: string, changed: readonly string[]) => {
 };
 
 /** Forgets the computed values that read one of the changed paths. */
-export function invalidate(
+export function updateInvalidated(
   host: WarPropertyGrid,
   paths: readonly (readonly string[])[],
 ): void {
   const state = getState(host);
   const stale = new Set<string>();
   const changed = [...paths];
-  for (let found = true; found; ) {
+  for (let found = true; found;) {
     found = false;
     for (const { key, deps } of host.computed ?? []) {
       if (stale.has(key)) continue;
@@ -97,10 +97,13 @@ export function invalidate(
   }
   for (const key of stale) state.computed.delete(key);
   state.recomputed = stale;
-  if (host.announceComputed) announce(host, stale);
+  if (host.announceComputed) emitAnnouncement(host, stale);
 }
 
-function announce(host: WarPropertyGrid, keys: ReadonlySet<string>): void {
+function emitAnnouncement(
+  host: WarPropertyGrid,
+  keys: ReadonlySet<string>,
+): void {
   const [target] = getState(host).targets;
   const parts = (host.computed ?? [])
     .filter((entry) => keys.has(entry.key))

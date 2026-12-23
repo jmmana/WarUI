@@ -6,6 +6,7 @@ import type { WarPropertyDescriptor } from './property-grid-types.js';
 import type { Parent } from './property-row.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
+/** The type a row is drawn as. */
 export const getRowType = (
   host: WarPropertyGrid,
   descriptor: WarPropertyDescriptor,
@@ -53,4 +54,3 @@ function applyCycle(
     host.onCycleDetected?.({ path, ref: link.map(resolveKey) as string[] }),
   );
 }
-

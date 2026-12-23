@@ -1,6 +1,4 @@
-import type {
-  WarPropertyGrid,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { WarPropertyGrid } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addPanel,
@@ -23,14 +21,20 @@ const example: Example = {
       label: 'proxyMode',
       type: 'select',
       default: 'passthrough',
-      options: [{ value: 'passthrough', label: 'passthrough' }, { value: 'snapshot', label: 'snapshot' }],
+      options: [
+        { value: 'passthrough', label: 'passthrough' },
+        { value: 'snapshot', label: 'snapshot' },
+      ],
     },
     {
       name: 'notify',
       label: 'notifyVia',
       type: 'select',
       default: 'grid',
-      options: [{ value: 'grid', label: 'grid' }, { value: 'proxy', label: 'proxy' }],
+      options: [
+        { value: 'grid', label: 'grid' },
+        { value: 'proxy', label: 'proxy' },
+      ],
     },
     { name: 'log', label: 'Show trap log', type: 'checkbox', default: true },
   ],
@@ -44,9 +48,11 @@ const example: Example = {
       { title: 'Reactive', count: 1 },
       {
         set(object, key, value) {
-          if (values['log']) log(`set ${String(key)} = ${String(value)} (watcher)`);
+          if (values['log'])
+            log(`set ${String(key)} = ${String(value)} (watcher)`);
           const done = Reflect.set(object, key, value);
-          if (values['notify'] === 'proxy') queueMicrotask(() => grid?.refresh());
+          if (values['notify'] === 'proxy')
+            queueMicrotask(() => grid?.refresh());
           return done;
         },
       },

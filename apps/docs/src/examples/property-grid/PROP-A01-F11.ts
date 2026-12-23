@@ -15,13 +15,21 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'converters', label: 'Enable converters', type: 'checkbox', default: true },
+    {
+      name: 'converters',
+      label: 'Enable converters',
+      type: 'checkbox',
+      default: true,
+    },
     {
       name: 'locale',
       label: 'locale',
       type: 'select',
       default: 'en-US',
-      options: [{ value: 'en-US', label: 'en-US' }, { value: 'es-CO', label: 'es-CO' }],
+      options: [
+        { value: 'en-US', label: 'en-US' },
+        { value: 'es-CO', label: 'es-CO' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -29,7 +37,8 @@ const example: Example = {
   ),
   async render(target, values) {
     let show = (_: string) => {};
-    const number = (text: string) => Number(text.replace(',', '.').replace('%', ''));
+    const number = (text: string) =>
+      Number(text.replace(',', '.').replace('%', ''));
     const format = (value: number, digits: number) =>
       new Intl.NumberFormat(String(values['locale']), {
         minimumFractionDigits: digits,
@@ -61,7 +70,11 @@ const example: Example = {
     };
     const grid = await renderPropertyGrid(target, {
       descriptors: values['converters'] ? descriptors : {},
-      value: { priceCents: 1999, launch: new Date('2026-03-01T00:00:00Z'), ratio: 0.25 },
+      value: {
+        priceCents: 1999,
+        launch: new Date('2026-03-01T00:00:00Z'),
+        ratio: 0.25,
+      },
       onParseError: ({ message }) => show(`onParseError: ${message}`),
       onPropertyChange: () => show(JSON.stringify(grid.getValue())),
     });

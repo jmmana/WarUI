@@ -1,11 +1,16 @@
 /** Dirty state, diffs, and telling the host when states flip. */
 import { getState } from './grid-state.js';
-import { createSnapshot, createNodeCopy, isEqual } from './object-path.js';
+import {
+  createSnapshot,
+  createNodeCopy,
+  isCopyable,
+  isEqual,
+} from './object-path.js';
 import {
   createDirtyPaths,
   createJsonPatch,
   createMergePatch,
-  findDifferences,
+  computeDifferences,
 } from './diff.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
@@ -20,14 +25,14 @@ export const getPendingCount = (host: WarPropertyGrid): number =>
   getState(host).pending.size;
 
 /** What differs in the (first) edited object. */
-const findDirty = (host: WarPropertyGrid) => {
+const computeDirty = (host: WarPropertyGrid) => {
   const { targets, baselines } = getState(host);
-  return findDifferences(baselines[0], targets[0]);
+  return computeDifferences(baselines[0], targets[0]);
 };
 
 /** The paths that differ from the clean copy. */
 export const getDirtyPaths = (host: WarPropertyGrid) =>
-  createDirtyPaths(findDirty(host));
+  createDirtyPaths(computeDirty(host));
 
 /** The differences in the asked format. */
 export function getDiff(
@@ -35,22 +40,22 @@ export function getDiff(
   format: 'paths' | 'jsonPatch' | 'mergePatch',
 ): unknown {
   if (format === 'paths') return getDirtyPaths(host);
-  if (format === 'jsonPatch') return createJsonPatch(findDirty(host));
+  if (format === 'jsonPatch') return createJsonPatch(computeDirty(host));
   const { targets, baselines } = getState(host);
   return createMergePatch(baselines[0], targets[0]);
 }
 
 /** Takes the objects as they are now as the clean ones. */
-export function markClean(host: WarPropertyGrid): void {
+export function updateBaseline(host: WarPropertyGrid): void {
   const state = getState(host);
   state.baselines = state.targets.map((target) =>
-    createSnapshot(target, undefined, createNodeCopy),
+    createSnapshot(target, isCopyable, createNodeCopy),
   );
   host.requestUpdate();
 }
 
 /** Calls the `on…Change` of what flipped since the last render. */
-export function sendReports(host: WarPropertyGrid): void {
+export function emitReports(host: WarPropertyGrid): void {
   const state = getState(host);
   const { told } = state;
   const pending = state.pending.size > 0;

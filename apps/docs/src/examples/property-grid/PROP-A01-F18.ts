@@ -1,6 +1,4 @@
-import type {
-  ChangeRecord,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { ChangeRecord } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addPanel,
@@ -40,8 +38,18 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'same', label: 'Same subtree in both', type: 'checkbox', default: false },
-    { name: 'badges', label: 'Show change origin', type: 'checkbox', default: true },
+    {
+      name: 'same',
+      label: 'Same subtree in both',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'badges',
+      label: 'Show change origin',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "left.store = right.store = store;\nleft.selector = 'layout';\nleft.changeOrigin = 'left';",

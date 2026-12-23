@@ -39,6 +39,7 @@ export const applyInput = (
   typed?: string,
 ): boolean => applyValue(context, row.path, value, 'user', typed) !== false;
 
+/** The native input that an event came from. */
 export const getInput = (event: Event) => event.target as HTMLInputElement;
 
 /** The 'mixed values' hint of an editor, if any. */
@@ -195,7 +196,11 @@ function renderSummary({ context, row }: EditorProps): TemplateResult {
     summary = context.text('propertyGridFields', {
       count: Object.keys(value).length,
     });
-  // Maps, sets and the like show their kind.
+  else if (typeof value === 'function')
+    summary = context.text('propertyGridFunction');
+  else if (ArrayBuffer.isView(value))
+    summary = `${value.constructor.name} [${String(value)}]`;
+  // Weak maps and the like show their kind.
   else
     summary =
       formatScalar(value) || Object.prototype.toString.call(value).slice(8, -1);
@@ -241,7 +246,8 @@ export function renderEditor(
     (host.editors && Object.hasOwn(host.editors, row.type)
       ? host.editors[row.type]
       : undefined);
-  if (!custom && row.descriptor.converter) return renderConverted(props);
+  if (!custom && (row.descriptor.converter || row.value instanceof RegExp))
+    return renderConverted(props);
   if (!custom && Object.hasOwn(basic, row.type)) return basic[row.type]!(props);
   if (!custom && !['multiline', 'color', 'date'].includes(row.type))
     return renderText(props);

@@ -20,9 +20,20 @@ const example: Example = {
       label: 'commitMode',
       type: 'select',
       default: 'commit',
-      options: [{ value: 'commit', label: 'commit' }, { value: 'input', label: 'input' }, { value: 'manual', label: 'manual' }],
+      options: [
+        { value: 'commit', label: 'commit' },
+        { value: 'input', label: 'input' },
+        { value: 'manual', label: 'manual' },
+      ],
     },
-    { name: 'debounce', label: 'commitDebounceMs', type: 'number', default: 300, min: 0, max: 1000 },
+    {
+      name: 'debounce',
+      label: 'commitDebounceMs',
+      type: 'number',
+      default: 300,
+      min: 0,
+      max: 1000,
+    },
   ],
   sources: propertyGridSources(
     "grid.commitMode = 'manual';\ngrid.onPendingChange = (pending) => console.log(pending);\nawait grid.apply(); // or grid.discard()",

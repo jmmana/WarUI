@@ -87,7 +87,15 @@ export function setPath(
   } else {
     const child = read(target, key);
     const next = isObjectLike(child) ? child : createChild(rest[0]!);
-    const written = setPath(next, rest, value, mutate, read, createChild, custom);
+    const written = setPath(
+      next,
+      rest,
+      value,
+      mutate,
+      read,
+      createChild,
+      custom,
+    );
     if (written !== child) target[key] = written;
   }
   return target;

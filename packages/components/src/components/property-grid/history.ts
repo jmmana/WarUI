@@ -15,7 +15,7 @@ export const hasHistory = (host: WarPropertyGrid): boolean =>
   host.history?.enabled !== false;
 
 /** Adds one step and drops what could be redone, and the oldest ones. */
-export function addStep(host: WarPropertyGrid, edits: Edit[]): void {
+export function updateHistory(host: WarPropertyGrid, edits: Edit[]): void {
   const state = getState(host);
   state.future = [];
   const limit = Math.max(0, host.history?.limit ?? LIMIT);
@@ -39,12 +39,15 @@ function isOutdated(
   );
   return [...seen.values()].some(
     (edit) =>
-      !isEqual(getPath(target, edit.path), (undo ? edit.after : edit.before)[0]),
+      !isEqual(
+        getPath(target, edit.path),
+        (undo ? edit.after : edit.before)[0],
+      ),
   );
 }
 
 /** The edits that take one step back, last write first. */
-const reverse = (edits: readonly Edit[]): Edit[] =>
+const createReverseStep = (edits: readonly Edit[]): Edit[] =>
   [...edits]
     .reverse()
     .map((edit) => ({ ...edit, before: edit.after, after: edit.before }));
@@ -67,7 +70,9 @@ export function applyHistory(
     host.requestUpdate();
     return false;
   }
-  if (!applyChanges(context, undo ? reverse(edits) : edits, direction))
+  if (
+    !applyChanges(context, undo ? createReverseStep(edits) : edits, direction)
+  )
     return false;
   (undo ? state.past : state.future).pop();
   (undo ? state.future : state.past).push(edits);

@@ -7,11 +7,12 @@ const isNode = (value: unknown): value is Node =>
   Array.isArray(value) || isEditableObject(value);
 
 /** Every object below `root`, with the objects that point at each. */
-function findParents(root: object): Map<object, Set<object>> {
+function getParentsOf(root: object): Map<object, Set<object>> {
   const parents = new Map<object, Set<object>>([[root, new Set()]]);
   for (const node of parents.keys())
     for (const key of Object.keys(node)) {
-      const child = Object.getOwnPropertyDescriptor(node, key)?.value as unknown;
+      const child = Object.getOwnPropertyDescriptor(node, key)
+        ?.value as unknown;
       if (!isNode(child)) continue;
       if (!parents.has(child)) parents.set(child, new Set());
       parents.get(child)!.add(node);
@@ -20,7 +21,7 @@ function findParents(root: object): Map<object, Set<object>> {
 }
 
 /** The old and new node of every step of a path, from the root. */
-function findCopies(
+function getCopiesOf(
   before: object,
   after: object,
   path: readonly string[],
@@ -41,13 +42,13 @@ function findCopies(
  * After one write, points every other reference to a replaced object at its one
  * copy. Without shared objects or cycles, `after` is returned untouched.
  */
-export function relinkShared(
+export function updateSharedLinks(
   before: object,
   after: object,
   path: readonly string[],
 ): object {
-  const parents = findParents(before);
-  const copies = findCopies(before, after, path);
+  const parents = getParentsOf(before);
+  const copies = getCopiesOf(before, after, path);
   const shared = [...copies.keys()].some(
     (node) => parents.get(node)!.size > (node === before ? 0 : 1),
   );

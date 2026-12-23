@@ -16,8 +16,20 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'enabled', label: 'history.enabled', type: 'checkbox', default: true },
-    { name: 'limit', label: 'history.limit', type: 'number', default: 50, min: 1, max: 100 },
+    {
+      name: 'enabled',
+      label: 'history.enabled',
+      type: 'checkbox',
+      default: true,
+    },
+    {
+      name: 'limit',
+      label: 'history.limit',
+      type: 'number',
+      default: 50,
+      min: 1,
+      max: 100,
+    },
   ],
   sources: propertyGridSources(
     'grid.history = { enabled: true, limit: 50 };\ngrid.onHistoryChange = ({ canUndo, past }) => console.log(canUndo, past);\nawait grid.undo();',
@@ -30,7 +42,8 @@ const example: Example = {
         enabled: Boolean(values['enabled']),
         limit: Number(values['limit']),
       },
-      onHistoryChange: ({ past, future }) => show(`undo: ${past}, redo: ${future}`),
+      onHistoryChange: ({ past, future }) =>
+        show(`undo: ${past}, redo: ${future}`),
     });
     addButton(target, 'Undo', () => grid.undo());
     addButton(target, 'Redo', () => grid.redo());

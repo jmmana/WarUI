@@ -5,9 +5,9 @@ import { getState } from './grid-state.js';
 import { applyDefault } from './property-commit.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { loadOptional, type GridContext } from './features/grid.js';
-import { stopLoad } from './lazy-values.js';
+import { closeLoad } from './lazy-values.js';
 import { renderStatusRow } from './lazy-rows.js';
-import { findConflict } from './refresh.js';
+import { resolveOutsideEdit } from './refresh.js';
 import { isRenamable, renderConflict, renderKey } from './name-render.js';
 import type * as Collections from './features/collections.js';
 
@@ -19,7 +19,7 @@ export function toggleRow(
   const state = getState(context.host);
   const set = row.kind === 'category' ? state.closed : state.open;
   if (!set.delete(row.id)) set.add(row.id);
-  else if (set === state.open) stopLoad(context.host, row.id);
+  else if (set === state.open) closeLoad(context.host, row.id);
   context.host.requestUpdate();
 }
 
@@ -54,9 +54,9 @@ export function renderCategory(
 }
 
 /** What a screen reader adds about the value of a row. */
-function describeRow(context: GridContext, row: PropertyRow): string {
+function getRowDescription(context: GridContext, row: PropertyRow): string {
   return [
-    row.computed && 'propertyGridComputed',
+    row.computed && row.locked && 'propertyGridComputed',
     row.pending && 'propertyGridPending',
     row.changed && !row.pending && 'propertyGridModified',
     row.mixed && 'propertyGridMixed',
@@ -75,8 +75,14 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
     ${
       isRenamable(context, row) && !isLockedRow(context, row)
-        ? renderKey(context, row, row.id === getState(context.host).active ? 0 : -1)
-        : html`<span class="label" dir="auto" title=${row.label}>${row.label}</span>`
+        ? renderKey(
+            context,
+            row,
+            row.id === getState(context.host).active ? 0 : -1,
+          )
+        : html`<span class="label" dir="auto" title=${row.label}
+            >${row.label}</span
+          >`
     }
     ${
       required
@@ -131,7 +137,9 @@ export function renderRow(
   const tab = active ? 0 : -1;
   if (row.type === 'status') return renderStatusRow(context, row, tab);
   // Read before the editor, which may drop the typed text.
-  const conflict = findConflict(context.host, row.id, row.path);
+  const conflict = resolveOutsideEdit(context.host, row, (value) =>
+    context.text('propertyGridUpdatedOutside', { name: row.label, value }),
+  );
   const parts = ['row'];
   if (row.changed) parts.push('changed');
   if (row.pending) parts.push('pending');
@@ -153,16 +161,15 @@ export function renderRow(
       part="value"
       role="gridcell"
       aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
-      aria-description=${describeRow(context, row) || nothing}
+      aria-busy=${row.busy ? 'true' : nothing}
+      aria-description=${getRowDescription(context, row) || nothing}
     >
       <div class="line">
         ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>
       ${
         row.message
-          ? html`<div part="error" id=${getErrorId(row)}>
-              ${row.message}
-            </div>`
+          ? html`<div part="error" id=${getErrorId(row)}>${row.message}</div>`
           : nothing
       }
       ${conflict ? renderConflict(context, row) : nothing}

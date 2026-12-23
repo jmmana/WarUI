@@ -15,9 +15,23 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'latency', label: 'Latency (ms)', type: 'number', default: 800, min: 0, max: 5000 },
+    {
+      name: 'latency',
+      label: 'Latency (ms)',
+      type: 'number',
+      default: 800,
+      min: 0,
+      max: 5000,
+    },
     { name: 'fail', label: 'Fail group C', type: 'checkbox', default: true },
-    { name: 'timeout', label: 'loadTimeoutMs', type: 'number', default: 0, min: 0, max: 10000 },
+    {
+      name: 'timeout',
+      label: 'loadTimeoutMs',
+      type: 'number',
+      default: 0,
+      min: 0,
+      max: 10000,
+    },
   ],
   sources: propertyGridSources(
     "grid.descriptors = { users: { load: (signal) => fetch('/users', { signal }).then((r) => r.json()) } };\ngrid.loadTimeoutMs = 5000;\ngrid.retryLoad('users');",
@@ -47,7 +61,8 @@ const example: Example = {
         groupC: { load: wait(fail) },
       },
       loadTimeoutMs: Number(values['timeout']),
-      onLoadError: ({ path, error }) => show(`onLoadError ${path.join('.')}: ${String(error)}`),
+      onLoadError: ({ path, error }) =>
+        show(`onLoadError ${path.join('.')}: ${String(error)}`),
     });
     show = addPanel(target, 'Errors', true);
   },

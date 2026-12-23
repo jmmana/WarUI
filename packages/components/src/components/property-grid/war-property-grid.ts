@@ -188,7 +188,7 @@ export class WarPropertyGrid extends PropertyGridOptions {
   }
 
   /** The objects edited at once. */
-  #list(): readonly object[] {
+  #getList(): readonly object[] {
     return (this.targets?.length ? this.targets : this.objects) ?? [];
   }
 
@@ -210,10 +210,10 @@ export class WarPropertyGrid extends PropertyGridOptions {
     this.heldValue ??= this.defaultValue;
     // Asked here too, so that a failed download shows Retry.
     const given = ['value', 'defaultValue', 'objects', 'targets', 'store'].some(
-      (name) =>
-      changed.has(name),
+      (name) => changed.has(name),
     );
-    const needed = given && (this.store || this.getValue() || this.#list().length);
+    const needed =
+      given && (this.store || this.getValue() || this.#getList().length);
     if (needed && !this.feature('grid')) void this.loadGrid();
   }
 
@@ -224,7 +224,7 @@ export class WarPropertyGrid extends PropertyGridOptions {
   }
 
   override render() {
-    if (!this.store && !this.getValue() && !this.#list().length)
+    if (!this.store && !this.getValue() && !this.#getList().length)
       return html`<slot name="empty"
         ><p part="status">
           ${this.createContext().text('propertyGridEmpty')}

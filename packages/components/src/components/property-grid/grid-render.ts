@@ -60,11 +60,12 @@ function setActive(
   const row = from.closest<HTMLElement>('[data-row]');
   const state = getState(context.host);
   const found = rows.find((r) => r.id === row?.dataset.row);
-  // What `Escape` goes back to when typing commits at once.
-  if (found?.kind === 'property' && from !== row) {
-    if (state.editing?.id !== found.id)
-      state.editing = { id: found.id, value: found.value };
-  } else state.editing = undefined;
+  // What `Escape` goes back to, and what outside changes are compared with.
+  if (found?.kind !== 'property') state.editing = undefined;
+  else if (state.editing?.id !== found.id) {
+    state.editing = { id: found.id, value: found.value };
+    state.seen = undefined;
+  }
   if (!row || state.active === row.dataset.row) return;
   state.active = row.dataset.row!;
   context.host.requestUpdate();
@@ -123,7 +124,7 @@ function renderGrid(
 }
 
 /** Says how many rows there are after `discovery` changed. */
-function announceDiscovery(context: GridContext, count: number): void {
+function emitDiscovery(context: GridContext, count: number): void {
   const state = getState(context.host);
   const next = context.host.discovery ?? null;
   if (state.discovery === next) return;
@@ -183,14 +184,16 @@ function renderContent(context: GridContext): TemplateResult {
     ? loadOptional<typeof Toolbar>(context.host, 'toolbar')
     : undefined;
   reportValidity(context);
-  announceDiscovery(context, found);
+  emitDiscovery(context, found);
   if (context.host.diagnostics?.enabled)
-    loadOptional<typeof Diagnostics>(context.host, 'diagnostics')?.inspect(
+    loadOptional<typeof Diagnostics>(context.host, 'diagnostics')?.handleInspection(
       context,
     );
-  const overlay = context.host.diagnostics?.overlay
-    ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
-    : undefined;
+  const { diagnostics } = context.host;
+  const overlay =
+    diagnostics?.enabled && diagnostics.overlay
+      ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
+      : undefined;
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${
     rows.length

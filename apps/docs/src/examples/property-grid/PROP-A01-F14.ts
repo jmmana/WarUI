@@ -17,7 +17,12 @@ const example: Example = {
   status: 'stable',
   controls: [
     { name: 'deps', label: 'Declare deps', type: 'checkbox', default: true },
-    { name: 'announce', label: 'announceComputed', type: 'checkbox', default: false },
+    {
+      name: 'announce',
+      label: 'announceComputed',
+      type: 'checkbox',
+      default: false,
+    },
   ],
   sources: propertyGridSources(
     "grid.computed = [\n  { key: 'area', get: (r) => r.width * r.height, deps: ['width', 'height'] },\n];\ngrid.recomputeAll();",
@@ -30,14 +35,22 @@ const example: Example = {
       value: { width: 4, height: 5, name: 'Plot' },
       computed: [
         { key: 'area', deps, get: (box: Box) => box.width * box.height },
-        { key: 'perimeter', deps, get: (box: Box) => 2 * (box.width + box.height) },
+        {
+          key: 'perimeter',
+          deps,
+          get: (box: Box) => 2 * (box.width + box.height),
+        },
       ],
       announceComputed: Boolean(values['announce']),
     });
     grid.addEventListener('war-value-change', async () => {
       await grid.updateComplete;
-      const rows = grid.shadowRoot!.querySelectorAll('[part~="recomputed"] .label');
-      show(`recomputed: ${[...rows].map((r) => r.textContent).join(', ') || 'none'}`);
+      const rows = grid.shadowRoot!.querySelectorAll(
+        '[part~="recomputed"] .label',
+      );
+      show(
+        `recomputed: ${[...rows].map((r) => r.textContent).join(', ') || 'none'}`,
+      );
     });
     addButton(target, 'recomputeAll()', () => grid.recomputeAll());
     show = addPanel(target, 'Recomputed rows');

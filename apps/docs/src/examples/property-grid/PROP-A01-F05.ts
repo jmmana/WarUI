@@ -1,6 +1,4 @@
-import type {
-  ChangeRecord,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { ChangeRecord } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
@@ -19,8 +17,18 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'property', label: 'Log onPropertyChange', type: 'checkbox', default: true },
-    { name: 'value', label: 'Log onValueChange', type: 'checkbox', default: true },
+    {
+      name: 'property',
+      label: 'Log onPropertyChange',
+      type: 'checkbox',
+      default: true,
+    },
+    {
+      name: 'value',
+      label: 'Log onValueChange',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "grid.value = { name: 'Ada', tags: ['admin'] };\ngrid.onPropertyChange = ({ path, prev, next, source }) => patch(path, next);",

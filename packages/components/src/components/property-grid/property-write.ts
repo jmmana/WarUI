@@ -1,8 +1,8 @@
 /** Writing edits into the objects, and telling the host about them. */
-import { getRegion, isControlled, warnOnce } from './binding.js';
-import { invalidate } from './computed.js';
-import { relinkShared } from './shared.js';
-import { getOrigin, writeStore } from './store.js';
+import { getRegion, isControlled, emitWarningOnce } from './binding.js';
+import { updateInvalidated } from './computed.js';
+import { updateSharedLinks } from './shared.js';
+import { getOrigin, setStoreValue } from './store.js';
 import {
   createPublicPath,
   getPath,
@@ -44,7 +44,7 @@ function isInPlace(
   if (host.proxyMode) return true;
   if (host.updateStrategy !== 'mutate' || isControlled(host)) return false;
   if (!locked) return true;
-  warnOnce(
+  emitWarningOnce(
     state,
     host,
     'updateStrategy "mutate" cannot write a frozen object; it was copied.',
@@ -64,7 +64,7 @@ export function createWritten(
     if (edit.skip?.[index]) return next;
     const value = edit.after[index];
     const written = setPath(next, edit.path, value, mutate, define);
-    return mutate ? written : relinkShared(next, written, edit.path);
+    return mutate ? written : updateSharedLinks(next, written, edit.path);
   }, target);
 }
 
@@ -97,11 +97,14 @@ function applyHeld(
     for (const key of state.sent.keys())
       if (key.startsWith(below)) state.sent.delete(key);
     if (state.sent.has(id)) state.sent.set(id, getPath(next, path));
+    // The grid's own write is not news about the focused row.
+    if (state.editing?.id === id)
+      state.seen = { id, value: getPath(next, path) };
   }
 }
 
 /** Keeps the next objects, unless the host owns them and must give them back. */
-function storeNext(
+function applyNext(
   state: GridState,
   host: WarPropertyGrid,
   next: object[],
@@ -121,7 +124,7 @@ function storeNext(
 }
 
 /** After a controlled host had its turn: says so when it kept its own value. */
-function checkRejection(
+function handleRejection(
   context: GridContext,
   path: readonly string[],
   proposed: unknown,
@@ -199,7 +202,7 @@ function createRecords(context: GridContext, written: Written): ChangeRecord[] {
 }
 
 /** `onArrayChange` with `set` for each edited item of an array. */
-function sendItemChanges(context: GridContext, written: Written): void {
+function emitItemChanges(context: GridContext, written: Written): void {
   const { host } = context;
   const [first] = written.next;
   for (const { path, after } of written.edits) {
@@ -215,11 +218,11 @@ function sendItemChanges(context: GridContext, written: Written): void {
 }
 
 /** `onPropertyChange`, then `war-value-change` and `onValueChange`. */
-function sendChange(context: GridContext, written: Written): void {
+function emitChange(context: GridContext, written: Written): void {
   const { host } = context;
   const { edits, next } = written;
   const records = createRecords(context, written);
-  sendItemChanges(context, written);
+  emitItemChanges(context, written);
   for (const record of records) host.onPropertyChange?.(record);
   const many = Boolean(host.targets?.length || host.objects?.length);
   const value = many ? next : next[0];
@@ -255,15 +258,18 @@ export function applyChanges(
   if (host.notifyVia !== 'proxy') host.requestUpdate();
   if (!next) return false;
   const controlled = isControlled(host);
-  storeNext(state, host, next);
+  applyNext(state, host, next);
   applyHeld(state, next[0]!, edits);
-  invalidate(host, edits.map((edit) => edit.path));
+  updateInvalidated(
+    host,
+    edits.map((edit) => edit.path),
+  );
   if (host.store)
     for (const { path } of edits)
-      writeStore(host, path, getPath(next[0], path));
-  sendChange(context, { edits, next, source, batchId });
+      setStoreValue(host, path, getPath(next[0], path));
+  emitChange(context, { edits, next, source, batchId });
   if (controlled)
     for (const { path } of edits)
-      checkRejection(context, path, getPath(next[0], path));
+      handleRejection(context, path, getPath(next[0], path));
   return true;
 }

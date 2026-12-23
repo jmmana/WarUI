@@ -16,7 +16,7 @@ export abstract class PropertyGridApi extends WarElement {
   /** The object to edit. */
   declare value: object | undefined;
   /** Set when the code of the grid could not be downloaded. */
-  protected declare hasFailed: boolean;
+  declare protected hasFailed: boolean;
   /**
    * The grid's own copy of `defaultValue`, with the edits.
    * @ignore
@@ -34,54 +34,69 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Runs now when the code is here, so that `transaction` sees each write. */
-  async #run<T>(run: Run<T>, fallback: Awaited<T>): Promise<Awaited<T>> {
+  async #handle<T>(
+    run: Run<T>,
+    fallback: NoInfer<Awaited<T>>,
+  ): Promise<Awaited<T>> {
     const grid =
       featureModule<typeof Grid>(this, 'grid') ?? (await this.loadGrid());
     return grid ? await run(grid, this.createContext()) : fallback;
   }
 
   /** Reads from the grid code; before it is there, `fallback`. */
-  #read<T>(read: (grid: typeof Grid, host: WarPropertyGrid) => T, fallback: T) {
+  #getFromGrid<T>(
+    read: (grid: typeof Grid, host: WarPropertyGrid) => T,
+    fallback: T,
+  ) {
     const grid = featureModule<typeof Grid>(this, 'grid');
     return grid ? read(grid, this as unknown as WarPropertyGrid) : fallback;
   }
 
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {
-    return this.#read((grid, host) => grid.isDirty(host), false);
+    return this.#getFromGrid((grid, host) => grid.isDirty(host), false);
   }
 
   /** True when edits wait for `apply()`. */
   get hasPendingChanges(): boolean {
-    return this.#read((grid, host) => grid.getPendingCount(host) > 0, false);
+    return this.#getFromGrid(
+      (grid, host) => grid.getPendingCount(host) > 0,
+      false,
+    );
   }
 
   get canUndo(): boolean {
-    return this.#read((grid, host) => grid.hasStep(host, 'undo'), false);
+    return this.#getFromGrid((grid, host) => grid.hasStep(host, 'undo'), false);
   }
 
   get canRedo(): boolean {
-    return this.#read((grid, host) => grid.hasStep(host, 'redo'), false);
+    return this.#getFromGrid((grid, host) => grid.hasStep(host, 'redo'), false);
   }
 
   /** The paths that differ from the clean copy. */
   getDirtyPaths(): (string | symbol)[][] {
-    return this.#read((grid, host) => grid.getDirtyPaths(host), []);
+    return this.#getFromGrid((grid, host) => grid.getDirtyPaths(host), []);
   }
 
   /** The differences as paths, an RFC 6902 patch or a merge patch. */
   getDiff(format: 'paths' | 'jsonPatch' | 'mergePatch' = 'paths'): unknown {
-    return this.#read((grid, host) => grid.getDiff(host, format), undefined);
+    return this.#getFromGrid(
+      (grid, host) => grid.getDiff(host, format),
+      undefined,
+    );
   }
 
   /** Takes the values as they are now as the clean ones. */
   markClean(): void {
-    this.#read((grid, host) => grid.markClean(host), undefined);
+    this.#getFromGrid((grid, host) => grid.updateBaseline(host), undefined);
   }
 
   /** Reads again what changed outside: everything, or one subtree. */
   refresh(path?: string | WarPropertyPath): void {
-    void this.#run((grid, c) => grid.refresh(c.host, path), undefined);
+    void this.#handle(
+      (grid, c) => grid.updateFromSource(c.host, path),
+      undefined,
+    );
   }
 
   /** Works out every computed row again. */
@@ -91,7 +106,7 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** Loads a lazy value again, such as after a failure. */
   retryLoad(path: string | WarPropertyPath): void {
-    void this.#run((grid, c) => grid.retryLoad(c.host, path), undefined);
+    void this.#handle((grid, c) => grid.loadAgain(c.host, path), undefined);
   }
 
   /** Focuses the row a circular reference points to. */
@@ -101,17 +116,17 @@ export abstract class PropertyGridApi extends WarElement {
 
   /** Writes what waits in the `manual` commit mode, as one change. */
   apply(): Promise<boolean> {
-    return this.#run((grid, c) => grid.applyPending(c), false);
+    return this.#handle((grid, c) => grid.applyPending(c), false);
   }
 
   /** Forgets what waits in the `manual` commit mode. */
   discard(): void {
-    void this.#run((grid, c) => grid.applyDiscard(c), undefined);
+    void this.#handle((grid, c) => grid.applyDiscard(c), undefined);
   }
 
   /** Runs `run`; its writes are one change, one undo step, or nothing. */
   transaction(run: () => unknown): Promise<boolean> {
-    return this.#run((grid, c) => grid.applyTransaction(c, run), false);
+    return this.#handle((grid, c) => grid.applyTransaction(c, run), false);
   }
 
   /** The edited object, with every committed change. */
@@ -133,7 +148,7 @@ export abstract class PropertyGridApi extends WarElement {
     value: unknown,
     options?: WarPropertySetOptions,
   ): Promise<boolean> {
-    return this.#run(
+    return this.#handle(
       (grid, context) =>
         grid.setProperty(context, path, value, options?.createMissing),
       false,
@@ -141,53 +156,50 @@ export abstract class PropertyGridApi extends WarElement {
   }
 
   /** Writes one value, as `war-change` with source `api`. */
-  setValue(
-    path: string | WarPropertyPath,
-    value: unknown,
-  ): Promise<boolean> {
-    return this.#run((grid, c) => grid.setValue(c, path, value), false);
+  setValue(path: string | WarPropertyPath, value: unknown): Promise<boolean> {
+    return this.#handle((grid, c) => grid.setValue(c, path, value), false);
   }
 
   /** Restores the default (or given) value of one property, or of all. */
   reset(path?: string | WarPropertyPath): Promise<boolean> {
-    return this.#run((grid, c) => grid.applyReset(c, path), false);
+    return this.#handle((grid, c) => grid.applyReset(c, path), false);
   }
 
   /** Takes back the last change. */
   undo(): Promise<boolean> {
-    return this.#run((grid, c) => grid.applyStep(c, 'undo'), false);
+    return this.#handle((grid, c) => grid.applyStep(c, 'undo'), false);
   }
 
   /** Applies again the last change that was taken back. */
   redo(): Promise<boolean> {
-    return this.#run((grid, c) => grid.applyStep(c, 'redo'), false);
+    return this.#handle((grid, c) => grid.applyStep(c, 'redo'), false);
   }
 
   /** Every invalid property, also the collapsed ones. */
   validate(): Promise<WarPropertyError[]> {
-    return this.#run((grid, c) => grid.getErrors(c), []);
+    return this.#handle((grid, c) => grid.getErrors(c), []);
   }
 
   /** Opens the way to a property and focuses its row. */
   focusProperty(path: string | WarPropertyPath): Promise<boolean> {
-    return this.#run((grid, c) => grid.focusProperty(c, path), false);
+    return this.#handle((grid, c) => grid.focusProperty(c, path), false);
   }
 
   /** Opens the way to a property, leaving the focus where it is. */
   expandToPath(path: string | WarPropertyPath): Promise<boolean> {
-    return this.#run(
-      async (grid, c) => (await grid.expandToPath(c, path)) !== undefined,
+    return this.#handle(
+      async (grid, c) => (await grid.openToPath(c, path)) !== undefined,
       false,
     );
   }
 
   /** Opens every category, object and array. */
   expandAll(): Promise<void> {
-    return this.#run((grid, c) => grid.setAllExpanded(c, true), undefined);
+    return this.#handle((grid, c) => grid.setAllExpanded(c, true), undefined);
   }
 
   /** Closes every category, object and array. */
   collapseAll(): Promise<void> {
-    return this.#run((grid, c) => grid.setAllExpanded(c, false), undefined);
+    return this.#handle((grid, c) => grid.setAllExpanded(c, false), undefined);
   }
 }

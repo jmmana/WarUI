@@ -147,12 +147,8 @@ interface Action {
   readonly run: () => void;
 }
 
-/** The add, move and remove buttons of a row. */
-export function renderActions(
-  context: GridContext,
-  row: PropertyRow,
-  tab: number,
-): TemplateResult[] {
+/** The buttons a row has: add to a list, or move and remove an item. */
+function getActions(context: GridContext, row: PropertyRow): Action[] {
   const actions: Action[] = [];
   const allowed = context.host.arrays ?? {};
   if (row.type === 'array' && row.expandable && allowed.allowAdd !== false)
@@ -185,6 +181,16 @@ export function renderActions(
         run: () => applyRemoval(context, row),
       });
   }
+  return actions;
+}
+
+/** The add, move and remove buttons of a row. */
+export function renderActions(
+  context: GridContext,
+  row: PropertyRow,
+  tab: number,
+): TemplateResult[] {
+  const actions = getActions(context, row);
   const label = row.item
     ? context.text('propertyGridItemName', {
         name: formatName(row.path.at(-2)!),

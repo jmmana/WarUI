@@ -38,8 +38,18 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'selector', label: 'Use selector', type: 'checkbox', default: false },
-    { name: 'log', label: 'Log subscriptions', type: 'checkbox', default: false },
+    {
+      name: 'selector',
+      label: 'Use selector',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'log',
+      label: 'Log subscriptions',
+      type: 'checkbox',
+      default: false,
+    },
   ],
   sources: propertyGridSources(
     "grid.store = {\n  getSnapshot: () => state,\n  subscribe: (listener) => myStore.subscribe(listener),\n  update: (path, value) => myStore.set(path, value),\n};\ngrid.selector = 'layout';",
@@ -60,7 +70,9 @@ const example: Example = {
       },
     };
     const draw = () =>
-      show(`${JSON.stringify(store.getSnapshot())}${values['log'] ? `\nsubscriptions: ${listening}` : ''}`);
+      show(
+        `${JSON.stringify(store.getSnapshot())}${values['log'] ? `\nsubscriptions: ${listening}` : ''}`,
+      );
     await renderPropertyGrid(target, {
       store: counted,
       selector: values['selector'] ? 'layout' : undefined,

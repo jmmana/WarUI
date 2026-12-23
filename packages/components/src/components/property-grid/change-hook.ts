@@ -47,8 +47,7 @@ function applyDecision(
   if (decision === 'reject') return applyRejection(proposal, '');
   if (typeof decision === 'object' && 'reject' in decision)
     return applyRejection(proposal, decision.reject);
-  if (typeof decision !== 'object')
-    return applyEdit(context, edit, source);
+  if (typeof decision !== 'object') return applyEdit(context, edit, source);
   const after = edit.after.map(() => decision.value);
   return applyEdit(context, { ...edit, after }, source);
 }
@@ -64,7 +63,7 @@ function applyFailure(proposal: Proposal, error: unknown): false {
 }
 
 /** Waits for the hook; a newer edit of the same cell, or unmounting, wins. */
-async function waitDecision(
+async function resolveDecision(
   proposal: Proposal,
   pending: PromiseLike<ChangeDecision>,
   token: object,
@@ -117,12 +116,13 @@ export function applyHook(
     return applyDecision(proposal, decision as ChangeDecision);
   if (state.batch) {
     state.batch.failed = true;
-    state.batch.error = 'beforeChange must answer at once inside a transaction.';
+    state.batch.error =
+      'beforeChange must answer at once inside a transaction.';
     return false;
   }
   const token = {};
   state.busy.set(id, token);
-  return waitDecision(
+  return resolveDecision(
     proposal,
     decision as PromiseLike<ChangeDecision>,
     token,

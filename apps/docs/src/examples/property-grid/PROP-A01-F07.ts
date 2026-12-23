@@ -23,7 +23,10 @@ const example: Example = {
       label: 'itemFactory',
       type: 'select',
       default: 'empty',
-      options: [{ value: 'empty', label: 'empty' }, { value: 'numbered', label: 'numbered' }],
+      options: [
+        { value: 'empty', label: 'empty' },
+        { value: 'numbered', label: 'numbered' },
+      ],
     },
   ],
   sources: propertyGridSources(

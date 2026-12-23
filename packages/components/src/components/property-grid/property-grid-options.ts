@@ -1,7 +1,9 @@
 /** The data options of `war-property-grid`: binding, commits and history. */
+import type { PropertyDeclarations } from 'lit';
 import { PropertyGridApi } from './property-grid-api.js';
 import type {
-  ChangeDecision,
+  WarChangeDecision,
+  WarProposedChange,
   ChangeRecord,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
@@ -21,7 +23,7 @@ import type {
 
 /** Reactive options that only the lazy code reads. */
 export abstract class PropertyGridOptions extends PropertyGridApi {
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     // Read by the lazy code only; no attribute.
     ...Object.fromEntries(
       'defaultValue onValueChange onPropertyChange discovery arrays onArrayChange onPendingChange onParseError beforeChange onChangeRejected onDirtyChange history onHistoryChange targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy onConflict store selector changeOrigin proxyMode toRaw notifyVia collections loadTimeoutMs onLoadError cycles maxDepth onCycleDetected diagnostics onDiagnostic'
@@ -52,7 +54,12 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
    * @ignore
    */
   declare onValueChange:
-    ((value: never, record: ChangeRecord) => void) | undefined;
+    | ((
+        value: never,
+        record: ChangeRecord,
+        records: readonly ChangeRecord[],
+      ) => void)
+    | undefined;
   /**
    * Receives each change record, before `onValueChange`.
    * @ignore
@@ -74,8 +81,7 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare emitMode: 'value' | 'updater';
   declare arrays: WarPropertyArrayOptions | undefined;
   /** @ignore */
-  declare onArrayChange:
-    ((change: WarPropertyArrayChange) => void) | undefined;
+  declare onArrayChange: ((change: WarPropertyArrayChange) => void) | undefined;
   /** When an edit is written: while typing, on commit, or on `apply()`. */
   declare commitMode: 'input' | 'commit' | 'manual';
   /** Pause after typing before an `input` commit. */
@@ -90,8 +96,8 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
    */
   declare beforeChange:
     | ((
-        change: ProposedChange,
-      ) => ChangeDecision | PromiseLike<ChangeDecision>)
+        change: WarProposedChange,
+      ) => WarChangeDecision | PromiseLike<WarChangeDecision>)
     | undefined;
   /** @ignore */
   declare onChangeRejected:
@@ -128,7 +134,11 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare selector: string | readonly (string | number)[] | undefined;
   /** Names this grid in the records and in `store.update`. */
   declare changeOrigin: string | undefined;
-  /** `passthrough` reads and writes the proxy; `snapshot` reads it once. */
+  /**
+   * `passthrough` reads and writes the proxy: at most 6 `get` calls per
+   * property each time the grid draws. `snapshot` reads each value once, then
+   * 1 per draw (the form value), and writes through `set`.
+   */
   declare proxyMode: 'passthrough' | 'snapshot' | undefined;
   /** The plain object behind a reactive one, for the clean copy. */
   declare toRaw: ((object: object) => object) | undefined;
@@ -139,16 +149,14 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare loadTimeoutMs: number;
   /** @ignore */
   declare onLoadError:
-    ((failure: { path: readonly string[]; error: unknown }) => void) | undefined;
+    | ((failure: { path: readonly string[]; error: unknown }) => void)
+    | undefined;
   /** A link to the repeated row, an error, or followed down to `maxDepth`. */
   declare cycles: 'link' | 'error' | 'expandLimit';
   declare maxDepth: number;
   /** @ignore */
   declare onCycleDetected:
-    | ((cycle: {
-        path: readonly string[];
-        ref: readonly string[];
-      }) => void)
+    | ((cycle: { path: readonly string[]; ref: readonly string[] }) => void)
     | undefined;
   declare diagnostics: WarPropertyDiagnosticsOptions | undefined;
   /** @ignore */

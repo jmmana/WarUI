@@ -20,13 +20,21 @@ const example: Example = {
   status: 'stable',
   controls: [
     { name: 'enabled', label: 'Enable hook', type: 'checkbox', default: true },
-    { name: 'async', label: 'Async hook (500ms)', type: 'checkbox', default: false },
+    {
+      name: 'async',
+      label: 'Async hook (500ms)',
+      type: 'checkbox',
+      default: false,
+    },
     {
       name: 'reject',
       label: 'reject behaviour',
       type: 'select',
       default: 'revert',
-      options: [{ value: 'revert', label: 'revert' }, { value: 'keepEditing', label: 'keepEditing' }],
+      options: [
+        { value: 'revert', label: 'revert' },
+        { value: 'keepEditing', label: 'keepEditing' },
+      ],
     },
   ],
   sources: propertyGridSources(

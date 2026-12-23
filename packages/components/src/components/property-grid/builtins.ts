@@ -9,21 +9,31 @@ export function createMapToken(key: unknown): string {
   return `${MAP}${index}`;
 }
 
+/** True for the path segment that stands for a Map key. */
 export const isMapToken = (key: string): boolean => key.startsWith(MAP);
 
+/** The real Map key behind a path segment. */
 export const resolveMapKey = (key: string): unknown =>
   mapKeys[Number(key.slice(MAP.length))];
 
 /** What a Map or a Set holds at a key; `undefined` for other objects. */
-export function readEntry(node: unknown, key: unknown): { value: unknown } | undefined {
-  if (node instanceof Map) return { value: (node as Map<unknown, unknown>).get(key) };
+export function getEntry(
+  node: unknown,
+  key: unknown,
+): { value: unknown } | undefined {
+  if (node instanceof Map)
+    return { value: (node as Map<unknown, unknown>).get(key) };
   if (node instanceof Set)
     return { value: [...(node as Set<unknown>)][Number(key)] };
   return undefined;
 }
 
 /** A Map or Set writes by its own means; a Set refuses a duplicate. */
-export function writeEntry(target: unknown, key: unknown, value: unknown): boolean {
+export function setEntry(
+  target: unknown,
+  key: unknown,
+  value: unknown,
+): boolean {
   if (target instanceof Map) {
     (target as Map<unknown, unknown>).set(key, value);
     return true;
@@ -41,7 +51,7 @@ export function writeEntry(target: unknown, key: unknown, value: unknown): boole
 }
 
 /** A new Map or Set with the same entries, else undefined. */
-export function copyCollection(node: object): object | undefined {
+export function createCollectionCopy(node: object): object | undefined {
   if (node instanceof Map) return new Map(node as Map<unknown, unknown>);
   if (node instanceof Set) return new Set(node as Set<unknown>);
   return undefined;

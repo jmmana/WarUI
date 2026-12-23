@@ -1,6 +1,6 @@
 /** The row under a value that is loading or could not be loaded. */
 import { html, type TemplateResult } from 'lit';
-import { retryLoad, startLoad, type Load } from './lazy-values.js';
+import { loadAgain, loadValue, type Load } from './lazy-values.js';
 import { getRowId } from './grid-state.js';
 import type { PropertyRow, RowOptions } from './property-row.js';
 import type { GridContext } from './features/grid.js';
@@ -11,7 +11,7 @@ export function createStatusRow(
   row: PropertyRow,
   load: Load | undefined,
 ): PropertyRow {
-  if (!load) queueMicrotask(() => void startLoad(options.host, row));
+  if (!load) queueMicrotask(() => void loadValue(options.host, row));
   const failed = load?.status === 'error';
   const path = [...row.path, 'status'];
   return {
@@ -61,7 +61,7 @@ export function renderStatusRow(
               part="retry"
               type="button"
               tabindex=${tab}
-              @click=${() => retryLoad(context.host, path)}
+              @click=${() => loadAgain(context.host, path)}
             >
               ${context.text('propertyGridRetry')}
             </button>`

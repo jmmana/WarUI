@@ -21,7 +21,7 @@ const getPrefix = (host: WarPropertyGrid): string[] =>
     : [];
 
 /** Takes the selected part of the snapshot; nothing happens when it is the same. */
-function readStore(host: WarPropertyGrid): void {
+function getStoreValue(host: WarPropertyGrid): void {
   const snapshot = host.store!.getSnapshot();
   const prefix = getPrefix(host);
   const next = (prefix.length ? getPath(snapshot, prefix) : snapshot) as
@@ -32,7 +32,7 @@ function readStore(host: WarPropertyGrid): void {
 }
 
 /** Sends one edit to the store, with its path from the store root. */
-export function writeStore(
+export function setStoreValue(
   host: WarPropertyGrid,
   path: readonly string[],
   value: unknown,
@@ -61,9 +61,9 @@ export function createSubscription(host: WarPropertyGrid) {
     selector = host.selector;
     if (!wanted) return;
     if (host.value !== undefined)
-      devWarn(host.localName, 'use store or value, not both.', true);
-    cancel = wanted.subscribe(() => readStore(host));
-    readStore(host);
+      devWarn(host.localName, 'use store or value, not both.');
+    cancel = wanted.subscribe(() => getStoreValue(host));
+    getStoreValue(host);
   };
   return { sync, stop };
 }

@@ -21,7 +21,10 @@ const example: Example = {
       label: 'updateStrategy',
       type: 'select',
       default: 'copyOnWrite',
-      options: [{ value: 'copyOnWrite', label: 'copyOnWrite' }, { value: 'mutate', label: 'mutate' }],
+      options: [
+        { value: 'copyOnWrite', label: 'copyOnWrite' },
+        { value: 'mutate', label: 'mutate' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -32,7 +35,10 @@ const example: Example = {
     type Bound = { flags: Map<string, boolean>; tags: Set<string> };
     const grid = await renderPropertyGrid(target, {
       value: {
-        flags: new Map([['beta', true], ['dark', false]]),
+        flags: new Map([
+          ['beta', true],
+          ['dark', false],
+        ]),
         tags: new Set(['a', 'b']),
         created: new Date(2026, 0, 15),
         pattern: /ab+c/i,
@@ -42,7 +48,9 @@ const example: Example = {
       updateStrategy: values['strategy'] as 'mutate' | 'copyOnWrite',
       onPropertyChange: () => {
         const { flags, tags } = grid.getValue() as Bound;
-        show(`flags ${JSON.stringify([...flags])}\ntags ${JSON.stringify([...tags])}`);
+        show(
+          `flags ${JSON.stringify([...flags])}\ntags ${JSON.stringify([...tags])}`,
+        );
       },
     });
     await grid.expandAll();

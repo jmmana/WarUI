@@ -19,10 +19,26 @@ const example: Example = {
       label: 'cycles',
       type: 'select',
       default: 'link',
-      options: [{ value: 'link', label: 'link' }, { value: 'error', label: 'error' }, { value: 'expandLimit', label: 'expandLimit' }],
+      options: [
+        { value: 'link', label: 'link' },
+        { value: 'error', label: 'error' },
+        { value: 'expandLimit', label: 'expandLimit' },
+      ],
     },
-    { name: 'depth', label: 'maxDepth', type: 'number', default: 5, min: 1, max: 10 },
-    { name: 'highlight', label: 'Show whether the child is still shared', type: 'checkbox', default: true },
+    {
+      name: 'depth',
+      label: 'maxDepth',
+      type: 'number',
+      default: 5,
+      min: 1,
+      max: 10,
+    },
+    {
+      name: 'highlight',
+      label: 'Show whether the child is still shared',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "grid.cycles = 'link';\ngrid.maxDepth = 8;\ngrid.navigateToRef(['parent']);",
@@ -37,7 +53,12 @@ const example: Example = {
       cycles: values['cycles'] as 'link' | 'error' | 'expandLimit',
       maxDepth: Number(values['depth']),
       computed: values['highlight']
-        ? [{ key: 'shared', get: (n: typeof node) => n.left['style'] === n.right.style }]
+        ? [
+            {
+              key: 'shared',
+              get: (n: typeof node) => n.left['style'] === n.right.style,
+            },
+          ]
         : undefined,
     });
     await grid.expandAll();

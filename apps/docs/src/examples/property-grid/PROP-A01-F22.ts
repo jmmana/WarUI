@@ -16,7 +16,12 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'fail', label: 'Make step 7 fail', type: 'checkbox', default: false },
+    {
+      name: 'fail',
+      label: 'Make step 7 fail',
+      type: 'checkbox',
+      default: false,
+    },
   ],
   sources: propertyGridSources(
     "await grid.transaction(() => {\n  grid.setProperty('color1', 'navy');\n  grid.setProperty('color2', 'teal');\n});",
@@ -34,7 +39,8 @@ const example: Example = {
         values['fail'] && path[0] === 'step7' ? 'reject' : 'accept',
     });
     grid.addEventListener('war-value-change', (event) => {
-      records = (event as CustomEvent<{ records: unknown[] }>).detail.records.length;
+      records = (event as CustomEvent<{ records: unknown[] }>).detail.records
+        .length;
       events += 1;
       show(`events: ${events}, records in the last one: ${records}`);
     });
@@ -42,7 +48,9 @@ const example: Example = {
       for (const key of Object.keys(theme))
         void grid.setProperty(key, Number(grid.getProperty(key)) + 100);
     };
-    addButton(target, 'Apply preset in a transaction', () => grid.transaction(write));
+    addButton(target, 'Apply preset in a transaction', () =>
+      grid.transaction(write),
+    );
     addButton(target, 'Apply preset without a transaction', write);
     show = addPanel(target, 'Events');
     show('events: 0');

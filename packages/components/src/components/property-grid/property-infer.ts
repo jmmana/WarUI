@@ -37,9 +37,11 @@ export function resolveType(
 
 /** True for values shown as text that cannot be typed back. */
 export const isOpaque = (value: unknown): boolean =>
+  typeof value === 'function' ||
   typeof value === 'symbol' ||
   typeof value === 'bigint' ||
   (typeof value === 'object' &&
+    !(value instanceof RegExp) &&
     value !== null &&
     !Array.isArray(value) &&
     !(value instanceof Date) &&
@@ -60,7 +62,7 @@ export function formatKey(key: string): string {
 }
 
 /** The accessor a key names on the object or its class, when it is one. */
-export function findAccessor(
+export function resolveAccessor(
   target: object,
   key: string,
 ): PropertyDescriptor | undefined {
@@ -80,13 +82,16 @@ export { getKeys } from './discovery.js';
 
 /** True when the key names a getter without a setter on the object's class. */
 export function isGetterOnly(target: object, key: string): boolean {
-  const field = findAccessor(target, key);
+  const field = resolveAccessor(target, key);
   return field?.get !== undefined && !field.set;
 }
 
 /** A readable name of a key; a symbol shows as `Symbol(description)`. */
 export function formatName(key: string): string {
-  if (isMapToken(key)) return String(resolveMapKey(key));
+  if (isMapToken(key)) {
+    const real = resolveMapKey(key);
+    return typeof real === 'object' ? '(object key)' : String(real);
+  }
   const real = resolveKey(key);
   return typeof real === 'symbol' ? real.toString() : formatKey(key);
 }

@@ -1,14 +1,14 @@
 /** What the grid does between renders and around its editors. */
-import { checkOwnership, getRegion } from './binding.js';
+import { handleOwnership, getRegion } from './binding.js';
 import { getState } from './grid-state.js';
-import { sendReports } from './grid-reports.js';
+import { emitReports } from './grid-reports.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
-import { stopLoads } from './lazy-values.js';
+import { closeLoads } from './lazy-values.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** Text typed before a change of mode is committed under the old one. */
-function commitTyped(host: WarPropertyGrid): void {
+function applyTyped(host: WarPropertyGrid): void {
   const state = getState(host);
   const typed = state.typing;
   state.typing = undefined;
@@ -62,7 +62,7 @@ export function createController(host: WarPropertyGrid) {
       typing.stop();
       timer.stop();
       subscription.stop();
-      stopLoads(host);
+      closeLoads(host);
       listen(false);
       // Nothing is committed; the host learns that edits were left waiting.
       if (getState(host).pending.size) host.onPendingChange?.(true);
@@ -71,10 +71,10 @@ export function createController(host: WarPropertyGrid) {
       const state = getState(host);
       timer.sync();
       subscription.sync();
-      checkOwnership(state, host);
-      if (state.mode && state.mode !== host.bindingMode) commitTyped(host);
+      handleOwnership(state, host);
+      if (state.mode && state.mode !== host.bindingMode) applyTyped(host);
       state.mode = host.bindingMode;
     },
-    updated: () => sendReports(host),
+    updated: () => emitReports(host),
   };
 }

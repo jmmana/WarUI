@@ -16,13 +16,21 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'accessors', label: 'includeAccessors', type: 'checkbox', default: true },
+    {
+      name: 'accessors',
+      label: 'includeAccessors',
+      type: 'checkbox',
+      default: true,
+    },
     {
       name: 'strategy',
       label: 'updateStrategy',
       type: 'select',
       default: 'copyOnWrite',
-      options: [{ value: 'copyOnWrite', label: 'copyOnWrite' }, { value: 'mutate', label: 'mutate' }],
+      options: [
+        { value: 'copyOnWrite', label: 'copyOnWrite' },
+        { value: 'mutate', label: 'mutate' },
+      ],
     },
   ],
   sources: propertyGridSources(
@@ -55,7 +63,9 @@ const example: Example = {
     });
     addButton(target, 'Log instance internals', () => {
       const entity = grid.getValue() as Entity;
-      show(`health ${entity.health}, isAlive ${entity.isAlive}, instanceof Entity: ${entity instanceof Entity}`);
+      show(
+        `health ${entity.health}, isAlive ${entity.isAlive}, instanceof Entity: ${entity instanceof Entity}`,
+      );
     });
     show = addPanel(target, 'Instance');
   },

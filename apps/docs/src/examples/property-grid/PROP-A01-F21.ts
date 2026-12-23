@@ -1,6 +1,4 @@
-import type {
-  ChangeRecord,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { ChangeRecord } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addPanel,
@@ -23,9 +21,19 @@ const example: Example = {
       label: 'multiMode',
       type: 'select',
       default: 'intersection',
-      options: [{ value: 'intersection', label: 'intersection' }, { value: 'union', label: 'union' }],
+      options: [
+        { value: 'intersection', label: 'intersection' },
+        { value: 'union', label: 'union' },
+      ],
     },
-    { name: 'count', label: 'Selected targets', type: 'number', default: 3, min: 1, max: 3 },
+    {
+      name: 'count',
+      label: 'Selected targets',
+      type: 'number',
+      default: 3,
+      min: 1,
+      max: 3,
+    },
   ],
   sources: propertyGridSources(
     "grid.targets = [circle, square, star];\ngrid.multiMode = 'intersection';",
@@ -42,8 +50,16 @@ const example: Example = {
       multiMode: values['mode'] as 'intersection' | 'union',
     });
     grid.addEventListener('war-value-change', (event) => {
-      const { records } = (event as CustomEvent<{ records: ChangeRecord[] }>).detail;
-      show(records.map((r) => `target ${r.target}: ${r.path.join('.')} ${String(r.prev)} to ${String(r.next)}`).join('\n'));
+      const { records } = (event as CustomEvent<{ records: ChangeRecord[] }>)
+        .detail;
+      show(
+        records
+          .map(
+            (r) =>
+              `target ${r.target}: ${r.path.join('.')} ${String(r.prev)} to ${String(r.next)}`,
+          )
+          .join('\n'),
+      );
     });
     show = addPanel(target, 'Records of the last event');
   },

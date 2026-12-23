@@ -24,8 +24,8 @@ function isDiscovered(
   own: boolean,
   options: WarPropertyDiscovery,
 ): boolean {
-  // Functions are behaviour, not properties.
-  if (typeof field.value === 'function') return false;
+  // Methods of a prototype are behaviour; an own function is a property.
+  if (!own && typeof field.value === 'function') return false;
   if (!own && options.includeAccessors && field.get) return true;
   if (!own && !options.includeInherited) return false;
   return Boolean(
@@ -36,7 +36,7 @@ function isDiscovered(
 }
 
 /** The discovered keys, in `Reflect.ownKeys` order, own ones first. */
-function findKeys(target: object, options: WarPropertyDiscovery): string[] {
+function getFoundKeys(target: object, options: WarPropertyDiscovery): string[] {
   const found = new Map<PropertyKey, string>();
   const deep = options.includeInherited || options.includeAccessors;
   for (const owner of getOwners(target, Boolean(deep)))
@@ -53,7 +53,7 @@ function findKeys(target: object, options: WarPropertyDiscovery): string[] {
 }
 
 /** Puts listed keys first, or sorts with the given comparator. */
-function sortKeys(
+function getSortedKeys(
   keys: string[],
   order: WarPropertyDiscovery['order'],
 ): string[] {
@@ -76,12 +76,9 @@ export function getKeys(
   descriptors: WarPropertyDescriptors | undefined,
   options: WarPropertyDiscovery = {},
 ): string[] {
-  const own = findKeys(target, options);
+  const own = getFoundKeys(target, options);
   const declared = Object.keys(descriptors ?? {}).filter(
-    (key) =>
-      !own.includes(key) &&
-      isSafeKey(key) &&
-      typeof Object.getOwnPropertyDescriptor(target, key)?.value !== 'function',
+    (key) => !own.includes(key) && isSafeKey(key),
   );
-  return sortKeys([...own, ...declared], options.order);
+  return getSortedKeys([...own, ...declared], options.order);
 }

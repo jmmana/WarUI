@@ -2,7 +2,7 @@
 import { getRegion } from './binding.js';
 import { applyChanges, createBatchId } from './property-write.js';
 import { createEdit } from './property-commit.js';
-import { addStep } from './history.js';
+import { updateHistory } from './history.js';
 import { getState } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
 
@@ -14,7 +14,7 @@ function applyBatch(
 ): boolean {
   if (!edits.length) return true;
   if (!applyChanges(context, edits, source, createBatchId())) return false;
-  addStep(context.host, [...edits]);
+  updateHistory(context.host, [...edits]);
   return true;
 }
 

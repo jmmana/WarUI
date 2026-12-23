@@ -3,6 +3,7 @@ import { getPath, resolveKey } from './object-path.js';
 import { createMapToken } from './builtins.js';
 import { createComputedRows } from './computed-rows.js';
 import { createStatusRow } from './lazy-rows.js';
+import { getLoader } from './lazy-values.js';
 import { formatScalar, resolveType } from './property-infer.js';
 import { getKeys } from './discovery.js';
 import type { WarPropertyDescriptor } from './property-grid-types.js';
@@ -72,11 +73,14 @@ function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
     const row = createPropertyRow(options, parent, key);
     return array ? { ...row, item: { index, length: keys.length } } : row;
   });
-  return listed ? rows : sortRows(options, rows);
+  return listed ? rows : getSortedRows(options, rows);
 }
 
 /** `discovery.order` wins over the view and the descriptors' `order`. */
-function sortRows(options: RowOptions, rows: PropertyRow[]): PropertyRow[] {
+function getSortedRows(
+  options: RowOptions,
+  rows: PropertyRow[],
+): PropertyRow[] {
   const { host, locale } = options;
   const chosen = host.discovery?.order;
   if (chosen && chosen !== 'custom' && chosen !== 'alphabetical') return rows;
@@ -110,9 +114,15 @@ function createBranch(
   term: string,
 ): PropertyRow[] {
   const found = !term || isMatch(row, term);
-  const open = row.expandable && (row.expanded || options.all || Boolean(term));
+  // Around a cycle only what is open, or a few levels for "expand all".
+  const follows = !row.link || (options.cycleDepth ?? 0) > row.level;
+  const open =
+    row.expandable &&
+    (row.expanded || (follows && (options.all || Boolean(term))));
   if (!open) return found ? [row] : [];
-  const load = row.descriptor.load ? options.state.loads.get(row.id) : null;
+  const load = getLoader(row.descriptor)
+    ? options.state.loads.get(row.id)
+    : null;
   if (load !== null && load?.status !== 'done')
     return options.all ? [row] : [row, createStatusRow(options, row, load)];
   const values = load

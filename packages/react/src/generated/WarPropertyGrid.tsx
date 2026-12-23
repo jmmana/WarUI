@@ -3,11 +3,19 @@
 import '@warlockcode/warui/components/property-grid/war-property-grid';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarPropertyArrayOptions,
+  WarPropertyBindingMode,
   WarPropertyChangeDetail,
+  WarPropertyCollectionOptions,
+  WarPropertyComputed,
   WarPropertyDescriptors,
+  WarPropertyDiagnosticsOptions,
+  WarPropertyDiscovery,
   WarPropertyEditor,
   WarPropertyGridView,
+  WarPropertyHistoryOptions,
   WarPropertyPath,
+  WarPropertyStore,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -20,7 +28,6 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  value?: object | undefined;
   objects?: readonly object[] | undefined;
   descriptors?: WarPropertyDescriptors | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
@@ -30,16 +37,51 @@ type NativeElement = HTMLElement & {
   density?: 'comfortable' | 'compact';
   nameWidth?: number;
   hideDescription?: boolean;
-  updateStrategy?: 'copy' | 'mutate';
+  updateStrategy?: 'copy' | 'copyOnWrite' | 'mutate';
   label?: string;
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  value?: object | undefined;
+  defaultValue?: object | undefined;
+  controlled?: boolean;
+  bindingMode?: WarPropertyBindingMode;
+  pathSyntax?: 'dot' | 'jsonPointer';
+  discovery?: WarPropertyDiscovery | undefined;
+  writeVia?: 'setter' | 'defineProperty';
+  emitMode?: 'value' | 'updater';
+  arrays?: WarPropertyArrayOptions | undefined;
+  commitMode?: 'input' | 'commit' | 'manual';
+  commitDebounceMs?: number;
+  beforeChange?:
+    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | undefined;
+  rejectMode?: 'revert' | 'keepEditing';
+  history?: WarPropertyHistoryOptions | undefined;
+  targets?: readonly object[] | undefined;
+  multiMode?: 'intersection' | 'union';
+  mixedValueDisplay?: string | undefined;
+  createMissing?: boolean;
+  computed?: readonly WarPropertyComputed[] | undefined;
+  announceComputed?: boolean;
+  autoRefresh?: 'none' | 'reference' | 'interval';
+  refreshIntervalMs?: number;
+  conflictPolicy?: 'keepEdit' | 'takeExternal' | 'prompt';
+  store?: WarPropertyStore | undefined;
+  selector?: string | readonly (string | number)[] | undefined;
+  changeOrigin?: string | undefined;
+  proxyMode?: 'passthrough' | 'snapshot' | undefined;
+  toRaw?: ((object: object) => object) | undefined;
+  notifyVia?: 'grid' | 'proxy';
+  collections?: WarPropertyCollectionOptions | undefined;
+  loadTimeoutMs?: number;
+  cycles?: 'link' | 'error' | 'expandLimit';
+  maxDepth?: number;
+  diagnostics?: WarPropertyDiagnosticsOptions | undefined;
 };
 
 export interface WarPropertyGridProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'value'
   | 'objects'
   | 'descriptors'
   | 'editors'
@@ -54,12 +96,45 @@ export interface WarPropertyGridProps extends Omit<
   | 'name'
   | 'disabled'
   | 'readOnly'
+  | 'value'
+  | 'defaultValue'
+  | 'controlled'
+  | 'bindingMode'
+  | 'pathSyntax'
+  | 'discovery'
+  | 'writeVia'
+  | 'emitMode'
+  | 'arrays'
+  | 'commitMode'
+  | 'commitDebounceMs'
+  | 'beforeChange'
+  | 'rejectMode'
+  | 'history'
+  | 'targets'
+  | 'multiMode'
+  | 'mixedValueDisplay'
+  | 'createMissing'
+  | 'computed'
+  | 'announceComputed'
+  | 'autoRefresh'
+  | 'refreshIntervalMs'
+  | 'conflictPolicy'
+  | 'store'
+  | 'selector'
+  | 'changeOrigin'
+  | 'proxyMode'
+  | 'toRaw'
+  | 'notifyVia'
+  | 'collections'
+  | 'loadTimeoutMs'
+  | 'cycles'
+  | 'maxDepth'
+  | 'diagnostics'
   | 'onChange'
   | 'onValueChange'
   | 'onNameWidthChange'
   | 'emptyContent'
 > {
-  value?: object | undefined;
   objects?: readonly object[] | undefined;
   descriptors?: WarPropertyDescriptors | undefined;
   editors?: Readonly<Record<string, WarPropertyEditor>> | undefined;
@@ -69,11 +144,47 @@ export interface WarPropertyGridProps extends Omit<
   density?: 'comfortable' | 'compact';
   nameWidth?: number;
   hideDescription?: boolean;
-  updateStrategy?: 'copy' | 'mutate';
+  updateStrategy?: 'copy' | 'copyOnWrite' | 'mutate';
   label?: string;
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  value?: object | undefined;
+  defaultValue?: object | undefined;
+  controlled?: boolean;
+  bindingMode?: WarPropertyBindingMode;
+  pathSyntax?: 'dot' | 'jsonPointer';
+  discovery?: WarPropertyDiscovery | undefined;
+  writeVia?: 'setter' | 'defineProperty';
+  emitMode?: 'value' | 'updater';
+  arrays?: WarPropertyArrayOptions | undefined;
+  commitMode?: 'input' | 'commit' | 'manual';
+  commitDebounceMs?: number;
+  beforeChange?:
+    | ((change: ProposedChange) => ChangeDecision | PromiseLike<ChangeDecision>)
+    | undefined;
+  rejectMode?: 'revert' | 'keepEditing';
+  history?: WarPropertyHistoryOptions | undefined;
+  targets?: readonly object[] | undefined;
+  multiMode?: 'intersection' | 'union';
+  mixedValueDisplay?: string | undefined;
+  createMissing?: boolean;
+  computed?: readonly WarPropertyComputed[] | undefined;
+  announceComputed?: boolean;
+  autoRefresh?: 'none' | 'reference' | 'interval';
+  refreshIntervalMs?: number;
+  conflictPolicy?: 'keepEdit' | 'takeExternal' | 'prompt';
+  store?: WarPropertyStore | undefined;
+  selector?: string | readonly (string | number)[] | undefined;
+  changeOrigin?: string | undefined;
+  proxyMode?: 'passthrough' | 'snapshot' | undefined;
+  toRaw?: ((object: object) => object) | undefined;
+  notifyVia?: 'grid' | 'proxy';
+  collections?: WarPropertyCollectionOptions | undefined;
+  loadTimeoutMs?: number;
+  cycles?: 'link' | 'error' | 'expandLimit';
+  maxDepth?: number;
+  diagnostics?: WarPropertyDiagnosticsOptions | undefined;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
     event: CustomEvent<{ value: unknown; path: WarPropertyPath }>,
@@ -85,7 +196,6 @@ export interface WarPropertyGridProps extends Omit<
 export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
   function WarPropertyGrid(
     {
-      value,
       objects,
       descriptors,
       editors,
@@ -100,6 +210,40 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       name,
       disabled,
       readOnly,
+      value,
+      defaultValue,
+      controlled,
+      bindingMode,
+      pathSyntax,
+      discovery,
+      writeVia,
+      emitMode,
+      arrays,
+      commitMode,
+      commitDebounceMs,
+      beforeChange,
+      rejectMode,
+      history,
+      targets,
+      multiMode,
+      mixedValueDisplay,
+      createMissing,
+      computed,
+      announceComputed,
+      autoRefresh,
+      refreshIntervalMs,
+      conflictPolicy,
+      store,
+      selector,
+      changeOrigin,
+      proxyMode,
+      toRaw,
+      notifyVia,
+      collections,
+      loadTimeoutMs,
+      cycles,
+      maxDepth,
+      diagnostics,
       onChange,
       onValueChange,
       onNameWidthChange,
@@ -115,7 +259,6 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
-      syncProp(node, 'value', value);
       syncProp(node, 'objects', objects);
       syncProp(node, 'descriptors', descriptors);
       syncProp(node, 'editors', editors);
@@ -130,6 +273,40 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'name', name);
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'readOnly', readOnly);
+      syncProp(node, 'value', value);
+      syncProp(node, 'defaultValue', defaultValue);
+      syncProp(node, 'controlled', controlled);
+      syncProp(node, 'bindingMode', bindingMode);
+      syncProp(node, 'pathSyntax', pathSyntax);
+      syncProp(node, 'discovery', discovery);
+      syncProp(node, 'writeVia', writeVia);
+      syncProp(node, 'emitMode', emitMode);
+      syncProp(node, 'arrays', arrays);
+      syncProp(node, 'commitMode', commitMode);
+      syncProp(node, 'commitDebounceMs', commitDebounceMs);
+      syncProp(node, 'beforeChange', beforeChange);
+      syncProp(node, 'rejectMode', rejectMode);
+      syncProp(node, 'history', history);
+      syncProp(node, 'targets', targets);
+      syncProp(node, 'multiMode', multiMode);
+      syncProp(node, 'mixedValueDisplay', mixedValueDisplay);
+      syncProp(node, 'createMissing', createMissing);
+      syncProp(node, 'computed', computed);
+      syncProp(node, 'announceComputed', announceComputed);
+      syncProp(node, 'autoRefresh', autoRefresh);
+      syncProp(node, 'refreshIntervalMs', refreshIntervalMs);
+      syncProp(node, 'conflictPolicy', conflictPolicy);
+      syncProp(node, 'store', store);
+      syncProp(node, 'selector', selector);
+      syncProp(node, 'changeOrigin', changeOrigin);
+      syncProp(node, 'proxyMode', proxyMode);
+      syncProp(node, 'toRaw', toRaw);
+      syncProp(node, 'notifyVia', notifyVia);
+      syncProp(node, 'collections', collections);
+      syncProp(node, 'loadTimeoutMs', loadTimeoutMs);
+      syncProp(node, 'cycles', cycles);
+      syncProp(node, 'maxDepth', maxDepth);
+      syncProp(node, 'diagnostics', diagnostics);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
       };

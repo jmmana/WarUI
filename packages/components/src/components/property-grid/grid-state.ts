@@ -1,6 +1,6 @@
 /** What the grid remembers about one element between renders. */
 import { isControlled } from './binding.js';
-import { createNodeCopy, createSnapshot } from './object-path.js';
+import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** One write of one path: the values before and after, per edited object. */
@@ -51,6 +51,8 @@ export interface GridState {
   typing: HTMLElement | undefined;
   /** The value of the row whose editor got the focus. */
   editing: { id: string; value: unknown } | undefined;
+  /** The focused value the user already knows about. */
+  seen?: { readonly id: string; readonly value: unknown };
   /** Edits waiting for `apply()`, by row id. */
   readonly pending: Map<string, { path: readonly string[]; value: unknown }>;
   /** The open transaction. */
@@ -122,7 +124,7 @@ const isPlain = (value: unknown): boolean => {
 };
 
 /** `defaultValue` is copied once, so the given object is never shared. */
-function copyDefault(host: WarPropertyGrid): void {
+function createDefaultCopy(host: WarPropertyGrid): void {
   if (host.heldValue && host.heldValue === host.defaultValue)
     host.heldValue = createSnapshot(host.heldValue, isPlain);
 }
@@ -131,7 +133,7 @@ function copyDefault(host: WarPropertyGrid): void {
 function createBaseline(host: WarPropertyGrid, target: object): object {
   try {
     const raw = host.toRaw?.(target) ?? target;
-    return createSnapshot(raw, undefined, createNodeCopy);
+    return createSnapshot(raw, isCopyable, createNodeCopy);
   } catch {
     return target;
   }
@@ -145,7 +147,9 @@ function applyTargets(
 ): void {
   const kept =
     state.targets.length > 0 &&
-    (isControlled(host) || host.bindingMode === 'oneWayToSource');
+    (isControlled(host) ||
+      Boolean(host.store) ||
+      host.bindingMode === 'oneWayToSource');
   state.targets = targets;
   state.nodes.clear();
   state.computed.clear();
@@ -167,7 +171,7 @@ export function getState(host: WarPropertyGrid): GridState {
   if (!state) states.set(host, (state = createState()));
   // A transaction works on its own copy until it ends.
   if (state.batch) return state;
-  copyDefault(host);
+  createDefaultCopy(host);
   const targets = getTargets(host);
   const same =
     targets.length === state.targets.length &&

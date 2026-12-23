@@ -1,6 +1,4 @@
-import type {
-  WarPropertyGrid,
-} from '@warlockcode/warui/components/property-grid/war-property-grid';
+import type { WarPropertyGrid } from '@warlockcode/warui/components/property-grid/war-property-grid';
 import type { Example } from '../../lib/examples.js';
 import {
   addButton,
@@ -19,7 +17,12 @@ const example: Example = {
   element: 'war-property-grid',
   status: 'stable',
   controls: [
-    { name: 'preview', label: 'Show live JSON preview', type: 'checkbox', default: true },
+    {
+      name: 'preview',
+      label: 'Show live JSON preview',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: propertyGridSources(
     "const settings = { title: 'Dashboard', width: 640, visible: true, theme: 'dark' };\ngrid.defaultValue = settings;\ngrid.onValueChange = () => console.log(grid.getValue());",
@@ -29,7 +32,12 @@ const example: Example = {
     let show = (_: string) => {};
     const read = () => show(JSON.stringify(grid!.getValue(), null, 2));
     grid = await renderPropertyGrid(target, {
-      defaultValue: { title: 'Dashboard', width: 640, visible: true, theme: 'dark' },
+      defaultValue: {
+        title: 'Dashboard',
+        width: 640,
+        visible: true,
+        theme: 'dark',
+      },
       onValueChange: () => values['preview'] && read(),
     });
     addButton(target, 'Read getValue()', read);
