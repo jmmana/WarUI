@@ -3,7 +3,7 @@ import type { WarDataViewLazyGroupState } from './grouplazysource.js';
 import { dataViewFeatures as F } from './features.js';
 import { handleMethod } from './data-view-forward.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { applyFeatureCall, getFeatureState, loadFeatureAnswer } from './data-view-feature-calls.js';
+import { applyFeatureCall, handlePartCall, getFeatureState, loadFeatureAnswer } from './data-view-feature-calls.js';
 import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
@@ -16,36 +16,36 @@ export function getLazyGroups(host: DataViewHost): WarDataViewLazyGroupState[] {
   return F.lazyGroupsOf?.(host) ?? [];
 }
 /** Executes expandLazyGroup for WarDataView. */
-export function expandLazyGroup(host: DataViewHost, keyPath: string[]): void {
-  F.expandLazyGroup?.(host, keyPath);
+function openLazyGroup(host: DataViewHost, keyPath: string[]): void {
+  handlePartCall(host, 'localGroups', 'expandLazyGroup', undefined, keyPath);
 }
 /** Executes collapseLazyGroup for WarDataView. */
-export function collapseLazyGroup(host: DataViewHost, keyPath: string[]): void {
-  F.collapseLazyGroup?.(host, keyPath);
+function closeLazyGroup(host: DataViewHost, keyPath: string[]): void {
+  handlePartCall(host, 'localGroups', 'collapseLazyGroup', undefined, keyPath);
 }
 /** Executes loadMoreGroup for WarDataView. */
 export function loadMoreGroup(host: DataViewHost, keyPath: string[]): void {
-  F.loadMoreGroup?.(host, keyPath);
+  handlePartCall(host, 'localGroups', 'loadMoreGroup', undefined, keyPath);
 }
 /** Executes exportGroupedView for WarDataView. */
-export function exportGroupedView(
+function formatGroupedView(
   host: DataViewHost,
   options: WarDataViewGroupExportOptions,
 ): string {
-  return F.exportGroupedView?.(host, options) ?? '';
+  return handlePartCall(host, 'localGroups', 'exportGroupedView', '', options);
 }
 /** Executes getViewState for WarDataView. */
 export function getViewState(
   host: DataViewHost,
 ): WarDataViewViewState | undefined {
-  return F.getViewState?.(host);
+  return handlePartCall(host, 'localGroups', 'getViewState', undefined);
 }
 /** Executes setViewState for WarDataView. */
 export function setViewState(
   host: DataViewHost,
   state: WarDataViewViewState,
 ): void {
-  F.setViewState?.(host, state);
+  handlePartCall(host, 'localGroups', 'setViewState', undefined, state);
 }
 /** Executes parseValue for WarDataView. */
 export function parseValue(
@@ -228,3 +228,5 @@ function isRedoable(host: DataViewHost): boolean {
   return host.canRedo;
 }
 export { isUndoable as canUndo, isRedoable as canRedo };
+
+export { openLazyGroup as expandLazyGroup, closeLazyGroup as collapseLazyGroup, formatGroupedView as exportGroupedView };

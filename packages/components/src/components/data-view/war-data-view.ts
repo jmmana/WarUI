@@ -80,7 +80,13 @@ export class WarDataView extends DataViewRenderBase {
     },
     html: { props: [], load: () => import('./features/html.js') },
     localGroups: {
-      props: { groupBy: undefined },
+      props: {
+        groupBy: undefined,
+        groupOptions: undefined,
+        treeData: undefined,
+        detail: undefined,
+        groupDataSource: undefined,
+      },
       load: () => import('./features/local-groups.js'),
     },
     transition: {

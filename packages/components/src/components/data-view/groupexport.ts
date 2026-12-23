@@ -201,11 +201,15 @@ export function getViewState(host: ExportHost): WarDataViewViewState {
   };
 }
 
+/** Applies a saved grouping, sorting, expansion, search and facets. */
 export function setViewState(
   host: ExportHost,
   state: WarDataViewViewState,
 ): void {
-  host.groupBy = state.groupBy.length ? state.groupBy : undefined;
+  // A state cannot hold a key function: an empty one leaves a custom grouping alone.
+  const custom = [host.groupBy].flat().some((spec) => typeof spec === 'function');
+  if (state.groupBy.length || !custom)
+    host.groupBy = state.groupBy.length ? state.groupBy : undefined;
   host.sortDescriptors = state.sort.map((s) => ({ ...s }));
   host.collapsedGroups = [...state.collapsedGroups];
   const open = expandedSet(host);

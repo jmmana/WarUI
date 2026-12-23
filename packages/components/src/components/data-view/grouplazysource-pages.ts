@@ -62,10 +62,12 @@ function computePage(result: Record<string, unknown>[] | WarDataViewGroupItemsPa
 }
 
 /** Called when a group expands; loads its first page and, if nested, subgroups. */
-export function expandLazyGroup(host: LazyHost, keyPath: string[]): void {
+function openLazyGroup(host: LazyHost, keyPath: string[]): void {
   const store = storeOf(host);
   const node = store.nodes.get(idOf(keyPath));
   if (!node) return;
+  store.open.add(idOf(keyPath));
+  host.requestUpdate();
   if (node.hasChildren && !node.children.length)
     void loadGroupHeaders(host, keyPath);
   else if (!node.hasChildren && node.items.length === 0)
@@ -74,13 +76,15 @@ export function expandLazyGroup(host: LazyHost, keyPath: string[]): void {
 
 
 /** Marks a group as collapsed: an in-flight page request is aborted. */
-export function collapseLazyGroup(host: LazyHost, keyPath: string[]): void {
+function closeLazyGroup(host: LazyHost, keyPath: string[]): void {
   const store = storeOf(host);
   const id = `items:${idOf(keyPath)}`;
+  store.open.delete(idOf(keyPath));
   store.controllers.get(id)?.abort();
   store.controllers.delete(id);
   const node = store.nodes.get(idOf(keyPath));
   if (node?.status === 'loading') node.status = 'idle';
+  host.requestUpdate();
 }
 
 
@@ -158,8 +162,8 @@ export function syncLazyGroups(host: LazyHost): void {
 
 registerDataViewFeatures({
   syncLazyGroups,
-  expandLazyGroup,
-  collapseLazyGroup,
+  expandLazyGroup: openLazyGroup,
+  collapseLazyGroup: closeLazyGroup,
   loadMoreGroup,
   loadMoreLabel,
   refreshGroup,
@@ -167,3 +171,5 @@ registerDataViewFeatures({
   lazyGroupsOf,
   lazyGroupState,
 });
+
+export { openLazyGroup as expandLazyGroup, closeLazyGroup as collapseLazyGroup };

@@ -11,6 +11,33 @@ import { flattenGroups, groupTreeFor, groupsSignature, listGroups } from '../gro
 import { stickyFor, watchPinnedGroup } from '../groupsticky.js';
 import { syncSearchGroups } from '../groupsearch.js';
 import { computeGroupTree, emitGroups, getGroups, getLocalGroups, setGroups, toggleLocalGroup } from '../groupquery.js';
+import { persistExpansion } from '../groupstore.js';
+import { renderGroupPanel } from '../grouppanel.js';
+import { renderIndexBar } from '../groupindex.js';
+import { exportGroupedView } from '../groupexport.js';
+import { renderDetail } from '../groupdetail.js';
+import { renderTreeToggle } from '../grouptree-expansion.js';
+import { loadChildren } from '../grouplazy.js';
+import { renderLazyGroups } from '../groupserver-render.js';
+import { virtualGroupWindow } from '../groupvirtual-window.js';
+import { renderVirtualGroups } from '../groupvirtual-render.js';
+
+/**
+ * One value of every module of the tree, detail, server-group, panel, index,
+ * persistence, export and virtualization code: each registers itself as it
+ * evaluates, and being named here keeps it in a bundle.
+ */
+export const hierarchyParts = [
+  persistExpansion,
+  renderGroupPanel,
+  renderIndexBar,
+  exportGroupedView,
+  renderDetail,
+  renderTreeToggle,
+  loadChildren,
+  renderLazyGroups,
+  virtualGroupWindow,
+] as const;
 
 // Registered by name, so the grouping code travels with this chunk in every
 // build: a bundler drops a bare import of a module listed as free of side effects.
@@ -75,7 +102,16 @@ function renderGroupBody(host: WarDataView, group: LocalGroup, parts: GroupParts
   </div>`;
 }
 
+/** The window of rows of a `virtualize` list, with the grand total below. */
+function renderWindow(host: WarDataView): WarDataViewTemplateResult {
+  const header = (group: LocalGroup, at: number): unknown =>
+    renderGroupHeader(host, group, computeEntries(group, host, at));
+  return html`${renderVirtualGroups(host, header)}${applyRenderOfRenderMain(host)}`;
+}
+
+/** Draws the grouped rows, as a window of them with `virtualize`. */
 export function render(host: WarDataView): WarDataViewTemplateResult {
+  if (host.virtualize) return renderWindow(host);
   const counter = { index: 0 };
   return html`${host.localGroups.map((group, g) => {
     const parts = computeEntries(group, host, g);
