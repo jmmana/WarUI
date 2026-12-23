@@ -19,6 +19,8 @@ export interface LineArea {
   /** Category index range the fill covers. */
   range?: [number, number];
   layer?: 'below' | 'above';
+  /** What the fill does where values are missing; the series `missing` by default. */
+  gapMode?: 'break' | 'connect' | 'zero';
 }
 export interface LineBand {
   low?: string;

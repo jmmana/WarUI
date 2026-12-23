@@ -111,19 +111,42 @@ function resolveAreaPaint(
   return { fill, defs };
 }
 
+/** What the fill does over missing values: its own `gapMode`, else the series `missing`. */
+function getGapMode(s: ResolvedSeries): 'break' | 'connect' | 'zero' {
+  const own = s.area?.gapMode;
+  if (own) return own;
+  return s.missing === 'gap' ? 'break' : s.missing;
+}
+
+/** The edge of one series under the gap mode of a fill: a missing value breaks it or is zero. */
+function getEdge(
+  s: ResolvedSeries,
+  c: FillContext,
+  mode: ReturnType<typeof getGapMode>,
+) {
+  const tops = c.tops.get(s.id);
+  return c.mk(
+    s.points.map((p, i) => {
+      const isMissing = !p || p.raw === null;
+      if (isMissing && mode !== 'zero') return null;
+      return tops?.[i] ?? (isMissing ? 0 : p.value);
+    }),
+  );
+}
+
 /** The area path of one series: signed halves against `between`, or one filled shape. */
 function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
-  const { mk, topPts, tops, dom, at } = c;
+  const { dom, at } = c;
   const a = s.area!;
   const o = a.range;
-  const cut = (pts: ReturnType<typeof mk>) =>
+  const mode = getGapMode(s);
+  const topPts = getEdge(s, c, mode);
+  const cut = (pts: typeof topPts) =>
     o ? pts.map((p, i) => (i >= o[0] && i <= o[1] ? p : null)) : pts;
   const other = a.between
     ? host.resolved.series.find((t) => t.id === a.between)
     : undefined;
-  const otherPts = other
-    ? mk(other.points.map((p, i) => tops.get(other.id)?.[i] ?? p?.value))
-    : undefined;
+  const otherPts = other ? getEdge(other, c, mode) : undefined;
   const base = at(areaBaseline(a.baseline, dom));
   const bottom =
     otherPts ?? topPts.map((p) => (p ? { x: p.x, y: base } : null));
@@ -136,16 +159,10 @@ function renderAreaPath(host: AreaHost, s: ResolvedSeries, c: FillContext) {
       : a.signed;
     return svg`<path class="area signed" data-side="above" d=${polys.above} fill=${above} fill-opacity=${opacity}></path><path class="area signed" data-side="below" d=${polys.below} fill=${below} fill-opacity=${opacity}></path>`;
   }
-  const d = areaPath(
-    cut(topPts),
-    cut(bottom),
-    s.curve,
-    s.missing === 'connect',
-    {
-      tension: s.tension,
-      clamp: s.clamp,
-    },
-  );
+  const d = areaPath(cut(topPts), cut(bottom), s.curve, mode === 'connect', {
+    tension: s.tension,
+    clamp: s.clamp,
+  });
   return svg`${defs}<path class=${`area ${s.id}`} part="area" d=${d} fill=${fill} fill-opacity=${opacity}></path>`;
 }
 
@@ -162,9 +179,11 @@ export function renderFills(
   if (layer === 'below')
     for (const [bi, b] of s.bands.entries()) {
       const e = bandOf(host, s, b);
+      const fill = (values: (number | null)[]) =>
+        c.mk(s.missing === 'zero' ? values.map((v) => v ?? 0) : values);
       const d = areaPath(
-        c.mk(e.high),
-        c.mk(e.low),
+        fill(e.high),
+        fill(e.low),
         s.curve,
         s.missing === 'connect',
         {},
