@@ -2,6 +2,10 @@
 import { applyPreviewPatch } from './markdown-editor-preview-patch.js';
 import type { PropertyValues } from 'lit';
 import { mdRenderDoc } from './md-render.js';
+import {
+  cancelPreviewSchedule,
+  schedulePreview,
+} from './markdown-editor-preview-schedule.js';
 import type { MdSanitizeReport } from './md-sanitize.js';
 import { getDialectKey } from './markdown-editor-misc.js';
 import { getHeadingSlugKey } from './markdown-editor-content.js';
@@ -20,7 +24,7 @@ export function renderPreview(
     internals.previewTextRendered = undefined;
     return;
   }
-  const key = `${getDialectKey(editor)}|${editor.htmlPolicy}|${JSON.stringify(editor.htmlAllowlist ?? {})}|${editor.sanitize}|${editor.linkBase}|${editor.linkTarget}|${editor.linkRel}|${editor.headingIds}|${editor.sourcePositions}|${editor.headingIdPrefix}|${internals.containerVersion}|${getHeadingSlugKey(editor)}|${editor.dir}`;
+  const key = getPreviewKey(editor);
   const text = editor.text;
   const dirty =
     internals.previewTextRendered !== text ||
@@ -39,18 +43,10 @@ export function renderPreview(
     return;
   }
   setStale(editor, true);
-  clearTimeout(internals.previewTimer);
-  const run = (): void => {
+  schedulePreview(editor, () => {
     const el = editor.previewElement;
     if (el) renderPreviewNow(editor, el, 'update');
-  };
-  if (strategy === 'idle' && typeof requestIdleCallback === 'function')
-    internals.previewTimer = setTimeout(() => requestIdleCallback(run), 0);
-  else
-    internals.previewTimer = setTimeout(
-      run,
-      Math.max(0, editor.previewDebounceMs),
-    );
+  });
   void changed;
 }
 
@@ -61,24 +57,33 @@ export function setStale(editor: MarkdownEditorHost, value: boolean): void {
 
 export { applyPreviewPatch };
 
-/** Do render preview for the markdown editor. */
-export function renderPreviewNow(
-  editor: MarkdownEditorHost,
-  host: HTMLElement,
-  reason: string,
-): void {
+/** Renders under way, and how many each editor has started. */
+const rendering = new WeakSet<MarkdownEditorHost>();
+const versions = new WeakMap<MarkdownEditorHost, number>();
+
+/** True between `war-previewstart` and the render or the error that ends it. */
+export function isRendering(editor: MarkdownEditorHost): boolean {
+  return rendering.has(editor);
+}
+
+/** What the rendered preview depends on besides the text. */
+function getPreviewKey(editor: MarkdownEditorHost): string {
   const internals = getMarkdownEditorInternals(editor);
-  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-  clearTimeout(internals.previewTimer);
-  const text = editor.text;
-  const doc = editor.parsed;
+  return `${getDialectKey(editor)}|${editor.htmlPolicy}|${JSON.stringify(editor.htmlAllowlist ?? {})}|${editor.sanitize}|${editor.linkBase}|${editor.linkTarget}|${editor.linkRel}|${editor.headingIds}|${editor.sourcePositions}|${editor.headingIdPrefix}|${internals.containerVersion}|${getHeadingSlugKey(editor)}|${editor.dir}`;
+}
+
+/** Builds the preview from the parsed text and writes what changed. */
+function buildPreview(editor: MarkdownEditorHost, host: HTMLElement) {
   const report: MdSanitizeReport = {
     removedTags: [],
     removedAttributes: [],
     blockedUrls: [],
     removed: [],
   };
-  const out = mdRenderDoc(doc, getRenderOptions(editor, true, report));
+  const out = mdRenderDoc(
+    editor.parsed,
+    getRenderOptions(editor, true, report),
+  );
   if (report.removed?.length)
     editor.emit('htmlsanitized', { removed: [...report.removed] });
   const stats = applyPreviewPatch(
@@ -89,11 +94,40 @@ export function renderPreviewNow(
   );
   if (editor.dir === 'auto')
     for (const c of host.children) c.setAttribute('dir', 'auto');
+  return stats;
+}
+
+/** Do render preview for the markdown editor. A failure keeps the last preview. */
+export function renderPreviewNow(
+  editor: MarkdownEditorHost,
+  host: HTMLElement,
+  reason: string,
+): void {
+  const internals = getMarkdownEditorInternals(editor);
+  const t0 = performance.now();
+  cancelPreviewSchedule(editor);
+  const text = editor.text;
+  const version = (versions.get(editor) ?? 0) + 1;
+  versions.set(editor, version);
+  rendering.add(editor);
+  editor.emit('previewstart', { reason, version });
+  let failure: { error: unknown } | undefined;
+  let stats: ReturnType<typeof buildPreview> | undefined;
+  try {
+    stats = buildPreview(editor, host);
+  } catch (error) {
+    failure = { error };
+  }
+  rendering.delete(editor);
+  // Also after a failure, so that only a change tries again.
   internals.previewTextRendered = text;
-  internals.previewKey = `${getDialectKey(editor)}|${editor.htmlPolicy}|${JSON.stringify(editor.htmlAllowlist ?? {})}|${editor.sanitize}|${editor.linkBase}|${editor.linkTarget}|${editor.linkRel}|${editor.headingIds}|${editor.sourcePositions}|${editor.headingIdPrefix}|${internals.containerVersion}|${getHeadingSlugKey(editor)}|${editor.dir}`;
-  setStale(editor, false);
-  const durationMs =
-    typeof performance !== 'undefined' ? performance.now() - t0 : 0;
+  internals.previewKey = getPreviewKey(editor);
+  setStale(editor, stats === undefined);
+  if (!stats) {
+    editor.emit('previewerror', { ...failure, value: text, reason, version });
+    return;
+  }
+  const durationMs = Math.max(0, performance.now() - t0);
   internals.stats = {
     durationMs,
     blocks: stats.total,
@@ -102,10 +136,7 @@ export function renderPreviewNow(
     length: text.length,
     changedBlocks: stats.changedBlocks,
   };
-  editor.emit('previewrender', {
-    ...internals.stats,
-    reason,
-  });
+  editor.emit('previewrender', { ...internals.stats, reason, version });
   editor.emit('performancemark', {
     name: 'preview-render',
     durationMs,

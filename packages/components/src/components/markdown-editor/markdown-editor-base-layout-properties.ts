@@ -51,6 +51,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     narrowBreakpoint: { type: Number, attribute: 'narrow-breakpoint' },
     previewUpdate: { attribute: 'preview-update' },
     previewDebounceMs: { type: Number, attribute: 'preview-debounce-ms' },
+    previewMaxWaitMs: { type: Number, attribute: 'preview-max-wait-ms' },
     incrementalPreview: { type: Boolean, attribute: 'incremental-preview' },
     virtualization: { type: Boolean },
     keyBindings: { attribute: false },
@@ -116,6 +117,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare previewUpdate: WarMarkdownEditorPreviewUpdate;
 
   declare previewDebounceMs: number;
+  /** With a debounced preview, the longest an edit waits to be shown; 0 means no limit. */
+  declare previewMaxWaitMs: number;
 
   declare incrementalPreview: boolean;
 
@@ -254,6 +257,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.narrowBreakpoint = 560;
     this.previewUpdate = 'immediate';
     this.previewDebounceMs = 150;
+    this.previewMaxWaitMs = 0;
     this.incrementalPreview = true;
     this.virtualization = false;
     this.keyBindings = {};

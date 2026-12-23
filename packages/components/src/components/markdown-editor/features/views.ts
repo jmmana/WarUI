@@ -6,7 +6,10 @@ import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
 import { renderPreview as updatePreview } from '../markdown-editor-view-preview-update.js';
 import { applySplitRatio } from '../markdown-editor-view-split.js';
 
-export { renderPreviewNow } from '../markdown-editor-view-preview-update.js';
+export {
+  renderPreviewNow,
+  isRendering,
+} from '../markdown-editor-view-preview-update.js';
 export { markdownSplitStyles as styles } from '../markdown-editor-view-split.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { renderRich } from '../markdown-editor-view-rich.js';

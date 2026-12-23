@@ -91,7 +91,10 @@ export {
  * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
  * @fires {CustomEvent} war-frontmatterchange - The front matter changed after a parse (detail: frontMatter).
  * @fires {CustomEvent} war-previewactivate - Cancelable; a preview block was double-clicked (detail: element, range).
- * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats).
+ * @fires {CustomEvent} war-previewschedule - A debounced or idle render was planned (detail: delayMs).
+ * @fires {CustomEvent} war-previewstart - A preview render began (detail: reason, version).
+ * @fires {CustomEvent} war-previewerror - A preview render failed; the last preview stays (detail: error, value, reason, version).
+ * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats, reason, version).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
  * @fires {CustomEvent} war-splitratiochange - The split divider was moved and released.

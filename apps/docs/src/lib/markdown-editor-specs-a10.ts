@@ -50,4 +50,58 @@ export const markdownSpecsA10: Record<string, MarkdownSpec> = {
       events: ['war-layoutchange', 'war-modechange', 'war-splitratiochange'],
     },
   ],
+  'MARK-A10-F02': [
+    'Debounced Rendering',
+    'With a debounced preview the render waits for a pause in the typing, and `previewMaxWaitMs` caps how long an edit waits. A pause of 0 renders once a frame. `refreshPreview()` renders now.',
+    {
+      value: '# Draft\n',
+      attributes: [
+        ['mode', 'split'],
+        ['preview-update', 'debounce'],
+        ['preview-debounce-ms', '600'],
+        ['preview-max-wait-ms', '1500'],
+      ],
+      actions: {
+        'Typing burst': (e) => {
+          let count = 0;
+          const timer = setInterval(() => {
+            e.setValue(`${e.getValue()}word `);
+            if (++count === 20 || !e.isConnected) clearInterval(timer);
+          }, 150);
+        },
+        'Render now': (e) => {
+          e.refreshPreview();
+        },
+        'No pause, once a frame': (e) => {
+          e['previewDebounceMs'] = 0;
+        },
+      },
+      events: ['war-previewschedule', 'war-previewrender'],
+    },
+  ],
+  'MARK-A10-F04': [
+    'Render Lifecycle Events',
+    'Each render reports `war-previewstart` and then `war-previewrender` with its duration. A render that fails reports `war-previewerror` and keeps the last good preview; `isRendering()` is true only in between.',
+    {
+      value: '# Title\n\nText.\n',
+      attributes: [['mode', 'split']],
+      actions: {
+        'Make a block fail': (e) => {
+          e['extensions'] = { containers: true };
+          (e['registerContainer'] as (n: string, r: () => never) => void).call(
+            e,
+            'boom',
+            () => {
+              throw new Error('This block cannot be drawn.');
+            },
+          );
+          e.setValue(`${e.getValue()}\n:::boom\n:::\n`);
+        },
+        Repair: (e) => {
+          e.setValue('# Title\n\nFixed.\n');
+        },
+      },
+      events: ['war-previewstart', 'war-previewrender', 'war-previewerror'],
+    },
+  ],
 };

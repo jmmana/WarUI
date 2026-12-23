@@ -205,6 +205,12 @@ export class MarkdownEditorStateBase extends WarElement {
     return setScrollState(getMarkdownEditorHost(this), state);
   }
 
+  /** True while the preview is being rendered. */
+  isRendering(): boolean {
+    const views = this.feature<typeof ViewsFeature>('views');
+    return !!views?.isRendering(getMarkdownEditorHost(this));
+  }
+
   /** Renders the preview now, whatever the update strategy. */
   refreshPreview(): WarMarkdownEditorPreviewStats | undefined {
     const host = this.previewElement;
