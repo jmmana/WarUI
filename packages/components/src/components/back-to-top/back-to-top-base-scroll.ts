@@ -202,7 +202,8 @@ export abstract class BackToTopBaseScroll extends BackToTopBaseLayout {
   private getMaxTop(el: Element | null): number {
     const host = getBackToTopHost(this);
     if (el) return Math.max(0, el.scrollHeight - el.clientHeight);
-    const root = this.ownerDocument.documentElement;
+    const root = this.ownerDocument?.documentElement;
+    if (!root) return 0;
     return Math.max(
       0,
       root.scrollHeight - (root.clientHeight || host.view?.innerHeight || 0),
