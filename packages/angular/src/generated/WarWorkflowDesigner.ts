@@ -86,6 +86,8 @@ type NativeElement = HTMLElement & {
       (war-move-start)="handleonMoveStart($event)"
       (war-move)="handleonMove($event)"
       (war-move-end)="handleonMoveEnd($event)"
+      (war-marquee-start)="handleonMarqueeStart($event)"
+      (war-marquee-end)="handleonMarqueeEnd($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -154,6 +156,13 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     CustomEvent<{
       delta: { x: number; y: number };
       positions: Record<string, { x: number; y: number }>;
+    }>
+  >();
+  readonly marqueeStart = output<CustomEvent<{ x: number; y: number }>>();
+  readonly marqueeEnd = output<
+    CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
     }>
   >();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
@@ -349,6 +358,21 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     }>;
 
     this.moveEnd.emit(customEvent);
+  }
+
+  protected handleonMarqueeStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ x: number; y: number }>;
+
+    this.marqueeStart.emit(customEvent);
+  }
+
+  protected handleonMarqueeEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
+    }>;
+
+    this.marqueeEnd.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

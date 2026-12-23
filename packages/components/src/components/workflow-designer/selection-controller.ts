@@ -1,6 +1,7 @@
 /** Modifier clicks, selection commands, their keys and their announcement. */
 import type { WorkflowModifierAction } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
+import { createMarqueeListener } from './marquee.js';
 import { getScope } from './selection-scope.js';
 import { computeSelectable, getSelected } from './selection-state.js';
 import { isTypingTarget } from './typing-target.js';
@@ -40,7 +41,9 @@ export class SelectionController implements ReactiveController {
       );
     root.addEventListener('keydown', press, true);
     host.addEventListener('war-selection-change', say);
+    const closeMarquee = createMarqueeListener(host);
     this.#dispose = () => {
+      closeMarquee();
       root.removeEventListener('keydown', press, true);
       host.removeEventListener('war-selection-change', say);
     };

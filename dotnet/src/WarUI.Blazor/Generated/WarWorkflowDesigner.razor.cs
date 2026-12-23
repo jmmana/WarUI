@@ -12,6 +12,7 @@ public sealed record WarWorkflowDesignerLabelEditStartDetail([property: JsonProp
 public sealed record WarWorkflowDesignerLabelEditCommitDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("previous")] string Previous);
 public sealed record WarWorkflowDesignerLabelEditCancelDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarWorkflowDesignerHistoryChangeDetail([property: JsonPropertyName("undo")] double Undo, [property: JsonPropertyName("redo")] double Redo);
+public sealed record WarWorkflowDesignerMarqueeStartDetail([property: JsonPropertyName("x")] double X, [property: JsonPropertyName("y")] double Y);
 public sealed record WarWorkflowDesignerTransactionCommitDetail([property: JsonPropertyName("label")] string Label);
 public sealed record WarWorkflowDesignerTransactionRollbackDetail([property: JsonPropertyName("label")] string Label);
 
@@ -55,6 +56,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnMoveStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMoveEnd { get; set; }
+    [Parameter] public EventCallback<WarWorkflowDesignerMarqueeStartDetail> OnMarqueeStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarqueeEnd { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionCommitDetail> OnTransactionCommit { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionRollbackDetail> OnTransactionRollback { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
@@ -105,6 +108,8 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-move-start"] = nameof(ReceiveOnMoveStart),
                 ["war-move"] = nameof(ReceiveOnMove),
                 ["war-move-end"] = nameof(ReceiveOnMoveEnd),
+                ["war-marquee-start"] = nameof(ReceiveOnMarqueeStart),
+                ["war-marquee-end"] = nameof(ReceiveOnMarqueeEnd),
                 ["war-transaction-commit"] = nameof(ReceiveOnTransactionCommit),
                 ["war-transaction-rollback"] = nameof(ReceiveOnTransactionRollback),
             });
@@ -244,6 +249,18 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnMoveEnd(JsonElement detail)
     {
         await OnMoveEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarqueeStart(WarWorkflowDesignerMarqueeStartDetail detail)
+    {
+        await OnMarqueeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarqueeEnd(JsonElement detail)
+    {
+        await OnMarqueeEnd.InvokeAsync(detail);
     }
 
     [JSInvokable]

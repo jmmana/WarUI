@@ -228,6 +228,19 @@ export interface WorkflowOptions {
   readonly nudgeUsesGrid?: boolean;
   /** Distance between the lines of the grid; 20 by default. */
   readonly gridSize?: number;
+  /** True lets a drag on the empty canvas draw a rectangle that selects. */
+  readonly marquee?: boolean;
+  /** `contain` takes only what is fully inside; `intersect`, the default, any overlap. */
+  readonly marqueeMode?: 'contain' | 'intersect';
+  /** The key that adds the rectangle to the selection; Shift by default. */
+  readonly marqueeModifier?: 'shift' | 'ctrl' | 'meta' | 'alt';
+  /** False leaves the connections out of the rectangle. */
+  readonly marqueeEdges?: boolean;
+  /**
+   * True keeps a drag for moving the canvas; the rectangle then needs the
+   * modifier key. With `marquee`, false by default.
+   */
+  readonly panOnDrag?: boolean;
   readonly clipboard?: {
     /** How far a paste lands from what was copied; 24 and 24 by default. */
     readonly pasteOffset?: WorkflowPoint;

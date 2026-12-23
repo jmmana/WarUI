@@ -122,6 +122,14 @@ export const WarWorkflowDesigner = defineComponent({
         positions: Record<string, { x: number; y: number }>;
       }>,
     ) => event instanceof CustomEvent,
+    'marquee-start': (event: CustomEvent<{ x: number; y: number }>) =>
+      event instanceof CustomEvent,
+    'marquee-end': (
+      event: CustomEvent<{
+        ids: string[];
+        rect: { x: number; y: number; width: number; height: number };
+      }>,
+    ) => event instanceof CustomEvent,
     'transaction-commit': (event: CustomEvent<{ label: string }>) =>
       event instanceof CustomEvent,
     'transaction-rollback': (event: CustomEvent<{ label: string }>) =>
@@ -261,6 +269,19 @@ export const WarWorkflowDesigner = defineComponent({
             }>,
           ) => {
             emit('move-end', event);
+          },
+          'on:war-marquee-start': (
+            event: CustomEvent<{ x: number; y: number }>,
+          ) => {
+            emit('marquee-start', event);
+          },
+          'on:war-marquee-end': (
+            event: CustomEvent<{
+              ids: string[];
+              rect: { x: number; y: number; width: number; height: number };
+            }>,
+          ) => {
+            emit('marquee-end', event);
           },
           'on:war-transaction-commit': (
             event: CustomEvent<{ label: string }>,

@@ -72,6 +72,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onMoveStart'
   | 'onMove'
   | 'onMoveEnd'
+  | 'onMarqueeStart'
+  | 'onMarqueeEnd'
   | 'onTransactionCommit'
   | 'onTransactionRollback'
   | 'toolbarContent'
@@ -140,6 +142,13 @@ export interface WarWorkflowDesignerProps extends Omit<
       positions: Record<string, { x: number; y: number }>;
     }>,
   ) => void;
+  onMarqueeStart?: (event: CustomEvent<{ x: number; y: number }>) => void;
+  onMarqueeEnd?: (
+    event: CustomEvent<{
+      ids: string[];
+      rect: { x: number; y: number; width: number; height: number };
+    }>,
+  ) => void;
   onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
   onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
@@ -182,6 +191,8 @@ export const WarWorkflowDesigner = forwardRef<
     onMoveStart,
     onMove,
     onMoveEnd,
+    onMarqueeStart,
+    onMarqueeEnd,
     onTransactionCommit,
     onTransactionRollback,
     toolbarContent,
@@ -321,6 +332,19 @@ export const WarWorkflowDesigner = forwardRef<
       );
     };
     node.addEventListener('war-move-end', handleonMoveEnd);
+    const handleonMarqueeStart = (event: Event) => {
+      onMarqueeStart?.(event as CustomEvent<{ x: number; y: number }>);
+    };
+    node.addEventListener('war-marquee-start', handleonMarqueeStart);
+    const handleonMarqueeEnd = (event: Event) => {
+      onMarqueeEnd?.(
+        event as CustomEvent<{
+          ids: string[];
+          rect: { x: number; y: number; width: number; height: number };
+        }>,
+      );
+    };
+    node.addEventListener('war-marquee-end', handleonMarqueeEnd);
     const handleonTransactionCommit = (event: Event) => {
       onTransactionCommit?.(event as CustomEvent<{ label: string }>);
     };
@@ -360,6 +384,8 @@ export const WarWorkflowDesigner = forwardRef<
       node.removeEventListener('war-move-start', handleonMoveStart);
       node.removeEventListener('war-move', handleonMove);
       node.removeEventListener('war-move-end', handleonMoveEnd);
+      node.removeEventListener('war-marquee-start', handleonMarqueeStart);
+      node.removeEventListener('war-marquee-end', handleonMarqueeEnd);
       node.removeEventListener(
         'war-transaction-commit',
         handleonTransactionCommit,

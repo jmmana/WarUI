@@ -65,6 +65,8 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{ids: string[]}>} war-move-start - A drag passed its threshold.
  * @fires {CustomEvent<{ids: string[], delta: {x: number, y: number}}>} war-move - The dragged steps are at this distance.
  * @fires {CustomEvent<{delta: {x: number, y: number}, positions: Record<string, {x: number, y: number}>}>} war-move-end - Steps were moved.
+ * @fires {CustomEvent<{x: number, y: number}>} war-marquee-start - A rectangle is being drawn from this point.
+ * @fires {CustomEvent<{ids: string[], rect: {x: number, y: number, width: number, height: number}}>} war-marquee-end - What the rectangle covered.
  * @fires {CustomEvent<{label: string}>} war-transaction-commit - A transaction was recorded.
  * @fires {CustomEvent<{label: string}>} war-transaction-rollback - A transaction was undone.
  */
