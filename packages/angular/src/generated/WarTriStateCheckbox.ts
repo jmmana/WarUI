@@ -263,6 +263,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
+    (value) =>
+      this.required() === true &&
+      value !== 'checked' &&
+      !(this.allowIndeterminateAsValid() === true && value === 'indeterminate'),
   );
 
   writeValue(value: 'unchecked' | 'indeterminate' | 'checked' | null): void {

@@ -49,18 +49,26 @@ export interface StateBinding {
   type: string;
   /** What a form's write becomes; `value` is what the form wrote. */
   write: string;
+  /**
+   * For elements with a `required` input: true when the form's `value` does not
+   * satisfy it.
+   */
+  missing?: string;
 }
 
 const toggle = (property: 'checked' | 'pressed'): StateBinding => ({ property, type: 'boolean', write: 'value === true' });
+// Like Angular's own `required` on a native checkbox: only "on" satisfies it.
+const requiredToggle: StateBinding = { ...toggle('checked'), missing: 'value !== true' };
 
 export const stateBindings: Readonly<Record<string, StateBinding>> = {
-  'war-checkbox': toggle('checked'),
-  'war-switch': toggle('checked'),
+  'war-checkbox': requiredToggle,
+  'war-switch': requiredToggle,
   'war-toggle-button': toggle('pressed'),
   'war-tri-state-checkbox': {
     property: 'state',
     type: "'unchecked' | 'indeterminate' | 'checked'",
     write: "value ?? 'unchecked'",
+    missing: "value !== 'checked' && !(this.allowIndeterminateAsValid() === true && value === 'indeterminate')",
   },
 };
 
