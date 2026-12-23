@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { getDiagramVisibleRect } from '@warlockcode/warui-core/diagram/viewport';
 import { groupDiagramParallelConnectors } from '@warlockcode/warui-core/diagram/edges';
@@ -209,7 +210,7 @@ function renderSurface(host: DiagramHost, parts: SurfaceParts) {
               : ''
         }
       >
-        <title>${host.label}</title>
+        ${renderSvgTitle(host.label)}
         <g
           class=${`viewport-group${host.animationEnabled ? ' animate' : ''}`}
           style=${`transform:translate(${host.viewport.x}px, ${host.viewport.y}px) scale(${host.viewport.zoom});--war-diagram-motion-duration:${host.motionDuration}ms;--war-diagram-motion-easing:${host.motionEasing}`}

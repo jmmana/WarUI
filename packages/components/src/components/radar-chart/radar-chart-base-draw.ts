@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import type { WarChartMark } from '../chart-kit/chart-types.js';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import { type SVGTemplateResult, svg } from 'lit';
@@ -96,7 +97,7 @@ export abstract class RadarChartBaseDraw extends RadarChartBaseGrid {
       if (axis.target === undefined) return;
       const [x, y] = host.point(i, host.fraction(axis, axis.target));
       out.push(
-        svg`<path part="target" d=${shapePath('diamond', x, y, 4)} fill="var(--war-color-surface)" stroke="var(--war-color-danger)" stroke-width="2"><title>${host.axisText(axis, axis.target)}</title></path>`,
+        svg`<path part="target" d=${shapePath('diamond', x, y, 4)} fill="var(--war-color-surface)" stroke="var(--war-color-danger)" stroke-width="2">${renderSvgTitle(host.axisText(axis, axis.target))}</path>`,
       );
     });
     return out;

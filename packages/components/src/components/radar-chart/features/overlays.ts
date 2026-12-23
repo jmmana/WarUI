@@ -1,4 +1,5 @@
 /** Zones, range band, comparison ghosts, average, references and notes of the radar chart. */
+import { renderSvgTitle } from '../../../base/svg-title.js';
 import { svg, type SVGTemplateResult } from 'lit';
 import { field } from '../../chart-kit/chart-element.js';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
@@ -17,7 +18,7 @@ export function renderZones(host: RadarChartHost): SVGTemplateResult[] {
     const first = host.axes[0]!;
     const a = host.fraction(first, zone.from);
     const b = host.fraction(first, zone.to);
-    return svg`<path part="zone" fill-rule="evenodd" d="${getRingPath(host, b)}${a > 0 ? getRingPath(host, a) : ''}" fill="${zone.color}" opacity="0.15"><title>${zone.label ?? ''}</title></path>`;
+    return svg`<path part="zone" fill-rule="evenodd" d="${getRingPath(host, b)}${a > 0 ? getRingPath(host, a) : ''}" fill="${zone.color}" opacity="0.15">${renderSvgTitle(zone.label ?? '')}</path>`;
   });
 }
 
