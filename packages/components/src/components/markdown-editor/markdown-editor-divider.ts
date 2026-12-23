@@ -10,7 +10,7 @@ export function getMinimumRatio(editor: MarkdownEditorHost): number {
     editor.layout === 'stacked'
       ? editor.clientHeight
       : getMarkdownEditorInternals(editor).width || editor.clientWidth;
-  return size > 0 ? mdClamp(editor.minPaneSize / size, 0.02, 0.45) : 0.1;
+  return size > 0 ? mdClamp(editor.minPaneSize / size, 0.1, 0.45) : 0.1;
 }
 
 /** Set ratio for the markdown editor. */

@@ -70,8 +70,8 @@ export class MarkdownEditorStateBase extends WarElement {
     const host = getMarkdownEditorHost(this);
     return mdClamp(
       host.splitRatio ?? getMarkdownEditorInternals(this).splitInternal,
-      0.05,
-      0.95,
+      0.1,
+      0.9,
     );
   }
 

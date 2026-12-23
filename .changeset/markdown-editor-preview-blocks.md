@@ -3,3 +3,5 @@
 ---
 
 `war-markdown-editor`: the incremental preview matches blocks by their content, so inserting one no longer rebuilds those after it, and `war-previewrender` and `previewStats` carry `changedBlocks` with their source lines. `split-ratio` and `preview-position` now change what you see.
+
+The tabbed layout follows the tab pattern (arrow keys, one tab stop, a tab panel), and `war-modechange` and `war-layoutchange` say why they happened in `reason`. The split ratio stays between 0.1 and 0.9 (it was 0.05 to 0.95).

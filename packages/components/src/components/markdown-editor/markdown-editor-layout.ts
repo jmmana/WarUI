@@ -65,7 +65,8 @@ export function applyModeRequest(
     internals.restore = true;
     editor.requestUpdate();
   }
-  editor.emit('modechange', { mode: next, previous, source });
+  const reason = source === 'api' ? 'api' : 'user';
+  editor.emit('modechange', { mode: next, previous, source, reason });
   emitViewStateChange(editor);
   return true;
 }
@@ -119,7 +120,10 @@ export function setScrollState(
 }
 
 /** Update layout for the markdown editor. */
-export function updateLayout(editor: MarkdownEditorHost): void {
+export function updateLayout(
+  editor: MarkdownEditorHost,
+  reason: 'api' | 'responsive' = 'api',
+): void {
   const internals = getMarkdownEditorInternals(editor);
   const prev = editor.layout;
   let next: WarMarkdownEditorLayout = 'side';
@@ -132,7 +136,7 @@ export function updateLayout(editor: MarkdownEditorHost): void {
     if (editor.currentMode === 'split') getViewCapture(editor);
     editor.layout = next;
     internals.restore = true;
-    editor.emit('layoutchange', { layout: next, previous: prev });
+    editor.emit('layoutchange', { layout: next, previous: prev, reason });
   }
 }
 

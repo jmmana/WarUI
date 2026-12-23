@@ -150,7 +150,7 @@ export function applyViewState(
     Number.isFinite(s.splitRatio) &&
     editor.splitRatio === undefined
   )
-    internals.splitInternal = mdClamp(s.splitRatio, 0.05, 0.95);
+    internals.splitInternal = mdClamp(s.splitRatio, 0.1, 0.9);
   if (s.selection && typeof s.selection.start === 'number') {
     const a = mdClamp(Math.trunc(s.selection.start), 0, text.length);
     const b = mdClamp(Math.trunc(Number(s.selection.end ?? a)), 0, text.length);

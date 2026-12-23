@@ -82,7 +82,7 @@ export {
  * @fires {CustomEvent} war-blur - Focus left the editor as a whole.
  * @fires {CustomEvent} war-ready - First render finished.
  * @fires {CustomEvent} war-beforemodechange - Cancelable; a mode switch is about to happen.
- * @fires {CustomEvent} war-modechange - The mode changed or a controlled mode change was requested.
+ * @fires {CustomEvent} war-modechange - The mode changed or a controlled mode change was requested (detail: mode, previous, source, reason).
  * @fires {CustomEvent} war-parse - The document was parsed after a settled change (detail: durationMs, blocks, length, dialect).
  * @fires {CustomEvent} war-dialectchange - The dialect preset or extension overrides changed (detail: preset, extensions, enabled, previous).
  * @fires {CustomEvent} war-tasktoggle - A task checkbox was toggled (detail: line, checked, text).
@@ -96,7 +96,7 @@ export {
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
  * @fires {CustomEvent} war-splitratiochange - The split divider was moved and released.
  * @fires {CustomEvent} war-splitratioinput - The split divider is moving.
- * @fires {CustomEvent} war-layoutchange - The split layout changed.
+ * @fires {CustomEvent} war-layoutchange - The split layout changed (detail: layout, previous, reason: api or responsive).
  * @fires {CustomEvent} war-historychange - The undo history changed.
  * @fires {CustomEvent} war-shortcut - Cancelable; a keyboard shortcut is about to run.
  * @fires {CustomEvent} war-viewstatechange - The view state changed.
@@ -213,7 +213,7 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
         const w = entries[0]?.contentRect.width ?? 0;
         if (w !== internals.width) {
           internals.width = w;
-          updateLayout(getMarkdownEditorHost(this));
+          updateLayout(getMarkdownEditorHost(this), 'responsive');
         }
       });
       internals.observer.observe(this);
