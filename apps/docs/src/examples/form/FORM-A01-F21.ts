@@ -65,7 +65,7 @@ const example: Example = {
             parse: createParser(locale),
             format: (value) =>
               typeof value === 'number' ? money.format(value) : '',
-            formatOn: values['onBlur'] === false ? 'input' : 'blur',
+            formatOn: values['onBlur'] === false ? 'change' : 'blur',
           },
         },
       },

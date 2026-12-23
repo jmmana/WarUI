@@ -167,6 +167,12 @@ export interface WarFormSetOptions {
   markDirty?: boolean;
   /** No `war-form-change`, `onValuesChange` or subscriber call. */
   silent?: boolean;
+  /** The same as `markTouched`. */
+  shouldTouch?: boolean;
+  /** False makes the written value the new start, so the field is not dirty. */
+  shouldDirty?: boolean;
+  /** Checks the field, and the fields below it, after writing. */
+  shouldValidate?: boolean;
 }
 
 export interface WarFormResetOptions {
@@ -181,6 +187,8 @@ export interface WarFormResetFieldOptions {
   keepError?: boolean;
   /** The value stays as typed. */
   keepDirty?: boolean;
+  /** Replaces what the field starts with, then resets to it. */
+  defaultValue?: unknown;
 }
 
 export interface WarFormDirtyOptions {

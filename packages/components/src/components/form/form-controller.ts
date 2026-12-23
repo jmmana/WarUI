@@ -2,6 +2,7 @@
 import type { ReactiveController } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { closestAttribute } from '../../base/locale-watch.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { loadFeature } from '../../base/features.js';
 import { lookupMessage } from '../../base/messages.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -11,24 +12,40 @@ import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
 import { createFormListeners } from './form-events.js';
 import { FormExtras } from './form-extras.js';
+import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
 import { createStateCopy } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
+  getSharedProblem,
+  isToggleOrRadio,
   isUndefinedElement,
+  type FormField,
   type FormFieldGroup,
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
 import { isRemovedItem } from './form-list-keys.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import { FormSubmission } from './form-submit.js';
+import { createFormCalls } from './form-calls.js';
 import { FormSubscriptions } from './form-subscriptions.js';
 import type { WarFormState, WarFormValues } from './form-types.js';
 import { FormValues } from './form-values.js';
 import { FormWrites } from './form-writes.js';
 import type { WarForm } from './war-form.js';
+
+/** Mirrored inputs hold one value: it is read from the one that changed. */
+function getSourceGroup(
+  group: FormFieldGroup,
+  source: Element | undefined,
+): FormFieldGroup {
+  const first = group.elements[0] as FormField;
+  if (group.elements.length < 2 || isToggleOrRadio(first)) return group;
+  const changed = group.elements.find((element) => element === source);
+  return changed ? { path: group.path, elements: [changed] } : group;
+}
 
 export class FormController implements ReactiveController {
   readonly values: FormValues;
@@ -37,9 +54,15 @@ export class FormController implements ReactiveController {
   readonly subscriptions = new FormSubscriptions(this);
   readonly writes = new FormWrites(this);
   readonly arrays = createArrayApi(this);
+  readonly watchers = new FieldWatchers(this);
   readonly extras: FormExtras;
+  readonly calls: ReturnType<typeof createFormCalls>;
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
+  /** Widgets that are read only when the values are. */
+  readonly readers = new Set<() => void>();
+  /** The elements custom bindings gave for their paths, for focus. */
+  readonly refs = new Map<string, Element>();
   /** The path each element was last given its value for. */
   #seen = new WeakMap<Element, string>();
   /** What each element was last waited for, so one that never settles cannot loop. */
@@ -54,6 +77,7 @@ export class FormController implements ReactiveController {
   constructor(readonly host: WarForm) {
     this.values = new FormValues(host);
     this.extras = new FormExtras(this);
+    this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
   }
 
@@ -151,6 +175,9 @@ export class FormController implements ReactiveController {
   }
 
   #applyField(group: FormFieldGroup): void {
+    const isShared = this.values.getRule(group.path)?.shared !== false;
+    const problem = getSharedProblem(group, isShared);
+    if (problem) devWarn('war-form', problem);
     this.values.register(group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
@@ -167,12 +194,16 @@ export class FormController implements ReactiveController {
     );
   }
 
-  /** Takes in what the user typed in a field. */
-  syncValue(group: FormFieldGroup): void {
-    const value = getTypedValue(this, group);
-    if (value === UNREAD || !this.values.set(group.path, value)) return;
-    if (this.values.getRule(group.path)?.formatOn === 'input')
+  /** Takes in what the user typed in a field; `source` is the one of several. */
+  syncValue(group: FormFieldGroup, source?: Element): void {
+    const value = getTypedValue(this, getSourceGroup(group, source));
+    if (value === UNREAD) return;
+    const isChanged = this.values.set(group.path, value);
+    const rule = this.values.getRule(group.path);
+    if (rule?.formatOn === 'change' && this.watchers.typing.has(group.path))
       renderFormatted(this, group);
+    if (!isChanged) return;
+    if (source && group.elements.length > 1) this.values.mirror(group, source);
     this.#handleValueChange(group.path);
   }
 
@@ -180,6 +211,7 @@ export class FormController implements ReactiveController {
   readAll(): void {
     this.scan();
     for (const group of this.groups) this.syncValue(group);
+    for (const read of this.readers) read();
   }
 
   #handleValueChange(path: string): void {
@@ -236,6 +268,7 @@ export class FormController implements ReactiveController {
     for (const [name, isOn] of Object.entries(flags))
       this.host.toggleAttribute(name, isOn);
     this.subscriptions.commit();
+    this.watchers.commit();
     const key = Object.values(flags).join();
     if (key === this.#stateKey) return;
     const isFirst = !this.#stateKey;

@@ -1,7 +1,18 @@
 /** The methods of war-form. Reads answer at once; writes wait for the form code. */
 import { getFeatureController, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
+import { defineFormMethods } from './form-methods.js';
+import { EMPTY_STATE, readFormValue } from './form-lookup.js';
 import type { FormController } from './form-controller.js';
+import type {
+  WarFormArrayOptions,
+  WarFormFieldOptions,
+  WarFormFieldSubscription,
+  WarFormPath,
+  WarFormRegistration,
+  WarFormSubscribeFieldOptions,
+  WarFormWatchOptions,
+} from './form-option-types.js';
 import type {
   WarFormArray,
   WarFormDirtyOptions,
@@ -17,22 +28,6 @@ import type {
   WarFormSubscribeOptions,
   WarFormValues,
 } from './form-types.js';
-
-const EMPTY_STATE = {
-  errors: {},
-  dirtyFields: {},
-  touchedFields: {},
-  isDirty: false,
-  isPristine: true,
-  isTouched: false,
-  isUntouched: true,
-  isValid: true,
-  isValidating: false,
-  isSubmitting: false,
-  isLoadingInitial: false,
-  hasInitialError: false,
-  submitCount: 0,
-};
 
 export abstract class WarFormApi extends WarElement {
   /**
@@ -109,180 +104,180 @@ export abstract class WarFormApi extends WarElement {
   }
 
   /** The value at a path; undefined when there is none. */
-  getValue(path: string): unknown {
-    let value: unknown = this.formState.values;
-    for (const part of path.replace(/\[(\d+)\]/g, '.$1').split(/(?<!\\)\./)) {
-      const key = part.replaceAll('\\.', '.');
-      value =
-        typeof value === 'object' && value !== null && Object.hasOwn(value, key)
-          ? (value as WarFormValues)[key]
-          : undefined;
-    }
-    return value === undefined ? undefined : structuredClone(value);
+  getValue(path: WarFormPath): unknown {
+    const engine = this.loadedEngine;
+    if (engine) return engine.calls.getValue(path);
+    return readFormValue(this.formState.values, path);
   }
 
   /** True when the field differs from its starting value. */
-  isFieldDirty(path: string): boolean {
-    return this.loadedEngine?.values.isFieldDirty(path) ?? false;
-  }
-
+  declare isFieldDirty: (path: string) => boolean;
   /** True when the field, or one below it, has been touched. */
-  isFieldTouched(path: string): boolean {
-    const touched = [...(this.loadedEngine?.values.touched ?? [])];
-    return touched.some(
-      (other) =>
-        other === path ||
-        other.startsWith(`${path}.`) ||
-        other.startsWith(`${path}[`),
-    );
+  declare isFieldTouched: (path: string) => boolean;
+  declare setTouched: (path: string, isTouched?: boolean) => Promise<void>;
+  /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
+  declare setValue: (
+    path: WarFormPath,
+    value: unknown,
+    options?: boolean | WarFormSetOptions,
+  ) => Promise<void>;
+  /** Empties a field, or all below a path, by type: `''`, false, null, `[]`. */
+  declare clearField: (
+    path: string,
+    options?: WarFormSetOptions,
+  ) => Promise<void>;
+  /** Writes many values at once; objects merge key by key, lists are replaced. */
+  declare setValues: (values: WarFormValues) => Promise<void>;
+  /** Groups the writes of `change`: one notification, and none if it throws. */
+  declare batch: (change: () => void) => Promise<void>;
+  /** Values, errors, dirty and touched flags. */
+  declare getState: () => Promise<WarFormState>;
+  /** Goes back to the initial values, or starts again from `values`. */
+  declare reset: (
+    values?: WarFormValues,
+    options?: WarFormResetOptions,
+  ) => Promise<void>;
+  /** Sets one field, or everything below a path, back to where it started. */
+  declare resetField: (
+    path: string,
+    options?: WarFormResetFieldOptions,
+  ) => Promise<void>;
+  /** Replaces the start that dirty state compares with; the values stay. */
+  declare setInitialValues: (values: WarFormValues) => Promise<void>;
+  /** The changed values only, ready to send as a partial update. */
+  declare getDirtyValues: (options?: WarFormDirtyOptions) => WarFormValues;
+  /** The whole state as a token; undefined until the form code is here. */
+  declare snapshot: () => WarFormSnapshot | undefined;
+  /** Brings a snapshot of this form back; false for one of another form. */
+  declare restore: (
+    snapshot: WarFormSnapshot,
+    options?: { valuesOnly?: boolean },
+  ) => boolean;
+  /** Checks everything and shows the errors; true when there are none. */
+  declare checkValidity: () => Promise<boolean>;
+  /** Shows messages from a server by field path; they clear as fields change. */
+  declare setErrors: (errors: WarFormErrorInput) => Promise<void>;
+  /** The messages shown now, by path. */
+  declare getErrors: () => WarFormErrors;
+  /** Removes every message. */
+  declare clearErrors: () => Promise<void>;
+  /** Submits as a submit button would; true when the values were accepted. */
+  declare submit: () => Promise<boolean>;
+
+  static {
+    defineFormMethods(this.prototype);
   }
 
-  setTouched(path: string, isTouched = true): Promise<void> {
-    return this.handleCall((engine) => engine.setTouched(path, isTouched));
-  }
-
-  /** A copy of the values now; the starting ones until the form code is here. */
-  getValues(): WarFormValues {
+  /**
+   * A copy of the values now, or of what is below `path`; the starting ones
+   * until the form code is here.
+   */
+  getValues(): WarFormValues;
+  getValues(path: string): unknown;
+  getValues(path?: string): unknown {
+    if (path !== undefined) {
+      this.loadedEngine?.readAll();
+      return this.getValue(path);
+    }
     const engine = this.loadedEngine;
     if (!engine) return this.getInitialValues();
     if (this.isConnected) engine.readAll();
     return engine.getValues();
   }
 
-  /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
-  setValue(
+  /**
+   * `subscribe(listener, options)` hears each change of the state, and
+   * `subscribe(select, listener, isSame)` only of what `select` takes from it.
+   * Both return how to stop.
+   */
+  declare subscribe: {
+    (listener: WarFormListener, options?: WarFormSubscribeOptions): () => void;
+    <T>(
+      select: (state: WarFormModelState) => T,
+      listener: (slice: T, previous: T) => void,
+      isSame?: (first: T, second: T) => boolean,
+    ): () => void;
+  };
+  /** Hears of one field, and only of the slices asked for; returns how to stop. */
+  declare subscribeField: (
     path: string,
-    value: unknown,
-    options?: boolean | WarFormSetOptions,
-  ): Promise<void> {
-    return this.handleCall((engine) =>
-      engine.writes.setValue(path, value, options),
-    );
-  }
+    listener: (
+      next: WarFormFieldSubscription,
+      previous: WarFormFieldSubscription,
+    ) => void,
+    options?: WarFormSubscribeFieldOptions,
+  ) => () => void;
+  /**
+   * Hears of a path, several, a subtree or a pattern such as `items.*.qty`,
+   * once per change or batch; returns how to stop.
+   */
+  declare watch: (
+    paths: string | readonly string[],
+    listener: (result: unknown, previous: unknown) => void,
+    options?: WarFormWatchOptions,
+  ) => () => void;
+  /** The elements bound to a path. */
+  declare getFieldElements: (path: string) => HTMLElement[];
+  /** @internal Runs `read` before the values are read; returns how to stop. */
+  declare addReader: (read: () => void) => () => void;
+  /** The value, dirty, touched and error of one field now. */
+  declare getFieldState: (path: string) => WarFormFieldSubscription;
+  /** What the field itself shows, before `parse` and coercion. */
+  declare getRawValue: (path: string) => unknown;
+  /** The element of a path bound by a controller, for focus. */
+  declare setFieldElement: (path: string, element?: Element) => Promise<void>;
+  /** The value the field started with, after all defaults. */
+  declare getDefaultValue: (path: string) => unknown;
 
-  /** Writes many values at once; objects merge key by key, lists are replaced. */
-  setValues(values: WarFormValues): Promise<void> {
-    return this.handleCall((engine) => engine.writes.setValues(values));
-  }
+  #bound = new Map<string, WarFormRegistration>();
 
-  /** Groups the writes of `change`: one notification, and none if it throws. */
-  batch(change: () => void): Promise<void> {
-    return this.handleCall((engine) => engine.writes.batch(change));
-  }
-
-  /** Values, errors, dirty and touched flags. */
-  getState(): Promise<WarFormState> {
-    return this.handleCall((engine) => (engine.readAll(), engine.getState()));
-  }
-
-  /** Goes back to the initial values, or starts again from `values`. */
-  reset(values?: WarFormValues, options?: WarFormResetOptions): Promise<void> {
-    return this.handleCall((engine) => engine.writes.reset(values, options));
-  }
-
-  /** Sets one field, or everything below a path, back to where it started. */
-  resetField(path: string, options?: WarFormResetFieldOptions): Promise<void> {
-    return this.handleCall((engine) => engine.writes.resetField(path, options));
-  }
-
-  /** Replaces the start that dirty state compares with; the values stay. */
-  setInitialValues(values: WarFormValues): Promise<void> {
-    return this.handleCall((engine) => engine.writes.setInitialValues(values));
-  }
-
-  /** The changed values only, ready to send as a partial update. */
-  getDirtyValues(options?: WarFormDirtyOptions): WarFormValues {
-    return this.loadedEngine?.writes.getDirtyValues(options) ?? {};
-  }
-
-  /** The whole state as a token; undefined until the form code is here. */
-  snapshot(): WarFormSnapshot | undefined {
-    return this.loadedEngine?.writes.snapshot();
-  }
-
-  /** Brings a snapshot of this form back; false for one of another form. */
-  restore(
-    snapshot: WarFormSnapshot,
-    options?: { valuesOnly?: boolean },
-  ): boolean {
-    return this.loadedEngine?.writes.restore(snapshot, options) ?? false;
-  }
-
-  /** Calls `listener` after each change of the state; returns how to stop. */
-  subscribe(
-    listener: WarFormListener,
-    options?: WarFormSubscribeOptions,
-  ): () => void;
-  /** Calls `listener` only when what `select` takes from the state changes. */
-  subscribe<T>(
-    select: (state: WarFormModelState) => T,
-    listener: (slice: T, previous: T) => void,
-    isSame?: (first: T, second: T) => boolean,
-  ): () => void;
-  subscribe(...args: unknown[]): () => void {
-    let stop: (() => void) | undefined;
-    let isStopped = false;
-    void this.handleCall((engine) => {
-      if (!isStopped) stop = engine.subscriptions.subscribe(...args);
-    });
-    return () => {
-      isStopped = true;
-      stop?.();
+  /**
+   * Binds a native control to a path: spread `name`, `onChange` and `onBlur`
+   * on it and give it `ref`. The same path gives the same object.
+   */
+  register(
+    target: WarFormPath,
+    options?: WarFormFieldOptions,
+  ): WarFormRegistration {
+    const path =
+      typeof target === 'string'
+        ? target
+        : target.map((key) => key.replace(/[.[\]\\]/g, '\\$&')).join('.');
+    if (options)
+      void this.handleCall((engine) => engine.calls.register(path, options));
+    let bound = this.#bound.get(path);
+    if (bound) return bound;
+    bound = {
+      name: path,
+      ref: (element) => {
+        if (element && !element.getAttribute('name'))
+          element.setAttribute('name', path);
+      },
+      onChange: () =>
+        void this.handleCall((engine) => engine.calls.syncPath(path)),
+      onBlur: () => void this.setTouched(path),
     };
+    this.#bound.set(path, bound);
+    return bound;
   }
 
-  /** Adds, removes and reorders the items of a list, keeping each item's state. */
-  fieldArray(path: string): WarFormArray {
-    type Name = keyof FormController['arrays']['edits'];
-    const call = (name: Name, ...args: unknown[]) =>
-      this.handleCall((engine) => {
-        const create = engine.arrays.edits[name] as (
-          ...values: unknown[]
-        ) => never;
-        engine.arrays.update(path, create(...args));
+  /** Adds, removes and reorders the items of a list, keeping each item's state; `idKey` identifies them. */
+  fieldArray(path: string, options?: WarFormArrayOptions): WarFormArray {
+    const idKey = options?.idKey;
+    if (idKey !== undefined)
+      void this.handleCall((engine) => {
+        engine.extras.idKeys.set(path, idKey);
+        engine.syncState();
       });
     const getItems = () => this.loadedEngine?.arrays.getItems(path) ?? [];
-    return {
+    const list = {
       get items() {
         return getItems();
       },
-      append: (value) => call('append', value),
-      prepend: (value) => call('prepend', value),
-      insert: (index, value) => call('insert', index, value),
-      remove: (index) => call('remove', index),
-      move: (from, to) => call('move', from, to),
-      swap: (first, second) => call('swap', first, second),
-    };
-  }
-
-  /** Checks everything and shows the errors; true when there are none. */
-  checkValidity(): Promise<boolean> {
-    return this.handleCall((engine) => (engine.readAll(), engine.checks.run()));
-  }
-
-  /** Shows messages from a server by field path; they clear as fields change. */
-  setErrors(errors: WarFormErrorInput): Promise<void> {
-    return this.handleCall(async (engine) => {
-      await engine.checks.setServerErrors(errors);
-      engine.syncState();
-    });
-  }
-
-  /** The messages shown now, by path. */
-  getErrors(): WarFormErrors {
-    return this.loadedEngine?.checks.errors ?? {};
-  }
-
-  /** Removes every message. */
-  clearErrors(): Promise<void> {
-    return this.handleCall((engine) => {
-      engine.checks.clear();
-      engine.syncState();
-    });
-  }
-
-  /** Submits as a submit button would; true when the values were accepted. */
-  submit(): Promise<boolean> {
-    return this.handleCall((engine) => engine.submission.submit());
+    } as unknown as Record<string, unknown>;
+    for (const name of 'append prepend insert remove move swap'.split(' '))
+      list[name] = (...args: unknown[]) =>
+        this.handleCall((engine) => engine.calls.editArray(path, name, args));
+    return list as unknown as WarFormArray;
   }
 }

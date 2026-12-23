@@ -20,7 +20,8 @@ function handleFocusOut(form: FormController, event: FocusEvent): void {
   // The window lost focus: the field still has it.
   const active = form.host.ownerDocument.activeElement;
   if (!next && group.elements.includes(active as never)) return;
-  form.syncValue(group);
+  form.watchers.typing.delete(group.path);
+  form.syncValue(group, event.target as Element);
   renderFormattedOnBlur(form, group);
   form.setTouched(group.path, true);
   form.host.onBlur?.(group.path);
@@ -38,7 +39,18 @@ export function createFormListeners(form: FormController): () => void {
   for (const type of CHANGE_EVENTS)
     listen(type, (event) => {
       const group = form.getGroup(event);
-      if (group) queueMicrotask(() => form.syncValue(group));
+      const source = event
+        .composedPath()
+        .find((target) => group?.elements.includes(target as never)) as
+        Element | undefined;
+      // Text being composed by an input method is read when it is done.
+      if (!group || (event as InputEvent).isComposing) return;
+      queueMicrotask(() => {
+        const isTyping = type === 'input' || type === 'war-input';
+        form.watchers.typing[isTyping ? 'add' : 'delete'](group.path);
+        form.syncValue(group, source);
+        if (!isTyping) form.watchers.commit();
+      });
     });
   listen('focusout', (event) => handleFocusOut(form, event as FocusEvent));
   listen('keydown', (event) =>

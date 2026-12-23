@@ -6,7 +6,7 @@ import type {
   WarFormExport,
   WarFormExportOptions,
 } from './form-option-types.js';
-import { applyPathRemoval } from './form-unmount.js';
+import { removePathValue } from './form-path.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 
 const VERSION = 1;
@@ -21,7 +21,7 @@ export const getSecretPaths = (form: FormController): string[] =>
 export function createWithout<T>(source: T, paths: readonly string[]): T {
   const copy = createFormCopy(source);
   for (const path of paths)
-    applyPathRemoval(copy as Record<string, unknown>, path);
+    removePathValue(copy as Record<string, unknown>, path);
   return copy;
 }
 

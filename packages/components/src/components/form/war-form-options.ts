@@ -4,15 +4,17 @@ import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormArrayChanges,
   WarFormArrayDirtyMode,
-  WarFormArrayOptions,
   WarFormComparator,
+  WarFormFieldMode,
   WarFormExport,
   WarFormExportOptions,
   WarFormFieldOptions,
   WarFormHistoryOptions,
   WarFormPersistOptions,
+  WarFormUnmountPolicy,
+  WarFormUnregisterOptions,
 } from './form-option-types.js';
-import type { WarFormArray, WarFormValues } from './form-types.js';
+import type { WarFormValues } from './form-types.js';
 
 export abstract class WarFormOptions extends WarFormApi {
   static override properties: PropertyDeclarations = {
@@ -25,7 +27,32 @@ export abstract class WarFormOptions extends WarFormApi {
     onInitialLoadError: { attribute: false },
     onDraftRestored: { attribute: false },
     notice: { state: true },
+    defaultValues: { attribute: false },
   };
+
+  /** The same as `initialValues`. */
+  get defaultValues(): WarFormApi['initialValues'] {
+    return this.initialValues;
+  }
+
+  set defaultValues(values: WarFormApi['initialValues']) {
+    this.initialValues = values;
+  }
+
+  /** `uncontrolled` (default) or `controlled`, for fields without a `mode`. */
+  declare defaultFieldMode?: WarFormFieldMode;
+  /** `form-first` (default) or `field-first`: whose default value wins. */
+  declare defaultPrecedence?: 'form-first' | 'field-first';
+  /** False writes nothing below a missing object, like `missing-paths="warn"`. */
+  declare createMissingContainers?: boolean;
+  /** False makes `items.0` an object key instead of an array index. */
+  declare numericSegmentsCreateArrays?: boolean;
+  /** `keep-all` (default), `keep-value` or `remove`. */
+  declare unmountPolicy?: WarFormUnmountPolicy;
+  /** A character that escapes `.` and brackets in field names, besides `\`. */
+  declare pathEscapeChar?: string;
+  /** @internal Options given to `register()`, by path. */
+  declare registered?: Readonly<Record<string, WarFormFieldOptions>>;
 
   /** Rules by field path: `isEqual`, `parse`, `format`, `keepValueOnUnmount`. */
   declare fields: Readonly<Record<string, WarFormFieldOptions>> | undefined;
@@ -58,40 +85,17 @@ export abstract class WarFormOptions extends WarFormApi {
     this.onDraftRestored = null;
   }
 
-  /** Adds, removes and reorders the items of a list; `idKey` identifies them. */
-  override fieldArray(
-    path: string,
-    options?: WarFormArrayOptions,
-  ): WarFormArray {
-    const idKey = options?.idKey;
-    if (idKey !== undefined)
-      void this.handleCall((engine) => {
-        engine.extras.idKeys.set(path, idKey);
-        engine.syncState();
-      });
-    return super.fieldArray(path);
-  }
-
   /** Items added, removed, moved and modified since the start. */
-  getArrayChanges(path: string): WarFormArrayChanges {
-    const empty = { added: [], removed: [], moved: [], modified: [] };
-    return this.loadedEngine?.extras.getArrayChanges(path) ?? empty;
-  }
-
+  declare getArrayChanges: (path: string) => WarFormArrayChanges;
   /** The text a field shows, when the form holds another form of it. */
-  getDisplayValue(path: string): unknown {
-    return this.loadedEngine?.extras.getDisplayValue(path);
-  }
-
+  declare getDisplayValue: (path: string) => unknown;
   /** Takes a value out of the form. */
-  unregister(path: string): Promise<void> {
-    return this.handleCall((engine) => engine.extras.unregister(path));
-  }
-
+  declare unregister: (
+    path: string,
+    options?: WarFormUnregisterOptions,
+  ) => Promise<void>;
   /** Calls the function in `initialValues` again and starts over. */
-  reloadInitialValues(): Promise<void> {
-    return this.handleCall((engine) => engine.extras.initial.load());
-  }
+  declare reloadInitialValues: () => Promise<void>;
 
   get canUndo(): boolean {
     return this.loadedEngine?.extras.history.canUndo ?? false;
@@ -102,26 +106,14 @@ export abstract class WarFormOptions extends WarFormApi {
   }
 
   /** Goes back one change; false when there is none. */
-  undo(): Promise<boolean> {
-    return this.handleCall((engine) => engine.extras.history.undo());
-  }
-
-  redo(): Promise<boolean> {
-    return this.handleCall((engine) => engine.extras.history.redo());
-  }
-
+  declare undo: () => Promise<boolean>;
+  declare redo: () => Promise<boolean>;
   /** The state as JSON-safe data; password fields are left out. */
-  exportState(options?: WarFormExportOptions): Promise<WarFormExport> {
-    return this.handleCall((engine) => engine.extras.exportState(options));
-  }
-
+  declare exportState: (
+    options?: WarFormExportOptions,
+  ) => Promise<WarFormExport>;
   /** Loads exported state; rejects, changing nothing, when it is not valid. */
-  importState(json: string | WarFormExport): Promise<void> {
-    return this.handleCall((engine) => engine.extras.importState(json));
-  }
-
+  declare importState: (json: string | WarFormExport) => Promise<void>;
   /** Removes the stored draft. */
-  clearDraft(): Promise<void> {
-    return this.handleCall((engine) => engine.extras.draft.clear());
-  }
+  declare clearDraft: () => Promise<void>;
 }

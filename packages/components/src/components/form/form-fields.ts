@@ -1,4 +1,6 @@
 /** Finds the fields inside a war-form and reads and writes their values. */
+import { formatLocalDate } from './form-coerce.js';
+import type { WarFormFieldOptions } from './form-option-types.js';
 import { parseCanonicalPath } from './form-path.js';
 
 /** A native control or a WarUI (or other form-associated) element. */
@@ -26,7 +28,8 @@ export interface FormFieldGroup {
 
 const NATIVE = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 const NOT_FIELDS = new Set(['button', 'submit', 'reset', 'image']);
-const NOT_FIELD_TAGS = /^(war-form|war-button|war-icon-button|war-fieldset|slot)$|-button$/;
+const NOT_FIELD_TAGS =
+  /^(war-form|war-button|war-icon-button|war-fieldset|slot)$|-button$/;
 
 const getFieldName = (element: FormField): string =>
   typeof element.name === 'string' && element.name
@@ -35,17 +38,26 @@ const getFieldName = (element: FormField): string =>
 
 /** True when the element is a custom element that has not been defined yet. */
 export function isUndefinedElement(element: Element): boolean {
-  return element.localName.includes('-') && !customElements.get(element.localName);
+  return (
+    element.localName.includes('-') && !customElements.get(element.localName)
+  );
 }
 
 /** True when the element holds a form value. */
 function isFieldElement(element: FormField): boolean {
   if (NATIVE.has(element.tagName))
-    return !NOT_FIELDS.has(String(element.type)) && getFieldName(element) !== '';
-  if (!element.localName.includes('-') || NOT_FIELD_TAGS.test(element.localName))
+    return (
+      !NOT_FIELDS.has(String(element.type)) && getFieldName(element) !== ''
+    );
+  if (
+    !element.localName.includes('-') ||
+    NOT_FIELD_TAGS.test(element.localName)
+  )
     return false;
   if (!getFieldName(element)) return false;
-  return isUndefinedElement(element) || 'value' in element || 'checked' in element;
+  return (
+    isUndefinedElement(element) || 'value' in element || 'checked' in element
+  );
 }
 
 /**
@@ -55,12 +67,18 @@ function isFieldElement(element: FormField): boolean {
 export function getFormFields(host: HTMLElement): FormFieldGroup[] {
   const groups = new Map<string, FormField[]>();
   const taken = new Set<Element>();
+  const { pathEscapeChar } = host as { pathEscapeChar?: string };
   for (const element of host.querySelectorAll<FormField>('*')) {
-    if (!isFieldElement(element) || element.closest(host.localName) !== host) continue;
+    if (!isFieldElement(element) || element.closest(host.localName) !== host)
+      continue;
     let parent = element.parentElement;
-    while (parent && parent !== host && !taken.has(parent)) parent = parent.parentElement;
+    while (parent && parent !== host && !taken.has(parent))
+      parent = parent.parentElement;
     if (parent && parent !== host) continue;
-    const path = parseCanonicalPath(getFieldName(element));
+    const name = getFieldName(element);
+    const path = parseCanonicalPath(
+      pathEscapeChar ? name.replaceAll(pathEscapeChar, '\\') : name,
+    );
     if (!path) continue;
     taken.add(element);
     const group = groups.get(path);
@@ -86,58 +104,103 @@ const isList = (group: FormFieldGroup): boolean =>
   group.elements.length > 1 || getFieldName(group.elements[0]!).endsWith('[]');
 
 function getNativeValue(element: FormField): unknown {
-  if (element.type === 'number' || element.type === 'range') {
-    const number = Number.parseFloat(String(element.value));
-    return Number.isNaN(number) ? null : number;
-  }
-  if (element.type === 'file') return [...(element.files ?? [])];
+  if (element.type === 'file') return element.files;
   if (element.tagName === 'SELECT' && element.multiple)
-    return [...element.options!].filter((o) => o.selected).map((o) => o.value);
+    return [...element.options!]
+      .filter((o) => o.selected && !o.matches(':disabled'))
+      .map((o) => o.value);
   return element.value;
 }
 
-/** The value of a group: radios give one value, several boxes give a list. */
-export function getFieldValue(group: FormFieldGroup): unknown {
+/** True for boxes and radios, which share a path by design. */
+export const isToggleOrRadio = (element: FormField): boolean =>
+  isToggle(element) || isRadio(element);
+
+/** Why the elements of a path do not belong together; undefined when they do. */
+export function getSharedProblem(
+  group: FormFieldGroup,
+  isShared: boolean,
+): string | undefined {
+  if (group.elements.length < 2) return undefined;
+  if (!isShared) return `"${group.path}" is bound more than once.`;
+  const kinds = new Set(
+    group.elements.map((element) =>
+      isRadio(element) || isToggle(element) || element.type === 'file'
+        ? String(element.type)
+        : 'value',
+    ),
+  );
+  return kinds.size > 1
+    ? `"${group.path}" mixes control types: ${[...kinds].join(', ')}.`
+    : undefined;
+}
+
+/**
+ * The value of a group: radios give one value, several boxes give a list.
+ * `checkboxMode` decides for boxes; `value` is what a box without one means.
+ */
+export function getFieldValue(
+  group: FormFieldGroup,
+  rule?: WarFormFieldOptions,
+): unknown {
   const first = group.elements[0]!;
   if (isRadio(first))
     return group.elements.find((e) => e.checked === true)?.value ?? null;
   if (isToggle(first)) {
-    if (!isList(group)) return first.checked === true;
-    return group.elements.filter((e) => e.checked === true).map(toggleValue);
+    const mode = rule?.checkboxMode;
+    if (mode === 'boolean' || (mode !== 'array' && !isList(group)))
+      return first.checked === true;
+    return group.elements
+      .filter((e) => e.checked === true)
+      .map((e) => rule?.value ?? toggleValue(e));
   }
   if (NATIVE.has(first.tagName)) return getNativeValue(first);
-  return Array.isArray(first.value) ? [...(first.value as unknown[])] : first.value;
+  return Array.isArray(first.value)
+    ? [...(first.value as unknown[])]
+    : first.value;
 }
 
 const formatText = (value: unknown): string =>
-  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
     ? String(value)
     : '';
 
 function setNativeValue(element: FormField, value: unknown): void {
   if (element.type === 'file') {
     // Browsers only allow emptying a file input.
-    if (!Array.isArray(value) || !value.length) element.value = '';
+    if (!(value as { length?: number } | null)?.length) element.value = '';
     return;
   }
   if (element.tagName === 'SELECT' && element.multiple) {
     const chosen = new Set(Array.isArray(value) ? value.map(formatText) : []);
-    for (const option of element.options!) option.selected = chosen.has(option.value);
+    for (const option of element.options!)
+      option.selected = chosen.has(option.value);
     return;
   }
-  const text = formatText(value);
+  if (Number.isNaN(value)) return;
+  const text =
+    value instanceof Date ? formatLocalDate(value) : formatText(value);
   if (element.value !== text) element.value = text;
 }
 
 /** Shows a value in the elements of a group. */
-export function setFieldValue(group: FormFieldGroup, value: unknown): void {
+export function setFieldValue(
+  group: FormFieldGroup,
+  value: unknown,
+  rule?: WarFormFieldOptions,
+): void {
   const first = group.elements[0]!;
   if (isRadio(first)) {
-    for (const e of group.elements) e.checked = formatText(e.value) === formatText(value);
+    for (const e of group.elements)
+      e.checked = formatText(e.value) === formatText(value);
   } else if (isToggle(first)) {
     const chosen = Array.isArray(value) ? value.map(formatText) : undefined;
     for (const e of group.elements)
-      e.checked = chosen ? chosen.includes(formatText(toggleValue(e))) : value === true;
+      e.checked = chosen
+        ? chosen.includes(formatText(rule?.value ?? toggleValue(e)))
+        : value === true;
   } else if (NATIVE.has(first.tagName)) {
     for (const e of group.elements) setNativeValue(e, value);
   } else {

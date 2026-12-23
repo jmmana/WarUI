@@ -2,6 +2,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
+import { checkBranch } from './form-cleared.js';
 import { getFormDiff } from './form-diff.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { createKeptValues } from './form-kept-values.js';
@@ -11,6 +12,7 @@ import {
   parseCanonicalPath,
   setFormPathValue,
 } from './form-path.js';
+import type { WarFormPath } from './form-option-types.js';
 import type {
   WarFormDirtyOptions,
   WarFormResetFieldOptions,
@@ -52,7 +54,10 @@ export class FormWrites {
       for (const path of paths) this.#batched.add(path);
       return;
     }
-    for (const path of paths) this.#applyValue(path);
+    for (const path of paths) {
+      form.watchers.typing.delete(path);
+      this.#applyValue(path);
+    }
     if (isSilent) form.subscriptions.skip();
     form.syncState();
     if (!isSilent) form.emitChange(paths.length === 1 ? paths[0]! : '');
@@ -61,14 +66,17 @@ export class FormWrites {
 
   /** Writes one value from code, as if the user had typed it. */
   setValue(
-    name: string,
+    name: WarFormPath,
     value: unknown,
     options: boolean | WarFormSetOptions = {},
   ): void {
-    const { markTouched, markDirty, silent } =
+    const all =
       typeof options === 'boolean'
         ? ({ markTouched: options } as WarFormSetOptions)
         : options;
+    const { silent, shouldValidate } = all;
+    const markTouched = all.markTouched ?? all.shouldTouch;
+    const markDirty = all.markDirty ?? all.shouldDirty;
     const path = parseCanonicalPath(name);
     if (!path || !this.#isReachable(path)) return;
     const { values } = this.form;
@@ -77,11 +85,15 @@ export class FormWrites {
       setFormPathValue(values.initial, path, createFormCopy(value));
     if (values.set(path, value)) this.commit([path], silent);
     else this.form.syncState();
+    if (shouldValidate) checkBranch(this.form, path);
   }
 
   /** With `missingPaths="warn"`, a value is not written below an object that is not there. */
   #isReachable(path: string): boolean {
-    if (this.form.host.missingPaths !== 'warn') return true;
+    const { host } = this.form;
+    const isStrict =
+      host.missingPaths === 'warn' || host.createMissingContainers === false;
+    if (!isStrict) return true;
     const end = Math.max(path.lastIndexOf('.'), path.lastIndexOf('['));
     const parent =
       end > 0
@@ -174,6 +186,7 @@ export class FormWrites {
       for (const touched of values.touched)
         if (isTarget(touched)) values.touched.delete(touched);
     if (!options.keepError) checks.drop(isTarget);
+    if ('defaultValue' in options) values.setStart(path, options.defaultValue);
     const next = createFormCopy(values.getInitial(path));
     if (options.keepDirty || !values.set(path, next))
       return this.form.syncState();
@@ -257,6 +270,7 @@ export class FormWrites {
   }
 
   renderAll(): void {
+    this.form.watchers.typing.clear();
     this.form.forgetFields();
     for (const group of this.form.groups) this.#renderValue(group);
   }

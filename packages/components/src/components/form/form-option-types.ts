@@ -7,17 +7,104 @@ export type WarFormComparator =
   | 'numeric'
   | ((first: unknown, second: unknown) => boolean);
 
+/** What `parse` is told about the field. */
+export interface WarFormParseContext {
+  path: string;
+  /** What the form holds before this text. */
+  previous: unknown;
+}
+
+/** What `register()` gives to spread onto a native control. */
+export interface WarFormRegistration {
+  name: string;
+  /** Sets `name` on the control; null or undefined is ignored. */
+  ref: (element: Element | null | undefined) => void;
+  onChange: () => void;
+  onBlur: () => void;
+}
+
+/** What a field subscriber is told. */
+export interface WarFormFieldSubscription {
+  value: unknown;
+  dirty: boolean;
+  touched: boolean;
+  /** The first message shown for the field. */
+  error: string | undefined;
+}
+
+export type WarFormFieldSlice = keyof WarFormFieldSubscription;
+
+export interface WarFormSubscribeFieldOptions {
+  /** The parts that count as a change; all four by default. */
+  slices?: readonly WarFormFieldSlice[];
+}
+
+export interface WarFormWatchOptions {
+  /** The patterns, instead of the first argument of `watch`. */
+  paths?: readonly string[];
+  /** Only a new value at a matched path counts, not a change inside it. */
+  exact?: boolean;
+  /** Makes the result from the matched values, by path. */
+  compute?: (values: Record<string, unknown>) => unknown;
+  /** How results compare: `reference` (default), `shallow`, `deep` or yours. */
+  equality?:
+    | 'reference'
+    | 'shallow'
+    | 'deep'
+    | ((first: unknown, second: unknown) => boolean);
+  /** Also calls the listener once at the start. */
+  immediate?: boolean;
+}
+
+/** `keep-all` (default), `keep-value` (no messages or rules) or `remove`. */
+export type WarFormUnmountPolicy = 'keep-all' | 'keep-value' | 'remove';
+
+export interface WarFormUnregisterOptions {
+  keepValue?: boolean;
+  keepError?: boolean;
+  /** Keeps the start, so the removed value still counts as a change. */
+  keepDirty?: boolean;
+}
+
+/** A path as text, or as its keys: `['feature.flags']` is one key. */
+export type WarFormPath = string | readonly string[];
+
+/** `controlled` tells field subscribers of each keystroke, `uncontrolled` on change. */
+export type WarFormFieldMode = 'controlled' | 'uncontrolled';
+
 export interface WarFormFieldOptions {
+  /** When field subscribers hear of typing; `defaultFieldMode` when absent. */
+  mode?: WarFormFieldMode;
+  /** The value the field starts with when the form gives none. */
+  defaultValue?: unknown;
+  /** `auto` (default): one box is a boolean, several are a list. */
+  checkboxMode?: 'auto' | 'boolean' | 'array';
+  /** What a ticked box of this path stands for in a list. */
+  value?: unknown;
+  /** The text as a number; NaN and a field error when it is none. */
+  valueAsNumber?: boolean;
+  /** A date input as a Date at local midnight. */
+  valueAsDate?: boolean;
+  /** What an empty field holds. */
+  emptyAs?: '' | null | undefined;
+  /** Holds the text without surrounding spaces; the field keeps them. */
+  trim?: boolean;
   /** When two values count as the same for dirty state. */
   isEqual?: WarFormComparator;
-  /** What the field shows to what the form holds; return undefined when it cannot. */
-  parse?: (display: unknown) => unknown;
-  /** What the form holds to what the field shows. */
+  /** What the field shows to what the form holds; a throw or undefined is an error. */
+  parse?: (display: unknown, context: WarFormParseContext) => unknown;
+  /** What the form holds to what the field shows; never stored. */
   format?: (value: unknown) => unknown;
-  /** `blur` (default) or `input`: when typed text is formatted again. */
-  formatOn?: 'blur' | 'input';
+  /** `blur` (default), `change` or `never`: when typed text is formatted again. */
+  formatOn?: 'change' | 'blur' | 'never';
+  /** False leaves the caret where the browser puts it after formatting. */
+  preserveCaret?: boolean;
   /** The message when `parse` cannot read the field. */
   parseMessage?: string;
+  /** What stays of the field when it leaves the page. */
+  unmountPolicy?: WarFormUnmountPolicy;
+  /** False warns when a second element takes this path; true by default. */
+  shared?: boolean;
   /** Overrides `keepValuesOnUnmount` for this field. */
   keepValueOnUnmount?: boolean;
 }
