@@ -1,5 +1,30 @@
 import type { MarkdownSpec } from './markdown-editor-specs.js';
 
+/** Shows the exported HTML under the editor, with a link to download it. */
+async function showExport(
+  editor: HTMLElement,
+  options: Record<string, boolean>,
+): Promise<void> {
+  const run = (
+    editor as unknown as { getPreviewHtml(o: object): Promise<string> }
+  ).getPreviewHtml(options);
+  const html = await run;
+  const doc = editor.ownerDocument;
+  const box = doc.createElement('div');
+  box.dataset['role'] = 'export';
+  const code = doc.createElement('pre');
+  code.style.cssText = 'max-block-size: 16rem; overflow: auto';
+  code.tabIndex = 0;
+  code.textContent = html;
+  const link = doc.createElement('a');
+  link.download = 'preview.html';
+  link.href = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+  link.textContent = 'Download preview.html';
+  box.append(link, code);
+  editor.parentElement?.querySelector('[data-role="export"]')?.remove();
+  editor.after(box);
+}
+
 export const markdownSpecsA10: Record<string, MarkdownSpec> = {
   'MARK-A10-F03': [
     'Incremental Block-Level Rendering',
@@ -102,6 +127,23 @@ export const markdownSpecsA10: Record<string, MarkdownSpec> = {
         },
       },
       events: ['war-previewstart', 'war-previewrender', 'war-previewerror'],
+    },
+  ],
+  'MARK-A10-F20': [
+    'Export Preview as HTML',
+    '`getPreviewHtml()` gives the preview as a fragment, or as a whole page with `standalone`, sanitised like the preview. `includeSourceMap` keeps the source attributes and `embedImages` writes the pictures into it.',
+    {
+      value: '# Release notes\n\n- [x] Done\n\n| Name | Count |\n| --- | ---: |\n| One | 1 |\n',
+      attributes: [['mode', 'split']],
+      actions: {
+        Fragment: (e) => void showExport(e, {}),
+        'Whole page': (e) => void showExport(e, { standalone: true }),
+        'With source map': (e) =>
+          void showExport(e, { includeSourceMap: true }),
+        'Embed pictures': (e) => void showExport(e, { embedImages: true }),
+        'Without styles': (e) =>
+          void showExport(e, { standalone: true, inlineStyles: false }),
+      },
     },
   ],
 };

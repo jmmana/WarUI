@@ -48,6 +48,7 @@ export type {
   WarMarkdownEditorScrollState,
   WarMarkdownEditorViewState,
   WarMarkdownEditorPreviewStats,
+  WarMarkdownEditorExportOptions,
   WarMarkdownEditorKeyBindings,
   WarMarkdownEditorShortcutDetail,
 } from './markdown-editor-types.js';
@@ -95,6 +96,7 @@ export {
  * @fires {CustomEvent} war-previewstart - A preview render began (detail: reason, version).
  * @fires {CustomEvent} war-previewerror - A preview render failed; the last preview stays (detail: error, value, reason, version).
  * @fires {CustomEvent} war-previewrender - The preview was rendered (detail: duration and block stats, reason, version).
+ * @fires {CustomEvent} war-exportwarning - getPreviewHtml() could not embed some pictures (detail: urls).
  * @fires {CustomEvent} war-linkclick - Cancelable; a link in the preview was activated.
  * @fires {CustomEvent} war-editattempt - An edit was refused because the editor is read-only.
  * @fires {CustomEvent} war-splitratiochange - The split divider was moved and released.
@@ -142,6 +144,10 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
     toolbar: {
       props: ['toolbar'],
       load: () => import('./features/toolbar.js'),
+    },
+    export: {
+      props: {},
+      load: () => import('./features/export.js'),
     },
     views: {
       props: { mode: undefined, defaultMode: 'source' },

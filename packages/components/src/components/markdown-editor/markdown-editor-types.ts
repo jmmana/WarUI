@@ -120,6 +120,20 @@ export interface WarMarkdownEditorViewState {
   length: number;
 }
 
+/** What `getPreviewHtml()` puts in the HTML. */
+export interface WarMarkdownEditorExportOptions {
+  /** A whole document with a title and a language instead of a fragment. */
+  standalone?: boolean;
+  /** Adds the preview's styles; on by default for a standalone document. */
+  inlineStyles?: boolean;
+  /** Keeps the attributes that map the HTML back to the source. */
+  includeSourceMap?: boolean;
+  /** Writes pictures into the HTML; those that cannot be read keep their address. */
+  embedImages?: boolean;
+  /** How long to wait for one picture, in milliseconds. */
+  timeoutMs?: number;
+}
+
 export interface WarMarkdownEditorPreviewStats {
   durationMs: number;
   blocks: number;

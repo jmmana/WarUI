@@ -1,3 +1,6 @@
+import type * as ExportFeature from './features/export.js';
+import type { WarMarkdownEditorExportOptions } from './markdown-editor-types.js';
+import { loadFeature } from '../../base/features.js';
 import { isMac } from './markdown-editor-constants.js';
 import { getHTML } from './markdown-editor-content.js';
 import {
@@ -230,6 +233,15 @@ export class MarkdownEditorStateBase extends WarElement {
    */
   toggleTask(line: number): boolean | undefined {
     return toggleTask(getMarkdownEditorHost(this), line);
+  }
+
+  /** The preview as HTML to take elsewhere: a fragment, or a whole page with `standalone`. */
+  async getPreviewHtml(
+    options?: WarMarkdownEditorExportOptions,
+  ): Promise<string> {
+    const module = await loadFeature<typeof ExportFeature>(this, 'export');
+    if (!module) throw new Error('The export did not load. Try again.');
+    return module.getPreviewHtml(getMarkdownEditorHost(this), options);
   }
 
   /** The sanitised HTML the preview shows for the current value. */
