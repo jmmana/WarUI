@@ -118,6 +118,7 @@ describe('week value serialization', () => {
     const { picker } = await mount({
       mode: 'week',
       valueFormat: 'week',
+      firstDayOfWeek: 0,
       value: '2024-12-29',
     });
     expect(picker.getValue()).toEqual(expected);
@@ -138,7 +139,22 @@ describe('week value serialization', () => {
         const { picker } = await mount({
           mode: 'week',
           valueFormat: 'week',
-          weekStartsOn: firstDay,
+          firstDayOfWeek: firstDay,
+          value,
+        });
+        expect(picker.getValue(), value).toEqual(expected);
+      }
+    },
+  );
+
+  it.each(['en-US', 'en-GB'])(
+    'keeps Friday and Sunday in their week in %s',
+    async (locale) => {
+      for (const value of ['2025-01-03', '2025-01-05']) {
+        const { picker } = await mount({
+          mode: 'week',
+          valueFormat: 'week',
+          locale,
           value,
         });
         expect(picker.getValue(), value).toEqual(expected);
@@ -151,7 +167,7 @@ describe('week value serialization', () => {
       const { picker } = await mount({
         mode: 'week',
         valueFormat: 'week',
-        weekStartsOn,
+        firstDayOfWeek: weekStartsOn,
         value: '2025-W01',
       });
       expect(picker.getValue(), String(weekStartsOn)).toEqual(expected);
