@@ -5,21 +5,19 @@ export default lineChartExample({
   title: 'Threshold fill',
   description: 'One colour above a value, another below.',
   expectedBehavior: 'The fill colour flips at 90 000.',
-  code: '  area: { threshold: { value: 90000, above: a, below: b } },',
+  code: "  area: { threshold: 90000 }, negativeStrokeColor: 'var(--war-color-danger)',",
   props: {
     series: [
       {
         yField: 'net',
         name: 'Net',
         area: {
-          baseline: 90000,
+          threshold: 90000,
           opacity: 0.5,
-          threshold: {
-            value: 90000,
-            above: 'var(--war-color-success)',
-            below: 'var(--war-color-danger)',
-          },
+          positiveColor: 'var(--war-color-success)',
+          negativeColor: 'var(--war-color-danger)',
         },
+        negativeStrokeColor: 'var(--war-color-danger)',
       },
     ],
     setup: (chart, target) => {},

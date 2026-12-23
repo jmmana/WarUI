@@ -209,7 +209,7 @@ export function renderGrids(scene: LineScene): {
   const rows =
     isFirstUnused && domain2 ? domain2.ticks.map(yAt2) : domain.ticks.map(yAt);
   const gridY = yGrid.visible
-    ? renderGridLines(chart, 'y', rows, yGrid, chart.plot)
+    ? renderGridLines(chart, 'y', rows, yGrid, chart.plotBox)
     : nothing;
   const gridX = xGrid.visible
     ? renderGridLines(
@@ -217,7 +217,7 @@ export function renderGrids(scene: LineScene): {
         'x',
         scene.time?.grid ?? cats.map((_, i) => xAt(i)),
         xGrid,
-        chart.plot,
+        chart.plotBox,
       )
     : nothing;
   return { gridY, gridX };
@@ -261,6 +261,7 @@ export function renderSeriesFills(
         gid,
         dom,
         at,
+        xAt,
         top,
         ph,
       })

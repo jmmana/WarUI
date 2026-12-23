@@ -72,7 +72,10 @@ export function getValueText(
   domain: Domain,
 ): string {
   const placeholder = chart.tooltip?.placeholder ?? '—';
-  if (!point || point.raw === null) return placeholder;
+  // A banded series has its area code: the domain already asked for it. Only a
+  // look: a request from every table cell would redraw once per cell.
+  const area = s.isApplied && !s.format ? lineParts.area : undefined;
+  if (!point || (point.raw === null && !area)) return placeholder;
   // Each series is written as its own axis writes numbers; values, not powers.
   const isSecond = s.axis === 'y2';
   const labels = isSecond ? chart.y2Axis?.labels : chart.yAxis?.labels;
@@ -85,10 +88,8 @@ export function getValueText(
       { ...scale, format: undefined, ticks: [value] },
       labels,
     );
-  // Only a look: the update asked for the area code, and once is enough. A
-  // request from every table cell would redraw the chart once per cell.
-  const area = s.bands.length && !s.format ? lineParts.area : undefined;
-  if (area) return area.getBandText(chart, s, point, write);
+  if (area) return area.getBandText(chart, s, point, write, placeholder);
+  if (point.raw === null) return placeholder;
   if (s.format) return s.format(point.raw);
   if (s.precision !== undefined || s.unit)
     return `${point.raw.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`;

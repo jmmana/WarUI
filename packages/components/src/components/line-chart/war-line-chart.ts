@@ -20,41 +20,7 @@ import { lineChartStyles } from './line-chart-styles.js';
 import { registerMessages } from '../../base/messages.js';
 import { render } from './line-chart-template.js';
 
-export type {
-  WarLineChartGrid,
-  WarLineChartYAxis,
-  WarLineChartXAxis,
-  WarLineChartTimeUnit,
-  WarLineChartLineStyle,
-  WarLineChartPadding,
-  WarLineChartStripes,
-  WarLineChartTickStyle,
-  WarLineChartMinorTicks,
-  WarLineChartAxisTitle,
-  WarLineChartEmphasis,
-  WarLineChartSeriesEmphasis,
-  WarLineChartBandPayload,
-  WarLineChartValueGrid,
-  WarLineChartTooltip,
-  WarLineChartAccessibility,
-  WarLineChartAxis,
-  WarLineChartResizeDetail,
-  WarLineChartSize,
-  WarLineChartSeries,
-  WarLineChartSeriesState,
-  WarLineChartStroke,
-  WarLineChartStrokeSide,
-  WarLineChartDash,
-  WarLineChartMissing,
-  WarLineChartMarkers,
-  WarLineChartDataOptions,
-  WarLineChartCurve,
-  WarLineChartPalette,
-  WarLineChartColorAssignment,
-  WarLineChartPoint,
-  WarLineChartIssue,
-  WarLineChartResolvedSeries,
-} from './line-chart-types.js';
+export type * from './line-chart-types.js';
 
 registerMessages('line-chart', 'en', lineChartEnglish);
 
@@ -80,6 +46,8 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @csspart tooltip - The shared tooltip.
  * @csspart legend - The legend.
  * @csspart legend-band - A legend entry of a labelled band.
+ * @csspart interval-keys - The levels of `intervals`.
+ * @csspart range-handle - The start of an `xRange`.
  * @csspart flow-toggle - The button that pauses flowing dashes.
  */
 export class WarLineChart extends LineChartPropertiesBase {
@@ -187,10 +155,7 @@ export class WarLineChart extends LineChartPropertiesBase {
     ) {
       this.warnedName = 'x';
       this.emit('a11y-warning', { code: 'missing-name' });
-      devWarn(
-        'war-line-chart',
-        'set `label`, `title` or `accessibility.label` to name the chart.',
-      );
+      devWarn('war-line-chart', 'set `label` or `title`.');
     } else if (name) this.warnedName = '';
   }
 

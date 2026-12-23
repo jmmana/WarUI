@@ -1,5 +1,6 @@
 import type { LineChartHost } from '../line-chart-host.js';
 
+const original = new WeakMap<SVGPathElement, string>();
 const wired = new WeakSet<LineChartHost>();
 const told = new WeakMap<LineChartHost, string | null>();
 
@@ -54,10 +55,17 @@ function renderFillOpacity(chart: LineChartHost): void {
     const isActive = group.getAttribute('data-fill') === focus;
     const dim = focus !== undefined && !isActive ? options?.dimOpacity : '';
     group.style.opacity = String(dim ?? '');
-    for (const path of group.querySelectorAll<SVGPathElement>('path'))
-      path.style.fillOpacity = String(
-        (isActive ? options?.activeOpacity : '') ?? '',
-      );
+    for (const path of group.querySelectorAll<SVGPathElement>('path')) {
+      // The opacity the fill was drawn with comes back when the focus leaves.
+      const active = isActive ? options?.activeOpacity : undefined;
+      if (active !== undefined) {
+        if (!original.has(path)) original.set(path, path.style.fillOpacity);
+        path.style.fillOpacity = String(active);
+      } else if (original.has(path)) {
+        path.style.fillOpacity = original.get(path)!;
+        original.delete(path);
+      }
+    }
   }
 }
 

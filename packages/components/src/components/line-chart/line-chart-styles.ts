@@ -83,16 +83,7 @@ export const lineChartStyles = [
     .hit {
       fill: transparent;
     }
-    .fill-group.dimmed {
-      opacity: 0.25;
-    }
-    @media (forced-colors: active) {
-      .area,
-      .band {
-        fill: CanvasText;
-        fill-opacity: 0.15;
-      }
-    }
+    .fill-group.dimmed,
     .series.dimmed {
       opacity: 0.25;
     }
@@ -267,11 +258,6 @@ export const lineChartStyles = [
       clip: rect(0 0 0 0);
       white-space: nowrap;
       border: 0;
-    }
-    @media (forced-colors: active) {
-      .line {
-        stroke: CanvasText;
-      }
     }
   `,
 ];

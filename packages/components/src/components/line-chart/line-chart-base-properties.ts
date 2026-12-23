@@ -1,4 +1,11 @@
-import type { WarLineChartSeriesEmphasis } from './line-chart-fill-types.js';
+import type {
+  WarLineChartA11y,
+  WarLineChartCrosshair,
+  WarLineChartDefaults,
+  WarLineChartLegend,
+  WarLineChartPlot,
+  WarLineChartSeriesEmphasis,
+} from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
@@ -44,6 +51,10 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     hiddenIds: { state: true },
     emphasized: { state: true },
     emphasis: { converter: jsonConverter },
+    crosshair: { converter: jsonConverter },
+    a11y: { converter: jsonConverter },
+    defaults: { converter: jsonConverter },
+    plot: { converter: jsonConverter },
     dimmedIds: { state: true },
     selectedKeys: { state: true },
     keySeries: { state: true },
@@ -123,6 +134,15 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
   declare emphasis: WarLineChartSeriesEmphasis | undefined;
 
+  /** `enabled: false` hides the line at the active point. */
+  declare crosshair: WarLineChartCrosshair | undefined;
+  /** What fills become in forced colours or with `highContrast`. */
+  declare a11y: WarLineChartA11y | undefined;
+  /** Values every series starts from, such as `area.opacity`. */
+  declare defaults: WarLineChartDefaults | undefined;
+  /** `fillLayer: 'belowGrid'` puts the grid lines over the fills. */
+  declare plot: WarLineChartPlot | undefined;
+
   declare private dimmedIds: ReadonlySet<string> | undefined;
 
   declare private selectedKeys: ReadonlySet<string>;
@@ -131,7 +151,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare private announcement: string;
 
-  /** A promise, a function returning one, a subscribable or an async iterable that supplies data. */
+  /** A promise, its factory, a subscribable or an async iterable of data. */
   declare source: unknown;
 
   declare dataVersion: unknown;
@@ -147,8 +167,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare tooltip: WarLineChartTooltip | undefined;
 
-  declare legend:
-    boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
+  declare legend: boolean | WarLineChartLegend | undefined;
 
   /** `canvas` paints the lines and markers on a canvas; the rest stays SVG. */
   declare renderer: 'svg' | 'canvas' | undefined;

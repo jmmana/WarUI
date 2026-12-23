@@ -5,7 +5,7 @@ export default lineChartExample({
   title: 'Fill custom properties',
   description: 'Override --war-linechart-area-N in CSS.',
   expectedBehavior: 'The fill reads the custom property first.',
-  code: '  /* --war-linechart-area-1: ... */',
+  code: '  /* --war-line-area-color-1, --war-line-area-opacity */',
   props: {
     series: [{ yField: 'net', name: 'Net', area: true }],
     setup: (chart, target) => {},

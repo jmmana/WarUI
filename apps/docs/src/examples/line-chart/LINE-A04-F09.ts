@@ -9,18 +9,18 @@ export default lineChartExample({
   title: 'Band with its line',
   description: 'A range linked to its mean line with linkedTo.',
   expectedBehavior: 'One legend entry shows or hides the line and its band.',
-  code: "  { yField: 'net', noLine: true, linkedTo: 'mean', band: { low: 'lo', high: 'hi' } }",
+  code: "  { type: 'range', lowKey: 'lo', highKey: 'hi', linkedTo: 'mean' }",
   props: {
     data: monthly.map((r) => ({ ...r, lo: r.net * 0.85, hi: r.net * 1.15 })),
     series: [
       { id: 'mean', yField: 'net', name: 'Mean' },
       {
         id: 'range',
-        yField: 'net',
+        type: 'range',
         name: 'Range',
-        noLine: true,
         linkedTo: 'mean',
-        band: { low: 'lo', high: 'hi' },
+        lowKey: 'lo',
+        highKey: 'hi',
       },
     ],
     setup: (chart, target) => {
@@ -41,10 +41,8 @@ export default lineChartExample({
       });
       button(target, 'Toggle band opacity', () => {
         const range = chart.series!.find((s) => s.id === 'range')!;
-        const band = range.band as { opacity?: number };
-        change({
-          band: { ...band, opacity: band.opacity === 0.4 ? 0.15 : 0.4 },
-        });
+        const area = range.area as { opacity?: number } | undefined;
+        change({ area: { opacity: area?.opacity === 0.4 ? 0.2 : 0.4 } });
       });
     },
   },

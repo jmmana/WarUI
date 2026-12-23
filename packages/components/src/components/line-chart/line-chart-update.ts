@@ -125,5 +125,5 @@ export function applyUpdateChanges(
   if (chart.resolved.series.some((s) => s.area || s.bands.length))
     applyDrawPart(chart, 'area', () => chart.requestUpdate('linePart', 0));
   // Runs again when the part arrives; a second pass changes nothing.
-  lineParts.area?.applyLinkedBands(chart);
+  lineParts.area?.applyFillSeries(chart);
 }

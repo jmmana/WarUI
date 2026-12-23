@@ -86,7 +86,7 @@ export function renderLegendIcon(
   const rs = chart.resolved.series.find((x) => x.id === id);
   if (rs && (rs.area || rs.bands.length)) {
     const area = getLinePart(chart, 'area');
-    if (area) return area.renderFillSwatch(rs, color);
+    if (area) return area.renderFillSwatch(chart, rs, color);
   }
   const mk = rs?.markers;
   const plain =
@@ -151,7 +151,9 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               type="button"
               class="legend-item"
               aria-pressed=${e.visible ? 'true' : 'false'}
-              @click=${() => toggleSeries(chart, e.id)}
+              @click=${() =>
+                (chart.legend as { itemToggle?: boolean })?.itemToggle ===
+                  false || toggleSeries(chart, e.id)}
               @mouseenter=${() => (chart.emphasized = e.id)}
               @mouseleave=${() => (chart.emphasized = undefined)}
               @focus=${() => (chart.emphasized = e.id)}

@@ -10,7 +10,7 @@ export function setHidden(chart: LineChartHost, ids: Iterable<string>): void {
 export function isSeriesVisible(chart: LineChartHost, id: string): boolean {
   // Read the hidden set, not the last render, so two calls in a row agree.
   const found = chart.resolved.series.find((s) => s.id === id);
-  return !!found && !found.isOff && !chart.hiddenIds.has(id);
+  return !!found && found.def?.visible !== false && !chart.hiddenIds.has(id);
 }
 
 /** Show series for the line chart. */

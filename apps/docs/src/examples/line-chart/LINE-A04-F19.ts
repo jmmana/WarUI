@@ -1,4 +1,4 @@
-import { lineChartExample } from '../../lib/line-chart-example.js';
+import { button, lineChartExample } from '../../lib/line-chart-example.js';
 
 export default lineChartExample({
   featureId: 'LINE-A04-F19',
@@ -11,6 +11,11 @@ export default lineChartExample({
       { yField: 'net', name: 'Net', area: { layer: 'above', opacity: 0.15 } },
       { yField: 'cost', name: 'Cost', area: true },
     ],
-    setup: (chart, target) => {},
+    setup: (chart, target) => {
+      button(target, 'Grid over fills', () => {
+        const isUnder = chart.plot?.fillLayer === 'belowGrid';
+        chart.plot = { fillLayer: isUnder ? 'aboveGrid' : 'belowGrid' };
+      });
+    },
   },
 });

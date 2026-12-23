@@ -80,14 +80,14 @@ export function getIndexAt(
   if (!n) return undefined;
   const box = svgEl.getBoundingClientRect();
   const scale = box.width ? chart.chartWidth / box.width : 1;
-  const x = (clientX - box.left) * scale - chart.plot.left;
+  const x = (clientX - box.left) * scale - chart.plotBox.left;
   const near = getTimePart(chart)?.getNearestIndex(chart, x);
   if (near !== undefined) return near;
   const edge = chart.xAxis?.placement === 'edge';
   const i =
     edge && n > 1
-      ? Math.round((x / chart.plot.width) * (n - 1))
-      : Math.floor((x / chart.plot.width) * n);
+      ? Math.round((x / chart.plotBox.width) * (n - 1))
+      : Math.floor((x / chart.plotBox.width) * n);
   return Math.max(0, Math.min(n - 1, i));
 }
 

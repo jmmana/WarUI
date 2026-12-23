@@ -70,3 +70,28 @@ export function emitCrossovers(chart: LineChartHost): void {
     chart.emit('crossover', { seriesId, ...crossings });
   }
 }
+
+/** One sentence of values per fill between two series that cross. */
+export function getCrossoverText(chart: LineChartHost) {
+  const { series, categories } = chart.resolved;
+  return series.flatMap((s) => {
+    const crossed = s.visible ? found.get(chart)?.get(s.id) : undefined;
+    const target = series.find((t) => t.id === crossed?.targetId);
+    if (!crossed?.positions.length || !target?.visible) return [];
+    return [
+      {
+        series: s.name,
+        target: target.name,
+        count: crossed.positions.length,
+        // Between two categories both are named.
+        positions: crossed.positions
+          .map(({ index }) =>
+            [...new Set([Math.floor(index), Math.ceil(index)])]
+              .map((at) => categories[at] ?? '')
+              .join('–'),
+          )
+          .join(', '),
+      },
+    ];
+  });
+}

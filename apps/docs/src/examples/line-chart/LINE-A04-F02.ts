@@ -7,6 +7,7 @@ export default lineChartExample({
   expectedBehavior: 'Buttons change the fill opacity.',
   code: '  area: { opacity: 0.4 },',
   props: {
+    defaults: { area: { opacity: 0.2 } },
     series: [{ id: 'net', yField: 'net', name: 'Net', area: { opacity: 0.2 } }],
     setup: (chart, target) => {
       for (const o of [0.1, 0.3, 0.6])
