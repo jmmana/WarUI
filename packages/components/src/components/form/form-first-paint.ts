@@ -14,6 +14,7 @@ export function renderStartValues(form: WarForm): void {
         ? value.includes(field.value)
         : value === true;
     else if (field.type === 'radio') field.checked = field.value === value;
-    else if (typeof value !== 'object') field.value = String(value);
+    else if (typeof value === 'string' || typeof value === 'number')
+      field.value = String(value);
   }
 }
