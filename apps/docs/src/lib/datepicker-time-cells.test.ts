@@ -226,3 +226,19 @@ test('A10-F12 disabled reason', async () => {
   expect(off(cell)).toBe(true);
   expect(cell.getAttribute('aria-label')).toBeTruthy();
 });
+
+test('the clock dial picks an hour on either ring and then the minutes', async () => {
+  const { el, all, text, log } = await open('DATE-A07-F12');
+  // The marks are SVG: they have no click().
+  const tap = async (s: string) => {
+    all(s)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await el.updateComplete;
+  };
+  const marks = () => all('.mark').map((mark) => mark.dataset.value);
+  expect(marks()).toHaveLength(24);
+  await tap('.mark[data-value="15"]');
+  expect(text('[part=clock-hour]')).toBe('15');
+  expect(log()).toContain('clock-view-change {"view":"minute","previousView":"hour"}');
+  await tap('.mark[data-value="25"]');
+  expect(String(el.getValue())).toContain('15:25');
+});

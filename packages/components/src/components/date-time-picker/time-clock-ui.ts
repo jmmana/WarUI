@@ -12,6 +12,8 @@ export interface ClockContext {
   preview: number | undefined;
   h12: boolean;
   inner: boolean;
+  /** Outer ring 0-11, inner ring 12-23. */
+  split: boolean;
   pm: boolean;
   withSeconds: boolean;
   locked: boolean;
@@ -47,7 +49,9 @@ export interface ClockContext {
 function computeClockLabels(c: ClockContext): { value: number; text: string; r: number }[] {
   const labels: { value: number; text: string; r: number }[] = [];
   for (let i = 0; i < 12; i++) {
-    if (c.unit === 'hour') {
+    if (c.unit === 'hour' && c.split) {
+      labels.push({ value: i, text: String(i), r: 38 }, { value: i + 12, text: String(i + 12), r: 24 });
+    } else if (c.unit === 'hour') {
       const outer = i === 0 ? 12 : i;
       labels.push({
         value: c.h12 || !c.inner ? outer : outer,
@@ -203,7 +207,9 @@ function renderClockDial(c: ClockContext, current: number | undefined): Template
     current === undefined ? undefined : c.unit === 'hour' ? current : current;
   const innerHand =
     c.unit === 'hour' && !c.h12 && c.inner && handValue !== undefined
-      ? handValue === 0 || handValue > 12
+      ? c.split
+        ? handValue >= 12
+        : handValue === 0 || handValue > 12
       : false;
   const tip =
     handValue === undefined

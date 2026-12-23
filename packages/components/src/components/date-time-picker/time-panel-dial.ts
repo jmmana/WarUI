@@ -10,6 +10,8 @@ export class TimePanelDial extends TimePanelColumnKeys {
     if (rect.width === 0) return undefined;
     const dx = event.clientX - (rect.left + rect.width / 2);
     const dy = event.clientY - (rect.top + rect.height / 2);
+    // At the centre there is no direction to read.
+    if (Math.hypot(dx, dy) < rect.width * 0.05) return undefined;
     const angle = pointAngle(dx, dy);
     const o = this.host.options();
     if (this.unit === 'hour') {
@@ -17,7 +19,7 @@ export class TimePanelDial extends TimePanelColumnKeys {
       const inner =
         this.host.hourCycle() === 'h23' && o.clockInnerRing && dist < 0.62;
       const pm = (this.host.parts()?.hour ?? 0) >= 12;
-      return angleHour(angle, inner, pm);
+      return angleHour(angle, inner, pm, this.splitHours());
     }
     const steps = this.host.steps();
     const step =
@@ -144,7 +146,10 @@ export class TimePanelDial extends TimePanelColumnKeys {
     else if (key === 'End') want = max;
     else if (key === 'Enter' || key === ' ') {
       event.preventDefault();
-      if (cur !== undefined) this.commit(unit, cur);
+      if (cur === undefined) return;
+      this.commit(unit, cur);
+      // Enter goes on to the minutes even without auto-advance.
+      if (unit === 'hour') this.setUnit('minute');
       return;
     } else return;
     event.preventDefault();
@@ -203,9 +208,13 @@ export class TimePanelDial extends TimePanelColumnKeys {
         : unit === 'minute'
           ? h.t('minutes', 'Minutes')
           : h.t('seconds', 'Seconds');
+    const clockText = unit === 'hour' && o.clockAccessibleMode === 'slider';
     const text =
       shown === undefined
         ? h.t('emptySegment', 'Empty')
+        : clockText
+          ? h.t('clockHourValue', `${shown} o'clock`, { hour: String(shown) }) +
+            (h12 ? ` ${(parts?.hour ?? 0) >= 12 ? h.periods().pm : h.periods().am}` : '')
         : h12
           ? `${shown} ${(parts?.hour ?? 0) >= 12 ? h.periods().pm : h.periods().am}`
           : `${shown} ${name.toLowerCase()}`;

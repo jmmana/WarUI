@@ -1,3 +1,4 @@
+import { registerWarDateTimePickerTimePanel } from '@warlockcode/warui';
 import type { Feature } from './datetime-feature.js';
 import type { Harness } from './datetime-example.js';
 
@@ -5,6 +6,12 @@ const watch = (h: Harness, names: readonly string[]) => {
   for (const name of names)
     h.el.addEventListener(`war-${name}`, (e) => {
       h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
+    });
+};
+const options = (h: Harness, prop: 'hourCycle' | 'minuteStep', values: readonly unknown[]) => {
+  for (const value of values)
+    h.button(`${prop}: ${String(value)}`, () => {
+      Object.assign(h.el, { [prop]: value });
     });
 };
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
@@ -51,6 +58,31 @@ export const timeCellDemos: Record<string, Feature> = {
     title: 'Step intervals',
     behaviour: 'Minutes advance in steps of 30.',
     props: timed({ minuteStep: 30 }),
+  },
+  'DATE-A07-F12': {
+    title: 'Clock-face (analog dial) entry',
+    behaviour:
+      'A dial picks the hour and then the minutes by tap, drag or arrow keys. It needs registerWarDateTimePickerTimePanel(). Names used elsewhere map to: timePresentation "clock" is timeView, viewChange is the war-clock-view-change event.',
+    props: timed({
+      mode: 'time',
+      format: 'HH:mm',
+      minuteStep: 5,
+      timeView: 'clock',
+      clockInnerRing: true,
+      clockInnerHours: '12-23',
+      clockAccessibleMode: 'slider',
+      clockAutoAdvance: true,
+    }),
+    setup: (h) => {
+      registerWarDateTimePickerTimePanel();
+      h.el.requestUpdate();
+      options(h, 'hourCycle', ['h23', 'h12']);
+      options(h, 'minuteStep', [1, 5, 15]);
+      h.button('toggle auto-advance', () => {
+        h.el.clockAutoAdvance = !h.el.clockAutoAdvance;
+      });
+      watch(h, ['clock-view-change', 'value-change']);
+    },
   },
   'DATE-A07-F13': {
     title: 'Daily minimum and maximum time',
