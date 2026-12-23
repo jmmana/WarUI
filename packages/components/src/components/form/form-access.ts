@@ -2,7 +2,7 @@
 import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
 import type { FormFieldGroup } from './form-fields.js';
-import { removePathValue } from './form-path.js';
+import { applyPathRemoval } from './form-path.js';
 import type { WarFormValues } from './form-types.js';
 
 const set = new WeakMap<Element, Set<string>>();
@@ -50,6 +50,6 @@ export function getDisabledPaths(form: FormController): string[] {
 export function getSubmitValues(form: FormController): WarFormValues {
   const values = createFormCopy(form.values.current);
   if (!form.host.submitDisabled)
-    for (const path of getDisabledPaths(form)) removePathValue(values, path);
+    for (const path of getDisabledPaths(form)) applyPathRemoval(values, path);
   return values;
 }

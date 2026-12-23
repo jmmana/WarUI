@@ -33,7 +33,7 @@ it('FORM-A02-F21 keeps each row key when rows move', async () => {
   const root = createRoot(host);
   const settle = () =>
     act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
-  await act(async () => root.render(createElement(Rows)));
+  await act(() => Promise.resolve(root.render(createElement(Rows))));
   await settle();
   for (let tries = 0; list!.fields.length < 2 && tries < 100; tries++)
     await settle();
@@ -42,6 +42,6 @@ it('FORM-A02-F21 keeps each row key when rows move', async () => {
   await settle();
   expect(list!.fields.map((row) => row.key)).toEqual([keys[1], keys[0]]);
   expect(form!.getValue('tasks')).toEqual(['b', 'a']);
-  await act(async () => root.unmount());
+  await act(() => Promise.resolve(root.unmount()));
   host.remove();
 });

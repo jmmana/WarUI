@@ -37,6 +37,9 @@ registerMessages('form', 'en', {
 export type * from './form-types.js';
 export type { WarFormMessages };
 
+/** A property without an attribute. */
+const OWN = { attribute: false };
+
 /**
  * Values, validation, errors, submit and layout for the fields the page puts
  * inside it: native inputs and WarUI fields, matched by `name` (`address.city`,
@@ -95,18 +98,18 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   });
 
   static override properties = {
-    initialValues: { attribute: false },
+    initialValues: OWN,
     touchOn: { attribute: 'touch-on' },
     missingPaths: { attribute: 'missing-paths' },
-    onValuesChange: { attribute: false },
-    onReset: { attribute: false },
-    onBlur: { attribute: false },
-    onRestore: { attribute: false },
-    validators: { attribute: false },
-    validate: { attribute: false },
-    schema: { attribute: false },
-    submitHandler: { attribute: false },
-    messages: { attribute: false },
+    onValuesChange: OWN,
+    onReset: OWN,
+    onBlur: OWN,
+    onRestore: OWN,
+    validators: OWN,
+    validate: OWN,
+    schema: OWN,
+    submitHandler: OWN,
+    messages: OWN,
     validateOn: { attribute: 'validate-on', reflect: true },
     layout: { reflect: true },
     columns: { type: Number, reflect: true },
@@ -151,7 +154,6 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
 
   constructor() {
     super();
-    this.initialValues = undefined;
     this.touchOn = 'blur';
     this.missingPaths = 'create';
     this.onValuesChange = null;
@@ -160,7 +162,6 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     this.onRestore = null;
     this.validators = {};
     this.validate = null;
-    this.schema = undefined;
     this.submitHandler = null;
     this.messages = {};
     this.validateOn = 'submit';
@@ -273,16 +274,12 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   }
 
   override render() {
-    return html`${
-        this.hasFailed
-          ? html`<div part="load-error" role="alert">
-              ${this.#getText('formLoadError')}
-              <button part="retry" type="button" @click=${this.#loadCode}>
-                ${this.#getText('formRetry')}
-              </button>
-            </div>`
-          : nothing
-      }${this.notice}${this.renderFeature('errors')}<slot></slot>`;
+    const failure = this.hasFailed
+      ? // prettier-ignore
+        html`<div part="load-error" role="alert">${this.#getText('formLoadError')} <button part="retry" type="button" @click=${this.#loadCode}>${this.#getText('formRetry')}</button></div>`
+      : nothing;
+    // prettier-ignore
+    return html`${failure}${this.notice}${this.renderFeature('errors')}<slot></slot>`;
   }
 }
 

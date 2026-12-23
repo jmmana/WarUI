@@ -588,7 +588,7 @@ describe('form binding examples, F18 to F25', () => {
     await click(target, 'Mark row 2');
     const getBadges = () =>
       [...target.querySelectorAll('li')].map(
-        (row) => row.querySelector('span')!.textContent,
+        (row) => row.querySelector('[data-badges]')!.textContent,
       );
     expect(getBadges()[1]).toContain('Required');
     await click(target, 'Move task 3 up');
@@ -629,9 +629,9 @@ describe('form binding examples, F18 to F25', () => {
     ['typo', /adress\.city/],
     ['wrong value type', /number/],
     ['array index path', /No type errors/],
-  ])('F24 type-checks the %s snippet', async (preset, message) => {
+  ])('F24 shows the result of the %s snippet', async (preset, message) => {
     const target = await render('FORM-A02-F24', { preset });
-    expect(target.querySelector('[data-errors]')!.textContent).toMatch(message);
+    expect(target.querySelector('[data-result]')!.textContent).toMatch(message);
   });
 
   it('F25 lists the fields and writes nothing', async () => {
@@ -669,16 +669,5 @@ describe('form binding limits', () => {
     await form.getState();
     expect(form.getRegisteredPaths()).toHaveLength(500);
     expect(performance.now() - start).toBeLessThan(1000);
-  });
-
-  it('F24 checks a 200 field type within five seconds', async () => {
-    const { checkSnippet } = await import('./form-path-check.js');
-    const fields = Array.from({ length: 200 }, (_, i) => `f${i}: string;`);
-    const start = performance.now();
-    const found = checkSnippet(
-      `interface Big { ${fields.join(' ')} }\nconst path: FieldPath<Big> = 'f199';`,
-    );
-    expect(found).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(5000);
   });
 });

@@ -18,15 +18,17 @@ export const EMPTY_STATE = {
   submitCount: 0,
 };
 
+/** A path given as keys, as one text: dots and brackets in a key are escaped. */
+export const getPathText = (path: WarFormPath): string =>
+  typeof path === 'string'
+    ? path
+    : path.map((key) => key.replace(/[.[\]\\]/g, '\\$&')).join('.');
+
 /** A copy of the value at a simple path; undefined when there is none. */
-export function readFormValue(source: unknown, path: WarFormPath): unknown {
-  const parts =
-    typeof path === 'string'
-      ? path.replace(/\[(\d+)\]/g, '.$1').split(/(?<!\\)\./)
-      : path;
+export function getFormValue(source: unknown, path: string): unknown {
   let value = source;
-  for (const part of parts) {
-    const key = part.replaceAll('\\.', '.');
+  for (const part of path.replace(/\[(\d+)\]/g, '.$1').split(/(?<!\\)\./)) {
+    const key = part.replace(/\\(.)/g, '$1');
     value =
       typeof value === 'object' && value !== null && Object.hasOwn(value, key)
         ? (value as WarFormValues)[key]

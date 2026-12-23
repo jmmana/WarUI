@@ -2,7 +2,7 @@
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
-import { checkBranch } from './form-cleared.js';
+import { isBranchFound } from './form-cleared.js';
 import { getFormDiff } from './form-diff.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { createKeptValues } from './form-kept-values.js';
@@ -84,8 +84,12 @@ export class FormWrites {
     if (markDirty === false)
       setFormPathValue(values.initial, path, createFormCopy(value));
     if (values.set(path, value)) this.commit([path], silent);
-    else this.form.syncState();
-    if (shouldValidate) checkBranch(this.form, path);
+    else {
+      // A write from code formats the text even when the value is the same.
+      if (values.getRule(path)?.format) this.#applyValue(path);
+      this.form.syncState();
+    }
+    if (shouldValidate) isBranchFound(this.form, path);
   }
 
   /** With `missingPaths="warn"`, a value is not written below an object that is not there. */

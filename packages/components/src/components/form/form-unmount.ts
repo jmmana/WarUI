@@ -2,7 +2,9 @@
 import type { FormController } from './form-controller.js';
 import type { FormFieldGroup } from './form-fields.js';
 import { isRemovedItem } from './form-list-keys.js';
-import { parseCanonicalPath, removePathValue } from './form-path.js';
+import { parseCanonicalPath, applyPathRemoval } from './form-path.js';
+
+export { applyPathRemoval };
 import type {
   WarFormUnmountPolicy,
   WarFormUnregisterOptions,
@@ -18,10 +20,12 @@ function applyFieldRemoval(
   const { values, checks } = form;
   const from = values.getStart(path);
   const isTarget = (other: string) => isSameBranch(other, path);
-  if (!keepValue) removePathValue(values.current, path);
+  if (keepDirty && !keepValue && values.isFieldDirty(path))
+    values.keptDirty.add(path);
+  if (!keepValue) applyPathRemoval(values.current, path);
   // With `keepDirty` the start stays, so the path still counts as changed.
   if (!keepValue && !keepDirty && from !== undefined)
-    removePathValue(values.initial, from);
+    applyPathRemoval(values.initial, from);
   if (!keepValue && !keepDirty)
     for (const map of [values.defaults, values.touched])
       for (const other of [...map.keys()])
@@ -60,8 +64,13 @@ export function updateGoneFields(
     if (present.has(path) || isRemovedItem(values.lists, path)) return false;
     const policy = getUnmountPolicy(form, path);
     if (policy === 'keep-all') return false;
-    if (policy === 'remove') applyFieldRemoval(form, path);
-    else {
+    if (policy === 'remove') {
+      applyFieldRemoval(form, path);
+      // An element that comes back must not bring the removed text with it.
+      const group = previous.find((other) => other.path === path)!;
+      if (group.elements.every((element) => !element.isConnected))
+        values.write(group, undefined);
+    } else {
       // Only the value stays: no messages and no rules while it is away.
       values.detached.add(path);
       checks.drop((other) => isSameBranch(other, path));

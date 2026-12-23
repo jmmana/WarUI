@@ -48,7 +48,40 @@ const isSameResult = (
   return Object.is(first, second);
 };
 
-export function watchFormPaths(
+/** What the matched paths hold: with `exact`, the very objects. */
+function getWatched(
+  form: FormController,
+  patterns: readonly string[],
+  exact: boolean | undefined,
+): Map<string, unknown> {
+  const { current } = form.values;
+  return new Map(
+    patterns
+      .flatMap((pattern) => getMatchedPaths(current, pattern))
+      .map((path) => {
+        const value = getFormPathValue(current, path);
+        return [path, exact ? value : createFormCopy(value)];
+      }),
+  );
+}
+
+/** True when both runs matched the same paths with the same values. */
+const isUnchanged = (
+  old: Map<string, unknown>,
+  next: Map<string, unknown>,
+  exact: boolean | undefined,
+): boolean =>
+  old.size === next.size &&
+  [...next].every(
+    ([path, value]) =>
+      old.has(path) &&
+      (exact || typeof value !== 'object'
+        ? Object.is(old.get(path), value)
+        : isSameFormData(old.get(path), value)),
+  );
+
+/** Hears of the values the patterns match; returns how to stop. */
+export function createFormWatch(
   form: FormController,
   target: string | readonly string[],
   listener: WatchListener,
@@ -61,30 +94,7 @@ export function watchFormPaths(
   }: WarFormWatchOptions = {},
 ): () => void {
   const patterns = paths ?? (typeof target === 'string' ? [target] : target);
-  /** What the matched paths hold: with `exact`, the very objects. */
-  const read = (): Map<string, unknown> => {
-    const { current } = form.values;
-    return new Map(
-      patterns
-        .flatMap((pattern) => getMatchedPaths(current, pattern))
-        .map((path) => {
-          const value = getFormPathValue(current, path);
-          return [path, exact ? value : createFormCopy(value)];
-        }),
-    );
-  };
-  const isUnchanged = (
-    old: Map<string, unknown>,
-    next: Map<string, unknown>,
-  ): boolean =>
-    old.size === next.size &&
-    [...next].every(
-      ([path, value]) =>
-        old.has(path) &&
-        (exact || typeof value !== 'object'
-          ? Object.is(old.get(path), value)
-          : isSameFormData(old.get(path), value)),
-    );
+  const read = () => getWatched(form, patterns, exact);
   const createResult = (found: Map<string, unknown>): unknown => {
     const values = createFormCopy(Object.fromEntries(found));
     return compute ? compute(values) : values;
@@ -94,7 +104,7 @@ export function watchFormPaths(
   if (immediate) listener(result, undefined);
   return form.watchers.add(() => {
     const found = read();
-    if (isUnchanged(held, found)) return;
+    if (isUnchanged(held, found, exact)) return;
     held = found;
     const next = createResult(found);
     if (isSameResult(result, next, equality)) return;

@@ -79,6 +79,10 @@ const example: Example = {
             calls++;
             total = result as number;
             output.textContent = String(total);
+            // The panel was drawn before the watchers heard of the change.
+            const panel = target.querySelector('pre');
+            if (panel)
+              panel.textContent = JSON.stringify({ calls, total }, null, 2);
           },
           {
             exact: values['exact'] === true,

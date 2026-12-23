@@ -16,7 +16,7 @@ const PART =
 /** A bracket that looks like a number but is no index: `-1`, `1.5`, `01`. */
 const BAD_INDEX = /^(-|\d+\.|0\d)/;
 
-const unescapeKey = (text: string): string =>
+const parseEscapedKey = (text: string): string =>
   text.replace(/\\([.[\]\\'"])/g, '$1');
 
 /** The segments of a path, or undefined when it is empty, malformed or unsafe. */
@@ -40,11 +40,11 @@ export function parseFormPath(
       key = undefined;
     } else if (plain !== undefined) {
       if (key !== undefined) return undefined;
-      key = unescapeKey(plain);
+      key = parseEscapedKey(plain);
     } else {
       if (index !== undefined && BAD_INDEX.test(index)) return undefined;
       if (key !== undefined) segments.push(key);
-      key = quoted === undefined ? index : unescapeKey(quoted);
+      key = quoted === undefined ? index : parseEscapedKey(quoted);
     }
   }
   if (end !== text.length || key === undefined) return undefined;
@@ -52,7 +52,7 @@ export function parseFormPath(
 }
 
 /** One key as a path spells it: its dots, brackets and backslashes escaped. */
-export const escapePathSegment = (key: string): string =>
+export const formatPathSegment = (key: string): string =>
   key.replace(/[.[\]\\]/g, '\\$&');
 
 const isIndex = (segment: string): boolean =>
@@ -65,7 +65,7 @@ export function formatFormPath(segments: readonly unknown[]): string {
     const text = String(segment);
     if (isIndex(text) && path) path += `[${text}]`;
     else {
-      const key = escapePathSegment(text);
+      const key = formatPathSegment(text);
       path += path ? `.${key}` : key;
     }
   }
@@ -117,7 +117,7 @@ export function setFormPathValue(
 }
 
 /** Takes a path out of an object; an item of a list leaves a hole. */
-export function removePathValue(
+export function applyPathRemoval(
   source: Record<string, unknown>,
   path: string,
 ): void {
@@ -130,3 +130,5 @@ export function removePathValue(
   if (Array.isArray(parent)) parent[Number(key)] = undefined;
   else delete (parent as Record<string, unknown>)[key];
 }
+
+export { formatPathSegment as escapePathSegment };

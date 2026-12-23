@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldPath, FieldPathValue } from './form-path-types.js';
+import type {
+  WarFormFieldPath,
+  WarFormFieldPathValue,
+} from './form-path-types.js';
 import type { WarForm } from './war-form.js';
 
 interface Values {
@@ -7,9 +10,9 @@ interface Values {
   items: { qty: number }[];
 }
 
-const setValue = <P extends FieldPath<Values>>(
+const setValue = <P extends WarFormFieldPath<Values>>(
   path: P,
-  value: FieldPathValue<Values, P>,
+  value: WarFormFieldPathValue<Values, P>,
 ) => [path, value];
 
 describe('form path types', () => {

@@ -4,6 +4,7 @@ import type { WarFormRegistryEntry } from './form-option-types.js';
 import { getRegisteredPaths } from './form-rename.js';
 import { getUnmountPolicy } from './form-unmount.js';
 
+/** Every field with its binding, mode, policy and state, as read-only copies. */
 export function getFieldRegistry(
   form: FormController,
 ): readonly WarFormRegistryEntry[] {

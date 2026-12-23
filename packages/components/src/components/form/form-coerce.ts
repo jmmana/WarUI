@@ -32,7 +32,7 @@ export interface Coerced {
  * What a field shows, coerced by its rule: trim, then `emptyAs`, then number or
  * date. `isNumberStart` keeps a number field that started as a number a number.
  */
-export function coerceFieldValue(
+export function parseFieldValue(
   raw: unknown,
   element: FormField,
   rule: WarFormFieldOptions | undefined,

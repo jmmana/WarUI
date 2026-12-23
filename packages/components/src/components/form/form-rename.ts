@@ -5,7 +5,7 @@ import type { WarFormRenameOptions } from './form-option-types.js';
 import {
   getFormPathValue,
   parseCanonicalPath,
-  removePathValue,
+  applyPathRemoval,
   setFormPathValue,
 } from './form-path.js';
 
@@ -21,7 +21,7 @@ export function getRegisteredPaths(form: FormController): string[] {
 }
 
 /** Moves a map entry or set member to the new path. */
-function moveKey(
+function applyKeyMove(
   held: Map<string, unknown> | Set<string>,
   from: string,
   to: string,
@@ -36,7 +36,7 @@ function moveKey(
  * Moves a field to a new path, with its value and state unless `preserveValue`
  * is false. Throws when the new path is taken.
  */
-export function renameField(
+export function applyRename(
   form: FormController,
   oldName: string,
   newName: string,
@@ -52,26 +52,27 @@ export function renameField(
   const start = values.getStart(from) ?? from;
   if (preserveValue)
     for (const tree of [values.current, values.initial]) {
-      const held = getFormPathValue(tree, tree === values.current ? from : start);
-      if (held !== undefined)
-        setFormPathValue(tree, to, createFormCopy(held));
+      const held = getFormPathValue(
+        tree,
+        tree === values.current ? from : start,
+      );
+      if (held !== undefined) setFormPathValue(tree, to, createFormCopy(held));
     }
-  removePathValue(values.current, from);
-  removePathValue(values.initial, start);
+  applyPathRemoval(values.current, from);
+  applyPathRemoval(values.initial, start);
   if (preserveValue) {
-    moveKey(values.defaults, from, to);
-    moveKey(values.touched, from, to);
+    applyKeyMove(values.defaults, from, to);
+    applyKeyMove(values.touched, from, to);
   } else {
     values.defaults.delete(from);
     values.touched.delete(from);
   }
-  moveKey(form.refs, from, to);
+  applyKeyMove(form.refs, from, to);
   if (host.registered?.[from]) {
     const { [from]: rule, ...rest } = host.registered;
     host.registered = { ...rest, [to]: rule! };
   }
-  if (preserveValue)
-    form.checks.move((path) => (path === from ? to : path));
+  if (preserveValue) form.checks.move((path) => (path === from ? to : path));
   else form.checks.drop((path) => path === from);
   if (group) {
     group.path = to;

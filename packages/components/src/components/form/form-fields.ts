@@ -64,7 +64,7 @@ function isFieldElement(element: FormField): boolean {
 const warned = new WeakSet<Element>();
 
 /** A named custom element that shows no value cannot be bound: say why. */
-function warnUnreadable(element: FormField, name: string): void {
+function emitUnreadableWarning(element: FormField, name: string): void {
   if (!name || warned.has(element) || !element.localName.includes('-')) return;
   if (NOT_FIELD_TAGS.test(element.localName) || isUndefinedElement(element))
     return;
@@ -94,7 +94,7 @@ export function getFormFields(
     );
     if (!path) return;
     if (!isFieldElement(element) && !getValueProperty(path))
-      return warnUnreadable(element, name);
+      return emitUnreadableWarning(element, name);
     taken.add(element);
     const group = groups.get(path);
     if (group) group.push(element);

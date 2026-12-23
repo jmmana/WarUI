@@ -1,8 +1,10 @@
 /** The methods of war-form that only forward to the form code: their names are all that ships early. */
 import type { FormCalls } from './form-calls.js';
 import type { FormController } from './form-controller.js';
+import type { WarFormModelState } from './form-types.js';
 
 interface Host {
+  readonly formState: WarFormModelState;
   readonly loadedEngine: FormController | undefined;
   handleCall<T>(use: (engine: FormController) => T | Promise<T>): Promise<T>;
 }
@@ -11,70 +13,66 @@ interface Host {
 const LATER =
   'setTouched setValue setValues batch getState reset resetField setInitialValues ' +
   'checkValidity setErrors clearErrors submit unregister reloadInitialValues ' +
-  'undo redo exportState importState clearDraft setFieldElement clearField setFocus renameField setAdapted bindElement';
+  'undo redo exportState importState clearDraft clearField setFocus renameField bindElement';
 
 /** Methods that listen: they return how to stop. */
-const LISTEN = 'subscribe subscribeField watch addReader';
+const LISTEN = 'subscribe subscribeField watch';
 
-/** Reads that answer at once, and what each answers before the form code is here. */
-const NOW: Record<string, unknown> = {
-  isFieldDirty: false,
-  isFieldTouched: false,
-  getDirtyValues: {},
-  snapshot: undefined,
-  restore: false,
-  getErrors: {},
-  getDisplayValue: undefined,
-  getFieldElements: [],
-  getRegisteredPaths: [],
-  getFieldRegistry: [],
-  getRawValue: undefined,
-  getDefaultValue: undefined,
-  getFieldState: { dirty: false, touched: false, isLoadingDefault: false },
-  getArrayChanges: { added: [], removed: [], moved: [], modified: [] },
-};
+/** Reads that answer at once, grouped by what each answers before the form code is here. */
+const NOW: readonly (readonly [unknown, string])[] = [
+  [false, 'isFieldDirty isFieldTouched restore'],
+  [undefined, 'snapshot getDisplayValue getRawValue getDefaultValue'],
+  [{}, 'getDirtyValues getErrors'],
+  [[], 'getFieldElements getRegisteredPaths getFieldRegistry'],
+  [{ dirty: false, touched: false, isLoadingDefault: false }, 'getFieldState'],
+  [{ added: [], removed: [], moved: [], modified: [] }, 'getArrayChanges'],
+];
 
-const run = (engine: FormController, name: string, args: unknown[]): unknown =>
+const getCallResult = (
+  engine: FormController,
+  name: string,
+  args: unknown[],
+): unknown =>
   (engine.calls[name as keyof FormCalls] as (...list: unknown[]) => unknown)(
     ...args,
   );
 
-const defineCall = (
-  target: object,
-  name: string,
-  value: (this: Host, ...args: unknown[]) => unknown,
-): void => {
-  Object.defineProperty(target, name, {
-    value,
-    writable: true,
-    configurable: true,
-  });
-};
-
 /** Adds the forwarding methods to a prototype. */
-export function defineFormMethods(target: object): void {
+export function applyFormMethods(prototype: object): void {
+  const target = prototype as Record<string, unknown>;
   // Listening starts when the code is here; stopping works before that too.
   for (const name of LISTEN.split(' '))
-    defineCall(target, name, function (this: Host, ...args) {
+    target[name] = function (this: Host, ...args: unknown[]) {
       let stop: (() => void) | undefined;
       let isStopped = false;
       void this.handleCall((engine) => {
-        if (!isStopped) stop = run(engine, name, args) as () => void;
+        if (!isStopped) stop = getCallResult(engine, name, args) as () => void;
       });
       return () => {
         isStopped = true;
         stop?.();
       };
+    };
+  for (const name of 'isDirty isPristine isTouched isUntouched dirtyFields touchedFields'.split(
+    ' ',
+  ))
+    Object.defineProperty(target, name, {
+      get(this: Host) {
+        return this.formState[name as keyof WarFormModelState];
+      },
     });
   // Writes wait for the form code.
   for (const name of LATER.split(' '))
-    defineCall(target, name, function (this: Host, ...args) {
-      return this.handleCall((engine) => run(engine, name, args));
-    });
+    target[name] = function (this: Host, ...args: unknown[]) {
+      return this.handleCall((engine) => getCallResult(engine, name, args));
+    };
   // Reads answer at once, with a fresh copy of the fallback before the code is here.
-  for (const [name, fallback] of Object.entries(NOW))
-    defineCall(target, name, function (this: Host, ...args) {
-      const engine = this.loadedEngine;
-      return engine ? run(engine, name, args) : structuredClone(fallback);
-    });
+  for (const [fallback, names] of NOW)
+    for (const name of names.split(' '))
+      target[name] = function (this: Host, ...args: unknown[]) {
+        const engine = this.loadedEngine;
+        return engine
+          ? getCallResult(engine, name, args)
+          : structuredClone(fallback);
+      };
 }

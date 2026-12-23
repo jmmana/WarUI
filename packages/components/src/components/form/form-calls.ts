@@ -11,10 +11,10 @@ import { getFieldValue } from './form-fields.js';
 import { applyLaterDefault, isLater } from './form-async-default.js';
 import { setFocus } from './form-focus.js';
 import { getFieldRegistry } from './form-registry.js';
-import { getRegisteredPaths, renameField } from './form-rename.js';
+import { getRegisteredPaths, applyRename } from './form-rename.js';
 import type { FormField } from './form-fields.js';
-import { clearField } from './form-cleared.js';
-import { watchFormPaths, type WatchListener } from './form-watch.js';
+import { applyFieldClear } from './form-cleared.js';
+import { createFormWatch, type WatchListener } from './form-watch.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type {
   WarFormDirtyOptions,
@@ -26,6 +26,7 @@ import type {
   WarFormValues,
 } from './form-types.js';
 import type {
+  WarFormArrayOptions,
   WarFormExport,
   WarFormExportOptions,
   WarFormFieldOptions,
@@ -40,7 +41,7 @@ import type {
 export type FormCalls = ReturnType<typeof createFormCalls>;
 
 /** Keeps the options a field was registered with, and applies them. */
-function register(
+function applyRegistration(
   form: FormController,
   name: string,
   options: WarFormFieldOptions,
@@ -59,13 +60,14 @@ function register(
   values.forget(path);
   form.forgetFields();
   form.scan();
-  values.addDefault(path);
+  values.setDefault(path);
   form.syncState();
   if (isLater(later)) applyLaterDefault(form, path, later);
 }
 
-export function createFormCalls(form: FormController) {
-  const { writes, checks, extras, values } = form;
+/** The calls that change the form. */
+function createWriteCalls(form: FormController) {
+  const { writes, checks, extras } = form;
   return {
     setTouched: (path: string, isTouched = true) =>
       form.setTouched(path, isTouched),
@@ -95,7 +97,7 @@ export function createFormCalls(form: FormController) {
     unregister: (path: string, options?: WarFormUnregisterOptions) =>
       extras.unregister(path, options),
     clearField: (path: string, options?: WarFormSetOptions) =>
-      clearField(form, path, options),
+      applyFieldClear(form, path, options),
     reloadInitialValues: () => extras.initial.load(),
     undo: () => extras.history.undo(),
     redo: () => extras.history.redo(),
@@ -103,7 +105,13 @@ export function createFormCalls(form: FormController) {
       extras.exportState(options),
     importState: (json: string | WarFormExport) => extras.importState(json),
     clearDraft: () => extras.draft.clear(),
+  };
+}
 
+/** The reads of the whole form. */
+function createReadCalls(form: FormController) {
+  const { writes, checks, extras, values } = form;
+  return {
     isFieldDirty: (path: string) => values.isFieldDirty(path),
     isFieldTouched: (path: string) =>
       [...values.touched].some((other) => isSameBranch(other, path)),
@@ -115,9 +123,14 @@ export function createFormCalls(form: FormController) {
     getErrors: () => checks.errors,
     getDisplayValue: (path: string) => extras.getDisplayValue(path),
     getArrayChanges: (path: string) => extras.getArrayChanges(path),
+  };
+}
 
+/** The calls that bind, listen and move fields. */
+function createBindCalls(form: FormController) {
+  return {
     register: (path: string, options: WarFormFieldOptions) =>
-      register(form, path, options),
+      applyRegistration(form, path, options),
     syncPath: (name: string) => {
       const path = parseCanonicalPath(name);
       const group = form.groups.find((other) => other.path === path);
@@ -137,7 +150,7 @@ export function createFormCalls(form: FormController) {
       target: string | readonly string[],
       listener: WatchListener,
       options?: WarFormWatchOptions,
-    ) => watchFormPaths(form, target, listener, options),
+    ) => createFormWatch(form, target, listener, options),
     getFieldElements: (name: string) => {
       const path = parseCanonicalPath(name);
       const group = form.groups.find((other) => other.path === path);
@@ -145,24 +158,40 @@ export function createFormCalls(form: FormController) {
     },
     setFocus: (path: string, options?: WarFormFocusOptions) =>
       setFocus(form, path, options),
-    renameField: (
-      from: string,
-      to: string,
-      options?: WarFormRenameOptions,
-    ) => renameField(form, from, to, options),
+    renameField: (from: string, to: string, options?: WarFormRenameOptions) =>
+      applyRename(form, from, to, options),
     getRegisteredPaths: () => getRegisteredPaths(form),
     getFieldRegistry: () => getFieldRegistry(form),
-    setAdapted: (path: string, isAdapted: boolean) => {
-      form.adapted[isAdapted ? 'add' : 'delete'](path);
-    },
     bindElement: (element: FormField) => {
+      if (form.host.contains(element)) return;
       form.outer.add(element);
       form.scan();
     },
-    addReader: (read: () => void) => {
-      form.readers.add(read);
-      return () => void form.readers.delete(read);
+  };
+}
+
+/** What `fieldArray()` forwards to. */
+function createArrayCalls(form: FormController) {
+  const { extras } = form;
+  return {
+    setIdKey: (path: string, { idKey }: WarFormArrayOptions) => {
+      if (idKey === undefined) return;
+      extras.idKeys.set(path, idKey);
+      form.syncState();
     },
+    editArray: (path: string, name: string, args: unknown[]) => {
+      const create = form.arrays.edits[
+        name as keyof FormController['arrays']['edits']
+      ] as (...list: unknown[]) => never;
+      form.arrays.update(path, create(...args));
+    },
+  };
+}
+
+/** The reads of one field. */
+function createFieldCalls(form: FormController) {
+  const { values } = form;
+  return {
     getFieldState: (path: string) =>
       getFieldSubscription(form, parseCanonicalPath(path) ?? path),
     getValue: (path: WarFormPath) => {
@@ -176,12 +205,16 @@ export function createFormCalls(form: FormController) {
     },
     getDefaultValue: (path: string) =>
       createFormCopy(values.getInitial(parseCanonicalPath(path) ?? path)),
+  };
+}
 
-    editArray: (path: string, name: string, args: unknown[]) => {
-      const create = form.arrays.edits[
-        name as keyof FormController['arrays']['edits']
-      ] as (...list: unknown[]) => never;
-      form.arrays.update(path, create(...args));
-    },
+/** All that the methods of war-form forward to. */
+export function createFormCalls(form: FormController) {
+  return {
+    ...createWriteCalls(form),
+    ...createReadCalls(form),
+    ...createBindCalls(form),
+    ...createArrayCalls(form),
+    ...createFieldCalls(form),
   };
 }

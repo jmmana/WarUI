@@ -1,14 +1,14 @@
 /** The methods of war-form. Reads answer at once; writes wait for the form code. */
 import { getFeatureController, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
-import { defineFormMethods } from './form-methods.js';
-import { EMPTY_STATE, readFormValue } from './form-lookup.js';
+import { applyFormMethods } from './form-methods.js';
+import { EMPTY_STATE, getFormValue, getPathText } from './form-lookup.js';
 import type { FormController } from './form-controller.js';
 import type {
-  FieldPath,
-  FieldPathValue,
+  WarFormFieldPath,
+  WarFormFieldPathValue,
   Untyped,
-  WatchPath,
+  WarFormWatchPath,
 } from './form-path-types.js';
 import type {
   WarFormArrayOptions,
@@ -81,29 +81,12 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
     return Object.freeze({ ...EMPTY_STATE, values, initialValues: values });
   }
 
-  get isDirty(): boolean {
-    return this.formState.isDirty;
-  }
-
-  get isPristine(): boolean {
-    return this.formState.isPristine;
-  }
-
-  get isTouched(): boolean {
-    return this.formState.isTouched;
-  }
-
-  get isUntouched(): boolean {
-    return this.formState.isUntouched;
-  }
-
-  get dirtyFields(): Readonly<Record<string, unknown>> {
-    return this.formState.dirtyFields;
-  }
-
-  get touchedFields(): Readonly<Record<string, unknown>> {
-    return this.formState.touchedFields;
-  }
+  declare readonly isDirty: boolean;
+  declare readonly isPristine: boolean;
+  declare readonly isTouched: boolean;
+  declare readonly isUntouched: boolean;
+  declare readonly dirtyFields: Readonly<Record<string, unknown>>;
+  declare readonly touchedFields: Readonly<Record<string, unknown>>;
 
   /** A copy of the starting values. */
   getInitialValues(): WarFormValues {
@@ -116,7 +99,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   getValue(path: WarFormPath): unknown {
     const engine = this.loadedEngine;
     if (engine) return engine.calls.getValue(path);
-    return readFormValue(this.formState.values, path);
+    return getFormValue(this.formState.values, getPathText(path));
   }
 
   /** True when the field differs from its starting value. */
@@ -125,9 +108,9 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   declare isFieldTouched: (path: string) => boolean;
   declare setTouched: (path: string, isTouched?: boolean) => Promise<void>;
   /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
-  declare setValue: <P extends FieldPath<TValues>>(
+  declare setValue: <P extends WarFormFieldPath<TValues>>(
     path: P | readonly string[],
-    value: FieldPathValue<TValues, P>,
+    value: WarFormFieldPathValue<TValues, P>,
     options?: boolean | WarFormSetOptions,
   ) => Promise<void>;
   /** Empties a field, or all below a path, by type: `''`, false, null, `[]`. */
@@ -174,7 +157,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   declare submit: () => Promise<boolean>;
 
   static {
-    defineFormMethods(this.prototype);
+    applyFormMethods(this.prototype);
   }
 
   /**
@@ -184,14 +167,10 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   getValues(): WarFormValues;
   getValues(path: string): unknown;
   getValues(path?: string): unknown {
-    if (path !== undefined) {
-      this.loadedEngine?.readAll();
-      return this.getValue(path);
-    }
     const engine = this.loadedEngine;
-    if (!engine) return this.getInitialValues();
-    if (this.isConnected) engine.readAll();
-    return engine.getValues();
+    if (engine && this.isConnected) engine.readAll();
+    if (path !== undefined) return this.getValue(path);
+    return engine ? engine.getValues() : this.getInitialValues();
   }
 
   /** Hears each change, or only of what `select` takes; returns how to stop. */
@@ -214,7 +193,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   ) => () => void;
   /** Hears of paths, subtrees or `items.*.qty`, once per change or batch. */
   declare watch: (
-    paths: WatchPath<TValues> | readonly WatchPath<TValues>[],
+    paths: WarFormWatchPath<TValues> | readonly WarFormWatchPath<TValues>[],
     listener: (result: unknown, previous: unknown) => void,
     options?: WarFormWatchOptions,
   ) => () => void;
@@ -233,32 +212,23 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   declare getRegisteredPaths: () => string[];
   /** Every field and how it is bound, as read-only copies. */
   declare getFieldRegistry: () => readonly WarFormRegistryEntry[];
-  /** @internal Says that a widget adapter has the path. */
-  declare setAdapted: (path: string, isAdapted: boolean) => Promise<void>;
   /** @internal Binds an element that is inside a shadow root. */
   declare bindElement: (element: Element) => Promise<void>;
   declare getFieldElements: (path: string) => HTMLElement[];
-  /** @internal Runs `read` before the values are read; returns how to stop. */
-  declare addReader: (read: () => void) => () => void;
   /** The value, dirty, touched and error of one field now. */
   declare getFieldState: (path: string) => WarFormFieldSubscription;
   /** What the field itself shows, before `parse` and coercion. */
   declare getRawValue: (path: string) => unknown;
-  /** The element of a path bound by a controller, for focus. */
-  declare setFieldElement: (path: string, element?: Element) => Promise<void>;
   /** The value the field started with, after all defaults. */
   declare getDefaultValue: (path: string) => unknown;
   #bound = new Map<string, WarFormRegistration>();
 
   /** Binds a native control to a path: `name`, `ref`, `onChange`, `onBlur`. */
   register(
-    target: FieldPath<TValues> | readonly string[],
+    target: WarFormFieldPath<TValues> | readonly string[],
     options?: WarFormFieldOptions,
   ): WarFormRegistration {
-    const path =
-      typeof target === 'string'
-        ? target
-        : target.map((key) => key.replace(/[.[\]\\]/g, '\\$&')).join('.');
+    const path = getPathText(target);
     if (options)
       void this.handleCall((engine) => engine.calls.register(path, options));
     let bound = this.#bound.get(path);
@@ -268,7 +238,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
       ref: (element) => {
         if (!element) return;
         if (!element.getAttribute('name')) element.setAttribute('name', path);
-        if (!this.contains(element)) void this.bindElement(element);
+        void this.bindElement(element);
       },
       onChange: () =>
         void this.handleCall((engine) => engine.calls.syncPath(path)),
@@ -280,12 +250,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
 
   /** Adds, removes and reorders the items of a list, keeping each item's state; `idKey` identifies them. */
   fieldArray(path: string, options?: WarFormArrayOptions): WarFormArray {
-    const idKey = options?.idKey;
-    if (idKey !== undefined)
-      void this.handleCall((engine) => {
-        engine.extras.idKeys.set(path, idKey);
-        engine.syncState();
-      });
+    if (options) void this.handleCall((e) => e.calls.setIdKey(path, options));
     const getItems = () => this.loadedEngine?.arrays.getItems(path) ?? [];
     const list = {
       get items() {

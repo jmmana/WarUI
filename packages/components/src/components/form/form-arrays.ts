@@ -25,7 +25,11 @@ export type FormArrayEdit = (list: FormArrayEntry[]) => boolean;
 const isInside = (list: readonly unknown[], index: number): boolean =>
   Number.isInteger(index) && index >= 0 && index < list.length;
 
-const setInsertedItem = (list: FormArrayEntry[], index: number, value: unknown): boolean => {
+const setInsertedItem = (
+  list: FormArrayEntry[],
+  index: number,
+  value: unknown,
+): boolean => {
   if (!Number.isInteger(index) || index < 0 || index > list.length)
     return false;
   list.splice(index, 0, { key: createItemKey(), value });
@@ -35,7 +39,8 @@ const setInsertedItem = (list: FormArrayEntry[], index: number, value: unknown):
 export const ARRAY_EDITS = {
   append: (value: unknown) => (list: FormArrayEntry[]) =>
     setInsertedItem(list, list.length, value),
-  prepend: (value: unknown) => (list: FormArrayEntry[]) => setInsertedItem(list, 0, value),
+  prepend: (value: unknown) => (list: FormArrayEntry[]) =>
+    setInsertedItem(list, 0, value),
   insert: (index: number, value: unknown) => (list: FormArrayEntry[]) =>
     setInsertedItem(list, index, value),
   remove: (index: number) => (list: FormArrayEntry[]) =>
@@ -127,7 +132,7 @@ export function updateArray(
   const before = keys.now;
   const after = list.map((entry) => entry.key);
   const getPath = getMovedPath(path, before, after);
-  const restoreFocus = keepFocus(form, path, getPath);
+  const restoreFocus = syncRowFocus(form, path, getPath);
   updateMovedState(form, getPath);
   form.values.lists.set(path, { start: keys.start, now: after });
   setFormPathValue(
@@ -141,7 +146,7 @@ export function updateArray(
 }
 
 /** A focused input of a row that moved: focus goes with the row. */
-function keepFocus(
+function syncRowFocus(
   form: FormController,
   list: string,
   getPath: (path: string) => string | undefined,
@@ -162,6 +167,7 @@ export function createArrayApi(form: FormController) {
   return {
     edits: ARRAY_EDITS,
     getItems: (path: string) => getArrayItems(form, path),
-    update: (path: string, edit: FormArrayEdit) => updateArray(form, path, edit),
+    update: (path: string, edit: FormArrayEdit) =>
+      updateArray(form, path, edit),
   };
 }

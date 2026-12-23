@@ -12,18 +12,20 @@ export function renderFormatted(
   const { values } = form;
   const rule = values.getRule(group.path);
   const caret = input.selectionEnd;
-  const before = countSignificant(String(input.value).slice(0, caret ?? 0));
+  const before = computeSignificantCount(
+    String(input.value).slice(0, caret ?? 0),
+  );
   values.write(group, getFormPathValue(values.current, group.path));
   if (typeof caret !== 'number' || rule?.preserveCaret === false) return;
   const text = String(input.value);
   let at = 0;
   for (let left = before; left > 0 && at < text.length; at++)
-    if (countSignificant(text[at]!)) left--;
+    if (computeSignificantCount(text[at]!)) left--;
   input.setSelectionRange(at, at);
 }
 
 /** Letters and digits: what formatting adds around them does not move the caret. */
-const countSignificant = (text: string): number =>
+const computeSignificantCount = (text: string): number =>
   text.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
 
 /** On leaving a field with `format`; unreadable text stays as typed. */

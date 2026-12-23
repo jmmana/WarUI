@@ -11,7 +11,7 @@ import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
-import { createFormListeners, listenFieldEvents } from './form-events.js';
+import { createFormListeners, handleFieldEvents } from './form-events.js';
 import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
@@ -145,7 +145,8 @@ export class FormController implements ReactiveController {
     );
     const rescan = () => void (this.host.isConnected && this.scan());
     const isHeld = (group: FormFieldGroup) =>
-      isFieldReady(group, this.#seen, this.#awaited, rescan) && !isRemovedItem(this.values.lists, group.path);
+      isFieldReady(group, this.#seen, this.#awaited, rescan) &&
+      !isRemovedItem(this.values.lists, group.path);
     this.groups = found.filter(isHeld);
     for (const group of fresh) if (isHeld(group)) this.#applyField(group);
     this.checks.paint();
@@ -159,7 +160,7 @@ export class FormController implements ReactiveController {
     if (problem) devWarn('war-form', problem);
     this.values.register(group);
     renderAccess(this, group);
-    listenFieldEvents(this, group);
+    handleFieldEvents(this, group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
 

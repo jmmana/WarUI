@@ -34,7 +34,7 @@ const bound = new WeakMap<Element, Set<string>>();
  * Listens on the elements themselves for what does not reach the host: the
  * `changeEvent` and `blurEvent` of a rule, and events that stay in a shadow root.
  */
-export function listenFieldEvents(
+export function handleFieldEvents(
   form: FormController,
   group: FormFieldGroup,
 ): void {
@@ -49,9 +49,7 @@ export function listenFieldEvents(
       element.addEventListener(type, () => queueMicrotask(run));
     };
     const read = () => {
-      const now = form.groups.find((other) =>
-        other.elements.includes(element),
-      );
+      const now = form.groups.find((other) => other.elements.includes(element));
       if (now) form.syncValue(now, element);
     };
     const leave = () => {

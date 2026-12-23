@@ -46,7 +46,7 @@ type Step<Head extends string, T, D extends number> =
   Head | `${Head}${Below<T, Next[D]>}`;
 
 /** Every path of `T`, to five keys deep; any text for an untyped form. */
-export type FieldPath<T> =
+export type WarFormFieldPath<T> =
   IsAny<T> extends true
     ? string
     : T extends Leaf
@@ -77,8 +77,8 @@ type At<T, P extends string> = P extends `${infer K}.${infer Rest}`
   : Get<T, P>;
 
 /** The type the path `P` of `T` holds. */
-export type FieldPathValue<T, P extends string> =
+export type WarFormFieldPathValue<T, P extends string> =
   IsAny<T> extends true ? Untyped : At<T, Dotted<P>>;
 
 /** What `watch()` takes: a path of `T`, or a pattern with `*`. */
-export type WatchPath<T> = FieldPath<T> | `${string}*${string}`;
+export type WarFormWatchPath<T> = WarFormFieldPath<T> | `${string}*${string}`;

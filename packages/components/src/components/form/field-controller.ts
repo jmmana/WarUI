@@ -1,4 +1,5 @@
 /** Binds a custom component to a path: `value` in, `onChange` out, and its state. */
+import { handleFormCall } from './form-internal.js';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { WarForm } from './war-form.js';
 import type { WarFormFieldSubscription } from './form-option-types.js';
@@ -67,10 +68,13 @@ export function createFieldBinding(
     void form.setValue(path, getChangedValue(next));
   const onBlur = (): void => void form.setTouched(path);
   const ref = (element: Element | null | undefined): void =>
-    void form.setFieldElement(path, element ?? undefined);
+    void handleFormCall(form, (engine) =>
+      engine.calls.setFieldElement(path, element ?? undefined),
+    );
   return {
     get: () => {
-      const { dirty, touched, error, isLoadingDefault } = form.getFieldState(path);
+      const { dirty, touched, error, isLoadingDefault } =
+        form.getFieldState(path);
       const fieldState = { dirty, touched, error, isLoadingDefault };
       const rule = { ...form.fields?.[path], ...access };
       const value = form.getValue(path) ?? defaultValue;

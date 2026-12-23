@@ -39,8 +39,13 @@ const example: Example = {
     "form.createMissingContainers = false;\nform.getValues('user.address'); // { city: '', zip: '' }",
   ),
   async render(target, values) {
+    const path = String(values['path'] || 'user.address.zip');
     await renderFormDemo(target, {
-      fields,
+      // Named before the form reads it, so no value is left at the old path.
+      fields: fields.replace(
+        'name="user.address.zip"',
+        `name="${path.replace(/[^\w.[\]-]/g, '')}"`,
+      ),
       properties: {
         createMissingContainers: values['createMissingContainers'] !== false,
       },
@@ -51,11 +56,6 @@ const example: Example = {
           form.setValue('user.extra.note', 'x'),
       },
       panel: (form) => form.getValues(),
-      setup: (form) => {
-        form
-          .querySelector('#a02f04-third')!
-          .setAttribute('name', String(values['path'] ?? 'user.address.zip'));
-      },
     });
   },
 };

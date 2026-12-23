@@ -16,7 +16,7 @@ export interface FormRead {
 }
 
 /** In development, warns when `parse` cannot read back what `format` wrote. */
-export function checkRoundTrip(
+export function isRoundTripWarned(
   path: string,
   rule: WarFormFieldOptions,
   value: unknown,
@@ -28,6 +28,7 @@ export function checkRoundTrip(
     devWarn('war-form', `parse of "${path}" does not read back its format.`);
 }
 
+/** What a field's text stands for, or the error of its `parse`. */
 export function createParsedValue(
   rule: WarFormFieldOptions,
   raw: unknown,

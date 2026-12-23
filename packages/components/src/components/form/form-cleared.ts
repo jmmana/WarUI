@@ -19,7 +19,7 @@ function createClearedValue(value: unknown): unknown {
 }
 
 /** Checks the field at a path and every field below it. */
-export function checkBranch(form: FormController, path: string): void {
+export function isBranchFound(form: FormController, path: string): void {
   const below = form.groups
     .map((group) => group.path)
     .filter((other) => isSameBranch(other, path));
@@ -27,7 +27,7 @@ export function checkBranch(form: FormController, path: string): void {
 }
 
 /** Empties a field, or every field below a path, by the type it holds. */
-export function clearField(
+export function applyFieldClear(
   form: FormController,
   name: string,
   options?: WarFormSetOptions,

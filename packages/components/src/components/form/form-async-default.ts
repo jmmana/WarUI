@@ -4,6 +4,7 @@ import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { getFormPathValue } from './form-path.js';
 
+/** True for a promise or a function: a default that comes later. */
 export const isLater = (value: unknown): boolean =>
   typeof value === 'function' ||
   typeof (value as { then?: unknown } | null | undefined)?.then === 'function';
@@ -11,6 +12,7 @@ export const isLater = (value: unknown): boolean =>
 /** The paths still waiting, each with the run that may answer it. */
 const waiting = new WeakMap<FormController, Map<string, object>>();
 
+/** True while the default of the path is on its way. */
 export const isLoadingDefault = (form: FormController, path: string): boolean =>
   waiting.get(form)?.has(path) ?? false;
 

@@ -53,9 +53,13 @@ const example: Example = {
       fields,
       properties: {
         initialValues: START,
-        validators: {
-          'tasks[1].title': (value) => (value ? undefined : 'Required'),
-        },
+        // A rule for every row the list may have: it goes by index, not by key.
+        validators: Object.fromEntries(
+          Array.from({ length: 12 }, (_, index) => [
+            `tasks[${index}].title`,
+            (value: unknown) => (value ? undefined : 'Required'),
+          ]),
+        ),
       },
       actions: {
         'Mark row 2': async (form) => {
@@ -82,7 +86,7 @@ const example: Example = {
         const list = form.querySelector('[data-rows]')!;
         const createRow = () => {
           const row = document.createElement('li');
-          row.innerHTML = `<input> <button type="button" data-step="-1">Up</button> <button type="button" data-step="1">Down</button> <span></span>`;
+          row.innerHTML = `<input> <button type="button" data-step="-1">Up</button> <button type="button" data-step="1">Down</button> <span data-badges></span>`;
           return row;
         };
         draw = () => {
@@ -116,7 +120,7 @@ const example: Example = {
               void move(form, index, index + step);
             };
             const state = form.getFieldState(path);
-            row.querySelector('span')!.textContent =
+            row.querySelector('[data-badges]')!.textContent =
               values['badges'] === false
                 ? ''
                 : [
@@ -132,6 +136,7 @@ const example: Example = {
           });
         };
         draw(form);
+        form.subscribe(() => draw(form));
         void form.getState().then(() => draw(form));
       },
     });

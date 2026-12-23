@@ -17,7 +17,9 @@ import type {
 } from './form-option-types.js';
 import type { WarFormValues } from './form-types.js';
 
-export abstract class WarFormOptions<TValues = Untyped> extends WarFormApi<TValues> {
+export abstract class WarFormOptions<
+  TValues = Untyped,
+> extends WarFormApi<TValues> {
   static override properties: PropertyDeclarations = {
     fields: { attribute: false },
     isEqual: { attribute: false },
@@ -86,12 +88,8 @@ export abstract class WarFormOptions<TValues = Untyped> extends WarFormApi<TValu
 
   constructor() {
     super();
-    this.fields = undefined;
-    this.isEqual = undefined;
     this.keepValuesOnUnmount = true;
     this.arrayDirtyMode = 'identity';
-    this.history = undefined;
-    this.persist = undefined;
     this.onInitialLoadError = null;
     this.onDraftRestored = null;
   }

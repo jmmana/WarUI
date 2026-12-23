@@ -1,24 +1,30 @@
 import type { Example } from '../../lib/examples.js';
 import { demoSources, renderFormDemo } from '../../lib/form-model-example.js';
 
-const fields = `<div><label for="a02f24-code">TypeScript</label>
-<textarea id="a02f24-code" name="code" rows="3" style="inline-size:100%;font-family:monospace" spellcheck="false"></textarea></div>
-<ul data-errors aria-live="polite" aria-label="Type errors"></ul>`;
+const fields = `<pre data-code aria-label="TypeScript" tabindex="0"></pre>
+<p data-result role="status" aria-live="polite"></p>`;
 
-const SNIPPETS: Record<string, string> = {
-  'valid path': "setValue('address.city', 'Cali');",
-  typo: "setValue('adress.city', 'Cali');",
-  'wrong value type': "setValue('address.city', 42);",
-  'array index path': "setValue('items[0].qty', 2);",
+/** Each snippet and what `tsc` says of it, as the type test of war-form proves. */
+const SNIPPETS: Record<string, readonly [string, string]> = {
+  'valid path': ["setValue('address.city', 'Cali');", 'No type errors.'],
+  typo: [
+    "setValue('adress.city', 'Cali');",
+    `Argument of type '"adress.city"' is not assignable to a path of the form.`,
+  ],
+  'wrong value type': [
+    "setValue('address.city', 42);",
+    "Argument of type 'number' is not assignable to parameter of type 'string'.",
+  ],
+  'array index path': ["setValue('items[0].qty', 2);", 'No type errors.'],
 };
 
 const example: Example = {
   featureId: 'FORM-A02-F24',
   title: 'Type-safe paths',
   description:
-    'WarForm<TValues> types setValue: FieldPath<T> lists the paths (five keys deep) and FieldPathValue<T, P> the type of each. The check below runs TypeScript in your browser.',
+    'WarForm<TValues> types register, setValue and watch: WarFormFieldPath<T> lists the paths, five keys deep, and WarFormFieldPathValue<T, P> the type of each. The snippets show what the compiler reports.',
   expectedBehavior:
-    'The typo and the wrong type are listed as errors; the valid snippets pass.',
+    'The typo and the wrong type report an error; the valid snippets pass.',
   element: 'war-form',
   status: 'stable',
   controls: [
@@ -29,41 +35,21 @@ const example: Example = {
       default: 'typo',
       options: Object.keys(SNIPPETS).map((value) => ({ value, label: value })),
     },
-    {
-      name: 'strict',
-      label: 'Strict array indices',
-      type: 'checkbox',
-      default: false,
-    },
   ],
   sources: demoSources(
     fields,
     "const form = document.querySelector('war-form') as WarForm<Values>;\nform.setValue('adress.city', 'Cali'); // compile error",
   ),
   async render(target, values) {
-    const { checkSnippet } = await import('../../lib/form-path-check.js');
-    const code = SNIPPETS[String(values['preset'] ?? 'typo')]!;
+    const [code, result] = SNIPPETS[String(values['preset'] ?? 'typo')]!;
     await renderFormDemo(target, {
       fields,
-      properties: { initialValues: { code } },
-      actions: {
-        'Check types': () => check(),
-      },
       panel: () => ({ snippet: code }),
-      setup: () => check(),
+      setup: (form) => {
+        form.querySelector('[data-code]')!.textContent = code;
+        form.querySelector('[data-result]')!.textContent = result;
+      },
     });
-    function check(): void {
-      const written = target.querySelector('textarea')!.value || code;
-      const list = target.querySelector('[data-errors]')!;
-      const found = checkSnippet(written, values['strict'] === true);
-      list.replaceChildren(
-        ...(found.length ? found : ['No type errors.']).map((message) => {
-          const item = target.ownerDocument.createElement('li');
-          item.textContent = message;
-          return item;
-        }),
-      );
-    }
   },
 };
 

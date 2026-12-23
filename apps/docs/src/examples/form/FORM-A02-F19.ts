@@ -62,7 +62,11 @@ const example: Example = {
       setup: (form) =>
         form.addEventListener('war-form-submit', (event) => {
           sent = (event as CustomEvent<{ values: unknown }>).detail.values;
-          void form.setValues({});
+          target.querySelector('pre')!.textContent = JSON.stringify(
+            { sent, errors: form.getErrors() },
+            null,
+            2,
+          );
         }),
     });
   },

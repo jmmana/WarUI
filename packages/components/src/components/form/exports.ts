@@ -80,4 +80,7 @@ export {
   type FieldAdapter,
   type FieldAdapterOptions,
 } from './field-adapter.js';
-export type { FieldPath, FieldPathValue } from './form-path-types.js';
+export type {
+  WarFormFieldPath,
+  WarFormFieldPathValue,
+} from './form-path-types.js';

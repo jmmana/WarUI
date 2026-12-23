@@ -1,6 +1,6 @@
 /** The value store of a form: what was declared, what is typed, what changed. */
 import { devWarn } from '../../base/dev-warn.js';
-import { coerceFieldValue } from './form-coerce.js';
+import { parseFieldValue } from './form-coerce.js';
 import { isSameByRules } from './form-compare.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import {
@@ -17,12 +17,12 @@ import {
 import {
   getFormPathValue,
   parseCanonicalPath,
-  removePathValue,
+  applyPathRemoval,
   setFormPathValue,
 } from './form-path.js';
 import type { WarFormFieldOptions } from './form-option-types.js';
 import {
-  checkRoundTrip,
+  isRoundTripWarned,
   createParsedValue,
   type FormRead,
 } from './form-parse.js';
@@ -84,7 +84,7 @@ export class FormValues {
     const rule = this.getRule(path);
     const raw = getFieldValue(group, rule);
     const from = this.getStart(path);
-    const coerced = coerceFieldValue(
+    const coerced = parseFieldValue(
       raw,
       group.elements[0]!,
       rule,
@@ -107,7 +107,7 @@ export class FormValues {
     const format = rule?.format;
     const shown = format && value !== undefined ? format(value) : value;
     if (format && rule.parse && value !== undefined && value !== '')
-      checkRoundTrip(group.path, rule, value, shown);
+      isRoundTripWarned(group.path, rule, value, shown);
     setFieldValue(group, shown, rule);
   }
 
@@ -134,7 +134,7 @@ export class FormValues {
     const from = this.getStart(path);
     const declared = from && getFormPathValue(this.#declared, from);
     // A field with a starting value was shown it early: its default is empty.
-    if (!this.defaults.has(path)) this.#addDefault(group, from, declared);
+    if (!this.defaults.has(path)) this.#setFirstDefault(group, from, declared);
     if (
       from !== undefined &&
       getFormPathValue(this.initial, from) === undefined
@@ -150,7 +150,7 @@ export class FormValues {
   }
 
   /** Remembers what the field starts with when the form gives it nothing. */
-  #addDefault(
+  #setFirstDefault(
     group: FormFieldGroup,
     from: string | undefined,
     declared: unknown,
@@ -175,7 +175,7 @@ export class FormValues {
   }
 
   /** A registered default also counts for a path with no element. */
-  addDefault(path: string): void {
+  setDefault(path: string): void {
     const declared = getFormPathValue(this.#declared, path);
     const own = this.getFieldDefault(path, declared);
     if (own === undefined || this.defaults.has(path)) return;
@@ -191,7 +191,7 @@ export class FormValues {
   /** Makes `value` what the path starts with from now on. */
   setStart(path: string, value: unknown): void {
     const from = this.getStart(path) ?? path;
-    removePathValue(this.initial, from);
+    applyPathRemoval(this.initial, from);
     this.#setPath(this.initial, from, createFormCopy(value));
     this.defaults.set(path, createFormCopy(value));
     const rule = this.host?.registered?.[path];
@@ -207,8 +207,8 @@ export class FormValues {
   forget(path: string): void {
     this.defaults.delete(path);
     if (this.touched.has(path) || this.isFieldDirty(path)) return;
-    removePathValue(this.current, path);
-    removePathValue(this.initial, path);
+    applyPathRemoval(this.current, path);
+    applyPathRemoval(this.initial, path);
     const declared = getFormPathValue(this.#declared, path);
     if (declared !== undefined)
       this.#setPath(this.initial, path, createFormCopy(declared));
@@ -254,10 +254,14 @@ export class FormValues {
 
   isFieldDirty(path: string): boolean {
     const now = getFormPathValue(this.current, path);
+    if (now === undefined && this.keptDirty.has(path)) return true;
     const from = this.getStart(path);
     if (from === undefined) return now !== undefined;
     return !this.isSame(now, getFormPathValue(this.initial, from), path);
   }
+
+  /** Paths taken out with `keepDirty` while they had changed. */
+  readonly keptDirty = new Set<string>();
 
   get dirtyFields(): string[] {
     return [...this.defaults.keys()].filter((path) => this.isFieldDirty(path));
