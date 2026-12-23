@@ -112,8 +112,18 @@ type NativeElement = HTMLElement & {
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  descriptorProviders?:
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined;
+  progressiveDescriptors?: boolean | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  inheritMetadata?: boolean | undefined;
+  metaMergeStrategy?: 'deep' | 'override' | undefined;
   mergeFieldStrategies?:
     { readonly constraints?: 'override' | 'intersect' } | undefined;
   schema?: unknown;
@@ -197,8 +207,13 @@ export interface WarPropertyGridProps extends Omit<
   | 'descriptorOverrides'
   | 'descriptorSource'
   | 'descriptorSources'
+  | 'descriptorProviders'
+  | 'progressiveDescriptors'
+  | 'loadingTemplate'
   | 'sourcePrecedence'
   | 'mergeStrategy'
+  | 'inheritMetadata'
+  | 'metaMergeStrategy'
   | 'mergeFieldStrategies'
   | 'schema'
   | 'schemaOptions'
@@ -226,6 +241,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'onValidationChange'
   | 'onDescriptorsResolved'
   | 'onDescriptorDiagnostics'
+  | 'onVariantChange'
+  | 'onDescriptorLoadError'
+  | 'onMetadataRecomputed'
   | 'onLocaleChange'
   | 'onNameWidthChange'
   | 'emptyContent'
@@ -302,8 +320,18 @@ export interface WarPropertyGridProps extends Omit<
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  descriptorProviders?:
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined;
+  progressiveDescriptors?: boolean | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  inheritMetadata?: boolean | undefined;
+  metaMergeStrategy?: 'deep' | 'override' | undefined;
   mergeFieldStrategies?:
     { readonly constraints?: 'override' | 'intersect' } | undefined;
   schema?: unknown;
@@ -364,6 +392,9 @@ export interface WarPropertyGridProps extends Omit<
   onDescriptorDiagnostics?: (
     event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
   ) => void;
+  onVariantChange?: (event: CustomEvent<{ from: string; to: string }>) => void;
+  onDescriptorLoadError?: (event: CustomEvent<{ error: unknown }>) => void;
+  onMetadataRecomputed?: (event: CustomEvent<{ keys: string[] }>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onNameWidthChange?: (event: CustomEvent<{ nameWidth: number }>) => void;
   emptyContent?: ReactNode;
@@ -437,8 +468,13 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       descriptorOverrides,
       descriptorSource,
       descriptorSources,
+      descriptorProviders,
+      progressiveDescriptors,
+      loadingTemplate,
       sourcePrecedence,
       mergeStrategy,
+      inheritMetadata,
+      metaMergeStrategy,
       mergeFieldStrategies,
       schema,
       schemaOptions,
@@ -466,6 +502,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onValidationChange,
       onDescriptorsResolved,
       onDescriptorDiagnostics,
+      onVariantChange,
+      onDescriptorLoadError,
+      onMetadataRecomputed,
       onLocaleChange,
       onNameWidthChange,
       emptyContent,
@@ -545,8 +584,13 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'descriptorOverrides', descriptorOverrides);
       syncProp(node, 'descriptorSource', descriptorSource);
       syncProp(node, 'descriptorSources', descriptorSources);
+      syncProp(node, 'descriptorProviders', descriptorProviders);
+      syncProp(node, 'progressiveDescriptors', progressiveDescriptors);
+      syncProp(node, 'loadingTemplate', loadingTemplate);
       syncProp(node, 'sourcePrecedence', sourcePrecedence);
       syncProp(node, 'mergeStrategy', mergeStrategy);
+      syncProp(node, 'inheritMetadata', inheritMetadata);
+      syncProp(node, 'metaMergeStrategy', metaMergeStrategy);
       syncProp(node, 'mergeFieldStrategies', mergeFieldStrategies);
       syncProp(node, 'schema', schema);
       syncProp(node, 'schemaOptions', schemaOptions);
@@ -673,6 +717,24 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-diagnostics',
         handleonDescriptorDiagnostics,
       );
+      const handleonVariantChange = (event: Event) => {
+        onVariantChange?.(event as CustomEvent<{ from: string; to: string }>);
+      };
+      node.addEventListener('war-variant-change', handleonVariantChange);
+      const handleonDescriptorLoadError = (event: Event) => {
+        onDescriptorLoadError?.(event as CustomEvent<{ error: unknown }>);
+      };
+      node.addEventListener(
+        'war-descriptor-load-error',
+        handleonDescriptorLoadError,
+      );
+      const handleonMetadataRecomputed = (event: Event) => {
+        onMetadataRecomputed?.(event as CustomEvent<{ keys: string[] }>);
+      };
+      node.addEventListener(
+        'war-metadata-recomputed',
+        handleonMetadataRecomputed,
+      );
       const handleonLocaleChange = (event: Event) => {
         onLocaleChange?.(event as CustomEvent<{ locale: string }>);
       };
@@ -718,6 +780,15 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         node.removeEventListener(
           'war-descriptor-diagnostics',
           handleonDescriptorDiagnostics,
+        );
+        node.removeEventListener('war-variant-change', handleonVariantChange);
+        node.removeEventListener(
+          'war-descriptor-load-error',
+          handleonDescriptorLoadError,
+        );
+        node.removeEventListener(
+          'war-metadata-recomputed',
+          handleonMetadataRecomputed,
         );
         node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener(

@@ -108,8 +108,18 @@ type NativeElement = HTMLElement & {
   descriptorOverrides?: WarPropertyDescriptors | undefined;
   descriptorSource?: 'explicit' | 'decorators' | 'schema' | undefined;
   descriptorSources?: readonly WarPropertyDescriptorSource[] | undefined;
+  descriptorProviders?:
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined;
+  progressiveDescriptors?: boolean | undefined;
+  loadingTemplate?: (() => unknown) | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
+  inheritMetadata?: boolean | undefined;
+  metaMergeStrategy?: 'deep' | 'override' | undefined;
   mergeFieldStrategies?:
     { readonly constraints?: 'override' | 'intersect' } | undefined;
   schema?: unknown;
@@ -292,6 +302,21 @@ export const WarPropertyGrid = defineComponent({
         readonly WarPropertyDescriptorSource[] | undefined
       >,
     },
+    descriptorProviders: {
+      type: null as unknown as PropType<
+        | readonly ((
+            signal: AbortSignal,
+            object: object | undefined,
+          ) => PromiseLike<WarPropertyDescriptors>)[]
+        | undefined
+      >,
+    },
+    progressiveDescriptors: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    loadingTemplate: {
+      type: null as unknown as PropType<(() => unknown) | undefined>,
+    },
     sourcePrecedence: {
       type: null as unknown as PropType<
         readonly WarPropertyDescriptorSource[] | undefined
@@ -299,6 +324,10 @@ export const WarPropertyGrid = defineComponent({
     },
     mergeStrategy: {
       type: null as unknown as PropType<WarPropertyMergeStrategy | undefined>,
+    },
+    inheritMetadata: { type: null as unknown as PropType<boolean | undefined> },
+    metaMergeStrategy: {
+      type: null as unknown as PropType<'deep' | 'override' | undefined>,
     },
     mergeFieldStrategies: {
       type: null as unknown as PropType<
@@ -388,6 +417,12 @@ export const WarPropertyGrid = defineComponent({
     'descriptor-diagnostics': (
       event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
     ) => event instanceof CustomEvent,
+    'variant-change': (event: CustomEvent<{ from: string; to: string }>) =>
+      event instanceof CustomEvent,
+    'descriptor-load-error': (event: CustomEvent<{ error: unknown }>) =>
+      event instanceof CustomEvent,
+    'metadata-recomputed': (event: CustomEvent<{ keys: string[] }>) =>
+      event instanceof CustomEvent,
     'locale-change': (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
     'name-width-change': (event: CustomEvent<{ nameWidth: number }>) =>
@@ -468,8 +503,13 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'descriptorOverrides', props.descriptorOverrides);
         syncProp(node, 'descriptorSource', props.descriptorSource);
         syncProp(node, 'descriptorSources', props.descriptorSources);
+        syncProp(node, 'descriptorProviders', props.descriptorProviders);
+        syncProp(node, 'progressiveDescriptors', props.progressiveDescriptors);
+        syncProp(node, 'loadingTemplate', props.loadingTemplate);
         syncProp(node, 'sourcePrecedence', props.sourcePrecedence);
         syncProp(node, 'mergeStrategy', props.mergeStrategy);
+        syncProp(node, 'inheritMetadata', props.inheritMetadata);
+        syncProp(node, 'metaMergeStrategy', props.metaMergeStrategy);
         syncProp(node, 'mergeFieldStrategies', props.mergeFieldStrategies);
         syncProp(node, 'schema', props.schema);
         syncProp(node, 'schemaOptions', props.schemaOptions);
@@ -584,6 +624,21 @@ export const WarPropertyGrid = defineComponent({
             }>,
           ) => {
             emit('descriptor-diagnostics', event);
+          },
+          'on:war-variant-change': (
+            event: CustomEvent<{ from: string; to: string }>,
+          ) => {
+            emit('variant-change', event);
+          },
+          'on:war-descriptor-load-error': (
+            event: CustomEvent<{ error: unknown }>,
+          ) => {
+            emit('descriptor-load-error', event);
+          },
+          'on:war-metadata-recomputed': (
+            event: CustomEvent<{ keys: string[] }>,
+          ) => {
+            emit('metadata-recomputed', event);
           },
           'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-change', event);
