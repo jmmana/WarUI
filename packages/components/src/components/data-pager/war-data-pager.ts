@@ -1,7 +1,7 @@
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { onDataPagerMessages } from './data-pager-i18n.js';
-import { observeDataPagerSize } from './data-pager-perf.js';
+import { syncDataPagerSize } from './data-pager-size.js';
 import { wholeOr } from './paging.js';
 import { en as dataPagerEnglish } from '@warlockcode/warui-core/i18n/messages/data-pager';
 import { registerMessages } from '../../base/messages.js';
@@ -195,6 +195,14 @@ export class WarDataPager extends DataPagerBasePageProperties {
       props: { variant: 'default' },
       load: () => import('./features/variants.js'),
     },
+    target: {
+      props: { forId: undefined },
+      load: () => import('./features/target.js'),
+    },
+    prefetch: {
+      props: { prefetch: false },
+      load: () => import('./features/prefetch.js'),
+    },
   });
 
 
@@ -206,7 +214,7 @@ export class WarDataPager extends DataPagerBasePageProperties {
     super.connectedCallback();
     window.addEventListener('keydown', host.onKey);
     if (this.group) host.joinGroup();
-    host.unwatchSize = observeDataPagerSize(this, () => {
+    host.unwatchSize = syncDataPagerSize(this, () => {
       const narrow =
         this.resizeMode !== 'none' &&
         wholeOr(this.compactBelow, 0) > 0 &&

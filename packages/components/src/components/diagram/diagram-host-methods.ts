@@ -8,8 +8,6 @@ export interface DiagramHostMethods {
   updated(changed: Map<PropertyKey, unknown>): void;
   applyTheme(): void;
   emit<T>(name: string, detail: T, options?: { cancelable?: boolean }): boolean;
-  onFindInput(event: Event): void;
-  handleFindKeyDownEvent(event: KeyboardEvent): void;
   willUpdate(changed: Map<PropertyKey, unknown>): void;
   resolveStyle(node: DiagramNode, states: readonly DiagramNodeState[]): DiagramResolvedStyle;
   commitSelection(nodeIds: readonly string[], connectorIds: readonly string[], source: SelectionSource): boolean;

@@ -35,30 +35,6 @@ export function activateMatch(host: DiagramHost): void {
   });
 }
 
-/** Executes onFindInput for WarDiagram. */
-export function onFindInput(host: DiagramHost, event: Event): void {
-  const value = (event.target as HTMLInputElement).value;
-  clearTimeout(host.findTimer);
-  host.findTimer = setTimeout(() => host.find(value), 150);
-}
-
-/** Executes onFindKeyDown for WarDiagram. */
-export function handleFindKeyDown(host: DiagramHost, event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    event.stopPropagation();
-    clearTimeout(host.findTimer);
-    host.closeFind();
-  } else if (event.key === 'Enter') {
-    event.preventDefault();
-    event.stopPropagation();
-    clearTimeout(host.findTimer);
-    const input = event.target as HTMLInputElement;
-    if (input.value !== host.findQuery) host.find(input.value);
-    else applyStepMatch(host, event.shiftKey ? -1 : 1);
-  }
-}
-
 /** Handles onFrameKeyDown callback for WarDiagram. */
 export function handleFrameKeyDown(host: DiagramHost, event: KeyboardEvent): void {
   if (!host.searchEnabled) return;

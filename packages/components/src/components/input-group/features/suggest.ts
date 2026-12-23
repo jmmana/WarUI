@@ -46,6 +46,24 @@ export function applySuggestion(host: Host, item: WarInputGroupSuggestion): void
   host.fire('change', host.detail(host.parts[0]!.name, 'user'));
 }
 
+/** Moves through the open suggestion list; true when the key was used. */
+export function handleSuggestKey(host: Host, event: KeyboardEvent): boolean {
+  if (host.open !== 'suggest' || !host.options_.length) return false;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const n = host.options_.length;
+    host.active =
+      (host.active + (event.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    return true;
+  }
+  if (event.key === 'Enter' && host.active >= 0) {
+    event.preventDefault();
+    applySuggestion(host, host.options_[host.active]!);
+    return true;
+  }
+  return false;
+}
+
 /** Renders the suggestion list. */
 export function renderList(host: Host) {
   return html`<ul part="suggestions" role="listbox">

@@ -1,5 +1,5 @@
 import type { PropertyDeclarations } from 'lit';
-import { WarDataListCache,type WarDataListCacheOptions } from './cache.js';
+import type { WarDataListCache,WarDataListCacheOptions } from './cache.js';
 import { DataListPropsSearchFilterLayout } from './data-list-props-search-filter-layout.js';
 import type { RequestRun,ViewSnapshot } from './data-list-types.js';
 import { WarDataListFrameMeter,WarDataListScrollVelocity,type WarDataListPerfMode } from './perf.js';

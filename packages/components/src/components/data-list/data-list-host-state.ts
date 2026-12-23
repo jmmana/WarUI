@@ -5,7 +5,7 @@ import { parseBinding, WarDataListAnnouncer, WarDataListTypeAhead } from './a11y
 import { WarDataListHistory, type WarDataListConflict, type WarDataListValidationErrors } from './editing.js';
 import type { WarDataListScrollState } from './paging.js';
 import type { WarDataListGroup, WarDataListPlanEntry, WarDataListTreeNode } from './grouping.js';
-import { WarDataListCache } from './cache.js';
+import type { WarDataListCache } from './cache.js';
 import type { WarDataListDiff, WarDataListKey, WarDataListPatch, WarDataListSource, WarDataListDensity, WarDataListLayoutName, WarDataListLayoutReason } from './types.js';
 import type { DisplayEntry, Row, ViewSnapshot, RequestRun } from './data-list-types.js';
 import type { WarDataList } from './war-data-list.js';

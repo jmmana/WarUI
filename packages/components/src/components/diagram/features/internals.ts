@@ -26,8 +26,6 @@ export interface DiagramInternals {
   readonly findIndex: number;
   editor: ErEditorState | undefined;
   readonly effect: { id: string; a: DiagramPoint; b: DiagramPoint } | undefined;
-  onFindInput(event: Event): void;
-  handleFindKeyDownEvent(event: KeyboardEvent): void;
   findPrevious(): void;
   findNext(): void;
   closeFind(): void;

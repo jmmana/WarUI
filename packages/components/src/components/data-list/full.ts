@@ -8,7 +8,9 @@ import * as toolbar from './features/toolbar.js';
 import * as pager from './features/pager.js';
 import * as indexbar from './features/indexbar.js';
 import * as streaming from './features/streaming.js';
+import * as drag from './features/drag.js';
+import * as provider from './features/provider.js';
 
-provideFeatures(WarDataList, { toolbar, pager, indexbar, streaming });
+provideFeatures(WarDataList, { toolbar, pager, indexbar, streaming, drag, provider });
 
 export * from './war-data-list.js';

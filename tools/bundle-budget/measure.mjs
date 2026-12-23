@@ -15,6 +15,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { findRootBarrelImports } from './root-barrel.mjs';
+import { createMinifyStylesPlugin } from '../minify-styles/vite-plugin.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const componentsDir = `${root}packages/components/src/components`;
@@ -32,20 +33,17 @@ export function listEntries(only) {
     .sort();
 }
 
-/** Builds one component and returns the chunks of its first load (entry plus static imports). */
-export async function buildFirstLoad(name) {
-  // Vite derives its resolve conditions (Lit dev vs prod) from process.env.NODE_ENV.
-  const previousEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';
-  let result;
-  try {
-    result = await build({
+/** The library build of one component entry, as it is measured. */
+function createBuildConfig(name) {
+  return {
     root,
     logLevel: 'silent',
     configFile: false,
     // Always the production build (Lit's dev build adds ~4 KB that never ships), whatever NODE_ENV the caller has.
     mode: 'production',
     define: { 'process.env.NODE_ENV': '"production"' },
+    // The published dist ships minified css`` literals; measure the same.
+    plugins: [createMinifyStylesPlugin()],
     resolve: {
       alias: {
         '@warlockcode/warui-themes': `${root}packages/themes/src/index.ts`,
@@ -65,7 +63,17 @@ export async function buildFirstLoad(name) {
         fileName: 'out',
       },
     },
-  });
+  };
+}
+
+/** Builds one component and returns the chunks of its first load (entry plus static imports). */
+export async function buildFirstLoad(name) {
+  // Vite derives its resolve conditions (Lit dev vs prod) from process.env.NODE_ENV.
+  const previousEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let result;
+  try {
+    result = await build(createBuildConfig(name));
   } finally {
     if (previousEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousEnv;

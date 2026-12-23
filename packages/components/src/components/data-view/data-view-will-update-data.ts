@@ -2,7 +2,7 @@ import type { PropertyValues } from 'lit';
 import { dataViewFeatures as F } from './features.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataView } from './war-data-view.js';
-import { setFlip } from './data-view-flip-media-hooks.js';
+import type * as Transition from './features/transition.js';
 import { reindex } from './data-view-masonry-strip-index.js';
 import { callProvider, loadRequery } from './data-view-remote-requery.js';
 import type * as PersistedModule from './features/persisted-layout.js';
@@ -88,7 +88,7 @@ function handleHas(changes: PropertyValues<WarDataView>, host: DataViewHost) {
     (changes.has('gridColumns') && changes.get('gridColumns') !== undefined))
     host.feature<PersistedLayout>('persistedLayout')?.setPersisted(host);
   if (changes.has('layout') && changes.get('layout') !== undefined) {
-    setFlip(host);
+    host.feature<typeof Transition>('transition')?.setFlip(host);
     const active = host.shadowRoot?.activeElement as HTMLElement | null;
     host.restoreFocusKey = active ? host.focusedKey : undefined;
     if (!host.preserveFocus) active?.blur();

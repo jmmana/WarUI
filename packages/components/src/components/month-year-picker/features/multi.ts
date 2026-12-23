@@ -15,6 +15,9 @@ import type { WarMonthYearPicker } from '../war-month-year-picker.js';
 import { internal, type MultiHost } from './multi-host.js';
 import { renderMultiPopup } from './multi-popup.js';
 
+export * from '../month-year-picker-multi-cell-actions.js';
+export * from '../month-year-picker-multi-grid-keys.js';
+
 function renderMultiControl(host: WarMonthYearPicker) {
   const { items, self, summaryText, visibleChips, includeYear, overflowCount, showClearBtn, clearDisabled } = computeSelf(host);
 
