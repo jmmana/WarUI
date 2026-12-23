@@ -1,4 +1,4 @@
-import { unseenCount, prefetch, applyTransaction, applySelection, focusItem, getState, setState, clearPersistedState, exportData, exportDataAsync } from './data-view-scroll-state-export.js';
+import { unseenCount, prefetch, applyTransaction, applySelection, focusItem } from './data-view-scroll-state-export.js';
 import { getDataViewHost } from './data-view-host.js';
 import { applyFeatureCall } from './data-view-feature-calls.js';
 import { dataViewFeatures as F } from './features.js';
@@ -14,7 +14,7 @@ import type {
   WarDataViewExportResult,
   WarDataViewAsyncExportOptions,
 } from './exportdata.js';
-import { getExportRowCount, copySelection, getItemLink, revealItem, saveView, applyView, deleteView, listViews, getShareLink, applyShareLink, print } from './data-view-scroll-state-export.js';
+import { loadStateAnswer, runStateCall } from './data-view-feature-calls.js';
 import type { WarDataViewClipboardOptions } from './clipboard.js';
 import type { WarDataViewRevealOptions } from './stateitems.js';
 import type { WarDataViewShareLinkOptions } from './statelink.js';
@@ -78,79 +78,66 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   getState(select?: WarDataViewStateSelect): WarDataViewState {
-    return getState(getDataViewHost(this), select);
+    return runStateCall(getDataViewHost(this), 'getState', { v: 1 } as WarDataViewState, select);
   }
 
-  setState(
-    state: WarDataViewState,
-    select?: WarDataViewStateSelect,
-  ): WarDataViewStateSlice[] {
-    return setState(getDataViewHost(this), state, select);
+  setState(state: WarDataViewState, select?: WarDataViewStateSelect): WarDataViewStateSlice[] {
+    return runStateCall(getDataViewHost(this), 'setState', [] as WarDataViewStateSlice[], state, select);
   }
 
   clearPersistedState(): Promise<void> {
-    return clearPersistedState(getDataViewHost(this));
+    return loadStateAnswer(getDataViewHost(this), 'clearPersistedState', undefined as void);
   }
 
-  exportData(
-    options?: WarDataViewExportOptions,
-  ): WarDataViewExportResult | undefined {
-    return exportData(getDataViewHost(this), options);
+  exportData(options?: WarDataViewExportOptions): WarDataViewExportResult | undefined {
+    return runStateCall(getDataViewHost(this), 'exportData', undefined as WarDataViewExportResult | undefined, options);
   }
 
-  exportDataAsync(
-    options?: WarDataViewAsyncExportOptions,
-  ): Promise<WarDataViewExportResult | undefined> {
-    return exportDataAsync(getDataViewHost(this), options);
+  exportDataAsync(options?: WarDataViewAsyncExportOptions): Promise<WarDataViewExportResult | undefined> {
+    return loadStateAnswer(getDataViewHost(this), 'exportDataAsync', undefined as WarDataViewExportResult | undefined, options);
   }
 
   getExportRowCount(options?: WarDataViewExportOptions): number {
-    return getExportRowCount(getDataViewHost(this), options);
+    return runStateCall(getDataViewHost(this), 'getExportRowCount', 0, options);
   }
 
-  copySelection(options?: WarDataViewClipboardOptions) {
-    return copySelection(getDataViewHost(this), options);
+  copySelection(options?: WarDataViewClipboardOptions): Promise<unknown> {
+    return loadStateAnswer(getDataViewHost(this), 'copySelection', undefined as unknown, options);
   }
 
   getItemLink(key: WarDataViewKey): string {
-    return getItemLink(getDataViewHost(this), key);
+    return runStateCall(getDataViewHost(this), 'getItemLink', '', key);
   }
 
-  revealItem(
-    key: WarDataViewKey,
-    options?: WarDataViewRevealOptions,
-  ): Promise<boolean> {
-    return revealItem(getDataViewHost(this), key, options);
+  revealItem(key: WarDataViewKey, options?: WarDataViewRevealOptions): Promise<boolean> {
+    return loadStateAnswer(getDataViewHost(this), 'revealItem', false, key, options);
   }
 
   saveView(name: string): string | undefined {
-    return saveView(getDataViewHost(this), name);
+    return runStateCall(getDataViewHost(this), 'saveView', undefined as string | undefined, name);
   }
 
   applyView(id: string): boolean {
-    return applyView(getDataViewHost(this), id);
+    return runStateCall(getDataViewHost(this), 'applyView', false, id);
   }
 
   deleteView(id: string): boolean {
-    return deleteView(getDataViewHost(this), id);
+    return runStateCall(getDataViewHost(this), 'deleteView', false, id);
   }
 
   listViews(): { id: string; name: string }[] {
-    return listViews(getDataViewHost(this));
+    return runStateCall(getDataViewHost(this), 'listViews', [] as { id: string; name: string }[]);
   }
 
   getShareLink(options?: WarDataViewShareLinkOptions): Promise<string> {
-    return getShareLink(getDataViewHost(this), options);
+    return loadStateAnswer(getDataViewHost(this), 'getShareLink', '', options);
   }
 
-  applyShareLink(
-    link?: string,
-    options?: WarDataViewShareLinkOptions,
-  ): Promise<boolean> {
-    return applyShareLink(getDataViewHost(this), link, options);
+  applyShareLink(link?: string, options?: WarDataViewShareLinkOptions): Promise<boolean> {
+    return loadStateAnswer(getDataViewHost(this), 'applyShareLink', false, link, options);
   }
 
   print(options?: WarDataViewPrintOptions): void {
-    print(getDataViewHost(this), options);
+    runStateCall(getDataViewHost(this), 'printView', undefined as void, options);
   }
 }

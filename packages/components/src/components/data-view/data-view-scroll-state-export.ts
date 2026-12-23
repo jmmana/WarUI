@@ -2,7 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { applyFeatureCall, applyThemeCall } from './data-view-feature-calls.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -122,98 +122,3 @@ export function applySelection(
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
   return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
 }
-/** Executes getState for WarDataView. */
-export function getState(
-  host: DataViewHost,
-  select?: WarDataViewStateSelect,
-): WarDataViewState {
-  return F.getState?.(host, select) ?? { v: 1 };
-}
-/** Executes setState for WarDataView. */
-export function setState(
-  host: DataViewHost,
-  state: WarDataViewState,
-  select?: WarDataViewStateSelect,
-): WarDataViewStateSlice[] {
-  return F.setState?.(host, state, select) ?? [];
-}
-/** Executes clearPersistedState for WarDataView. */
-export function clearPersistedState(host: DataViewHost): Promise<void> {
-  return F.clearPersistedState?.(host) ?? Promise.resolve();
-}
-/** Executes exportData for WarDataView. */
-export function exportData(
-  host: DataViewHost,
-  options?: WarDataViewExportOptions,
-): WarDataViewExportResult | undefined {
-  return F.exportData?.(host, options);
-}
-/** Executes exportDataAsync for WarDataView. */
-export function exportDataAsync(
-  host: DataViewHost,
-  options?: WarDataViewAsyncExportOptions,
-): Promise<WarDataViewExportResult | undefined> {
-  return F.exportDataAsync?.(host, options) ?? Promise.resolve(undefined);
-}
-/** Executes getExportRowCount for WarDataView. */
-export function getExportRowCount(
-  host: DataViewHost,
-  options?: WarDataViewExportOptions,
-): number {
-  return F.getExportRowCount?.(host, options) ?? 0;
-}
-/** Executes copySelection for WarDataView. */
-export function copySelection(
-  host: DataViewHost,
-  options?: WarDataViewClipboardOptions,
-) {
-  return F.copySelection?.(host, options) ?? Promise.resolve(undefined);
-}
-/** Executes getItemLink for WarDataView. */
-export function getItemLink(host: DataViewHost, key: WarDataViewKey): string {
-  return F.getItemLink?.(host, key) ?? '';
-}
-/** Executes revealItem for WarDataView. */
-export function revealItem(
-  host: DataViewHost,
-  key: WarDataViewKey,
-  options?: WarDataViewRevealOptions,
-): Promise<boolean> {
-  return F.revealItem?.(host, key, options) ?? Promise.resolve(false);
-}
-/** Executes saveView for WarDataView. */
-export function saveView(host: DataViewHost, name: string): string | undefined {
-  return F.saveView?.(host, name);
-}
-/** Executes applyView for WarDataView. */
-export function applyView(host: DataViewHost, id: string): boolean {
-  return F.applyView?.(host, id) ?? false;
-}
-/** Executes deleteView for WarDataView. */
-export function deleteView(host: DataViewHost, id: string): boolean {
-  return F.deleteView?.(host, id) ?? false;
-}
-/** Executes listViews for WarDataView. */
-export function listViews(host: DataViewHost): { id: string; name: string }[] {
-  return F.listViews?.(host) ?? [];
-}
-/** Executes getShareLink for WarDataView. */
-export function getShareLink(
-  host: DataViewHost,
-  options?: WarDataViewShareLinkOptions,
-): Promise<string> {
-  return F.getShareLink?.(host, options) ?? Promise.resolve('');
-}
-/** Executes applyShareLink for WarDataView. */
-export function applyShareLink(
-  host: DataViewHost,
-  link?: string,
-  options?: WarDataViewShareLinkOptions,
-): Promise<boolean> {
-  return F.applyShareLink?.(host, link, options) ?? Promise.resolve(false);
-}
-/** Executes print for WarDataView. */
-function handlePrint(host: DataViewHost, options?: WarDataViewPrintOptions): void {
-  applyThemeCall(host, 'printView', options);
-}
-export { handlePrint as print };

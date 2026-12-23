@@ -40,3 +40,22 @@ export function handleUrlRestore(host: DataViewHost): void {
   if (F.parseQueryState) restore();
   else void loadFeature(host, 'query').then(restore);
 }
+
+type StatePart = keyof typeof F;
+
+/**
+ * Calls into the state and export code: now when it is registered, or once it
+ * arrives, so the call is not lost. Until then the answer is `fallback`.
+ */
+export function runStateCall<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): T {
+  const run = () => (F[method] as ((...all: unknown[]) => T | undefined) | undefined)?.(host, ...args);
+  if (F[method]) return run() ?? fallback;
+  void loadFeature(host, 'state').then(run);
+  return fallback;
+}
+
+/** The same for a method that answers with a promise: it answers after the code has arrived. */
+export async function loadStateAnswer<T>(host: DataViewHost, method: StatePart, fallback: T, ...args: unknown[]): Promise<T> {
+  if (!F[method]) await loadFeature(host, 'state');
+  return (await (F[method] as ((...all: unknown[]) => Promise<T> | undefined) | undefined)?.(host, ...args)) ?? fallback;
+}
