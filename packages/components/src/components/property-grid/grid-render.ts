@@ -1,6 +1,7 @@
 /** The layout: toolbar, rows, name splitter and description panel. */
 import { handleResolution, renderDiagnostics } from './report-diagnostics.js';
 import { renderProviderState } from './async-sources.js';
+import { renderVariants } from './schema-variants.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -235,7 +236,7 @@ function renderContent(context: GridContext): TemplateResult {
   const panel = renderHelpPanel(context, active);
   const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
-  ${renderProviderState(context)}
+  ${renderProviderState(context)} ${renderVariants(context)}
   ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
   ${renderPending(context)}${beside ? nothing : panel}
   ${overlay?.renderOverlay(context) ?? nothing} ${renderDiagnostics(context)}`;

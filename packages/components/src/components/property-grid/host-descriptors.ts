@@ -13,6 +13,7 @@ import { getSchemaDescriptors } from './schema-descriptors.js';
 import { validateDescriptors } from './validate-descriptors.js';
 import { getLocalized } from './localize.js';
 import { getDerived } from './derive.js';
+import { getChosen, getSchemaStamp, setVariants } from './schema-variants.js';
 import { getJoined, getProvided } from './async-sources.js';
 import { getState } from './grid-state.js';
 import { getPath } from './object-path.js';
@@ -100,7 +101,10 @@ export function getSources(
       ...host.schemaOptions,
       keywordMapping: host.schemaKeywordMapping,
       locale: getLocale(host),
+      value: getTarget(host),
+      variants: getChosen(host),
     });
+    setVariants(host, read.variants);
     isFailed = !read.valid;
     sources.schema = getSourceMap(read.descriptors);
     found.push(...read.diagnostics);
@@ -155,6 +159,7 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.editors,
     getLocale(host),
     getProvided(host),
+    getSchemaStamp(host),
     host.sourcePrecedence || host.mergeStrategy === 'intersection'
       ? target
       : undefined,

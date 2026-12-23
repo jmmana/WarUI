@@ -26,6 +26,10 @@ export const en = {
   propertyGridD012Hint: 'Remove one of the `dependsOn` keys',
   propertyGridD013: 'A function of the descriptor of "{name}" failed',
   propertyGridD013Hint: 'Handle the values it cannot read',
+  propertyGridD014: 'The reference "{detail}" cannot be followed',
+  propertyGridD014Hint: 'Define it in `$defs` or pass `refResolver`',
+  propertyGridD015: 'More than one branch fits "{name}"',
+  propertyGridD015Hint: 'Give each branch a `const` of its own',
 };
 
 export const es: typeof en = {
@@ -57,4 +61,8 @@ export const es: typeof en = {
   propertyGridD012Hint: 'Quita una de las claves de `dependsOn`',
   propertyGridD013: 'Falló una función del descriptor de "{name}"',
   propertyGridD013Hint: 'Trata los valores que no puede leer',
+  propertyGridD014: 'No se puede seguir la referencia "{detail}"',
+  propertyGridD014Hint: 'Defínela en `$defs` o pasa `refResolver`',
+  propertyGridD015: 'Más de una rama sirve para "{name}"',
+  propertyGridD015Hint: 'Da a cada rama un `const` propio',
 };

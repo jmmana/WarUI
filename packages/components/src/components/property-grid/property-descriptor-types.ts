@@ -238,6 +238,16 @@ export interface WarPropertySchemaOptions {
   readonly locale?: string;
   /** `false` ignores the `x-war-*` keywords. */
   readonly extensions?: boolean;
+  /** The object the composition words are decided with. */
+  readonly value?: unknown;
+  /** How far a `$ref` is followed; 8 unless said. */
+  readonly maxRefDepth?: number;
+  /** Gives the schema of a `$ref` to another document; nothing is fetched. */
+  readonly refResolver?: (ref: string) => unknown;
+  /** What names the branches of `oneOf`: a `const`, `title` or the number. */
+  readonly variantSelector?: 'const' | 'title' | 'index';
+  /** The branch picked by hand, by dotted path. */
+  readonly variants?: Readonly<Record<string, number>>;
   /** Keywords of your own, each with what it adds to the descriptor. */
   readonly keywordMapping?: Readonly<
     Record<string, (value: unknown, schema: object) => object>

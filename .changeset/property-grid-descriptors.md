@@ -23,3 +23,5 @@ Descriptor sources: a JSON Schema (`schema`, `getSchemaDescriptors`), merged wit
 `constraints` and `defaultValue` as functions of the object, with `dependsOn` and `war-metadata-recomputed`.
 
 Metadata that arrives later: `descriptorProviders` with `progressiveDescriptors`, `loadingTemplate` and `retryDescriptorLoad`, and `descriptor.optionsProvider` with `cacheOptions` and `invalidateOptions`; a failure fires `war-descriptor-load-error`.
+
+JSON Schema composition: local `$ref` and `$defs`, `allOf`, `oneOf` and `anyOf` with a selector and `war-variant-change`, `if`/`then`/`else`, `maxRefDepth` and `refResolver`.

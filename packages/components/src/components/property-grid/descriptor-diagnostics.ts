@@ -17,6 +17,8 @@
  * | WPG-D011 | warning  | unknown type                             |
  * | WPG-D012 | error    | `dependsOn` goes round in a circle        |
  * | WPG-D013 | error    | a descriptor function threw              |
+ * | WPG-D014 | error    | a `$ref` cannot be followed              |
+ * | WPG-D015 | warning  | more than one branch fits the value      |
  */
 import { lookupMessage } from '../../base/messages.js';
 import { setGridMessages } from './grid-messages.js';
@@ -38,6 +40,8 @@ const SEVERITIES: Readonly<
   'WPG-D011': 'warning',
   'WPG-D012': 'error',
   'WPG-D013': 'error',
+  'WPG-D014': 'error',
+  'WPG-D015': 'warning',
 };
 
 /** Where a diagnostic is about, and what fills its message. */
