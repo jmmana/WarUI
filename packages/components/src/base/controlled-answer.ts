@@ -29,8 +29,25 @@ export interface ControlledAnswer<T> {
   listen(): void;
   /** Call when the app sets `value`; false means it is an echo to leave alone. */
   receive(value: T): boolean;
-  /** Forgets the sent values and stops waiting. */
+  /**
+   * Stops waiting, when the field leaves the page: a value the app has not
+   * answered is given up and the app's own is put back.
+   */
   clear(): void;
+}
+
+/** Creates the timer of one field: `onSilence` runs after the wait, in a microtask when it is 0. */
+function createSilenceWatch(wait: () => number, onSilence: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = (): void => clearTimeout(timer);
+  return {
+    stop,
+    start(): void {
+      stop();
+      if (wait()) timer = setTimeout(onSilence, wait());
+      else queueMicrotask(onSilence);
+    },
+  };
 }
 
 /** Creates the bookkeeping of one controlled field. */
@@ -38,39 +55,44 @@ export function createControlledAnswer<T>(options: ControlledAnswerOptions<T>): 
   const isSame = options.isSame ?? ((first: T, second: T) => Object.is(first, second));
   let sent: T[] = [];
   let isAnswered = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let held: { value: T } | undefined;
+  const watch = createSilenceWatch(options.wait, () => handleSilence());
 
-  const clear = (): void => {
-    clearTimeout(timer);
+  const reset = (): void => {
+    watch.stop();
     sent = [];
     isAnswered = true;
   };
   const handleSilence = (): void => {
     if (isAnswered) return;
     if (!options.isComposing?.()) {
-      clear();
+      reset();
       options.revert();
-    } else if (options.wait()) timer = setTimeout(handleSilence, options.wait());
+    } else if (options.wait()) watch.start();
   };
 
   return {
-    clear,
+    clear() {
+      const isPending = !isAnswered;
+      reset();
+      if (isPending) options.revert();
+    },
     send(value) {
-      clearTimeout(timer);
+      watch.stop();
       sent = options.wait() ? [...sent, value].slice(-SENT_LIMIT) : [];
       isAnswered = false;
     },
     listen() {
-      if (isAnswered) return;
-      clearTimeout(timer);
-      if (options.wait()) timer = setTimeout(handleSilence, options.wait());
-      else queueMicrotask(handleSilence);
+      if (!isAnswered) watch.start();
     },
     receive(value) {
       const index = options.wait() ? sent.findIndex((entry) => isSame(entry, value)) : -1;
+      // A render that repeats what the app already held is not an answer.
+      const isRepeat = options.wait() > 0 && !isAnswered && held !== undefined && isSame(held.value, value);
+      held = { value };
       if (index < 0) {
-        clear();
-        return true;
+        if (!isRepeat) reset();
+        return !isRepeat;
       }
       // The wait goes on until the newest value is answered.
       sent = sent.slice(index + 1);

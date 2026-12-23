@@ -45,6 +45,10 @@ export interface MountedField {
   host: HTMLElement;
   /** The value the app holds. */
   model: () => string;
+  /** The app sets a value of its own. */
+  set: (value: string) => void;
+  /** The app renders again for something else, holding the same value. */
+  tick: () => void;
 }
 
 type Mount = (field: TypedField, answer: Answer) => Promise<MountedField>;
@@ -159,15 +163,49 @@ function runAnswerCases(mount: Mount, keepsRefused: ReadonlySet<string>): void {
     host.remove();
     await settle();
     expect(model()).toBe('ab');
+    // What was never accepted must not come back when the field is moved in the page.
+    if (!ON_COMMIT.has(field.name)) expect(box.value).toBe('ab');
   });
 }
 
-/**
- * Registers the shared cases for one framework. `keepsRefused` names the fields
- * that binding leaves showing a refused text: their element has no controlled
- * mode and the binding does not write the old value back.
- */
-export function runTypedCases(mount: Mount, keepsRefused: ReadonlySet<string> = new Set()): void {
+/** The cases where the app renders or writes on its own. */
+function runRenderCases(mount: Mount, losesOnRender: ReadonlySet<string>): void {
+  test.each(TYPED_FIELDS)('$name: a render with the old value does not take the typed text', async (field) => {
+    const { box, tick } = await open(mount, field, 'late');
+    insert(box, 'c');
+    for (let turn = 0; turn < 5; turn += 1) {
+      tick();
+      await pause(10);
+      expect(box.value).toBe(losesOnRender.has(field.name) ? 'ab' : 'abc');
+    }
+    await settleWith(field, box);
+    expect(box.value).toBe(losesOnRender.has(field.name) ? 'ab' : 'abc');
+  });
+
+  test.each(TYPED_FIELDS)('$name: the app clears and refills the field at once', async (field) => {
+    const { box, set } = await open(mount, field, 'accept');
+    insert(box, 'c');
+    await settleWith(field, box);
+    for (const next of ['', 'ab']) {
+      set(next);
+      // Less than the wait: the app's own value never waits.
+      await pause(30);
+      expect(box.value).toBe(next);
+    }
+  });
+}
+
+/** What a binding is known not to do, by field. */
+export interface KnownLimits {
+  /** Left showing a refused text: no controlled mode, and the old value is not written back. */
+  keepsRefused?: ReadonlySet<string>;
+  /** Losing the typed text to a render that holds the old value: no wait for the app. */
+  losesOnRender?: ReadonlySet<string>;
+}
+
+/** Registers the shared cases for one framework. */
+export function runTypedCases(mount: Mount, limits: KnownLimits = {}): void {
   runTypingCases(mount);
-  runAnswerCases(mount, keepsRefused);
+  runAnswerCases(mount, limits.keepsRefused ?? new Set());
+  runRenderCases(mount, limits.losesOnRender ?? new Set());
 }

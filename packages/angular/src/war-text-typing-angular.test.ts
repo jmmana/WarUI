@@ -43,6 +43,11 @@ async function mount(field: TypedField, answer: Answer) {
   return {
     host: (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(field.tag)!,
     model: () => control.value!,
+    set: (next: string) => {
+      previous = next;
+      control.setValue(next);
+    },
+    tick: () => fixture!.detectChanges(),
   };
 }
 
