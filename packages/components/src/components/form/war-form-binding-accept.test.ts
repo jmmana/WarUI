@@ -137,7 +137,7 @@ describe('form binding acceptance', () => {
     expect(document.activeElement).toBe(before);
     await form.setFocus('a', { select: true });
     expect(input('a').selectionEnd).toBe(3);
-    const select = vi.spyOn(input('r') as HTMLInputElement, 'select');
+    const select = vi.spyOn(input('r'), 'select');
     await form.setFocus('r', { select: true });
     expect(select).not.toHaveBeenCalled();
   });
