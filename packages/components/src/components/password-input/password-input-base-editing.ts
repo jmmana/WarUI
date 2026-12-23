@@ -160,20 +160,6 @@ export abstract class PasswordInputBaseEditing extends PasswordInputBaseForm {
   };
 
 
-  private press(key: string): void {
-    const host = getPasswordInputHost(this);
-    if (host.blocked) return;
-    if (key === 'shift') {
-      host.shift = !host.shift;
-      return;
-    }
-    if (key === 'backspace') host.value = [...host.value].slice(0, -1).join('');
-    else if (!host.maxLength || host.value.length < host.maxLength)
-      host.value += key;
-    this.emit('input', null);
-  }
-
-
   /** Keeps the mask scroll position in step with the input. @exception default-path */
   private readonly syncMaskScroll = (): void => {
     const input = this.renderRoot.querySelector('input');

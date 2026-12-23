@@ -3,11 +3,29 @@ import { renderKeyboard } from '../panels.js';
 
 interface Internals {
   view(): Parameters<typeof renderKeyboard>[0];
+  blocked: boolean;
+  maxLength: number;
+  value: string;
   shift: boolean;
-  press(key: string): void;
+  emit(name: string, detail: unknown): void;
+}
+
+/** Applies one key of the on-screen keyboard to the field. */
+function applyKey(host: Internals, key: string): void {
+  if (host.blocked) return;
+  if (key === 'shift') {
+    host.shift = !host.shift;
+    return;
+  }
+  if (key === 'backspace') host.value = [...host.value].slice(0, -1).join('');
+  else if (!host.maxLength || host.value.length < host.maxLength)
+    host.value += key;
+  host.emit('input', null);
 }
 
 export function render(host: WarPasswordInput) {
   const inner = host as unknown as Internals;
-  return renderKeyboard(inner.view(), inner.shift, (key) => inner.press(key));
+  return renderKeyboard(inner.view(), inner.shift, (key) =>
+    applyKey(inner, key),
+  );
 }
