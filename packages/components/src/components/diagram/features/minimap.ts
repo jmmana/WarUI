@@ -53,10 +53,19 @@ function computeBox(rect: DiagramRect, bounds: DiagramRect, least: number): Diag
   };
 }
 
+/** Keeps the visible area inside the minimap, so it always reads as a frame. */
+function clampBox(box: DiagramRect): DiagramRect {
+  const x = Math.min(Math.max(box.x, 1), WIDTH - 3);
+  const y = Math.min(Math.max(box.y, 1), HEIGHT - 3);
+  const width = Math.max(2, Math.min(box.x + box.width, WIDTH - 1) - x);
+  const height = Math.max(2, Math.min(box.y + box.height, HEIGHT - 1) - y);
+  return { x, y, width, height };
+}
+
 /** Renders the minimap. */
 export function render(element: WarDiagram, nodes: DiagramNode[], bounds: DiagramRect, visible: DiagramRect) {
   const host = element as unknown as DiagramHost;
-  const view = computeBox(visible, bounds, 2);
+  const view = clampBox(computeBox(visible, bounds, 2));
   return html`<div class="minimap" role="group" aria-label=${host.extras.t('minimap.label')}>
     <svg
       viewBox="0 0 160 96"

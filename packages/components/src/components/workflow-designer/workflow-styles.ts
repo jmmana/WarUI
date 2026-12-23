@@ -36,8 +36,9 @@ export const workflowStyles = css`
     gap: 0.5rem;
     background: var(--_surface);
   }
+  /* The panel keeps its column: selecting a step must not move the flow. */
   .frame.editable {
-    grid-template-columns: 12rem minmax(0, 1fr) auto;
+    grid-template-columns: 12rem minmax(0, 1fr) 16.25rem;
     grid-template-areas: 'bar bar bar' 'note note note' 'tools main side' 'tools problems side';
   }
   .main {

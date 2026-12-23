@@ -72,6 +72,14 @@ export const canvasStyles = css`
     block-size: 0;
     align-items: center;
   }
+  /* Left to right: the ways out leave from the side the flow goes to. */
+  war-diagram[data-flow='horizontal'] .handles {
+    flex-direction: column;
+    inset-block: 0;
+    inset-inline: auto 0;
+    block-size: auto;
+    inline-size: 0;
+  }
   .handle {
     flex: none;
     box-sizing: border-box;

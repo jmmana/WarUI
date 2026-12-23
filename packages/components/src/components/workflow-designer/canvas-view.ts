@@ -64,13 +64,15 @@ function renderHandles(
   );
   return html`<span class="handles" aria-hidden="true">
     ${ports.map((port) => {
-      const name = ports.length > 1 ? getPortName(port, t) : '';
+      const label = ports.length > 1 ? getPortName(port, t) : '';
+      // A way out that is already connected has its name on the connection.
+      const name = used.has(port.id) ? '' : label;
       return html`<button
         type="button"
         tabindex="-1"
         class=${`handle${name ? ' named' : ''}${used.has(port.id) ? '' : ' open'}`}
         data-output=${port.id}
-        title=${name || t('workflowNextStep')}
+        title=${label || t('workflowNextStep')}
         @pointerdown=${(event: PointerEvent) => handleConnectionStart(host, step.id, event)}
       >
         ${name}
@@ -161,6 +163,7 @@ export function renderCanvas(host: WarWorkflowDesigner, t: Translate) {
   return html`${renderZoom(host, t)}<war-diagram
       html-overlay
       fit-on-load
+      data-flow=${host.orientation}
       ?minimap=${!host.ui.isNarrow}
       a11y
       toolbar="none"
