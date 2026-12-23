@@ -1,3 +1,4 @@
+import { loadSliderTexts } from './slider-messages.js';
 import { handleHostPointerEnter, handleHostPointerLeave, handleHostFocusIn, handleHostFocusOut, handleDocumentVisibilityChange } from './slider-host-events.js';
 import { getSliderHost } from './slider-host.js';
 import { getActiveRenderRoot, getShadowActiveElement, syncUpgradePredefinedProperties, handleDestroy, getResourceCounts } from './slider-observers.js';
@@ -10,6 +11,14 @@ import { SliderDiagnosticsBase } from './slider-base-diagnostics.js';
 
 /** Holds the lifecycle overrides, host listeners, observers and render of the slider. */
 export class SliderLifecycleBase extends SliderDiagnosticsBase {
+  /** A built-in language paints in that language: the update waits for its texts. */
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const texts = loadSliderTexts(getSliderHost(this));
+    return texts
+      ? texts.then(() => super.scheduleUpdate())
+      : super.scheduleUpdate();
+  }
+
   /** Getter so wrapper-gen does not force a string-only form value type. */
   static get formAssociated(): boolean {
     return true;

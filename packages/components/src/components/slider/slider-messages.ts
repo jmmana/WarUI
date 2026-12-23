@@ -174,6 +174,26 @@ export function formatSliderCatalogMessage(host: SliderHost, key: string, values
   return catalog.format(key, locale, values);
 }
 
+/** The hosts whose text download failed: their paint no longer waits for it. */
+const failedTexts = new WeakSet<SliderHost>();
+
+/** Load the built-in texts the locale needs; undefined when nothing has to wait. */
+export function loadSliderTexts(host: SliderHost): Promise<void> | undefined {
+  const locale = host.resolvedLocale;
+  const lang = locale.split('-')[0]!.toLowerCase();
+  const loader = SLIDER_LOCALE_LOADERS[lang];
+  if (!loader || failedTexts.has(host) || catalog.has('sliderField', locale))
+    return undefined;
+  return loader().then(
+    (pack) => {
+      if (!catalog.has('sliderField', locale)) catalog.register(lang, pack);
+    },
+    () => {
+      failedTexts.add(host);
+    },
+  );
+}
+
 /** Executes syncCatalog for the slider. */
 export function syncCatalog(host: SliderHost): void {
   const locale = host.resolvedLocale;
@@ -202,7 +222,8 @@ export function syncCatalog(host: SliderHost): void {
       }
     },
     () => {
-      // English fallback stays available.
+      // English stays; the next update asks for the texts again.
+      if (host.loadedLocale === locale) host.loadedLocale = undefined;
     },
   );
 }
