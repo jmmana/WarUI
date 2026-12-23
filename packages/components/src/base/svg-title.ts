@@ -15,11 +15,11 @@ const entities: Record<string, string> = {
   '"': '&quot;',
 };
 
-const formatEscaped = (value: unknown): string =>
-  String(value ?? '').replace(/[&<>"]/g, (char) => entities[char]!);
+const formatEscaped = (value: string): string =>
+  value.replace(/[&<>"]/g, (char) => entities[char]!);
 
 /** Renders a `<title>` holding the text, escaped, with an optional id. */
-export function renderSvgTitle(text: unknown, id?: string): SVGTemplateResult {
+export function renderSvgTitle(text: string, id?: string): SVGTemplateResult {
   const attribute = id === undefined ? '' : ` id="${formatEscaped(id)}"`;
   const markup = `<title${attribute}>${formatEscaped(text)}</title>`;
   let strings = templates.get(markup);
@@ -28,7 +28,7 @@ export function renderSvgTitle(text: unknown, id?: string): SVGTemplateResult {
     if (templates.size >= 500) templates.clear();
     strings = Object.assign([markup], {
       raw: [markup],
-    }) as unknown as TemplateStringsArray;
+    });
     templates.set(markup, strings);
   }
   return svg(strings);
