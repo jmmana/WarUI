@@ -132,6 +132,7 @@ for (const bundler of BUNDLERS)
     });
 
     test('F08 the selection is copied, by call and by Ctrl+C', async ({ page, context }) => {
+      test.skip(test.info().project.name !== 'chromium', 'Only Chromium lets a test read the clipboard');
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await mount(page, app, { selectedKeys: [1], stateOptions: { clipboard: { formats: ['text'] } } });
       await run(page, 'await view.copySelection()');
