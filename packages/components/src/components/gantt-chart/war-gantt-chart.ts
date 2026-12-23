@@ -6,7 +6,15 @@ import { defineWarElement } from '../../base/registration.js';
 import { createWidthWatcher } from '../../base/size-watch.js';
 import { WarElement } from '../../base/war-element.js';
 import { ganttBarStyles } from './gantt-bar-styles.js';
-import { GanttBase } from './gantt-base.js';
+import {
+  applyDirection,
+  applyScheduling,
+  emitReady,
+  emitVisibleRange,
+  syncVisibleRange,
+} from './gantt-lifecycle.js';
+import { GanttMethods } from './gantt-methods.js';
+import { syncPanes } from './gantt-scroll.js';
 import {
   applyInitialCollapse,
   loadNeeded,
@@ -17,10 +25,8 @@ import { renderChart } from './gantt-render.js';
 import { getData } from './gantt-state.js';
 import { ganttStyles } from './gantt-styles.js';
 import type { WarGanttView } from './gantt-types.js';
-import type * as Zoom from './features/zoom.js';
 import {
   applyScrollDate,
-  applyScrollRow,
   computeScrollKey,
   measureViewport,
   NARROW_WIDTH,
@@ -31,6 +37,17 @@ registerMessages('ganttChart', 'en', en);
 export type * from './gantt-types.js';
 
 const watchWidth = createWidthWatcher();
+
+/** Properties that can need a part of the chart that is not here yet. */
+const LOADERS = [
+  'dependencies',
+  'autoSchedule',
+  'scheduling',
+  'criticalPath',
+  'showBaseline',
+  'view',
+  'hideToolbar',
+];
 
 /**
  * Project planning chart: a task table with an outline on one side and a
@@ -43,7 +60,8 @@ const watchWidth = createWidthWatcher();
  * @csspart button - Toolbar button.
  * @csspart scale - Time scale list.
  * @csspart frame - Area below the toolbar.
- * @csspart scroller - Scrolling tree grid.
+ * @csspart grid-pane - Task table.
+ * @csspart timeline-pane - Dates, bars and links.
  * @csspart header - Column and time headers.
  * @csspart row - One task row.
  * @csspart cell - Table cell.
@@ -54,7 +72,7 @@ const watchWidth = createWidthWatcher();
  * @csspart baseline - Baseline under a bar.
  * @csspart link - Dependency line (also `critical`, `selected`).
  * @csspart today - Today line.
- * @csspart divider - Handle between table and timeline.
+ * @csspart splitter - Handle between table and timeline.
  * @csspart text - The text view.
  * @csspart error - Message when part of the chart cannot be loaded.
  * @csspart retry - Retry button.
@@ -75,9 +93,14 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<WarGanttDependencyDetail>} war-dependency-remove - Cancelable; the user removed a link.
  * @fires {CustomEvent<{id: string, expanded: boolean}>} war-task-toggle - Cancelable; a summary is about to open or close.
  * @fires {CustomEvent<{id: string}>} war-task-select - A task was chosen.
+ * @fires {CustomEvent<WarGanttDragDetail>} war-task-drag-start - Cancelable; a bar starts to be dragged.
+ * @fires {CustomEvent<WarGanttDragDetail>} war-task-drag - The dragged dates changed.
+ * @fires {CustomEvent<WarGanttDragDetail>} war-task-drag-end - The drag ended or was given up.
+ * @fires {CustomEvent<WarGanttCriticalDetail>} war-critical-path-change - The analysis was switched, or its result changed.
+ * @fires {CustomEvent<{direction: 'ltr' | 'rtl'}>} war-direction-change - The writing direction changed.
  * @fires {CustomEvent<{scale: string, zoom: number}>} war-scale-change - The user changed the scale or the zoom.
  */
-export class WarGanttChart extends GanttBase {
+export class WarGanttChart extends GanttMethods {
   static override styles = [WarElement.styles, ganttStyles, ganttBarStyles];
 
   static override features = defineFeatures({
@@ -86,7 +109,11 @@ export class WarGanttChart extends GanttBase {
       load: () => import('./features/links.js'),
     },
     schedule: {
-      props: { autoSchedule: false, criticalPath: false },
+      props: {
+        autoSchedule: false,
+        criticalPath: false,
+        scheduling: undefined,
+      },
       load: () => import('./features/schedule.js'),
     },
     baseline: {
@@ -135,93 +162,13 @@ export class WarGanttChart extends GanttBase {
     return this.view === 'split' && this.isNarrow ? this.narrowPane : this.view;
   }
 
-  /** Dependencies that are not drawn: unknown tasks, repeats and circles. */
-  get rejectedDependencies() {
-    return this.dependencies.filter((dependency) =>
-      this.feature<typeof import('./features/links.js')>('links')?.isRejected(
-        this,
-        dependency,
-      ),
-    );
-  }
-
-  /** Opens a summary task. */
-  expand(id: string): void {
-    this.#setCollapsed(id, false);
-  }
-
-  /** Closes a summary task. */
-  collapse(id: string): void {
-    this.#setCollapsed(id, true);
-  }
-
-  /** Opens or closes a summary task. */
-  toggle(id: string): void {
-    this.#setCollapsed(id, !this.collapsed.has(id));
-  }
-
-  /** Opens every summary task. */
-  expandAll(): void {
-    this.collapsed = new Set();
-  }
-
-  /** Closes every summary task. */
-  collapseAll(): void {
-    const { nodes } = getData(this).model;
-    this.collapsed = new Set(
-      nodes.filter((node) => node.children.length).map((node) => node.id),
-    );
-  }
-
-  zoomIn(): void {
-    this.useFeature<typeof Zoom>('zoom', (zoom) => zoom.applyZoomStep(this, 1));
-  }
-
-  zoomOut(): void {
-    this.useFeature<typeof Zoom>('zoom', (zoom) =>
-      zoom.applyZoomStep(this, -1),
-    );
-  }
-
-  /** Chooses the scale and zoom that show the whole project. */
-  zoomToFit(): void {
-    this.useFeature<typeof Zoom>('zoom', (zoom) => void zoom.applyFit(this));
-  }
-
-  /** Scrolls the timeline to a date (`YYYY-MM-DD`). */
-  scrollToDate(date: string | Date): void {
-    applyScrollDate(this, date);
-  }
-
-  /** Scrolls the timeline to today. */
-  scrollToToday(): void {
-    applyScrollDate(this);
-  }
-
-  /** Opens the parents of a task and scrolls to it. */
-  scrollToTask(id: string): void {
-    const node = getData(this).model.byId.get(id);
-    if (!node) return;
-    for (let p = node.parent; p; p = p.parent) this.expand(p.id);
-    this.activeId = id;
-    void this.updateComplete.then(() => applyScrollRow(this, id, true));
-  }
-
-  #setCollapsed(id: string, isClosed: boolean): void {
-    if (this.collapsed.has(id) === isClosed) return;
-    const detail = { id, expanded: !isClosed };
-    if (!this.emit('task-toggle', detail, { cancelable: true })) return;
-    const next = new Set(this.collapsed);
-    if (isClosed) next.add(id);
-    else next.delete(id);
-    this.collapsed = next;
-  }
-
-  /** @internal One draw per frame, and only when new rows or days come into view. */
-  readonly handleScroll = (): void => {
+  /** @internal Keeps the panes level; draws when new rows or days come into view. */
+  readonly handleScroll = (event: Event): void => {
+    syncPanes(this, event.target as HTMLElement);
     this.#frame ||= requestAnimationFrame(() => {
       this.#frame = 0;
       measureViewport(this);
+      emitVisibleRange(this);
       if (computeScrollKey(this) !== this.#scrollKey) this.requestUpdate();
     });
   };
@@ -229,7 +176,7 @@ export class WarGanttChart extends GanttBase {
   /** @internal */
   readonly handleRetry = (): void => {
     this.hasFailed = false;
-    loadNeeded(this);
+    void loadNeeded(this);
   };
 
   override willUpdate(changed: Map<string, unknown>): void {
@@ -237,16 +184,13 @@ export class WarGanttChart extends GanttBase {
     this.#scrollKey = computeScrollKey(this);
   }
 
+  protected override firstUpdated(): void {
+    void emitReady(this);
+  }
+
   override updated(changed: Map<string, unknown>): void {
-    const wanted = [
-      'dependencies',
-      'autoSchedule',
-      'criticalPath',
-      'showBaseline',
-      'view',
-      'hideToolbar',
-    ];
-    if (wanted.some((name) => changed.has(name))) loadNeeded(this);
+    if (LOADERS.some((name) => changed.has(name))) void loadNeeded(this);
+    applyDirection(this);
     if (measureViewport(this)) this.requestUpdate();
     this.#rangeStart = syncScrollDay(this, changed, this.#rangeStart);
     // The first picture with tasks starts at the beginning of the project.
@@ -254,6 +198,8 @@ export class WarGanttChart extends GanttBase {
       this.#isPlaced = true;
       applyScrollDate(this, new Date(getData(this).bounds[0] * 86_400_000));
     }
+    applyScheduling(this);
+    syncVisibleRange(this);
     super.updated(changed);
   }
 

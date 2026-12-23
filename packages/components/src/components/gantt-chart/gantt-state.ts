@@ -66,14 +66,15 @@ function computeBounds(model: GanttModel, today: number): [number, number] {
 
 /** The calendar and task tree of the current properties, rebuilt only when they change. */
 export function getData(host: WarGanttChart): Cache {
-  const key = [host.tasks, host.nonWorkingDays, host.holidays];
+  const { baselineStartField: start, baselineEndField: end } = host;
+  const key = [host.tasks, host.nonWorkingDays, host.holidays, start, end];
   let cache = caches.get(host);
   if (cache && key.every((value, i) => value === cache!.key[i])) return cache;
   const calendar = createWorkCalendar({
     nonWorkingDays: host.nonWorkingDays,
     holidays: host.holidays,
   });
-  const model = buildGanttModel(host.tasks ?? [], calendar);
+  const model = buildGanttModel(host.tasks ?? [], calendar, { start, end });
   cache = {
     key,
     calendar,
@@ -97,11 +98,30 @@ export function getRows(host: WarGanttChart): RowCache {
   return cache;
 }
 
+/** The days of `timelineRange`, when both are dates. */
+function getFixedRange(host: WarGanttChart): GanttTick | undefined {
+  const start = parseDay(host.timelineRange?.start);
+  const end = parseDay(host.timelineRange?.end);
+  if (start === undefined || end === undefined) return undefined;
+  return { start, end: Math.max(start, end) + 1 };
+}
+
 /** The days shown and the pixels they take; `space` is the visible timeline width. */
 export function computeLayout(host: WarGanttChart, space: number): GanttLayout {
   const scale: GanttScale = host.scale in DAY_WIDTH ? host.scale : 'day';
   const dayWidth = DAY_WIDTH[scale] * (host.zoom || 1);
+  const fixed = getFixedRange(host);
+  if (fixed)
+    return {
+      dayWidth,
+      range: fixed,
+      width: (fixed.end - fixed.start) * dayWidth,
+    };
   let [first, last] = getData(host).bounds;
+  if (host.zoomAnchor) {
+    first = Math.min(first, Math.floor(host.zoomAnchor.from));
+    last = Math.max(last, Math.ceil(host.zoomAnchor.to));
+  }
   // A drag past the project makes room for itself.
   if (host.draft) {
     first = Math.min(first, host.draft.start);

@@ -1,5 +1,5 @@
 /** Scrolls the timeline while something is dragged near one of its edges. */
-import { computePanes } from './gantt-viewport.js';
+import { getTimeline, syncPanes } from './gantt-scroll.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Distance to an edge, in pixels, where scrolling starts. */
@@ -33,23 +33,17 @@ export function createAutoScroll(
   let frame = 0;
   const run = () => {
     frame = 0;
-    const scroller = host.renderRoot.querySelector<HTMLElement>('.scroller');
+    const scroller = getTimeline(host);
     if (!scroller || !last) return;
     const box = scroller.getBoundingClientRect();
-    const { showTable, tableWidth } = computePanes(host);
-    const table = showTable ? tableWidth : 0;
-    const isRtl = host.viewport.isRtl;
-    const dx = computeStep(
-      last.clientX,
-      box.left + (isRtl ? 0 : table),
-      box.right - (isRtl ? table : 0),
-    );
+    const dx = computeStep(last.clientX, box.left, box.right);
     const dy = isVertical
       ? computeStep(last.clientY, box.top + host.rowHeight, box.bottom)
       : 0;
     if (!dx && !dy) return;
     const from = [scroller.scrollLeft, scroller.scrollTop];
     scroller.scrollBy(dx, dy);
+    syncPanes(host, scroller);
     if (from[0] !== scroller.scrollLeft || from[1] !== scroller.scrollTop)
       handleScroll(last);
     frame = view.requestAnimationFrame(run);

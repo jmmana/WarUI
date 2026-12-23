@@ -142,7 +142,8 @@ export class EditController implements ReactiveController {
   /** Links two tasks, or says why it cannot. */
   createLink(from: GanttNode, to: GanttNode, type: GanttLinkType): void {
     const dependency = { from: from.id, to: to.id, type };
-    applyLink(this.host, dependency, this.canLink(from, to));
+    const isAllowed = this.host.linkTypes.includes(type);
+    applyLink(this.host, dependency, isAllowed && this.canLink(from, to));
   }
 
   /** A press on a bar, a handle or a link. */
@@ -205,6 +206,7 @@ export class EditController implements ReactiveController {
       amount = key === forward ? 1 : -1;
     }
     if (node.type === 'milestone' && reason !== 'move') return;
+    if (reason === 'move' && host.editing?.move === false) return;
     void applyChange(
       host,
       node,

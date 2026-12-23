@@ -4,8 +4,9 @@ import { GANTT_SCALES } from '@warlockcode/warui-core/gantt/scale';
 import type { GanttFormat } from '../gantt-format.js';
 import { renderGanttIcon, type GanttIcon } from '../gantt-icons.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
-import { applyFit, applyZoom, applyZoomStep } from '../gantt-zoom.js';
+import { getNextLevel } from '../gantt-zoom-next.js';
 import type * as Edit from './edit.js';
+import type * as Zoom from './zoom.js';
 
 export const styles = css`
   .toolbar button,
@@ -48,7 +49,8 @@ export const styles = css`
     margin-inline: 4px;
     border-inline-start: 1px solid var(--war-color-border);
   }
-  .toolbar button:disabled {
+  .toolbar button:disabled,
+  .toolbar button[aria-disabled='true'] {
     opacity: 0.45;
     cursor: default;
   }
@@ -60,6 +62,8 @@ interface ButtonOptions {
   content?: unknown;
   isPressed?: boolean;
   isDisabled?: boolean;
+  /** Stays focusable and says it cannot be used. */
+  isBlocked?: boolean;
 }
 
 /** A line between two groups of buttons. */
@@ -74,7 +78,7 @@ const renderSeparator = () =>
 function renderButton(
   label: string,
   run: () => void,
-  { content = label, isPressed, isDisabled }: ButtonOptions = {},
+  { content = label, isPressed, isDisabled, isBlocked }: ButtonOptions = {},
 ) {
   return html`<button
     type="button"
@@ -83,6 +87,7 @@ function renderButton(
     title=${content === label ? nothing : label}
     aria-pressed=${isPressed === undefined ? nothing : String(isPressed)}
     ?disabled=${isDisabled}
+    aria-disabled=${isBlocked === undefined ? nothing : String(isBlocked)}
     @click=${run}
   >
     ${content}
@@ -146,6 +151,14 @@ function renderEditing(host: WarGanttChart, fmt: GanttFormat) {
   ${renderSeparator()}`;
 }
 
+/** A scale chosen in the list. */
+function handleScale(host: WarGanttChart, scale: string): void {
+  host.useFeature<typeof Zoom>(
+    'zoom',
+    (zoom) => void zoom.applyScale(host, scale as WarGanttChart['scale']),
+  );
+}
+
 /** Zoom and date buttons, which only the timeline needs. */
 function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
   if (host.shownView === 'text' || host.shownView === 'table') return nothing;
@@ -153,10 +166,7 @@ function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
       part="scale"
       aria-label=${fmt.text('Scale')}
       @change=${(event: Event) =>
-        void applyZoom(host, {
-          scale: (event.target as HTMLSelectElement)
-            .value as WarGanttChart['scale'],
-        })}
+        handleScale(host, (event.target as HTMLSelectElement).value)}
     >
       ${GANTT_SCALES.map(
         (scale) =>
@@ -165,13 +175,15 @@ function renderTimeControls(host: WarGanttChart, fmt: GanttFormat) {
           </option>`,
       )}
     </select>
-    ${renderButton(fmt.text('ZoomOut'), () => applyZoomStep(host, -1), {
+    ${renderButton(fmt.text('ZoomOut'), () => host.zoomOut(), {
       content: '−',
+      isBlocked: !getNextLevel(host, -1),
     })}
-    ${renderButton(fmt.text('ZoomIn'), () => applyZoomStep(host, 1), {
+    ${renderButton(fmt.text('ZoomIn'), () => host.zoomIn(), {
       content: '+',
+      isBlocked: !getNextLevel(host, 1),
     })}
-    ${renderButton(fmt.text('Fit'), () => void applyFit(host))}
+    ${renderButton(fmt.text('Fit'), () => host.zoomToFit())}
     ${renderButton(fmt.text('Today'), () => host.scrollToToday())}
     ${renderSeparator()}`;
 }

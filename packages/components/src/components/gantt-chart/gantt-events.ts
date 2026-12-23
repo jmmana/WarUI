@@ -34,9 +34,9 @@ export function handleGridClick(host: WarGanttChart, event: Event): void {
 /** A double click on a name starts typing a new one. */
 export function handleGridDoubleClick(host: WarGanttChart, event: Event): void {
   const target = getOrigin(event);
-  const id =
-    target.closest?.<HTMLElement>('.name')?.parentElement?.parentElement
-      ?.dataset['id'];
+  const id = target.closest?.('.name')
+    ? target.closest<HTMLElement>('.row')?.dataset['id']
+    : undefined;
   if (host.readonly || id === undefined || target.dataset['toggle']) return;
   host.useFeature<typeof Edit>('edit', (edit) =>
     edit.getController(host)?.startRename(id),

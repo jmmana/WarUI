@@ -6,6 +6,7 @@ import { getData } from './gantt-state.js';
 import { getDates } from './gantt-cells.js';
 import { GanttFormat } from './gantt-format.js';
 import { getHistory } from './gantt-history.js';
+import { isScheduling } from './gantt-lifecycle.js';
 import type {
   WarGanttChangeReason,
   WarGanttDates,
@@ -22,7 +23,7 @@ export function formatSpan(id: string, span: GanttSpan): WarGanttDates {
 }
 
 /** What changes in the task object; `duration` follows the dates when it was given. */
-function createPatch(
+export function createPatch(
   host: WarGanttChart,
   node: GanttNode,
   span: GanttSpan,
@@ -45,10 +46,16 @@ async function computePushed(
   span: GanttSpan,
 ): Promise<Map<string, GanttSpan>> {
   const isSame = span.start === node.start && span.end === node.end;
-  if (!host.autoSchedule || isSame || !host.dependencies.length)
+  if (!isScheduling(host) || isSame || !host.dependencies.length)
     return new Map();
   const schedule = await host.loadPart<typeof Schedule>('schedule');
   return schedule?.computeMoves(host, node.id, span) ?? new Map();
+}
+
+/** The dates and progress a task had. */
+function formatPrevious(node: GanttNode) {
+  const { start, end } = formatSpan(node.id, node);
+  return { start, end, progress: node.progress };
 }
 
 /** Tells the application about a change and applies it unless it is cancelled. */
@@ -78,6 +85,7 @@ export async function applyChange(
     task: node.task,
     progress: draft.progress,
     reason,
+    previous: formatPrevious(node),
     scheduled: [...pushed].map(([id, span]) => formatSpan(id, span)),
     tasks: patchTasks(host.tasks, patches),
   };

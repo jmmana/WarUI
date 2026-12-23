@@ -1,14 +1,22 @@
 /** Automatic scheduling and critical path (loaded when either is on). */
-import { css } from 'lit';
+import { css, type ReactiveController } from 'lit';
 import {
   computeCriticalPath,
   type GanttCriticalPath,
 } from '@warlockcode/warui-core/gantt/critical';
 import { scheduleSuccessors } from '@warlockcode/warui-core/gantt/schedule';
 import type { GanttSpan } from '@warlockcode/warui-core/gantt/types';
+import { emitCriticalChange } from '../gantt-critical-change.js';
 import { getGraph } from '../gantt-graph.js';
 import { getData } from '../gantt-state.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
+
+export { computeSchedule } from '../gantt-recalculate.js';
+
+/** Reports the critical tasks when the analysis or its result changes. */
+export const createController = (host: WarGanttChart): ReactiveController => ({
+  hostUpdated: () => emitCriticalChange(host),
+});
 
 export const styles = css`
   .row .cell {

@@ -27,9 +27,7 @@ export function renderBackdrop(view: GanttView, top: number, height: number) {
   return html`<div
     class="backdrop"
     aria-hidden="true"
-    style="inset-inline-start:${view.tableWidth}px;width:${
-      view.layout.width
-    }px;inset-block-start:${top}px;height:${height}px"
+    style="inset-inline-start:0;width:${view.layout.width}px;inset-block-start:${top}px;height:${height}px"
   >
     ${renderDaysOff(view)}
     ${ticks(host.scale, days.start, days.end, host.firstDayOfWeek).map(

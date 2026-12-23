@@ -173,7 +173,7 @@ export function render(
     width=${view.layout.width}
     height=${height}
     viewBox="0 ${top} ${view.layout.width} ${height}"
-    style="inset-inline-start:${view.tableWidth}px;inset-block-start:${top}px"
+    style="inset-inline-start:0;inset-block-start:${top}px"
   >
     ${repeat(
       getShownLinks(view, first, last),

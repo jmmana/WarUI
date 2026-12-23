@@ -18,6 +18,7 @@ export const ganttBarStyles = css`
   .bar.dragging {
     cursor: grabbing;
     opacity: 0.85;
+    outline: 1px dashed var(--war-color-on-surface);
   }
   .done {
     display: block;
@@ -68,15 +69,45 @@ export const ganttBarStyles = css`
     position: absolute;
     inset: 0 -10px;
   }
-  .bar.critical {
+  .bar.critical.fill,
+  .bar.critical.both {
     --bar: var(--war-gantt-critical-color, var(--war-color-danger));
-    box-shadow: inset 0 0 0 2px var(--war-color-on-surface);
+  }
+  .bar.critical.outline,
+  .bar.critical.both {
+    outline: 2px solid var(--war-gantt-critical-color, var(--war-color-danger));
+    outline-offset: 1px;
   }
   .milestone.critical {
-    box-shadow: none;
+    outline: none;
   }
-  .critical .diamond {
+  .critical.outline .diamond,
+  .critical.both .diamond {
     outline: 2px solid var(--war-color-on-surface);
+  }
+  /* Stripes, so that colour is not the only sign. */
+  .mark {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent 0 4px,
+      color-mix(in srgb, var(--war-color-on-surface) 45%, transparent) 4px 6px
+    );
+  }
+  .milestone .mark {
+    inset: 5px -4px;
+    inset-inline-end: auto;
+    inline-size: 8px;
+  }
+  .bar.origin {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .bar.narrow > .grip {
+    display: none;
   }
   .after {
     position: absolute;

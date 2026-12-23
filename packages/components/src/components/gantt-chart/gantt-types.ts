@@ -9,6 +9,7 @@ export type {
   GanttTask as WarGanttTask,
 } from '@warlockcode/warui-core/gantt/types';
 export type { GanttScale as WarGanttScale } from '@warlockcode/warui-core/gantt/scale';
+export type * from './gantt-option-types.js';
 
 /** `split` shows the table and the timeline; `text` is a plain table of every task. */
 export type WarGanttView = 'split' | 'table' | 'timeline' | 'text';
@@ -40,6 +41,8 @@ export interface WarGanttTaskChangeDetail extends WarGanttDates {
   task: GanttTask;
   progress: number;
   reason: WarGanttChangeReason;
+  /** The values before the change. */
+  previous: { start: string; end: string; progress: number };
   /** Successors that automatic scheduling moves with this change. */
   scheduled: WarGanttDates[];
   /** The task list as it will be after the change. */

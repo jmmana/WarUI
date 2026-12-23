@@ -1,14 +1,12 @@
-/** The divider, the sideways scroll of the table and column widths (split view). */
+/** The splitter, column widths and focus in the table (split view). */
 import { css, html, nothing, type ReactiveController } from 'lit';
 import { getHeaderText } from '../gantt-cells.js';
 import { GanttFormat } from '../gantt-format.js';
 import type { WarGanttColumn } from '../gantt-types.js';
 import type { GanttView } from '../gantt-view.js';
-import { computePanes } from '../gantt-viewport.js';
 import type { WarGanttChart } from '../war-gantt-chart.js';
 import {
   applyColumnWidth,
-  applyTableScroll,
   createPaneController,
   handleDividerDrag,
   handleDividerKey,
@@ -16,15 +14,6 @@ import {
 } from '../gantt-pane.js';
 
 export const styles = css`
-  .divider {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: calc(var(--table) - 4px);
-    inline-size: 8px;
-    z-index: 5;
-    cursor: col-resize;
-    touch-action: none;
-  }
   .grip-col {
     position: absolute;
     inset-block: 8px;
@@ -34,22 +23,8 @@ export const styles = css`
     cursor: col-resize;
     touch-action: none;
   }
-  .divider:hover,
-  .divider:focus-visible,
   .grip-col:hover {
     background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
-  }
-  .pane-scroll {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    inline-size: var(--table);
-    z-index: 5;
-    overflow: auto hidden;
-    background: var(--war-color-surface);
-  }
-  .pane-scroll div {
-    block-size: 1px;
   }
 `;
 
@@ -73,48 +48,27 @@ function renderGrip(
   ></span>`;
 }
 
-/** The divider and, when columns do not fit, the scrollbar of the table. */
+/** The handle at the end of a column header. */
 export function render(
   host: WarGanttChart,
   view: GanttView,
   column?: WarGanttColumn,
 ) {
-  if (column) return renderGrip(host, view, column);
-  if (!view.showTable || !view.showLane) return nothing;
-  const { sum } = computePanes(host);
-  return html`<div
-      class="divider"
-      part="divider"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label=${view.fmt.text('Divider')}
-      aria-valuemin="80"
-      aria-valuemax=${sum}
-      aria-valuenow=${view.tableWidth}
-      tabindex="0"
-      @pointerdown=${(e: PointerEvent) => handleDividerDrag(host, e)}
-      @keydown=${(e: KeyboardEvent) => handleDividerKey(host, e)}
-    ></div>
-    ${
-      sum > view.tableWidth
-        ? html`<div
-            class="pane-scroll"
-            part="table-scroll"
-            tabindex="-1"
-            aria-hidden="true"
-            @scroll=${(e: Event) =>
-              applyTableScroll(
-                host,
-                Math.abs((e.target as HTMLElement).scrollLeft),
-              )}
-          >
-            <div style="inline-size:${sum}px"></div>
-          </div>`
-        : nothing
-    }`;
+  return column ? renderGrip(host, view, column) : nothing;
 }
 
-/** Follows wheel and focus to scroll the table. */
+/** A drag or a key on the splitter between the panes. */
+export function handleDivider(
+  host: WarGanttChart,
+  event: Event,
+  handle: HTMLElement,
+): void {
+  if (event.type === 'keydown')
+    return handleDividerKey(host, event as KeyboardEvent);
+  handleDividerDrag(host, event as PointerEvent, handle);
+}
+
+/** Follows focus to scroll the table. */
 export function createController(host: WarGanttChart): ReactiveController {
   return createPaneController(host);
 }

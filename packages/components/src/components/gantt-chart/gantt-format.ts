@@ -1,6 +1,7 @@
 import { DAY_MS } from '@warlockcode/warui-core/datetime/period-views';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
 import { lookupMessage } from '../../base/messages.js';
+import type { GanttLevel } from './gantt-levels.js';
 
 const dates = new Map<string, Intl.DateTimeFormat>();
 
@@ -31,6 +32,15 @@ export class GanttFormat {
 
   text(key: string, values: Record<string, string | number> = {}): string {
     return lookupMessage(`ganttChart${key}`, this.locale, values);
+  }
+
+  /** `Week / Day`: the units of a zoom level. */
+  level({ upper, lower }: GanttLevel): string {
+    const name = (unit: string) =>
+      this.text(
+        unit === '6h' ? 'SixHours' : unit[0]!.toUpperCase() + unit.slice(1),
+      );
+    return `${name(upper)} / ${name(lower)}`;
   }
 
   day(day: number, options: Intl.DateTimeFormatOptions): string {

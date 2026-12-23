@@ -14,16 +14,61 @@ export const ganttStyles = css`
     font-size: var(--war-gantt-font-size, 0.8125rem);
     overflow: hidden;
   }
+  .root {
+    flex: 1;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .frame {
     position: relative;
     flex: 1;
     min-block-size: 0;
     display: flex;
   }
-  .scroller {
+  .grid-pane {
     flex: 1;
-    overflow: auto;
+    min-inline-size: 0;
+    overflow: scroll hidden;
+  }
+  .split > .grid-pane {
+    flex: 0 0 var(--table);
+  }
+  .grid-scroll {
+    block-size: 100%;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    overflow: hidden auto;
     overscroll-behavior: contain;
+  }
+  /* The timeline shows the only vertical scrollbar of a split chart. */
+  .split .grid-scroll {
+    scrollbar-width: none;
+  }
+  .timeline-pane {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: scroll auto;
+    overscroll-behavior: contain;
+  }
+  .splitter {
+    flex: none;
+    position: relative;
+    z-index: 5;
+    inline-size: 1px;
+    background: var(--war-color-border);
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .splitter::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -4px;
+  }
+  .splitter:hover::after,
+  .splitter:focus-visible::after {
+    background: color-mix(in srgb, var(--war-color-primary) 40%, transparent);
   }
   .canvas {
     position: relative;
@@ -43,9 +88,6 @@ export const ganttStyles = css`
     overflow: auto hidden;
     white-space: nowrap;
     border-block-end: 1px solid var(--war-color-border);
-  }
-  .table > .cell:first-child {
-    margin-inline-start: calc(0px - var(--tx, 0px));
   }
   .head .cell {
     position: relative;
@@ -68,17 +110,6 @@ export const ganttStyles = css`
     position: absolute;
     inset-inline-start: 0;
     block-size: var(--row);
-  }
-  .table {
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 3;
-    display: flex;
-    flex: none;
-    inline-size: var(--table);
-    overflow: clip;
-    background: var(--war-color-surface);
-    border-inline-end: 1px solid var(--war-color-border);
   }
   .cell {
     flex: none;
@@ -106,16 +137,8 @@ export const ganttStyles = css`
   .row[aria-expanded] .name {
     font-weight: 600;
   }
-  .row[aria-selected='true'] .table,
-  .row[aria-selected='true'] .lane {
+  .row[aria-selected='true'] {
     background: color-mix(in srgb, var(--war-color-primary) 10%, transparent);
-  }
-  .row[aria-selected='true'] .table {
-    background: color-mix(
-      in srgb,
-      var(--war-color-primary) 10%,
-      var(--war-color-surface)
-    );
   }
   .twisty {
     flex: none;
@@ -133,16 +156,17 @@ export const ganttStyles = css`
     border-inline-start: 6px solid currentColor;
     transition: rotate 120ms;
   }
-  :host(:dir(rtl)) .twisty[data-toggle]::before {
+  :dir(rtl) .twisty[data-toggle]::before {
     rotate: 0deg;
   }
   .twisty.open::before {
     rotate: 90deg;
   }
-  :host(:dir(rtl)) .twisty.open::before {
+  :dir(rtl) .twisty.open::before {
     rotate: -90deg;
   }
   .lane {
+    overflow: clip;
     position: relative;
     flex: none;
   }
@@ -173,7 +197,7 @@ export const ganttStyles = css`
   }
   .upper .tick span {
     position: sticky;
-    inset-inline-start: calc(var(--table) + 4px);
+    inset-inline-start: 4px;
   }
   .backdrop {
     position: absolute;

@@ -1,8 +1,10 @@
+import type { PropertyDeclarations } from 'lit';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import type { GanttSpan } from '@warlockcode/warui-core/gantt/types';
-import type { WarGanttScale } from './gantt-types.js';
 import type {
   WarGanttColumn,
+  WarGanttCriticalPathOptions,
+  WarGanttScale,
   WarGanttDependency,
   WarGanttTask,
   WarGanttView,
@@ -25,7 +27,7 @@ const numbersConverter = {
 
 /** The reactive properties of the Gantt chart and their defaults. */
 export class GanttProperties extends WarElement {
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     tasks: { attribute: false },
     dependencies: { attribute: false },
     columns: { attribute: false },
@@ -34,7 +36,10 @@ export class GanttProperties extends WarElement {
     view: { type: String, reflect: true },
     readonly: { type: Boolean, reflect: true },
     autoSchedule: { type: Boolean, attribute: 'auto-schedule' },
-    criticalPath: { type: Boolean, attribute: 'critical-path' },
+    criticalPath: {
+      attribute: 'critical-path',
+      converter: { fromAttribute: (value: string | null) => value !== null },
+    },
     showBaseline: { type: Boolean, attribute: 'show-baseline' },
     nonWorkingDays: {
       attribute: 'non-working-days',
@@ -66,16 +71,17 @@ export class GanttProperties extends WarElement {
   declare columns: readonly WarGanttColumn[];
   /** Unit of the lower header row: `day`, `week`, `month` or `quarter`. */
   declare scale: WarGanttScale;
-  /** Zoom of the timeline, 0.2 to 4. */
+  /** Width factor of the days of `scale`; `zoomLevel` sets both. */
   declare zoom: number;
   /** `split`, `table`, `timeline` or `text` (a plain table of every task). */
   declare view: WarGanttView;
   declare readonly: boolean;
-  /** Moves the successors of an edited task so that every link holds. */
+  /** Short for `scheduling.enabled`: keeps every link true. */
   declare autoSchedule: boolean;
-  declare criticalPath: boolean;
+  /** `true`, or options: `enabled`, `cssClass`, `highlight`. */
+  declare criticalPath: boolean | WarGanttCriticalPathOptions;
   declare showBaseline: boolean;
-  /** Week days without work, 0 = Sunday. */
+  /** Week days without work, 0 = Sunday; none by default. */
   declare nonWorkingDays: readonly number[];
   /** Dates (`YYYY-MM-DD`) without work. */
   declare holidays: readonly string[];
@@ -114,7 +120,7 @@ export class GanttProperties extends WarElement {
     this.autoSchedule = false;
     this.criticalPath = false;
     this.showBaseline = false;
-    this.nonWorkingDays = [0, 6];
+    this.nonWorkingDays = [];
     this.holidays = [];
     this.firstDayOfWeek = 1;
     this.tableWidth = 0;

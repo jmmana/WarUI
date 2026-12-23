@@ -1,16 +1,24 @@
 /** What the chart does around an update besides drawing. */
+import { getCriticalOptions } from './gantt-critical.js';
+import { isScheduling } from './gantt-lifecycle.js';
+import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData } from './gantt-state.js';
 import { measureLane } from './gantt-viewport.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** Asks for the code the current properties need, to notice a failed download. */
-export function loadNeeded(host: WarGanttChart): void {
-  if (host.dependencies?.length) void host.loadPart('links');
-  if (host.autoSchedule || host.criticalPath) void host.loadPart('schedule');
-  if (host.showBaseline) void host.loadPart('baseline');
-  if (host.view === 'text') void host.loadPart('text');
-  if (!host.hideToolbar) void host.loadPart('toolbar');
-  if (host.shownView === 'split') void host.loadPart('pane');
+export function loadNeeded(host: WarGanttChart): Promise<unknown>[] {
+  const needed: [boolean, string][] = [
+    [!!host.dependencies?.length, 'links'],
+    [isScheduling(host) || getCriticalOptions(host).enabled, 'schedule'],
+    [host.showBaseline, 'baseline'],
+    [host.view === 'text', 'text'],
+    [!host.hideToolbar, 'toolbar'],
+    [host.shownView === 'split', 'pane'],
+  ];
+  return needed.flatMap(([isNeeded, name]) =>
+    isNeeded ? [host.loadPart(name)] : [],
+  );
 }
 
 /** Summaries given with `expanded: false` start closed, once. */
@@ -41,7 +49,7 @@ export function syncScrollDay(
   const { range, dayWidth } = computeLayout(host, measureLane(host));
   const days = (before ?? range.start) - range.start;
   if (!days || changed.has('scale') || changed.has('zoom')) return range.start;
-  host.renderRoot.querySelector('.scroller')?.scrollBy({
+  getTimeline(host)?.scrollBy({
     left: days * dayWidth * (host.viewport.isRtl ? -1 : 1),
   });
   return range.start;

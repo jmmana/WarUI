@@ -3,7 +3,8 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { fixedRowWindow } from '../../base/row-window.js';
 import { renderBar } from './gantt-bar.js';
-import { formatBarLabel, formatCell } from './gantt-cells.js';
+import { formatBarLabel, formatBarNote, formatCell } from './gantt-cells.js';
+import { getRowOptions } from './gantt-scroll.js';
 import { getRows } from './gantt-state.js';
 import type { WarGanttColumn } from './gantt-types.js';
 import type { GanttView } from './gantt-view.js';
@@ -49,12 +50,21 @@ function renderCell(
   </div>`;
 }
 
-/** One task: its table cells and its place on the timeline. */
-function renderRow(view: GanttView, node: GanttNode, index: number) {
+/** What both rows of one task share. */
+function getRowState(view: GanttView, node: GanttNode) {
   const { host, columns } = view;
   const isActive = host.activeRow() === node;
-  const laneColumn = view.showTable ? columns.length : 0;
-  const tab = isActive ? host.activeColumn(view) : -1;
+  return {
+    tab: isActive ? host.activeColumn(view) : -1,
+    laneColumn: view.showTable ? columns.length : 0,
+    selected: String(host.selectedId === node.id),
+  };
+}
+
+/** The table cells of one task. */
+function renderGridRow(view: GanttView, node: GanttNode, index: number) {
+  const { host, columns } = view;
+  const { tab, selected } = getRowState(view, node);
   return html`<div
     class="row"
     role="row"
@@ -67,31 +77,38 @@ function renderRow(view: GanttView, node: GanttNode, index: number) {
     aria-expanded=${
       node.children.length ? String(!host.collapsed.has(node.id)) : nothing
     }
-    aria-selected=${String(host.selectedId === node.id)}
+    aria-selected=${selected}
     style="inset-block-start:${index * host.rowHeight}px"
   >
-    ${
-      view.showTable
-        ? html`<div class="table">
-            ${columns.map((column, i) => renderCell(view, node, column, i, tab))}
-          </div>`
-        : nothing
-    }
-    ${
-      view.showLane
-        ? html`<div
-            class="lane"
-            role="gridcell"
-            data-col=${laneColumn}
-            tabindex=${tab === laneColumn ? 0 : -1}
-            aria-label=${formatBarLabel(host, node, view.fmt)}
-            aria-describedby=${host.readonly ? nothing : 'keys'}
-            style="width:${view.layout.width}px"
-          >
-            ${renderBar(view, node)}
-          </div>`
-        : nothing
-    }
+    ${columns.map((column, i) => renderCell(view, node, column, i, tab))}
+  </div>`;
+}
+
+/** The place of one task on the timeline. */
+function renderLaneRow(view: GanttView, node: GanttNode, index: number) {
+  const { host } = view;
+  const { tab, laneColumn, selected } = getRowState(view, node);
+  return html`<div
+    class="row"
+    role="row"
+    part="row"
+    data-id=${node.id}
+    aria-rowindex=${index + 2}
+    aria-selected=${selected}
+    style="inset-block-start:${index * host.rowHeight}px"
+  >
+    <div
+      class="lane"
+      role="gridcell"
+      data-col=${laneColumn}
+      tabindex=${tab === laneColumn ? 0 : -1}
+      aria-label=${formatBarLabel(host, node, view.fmt)}
+      aria-description=${formatBarNote(host, node, view.fmt) || nothing}
+      aria-describedby=${host.readonly ? nothing : 'keys'}
+      style="width:${view.layout.width}px"
+    >
+      ${renderBar(view, node)}
+    </div>
   </div>`;
 }
 
@@ -102,11 +119,19 @@ export function computeRowRange(
   height: number,
 ) {
   const { rows } = getRows(view.host);
-  return fixedRowWindow(rows.length, view.host.rowHeight, 6, scrollTop, height);
+  const { enabled, overscan } = getRowOptions(view.host);
+  if (!enabled) return { start: 0, end: rows.length, before: 0, after: 0 };
+  const { rowHeight } = view.host;
+  return fixedRowWindow(rows.length, rowHeight, overscan, scrollTop, height);
 }
 
-/** The rows in view. */
-export function renderRows(view: GanttView, start: number, end: number) {
+/** The rows in view, for the table or for the timeline. */
+export function renderRows(
+  view: GanttView,
+  start: number,
+  end: number,
+  pane: 'grid' | 'timeline',
+) {
   const { rows, index } = getRows(view.host);
   const shown = rows.slice(start, end);
   const active = view.host.activeRow();
@@ -115,6 +140,11 @@ export function renderRows(view: GanttView, start: number, end: number) {
   return repeat(
     shown,
     (node) => node.id,
-    (node) => renderRow(view, node, index.get(node)!),
+    (node) =>
+      (pane === 'grid' ? renderGridRow : renderLaneRow)(
+        view,
+        node,
+        index.get(node)!,
+      ),
   );
 }

@@ -1,7 +1,8 @@
 import type { GanttNode } from '@warlockcode/warui-core/gantt/tree';
 import { createAutoScroll } from './gantt-autoscroll.js';
-import { applyChange } from './gantt-commit.js';
+import { applyChange, formatSpan } from './gantt-commit.js';
 import type { EditController } from './gantt-edit-controller.js';
+import { getTimeline } from './gantt-scroll.js';
 import { computeLayout, getData, getRows } from './gantt-state.js';
 import type { WarGanttChangeReason } from './gantt-types.js';
 import { measureLane } from './gantt-viewport.js';
@@ -26,9 +27,37 @@ interface Drag {
 
 /** The sideways scroll of the timeline and the first day it draws. */
 function measureOrigin(host: WarGanttChart): [number, number] {
-  const scroller = host.renderRoot.querySelector('.scroller');
+  const scroller = getTimeline(host);
   const { range } = computeLayout(host, measureLane(host));
   return [scroller?.scrollLeft ?? 0, range.start];
+}
+
+/** The task and the dates the drag would give it. */
+function emitDrag(drag: Drag, name: string, cancelled?: boolean): boolean {
+  const { node, editor } = drag;
+  if (drag.kind.startsWith('link')) return true;
+  const span = cancelled ? node : (editor.host.draft ?? node);
+  const detail = {
+    ...formatSpan(node.id, span),
+    task: node.task,
+    ...(cancelled ? { cancelled } : {}),
+  };
+  return editor.host.emitEvent(name, detail, name === 'task-drag-start');
+}
+
+/** `war-task-drag-start`; false when a listener refuses the drag. */
+const emitDragStart = (drag: Drag) => emitDrag(drag, 'task-drag-start');
+
+/** Adds several listeners and returns what removes them all. */
+function applyListeners(
+  window: Window,
+  handlers: Record<string, (event: never) => void>,
+): () => void {
+  const list = Object.entries(handlers) as [string, EventListener][];
+  for (const [name, handle] of list) window.addEventListener(name, handle);
+  return () => {
+    for (const [name, handle] of list) window.removeEventListener(name, handle);
+  };
 }
 
 /** Follows the pointer until it is released, cancelled or Escape is pressed. */
@@ -45,35 +74,41 @@ function handlePointerDrag(
     handleMove,
   );
   const move = (event: PointerEvent) => {
-    if (Math.abs(event.clientX - drag.x) > DRAG_THRESHOLD) drag.isMoved = true;
+    if (!drag.isMoved && Math.abs(event.clientX - drag.x) > DRAG_THRESHOLD) {
+      if (!emitDragStart(drag)) return cancel();
+      drag.isMoved = true;
+    }
     if (!drag.isMoved) return;
     handleMove(event);
     scroll.handleMove(event);
   };
   const up = (event: PointerEvent) => {
     stop();
+    if (drag.isMoved) emitDrag(drag, 'task-drag-end');
     if (drag.isMoved || drag.kind.startsWith('link')) handleDrop(event);
     editor.host.draft = undefined;
   };
   const cancel = () => {
     stop();
+    if (drag.isMoved) emitDrag(drag, 'task-drag-end', true);
     editor.host.draft = undefined;
   };
-  const key = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') cancel();
-  };
+  // prettier-ignore
+  const key = (event: KeyboardEvent) => void (event.key === 'Escape' && cancel());
+  const unlisten = applyListeners(window, {
+    pointermove: move,
+    pointerup: up,
+    pointercancel: cancel,
+    keydown: key,
+    blur: cancel,
+  });
   const stop = () => {
     scroll.stop();
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-    window.removeEventListener('pointercancel', cancel);
-    window.removeEventListener('keydown', key);
+    unlisten();
     editor.stopDrag = undefined;
+    // A zoom asked for during the drag is applied by the next update.
+    editor.host.requestUpdate();
   };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
-  window.addEventListener('pointercancel', cancel);
-  window.addEventListener('keydown', key);
   editor.stopDrag = cancel;
 }
 
@@ -91,14 +126,25 @@ function handleBarMove(drag: Drag, event: PointerEvent): void {
     reason === 'progress'
       ? Math.round(node.progress + (delta / drag.width) * 100)
       : Math.round(delta / drag.dayWidth);
-  editor.host.draft = editor.computeDraft(node, reason, amount);
+  const old = editor.host.draft ?? { ...node, progress: node.progress };
+  const draft = editor.computeDraft(node, reason, amount);
+  editor.host.draft = draft;
+  // Only a new set of dates is worth telling: at most one event per step.
+  if (
+    draft.start !== old.start ||
+    draft.end !== old.end ||
+    draft.progress !== old.progress
+  )
+    emitDrag(drag, 'task-drag');
 }
 
 /** Links to the bar of the row under the pointer: its half says start or finish. */
 function handleLinkDrop(drag: Drag, event: PointerEvent): void {
   const { editor, node, kind } = drag;
   const { host } = editor;
-  const body = host.renderRoot.querySelector('.body')!.getBoundingClientRect();
+  const body = host.renderRoot
+    .querySelector('.timeline-pane .body')!
+    .getBoundingClientRect();
   const at = Math.floor((event.clientY - body.top) / host.rowHeight);
   const other = getRows(host).rows[at];
   if (!other || other === node) return;

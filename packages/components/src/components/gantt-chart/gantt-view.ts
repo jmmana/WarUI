@@ -14,6 +14,8 @@ export interface GanttView {
   showLane: boolean;
   /** Visible width of the table pane; 0 when hidden. */
   tableWidth: number;
+  /** Width of all the columns. */
+  sum: number;
   /** Visible days, with a margin. */
   days: GanttTick;
   rtl: boolean;

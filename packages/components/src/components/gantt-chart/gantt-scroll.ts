@@ -1,0 +1,61 @@
+/** The panes that scroll, the rows kept in the page and the rows on screen. */
+import { getRows } from './gantt-state.js';
+import type { WarGanttVisibleRange } from './gantt-types.js';
+import type { WarGanttChart } from './war-gantt-chart.js';
+
+const DEFAULT_OVERSCAN = 6;
+const HEAD_HEIGHT = 48;
+
+const getElement = (host: WarGanttChart, selector: string) =>
+  host.renderRoot?.querySelector<HTMLElement>(selector) ?? undefined;
+
+/** The pane that scrolls sideways over the dates. */
+export const getTimeline = (host: WarGanttChart) =>
+  getElement(host, '.timeline-pane');
+
+/** The element whose vertical scroll counts: the timeline, or the table alone. */
+export const getScroller = (host: WarGanttChart) =>
+  getTimeline(host) ?? getElement(host, '.grid-scroll');
+
+/** Gives the other pane the vertical scroll of the one that moved. */
+export function syncPanes(host: WarGanttChart, source: HTMLElement): void {
+  const other =
+    source.className === 'timeline-pane'
+      ? getElement(host, '.grid-scroll')
+      : getTimeline(host);
+  if (other && Math.abs(other.scrollTop - source.scrollTop) >= 1)
+    other.scrollTop = source.scrollTop;
+}
+
+/** Sets the vertical scroll of both panes at once. */
+export function applyScrollTop(host: WarGanttChart, top: number): void {
+  const scroller = getScroller(host);
+  if (!scroller) return;
+  scroller.scrollTop = top;
+  syncPanes(host, scroller);
+}
+
+/** Whether rows are virtualized, and how many extra ones are kept. */
+export function getRowOptions(host: WarGanttChart) {
+  const rows = host.virtualization?.rows;
+  return {
+    enabled: rows?.enabled !== false,
+    overscan: Math.max(0, rows?.overscan ?? DEFAULT_OVERSCAN),
+  };
+}
+
+/** The first and last rows that are on screen; `endIndex` is -1 without tasks. */
+export function computeVisibleRange(host: WarGanttChart): WarGanttVisibleRange {
+  const count = getRows(host).rows.length;
+  const { top, height } = host.viewport;
+  const room = Math.max(1, height - HEAD_HEIGHT);
+  const startIndex = Math.min(
+    Math.max(0, count - 1),
+    Math.floor(top / host.rowHeight),
+  );
+  const endIndex = Math.min(
+    count - 1,
+    Math.ceil((top + room) / host.rowHeight) - 1,
+  );
+  return { startIndex, endIndex };
+}

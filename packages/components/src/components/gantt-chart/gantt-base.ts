@@ -6,8 +6,10 @@ import { loadFeature, renderFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { getCriticalOptions } from './gantt-critical.js';
 import type { GanttFormat } from './gantt-format.js';
-import { GanttProperties } from './gantt-properties.js';
+import type { WarGanttZoomLevel } from './gantt-option-types.js';
+import { GanttOptionProperties } from './gantt-option-properties.js';
 import { getData, getRows } from './gantt-state.js';
 import type { GanttView } from './gantt-view.js';
 import { createViewport } from './gantt-viewport.js';
@@ -20,9 +22,13 @@ import type * as TextView from './features/text.js';
 import type { WarGanttChart } from './war-gantt-chart.js';
 
 /** What the parts of the chart share: features, focus, selection and announcements. */
-export class GanttBase extends GanttProperties {
+export class GanttBase extends GanttOptionProperties {
+  /** @internal The date held in the middle while the scale changes. */
+  zoomAnchor:
+    { day: number; from: number; to: number; isPending: boolean } | undefined;
+  /** @internal A zoom level asked for during a drag. */
+  pendingLevel: WarGanttZoomLevel | undefined;
   /** @internal */ viewport = createViewport();
-  /** @internal Sideways scroll of the table pane. */ tableScroll = 0;
   readonly #live = new LiveRegionController(this);
 
   get #self(): WarGanttChart {
@@ -39,7 +45,7 @@ export class GanttBase extends GanttProperties {
 
   /** @internal Critical tasks and slack, once the scheduling code is here. */
   get critical() {
-    if (!this.criticalPath) return undefined;
+    if (!getCriticalOptions(this.#self).enabled) return undefined;
     return this.feature<typeof Schedule>('schedule')?.getCritical(this.#self);
   }
 
@@ -53,6 +59,16 @@ export class GanttBase extends GanttProperties {
   renderLinks(view: GanttView, start: number, end: number): unknown {
     if (!this.dependencies?.length) return nothing;
     return renderFeature(this, 'links', [view, start, end]);
+  }
+
+  /** @internal True when the bar of a task makes room for a baseline below. */
+  hasUnderBaseline(node: GanttNode): boolean {
+    return (
+      this.showBaseline &&
+      !!node.baseline &&
+      this.baselinePosition === 'below' &&
+      this.hasPart('baseline')
+    );
   }
 
   /** @internal */
