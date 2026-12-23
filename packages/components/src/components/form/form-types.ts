@@ -3,6 +3,10 @@
 /** The values of a form, nested by field path (`address.city`, `items[0].price`). */
 export type WarFormValues = Record<string, unknown>;
 
+/** The starting values, or a function that loads them. */
+export type WarFormInitialValues =
+  WarFormValues | (() => Promise<WarFormValues>) | undefined;
+
 /** Messages by field path. The empty path holds the messages of the whole form. */
 export type WarFormErrors = Record<string, string[]>;
 
@@ -167,6 +171,12 @@ export interface WarFormSetOptions {
   markDirty?: boolean;
   /** No `war-form-change`, `onValuesChange` or subscriber call. */
   silent?: boolean;
+  /** The same as `markTouched`. */
+  shouldTouch?: boolean;
+  /** False makes the written value the new start, so the field is not dirty. */
+  shouldDirty?: boolean;
+  /** Checks the field, and the fields below it, after writing. */
+  shouldValidate?: boolean;
 }
 
 export interface WarFormResetOptions {
@@ -181,6 +191,8 @@ export interface WarFormResetFieldOptions {
   keepError?: boolean;
   /** The value stays as typed. */
   keepDirty?: boolean;
+  /** Replaces what the field starts with, then resets to it. */
+  defaultValue?: unknown;
 }
 
 export interface WarFormDirtyOptions {

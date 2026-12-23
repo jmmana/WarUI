@@ -1,0 +1,93 @@
+/** `setFocus()` and which invalid field a failed submit goes to. */
+import { devWarn } from '../../base/dev-warn.js';
+import { findInnerControl } from '../../find-inner-control.js';
+import type { FormController } from './form-controller.js';
+import type { WarFormFocusOptions } from './form-option-types.js';
+import { parseCanonicalPath } from './form-path.js';
+
+/** The `input` types whose text can be selected. */
+const TEXT = /^(text|search|url|tel|email|password|number)$/;
+
+/** The element of a path that takes focus: the bound one, else its field. */
+function getFocusElement(
+  form: FormController,
+  path: string,
+): HTMLElement | undefined {
+  const bound = form.refs.get(path) as HTMLElement | undefined;
+  if (bound) return bound;
+  const group = form.groups.find((other) => other.path === path);
+  return (
+    (group?.elements.find((element) => !element.matches(':disabled'))) ?? group?.elements[0]
+  );
+}
+
+/** Focus inside open shadow roots too. */
+export function getActiveElement(document: Document): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement)
+    active = active.shadowRoot.activeElement;
+  return active;
+}
+
+/** Focuses the field of a path; warns when it has nothing to focus. */
+export function setFocus(
+  form: FormController,
+  name: string,
+  { select }: WarFormFocusOptions = {},
+): void {
+  const path = parseCanonicalPath(name);
+  const element = path ? getFocusElement(form, path) : undefined;
+  if (element) {
+    // A closed panel would hide the field from the focus.
+    for (
+      let panel = element.closest('details:not([open])');
+      panel;
+      panel = panel.parentElement?.closest('details:not([open])') ?? null
+    )
+      panel.setAttribute('open', '');
+    const inner = element.localName.includes('-')
+      ? (findInnerControl(element) ?? element)
+      : element;
+    inner.focus();
+    if (!element.ownerDocument.activeElement?.contains(element))
+      if (getActiveElement(element.ownerDocument) !== inner) element.focus();
+  }
+  const active = element && getActiveElement(element.ownerDocument);
+  if (!element || !active || !isWithin(element, active)) {
+    devWarn('war-form', `"${name}" has nothing to focus.`);
+    return;
+  }
+  element.scrollIntoView?.({ block: 'nearest' });
+  if (select && active.tagName === 'INPUT') {
+    const input = active as HTMLInputElement;
+    if (TEXT.test(input.type)) input.select();
+  } else if (select && active.tagName === 'TEXTAREA')
+    (active as HTMLTextAreaElement).select();
+}
+
+/** True when `node` is `host` or inside it, through shadow roots. */
+function isWithin(host: Node, node: Node | null): boolean {
+  for (let at = node; at; at = (at.getRootNode() as ShadowRoot).host ?? null) {
+    if (host === at || host.contains(at)) return true;
+  }
+  return false;
+}
+
+/** The first invalid path, by the page's order or by the order of registration. */
+export function getFirstInvalid(
+  form: FormController,
+  paths: readonly string[],
+): string | undefined {
+  const found = paths.filter((path) => getFocusElement(form, path));
+  if (form.host.focusOrder === 'registration') {
+    const order = [...form.values.defaults.keys()];
+    return found.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+  }
+  return found.sort((a, b) =>
+    getFocusElement(form, a)!.compareDocumentPosition(
+      getFocusElement(form, b)!,
+    ) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? -1
+      : 1,
+  )[0];
+}

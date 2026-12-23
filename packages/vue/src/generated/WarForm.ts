@@ -5,8 +5,10 @@ import type {
   WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldMode,
   WarFormFieldOptions,
   WarFormHistoryOptions,
+  WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
@@ -17,6 +19,7 @@ import type {
   WarFormSubmitDetail,
   WarFormSubmitHandler,
   WarFormTouchOn,
+  WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -51,7 +54,19 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
   fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
   isEqual?: WarFormComparator | undefined;
   keepValuesOnUnmount?: boolean;
@@ -103,11 +118,35 @@ export const WarForm = defineComponent({
     columns: Number,
     errorSummary: { type: Boolean, default: undefined },
     errorFocus: { type: null as unknown as PropType<WarFormErrorFocus> },
-    initialValues: {
+    initialValues: { type: null as unknown as PropType<WarFormInitialValues> },
+    defaultValues: { type: null as unknown as PropType<WarFormInitialValues> },
+    defaultFieldMode: {
+      type: null as unknown as PropType<WarFormFieldMode | undefined>,
+    },
+    defaultPrecedence: {
       type: null as unknown as PropType<
-        WarFormValues | (() => Promise<WarFormValues>) | undefined
+        'form-first' | 'field-first' | undefined
       >,
     },
+    createMissingContainers: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    numericSegmentsCreateArrays: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    unmountPolicy: {
+      type: null as unknown as PropType<WarFormUnmountPolicy | undefined>,
+    },
+    pathEscapeChar: { type: null as unknown as PropType<string | undefined> },
+    focusOnError: { type: null as unknown as PropType<boolean | undefined> },
+    focusOrder: {
+      type: null as unknown as PropType<'dom' | 'registration' | undefined>,
+    },
+    submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
+    validateDisabled: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    defaultTimeoutMs: { type: null as unknown as PropType<number | undefined> },
     fields: {
       type: null as unknown as PropType<
         Readonly<Record<string, WarFormFieldOptions>> | undefined
@@ -181,6 +220,26 @@ export const WarForm = defineComponent({
         syncProp(node, 'errorSummary', props.errorSummary);
         syncProp(node, 'errorFocus', props.errorFocus);
         syncProp(node, 'initialValues', props.initialValues);
+        syncProp(node, 'defaultValues', props.defaultValues);
+        syncProp(node, 'defaultFieldMode', props.defaultFieldMode);
+        syncProp(node, 'defaultPrecedence', props.defaultPrecedence);
+        syncProp(
+          node,
+          'createMissingContainers',
+          props.createMissingContainers,
+        );
+        syncProp(
+          node,
+          'numericSegmentsCreateArrays',
+          props.numericSegmentsCreateArrays,
+        );
+        syncProp(node, 'unmountPolicy', props.unmountPolicy);
+        syncProp(node, 'pathEscapeChar', props.pathEscapeChar);
+        syncProp(node, 'focusOnError', props.focusOnError);
+        syncProp(node, 'focusOrder', props.focusOrder);
+        syncProp(node, 'submitDisabled', props.submitDisabled);
+        syncProp(node, 'validateDisabled', props.validateDisabled);
+        syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);
         syncProp(node, 'fields', props.fields);
         syncProp(node, 'isEqual', props.isEqual);
         syncProp(node, 'keepValuesOnUnmount', props.keepValuesOnUnmount);

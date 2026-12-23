@@ -17,6 +17,10 @@ export interface FormCheck {
   groups: readonly FormFieldGroup[];
   /** The paths to check; undefined checks the whole form. */
   paths: ReadonlySet<string> | undefined;
+  /** Paths whose rules are off while their field is away. */
+  skipped?: ReadonlySet<string>;
+  /** Disabled fields are checked too. */
+  isDisabledChecked?: boolean;
   values: WarFormValues;
   validators: Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>;
   validate: WarFormValidate | null;
@@ -29,7 +33,8 @@ export interface FormCheck {
 type Maybe<T> = T | Promise<T>;
 
 const isWanted = (check: FormCheck, path: string): boolean =>
-  check.paths === undefined || check.paths.has(path);
+  !check.skipped?.has(path) &&
+  (check.paths === undefined || check.paths.has(path));
 
 /** Runs a rule; one that throws or rejects reads as a failed check, never a pass. */
 function computeSafely<T>(
@@ -81,7 +86,12 @@ function applyValidators(
 function applyFieldRules(check: FormCheck): void {
   for (const group of check.groups) {
     if (!isWanted(check, group.path)) continue;
-    const message = getFieldRuleMessage(group, check.text, check.messages);
+    const message = getFieldRuleMessage(
+      group,
+      check.text,
+      check.messages,
+      check.isDisabledChecked,
+    );
     if (message) setFormError(errorsOf.get(check)!, group.path, message);
   }
 }

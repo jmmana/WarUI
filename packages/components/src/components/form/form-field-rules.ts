@@ -68,10 +68,17 @@ export function getFieldRuleMessage(
   group: FormFieldGroup,
   text: FormText,
   messages: WarFormMessages,
+  isDisabledChecked = false,
 ): string | undefined {
   for (const element of group.elements) {
-    if (element.matches(':disabled') || element.disabled) continue;
-    const rule = getBrokenRule(group, element);
+    const isOff = element.matches(':disabled') || element.disabled;
+    if (isOff && !isDisabledChecked) continue;
+    // The browser does not check a disabled control: only `required` is left.
+    const rule = isOff
+      ? element.hasAttribute('required') && !element.value
+        ? 'valueMissing'
+        : undefined
+      : getBrokenRule(group, element);
     if (!rule) continue;
     const override = Object.hasOwn(messages, group.path) ? messages[group.path] : undefined;
     const custom = typeof override === 'string' ? override : override?.[rule];

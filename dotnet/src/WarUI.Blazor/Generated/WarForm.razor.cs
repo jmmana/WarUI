@@ -34,6 +34,18 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public bool? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
     [Parameter] public JsonElement? InitialValues { get; set; }
+    [Parameter] public JsonElement? DefaultValues { get; set; }
+    [Parameter] public JsonElement? DefaultFieldMode { get; set; }
+    [Parameter] public string? DefaultPrecedence { get; set; }
+    [Parameter] public JsonElement? CreateMissingContainers { get; set; }
+    [Parameter] public JsonElement? NumericSegmentsCreateArrays { get; set; }
+    [Parameter] public JsonElement? UnmountPolicy { get; set; }
+    [Parameter] public string? PathEscapeChar { get; set; }
+    [Parameter] public JsonElement? FocusOnError { get; set; }
+    [Parameter] public string? FocusOrder { get; set; }
+    [Parameter] public JsonElement? SubmitDisabled { get; set; }
+    [Parameter] public JsonElement? ValidateDisabled { get; set; }
+    [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
     [Parameter] public JsonElement? Fields { get; set; }
     [Parameter] public JsonElement? IsEqual { get; set; }
     [Parameter] public bool? KeepValuesOnUnmount { get; set; }
@@ -96,6 +108,18 @@ public partial class WarForm : IAsyncDisposable
             ["errorSummary"] = ErrorSummary,
             ["errorFocus"] = ErrorFocus,
             ["initialValues"] = InitialValues,
+            ["defaultValues"] = DefaultValues,
+            ["defaultFieldMode"] = DefaultFieldMode,
+            ["defaultPrecedence"] = DefaultPrecedence,
+            ["createMissingContainers"] = CreateMissingContainers,
+            ["numericSegmentsCreateArrays"] = NumericSegmentsCreateArrays,
+            ["unmountPolicy"] = UnmountPolicy,
+            ["pathEscapeChar"] = PathEscapeChar,
+            ["focusOnError"] = FocusOnError,
+            ["focusOrder"] = FocusOrder,
+            ["submitDisabled"] = SubmitDisabled,
+            ["validateDisabled"] = ValidateDisabled,
+            ["defaultTimeoutMs"] = DefaultTimeoutMs,
             ["fields"] = Fields,
             ["isEqual"] = IsEqual,
             ["keepValuesOnUnmount"] = KeepValuesOnUnmount,
