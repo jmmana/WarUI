@@ -230,6 +230,15 @@ export class WarSpinner extends SpinnerPropsRuntimeState {
       },
       load: () => import('./features/drawings.js'),
     },
+    placement: {
+      props: { anchor: undefined, portal: false },
+      load: () => import('./features/placement.js'),
+    },
+    diagnostics: {
+      props: [],
+      development: true,
+      load: () => import('./features/diagnostics.js'),
+    },
   });
 
   static override styles: CSSResultGroup = [
