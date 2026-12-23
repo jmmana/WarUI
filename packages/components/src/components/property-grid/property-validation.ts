@@ -101,6 +101,30 @@ function getRuleMessage(
   return Array.isArray(value) ? getLengthMessage(value, descriptor, text) : '';
 }
 
+/** The schema keyword each built-in message belongs to. */
+const KEYWORDS: Readonly<Record<string, string>> = Object.fromEntries(
+  'Required:required Min:minimum Max:maximum Pattern:pattern MinLength:minLength MaxLength:maxLength NotOption:enum Step:multipleOf MoreThan:exclusiveMinimum LessThan:exclusiveMaximum Email:format Uri:format'
+    .split(' ')
+    .map((pair) => pair.split(':'))
+    .map(([name, keyword]) => [`propertyGrid${name!}`, keyword!]),
+);
+
+/** `text`, with the words the descriptor has for a rule. */
+function getWorded(
+  { constraints }: EffectiveDescriptor,
+  text: Translate,
+): Translate {
+  const own = constraints?.messages;
+  if (!own) return text;
+  return (key, values) => {
+    const found = own[KEYWORDS[key]!];
+    if (found === undefined) return text(key, values);
+    return found.replace(/\{(\w+)\}/g, (_, name: string) =>
+      formatScalar(values?.[name]),
+    );
+  };
+}
+
 /** The author's own message, with its placeholders filled. */
 function formatMessage(
   value: unknown,
@@ -127,7 +151,7 @@ export function getValueMessage(
   text: Translate,
   label = '',
 ): string {
-  const broken = getRuleMessage(value, descriptor, text);
+  const broken = getRuleMessage(value, descriptor, getWorded(descriptor, text));
   if (broken) return formatMessage(value, descriptor, label) ?? broken;
   if (!descriptor.validate) return '';
   try {

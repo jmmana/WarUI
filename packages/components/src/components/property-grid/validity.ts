@@ -1,6 +1,7 @@
 /** `war-validation-change`: after a commit, and when a rule changes. */
 import { getRegion } from './binding.js';
 import { isRecomputed } from './derive.js';
+import { getFailures } from './multi-validation.js';
 import { getRowId, getState } from './grid-state.js';
 import type { GridRow } from './property-row.js';
 import type { GridContext } from './features/grid.js';
@@ -10,7 +11,9 @@ function emitValidity(
   path: readonly string[],
   message: string,
 ): void {
+  const failed = message ? getFailures(context.host, path) : [];
   const detail = {
+    ...(failed.length && { objectIndexes: failed.map((one) => one.index) }),
     key: path.join('.'),
     valid: !message,
     messages: message ? [message] : [],

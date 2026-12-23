@@ -1,4 +1,5 @@
 /** What `createPropertyRow` reads about one property. */
+import { formatFailures, getObjectErrors } from './multi-validation.js';
 import type { EffectiveDescriptor } from './constraints.js';
 import { isEqual, getPath, resolveKey } from './object-path.js';
 import { resolveAccessor } from './property-infer.js';
@@ -113,7 +114,18 @@ export function getBrokenMessage(
   descriptor: EffectiveDescriptor,
   values: readonly unknown[],
   label: string,
+  path: readonly string[],
 ): string {
+  if (values.length > 1) {
+    // Differing values show nothing until one is written.
+    if (values.some((other) => !isEqual(other, values[0]))) return '';
+    const context = { host: options.host, text: options.text };
+    return formatFailures(
+      context,
+      path,
+      getObjectErrors(context, path, values),
+    );
+  }
   let broken = '';
   values.some((other, i) => {
     const object = parent.values[i]!;

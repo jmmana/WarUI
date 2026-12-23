@@ -118,6 +118,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   progressiveDescriptors?: boolean | undefined;
   loadingTemplate?: (() => unknown) | undefined;
+  multiObjectAggregation?: 'any-fails' | 'all-fail' | undefined;
+  multiObjectCommitPolicy?: 'block' | 'valid-only' | undefined;
+  schemaMessageOverrides?: Readonly<Record<string, string>> | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
   inheritMetadata?: boolean | undefined;
@@ -162,6 +165,7 @@ type NativeElement = HTMLElement & {
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
       (war-descriptor-diagnostics)="handleonDescriptorDiagnostics($event)"
+      (war-partial-apply)="handleonPartialApply($event)"
       (war-history-change)="handleonHistoryChange($event)"
       (war-variant-change)="handleonVariantChange($event)"
       (war-descriptor-load-error)="handleonDescriptorLoadError($event)"
@@ -266,6 +270,15 @@ export class WarPropertyGrid {
   >();
   readonly progressiveDescriptors = input<boolean | undefined>();
   readonly loadingTemplate = input<(() => unknown) | undefined>();
+  readonly multiObjectAggregation = input<
+    'any-fails' | 'all-fail' | undefined
+  >();
+  readonly multiObjectCommitPolicy = input<
+    'block' | 'valid-only' | undefined
+  >();
+  readonly schemaMessageOverrides = input<
+    Readonly<Record<string, string>> | undefined
+  >();
   readonly sourcePrecedence = input<
     readonly WarPropertyDescriptorSource[] | undefined
   >();
@@ -329,6 +342,7 @@ export class WarPropertyGrid {
     output<CustomEvent<{ descriptors: WarPropertyResolvedDescriptor[] }>>();
   readonly descriptorDiagnostics =
     output<CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>>();
+  readonly partialApply = output<CustomEvent<{ applied: number[] }>>();
   readonly historyChange =
     output<CustomEvent<{ past: number; labels: string[] }>>();
   readonly variantChange = output<CustomEvent<{ from: string; to: string }>>();
@@ -419,6 +433,21 @@ export class WarPropertyGrid {
         this.progressiveDescriptors(),
       );
       syncProp(control, 'loadingTemplate', this.loadingTemplate());
+      syncProp(
+        control,
+        'multiObjectAggregation',
+        this.multiObjectAggregation(),
+      );
+      syncProp(
+        control,
+        'multiObjectCommitPolicy',
+        this.multiObjectCommitPolicy(),
+      );
+      syncProp(
+        control,
+        'schemaMessageOverrides',
+        this.schemaMessageOverrides(),
+      );
       syncProp(control, 'sourcePrecedence', this.sourcePrecedence());
       syncProp(control, 'mergeStrategy', this.mergeStrategy());
       syncProp(control, 'inheritMetadata', this.inheritMetadata());
@@ -568,6 +597,12 @@ export class WarPropertyGrid {
     }>;
 
     this.descriptorDiagnostics.emit(customEvent);
+  }
+
+  protected handleonPartialApply(event: Event): void {
+    const customEvent = event as CustomEvent<{ applied: number[] }>;
+
+    this.partialApply.emit(customEvent);
   }
 
   protected handleonHistoryChange(event: Event): void {

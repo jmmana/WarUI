@@ -120,6 +120,9 @@ type NativeElement = HTMLElement & {
     | undefined;
   progressiveDescriptors?: boolean | undefined;
   loadingTemplate?: (() => unknown) | undefined;
+  multiObjectAggregation?: 'any-fails' | 'all-fail' | undefined;
+  multiObjectCommitPolicy?: 'block' | 'valid-only' | undefined;
+  schemaMessageOverrides?: Readonly<Record<string, string>> | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
   inheritMetadata?: boolean | undefined;
@@ -210,6 +213,9 @@ export interface WarPropertyGridProps extends Omit<
   | 'descriptorProviders'
   | 'progressiveDescriptors'
   | 'loadingTemplate'
+  | 'multiObjectAggregation'
+  | 'multiObjectCommitPolicy'
+  | 'schemaMessageOverrides'
   | 'sourcePrecedence'
   | 'mergeStrategy'
   | 'inheritMetadata'
@@ -241,6 +247,7 @@ export interface WarPropertyGridProps extends Omit<
   | 'onValidationChange'
   | 'onDescriptorsResolved'
   | 'onDescriptorDiagnostics'
+  | 'onPartialApply'
   | 'onHistoryChange'
   | 'onVariantChange'
   | 'onDescriptorLoadError'
@@ -329,6 +336,9 @@ export interface WarPropertyGridProps extends Omit<
     | undefined;
   progressiveDescriptors?: boolean | undefined;
   loadingTemplate?: (() => unknown) | undefined;
+  multiObjectAggregation?: 'any-fails' | 'all-fail' | undefined;
+  multiObjectCommitPolicy?: 'block' | 'valid-only' | undefined;
+  schemaMessageOverrides?: Readonly<Record<string, string>> | undefined;
   sourcePrecedence?: readonly WarPropertyDescriptorSource[] | undefined;
   mergeStrategy?: WarPropertyMergeStrategy | undefined;
   inheritMetadata?: boolean | undefined;
@@ -393,6 +403,7 @@ export interface WarPropertyGridProps extends Omit<
   onDescriptorDiagnostics?: (
     event: CustomEvent<{ diagnostics: WarPropertyDescriptorDiagnostic[] }>,
   ) => void;
+  onPartialApply?: (event: CustomEvent<{ applied: number[] }>) => void;
   onHistoryChange?: (
     event: CustomEvent<{ past: number; labels: string[] }>,
   ) => void;
@@ -475,6 +486,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       descriptorProviders,
       progressiveDescriptors,
       loadingTemplate,
+      multiObjectAggregation,
+      multiObjectCommitPolicy,
+      schemaMessageOverrides,
       sourcePrecedence,
       mergeStrategy,
       inheritMetadata,
@@ -506,6 +520,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onValidationChange,
       onDescriptorsResolved,
       onDescriptorDiagnostics,
+      onPartialApply,
       onHistoryChange,
       onVariantChange,
       onDescriptorLoadError,
@@ -592,6 +607,9 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'descriptorProviders', descriptorProviders);
       syncProp(node, 'progressiveDescriptors', progressiveDescriptors);
       syncProp(node, 'loadingTemplate', loadingTemplate);
+      syncProp(node, 'multiObjectAggregation', multiObjectAggregation);
+      syncProp(node, 'multiObjectCommitPolicy', multiObjectCommitPolicy);
+      syncProp(node, 'schemaMessageOverrides', schemaMessageOverrides);
       syncProp(node, 'sourcePrecedence', sourcePrecedence);
       syncProp(node, 'mergeStrategy', mergeStrategy);
       syncProp(node, 'inheritMetadata', inheritMetadata);
@@ -722,6 +740,10 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         'war-descriptor-diagnostics',
         handleonDescriptorDiagnostics,
       );
+      const handleonPartialApply = (event: Event) => {
+        onPartialApply?.(event as CustomEvent<{ applied: number[] }>);
+      };
+      node.addEventListener('war-partial-apply', handleonPartialApply);
       const handleonHistoryChange = (event: Event) => {
         onHistoryChange?.(
           event as CustomEvent<{ past: number; labels: string[] }>,
@@ -792,6 +814,7 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-descriptor-diagnostics',
           handleonDescriptorDiagnostics,
         );
+        node.removeEventListener('war-partial-apply', handleonPartialApply);
         node.removeEventListener('war-history-change', handleonHistoryChange);
         node.removeEventListener('war-variant-change', handleonVariantChange);
         node.removeEventListener(

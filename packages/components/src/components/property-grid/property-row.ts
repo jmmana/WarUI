@@ -146,7 +146,7 @@ export function createPropertyRow(
   const draft = options.state.drafts.get(id);
   const broken = isFailed
     ? options.text('propertyGridReadError')
-    : getBrokenMessage(options, parent, descriptor, values, label) ||
+    : getBrokenMessage(options, parent, descriptor, values, label, path) ||
       getTypeMessage(options, value, circular);
   return {
     kind: 'property',

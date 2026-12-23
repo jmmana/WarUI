@@ -141,6 +141,8 @@ function createOne(
     if (Object.hasOwn(schema, keyword))
       Object.assign(draft, map(schema[keyword], schema));
   handleUnknownKeywords(walk, schema, pointer);
+  const messages = walk.options.messageOverrides;
+  if (messages) draft.constraints['messages'] = messages;
   const { constraints, ...rest } = draft;
   return {
     ...rest,

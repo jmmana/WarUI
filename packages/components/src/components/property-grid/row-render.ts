@@ -3,6 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
+import { getFailures } from './multi-validation.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
 import { renderDescriptionText } from './help-panel.js';
@@ -180,6 +181,23 @@ function renderActions(
   }`;
 }
 
+/** The message of the row and, with several objects, who fails. */
+const renderError = (context: GridContext, row: PropertyRow) =>
+  html`<div part="error" id=${getErrorId(row)}>${row.message}</div>
+    ${renderFailures(context, row)}`;
+
+/** The failing objects, one by one. */
+function renderFailures(context: GridContext, row: PropertyRow): unknown {
+  const failed = getFailures(context.host, row.path);
+  if (!failed.length) return nothing;
+  return html`<details part="failures">
+    <summary>${context.text('propertyGridFailing')}</summary>
+    <ul>
+      ${failed.map((one) => html`<li>${one.name}: ${one.message}</li>`)}
+    </ul>
+  </details>`;
+}
+
 /** Renders one property row. */
 export function renderRow(
   context: GridContext,
@@ -215,17 +233,14 @@ export function renderRow(
       part="value"
       role="gridcell"
       aria-readonly=${isLockedRow(context, row) ? 'true' : nothing}
+      aria-required=${row.descriptor.required ? 'true' : nothing}
       aria-busy=${row.busy ? 'true' : nothing}
       aria-description=${getRowDescription(context, row) || nothing}
     >
       <div class="line">
         ${renderEditor(context, row, tab)}${renderActions(context, row, tab)}
       </div>
-      ${
-        row.message
-          ? html`<div part="error" id=${getErrorId(row)}>${row.message}</div>`
-          : nothing
-      }
+      ${row.message ? renderError(context, row) : nothing}
       ${conflict ? renderConflict(context, row) : nothing}
     </div>
   </div>`;

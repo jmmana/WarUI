@@ -1,4 +1,5 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
+import { formatFailures, getObjectErrors } from './multi-validation.js';
 import {
   getPath,
   createNodeCopy,
@@ -76,11 +77,24 @@ function getMessage(
   value: unknown,
 ): string {
   const descriptor = getPathDescriptor(context.host, path);
-  const [first] = getState(context.host).targets;
+  const { targets } = getState(context.host);
+  const [first] = targets;
   const parent = getPath(first, path.slice(0, -1));
   if (parent instanceof Set && parent.has(value))
     return context.text('propertyGridDuplicate');
-  for (const target of getState(context.host).targets) {
+  if (targets.length > 1) {
+    const errors = getObjectErrors(
+      context,
+      path,
+      targets.map(() => value),
+    );
+    const partial =
+      context.host.multiObjectCommitPolicy === 'valid-only' &&
+      errors.length < targets.length;
+    if (partial) return '';
+    return formatFailures(context, path, errors, true);
+  }
+  for (const target of targets) {
     const message = getValueMessage(
       value,
       descriptor,
@@ -91,6 +105,32 @@ function getMessage(
     if (message) return message;
   }
   return '';
+}
+
+/** Leaves out the objects whose rules refuse the value, and says which. */
+function applySkips(
+  context: GridContext,
+  path: readonly string[],
+  values: readonly unknown[],
+  skip: boolean[],
+): void {
+  const skipped = getObjectErrors(context, path, values);
+  if (!skipped.length || skipped.length === values.length) return;
+  for (const { index } of skipped) skip[index] = true;
+  const applied = [...skip.keys()].filter((index) => !skip[index]);
+  context.host.dispatchEvent(
+    new CustomEvent('war-partial-apply', {
+      detail: { path, value: values[0], applied, skipped },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  getRegion(context.host).announce(
+    context.text('propertyGridPartial', {
+      count: applied.length,
+      total: values.length,
+    }),
+  );
 }
 
 /** The edit that puts `value` in every object that may take it. */
@@ -107,7 +147,9 @@ export function createEdit(
   const skip =
     targets.length > 1 && !host.createMissing
       ? targets.map((target) => !hasPath(target, path))
-      : undefined;
+      : targets.map(() => false);
+  if (targets.length > 1 && host.multiObjectCommitPolicy === 'valid-only')
+    applySkips(context, path, after, skip);
   return { path, before, after, ...(skip?.some(Boolean) && { skip }) };
 }
 
