@@ -3,6 +3,7 @@
  * and again, after a pause, for what is typed in a combo.
  */
 import { html, nothing, type TemplateResult } from 'lit';
+import { ref } from 'lit/directives/ref.js';
 import { createSignal } from './abort-signals.js';
 import { renderSelect } from './choice-editors.js';
 import { renderCombo } from './choice-inputs.js';
@@ -194,9 +195,15 @@ export function renderProvided(
     clearTimeout(field.timer);
     field.timer = setTimeout(() => loadOptions(props, value), PAUSE);
   };
+  const busy = request?.status === 'loading';
   return html`<span
     class="provided"
-    aria-busy=${request?.status === 'loading' ? 'true' : 'false'}
+    aria-busy=${busy ? 'true' : 'false'}
+    ${ref((element) => {
+      const line = element?.closest('[role="row"]');
+      if (busy) line?.setAttribute('aria-busy', 'true');
+      else line?.removeAttribute('aria-busy');
+    })}
     @focusin=${(e: Event) => {
       // The Retry button asks by itself.
       if ((e.target as Element).matches('[part="editor"]'))

@@ -121,7 +121,10 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   /** Lower numbers come first; properties without it keep their order. */
   readonly order?: number;
   readonly readOnly?: boolean | ((object: object) => boolean);
-  readonly readOnlyWhen?: (object: object) => boolean;
+  readonly readOnlyWhen?: (
+    object: object,
+    descriptor: WarPropertyDescriptor,
+  ) => boolean;
   /** Why it cannot be edited; shown as a tooltip and read aloud. */
   readonly readOnlyReason?: string;
   readonly hidden?: boolean;

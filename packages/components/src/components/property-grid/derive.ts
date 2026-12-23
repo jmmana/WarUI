@@ -17,6 +17,11 @@ interface Derived {
 
 const caches = new WeakMap<WarPropertyGrid, Map<string, Derived>>();
 const queues = new WeakMap<WarPropertyGrid, Set<string>>();
+const fresh = new WeakMap<WarPropertyGrid, Set<string>>();
+
+/** True once after the descriptor of a path was worked out again. */
+export const isRecomputed = (host: WarPropertyGrid, key: string): boolean =>
+  fresh.get(host)?.delete(key) ?? false;
 
 /** A default that reads nothing stays a factory, as it always was. */
 const isObjectReader = (
@@ -40,6 +45,9 @@ function getStamp(
 
 /** Says, once per turn, which keys were worked out again. */
 function emitRecomputed(host: WarPropertyGrid, key: string): void {
+  let marked = fresh.get(host);
+  if (!marked) fresh.set(host, (marked = new Set<string>()));
+  marked.add(key);
   let queue = queues.get(host);
   if (queue) return void queue.add(key);
   queues.set(host, (queue = new Set([key])));

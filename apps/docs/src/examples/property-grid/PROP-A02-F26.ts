@@ -66,6 +66,11 @@ const example: Example = {
       importDescriptors(second, text);
       target.append(second);
     });
+    addButton(target, 'Copy exported descriptors', () =>
+      target.ownerDocument.defaultView?.navigator.clipboard
+        ?.writeText(text)
+        .catch(() => undefined),
+    );
     addPanel(target, 'Export')(text);
     addPanel(target, 'Warnings')(warnings.join('\n'));
   },

@@ -187,6 +187,19 @@ describe('war-property-grid class hierarchies', () => {
     expect(getLabels(grid)).toEqual(['Height', 'width']);
   });
 
+  it('PROP-A02-F24 gives the meta to predicates', async () => {
+    const grid = await createGrid({
+      descriptors: {
+        width: {
+          meta: { locked: true },
+          readOnlyWhen: (_, { meta }) => meta?.['locked'] === true,
+        },
+      },
+      value: { width: 1 },
+    });
+    expect(await grid.setValue('width', 2)).toBe(false);
+  });
+
   it('PROP-A02-F24 carries meta through sources, editors and events', async () => {
     const seen: unknown[] = [];
     const grid = await createGrid({

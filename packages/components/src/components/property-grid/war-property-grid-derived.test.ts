@@ -62,6 +62,9 @@ describe('war-property-grid derived metadata', () => {
     expect(events.at(-1)).toEqual({ keys: ['end'] });
     expect(getEditor(grid, 'end').getAttribute('min')).toBe('9');
     expect(error()!.textContent).toContain('9');
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('End: '),
+    );
     await grid.resetProperty('shown');
     expect((grid.value as { shown: string }).shown).toBe('Bo!');
   });
