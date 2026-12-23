@@ -2,7 +2,7 @@ import type { MultiSelectConformanceCheck } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { afterStateChange, setOpen } from './multi-select-open-state.js';
 import { getErrorText, getItemOfValue } from './multi-select-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
@@ -34,7 +34,7 @@ export function formStateRestoreCallback(host: MultiSelectHost, state: unknown):
 
 /** Computes dirty for WarMultiSelect. */
 export function dirty(host: MultiSelectHost): boolean {
-  return multiSelectIsDirty(host.model.values, host.initial);
+  return multiSelectIsDirty(host.model.values, host.initial, host.dirtyCompare === 'order');
 }
 
 /** Computes pristine for WarMultiSelect. */
@@ -88,7 +88,14 @@ export function formResetCallback(host: MultiSelectHost): void {
   host.serverIssues = [];
   host.asyncIssues = [];
   host.entryError = '';
+  clearTimeout(host.asyncTimer);
+  host.asyncRunner.cancel();
+  host.query = '';
+  setOpen(host, false);
+  host.initial = [...(host.resetValue ?? host.initial)];
   host.model.setValue(host.initial, { force: true, reason: 'reset' });
+  syncForm(host);
+  afterStateChange(host);
 }
 
 /** Executes formDisabledCallback for WarMultiSelect. */
@@ -101,7 +108,7 @@ export function formDisabledCallback(host: MultiSelectHost, disabled: boolean): 
 
 /** Computes input for WarMultiSelect. */
 export function input(host: MultiSelectHost): HTMLInputElement | null {
-  return host.renderRoot.querySelector<HTMLInputElement>('[part=input]');
+  return host.renderRoot?.querySelector<HTMLInputElement>('[part=input]') ?? null;
 }
 
 /** Computes locked for WarMultiSelect. */
@@ -136,6 +143,9 @@ function getFormState(host: MultiSelectHost): string | undefined {
 
 /** The name and text pairs the field submits, mapped by submitValue when set. */
 function getFormEntries(host: MultiSelectHost): [string, string][] {
+  // Only `submitFormat` asks for an empty text; `serialize-mode` submits nothing.
+  if (host.format === 'delimited' && host.serializeMode === 'delimited' && host.model.values.length === 0)
+    return [[host.name, '']];
   const map = host.submitValue;
   if (!map) return host.model.formEntries(host.name);
   const texts = host.model.values.map((value) =>

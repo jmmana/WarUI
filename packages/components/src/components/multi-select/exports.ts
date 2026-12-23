@@ -21,6 +21,8 @@ export * from './ms-scroll.js';
 export * from './ms-keys.js';
 export * from './ms-pointer.js';
 export * from './ms-validation.js';
+export * from './ms-schema.js';
+export type { MultiSelectValidationResult } from './multi-select-props-forms.js';
 export * from './ms-nested.js';
 export * from './ms-resolve.js';
 export * from './ms-large.js';

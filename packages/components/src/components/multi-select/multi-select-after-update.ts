@@ -102,6 +102,12 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
     changed.has('errorMessages') ||
     changed.has('allowOrphans') ||
     changed.has('submitValue') ||
+    changed.has('submitFormat') ||
+    changed.has('serializeMode') ||
+    changed.has('delimiter') ||
+    changed.has('schemaAdapter') ||
+    changed.has('dirtyCompare') ||
+    changed.has('invalid') ||
     changed.has('locale') ||
     changed.has('messages')
   ) {
