@@ -63,7 +63,7 @@ export function render(host: WarTextBox, id: string, locale: string) {
 }
 
 /** Announces the characters left, once typing pauses, when near a limit. */
-export function announce(
+export function setAnnouncement(
   host: TextBoxHost,
   length: number,
   remaining: number,

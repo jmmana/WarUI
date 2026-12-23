@@ -23,6 +23,7 @@ function applyKey(host: Internals, key: string): void {
   host.emit('input', null);
 }
 
+/** Renders the on-screen keyboard for the field. */
 export function render(host: WarPasswordInput) {
   const inner = host as unknown as Internals;
   return renderKeyboard(inner.view(), inner.shift, (key) =>

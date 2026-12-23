@@ -103,8 +103,8 @@ export function updated(host: TextBoxHost, changed: PropertyValues): void {
   }
 }
 
-/** Executes announceLength for WarTextBox. */
-export function announceLength(host: TextBoxHost): void {
+/** Emits length-change and announces the characters left after input. */
+export function handleLengthChange(host: TextBoxHost): void {
   const length = host.length;
   if (length === host.lengthSeen) return;
   const first = host.lengthSeen === undefined;
@@ -119,7 +119,7 @@ export function announceLength(host: TextBoxHost): void {
   });
   clearTimeout(host.announceTimer);
   if (!host.counter || remaining === undefined || max === undefined) return;
-  host.feature<typeof Counter>('counter')?.announce(host, length, remaining, max);
+  host.feature<typeof Counter>('counter')?.setAnnouncement(host, length, remaining, max);
 }
 
 /** Replays input adopted before upgrade and applies autofocus. */
