@@ -71,6 +71,8 @@ export interface WorkflowPoint {
   readonly y: number;
 }
 
+export type WorkflowDirection = 'left' | 'right' | 'up' | 'down';
+
 export interface WorkflowStep {
   readonly id: string;
   /** The `id` of a step type. */
@@ -85,6 +87,8 @@ export interface WorkflowStep {
   readonly collapsed?: boolean;
   /** Where the user put the step; without it the layout places it. */
   readonly position?: WorkflowPoint;
+  /** True keeps it where it is: no drag, nudge or move. */
+  readonly locked?: boolean;
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -210,6 +214,20 @@ export interface WorkflowOptions {
   readonly danglingEdgePolicy?: WorkflowDanglingEdgePolicy;
   readonly bridgeStrategy?: WorkflowBridgeStrategy;
   readonly labelEditing?: WorkflowLabelEditing;
+  /** False keeps steps from being dragged. */
+  readonly draggable?: boolean;
+  /** How far the pointer goes before a press is a drag; 4 by default. */
+  readonly dragThreshold?: number;
+  /** False reroutes the connections only when a drag ends. */
+  readonly liveRerouting?: boolean;
+  /** How far Alt and an arrow move; 1 by default. */
+  readonly nudgeStep?: number;
+  /** With Shift too; 10 by default. */
+  readonly nudgeStepLarge?: number;
+  /** True takes a nudge to the next line of the grid. */
+  readonly nudgeUsesGrid?: boolean;
+  /** Distance between the lines of the grid; 20 by default. */
+  readonly gridSize?: number;
   readonly clipboard?: {
     /** How far a paste lands from what was copied; 24 and 24 by default. */
     readonly pasteOffset?: WorkflowPoint;

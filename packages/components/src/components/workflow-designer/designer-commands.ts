@@ -1,6 +1,7 @@
 /** Deletion, label editing and transactions: the commands added on the base. */
 import type {
   WorkflowDanglingEdgePolicy,
+  WorkflowDirection,
   WorkflowDeletionResult,
   WorkflowHistoryEntry,
   WorkflowPoint,
@@ -133,6 +134,19 @@ export class WorkflowDesignerCommands extends WorkflowDesignerBase {
   /** Puts a step somewhere else on the canvas. */
   async moveStep(id: string, position: WorkflowPoint): Promise<void> {
     (await this.getEditing())?.move(id, position);
+  }
+
+  /** Moves the selected steps by a distance, as one edit. */
+  async moveSelection(by: WorkflowPoint): Promise<void> {
+    (await this.getEditing())?.moveSelection(by);
+  }
+
+  /** Moves the selected steps a small step, or a large one. */
+  async nudge(
+    direction: WorkflowDirection,
+    { large }: { large?: boolean } = {},
+  ): Promise<void> {
+    (await this.getEditing())?.nudge(direction, large);
   }
 
   isInTransaction(): boolean {

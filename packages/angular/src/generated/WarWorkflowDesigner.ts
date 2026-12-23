@@ -83,6 +83,9 @@ type NativeElement = HTMLElement & {
       (war-history-change)="handleonHistoryChange($event)"
       (war-copy)="handleonCopy($event)"
       (war-paste)="handleonPaste($event)"
+      (war-move-start)="handleonMoveStart($event)"
+      (war-move)="handleonMove($event)"
+      (war-move-end)="handleonMoveEnd($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -144,6 +147,15 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     output<CustomEvent<{ undo: number; redo: number }>>();
   readonly copy = output<CustomEvent<{ ids: string[] }>>();
   readonly paste = output<CustomEvent<{ ids: Record<string, string> }>>();
+  readonly moveStart = output<CustomEvent<{ ids: string[] }>>();
+  readonly move =
+    output<CustomEvent<{ ids: string[]; delta: { x: number; y: number } }>>();
+  readonly moveEnd = output<
+    CustomEvent<{
+      delta: { x: number; y: number };
+      positions: Record<string, { x: number; y: number }>;
+    }>
+  >();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
   readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
@@ -313,6 +325,30 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ ids: Record<string, string> }>;
 
     this.paste.emit(customEvent);
+  }
+
+  protected handleonMoveStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.moveStart.emit(customEvent);
+  }
+
+  protected handleonMove(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      delta: { x: number; y: number };
+    }>;
+
+    this.move.emit(customEvent);
+  }
+
+  protected handleonMoveEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      delta: { x: number; y: number };
+      positions: Record<string, { x: number; y: number }>;
+    }>;
+
+    this.moveEnd.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

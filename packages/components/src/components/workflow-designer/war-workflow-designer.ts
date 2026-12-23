@@ -62,6 +62,9 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{undo: number, redo: number}>} war-history-change - An edit was recorded, undone or redone.
  * @fires {CustomEvent<{ids: string[]}>} war-copy - Steps were copied to the clipboard.
  * @fires {CustomEvent<{ids: Record<string, string>}>} war-paste - Steps were pasted: each original id and its new one.
+ * @fires {CustomEvent<{ids: string[]}>} war-move-start - A drag passed its threshold.
+ * @fires {CustomEvent<{ids: string[], delta: {x: number, y: number}}>} war-move - The dragged steps are at this distance.
+ * @fires {CustomEvent<{delta: {x: number, y: number}, positions: Record<string, {x: number, y: number}>}>} war-move-end - Steps were moved.
  * @fires {CustomEvent<{label: string}>} war-transaction-commit - A transaction was recorded.
  * @fires {CustomEvent<{label: string}>} war-transaction-rollback - A transaction was undone.
  */

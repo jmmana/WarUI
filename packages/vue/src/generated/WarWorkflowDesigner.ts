@@ -111,6 +111,17 @@ export const WarWorkflowDesigner = defineComponent({
       event instanceof CustomEvent,
     paste: (event: CustomEvent<{ ids: Record<string, string> }>) =>
       event instanceof CustomEvent,
+    'move-start': (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    move: (
+      event: CustomEvent<{ ids: string[]; delta: { x: number; y: number } }>,
+    ) => event instanceof CustomEvent,
+    'move-end': (
+      event: CustomEvent<{
+        delta: { x: number; y: number };
+        positions: Record<string, { x: number; y: number }>;
+      }>,
+    ) => event instanceof CustomEvent,
     'transaction-commit': (event: CustomEvent<{ label: string }>) =>
       event instanceof CustomEvent,
     'transaction-rollback': (event: CustomEvent<{ label: string }>) =>
@@ -231,6 +242,25 @@ export const WarWorkflowDesigner = defineComponent({
             event: CustomEvent<{ ids: Record<string, string> }>,
           ) => {
             emit('paste', event);
+          },
+          'on:war-move-start': (event: CustomEvent<{ ids: string[] }>) => {
+            emit('move-start', event);
+          },
+          'on:war-move': (
+            event: CustomEvent<{
+              ids: string[];
+              delta: { x: number; y: number };
+            }>,
+          ) => {
+            emit('move', event);
+          },
+          'on:war-move-end': (
+            event: CustomEvent<{
+              delta: { x: number; y: number };
+              positions: Record<string, { x: number; y: number }>;
+            }>,
+          ) => {
+            emit('move-end', event);
           },
           'on:war-transaction-commit': (
             event: CustomEvent<{ label: string }>,

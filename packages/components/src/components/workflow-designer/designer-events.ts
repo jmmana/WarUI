@@ -1,9 +1,11 @@
 /** Keyboard, drag and drop, and pointer connection of an editable designer. */
-import type { WorkflowShortcut } from '@warlockcode/warui-core/workflow-designer/types';
+import type {
+  WorkflowDirection,
+  WorkflowShortcut,
+} from '@warlockcode/warui-core/workflow-designer/types';
 import type { EditingController } from './editing-controller.js';
 import { createDragHandlers } from './drag-move.js';
 import { hasLabelTrigger } from './label-triggers.js';
-import { applyOffset } from './move-commands.js';
 import { isTypingTarget } from './typing-target.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -80,13 +82,29 @@ function openLabelEditByKey(
 
 const getMod = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
 
-/** Alt and an arrow move the selected steps by this much. */
-const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
-  ArrowLeft: [-10, 0],
-  ArrowRight: [10, 0],
-  ArrowUp: [0, -10],
-  ArrowDown: [0, 10],
+/** Alt and an arrow nudge the selected steps; with Shift, further. */
+const ARROWS: Readonly<Record<string, WorkflowDirection>> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
 };
+
+/** Designers that have nudged in this frame: a held key moves once a frame. */
+const busy = new WeakSet<WarWorkflowDesigner>();
+
+function handleNudge(
+  host: WarWorkflowDesigner,
+  editing: EditingController,
+  event: KeyboardEvent,
+): void {
+  if (event.repeat && busy.has(host)) return;
+  busy.add(host);
+  host.ownerDocument.defaultView?.requestAnimationFrame(() =>
+    busy.delete(host),
+  );
+  editing.nudge(ARROWS[event.key]!, event.shiftKey);
+}
 
 function handleKey(
   host: WarWorkflowDesigner,
@@ -106,8 +124,7 @@ function handleKey(
   if (isBack && drag.cancel()) {
     // Nothing else.
   } else if (event.altKey && ARROWS[event.key] && host.selectedIds.length) {
-    const [x, y] = ARROWS[event.key]!;
-    applyOffset(editing, host, host.selectedIds, { x, y });
+    handleNudge(host, editing, event);
   } else if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
     host.ui.connectingFrom = null;
   } else {

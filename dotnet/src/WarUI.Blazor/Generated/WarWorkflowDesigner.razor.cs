@@ -52,6 +52,9 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     [Parameter] public EventCallback<WarWorkflowDesignerHistoryChangeDetail> OnHistoryChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPaste { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMoveEnd { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionCommitDetail> OnTransactionCommit { get; set; }
     [Parameter] public EventCallback<WarWorkflowDesignerTransactionRollbackDetail> OnTransactionRollback { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
@@ -99,6 +102,9 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
                 ["war-history-change"] = nameof(ReceiveOnHistoryChange),
                 ["war-copy"] = nameof(ReceiveOnCopy),
                 ["war-paste"] = nameof(ReceiveOnPaste),
+                ["war-move-start"] = nameof(ReceiveOnMoveStart),
+                ["war-move"] = nameof(ReceiveOnMove),
+                ["war-move-end"] = nameof(ReceiveOnMoveEnd),
                 ["war-transaction-commit"] = nameof(ReceiveOnTransactionCommit),
                 ["war-transaction-rollback"] = nameof(ReceiveOnTransactionRollback),
             });
@@ -220,6 +226,24 @@ public partial class WarWorkflowDesigner : IAsyncDisposable
     public async Task ReceiveOnPaste(JsonElement detail)
     {
         await OnPaste.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveStart(JsonElement detail)
+    {
+        await OnMoveStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMove(JsonElement detail)
+    {
+        await OnMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMoveEnd(JsonElement detail)
+    {
+        await OnMoveEnd.InvokeAsync(detail);
     }
 
     [JSInvokable]
