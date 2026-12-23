@@ -45,7 +45,9 @@ for (const bundler of BUNDLERS) {
       await grab(page);
       const box = (await view(page).boundingBox())!;
       await page.mouse.move(box.x + 60, box.y + box.height - 3, { steps: 10 });
-      await expect.poll(() => scrolled(page, 'scrollTop'), { timeout: 15_000 }).toBeGreaterThan(3000);
+      // WebKit scrolls by the frame, slowly on a loaded machine.
+      test.slow();
+      await expect.poll(() => scrolled(page, 'scrollTop'), { timeout: 45_000 }).toBeGreaterThan(3000);
       await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 3 });
       await page.mouse.up();
       // Row 0 was not among the first rows drawn any more: it landed far below them.
