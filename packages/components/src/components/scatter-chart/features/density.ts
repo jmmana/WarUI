@@ -3,7 +3,8 @@ import { svg, type SVGTemplateResult } from 'lit';
 import type { WarChartMark } from '../../chart-kit/chart-types.js';
 import type { Frame, WarScatterChart } from '../war-scatter-chart.js';
 
-export function heat(host: WarScatterChart, marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
+/** Renders the point counts as a grid of heat cells. */
+export function renderHeat(host: WarScatterChart, marks: WarChartMark[], f: Frame): SVGTemplateResult[] {
   const columns = host.heatCells;
   const size = (f.right - f.left) / columns;
   const cells = new Map<string, { i: number; j: number; count: number }>();

@@ -19,10 +19,11 @@ const formatEscaped = (value: string): string =>
   value.replace(/[&<>"]/g, (char) => entities[char]!);
 
 /** As a child binding would write it: empty for no value, else its text. */
-const formatText = (value: unknown): string =>
-  value === null || value === undefined || value === nothing
-    ? ''
-    : String(value as string | number);
+const formatText = (value: unknown): string => {
+  if (value === null || value === undefined || value === nothing) return '';
+  const text = value as string | number;
+  return String(text);
+};
 
 /** Renders a `<title>` holding the text, escaped, with an optional id. */
 export function renderSvgTitle(text: unknown, id?: string): SVGTemplateResult {
