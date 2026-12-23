@@ -62,4 +62,23 @@ describe('editing and reordering with the component entry only', () => {
     const element = await mount({ editing: { fileDrop: { acceptFileTypes: ['image/*'] } } });
     expect(element.shadowRoot!.querySelector('[part="file-input"], input[type="file"]')).not.toBeNull();
   });
+
+  it('a list without editing answers as before and changes nothing when the code arrives', async () => {
+    const element = await mount({});
+    const data = element.data;
+    const events: string[] = [];
+    for (const name of ['war-before-item-create', 'war-before-items-delete', 'war-edit-start'])
+      element.addEventListener(name, () => events.push(name));
+    const before = rows(element).map((row) => row.textContent);
+    const call = () => [element.beginEdit(1, 'name'), element.addItem({ name: 'New' }), element.deleteItems([1])];
+    expect(call()).toEqual([false, null, false]);
+    await import('./features/editing.js');
+    await new Promise((done) => setTimeout(done, 50));
+    await element.updateComplete;
+    expect(element.data).toBe(data);
+    expect(rows(element).map((row) => row.textContent)).toEqual(before);
+    expect(element.shadowRoot!.querySelector('[part="editor-input"]')).toBeNull();
+    expect(call()).toEqual([false, null, false]);
+    expect(events).toEqual([]);
+  });
 });
