@@ -76,6 +76,14 @@ export function findAccessor(
   return undefined;
 }
 
+export { getKeys } from './discovery.js';
+
+/** True when the key names a getter without a setter on the object's class. */
+export function isGetterOnly(target: object, key: string): boolean {
+  const field = findAccessor(target, key);
+  return field?.get !== undefined && !field.set;
+}
+
 /** A readable name of a key; a symbol shows as `Symbol(description)`. */
 export function formatName(key: string): string {
   if (isMapToken(key)) return String(resolveMapKey(key));

@@ -14,6 +14,8 @@ import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
 import type { GridContext } from './features/grid.js';
 
+export { applyHistory } from './history.js';
+
 /** True when written, false when refused, a promise while the hook decides. */
 export type Outcome = boolean | Promise<boolean>;
 
