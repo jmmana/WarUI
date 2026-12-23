@@ -19,7 +19,9 @@ export async function handleFirstPaint(host: DataViewHost): Promise<void> {
 const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
-    host.selectionOptions !== undefined || host.selectionMode !== 'multi',
+    host.selectionOptions !== undefined ||
+    host.selectionMode !== 'multi' ||
+    !!host.groupOptions?.groupSelectable,
 };
 
 /** Per host, the features that could not download: it draws without them. */

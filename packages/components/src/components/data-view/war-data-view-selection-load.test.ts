@@ -103,3 +103,19 @@ test('a plain list downloads no selection code', async () => {
   await settle();
   expect(load).not.toHaveBeenCalled();
 });
+
+test('a group checkbox is drawn and selects its rows without selectionOptions', async () => {
+  const element = make((view) => {
+    view.data = [
+      { id: 1, team: 'a' },
+      { id: 2, team: 'a' },
+      { id: 3, team: 'b' },
+    ];
+    view.groupBy = 'team';
+    view.groupOptions = { groupSelectable: true };
+  });
+  await element.updateComplete;
+  element.shadowRoot!.querySelector<HTMLInputElement>('[part="group-checkbox"]')!.click();
+  await element.updateComplete;
+  expect(element.selectedKeys).toEqual([1, 2]);
+});
