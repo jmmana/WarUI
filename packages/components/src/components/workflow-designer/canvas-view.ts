@@ -108,6 +108,19 @@ function handleCardFocus(host: WarWorkflowDesigner, event: FocusEvent): void {
     card.toggleAttribute('data-focused', card.dataset.place === node);
 }
 
+/** How many steps a collapsed one hides. */
+function renderContents(
+  host: WarWorkflowDesigner,
+  step: WorkflowStep,
+  t: Translate,
+) {
+  if (!step.collapsed) return nothing;
+  const count = host.flow.steps.filter((item) => item.parent === step.id);
+  return count.length
+    ? ` · ${t('workflowContains', { count: count.length })}`
+    : nothing;
+}
+
 function renderCard(
   host: WarWorkflowDesigner,
   step: WorkflowStep,
@@ -133,7 +146,7 @@ function renderCard(
           : html`<bdi class="name">${getStepName(step, host.types, t)}</bdi>`
       }
       <span class="type"
-        >${host.runStatus?.[step.id] ? renderStatus(host, step.id, t) : getTypeName(type, t)}</span
+        >${host.runStatus?.[step.id] ? renderStatus(host, step.id, t) : getTypeName(type, t)}${renderContents(host, step, t)}</span
       >
     </span>
     ${renderBadge(host, step.id, t)} ${renderHandles(host, step, t)}

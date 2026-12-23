@@ -50,3 +50,22 @@ export function getConnectionOutput(
   const step = value.steps.find((item) => item.id === connection.from);
   return step && getStepOutputs(step, types.get(step.type))[0]?.id;
 }
+
+/** Each step inside a collapsed one, with the outermost collapsed step shown. */
+export function getHiddenSteps(
+  value: WorkflowValue,
+): ReadonlyMap<string, string> {
+  const steps = new Map(value.steps.map((step) => [step.id, step]));
+  const hidden = new Map<string, string>();
+  for (const step of value.steps) {
+    const seen = new Set([step.id]);
+    let above = steps.get(step.parent ?? '');
+    // A parent chain that loops is cut where it repeats.
+    while (above && !seen.has(above.id)) {
+      seen.add(above.id);
+      if (above.collapsed) hidden.set(step.id, above.id);
+      above = steps.get(above.parent ?? '');
+    }
+  }
+  return hidden;
+}

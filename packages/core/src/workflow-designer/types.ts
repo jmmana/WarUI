@@ -79,6 +79,10 @@ export interface WorkflowStep {
   readonly properties?: Readonly<Record<string, unknown>>;
   /** Branch names of this step; they replace the outputs of its type. */
   readonly branches?: readonly WorkflowPort[];
+  /** The step that contains this one, such as a sub-process. */
+  readonly parent?: string;
+  /** True hides the steps it contains; connections to them end on it. */
+  readonly collapsed?: boolean;
   /** Where the user put the step; without it the layout places it. */
   readonly position?: WorkflowPoint;
   /** False keeps the user and `deleteElements()` from removing the step. */
@@ -186,8 +190,12 @@ export interface WorkflowOptions {
   >;
   /** Whose modifier keys are used; `auto` reads the browser. */
   readonly platform?: 'auto' | 'mac' | 'pc';
-  /** `nodes-only` leaves the connections out of `selectAll`. */
-  readonly selectAllScope?: 'diagram' | 'nodes-only';
+  /**
+   * What `selectAll` and `invertSelection` work on: everything that is shown,
+   * the steps beside the selected one (or inside it, when it contains steps),
+   * or everything shown without the connections.
+   */
+  readonly selectAllScope?: 'diagram' | 'container' | 'nodes-only';
   readonly keyBindings?: Partial<
     Record<
       'selectAll' | 'invertSelection' | 'clearSelection',
