@@ -61,7 +61,7 @@ export function renderBackdrop(options: WarDataViewEditing, cancel: () => void):
   if (options.editMode !== 'popup') return nothing;
   return html`<div
     part="editor-backdrop"
-    style="position:fixed;inset:0;background:rgb(0 0 0 / 0.4);z-index:999"
+    style="position:fixed;inset:0;background:color-mix(in srgb,var(--war-color-scrim,oklch(0 0 0)) 40%,transparent);z-index:999"
     @mousedown=${(event: Event) => event.preventDefault()}
     @click=${() => options.popupEditorOptions?.closeOnBackdrop && cancel()}
   ></div>`;
