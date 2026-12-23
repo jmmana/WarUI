@@ -6,7 +6,7 @@ export type Item = Record<string, unknown>;
 
 
 export interface WarDataViewEditing {
-  /** false disables every editor, including handleEditBegin(). Default true. */
+  /** false disables every editor, including beginEdit(). Default true. */
   editable?: boolean;
   /** Fields that can become editors; others never do. */
   editableFields?: string[];

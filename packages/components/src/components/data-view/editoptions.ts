@@ -62,6 +62,7 @@ export function renderBackdrop(options: WarDataViewEditing, cancel: () => void):
   return html`<div
     part="editor-backdrop"
     style="position:fixed;inset:0;background:rgb(0 0 0 / 0.4);z-index:999"
+    @mousedown=${(event: Event) => event.preventDefault()}
     @click=${() => options.popupEditorOptions?.closeOnBackdrop && cancel()}
   ></div>`;
 }

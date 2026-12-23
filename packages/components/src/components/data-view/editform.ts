@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
 import type { WarDataViewEditing } from './edit.js';
+import { focusPopup, getReturnFocus, handlePopupTab } from './editmodal.js';
 import { getEditorMode, getEditorStyle, getPopupTitle, isReplaceEditor, renderBackdrop } from './editoptions.js';
 
 type Key = string | number;
@@ -44,6 +45,8 @@ interface Form {
   draft: Item;
   original: Item;
   scroll: number;
+  /** A popup gives the focus back to where it was. */
+  returnFocus?: HTMLElement;
   errors: { field: string; message: string }[];
 }
 const forms = new WeakMap<object, Form>();
@@ -105,19 +108,24 @@ export function openEditorForm(host: FormHost, key: Key): boolean {
     draft: { ...item },
     original: { ...item },
     scroll: host.scrollTop,
+    returnFocus:
+      options.editMode === 'popup'
+        ? (current?.returnFocus ?? getReturnFocus(host.ownerDocument))
+        : undefined,
     errors: [],
   });
   host.toggleAttribute('data-editor-replace', isReplaceEditor(options));
   host.requestUpdate();
   fire(host, 'editor-open', { key, item });
-  void host.updateComplete.then(() =>
-    host.shadowRoot
-      ?.querySelector<HTMLElement>('[part="edit-form"] input:not([readonly])')
-      ?.focus(),
-  );
+  void host.updateComplete.then(() => {
+    const panel = host.shadowRoot?.querySelector<HTMLElement>('[part="edit-form"]');
+    panel?.querySelector<HTMLElement>('input:not([readonly])')?.focus();
+    if (panel && options.editMode === 'popup') focusPopup(panel);
+  });
   return true;
 }
 
+/** Closes the editor and gives the focus back. */
 export function closeEditorForm(
   host: FormHost,
   reason: 'save' | 'cancel',
@@ -128,7 +136,8 @@ export function closeEditorForm(
   host.removeAttribute('data-editor-replace');
   host.requestUpdate();
   fire(host, 'editor-close', { key: form.key, reason });
-  restoreFocus(host, form.key);
+  if (form.returnFocus?.isConnected) form.returnFocus.focus();
+  else restoreFocus(host, form.key);
   host.scrollTop = form.scroll;
 }
 
@@ -194,10 +203,13 @@ export function renderEditorForm(
     aria-modal=${mode === 'dialog' ? 'true' : ''}
     aria-labelledby="war-edit-title"
     data-mode=${options.editMode ?? mode}
+    tabindex=${options.editMode === 'popup' ? '-1' : nothing}
     @keydown=${(event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         context.cancel();
+      } else if (event.key === 'Tab' && options.editMode === 'popup') {
+        handlePopupTab(event.currentTarget as HTMLElement, event);
       } else if (event.key === 'Tab' && mode === 'dialog') {
         const list = focusables(event.currentTarget as HTMLElement);
         const active = host.shadowRoot?.activeElement as HTMLElement | null;

@@ -42,6 +42,39 @@ for (const bundler of BUNDLERS) {
       await expect(dialog).toHaveCount(0);
     });
 
+    test('a popup is modal: focus goes in, stays in and goes back', async ({ page }) => {
+      await mount(page, app, { editing: { editMode: 'popup', popupTitle: 'Edit {name}', editableFields: ['name'] } });
+      await expect(rows(page).first()).toBeVisible();
+      await page.evaluate(() => {
+        const button = document.createElement('button');
+        button.id = 'opener';
+        button.textContent = 'Edit';
+        button.onclick = () => (document.querySelector('war-data-view') as View).openEditor(1);
+        document.body.prepend(button);
+      });
+      const opener = page.locator('#opener');
+      await opener.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Edit Item 1' });
+      await expect(dialog).toHaveAttribute('aria-modal', 'true');
+      await expect(dialog.locator('input')).toBeFocused();
+      // Save and Cancel follow the field; Tab turns around in both directions.
+      for (const [key, target] of [
+        ['Tab', 'button[data-save]'],
+        ['Tab', 'button[data-cancel]'],
+        ['Tab', 'input'],
+        ['Shift+Tab', 'button[data-cancel]'],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect(dialog.locator(target)).toBeFocused();
+      }
+      await page.mouse.click(5, 300);
+      await expect(dialog.locator('button[data-cancel]')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+
     test('dragging near the edge scrolls the inner list, not the page', async ({ page }) => {
       await mount(page, app, { reorderable: true }, 'display:block;height:300px;overflow:auto');
       await page.evaluate(() => (document.body.style.height = '3000px'));

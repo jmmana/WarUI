@@ -24,6 +24,9 @@ import { DataViewExpansionVirtualBase } from './data-view-base-expansion-virtual
 /** What a copy answers: the copied text, or nothing when it did not happen. */
 type CopyAnswer = { text: string; html: string; rowCount: number } | undefined;
 
+/** How often each view was told to close its editor: an open asked before that is dropped. */
+const editorCloses = new WeakMap<object, number>();
+
 /** Holds the transactions, editing, state, export, saved view, share link and print handling of the data view. */
 export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   get unseenCount(): number {
@@ -58,6 +61,7 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   /** Closes the open editor and drops its draft. */
   closeEditor(): void {
     const host = getDataViewHost(this);
+    editorCloses.set(this, (editorCloses.get(this) ?? 0) + 1);
     F.closeEditorForm?.(host, 'cancel');
     F.cancelEdit?.(host);
   }
@@ -87,7 +91,9 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
 
   beginEdit(key: WarDataViewKey, field?: string): boolean {
     const host = getDataViewHost(this);
-    return applyFeatureCall(host, 'editing', () => F.beginEdit?.(host, key, field), false);
+    const closes = editorCloses.get(this);
+    const open = () => (editorCloses.get(this) === closes ? F.beginEdit?.(host, key, field) : false);
+    return applyFeatureCall(host, 'editing', open, false);
   }
 
   commitEdit(): { ok: boolean; errors: { field: string; message: string }[] } {
