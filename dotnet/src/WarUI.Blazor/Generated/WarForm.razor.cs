@@ -52,6 +52,8 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public JsonElement? ArrayDirtyMode { get; set; }
     [Parameter] public JsonElement? History { get; set; }
     [Parameter] public JsonElement? Persist { get; set; }
+    [Parameter] public JsonElement? OnInitialLoadError { get; set; }
+    [Parameter] public JsonElement? OnDraftRestored { get; set; }
     [Parameter] public JsonElement? Notice { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
@@ -124,6 +126,8 @@ public partial class WarForm : IAsyncDisposable
             ["arrayDirtyMode"] = ArrayDirtyMode,
             ["history"] = History,
             ["persist"] = Persist,
+            ["onInitialLoadError"] = OnInitialLoadError,
+            ["onDraftRestored"] = OnDraftRestored,
             ["notice"] = Notice,
         });
     }

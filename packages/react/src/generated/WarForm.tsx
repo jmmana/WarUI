@@ -76,6 +76,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
   notice?: unknown;
 };
 
@@ -116,6 +118,8 @@ export interface WarFormProps extends Omit<
   | 'arrayDirtyMode'
   | 'history'
   | 'persist'
+  | 'onInitialLoadError'
+  | 'onDraftRestored'
   | 'notice'
   | 'onFormChange'
   | 'onFormStateChange'
@@ -163,6 +167,8 @@ export interface WarFormProps extends Omit<
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
   notice?: unknown;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
@@ -218,6 +224,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     arrayDirtyMode,
     history,
     persist,
+    onInitialLoadError,
+    onDraftRestored,
     notice,
     onFormChange,
     onFormStateChange,
@@ -271,6 +279,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'arrayDirtyMode', arrayDirtyMode);
     syncProp(node, 'history', history);
     syncProp(node, 'persist', persist);
+    syncProp(node, 'onInitialLoadError', onInitialLoadError);
+    syncProp(node, 'onDraftRestored', onDraftRestored);
     syncProp(node, 'notice', notice);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);

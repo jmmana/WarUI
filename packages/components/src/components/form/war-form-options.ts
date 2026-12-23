@@ -80,9 +80,9 @@ export abstract class WarFormOptions<
   /** Keeps a draft in the browser; nothing is stored without it. */
   declare persist: WarFormPersistOptions | undefined;
   /** Called when the function in `initialValues` fails. */
-  declare readonly onInitialLoadError: ((error: unknown) => void) | null;
+  declare onInitialLoadError: ((error: unknown) => void) | null;
   /** Called after a stored draft was brought back. */
-  declare readonly onDraftRestored: ((values: WarFormValues) => void) | null;
+  declare onDraftRestored: ((values: WarFormValues) => void) | null;
   /** @internal What the form code shows above the fields. */
   declare notice: unknown;
 

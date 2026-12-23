@@ -73,6 +73,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
   notice?: unknown;
 };
 
@@ -163,6 +165,14 @@ export const WarForm = defineComponent({
     persist: {
       type: null as unknown as PropType<WarFormPersistOptions | undefined>,
     },
+    onInitialLoadError: {
+      type: null as unknown as PropType<((error: unknown) => void) | null>,
+    },
+    onDraftRestored: {
+      type: null as unknown as PropType<
+        ((values: WarFormValues) => void) | null
+      >,
+    },
     notice: { type: null as unknown as PropType<unknown> },
   },
   emits: {
@@ -236,6 +246,8 @@ export const WarForm = defineComponent({
         syncProp(node, 'arrayDirtyMode', props.arrayDirtyMode);
         syncProp(node, 'history', props.history);
         syncProp(node, 'persist', props.persist);
+        syncProp(node, 'onInitialLoadError', props.onInitialLoadError);
+        syncProp(node, 'onDraftRestored', props.onDraftRestored);
         syncProp(node, 'notice', props.notice);
       },
       { flush: 'post' },

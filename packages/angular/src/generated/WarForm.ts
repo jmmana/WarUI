@@ -75,6 +75,8 @@ type NativeElement = HTMLElement & {
   arrayDirtyMode?: WarFormArrayDirtyMode;
   history?: WarFormHistoryOptions | undefined;
   persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
   notice?: unknown;
 };
 
@@ -143,6 +145,8 @@ export class WarForm {
   readonly arrayDirtyMode = input<WarFormArrayDirtyMode>();
   readonly history = input<WarFormHistoryOptions | undefined>();
   readonly persist = input<WarFormPersistOptions | undefined>();
+  readonly onInitialLoadError = input<((error: unknown) => void) | null>();
+  readonly onDraftRestored = input<((values: WarFormValues) => void) | null>();
   readonly notice = input<unknown>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
@@ -208,6 +212,8 @@ export class WarForm {
       syncProp(control, 'arrayDirtyMode', this.arrayDirtyMode());
       syncProp(control, 'history', this.history());
       syncProp(control, 'persist', this.persist());
+      syncProp(control, 'onInitialLoadError', this.onInitialLoadError());
+      syncProp(control, 'onDraftRestored', this.onDraftRestored());
       syncProp(control, 'notice', this.notice());
     });
   }
