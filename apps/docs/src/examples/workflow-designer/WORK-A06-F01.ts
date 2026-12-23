@@ -15,8 +15,18 @@ const example: Example = {
   element: 'war-workflow-designer',
   status: 'stable',
   controls: [
-    { name: 'selectable', label: 'Selectable', type: 'checkbox', default: true },
-    { name: 'clear', label: 'Clear on canvas click', type: 'checkbox', default: true },
+    {
+      name: 'selectable',
+      label: 'Selectable',
+      type: 'checkbox',
+      default: true,
+    },
+    {
+      name: 'clear',
+      label: 'Clear on canvas click',
+      type: 'checkbox',
+      default: true,
+    },
   ],
   sources: editingSources('{ selectable: true, clearOnCanvasClick: true }'),
   async render(target, values) {

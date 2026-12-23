@@ -3,6 +3,7 @@ import type {
   WorkflowDanglingEdgePolicy,
   WorkflowDeletionResult,
   WorkflowHistoryEntry,
+  WorkflowPoint,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import { getFeatureController } from '../../base/features.js';
 import type { EditingController } from './features/editing.js';
@@ -117,6 +118,21 @@ export class WorkflowDesignerCommands extends WorkflowDesignerBase {
   async scrollToSelection(): Promise<void> {
     const [first] = this.selectedIds;
     if (first !== undefined) await this.reveal(first);
+  }
+
+  canUndo(): boolean {
+    const editing = getFeatureController<EditingController>(this, 'editing');
+    return editing?.canUndo ?? false;
+  }
+
+  canRedo(): boolean {
+    const editing = getFeatureController<EditingController>(this, 'editing');
+    return editing?.canRedo ?? false;
+  }
+
+  /** Puts a step somewhere else on the canvas. */
+  async moveStep(id: string, position: WorkflowPoint): Promise<void> {
+    (await this.getEditing())?.move(id, position);
   }
 
   isInTransaction(): boolean {

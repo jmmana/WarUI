@@ -17,6 +17,7 @@ import type {
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptor,
   WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
@@ -96,6 +97,14 @@ type NativeElement = HTMLElement & {
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -114,6 +123,11 @@ type NativeElement = HTMLElement & {
       (war-category-collapsed)="handleonCategoryCollapsed($event)"
       (war-sort-mode-change)="handleonSortModeChange($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
+      (war-row-expanded)="handleonRowExpanded($event)"
+      (war-row-collapsed)="handleonRowCollapsed($event)"
+      (war-item-added)="handleonItemAdded($event)"
+      (war-item-removed)="handleonItemRemoved($event)"
+      (war-item-moved)="handleonItemMoved($event)"
       (war-property-reset)="handleonPropertyReset($event)"
       (war-validation-change)="handleonValidationChange($event)"
       (war-descriptors-resolved)="handleonDescriptorsResolved($event)"
@@ -193,6 +207,15 @@ export class WarPropertyGrid {
   readonly inferenceRules = input<WarPropertyInferenceRules | undefined>();
   readonly showModifiedIndicator = input<boolean | undefined>();
   readonly invalidCommitPolicy = input<'block' | 'allowAndFlag' | undefined>();
+  readonly showHelpPanel = input<boolean | undefined>();
+  readonly helpPanelPosition = input<'bottom' | 'right' | undefined>();
+  readonly descriptionRenderer = input<
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined
+  >();
+  readonly showDescriptionTooltips = input<boolean | undefined>();
+  readonly descriptorOverrides = input<WarPropertyDescriptors | undefined>();
+  readonly descriptorSource = input<'decorators' | undefined>();
   readonly selectedObject = input<object | undefined>();
   readonly change = output<CustomEvent<WarPropertyChangeDetail>>();
   readonly valueChange = output<
@@ -217,6 +240,14 @@ export class WarPropertyGrid {
     output<CustomEvent<{ sortMode: WarPropertySortMode }>>();
   readonly visibilityChange =
     output<CustomEvent<{ shown: string[]; hidden: string[] }>>();
+  readonly rowExpanded = output<CustomEvent<{ key: string }>>();
+  readonly rowCollapsed = output<CustomEvent<{ key: string }>>();
+  readonly itemAdded =
+    output<CustomEvent<{ key: string; index: number; value: unknown }>>();
+  readonly itemRemoved =
+    output<CustomEvent<{ key: string; index: number; value: unknown }>>();
+  readonly itemMoved =
+    output<CustomEvent<{ key: string; fromIndex: number; toIndex: number }>>();
   readonly propertyReset = output<CustomEvent<{ keys: string[] }>>();
   readonly validationChange =
     output<CustomEvent<{ key: string; valid: boolean; messages: string[] }>>();
@@ -288,6 +319,16 @@ export class WarPropertyGrid {
       syncProp(control, 'inferenceRules', this.inferenceRules());
       syncProp(control, 'showModifiedIndicator', this.showModifiedIndicator());
       syncProp(control, 'invalidCommitPolicy', this.invalidCommitPolicy());
+      syncProp(control, 'showHelpPanel', this.showHelpPanel());
+      syncProp(control, 'helpPanelPosition', this.helpPanelPosition());
+      syncProp(control, 'descriptionRenderer', this.descriptionRenderer());
+      syncProp(
+        control,
+        'showDescriptionTooltips',
+        this.showDescriptionTooltips(),
+      );
+      syncProp(control, 'descriptorOverrides', this.descriptorOverrides());
+      syncProp(control, 'descriptorSource', this.descriptorSource());
       syncProp(control, 'selectedObject', this.selectedObject());
     });
   }
@@ -345,6 +386,48 @@ export class WarPropertyGrid {
     }>;
 
     this.visibilityChange.emit(customEvent);
+  }
+
+  protected handleonRowExpanded(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.rowExpanded.emit(customEvent);
+  }
+
+  protected handleonRowCollapsed(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string }>;
+
+    this.rowCollapsed.emit(customEvent);
+  }
+
+  protected handleonItemAdded(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      index: number;
+      value: unknown;
+    }>;
+
+    this.itemAdded.emit(customEvent);
+  }
+
+  protected handleonItemRemoved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      index: number;
+      value: unknown;
+    }>;
+
+    this.itemRemoved.emit(customEvent);
+  }
+
+  protected handleonItemMoved(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      key: string;
+      fromIndex: number;
+      toIndex: number;
+    }>;
+
+    this.itemMoved.emit(customEvent);
   }
 
   protected handleonPropertyReset(event: Event): void {

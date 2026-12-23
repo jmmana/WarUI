@@ -7,6 +7,7 @@ import { applyPathReset } from './reset.js';
 import { applyHistory, hasHistory } from './history.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
+import { handleTipClose } from './description-tip.js';
 import { getText } from './editor-render.js';
 import { formatScalar } from './property-infer.js';
 import { loadOptional, type GridContext } from './features/grid.js';
@@ -223,6 +224,9 @@ export function handleKeydown(
   const element = from.closest<HTMLElement>('[data-row]');
   const row = rows.find((r) => r.id === element?.dataset.row);
   if (!element || !row) return;
+  // Escape first closes an open tooltip.
+  if (event.key === 'Escape' && handleTipClose(element))
+    return event.preventDefault();
   const press = { context, rows, row, element, event };
   const onRow = from === element;
   // A custom editor keeps the keys it handles; only Escape leaves it.

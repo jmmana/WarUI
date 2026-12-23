@@ -4,7 +4,8 @@ import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyPathReset } from './reset.js';
 import { getErrorId, renderEditor } from './editor-render.js';
-import { getLabelId, getReasonId } from './row-ids.js';
+import { getDescriptionId, getLabelId, getReasonId } from './row-ids.js';
+import { renderDescriptionText } from './help-panel.js';
 import {
   loadOptional,
   setCategory,
@@ -24,8 +25,12 @@ export function toggleRow(
   if (row.kind === 'category')
     return setCategory(context, row.label, !row.expanded);
   const { open } = getState(context.host);
-  if (!open.delete(row.id)) open.add(row.id);
+  const opened = !open.delete(row.id);
+  if (opened) open.add(row.id);
   else closeLoad(context.host, row.id);
+  context.emit(`row-${opened ? 'expanded' : 'collapsed'}`, {
+    key: row.path.join('.'),
+  });
   context.host.requestUpdate();
 }
 
@@ -99,7 +104,7 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             >${row.label}</span
           >`
     }
-    ${renderBadges(context, row)}
+    ${renderBadges(context, row)}${renderAbout(context, row)}
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
@@ -115,6 +120,22 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
         : nothing
     }
   </div>`;
+}
+
+/** The description of a row, for its editor and for the tooltip. */
+function renderAbout(context: GridContext, row: PropertyRow): unknown {
+  const { description } = row.descriptor;
+  if (!description) return nothing;
+  const tip = context.host.showDescriptionTooltips;
+  return html`<span class="hidden" id=${getDescriptionId(row)}
+      >${description}</span
+    >${
+      tip
+        ? html`<span class="tip" role="tooltip" popover="manual"
+            >${renderDescriptionText(context, description, row.descriptor)}</span
+          >`
+        : nothing
+    }`;
 }
 
 /** The lock of a property that says why, and the mark of a hidden one. */

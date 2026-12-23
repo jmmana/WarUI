@@ -1,5 +1,5 @@
 /** The category headings over the top properties. */
-import { getDescriptorSet } from './descriptor-map.js';
+import { getHostDescriptors } from './host-descriptors.js';
 import type {
   CategoryRow,
   GridRow,
@@ -29,7 +29,7 @@ function getSortedNames(
   fallback: string,
 ): string[] {
   const { host, locale } = options;
-  if (!host.categoryOrder && !getDescriptorSet(host.descriptors).keys)
+  if (!host.categoryOrder && !getHostDescriptors(host).keys)
     return names.sort((a, b) => +(a === fallback) - +(b === fallback));
   const collator = new Intl.Collator(locale);
   return names.sort(
@@ -60,9 +60,7 @@ export function getGroupedRows(
   const { host, state, text } = options;
   const fallback =
     host.defaultCategory ||
-    (getDescriptorSet(host.descriptors).keys
-      ? 'Misc'
-      : text('propertyGridOther'));
+    (getHostDescriptors(host).keys ? 'Misc' : text('propertyGridOther'));
   const byName = new Map<string, PropertyRow[][]>();
   for (const group of groups) {
     const name = group[0]!.descriptor.category || fallback;

@@ -7,6 +7,7 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectErrorDetail,
   MultiSelectExpandTrigger,
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
@@ -22,6 +23,7 @@ import type {
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
+  MultiSelectSchemaAdapter,
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
@@ -44,6 +46,18 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  schemaAdapter?: MultiSelectSchemaAdapter | undefined;
+  dirtyCompare?: 'set' | 'order' | undefined;
+  resetValue?: readonly unknown[] | undefined;
+  showAllErrors?: boolean | undefined;
+  showCounter?: boolean | undefined;
+  invalid?: boolean | undefined;
+  submitFormat?: 'repeat' | 'delimited' | 'json' | undefined;
+  submitDelimiter?: string;
+  creatable?: boolean;
+  createPattern?: string | undefined;
+  createMaxLength?: number | undefined;
+  labelField?: string | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
   clearable?: boolean;
   reorderable?: boolean;
@@ -343,7 +357,11 @@ type NativeElement = HTMLElement & {
   showErrors?: boolean;
   errorPlacement?: 'below' | 'tooltip' | 'none';
   errorTemplate?:
-    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined;
   maxBehavior?: 'block' | 'flag' | undefined;
   asyncDebounce?: number;
   serverErrorClearOn?: 'change' | 'submit' | 'manual';
@@ -384,6 +402,28 @@ export const WarMultiSelect = defineComponent({
   name: 'WarMultiSelect',
   inheritAttrs: false,
   props: {
+    schemaAdapter: {
+      type: null as unknown as PropType<MultiSelectSchemaAdapter | undefined>,
+    },
+    dirtyCompare: {
+      type: null as unknown as PropType<'set' | 'order' | undefined>,
+    },
+    resetValue: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    showAllErrors: { type: null as unknown as PropType<boolean | undefined> },
+    showCounter: { type: null as unknown as PropType<boolean | undefined> },
+    invalid: { type: null as unknown as PropType<boolean | undefined> },
+    submitFormat: {
+      type: null as unknown as PropType<
+        'repeat' | 'delimited' | 'json' | undefined
+      >,
+    },
+    submitDelimiter: String,
+    creatable: { type: Boolean, default: undefined },
+    createPattern: { type: null as unknown as PropType<string | undefined> },
+    createMaxLength: { type: null as unknown as PropType<number | undefined> },
+    labelField: { type: null as unknown as PropType<string | undefined> },
     tagColorOf: {
       type: null as unknown as PropType<
         ((value: unknown) => string | undefined) | undefined
@@ -962,7 +1002,11 @@ export const WarMultiSelect = defineComponent({
     },
     errorTemplate: {
       type: null as unknown as PropType<
-        ((issues: readonly MultiSelectIssue[]) => unknown) | undefined
+        | ((
+            issues: readonly MultiSelectIssue[],
+            detail?: MultiSelectErrorDetail,
+          ) => unknown)
+        | undefined
       >,
     },
     maxBehavior: {
@@ -1082,6 +1126,18 @@ export const WarMultiSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        syncProp(node, 'schemaAdapter', props.schemaAdapter);
+        syncProp(node, 'dirtyCompare', props.dirtyCompare);
+        syncProp(node, 'resetValue', props.resetValue);
+        syncProp(node, 'showAllErrors', props.showAllErrors);
+        syncProp(node, 'showCounter', props.showCounter);
+        syncProp(node, 'invalid', props.invalid);
+        syncProp(node, 'submitFormat', props.submitFormat);
+        syncProp(node, 'submitDelimiter', props.submitDelimiter);
+        syncProp(node, 'creatable', props.creatable);
+        syncProp(node, 'createPattern', props.createPattern);
+        syncProp(node, 'createMaxLength', props.createMaxLength);
+        syncProp(node, 'labelField', props.labelField);
         syncProp(node, 'tagColorOf', props.tagColorOf);
         syncProp(node, 'clearable', props.clearable);
         syncProp(node, 'reorderable', props.reorderable);

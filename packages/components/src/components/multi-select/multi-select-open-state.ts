@@ -146,22 +146,26 @@ export async function runCommand(host: MultiSelectHost, id: string): Promise<boo
   return true;
 }
 
-/** Executes afterStateChange for WarMultiSelect. */
-export function afterStateChange(host: MultiSelectHost): void {
+/** Executes handleStateChange for WarMultiSelect. */
+export function handleStateChange(host: MultiSelectHost): void {
   host.toggleAttribute('data-touched', host.touched);
   host.toggleAttribute('data-dirty', host.dirty);
   host.toggleAttribute('data-invalid', host.errors.length > 0);
   host.toggleAttribute('data-user-invalid', host.errorsVisible);
   host.toggleAttribute('data-pending', host.asyncRunner.pending);
   host.toggleAttribute('data-validating', host.asyncRunner.pending);
-  if (host.errorsVisible) host.shownError = true;
+  // `invalid` shows without a failed rule, so it does not count.
+  if (host.errorsVisible && host.errors.length > 0) host.shownError = true;
   host.requestUpdate();
-  host.emit('statechange', {
+  const next = {
     touched: host.touched,
     dirty: host.dirty,
     pristine: host.pristine,
     invalid: host.errors.length > 0,
-  });
+  };
+  const previous = host.lastState ?? { touched: false, dirty: false, pristine: true, invalid: false };
+  host.lastState = next;
+  host.emit('statechange', { ...next, previous, next });
 }
 
 /** Executes setOpen for WarMultiSelect. */
@@ -223,3 +227,6 @@ export function resultsMessage(host: MultiSelectHost, n: number): string {
     return msInterpolate(template, { n }, host.locale || 'en');
   return new MsI18n(host.locale || 'en').plural('results', n);
 }
+
+/** The published name. */
+export { handleStateChange as afterStateChange };

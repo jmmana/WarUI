@@ -7,6 +7,7 @@ import type {
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptor,
   WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
@@ -94,6 +95,14 @@ type NativeElement = HTMLElement & {
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -237,6 +246,25 @@ export const WarPropertyGrid = defineComponent({
     invalidCommitPolicy: {
       type: null as unknown as PropType<'block' | 'allowAndFlag' | undefined>,
     },
+    showHelpPanel: { type: null as unknown as PropType<boolean | undefined> },
+    helpPanelPosition: {
+      type: null as unknown as PropType<'bottom' | 'right' | undefined>,
+    },
+    descriptionRenderer: {
+      type: null as unknown as PropType<
+        | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+        | undefined
+      >,
+    },
+    showDescriptionTooltips: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    descriptorOverrides: {
+      type: null as unknown as PropType<WarPropertyDescriptors | undefined>,
+    },
+    descriptorSource: {
+      type: null as unknown as PropType<'decorators' | undefined>,
+    },
     selectedObject: { type: null as unknown as PropType<object | undefined> },
   },
   emits: {
@@ -267,6 +295,19 @@ export const WarPropertyGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'visibility-change': (
       event: CustomEvent<{ shown: string[]; hidden: string[] }>,
+    ) => event instanceof CustomEvent,
+    'row-expanded': (event: CustomEvent<{ key: string }>) =>
+      event instanceof CustomEvent,
+    'row-collapsed': (event: CustomEvent<{ key: string }>) =>
+      event instanceof CustomEvent,
+    'item-added': (
+      event: CustomEvent<{ key: string; index: number; value: unknown }>,
+    ) => event instanceof CustomEvent,
+    'item-removed': (
+      event: CustomEvent<{ key: string; index: number; value: unknown }>,
+    ) => event instanceof CustomEvent,
+    'item-moved': (
+      event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
     ) => event instanceof CustomEvent,
     'property-reset': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
@@ -343,6 +384,16 @@ export const WarPropertyGrid = defineComponent({
         syncProp(node, 'inferenceRules', props.inferenceRules);
         syncProp(node, 'showModifiedIndicator', props.showModifiedIndicator);
         syncProp(node, 'invalidCommitPolicy', props.invalidCommitPolicy);
+        syncProp(node, 'showHelpPanel', props.showHelpPanel);
+        syncProp(node, 'helpPanelPosition', props.helpPanelPosition);
+        syncProp(node, 'descriptionRenderer', props.descriptionRenderer);
+        syncProp(
+          node,
+          'showDescriptionTooltips',
+          props.showDescriptionTooltips,
+        );
+        syncProp(node, 'descriptorOverrides', props.descriptorOverrides);
+        syncProp(node, 'descriptorSource', props.descriptorSource);
         syncProp(node, 'selectedObject', props.selectedObject);
       },
       { flush: 'post' },
@@ -396,6 +447,31 @@ export const WarPropertyGrid = defineComponent({
             event: CustomEvent<{ shown: string[]; hidden: string[] }>,
           ) => {
             emit('visibility-change', event);
+          },
+          'on:war-row-expanded': (event: CustomEvent<{ key: string }>) => {
+            emit('row-expanded', event);
+          },
+          'on:war-row-collapsed': (event: CustomEvent<{ key: string }>) => {
+            emit('row-collapsed', event);
+          },
+          'on:war-item-added': (
+            event: CustomEvent<{ key: string; index: number; value: unknown }>,
+          ) => {
+            emit('item-added', event);
+          },
+          'on:war-item-removed': (
+            event: CustomEvent<{ key: string; index: number; value: unknown }>,
+          ) => {
+            emit('item-removed', event);
+          },
+          'on:war-item-moved': (
+            event: CustomEvent<{
+              key: string;
+              fromIndex: number;
+              toIndex: number;
+            }>,
+          ) => {
+            emit('item-moved', event);
           },
           'on:war-property-reset': (event: CustomEvent<{ keys: string[] }>) => {
             emit('property-reset', event);

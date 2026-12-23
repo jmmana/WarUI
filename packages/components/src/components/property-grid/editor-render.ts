@@ -15,8 +15,15 @@ import {
   type GridContext,
 } from './features/grid.js';
 import { renderConverted } from './converted-editor.js';
+import { createValue } from './create-value.js';
+import { formatSummary } from './summary.js';
 import { getEditorChoice } from './editor-choice.js';
-import { getErrorId, getLabelId, getReasonId } from './row-ids.js';
+import {
+  getDescriptionId,
+  getErrorId,
+  getLabelId,
+  getReasonId,
+} from './row-ids.js';
 export { getErrorId };
 import type * as Editors from './features/editors.js';
 
@@ -164,20 +171,40 @@ function renderLink(
   </button>`;
 }
 
+/** Fills a missing object with the values of its descriptors. */
+function renderCreate(props: EditorProps): TemplateResult {
+  const { context, row, tab } = props;
+  return html`<button
+    class="create"
+    part="editor"
+    type="button"
+    tabindex=${tab}
+    aria-label=${context.text('propertyGridCreateName', { name: row.label })}
+    @click=${() => applyInput(props, createValue(row.descriptor))}
+  >
+    ${context.text('propertyGridCreate')}
+  </button>`;
+}
+
 /** What an object, an array or a value that cannot be edited shows. */
-function renderSummary({ context, row }: EditorProps): TemplateResult {
-  const { value, mixed, circular, type, link } = row;
+function renderSummary(props: EditorProps): TemplateResult {
+  const { context, row } = props;
+  const { value, mixed, circular, type, link, descriptor } = row;
+  const empty = value === null || value === undefined;
+  if (empty && type === 'object' && descriptor.properties && !props.locked)
+    return renderCreate(props);
   if (link && context.host.cycles !== 'error') return renderLink(context, link);
   let summary: string;
   if (circular) summary = context.text('propertyGridCircular');
   else if (value instanceof Map || value instanceof Set)
     summary = context.text('propertyGridItems', { count: value.size });
-  else if (value === null || value === undefined)
-    summary = context.text('propertyGridNone');
+  else if (empty) summary = context.text('propertyGridNone');
   else if (Array.isArray(value))
     summary = context.text(mixed ? 'propertyGridMixed' : 'propertyGridItems', {
       count: value.length,
     });
+  else if (descriptor.summary)
+    summary = formatSummary(descriptor.summary, value);
   else if (type === 'object')
     summary = context.text('propertyGridFields', {
       count: Object.keys(value).length,
@@ -226,6 +253,9 @@ function createProps(
   const errorId = row.message ? getErrorId(row) : undefined;
   const reason = row.readOnly && row.descriptor.readOnlyReason;
   const reasonId = reason ? getReasonId(row) : undefined;
+  const aboutId = row.descriptor.description
+    ? getDescriptionId(row)
+    : undefined;
   // A row that was locked meanwhile drops what was being typed.
   const draft = locked
     ? undefined
@@ -237,7 +267,8 @@ function createProps(
     locked,
     disabled: context.isDisabled,
     errorId,
-    describedBy: [errorId, reasonId].filter(Boolean).join(' ') || undefined,
+    describedBy:
+      [errorId, reasonId, aboutId].filter(Boolean).join(' ') || undefined,
     labelId: getLabelId(row),
     draft,
   };

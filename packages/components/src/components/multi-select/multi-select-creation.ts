@@ -20,7 +20,8 @@ export function create(host: MultiSelectHost, text: string): boolean {
   if (host.locked) return false;
   const checked = checkEntryText(host, text);
   if (!checked.ok) {
-    host.entryError = checked.error;
+    // `errorMessages` may word the codes (`pattern`, `too-long`, ...).
+    host.entryError = host.errorMessages?.[checked.error] ?? checked.error;
     host.emit('entry-error', { text: checked.text, error: checked.error });
     host.requestUpdate();
     return false;

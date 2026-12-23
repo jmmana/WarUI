@@ -10,6 +10,7 @@ import type {
   WarPropertyChangeDetail,
   WarPropertyCollectionOptions,
   WarPropertyComputed,
+  WarPropertyDescriptor,
   WarPropertyDescriptorEntry,
   WarPropertyDescriptors,
   WarPropertyDiagnosticsOptions,
@@ -98,6 +99,14 @@ type NativeElement = HTMLElement & {
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
   selectedObject?: object | undefined;
 };
 
@@ -161,6 +170,12 @@ export interface WarPropertyGridProps extends Omit<
   | 'inferenceRules'
   | 'showModifiedIndicator'
   | 'invalidCommitPolicy'
+  | 'showHelpPanel'
+  | 'helpPanelPosition'
+  | 'descriptionRenderer'
+  | 'showDescriptionTooltips'
+  | 'descriptorOverrides'
+  | 'descriptorSource'
   | 'selectedObject'
   | 'onChange'
   | 'onValueChange'
@@ -169,6 +184,11 @@ export interface WarPropertyGridProps extends Omit<
   | 'onCategoryCollapsed'
   | 'onSortModeChange'
   | 'onVisibilityChange'
+  | 'onRowExpanded'
+  | 'onRowCollapsed'
+  | 'onItemAdded'
+  | 'onItemRemoved'
+  | 'onItemMoved'
   | 'onPropertyReset'
   | 'onValidationChange'
   | 'onDescriptorsResolved'
@@ -238,6 +258,14 @@ export interface WarPropertyGridProps extends Omit<
   inferenceRules?: WarPropertyInferenceRules | undefined;
   showModifiedIndicator?: boolean | undefined;
   invalidCommitPolicy?: 'block' | 'allowAndFlag' | undefined;
+  showHelpPanel?: boolean | undefined;
+  helpPanelPosition?: 'bottom' | 'right' | undefined;
+  descriptionRenderer?:
+    | ((description: string, descriptor: WarPropertyDescriptor) => unknown)
+    | undefined;
+  showDescriptionTooltips?: boolean | undefined;
+  descriptorOverrides?: WarPropertyDescriptors | undefined;
+  descriptorSource?: 'decorators' | undefined;
   selectedObject?: object | undefined;
   onChange?: (event: CustomEvent<WarPropertyChangeDetail>) => void;
   onValueChange?: (
@@ -263,6 +291,17 @@ export interface WarPropertyGridProps extends Omit<
   ) => void;
   onVisibilityChange?: (
     event: CustomEvent<{ shown: string[]; hidden: string[] }>,
+  ) => void;
+  onRowExpanded?: (event: CustomEvent<{ key: string }>) => void;
+  onRowCollapsed?: (event: CustomEvent<{ key: string }>) => void;
+  onItemAdded?: (
+    event: CustomEvent<{ key: string; index: number; value: unknown }>,
+  ) => void;
+  onItemRemoved?: (
+    event: CustomEvent<{ key: string; index: number; value: unknown }>,
+  ) => void;
+  onItemMoved?: (
+    event: CustomEvent<{ key: string; fromIndex: number; toIndex: number }>,
   ) => void;
   onPropertyReset?: (event: CustomEvent<{ keys: string[] }>) => void;
   onValidationChange?: (
@@ -336,6 +375,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       inferenceRules,
       showModifiedIndicator,
       invalidCommitPolicy,
+      showHelpPanel,
+      helpPanelPosition,
+      descriptionRenderer,
+      showDescriptionTooltips,
+      descriptorOverrides,
+      descriptorSource,
       selectedObject,
       onChange,
       onValueChange,
@@ -344,6 +389,11 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       onCategoryCollapsed,
       onSortModeChange,
       onVisibilityChange,
+      onRowExpanded,
+      onRowCollapsed,
+      onItemAdded,
+      onItemRemoved,
+      onItemMoved,
       onPropertyReset,
       onValidationChange,
       onDescriptorsResolved,
@@ -418,6 +468,12 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
       syncProp(node, 'inferenceRules', inferenceRules);
       syncProp(node, 'showModifiedIndicator', showModifiedIndicator);
       syncProp(node, 'invalidCommitPolicy', invalidCommitPolicy);
+      syncProp(node, 'showHelpPanel', showHelpPanel);
+      syncProp(node, 'helpPanelPosition', helpPanelPosition);
+      syncProp(node, 'descriptionRenderer', descriptionRenderer);
+      syncProp(node, 'showDescriptionTooltips', showDescriptionTooltips);
+      syncProp(node, 'descriptorOverrides', descriptorOverrides);
+      syncProp(node, 'descriptorSource', descriptorSource);
       syncProp(node, 'selectedObject', selectedObject);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarPropertyChangeDetail>);
@@ -468,6 +524,36 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
         );
       };
       node.addEventListener('war-visibility-change', handleonVisibilityChange);
+      const handleonRowExpanded = (event: Event) => {
+        onRowExpanded?.(event as CustomEvent<{ key: string }>);
+      };
+      node.addEventListener('war-row-expanded', handleonRowExpanded);
+      const handleonRowCollapsed = (event: Event) => {
+        onRowCollapsed?.(event as CustomEvent<{ key: string }>);
+      };
+      node.addEventListener('war-row-collapsed', handleonRowCollapsed);
+      const handleonItemAdded = (event: Event) => {
+        onItemAdded?.(
+          event as CustomEvent<{ key: string; index: number; value: unknown }>,
+        );
+      };
+      node.addEventListener('war-item-added', handleonItemAdded);
+      const handleonItemRemoved = (event: Event) => {
+        onItemRemoved?.(
+          event as CustomEvent<{ key: string; index: number; value: unknown }>,
+        );
+      };
+      node.addEventListener('war-item-removed', handleonItemRemoved);
+      const handleonItemMoved = (event: Event) => {
+        onItemMoved?.(
+          event as CustomEvent<{
+            key: string;
+            fromIndex: number;
+            toIndex: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-item-moved', handleonItemMoved);
       const handleonPropertyReset = (event: Event) => {
         onPropertyReset?.(event as CustomEvent<{ keys: string[] }>);
       };
@@ -517,6 +603,11 @@ export const WarPropertyGrid = forwardRef<HTMLElement, WarPropertyGridProps>(
           'war-visibility-change',
           handleonVisibilityChange,
         );
+        node.removeEventListener('war-row-expanded', handleonRowExpanded);
+        node.removeEventListener('war-row-collapsed', handleonRowCollapsed);
+        node.removeEventListener('war-item-added', handleonItemAdded);
+        node.removeEventListener('war-item-removed', handleonItemRemoved);
+        node.removeEventListener('war-item-moved', handleonItemMoved);
         node.removeEventListener('war-property-reset', handleonPropertyReset);
         node.removeEventListener(
           'war-validation-change',

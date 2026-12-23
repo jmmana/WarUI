@@ -48,6 +48,8 @@ const example: Example = {
     const grid = await renderPropertyGrid(target, {
       targets: shapes.slice(0, Number(values['count'])),
       multiMode: values['mode'] as 'intersection' | 'union',
+      // Reading `#336699` as a colour is asked for.
+      inferenceRules: { semanticStrings: true },
     });
     grid.addEventListener('war-value-change', (event) => {
       const { records } = (event as CustomEvent<{ records: ChangeRecord[] }>)

@@ -18,6 +18,8 @@ import { MultiSelectAsyncRunner, type MultiSelectIssue } from './ms-validation.j
 export interface MultiSelectHostState {
   submitted: boolean;
   shownError: boolean;
+  format: 'repeat' | 'delimited' | 'json' | undefined;
+  lastState: { touched: boolean; dirty: boolean; pristine: boolean; invalid: boolean } | undefined;
   serverIssues: MultiSelectIssue[];
   asyncIssues: MultiSelectIssue[];
   asyncRunner: MultiSelectAsyncRunner;

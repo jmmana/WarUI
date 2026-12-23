@@ -1,6 +1,8 @@
 /** `descriptor.constraints` and the list of allowed values, ready to use. */
 import { devWarn } from '../../base/dev-warn.js';
+import { getDescriptorSet } from './descriptor-map.js';
 import type {
+  WarPropertyConstraints,
   WarPropertyDescriptor,
   WarPropertyOption,
 } from './property-grid-types.js';
@@ -13,40 +15,50 @@ export interface Choice {
 }
 
 /** A descriptor with its `constraints` moved up to where they are read. */
-export type EffectiveDescriptor = WarPropertyDescriptor & {
-  /** `step` came from `constraints`, so a value must land on it. */
-  readonly exactStep?: boolean;
-};
+export type EffectiveDescriptor = WarPropertyDescriptor &
+  Pick<WarPropertyConstraints, 'minItems' | 'maxItems' | 'uniqueItems'> & {
+    /** `step` came from `constraints`, so a value must land on it. */
+    readonly exactStep?: boolean;
+  };
 
 const TAG = 'war-property-grid';
 
 const effective = new WeakMap<object, EffectiveDescriptor>();
 
-function createEffective(
-  descriptor: WarPropertyDescriptor,
-): EffectiveDescriptor {
-  const rules = descriptor.constraints!;
+/** `constraints` moved up, without limits that contradict each other. */
+function createRules(descriptor: WarPropertyDescriptor): EffectiveDescriptor {
+  const rules = descriptor.constraints;
+  if (!rules) return descriptor;
   const merged = {
     ...descriptor,
     ...rules,
     exactStep: rules.step !== undefined,
   };
-  if (merged.min !== undefined && merged.max !== undefined) {
-    if (merged.min <= merged.max) return merged;
-    devWarn(
-      TAG,
-      `min ${merged.min} is greater than max ${merged.max}; both ignored.`,
-    );
-    return { ...merged, min: undefined, max: undefined };
-  }
-  return merged;
+  const { min, max } = merged;
+  if (min === undefined || max === undefined || min <= max) return merged;
+  devWarn(TAG, `min ${min} is greater than max ${max}; both ignored.`);
+  return { ...merged, min: undefined, max: undefined };
 }
 
-/** The descriptor with what `constraints` says in place. */
+/** `children` and `itemDescriptor` under the names the grid reads. */
+function createEffective(
+  descriptor: WarPropertyDescriptor,
+): EffectiveDescriptor {
+  const { children, itemDescriptor } = descriptor;
+  const rules = createRules(descriptor);
+  return {
+    ...rules,
+    ...(children && { properties: getDescriptorSet(children).map }),
+    ...(itemDescriptor && { items: itemDescriptor }),
+  };
+}
+
+/** The descriptor with `constraints` and the other names in place. */
 export function getEffective(
   descriptor: WarPropertyDescriptor,
 ): EffectiveDescriptor {
-  if (!descriptor.constraints) return descriptor;
+  const { constraints, children, itemDescriptor } = descriptor;
+  if (!constraints && !children && !itemDescriptor) return descriptor;
   let found = effective.get(descriptor);
   if (!found) effective.set(descriptor, (found = createEffective(descriptor)));
   return found;

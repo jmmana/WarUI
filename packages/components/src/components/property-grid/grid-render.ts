@@ -9,6 +9,8 @@ import { hasHistory } from './history.js';
 import { applyDiscard, applyPending } from './batch.js';
 import { renderCategory, renderRow } from './row-render.js';
 import { handleKeydown } from './grid-keyboard.js';
+import { renderHelpPanel } from './help-panel.js';
+import { handleTip } from './description-tip.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
@@ -27,23 +29,6 @@ export const getClampedWidth = (width: number): number =>
 function reportValidity(context: GridContext): void {
   const [first] = getErrors(context);
   context.setInvalid(first ? `${first.path.join('.')}: ${first.message}` : '');
-}
-
-/** Explains the row that has the tab stop. */
-function renderDescription(context: GridContext, row: GridRow | undefined) {
-  if (context.host.hideDescription) return nothing;
-  const property = row?.kind === 'property' ? row : undefined;
-  const description = property?.descriptor.description;
-  return html`<div part="description">
-    ${
-      property
-        ? html`<strong dir="auto">${property.label}</strong>
-            <p dir="auto">
-              ${description || context.text('propertyGridNoDescription')}
-            </p>`
-        : html`<p>${context.text('propertyGridDescriptionHint')}</p>`
-    }
-  </div>`;
 }
 
 /** The row that takes the tab stop: the active one, or the first. */
@@ -109,7 +94,13 @@ function renderGrid(
         }
         @input=${(event: Event) => (getState(host).typing = event.composedPath()[0] as HTMLElement)}
         @change=${() => (getState(host).typing = undefined)}
-        @focusin=${(event: Event) => setActive(context, rows, event)}
+        @focusin=${(event: Event) => {
+          setActive(context, rows, event);
+          handleTip(event);
+        }}
+        @focusout=${handleTip}
+        @pointerover=${handleTip}
+        @pointerout=${handleTip}
         @keydown=${(event: KeyboardEvent) => handleKeydown(context, rows, event)}
       >
         ${repeat(
@@ -214,18 +205,19 @@ function renderContent(context: GridContext): TemplateResult {
     diagnostics?.enabled && diagnostics.overlay
       ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
       : undefined;
+  const grid = rows.length
+    ? renderGrid(context, rows, active)
+    : html`<p part="status" role="status">
+        ${context.text(
+          context.host.search.trim()
+            ? 'propertyGridNoMatches'
+            : 'propertyGridEmpty',
+        )}
+      </p>`;
+  const panel = renderHelpPanel(context, active);
+  const beside = context.host.helpPanelPosition === 'right';
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
-  ${
-    rows.length
-      ? renderGrid(context, rows, active)
-      : html`<p part="status" role="status">
-          ${context.text(
-            context.host.search.trim()
-              ? 'propertyGridNoMatches'
-              : 'propertyGridEmpty',
-          )}
-        </p>`
-  }
-  ${renderPending(context)}${renderDescription(context, active)}
+  ${beside ? html`<div class="split">${grid}${panel}</div>` : grid}
+  ${renderPending(context)}${beside ? nothing : panel}
   ${overlay?.renderOverlay(context) ?? nothing}`;
 }

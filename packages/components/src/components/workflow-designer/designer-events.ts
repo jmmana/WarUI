@@ -1,7 +1,9 @@
 /** Keyboard, drag and drop, and pointer connection of an editable designer. */
 import type { WorkflowShortcut } from '@warlockcode/warui-core/workflow-designer/types';
 import type { EditingController } from './editing-controller.js';
+import { createDragHandlers } from './drag-move.js';
 import { hasLabelTrigger } from './label-triggers.js';
+import { applyOffset } from './move-commands.js';
 import { isTypingTarget } from './typing-target.js';
 import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 
@@ -76,9 +78,20 @@ function openLabelEditByKey(
   return true;
 }
 
+const getMod = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
+
+/** Alt and an arrow move the selected steps by this much. */
+const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-10, 0],
+  ArrowRight: [10, 0],
+  ArrowUp: [0, -10],
+  ArrowDown: [0, 10],
+};
+
 function handleKey(
   host: WarWorkflowDesigner,
   editing: EditingController,
+  drag: ReturnType<typeof createDragHandlers>,
   event: KeyboardEvent,
 ): void {
   if (
@@ -88,10 +101,17 @@ function handleKey(
     isTypingTarget(event)
   )
     return;
-  if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
+  // Undo or Escape while dragging only drops the drag.
+  const isBack = event.key === 'Escape' || (getMod(event) && event.key === 'z');
+  if (isBack && drag.cancel()) {
+    // Nothing else.
+  } else if (event.altKey && ARROWS[event.key] && host.selectedIds.length) {
+    const [x, y] = ARROWS[event.key]!;
+    applyOffset(editing, host, host.selectedIds, { x, y });
+  } else if (event.key === 'Escape' && host.ui.connectingFrom !== null) {
     host.ui.connectingFrom = null;
   } else {
-    const mod = event.ctrlKey || event.metaKey ? 'mod+' : '';
+    const mod = getMod(event) ? 'mod+' : '';
     const key = `${mod}${mod && event.shiftKey ? 'shift+' : ''}${event.key.toLowerCase()}`;
     if (openLabelEditByKey(host, key, event)) return;
     const run = event.altKey ? undefined : getCommand(host, key);
@@ -127,10 +147,11 @@ export function createDesignerListeners(
   editing: EditingController,
 ): () => void {
   const root = host.shadowRoot!;
+  const drag = createDragHandlers(host, editing);
   const listeners: [string, (event: never) => void, boolean][] = [
     [
       'keydown',
-      (event: KeyboardEvent) => handleKey(host, editing, event),
+      (event: KeyboardEvent) => handleKey(host, editing, drag, event),
       true,
     ],
     [
@@ -140,6 +161,7 @@ export function createDesignerListeners(
         event.preventDefault(),
       false,
     ],
+    ['pointerdown', (event: PointerEvent) => drag.press(event), false],
     ['drop', (event: DragEvent) => handleDrop(host, editing, event), false],
     ['pointerup', (event: PointerEvent) => handleRelease(host, event), false],
   ];

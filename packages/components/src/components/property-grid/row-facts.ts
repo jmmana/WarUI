@@ -7,12 +7,9 @@ import type {
 } from './property-grid-types.js';
 import { getRowId, type GridState } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
+import { getListMessage } from './list-rules.js';
 import { isHeld } from './refresh.js';
-import {
-  getDefault,
-  getEffective,
-  type EffectiveDescriptor,
-} from './constraints.js';
+import { getDefault } from './constraints.js';
 import type { Parent, RowOptions } from './property-row.js';
 
 /** A descriptor flag, fixed or worked out from the object. */
@@ -104,18 +101,6 @@ export function isChanged(
   });
 }
 
-/** The descriptor that applies to a path. */
-export const getDescriptor = (
-  parent: Parent,
-  key: string,
-): EffectiveDescriptor =>
-  getEffective(
-    parent.items ??
-      (parent.descriptors && Object.hasOwn(parent.descriptors, key)
-        ? parent.descriptors[key]!
-        : {}),
-  );
-
 /** The message of the first object whose value breaks a constraint. */
 export function getBrokenMessage(
   options: RowOptions,
@@ -127,7 +112,9 @@ export function getBrokenMessage(
   let broken = '';
   values.some((other, i) => {
     const object = parent.values[i]!;
-    broken = getValueMessage(other, descriptor, object, options.text, label);
+    broken =
+      getValueMessage(other, descriptor, object, options.text, label) ||
+      getListMessage(other, descriptor, options.text);
     return broken;
   });
   return broken;
