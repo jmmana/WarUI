@@ -9,6 +9,7 @@ import * as filter from './features/filter.js';
 import * as virtual from './features/virtual.js';
 import * as reorder from './features/reorder.js';
 import * as markup from './features/markup.js';
+import * as move from './features/move-mode.js';
 
 provideFeatures(WarTreeView, {
   checkboxes,
@@ -16,6 +17,7 @@ provideFeatures(WarTreeView, {
   virtual,
   reorder,
   markup,
+  move,
 });
 
 export * from './war-tree-view.js';

@@ -41,6 +41,12 @@ export type WarTreeRenderer = (
   state: WarTreeNodeState,
 ) => TemplateResult | Node | string;
 
+/** Where a moved node lands, seen from the target node. */
+export type WarTreeMovePlace = 'before' | 'after' | 'inside';
+
+/** `bar` draws the move buttons above the tree; `none` leaves them to you. */
+export type WarTreeMoveTargetPicker = 'bar' | 'none';
+
 export interface WarTreeMove {
   key: string;
   item: WarTreeItem;

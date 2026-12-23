@@ -4,6 +4,7 @@ import type {
   WarTreeItem,
   WarTreeLoader,
   WarTreeMove,
+  WarTreeMoveTargetPicker,
   WarTreeRenderer,
   WarTreeSelectionMode,
 } from './tree-view-types.js';
@@ -34,6 +35,8 @@ export class TreeViewProperties extends WarElement {
     virtual: { type: Boolean, reflect: true },
     reorderable: { type: Boolean, reflect: true },
     canDrop: { attribute: false },
+    moveMode: { type: Boolean, attribute: 'move-mode', reflect: true },
+    moveTargetPicker: { type: String, attribute: 'move-target-picker' },
     folderIcons: { type: Boolean, attribute: 'folder-icons' },
     disabled: { type: Boolean, reflect: true },
     name: { type: String, reflect: true },
@@ -80,6 +83,13 @@ export class TreeViewProperties extends WarElement {
   declare reorderable: boolean;
   /** Says whether a move is allowed. */
   declare canDrop: ((move: WarTreeMove) => boolean) | undefined;
+  /**
+   * Moving without dragging: a Move button above the tree, and Enter picks a
+   * node up instead of activating it.
+   */
+  declare moveMode: boolean;
+  /** `none` hides the move buttons, for an application that draws its own. */
+  declare moveTargetPicker: WarTreeMoveTargetPicker;
   /** Draws folder and file icons on nodes that name none. */
   declare folderIcons: boolean;
   declare disabled: boolean;
@@ -112,6 +122,8 @@ export class TreeViewProperties extends WarElement {
     this.virtual = false;
     this.reorderable = false;
     this.canDrop = undefined;
+    this.moveMode = false;
+    this.moveTargetPicker = 'bar';
     this.folderIcons = false;
     this.disabled = false;
     this.name = '';

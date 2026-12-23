@@ -1,6 +1,7 @@
 /** What the element and its on-demand features ask of each other. */
 import type { WarFeatureController } from '../../base/features.js';
 import type { TreeViewData, TreeViewRow } from './tree-view-data.js';
+import type { WarTreeMovePlace } from './tree-view-types.js';
 import type { WarTreeView } from './war-tree-view.js';
 
 export interface FilterFeature extends WarFeatureController {
@@ -19,6 +20,23 @@ export interface ChecksFeature extends WarFeatureController {
   loaded(key: string): void;
   reset(): void;
 }
+
+export interface MoveFeature extends WarFeatureController {
+  begin(key?: string): boolean;
+  complete(targetKey?: string, place?: WarTreeMovePlace): Promise<boolean>;
+  cancel(): void;
+  renderBar(): unknown;
+}
+
+/** What the virtual renderer offers. */
+export type VirtualModule = {
+  renderRows: (
+    host: TreeViewHost,
+    rows: readonly TreeViewRow[],
+    focused: number,
+    draw: (row: TreeViewRow) => unknown,
+  ) => unknown;
+};
 
 /** The members of the element that features use. */
 export type TreeViewHost = WarTreeView & {
