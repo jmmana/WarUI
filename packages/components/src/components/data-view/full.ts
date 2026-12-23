@@ -12,6 +12,7 @@ import * as a11y from './features/a11y.js';
 import * as query from './features/query.js';
 import * as look from './features/look.js';
 import * as selection from './features/selection.js';
+import * as editing from './features/editing.js';
 import * as localGroups from './features/local-groups.js';
 import * as media from './features/media.js';
 import * as facets from './features/facets.js';
@@ -33,6 +34,7 @@ provideFeatures(WarDataView, {
   query,
   look,
   selection,
+  editing,
   localGroups,
   media,
   facets,

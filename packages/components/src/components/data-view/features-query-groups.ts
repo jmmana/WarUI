@@ -70,7 +70,7 @@ import type { syncMotion } from './a11ymotion.js';
 import type { syncForced } from './a11yforced.js';
 import type { syncTarget } from './a11ytarget.js';
 import type { syncHelp } from './a11yhelp.js';
-import type { isGrabbed, reorderFocusOut, reorderKeydown } from './reorderkey.js';
+import type { isGrabbed, reorderFocusOut, handleReorderKeydown } from './reorderkey.js';
 import type { syncCursor } from './pagingcursor.js';
 import type { syncPaging } from './pagingremote.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
@@ -185,7 +185,7 @@ export interface WarDataViewQueryGroupFeatures {
   settleDraft?: typeof settleDraft;
   isGrabbed?: typeof isGrabbed;
   reorderFocusOut?: typeof reorderFocusOut;
-  reorderKeydown?: typeof reorderKeydown;
+  reorderKeydown?: typeof handleReorderKeydown;
   moveItem?: typeof moveItem;
   retarget?: typeof retarget;
   evalDrop?: typeof evalDrop;

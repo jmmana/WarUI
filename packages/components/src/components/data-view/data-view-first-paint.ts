@@ -32,6 +32,7 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     host.hasAttribute('dir') ||
     !!(host.theme || host.locale || host.messages || host.formatting || host.indexBar || host.a11y) ||
     host.rowColumns.some((column) => !!column.format),
+  editing: (host) => !!host.editing || !!host.reorderable,
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>
     !!getSelectionOptions(host) ||

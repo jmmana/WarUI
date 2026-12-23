@@ -1,5 +1,7 @@
-import { unseenCount, prefetch, applyTransaction, applySelection, beginEdit, commitEdit, getChanges, isDirty, validate, focusItem, getState, setState, clearPersistedState, exportData, exportDataAsync } from './data-view-scroll-state-export.js';
+import { unseenCount, prefetch, applyTransaction, applySelection, focusItem, getState, setState, clearPersistedState, exportData, exportDataAsync } from './data-view-scroll-state-export.js';
 import { getDataViewHost } from './data-view-host.js';
+import { applyFeatureCall } from './data-view-feature-calls.js';
+import { dataViewFeatures as F } from './features.js';
 import type { WarDataViewTransaction } from './perfharness.js';
 import type { WarDataViewKey } from './types.js';
 import type {
@@ -46,26 +48,29 @@ export class DataViewEditingExportBase extends DataViewExpansionVirtualBase {
   }
 
   beginEdit(key: WarDataViewKey, field?: string): boolean {
-    return beginEdit(getDataViewHost(this), key, field);
+    const host = getDataViewHost(this);
+    return applyFeatureCall(host, 'editing', () => F.beginEdit?.(host, key, field), false);
   }
 
   commitEdit(): { ok: boolean; errors: { field: string; message: string }[] } {
-    return commitEdit(getDataViewHost(this));
+    const host = getDataViewHost(this);
+    const ok = F.commitEdit?.(host) ?? false;
+    return { ok, errors: ok ? [] : (F.editErrors?.(host) ?? []) };
   }
 
   getChanges(): {
     key: WarDataViewKey;
     fields: Record<string, { original: unknown; current: unknown }>;
   }[] {
-    return getChanges(getDataViewHost(this));
+    return F.getChanges?.(getDataViewHost(this)) ?? [];
   }
 
   isDirty(key?: WarDataViewKey): boolean {
-    return isDirty(getDataViewHost(this), key);
+    return F.isDirty?.(getDataViewHost(this), key) ?? false;
   }
 
   validate(): Promise<{ field: string; message: string }[] | null> {
-    return validate(getDataViewHost(this));
+    return F.validateEdit?.(getDataViewHost(this)) ?? Promise.resolve([]);
   }
 
   focusItem(key: WarDataViewKey): boolean {

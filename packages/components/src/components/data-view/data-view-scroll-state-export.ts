@@ -118,39 +118,6 @@ export function applySelection(
 ): boolean {
   return applySelectionCall(host, () => F.applySelection?.(host, key, event, source), false);
 }
-/** Executes beginEdit for WarDataView. */
-export function beginEdit(
-  host: DataViewHost,
-  key: WarDataViewKey,
-  field?: string,
-): boolean {
-  return F.beginEdit?.(host, key, field) ?? false;
-}
-/** Executes commitEdit for WarDataView. */
-export function commitEdit(host: DataViewHost): {
-  ok: boolean;
-  errors: { field: string; message: string }[];
-} {
-  const ok = F.commitEdit?.(host) ?? false;
-  return { ok, errors: ok ? [] : (F.editErrors?.(host) ?? []) };
-}
-/** Executes getChanges for WarDataView. */
-export function getChanges(host: DataViewHost): {
-  key: WarDataViewKey;
-  fields: Record<string, { original: unknown; current: unknown }>;
-}[] {
-  return F.getChanges?.(host) ?? [];
-}
-/** Executes isDirty for WarDataView. */
-export function isDirty(host: DataViewHost, key?: WarDataViewKey): boolean {
-  return F.isDirty?.(host, key) ?? false;
-}
-/** Executes validate for WarDataView. */
-export function validate(
-  host: DataViewHost,
-): Promise<{ field: string; message: string }[] | null> {
-  return F.validateEdit?.(host) ?? Promise.resolve([]);
-}
 /** Executes focusItem for WarDataView. */
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
   return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
