@@ -49,7 +49,7 @@ export function getSchemaIssues(host: MultiSelectHost, values: readonly unknown[
 }
 
 /** Warns once when an option object lacks the property named by `valueField`. */
-function checkValueField(host: MultiSelectHost, warned: Set<string>): void {
+function handleValueFieldCheck(host: MultiSelectHost, warned: Set<string>): void {
   const field = host.valueField;
   if (!field || host.getOptionValue || warned.has(field)) return;
   const missing = host.optionModel.options.some((option) => {
@@ -64,7 +64,7 @@ function checkValueField(host: MultiSelectHost, warned: Set<string>): void {
 type Dependent = Element & { validateDeps?: readonly unknown[] };
 
 /** The field a dependency stands for: the element itself, or the form control with that name. */
-function findDependency(field: Dependent, dep: unknown): Dependent | null {
+function getDependency(field: Dependent, dep: unknown): Dependent | null {
   if (typeof dep !== 'string') return dep instanceof Element ? dep : null;
   const form = (field as Element & { form?: HTMLFormElement | null }).form;
   const found = form?.elements.namedItem(dep);
@@ -72,11 +72,11 @@ function findDependency(field: Dependent, dep: unknown): Dependent | null {
 }
 
 /** The names along a chain of `validateDeps` that leads back to the field. */
-function findCycle(start: Dependent): string[] | undefined {
+function getDependencyCycle(start: Dependent): string[] | undefined {
   const seen = new Set<Dependent>();
   const visit = (field: Dependent, path: string[]): string[] | undefined => {
     for (const dep of field.validateDeps ?? []) {
-      const next = findDependency(field, dep);
+      const next = getDependency(field, dep);
       if (!next) continue;
       const names = [...path, next.getAttribute('name') || next.localName];
       if (next === start) return names;
@@ -116,11 +116,11 @@ export function createController(host: MultiSelectHost): WarFeatureController {
     // The field's own `updated` does not reach feature controllers, so changes are compared here.
     hostUpdated() {
       const { options, valueField, validateDeps: deps } = host;
-      if (options !== seen.options || valueField !== seen.valueField) checkValueField(host, warned);
+      if (options !== seen.options || valueField !== seen.valueField) handleValueFieldCheck(host, warned);
       const moved = deps !== seen.deps;
       seen = { options, valueField, deps };
       if (!moved) return;
-      const cycle = findCycle(element);
+      const cycle = getDependencyCycle(element);
       if (cycle) console.warn(`war-multi-select: validateDeps cycle ${cycle.join(' -> ')}`);
     },
   };

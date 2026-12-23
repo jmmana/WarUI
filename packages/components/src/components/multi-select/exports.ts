@@ -22,6 +22,7 @@ export * from './ms-keys.js';
 export * from './ms-pointer.js';
 export * from './ms-validation.js';
 export * from './ms-schema.js';
+export * from './ms-rhf.js';
 export type { MultiSelectValidationResult } from './multi-select-props-forms.js';
 export * from './ms-nested.js';
 export * from './ms-resolve.js';

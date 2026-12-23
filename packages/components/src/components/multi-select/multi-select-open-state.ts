@@ -146,8 +146,8 @@ export async function runCommand(host: MultiSelectHost, id: string): Promise<boo
   return true;
 }
 
-/** Executes afterStateChange for WarMultiSelect. */
-export function afterStateChange(host: MultiSelectHost): void {
+/** Executes handleStateChange for WarMultiSelect. */
+export function handleStateChange(host: MultiSelectHost): void {
   host.toggleAttribute('data-touched', host.touched);
   host.toggleAttribute('data-dirty', host.dirty);
   host.toggleAttribute('data-invalid', host.errors.length > 0);

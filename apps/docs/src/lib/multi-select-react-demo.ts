@@ -6,7 +6,7 @@ const skills = ['js', 'ts', 'css', 'go', 'rust'];
 
 /** A real useForm and Controller around the React wrapper (MULT-A15-F21). */
 export async function mountReactHookForm({ doc, form, select, button, show }: FormDemo): Promise<void> {
-  const [{ WarMultiSelect }, React, { createRoot }, { useForm, Controller }, { flushSync }, { multiSelectRhfProps }] =
+  const [{ WarMultiSelect }, React, { createRoot }, { useForm, Controller }, { flushSync }, { getMultiSelectRhfProps }] =
     await Promise.all([
       import('@warlockcode/warui-react'),
       import('react'),
@@ -37,7 +37,7 @@ export async function mountReactHookForm({ doc, form, select, button, show }: Fo
         render: ({ field, fieldState }) =>
           h(
             WarMultiSelect,
-            { label: 'Skills', options: skills, ...multiSelectRhfProps(field, fieldState) } as never,
+            { label: 'Skills', options: skills, ...getMultiSelectRhfProps(field, fieldState) } as never,
             h('span', { slot: 'error' }, fieldState.error?.message),
           ),
       }),
@@ -58,7 +58,7 @@ export async function mountReactHookForm({ doc, form, select, button, show }: Fo
 }
 
 export const reactHookFormSource = `import { useForm, Controller } from 'react-hook-form';
-import { multiSelectRhfProps } from '@warlockcode/warui';
+import { getMultiSelectRhfProps } from '@warlockcode/warui';
 import { WarMultiSelect } from '@warlockcode/warui-react';
 
 <Controller
@@ -66,7 +66,7 @@ import { WarMultiSelect } from '@warlockcode/warui-react';
   control={control}
   rules={{ required: 'Pick a skill.', validate: (v) => v.length <= 3 || 'Pick at most 3 skills.' }}
   render={({ field, fieldState }) => (
-    <WarMultiSelect label="Skills" options={skills} {...multiSelectRhfProps(field, fieldState)}>
+    <WarMultiSelect label="Skills" options={skills} {...getMultiSelectRhfProps(field, fieldState)}>
       <span slot="error">{fieldState.error?.message}</span>
     </WarMultiSelect>
   )}

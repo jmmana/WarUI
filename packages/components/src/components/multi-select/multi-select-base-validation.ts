@@ -1,7 +1,7 @@
 import { type MultiSelectIssue, type MultiSelectServerErrors } from './ms-validation.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { guarded } from './multi-select-validation.js';
-import { getErrors, applyRevalidate, setErrors, clearErrors, validity, validationMessage, checkValidity, emitValidity, errorsVisible } from './multi-select-validation.js';
+import { getErrors, applyRevalidate, setErrors, clearErrors, validity, validationMessage, checkValidity, emitValidity, getErrorsVisible } from './multi-select-validation.js';
 import { handleInvalid, setCustomMessage, getSelectedItems } from './multi-select-validation.js';
 import { MultiSelectBaseUpdateCycle } from './multi-select-base-update-cycle.js';
 
@@ -39,7 +39,7 @@ export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
 
   private get errorsVisible(): boolean {
     const host = getMultiSelectHost(this);
-    return !host.disabled && !host.isFormDisabled && errorsVisible(host);
+    return !host.disabled && !host.isFormDisabled && getErrorsVisible(host);
   }
 
   private readonly handleInvalidEvent = (event: Event): void => {

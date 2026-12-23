@@ -3,7 +3,7 @@ import type { MultiSelectSchemaAdapter } from './ms-schema.js';
 import type { MultiSelectIssue } from './ms-validation.js';
 import { getMultiSelectHost } from './multi-select-host.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { handleStateChange } from './multi-select-open-state.js';
 import { MultiSelectPropsRuntimeState } from './multi-select-props-runtime-state.js';
 
 /** What `validate()` answers. */
@@ -130,6 +130,6 @@ export class MultiSelectPropsForms extends MultiSelectPropsRuntimeState {
     this.resetValue = undefined;
     host.initialised = true;
     host.initial = [...values];
-    afterStateChange(host);
+    handleStateChange(host);
   }
 }

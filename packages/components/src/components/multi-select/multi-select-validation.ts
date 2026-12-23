@@ -6,7 +6,7 @@ import { featureModule, loadFeature } from '../../base/features.js';
 import type * as FormsModule_ from './features/forms.js';
 import { multiSelectErrorsVisible, multiSelectRunValidators, multiSelectServerIssues, getSafeValidator } from './ms-validation.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange, setOpen } from './multi-select-open-state.js';
+import { handleStateChange, setOpen } from './multi-select-open-state.js';
 import { siblingValues } from './multi-select-selection.js';
 import { handleInternalsReport } from '../../functions/form/handle-internals-report.js';
 import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
@@ -92,7 +92,7 @@ export function getValidationContext(host: MultiSelectHost, values: readonly unk
 /** Executes revalidate for WarMultiSelect. */
 export function applyRevalidate(host: MultiSelectHost): void {
   syncForm(host);
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes setErrors for WarMultiSelect. */
@@ -117,7 +117,7 @@ function handleServerErrors(host: MultiSelectHost): void {
 export function setCustomMessage(host: MultiSelectHost, message: string): void {
   host.customMessage = message;
   syncForm(host);
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes clearErrors for WarMultiSelect. */
@@ -146,12 +146,12 @@ export function checkValidity(host: MultiSelectHost): boolean {
 export function emitValidity(host: MultiSelectHost): boolean {
   host.submitted = true;
   const ok = handleInternalsReport(host.internals) ?? host.errors.length === 0;
-  afterStateChange(host);
+  handleStateChange(host);
   return ok;
 }
 
 /** Computes errorsVisible for WarMultiSelect. */
-export function errorsVisible(host: MultiSelectHost): boolean {
+export function getErrorsVisible(host: MultiSelectHost): boolean {
   if (host.invalid) return true;
   const visible = multiSelectErrorsVisible(
     host.validateOn,
@@ -181,7 +181,7 @@ export function guarded<A extends unknown[], R>(host: MultiSelectHost, name: str
 /** Handles onInvalid callback for WarMultiSelect. */
 export function handleInvalid(host: MultiSelectHost): void {
   host.submitted = true;
-  afterStateChange(host);
+  handleStateChange(host);
   setOpen(host, false);
   if (isFirstInvalid(host)) focusInvalid(host);
 }

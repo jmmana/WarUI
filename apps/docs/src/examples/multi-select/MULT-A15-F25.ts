@@ -1,4 +1,4 @@
-import { multiSelectSchemaAdapter } from '@warlockcode/warui';
+import { getMultiSelectSchemaAdapter } from '@warlockcode/warui';
 import { formExample } from '../../lib/multi-select-form-example.js';
 
 export default formExample({
@@ -26,7 +26,7 @@ export default formExample({
         : { success: true as const };
     };
     const apply = () => {
-      picker.schemaAdapter = multiSelectSchemaAdapter(
+      picker.schemaAdapter = getMultiSelectSchemaAdapter(
         later ? { safeParseAsync: async (value) => parse(value) } : { safeParse: parse },
       );
     };

@@ -209,34 +209,18 @@ export interface MultiSelectFieldLike {
   removeEventListener(type: string, fn: (e: Event) => void): void;
 }
 
-/** Same items in the same order. */
-function isSameValue(a: unknown, b: unknown): boolean {
-  return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
-}
-
 /** react-hook-form style props for a controller (A15-F18). */
-export function multiSelectRhfProps(
-  field: {
-    value: unknown;
-    onChange: (v: unknown) => void;
-    onBlur: () => void;
-    name: string;
-    ref?: (element: never) => void;
-  },
-  fieldState?: { invalid?: boolean },
-) {
+export function multiSelectRhfProps(field: {
+  value: unknown;
+  onChange: (v: unknown) => void;
+  onBlur: () => void;
+  name: string;
+}) {
   return {
-    ...(field.ref ? { ref: field.ref } : {}),
-    ...(fieldState ? { invalid: !!fieldState.invalid } : {}),
     name: field.name,
     value: Array.isArray(field.value) ? field.value : [],
-    onChange: (e: { detail?: { value?: unknown; reason?: string } }) => {
-      const next = e.detail?.value ?? [];
-      // A controlled wrapper puts the old value back until the next render; reporting
-      // that write would undo the change the user has just made.
-      if (e.detail?.reason === 'api' && isSameValue(next, field.value)) return;
-      field.onChange(next);
-    },
+    onChange: (e: { detail?: { value?: unknown } }) =>
+      field.onChange(e.detail?.value ?? []),
     onBlur: field.onBlur,
   };
 }

@@ -1,8 +1,8 @@
 // MULT-A15: cross-field rules, object options, created values and the schema adapter.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadFeature } from '../../base/features.js';
-import { multiSelectSchemaAdapter } from './ms-schema.js';
-import { multiSelectRhfProps } from './ms-validation.js';
+import { getMultiSelectSchemaAdapter } from './ms-schema.js';
+import { getMultiSelectRhfProps } from './ms-rhf.js';
 import { WarMultiSelect } from './war-multi-select.js';
 
 afterEach(() => {
@@ -29,7 +29,6 @@ async function make(setup: (el: WarMultiSelect) => void = () => {}) {
 const part = (el: WarMultiSelect, name: string) =>
   el.shadowRoot!.querySelector<HTMLElement>(`[part~="${name}"]`);
 
-const input = (el: WarMultiSelect) => el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
 
 async function settle(el: WarMultiSelect, feature = 'errors') {
   await loadFeature(el, feature);
@@ -61,7 +60,9 @@ describe('cross-field rules (F15)', () => {
     });
     await settle(el, 'forms');
     const seen = vi.fn();
-    el.addEventListener('war-statechange', (e) => seen((e as CustomEvent).detail.invalid));
+    el.addEventListener('war-statechange', (e) => {
+      seen((e as CustomEvent<{ invalid: boolean }>).detail.invalid);
+    });
     limit = 1;
     plan.dispatchEvent(new Event('change', { bubbles: true }));
     expect(seen).toHaveBeenLastCalledWith(true);
@@ -77,6 +78,9 @@ describe('cross-field rules (F15)', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('validateDeps cycle'));
   });
 });
+
+/** `create` is internal to the types but callable, as the keyboard does. */
+const typed = (el: WarMultiSelect) => el as unknown as { create(text: string): boolean };
 
 describe('object options and created values (F17, F18)', () => {
   it('warns once for an option without valueField and takes labelField', async () => {
@@ -99,12 +103,12 @@ describe('object options and created values (F17, F18)', () => {
       e.createMaxLength = 4;
     });
     expect(el.allowCreate).toBe(true);
-    expect(el.create('Hello World')).toBe(false);
-    expect(el.create('abcde')).toBe(false);
+    expect(typed(el).create('Hello World')).toBe(false);
+    expect(typed(el).create('abcde')).toBe(false);
     expect(el.value).toEqual([]);
-    expect(el.create('ok')).toBe(true);
+    expect(typed(el).create('ok')).toBe(true);
     el.errorMessages = { pattern: 'Lowercase only.' };
-    el.create('NO');
+    typed(el).create('NO');
     await el.updateComplete;
     expect(part(el, 'entry-error')!.textContent?.trim()).toBe('Lowercase only.');
   });
@@ -129,7 +133,7 @@ describe('schema adapter (F25)', () => {
       : ({ success: false, error: { issues: [{ message: 'Two.' }, { message: 'More.' }] } } as const);
 
   it('reports every issue of a sync schema under the schema key', async () => {
-    const { el } = await make((e) => (e.schemaAdapter = multiSelectSchemaAdapter({ safeParse: rule })));
+    const { el } = await make((e) => (e.schemaAdapter = getMultiSelectSchemaAdapter({ safeParse: rule })));
     await settle(el, 'forms');
     expect(el.errors).toEqual([
       { key: 'schema', message: 'Two.' },
@@ -143,7 +147,7 @@ describe('schema adapter (F25)', () => {
   it('is pending while an async schema runs and keeps the latest answer', async () => {
     const { el } = await make();
     await loadFeature(el, 'forms');
-    el.schemaAdapter = multiSelectSchemaAdapter({ safeParseAsync: async (v) => rule(v) });
+    el.schemaAdapter = getMultiSelectSchemaAdapter({ safeParseAsync: (v) => Promise.resolve(rule(v)) });
     expect(el.errors.map((i) => i.key)).toEqual(['pending']);
     await vi.waitFor(() => expect(el.errors).toHaveLength(2));
     el.value = ['a', 'b'];
@@ -155,7 +159,7 @@ describe('schema adapter (F25)', () => {
 describe('react-hook-form props (F21)', () => {
   it('passes a plain array and drops the write-back of the value it already holds', () => {
     const onChange = vi.fn();
-    const props = multiSelectRhfProps({ name: 'x', value: ['a'], onChange, onBlur: () => {} });
+    const props = getMultiSelectRhfProps({ name: 'x', value: ['a'], onChange, onBlur: () => {} });
     props.onChange({ detail: { value: ['a'], reason: 'api' } });
     expect(onChange).not.toHaveBeenCalled();
     props.onChange({ detail: { value: [], reason: 'api' } });

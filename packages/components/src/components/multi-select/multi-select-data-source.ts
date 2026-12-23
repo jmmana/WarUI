@@ -7,7 +7,7 @@ import type { AsyncSource } from '@warlockcode/warui-core/listbox/async-source';
 import { featureModule, loadFeature } from '../../base/features.js';
 import { getErrorText, getValidationContext } from './multi-select-validation.js';
 import { syncForm } from './multi-select-form.js';
-import { afterStateChange } from './multi-select-open-state.js';
+import { handleStateChange } from './multi-select-open-state.js';
 
 /** Executes checkLoadMore for WarMultiSelect. */
 export function checkLoadMore(host: MultiSelectHost, lastVisible: number): boolean {
@@ -102,7 +102,7 @@ function handleStartAsync(host: MultiSelectHost): void {
       host.asyncIssues = issues;
       renderPending(host, false);
       syncForm(host);
-      afterStateChange(host);
+      handleStateChange(host);
       host.emit('validationend', {
         value: values,
         errors: issues.map((issue) =>

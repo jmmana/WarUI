@@ -100,11 +100,11 @@ describe('counter and messages (F04, F05)', () => {
     const { el } = await make((e) => {
       e.maxSelected = 1;
       e.value = ['a', 'b'];
-      e.setCustomValidity('Also <b>this</b>');
       e.errorTemplate = () => {
         throw new Error('boom');
       };
     });
+    el.setCustomValidity('Also <b>this</b>');
     el.markAsTouched();
     await settle(el);
     expect(part(el, 'error')!.textContent?.trim()).toBe('Select at most 1 options.');
@@ -138,7 +138,9 @@ describe('states, validate and reset (F06, F07, F08)', () => {
   it('reports the previous and the next state', async () => {
     const { el } = await make();
     const seen = vi.fn();
-    el.addEventListener('war-statechange', (e) => seen((e as CustomEvent).detail));
+    el.addEventListener('war-statechange', (e) => {
+      seen((e as CustomEvent<unknown>).detail);
+    });
     el.markAsTouched();
     expect(seen.mock.lastCall![0]).toMatchObject({
       touched: true,
@@ -161,7 +163,7 @@ describe('states, validate and reset (F06, F07, F08)', () => {
     el.reset();
     await el.updateComplete;
     expect(changed).not.toHaveBeenCalled();
-    expect(el.open).toBe(false);
+    expect(el.hasAttribute('data-open')).toBe(false);
     expect(input(el).value).toBe('');
     el.select('b');
     changed.mockClear();

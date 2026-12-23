@@ -10,7 +10,7 @@ export type MultiSelectSchemaAdapter = (
  * Turns a `safeParse` or `safeParseAsync` schema into a `schemaAdapter`: every
  * schema issue comes back under the `schema` key.
  */
-export function multiSelectSchemaAdapter(schema: {
+export function getMultiSelectSchemaAdapter(schema: {
   safeParse?(value: unknown): MultiSelectSchemaResult;
   safeParseAsync?(value: unknown): Promise<MultiSelectSchemaResult>;
 }): MultiSelectSchemaAdapter {

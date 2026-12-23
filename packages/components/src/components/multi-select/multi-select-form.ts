@@ -2,7 +2,7 @@ import type { MultiSelectConformanceCheck } from './ms-quality.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
-import { afterStateChange, setOpen } from './multi-select-open-state.js';
+import { handleStateChange, setOpen } from './multi-select-open-state.js';
 import { getErrorText, getItemOfValue } from './multi-select-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
@@ -33,7 +33,7 @@ export function formStateRestoreCallback(host: MultiSelectHost, state: unknown):
 }
 
 /** Computes dirty for WarMultiSelect. */
-export function dirty(host: MultiSelectHost): boolean {
+export function getDirty(host: MultiSelectHost): boolean {
   return multiSelectIsDirty(host.model.values, host.initial, host.dirtyCompare === 'order');
 }
 
@@ -46,7 +46,7 @@ export function pristine(host: MultiSelectHost): boolean {
 export function setAsTouched(host: MultiSelectHost): void {
   if (host.touched) return;
   host.touched = true;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes markAsPristine for WarMultiSelect. */
@@ -54,7 +54,7 @@ export function setAsPristine(host: MultiSelectHost): void {
   host.initial = [...host.model.values];
   host.touched = false;
   host.submitted = false;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Computes form for WarMultiSelect. */
@@ -95,7 +95,7 @@ export function formResetCallback(host: MultiSelectHost): void {
   host.initial = [...(host.resetValue ?? host.initial)];
   host.model.setValue(host.initial, { force: true, reason: 'reset' });
   syncForm(host);
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Executes formDisabledCallback for WarMultiSelect. */
@@ -103,12 +103,12 @@ export function formDisabledCallback(host: MultiSelectHost, disabled: boolean): 
   // Not the disabled property: setting it would keep the field disabled afterwards.
   host.isFormDisabled = disabled;
   if (disabled) host.open = false;
-  afterStateChange(host);
+  handleStateChange(host);
 }
 
 /** Computes input for WarMultiSelect. */
 export function input(host: MultiSelectHost): HTMLInputElement | null {
-  return host.renderRoot?.querySelector<HTMLInputElement>('[part=input]') ?? null;
+  return host.renderRoot.querySelector<HTMLInputElement>('[part=input]');
 }
 
 /** Computes locked for WarMultiSelect. */
