@@ -2,6 +2,8 @@ import type { GridApi } from './create-grid.js';
 import type { GridExportScope } from './csv-export.js';
 import { importTable } from './csv-import.js';
 import { getExportAdapters } from './export-adapters.js';
+// The menu is there to export, so `runExport` does not wait for its code here.
+import './export-run.js';
 import type { ImportCommitMode } from './import-commit.js';
 import { acceptedImportTypes, parseImportTable } from './import-parsers.js';
 import { createGridLocale, type GridLocale } from './locale.js';
