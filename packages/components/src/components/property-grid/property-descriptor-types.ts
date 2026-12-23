@@ -134,7 +134,18 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
   readonly options?: readonly WarPropertyOption[];
   /** Accepts a value that is not one of the `options`. */
   readonly allowCustomValue?: boolean;
-  readonly constraints?: WarPropertyConstraints;
+  /** Limits, or a function of the object that returns them. */
+  readonly constraints?:
+    | WarPropertyConstraints
+    | ((
+        object: never,
+        descriptor: WarPropertyDescriptor,
+      ) => WarPropertyConstraints);
+  /**
+   * The keys of the object a function of this descriptor reads; without them
+   * it runs again after every change.
+   */
+  readonly dependsOn?: readonly string[];
   /** Replaces the comparison of the value with `defaultValue`. */
   readonly isDefault?: (value: unknown, defaultValue: unknown) => boolean;
   readonly min?: number;

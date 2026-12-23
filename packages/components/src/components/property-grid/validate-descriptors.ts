@@ -3,7 +3,7 @@ import {
   createDiagnostic,
   getUniqueDiagnostics,
 } from './descriptor-diagnostics.js';
-import { getDefault, getEffective } from './constraints.js';
+import { getDefault, getEffective, getStaticRules } from './constraints.js';
 import { getValueMessage } from './property-validation.js';
 import { BUILT_IN } from './built-in-editors.js';
 import type {
@@ -44,7 +44,10 @@ function getMistakes(
   if (type && !TYPES.split(' ').includes(type) && !known(type))
     found.push(['WPG-D011', type]);
   // The effective descriptor drops `min` and `max` that contradict.
-  const rules = { ...given, ...given.constraints } as Record<string, unknown>;
+  const rules = { ...given, ...getStaticRules(given) } as Record<
+    string,
+    unknown
+  >;
   for (const [low, high] of LIMITS)
     if (Number(rules[low]) > Number(rules[high]))
       found.push(['WPG-D002', `${low} > ${high}`]);
@@ -54,7 +57,10 @@ function getMistakes(
     } catch {
       found.push(['WPG-D005', pattern]);
     }
-  if (descriptor.defaultValue !== undefined) {
+  const { defaultValue } = descriptor;
+  // A default that reads the object is only known once there is one.
+  const derived = typeof defaultValue === 'function' && defaultValue.length;
+  if (defaultValue !== undefined && !derived) {
     const broken = getValueMessage(
       getDefault(descriptor),
       { ...descriptor, validate: undefined },
@@ -81,6 +87,19 @@ function getEntries(
   });
 }
 
+/** The keys of `dependsOn` that lead back to where they start. */
+function getCircles(
+  entries: readonly [string, WarPropertyDescriptor][],
+): string[] {
+  const reads = new Map(entries.map(([key, d]) => [key, d.dependsOn ?? []]));
+  const leads = (from: string, to: string, seen: Set<string>): boolean =>
+    (reads.get(from) ?? []).some(
+      (next) =>
+        next === to || (!seen.has(next) && leads(next, to, seen.add(next))),
+    );
+  return [...reads.keys()].filter((key) => leads(key, key, new Set()));
+}
+
 /** Every mistake of the descriptors and of the ones nested in them. */
 export function getDescriptorMistakes(
   given: WarPropertyDescriptors | readonly WarPropertyDescriptorEntry[],
@@ -95,6 +114,9 @@ export function getDescriptorMistakes(
     prefix: string,
     depth: number,
   ) => {
+    const circle = getCircles(entries);
+    if (circle.length)
+      report('WPG-D012', `${prefix}${circle[0]!}`, circle.join(', '));
     for (const [key, descriptor] of entries) {
       const path = `${prefix}${key}`;
       for (const [code, detail] of getMistakes(descriptor, editors))

@@ -19,3 +19,5 @@ Descriptor sources: a JSON Schema (`schema`, `getSchemaDescriptors`), merged wit
 `inheritMetadata` for decorated class hierarchies, and `descriptor.meta`, typed with `WarPropertyDescriptor<Meta>`, merged by `metaMergeStrategy` and passed to editors and `war-value-change`.
 
 `exportDescriptors`, `exportAsJsonSchema` and `importDescriptors`, and `getDescriptorProvenance` with an inspector; both are separate imports.
+
+`constraints` and `defaultValue` as functions of the object, with `dependsOn` and `war-metadata-recomputed`.

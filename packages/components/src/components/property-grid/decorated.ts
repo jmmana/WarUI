@@ -44,11 +44,9 @@ function getChanged(
   own: WarPropertyDescriptorEntry,
 ): WarPropertyDescriptorEntry {
   const merged = { ...base, ...own };
-  if (!base?.constraints || !own.constraints) return merged;
-  return {
-    ...merged,
-    constraints: { ...base.constraints, ...own.constraints },
-  };
+  const [low, high] = [base?.constraints, own.constraints];
+  if (typeof low !== 'object' || typeof high !== 'object') return merged;
+  return { ...merged, constraints: { ...low, ...high } };
 }
 
 /**

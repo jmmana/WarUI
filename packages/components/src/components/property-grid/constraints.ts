@@ -15,8 +15,9 @@ export interface Choice {
 }
 
 /** A descriptor with its `constraints` moved up to where they are read. */
-export type EffectiveDescriptor = WarPropertyDescriptor &
-  Pick<
+export type EffectiveDescriptor = Omit<WarPropertyDescriptor, 'constraints'> & {
+  readonly constraints?: WarPropertyConstraints;
+} & Pick<
     WarPropertyConstraints,
     | 'minItems'
     | 'maxItems'
@@ -33,13 +34,20 @@ const TAG = 'war-property-grid';
 
 const effective = new WeakMap<object, EffectiveDescriptor>();
 
+/** The limits that are written down; a function has none until derived. */
+export const getStaticRules = ({
+  constraints,
+}: WarPropertyDescriptor): WarPropertyConstraints | undefined =>
+  typeof constraints === 'function' ? undefined : constraints;
+
 /** `constraints` moved up, without limits that contradict each other. */
 function createRules(descriptor: WarPropertyDescriptor): EffectiveDescriptor {
-  const rules = descriptor.constraints;
-  if (!rules) return descriptor;
+  const rules = getStaticRules(descriptor);
+  if (!rules) return descriptor as EffectiveDescriptor;
   const merged = {
     ...descriptor,
     ...rules,
+    constraints: rules,
     exactStep: rules.step !== undefined,
   };
   const { min, max } = merged;
@@ -66,7 +74,8 @@ export function getEffective(
   descriptor: WarPropertyDescriptor,
 ): EffectiveDescriptor {
   const { constraints, children, itemDescriptor } = descriptor;
-  if (!constraints && !children && !itemDescriptor) return descriptor;
+  if (!constraints && !children && !itemDescriptor)
+    return descriptor as EffectiveDescriptor;
   let found = effective.get(descriptor);
   if (!found) effective.set(descriptor, (found = createEffective(descriptor)));
   return found;
@@ -111,7 +120,7 @@ export function getChoices(
 
 /** The default of a property: a function makes a fresh one each time. */
 export function getDefault({ defaultValue }: WarPropertyDescriptor): unknown {
-  return typeof defaultValue === 'function'
-    ? (defaultValue as () => unknown)()
-    : defaultValue;
+  if (typeof defaultValue !== 'function') return defaultValue;
+  // One that reads the object has no answer until there is an object.
+  return defaultValue.length ? undefined : (defaultValue as () => unknown)();
 }

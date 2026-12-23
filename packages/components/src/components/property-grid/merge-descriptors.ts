@@ -34,8 +34,12 @@ export function formatFields(descriptor: WarPropertyDescriptor): Fields {
       rules[name] = fields[name];
       delete fields[name];
     }
-  Object.assign(rules, constraints);
-  if (Object.keys(rules).length) fields['constraints'] = rules;
+  // A function of the object is kept whole.
+  if (typeof constraints === 'function') fields['constraints'] = constraints;
+  else {
+    Object.assign(rules, constraints);
+    if (Object.keys(rules).length) fields['constraints'] = rules;
+  }
   const nested = getMap(children ?? properties);
   if (nested) fields['properties'] = nested;
   if (itemDescriptor ?? items) fields['items'] = itemDescriptor ?? items;
@@ -90,6 +94,8 @@ export function getMerged(
 ): Fields {
   return getMergedFields(below, above, (name, low, high) => {
     if (name === 'meta' && meta === 'deep') return getDeepMerged(low, high);
+    if (name === 'constraints' && typeof low === 'function') return high;
+    if (name === 'constraints' && typeof high === 'function') return high;
     if (name === 'constraints')
       return getMergedFields(
         low as Fields,

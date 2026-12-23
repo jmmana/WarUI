@@ -6,6 +6,7 @@ import {
   type WarPropertyExport,
   type WarPropertyExportOptions,
 } from './export-descriptors.js';
+import { getStaticRules } from './constraints.js';
 import type {
   WarPropertyDescriptor,
   WarPropertyDescriptorEntry,
@@ -95,7 +96,9 @@ function formatSchema(
     return { $ref: '#' };
   }
   walk.above.add(descriptor);
-  const flat = { ...descriptor, ...descriptor.constraints };
+  if (typeof descriptor.constraints === 'function')
+    walk.warnings.push(`${path}.constraints: a function cannot be exported`);
+  const flat = { ...descriptor, ...getStaticRules(descriptor) };
   if (typeof descriptor.validate === 'function')
     walk.warnings.push(`${path}.validate: a function cannot be exported`);
   const schema = {
@@ -116,7 +119,7 @@ function formatObject(
   prefix: string,
 ): object {
   const required = entries
-    .filter(([, one]) => one.constraints?.required ?? one.required)
+    .filter(([, one]) => getStaticRules(one)?.required ?? one.required)
     .map(([key]) => key);
   return {
     type: 'object',

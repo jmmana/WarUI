@@ -12,6 +12,9 @@ import {
 import { getSchemaDescriptors } from './schema-descriptors.js';
 import { validateDescriptors } from './validate-descriptors.js';
 import { getLocalized } from './localize.js';
+import { getDerived } from './derive.js';
+import { getState } from './grid-state.js';
+import { getPath } from './object-path.js';
 import type {
   WarPropertyDescriptor,
   WarPropertyDescriptorDiagnostic,
@@ -187,7 +190,10 @@ export function getPathDescriptor(
 ): EffectiveDescriptor {
   const { map } = getHostDescriptors(host);
   const found = getOverridden(host, path, resolveDescriptor(map, path));
-  return getEffective(getLocalized(host, path, found));
+  const [target] = getState(host).targets;
+  const parent = getPath(target, path.slice(0, -1)) as object | undefined;
+  const derived = getDerived(host, path, parent, found);
+  return getEffective(getLocalized(host, path, derived));
 }
 
 /** The descriptor of one child of a row, with the rules of the host. */
@@ -203,5 +209,6 @@ export function getChildDescriptor(
       : {});
   const path = [...parent.path, key];
   const ruled = getRuled(host, path, given, parent.values);
-  return getEffective(getLocalized(host, path, ruled));
+  const derived = getDerived(host, path, parent.values[0], ruled);
+  return getEffective(getLocalized(host, path, derived));
 }

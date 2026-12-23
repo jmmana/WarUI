@@ -1,4 +1,5 @@
 /** What `createPropertyRow` reads about one property. */
+import type { EffectiveDescriptor } from './constraints.js';
 import { isEqual, getPath, resolveKey } from './object-path.js';
 import { resolveAccessor } from './property-infer.js';
 import type {
@@ -105,7 +106,7 @@ export function isChanged(
 export function getBrokenMessage(
   options: RowOptions,
   parent: Parent,
-  descriptor: WarPropertyDescriptor,
+  descriptor: EffectiveDescriptor,
   values: readonly unknown[],
   label: string,
 ): string {

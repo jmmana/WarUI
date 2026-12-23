@@ -15,6 +15,8 @@
  * | WPG-D009 | error    | the schema is not valid                  |
  * | WPG-D010 | info     | two sources give different types         |
  * | WPG-D011 | warning  | unknown type                             |
+ * | WPG-D012 | error    | `dependsOn` goes round in a circle        |
+ * | WPG-D013 | error    | a descriptor function threw              |
  */
 import { lookupMessage } from '../../base/messages.js';
 import { setGridMessages } from './grid-messages.js';
@@ -34,6 +36,8 @@ const SEVERITIES: Readonly<
   'WPG-D009': 'error',
   'WPG-D010': 'info',
   'WPG-D011': 'warning',
+  'WPG-D012': 'error',
+  'WPG-D013': 'error',
 };
 
 /** Where a diagnostic is about, and what fills its message. */
