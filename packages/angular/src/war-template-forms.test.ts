@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormsModule, NgForm } from '@angular/forms';
+import { FormControl, FormsModule, NgForm, ReactiveFormsModule } from '@angular/forms';
 import {
   BrowserTestingModule,
   platformBrowserTesting,
@@ -10,7 +10,19 @@ import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import '@warlockcode/warui/components/multi-select/war-multi-select';
 import { provideWarFormValidators } from '@warui/angular-test-entry';
 
+import '@warlockcode/warui/components/checkbox/war-checkbox';
+import { WarCheckbox } from '@warui/angular-test-generated/WarCheckbox.js';
 import { WarMultiSelect } from '@warui/angular-test-generated/WarMultiSelect.js';
+
+class Toggled {
+  readonly control = new FormControl('on', { nonNullable: true });
+}
+
+Component({
+  standalone: true,
+  imports: [ReactiveFormsModule, WarCheckbox],
+  template: `<war-checkbox-angular [formControl]="control"></war-checkbox-angular>`,
+})(Toggled);
 
 class Host {
   selected: unknown[] = [];
@@ -87,4 +99,28 @@ test('F22: a value written by the form is not reported back as a change', async 
   expect(control.pristine).toBe(true);
   // ngModelChange did not run, or it would have replaced the array.
   expect(host.selected).toBe(written);
+});
+
+test('reports every toggle of a checkbox, whose value never changes', async () => {
+  const fixture = TestBed.createComponent(Toggled);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const element = (fixture.nativeElement as HTMLElement).querySelector('war-checkbox') as HTMLElement & {
+    checked: boolean;
+    updateComplete: Promise<unknown>;
+  };
+  await element.updateComplete;
+  const reported = vi.fn();
+  fixture.componentInstance.control.valueChanges.subscribe(reported);
+  const toggle = async () => {
+    element.shadowRoot!.querySelector<HTMLElement>('[part~="control"]')!.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }),
+    );
+    await element.updateComplete;
+  };
+  await toggle();
+  expect(element.checked).toBe(true);
+  await toggle();
+  expect(element.checked).toBe(false);
+  expect(reported).toHaveBeenCalledTimes(2);
 });

@@ -18,10 +18,7 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import {
-  createWarFormValidity,
-  isSameFormValue,
-} from '../war-form-validators.js';
+import { createWarFormValidity } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   defaultState?: 'unchecked' | 'indeterminate' | 'checked';
@@ -289,8 +286,7 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
     }>;
     const value = this.control()?.nativeElement.value;
     // Kept too, so a later input change does not write an older value back.
-    // The form's own write also raises this event: it is not a change to report.
-    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
+    if (value !== undefined) {
       this.formValue.set(value);
       this.onChange(value);
     }
