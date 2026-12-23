@@ -15,6 +15,7 @@ import { persistExpansion } from '../groupstore.js';
 import { renderGroupPanel } from '../grouppanel.js';
 import { renderIndexBar } from '../groupindex.js';
 import { exportGroupedView } from '../groupexport.js';
+import { exportAllGroups } from '../groupserver-export.js';
 import { renderDetail } from '../groupdetail.js';
 import { renderTreeToggle } from '../grouptree-expansion.js';
 import { loadChildren } from '../grouplazy.js';
@@ -32,6 +33,7 @@ export const hierarchyParts = [
   renderGroupPanel,
   renderIndexBar,
   exportGroupedView,
+  exportAllGroups,
   renderDetail,
   renderTreeToggle,
   loadChildren,

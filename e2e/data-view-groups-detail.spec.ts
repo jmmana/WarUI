@@ -135,4 +135,21 @@ for (const bundler of BUNDLERS)
       );
       expect(csv).toContain('0,group,A,6');
     });
+
+    test('F22 exports every page of server groups and announces it', async ({ page }) => {
+      await mount(
+        page,
+        { groupPageSize: 2 },
+        `{ groupDataSource: {
+          getGroups: async () => [{ key: 'api', count: 5 }],
+          getGroupItems: async (path, { offset, limit }) => Array.from({ length: Math.min(limit, 5 - offset) }, (item, i) => ({ id: offset + i })),
+        } }`,
+      );
+      await expect(view(page, '[part="group-header"]')).toHaveCount(1);
+      const csv = await page.evaluate(() =>
+        (document.querySelector('war-data-view') as Element & { exportAllGroups(options: object): Promise<string> }).exportAllGroups({ format: 'csv' }),
+      );
+      expect(csv.split('\r\n')).toHaveLength(7);
+      await expect(view(page, '[role="status"][aria-live="polite"]')).toContainText('Export ready: 5 rows');
+    });
   });
