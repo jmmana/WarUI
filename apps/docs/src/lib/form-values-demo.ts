@@ -1,5 +1,5 @@
-import type { Example } from '../../lib/examples.js';
-import { demoSources, field, renderFormDemo } from '../../lib/form-model-example.js';
+import type { Example } from './examples.js';
+import { demoSources, field, renderFormDemo } from './form-model-example.js';
 
 const group = (prefix: string, legend: string) => `<fieldset><legend>${legend}</legend>
 ${field(`a01f02-${prefix}-street`, 'Street', `${prefix}.street`)}
@@ -8,14 +8,8 @@ ${field(`a01f02-${prefix}-city`, 'City', `${prefix}.city`)}
 
 const fields = `${group('billing', 'Billing address')}\n${group('shipping', 'Shipping address')}`;
 
-const example: Example = {
-  featureId: 'FORM-A01-F02',
-  title: 'Reading and writing current values',
-  description: 'getValues() and getValue(path) read the values; setValue(path, value) writes them.',
-  expectedBehavior:
-    'Copy fills the shipping address at once and is announced; with the toggle on, the copied fields become touched.',
-  element: 'war-form',
-  status: 'stable',
+/** The demo, waiting for its function to be complete before it is an example. */
+const demo: Pick<Example, 'controls' | 'sources' | 'render'> = {
   controls: [{ name: 'markTouched', label: 'Mark copied fields touched', type: 'checkbox', default: false }],
   sources: demoSources(
     fields,
@@ -41,4 +35,4 @@ const example: Example = {
   },
 };
 
-export default example;
+export default demo;

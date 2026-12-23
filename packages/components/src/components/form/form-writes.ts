@@ -4,6 +4,7 @@ import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { getFormDiff } from './form-diff.js';
 import { setFieldValue, type FormFieldGroup } from './form-fields.js';
+import { createKeptValues } from './form-kept-values.js';
 import type { FormListKeys } from './form-list-keys.js';
 import {
   getFormPathValue,
@@ -126,7 +127,7 @@ export class FormWrites {
   /** Puts the starting values back and forgets errors; `values` sets a new start. */
   reset(values?: unknown, options: WarFormResetOptions = {}): void {
     const { form } = this;
-    const kept = options.keepDirtyValues ? this.#getDirtyEntries() : [];
+    const restoreKept = options.keepDirtyValues ? createKeptValues(form) : undefined;
     const current = options.keepValues
       ? createFormCopy(form.values.current)
       : undefined;
@@ -134,7 +135,7 @@ export class FormWrites {
     const hadState = this.#hasState();
     form.values.rebase(values === undefined ? form.values.initial : values);
     if (current) form.values.current = current;
-    for (const [path, value] of kept) form.values.set(path, value);
+    restoreKept?.();
     form.checks.clear();
     form.submission.submitCount = 0;
     this.#renderAll();
@@ -155,14 +156,6 @@ export class FormWrites {
       submission.submitCount > 0 ||
       Object.keys(checks.errors).length > 0
     );
-  }
-
-  /** The edited values by path, so a new start can keep them. */
-  #getDirtyEntries(): [string, unknown][] {
-    const { values } = this.form;
-    return [...values.defaults.keys()]
-      .filter((path) => values.isFieldDirty(path))
-      .map((path) => [path, getFormPathValue(values.current, path)]);
   }
 
   /** Sets a field or a subtree back to where it started. */

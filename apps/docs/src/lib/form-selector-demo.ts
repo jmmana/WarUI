@@ -1,6 +1,6 @@
 import { shallowEqual } from '@warlockcode/warui/components/form/exports';
-import type { Example } from '../../lib/examples.js';
-import { demoSources, field, renderFormDemo } from '../../lib/form-model-example.js';
+import type { Example } from './examples.js';
+import { demoSources, field, renderFormDemo } from './form-model-example.js';
 
 const fields = `${field('a01f16-country', 'Country', 'country')}
 ${field('a01f16-weight', 'Weight (kg)', 'weight', 'type="number"')}
@@ -12,14 +12,8 @@ const EQUALITY = {
   custom: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
 };
 
-const example: Example = {
-  featureId: 'FORM-A01-F16',
-  title: 'Selector-based subscriptions',
-  description:
-    'subscribe(select, listener, isSame) calls the listener only when the chosen slice changes. A selector that builds a new object needs shallowEqual: with strict equality it fires every time.',
-  expectedBehavior: 'Editing the note does not count; editing country or weight does.',
-  element: 'war-form',
-  status: 'stable',
+/** The demo, waiting for its function to be complete before it is an example. */
+const demo: Pick<Example, 'controls' | 'sources' | 'render'> = {
   controls: [
     {
       name: 'equality',
@@ -54,4 +48,4 @@ const example: Example = {
   },
 };
 
-export default example;
+export default demo;

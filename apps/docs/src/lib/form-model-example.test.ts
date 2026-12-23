@@ -1,12 +1,19 @@
 /** Each form model example, driven as a reader would. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
+import selectorDemo from './form-selector-demo.js';
+import valuesDemo from './form-values-demo.js';
 
 const modules = import.meta.glob<{ default: Example }>('../examples/form/FORM-A01-*.ts', {
   eager: true,
 });
 
-const examples = new Map(Object.values(modules).map((m) => [m.default.featureId, m.default]));
+const examples = new Map<string, Pick<Example, 'render'>>([
+  ...Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
+  // Demos of functions that are not complete yet.
+  ['values', valuesDemo],
+  ['selector', selectorDemo],
+]);
 
 const render = async (id: string, values: Record<string, string | boolean> = {}) => {
   const target = document.body.appendChild(document.createElement('div'));
@@ -45,8 +52,8 @@ describe('form model examples', () => {
     expect(panel(target)['name']).toBe('Ada Lovelace');
   });
 
-  it('F02 copies the address and announces it', async () => {
-    const target = await render('FORM-A01-F02', { markTouched: true });
+  it('copies the address and announces it', async () => {
+    const target = await render('values', { markTouched: true });
     await click(target, 'Copy billing to shipping');
     expect(getValue(target, 'shipping.city')).toBe('London');
     expect(target.querySelector('[role="status"]')!.textContent).toBe('Shipping address copied');
@@ -167,8 +174,8 @@ describe('form model examples', () => {
     expect(getValue(target, 'plan')).toBe('Basic');
   });
 
-  it('F16 counts only the chosen slice', async () => {
-    const target = await render('FORM-A01-F16', { equality: 'shallow' });
+  it('counts only the slice a selector takes', async () => {
+    const target = await render('selector', { equality: 'shallow' });
     await type(target, 'note', 'hello');
     expect(panel(target)['notifications']).toBe(0);
     await type(target, 'country', 'Peru');
