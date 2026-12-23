@@ -126,6 +126,10 @@ import { BarChartPropsC } from './bar-chart-props-c.js';
 export class WarBarChart extends BarChartLifecycle {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
+    race: {
+      props: { race: undefined },
+      load: () => import('./features/race.js'),
+    },
     table: {
       props: { showDataTable: false, accessibleTable: undefined },
       load: () => import('./features/table.js'),
