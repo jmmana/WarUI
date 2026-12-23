@@ -1,3 +1,4 @@
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { nothing, svg, type SVGTemplateResult } from 'lit';
 import type { ChartBox } from '../chart-kit/chart-element.js';
 import { field, seriesColor } from '../chart-kit/chart-element.js';
@@ -27,7 +28,7 @@ export function renderSegments(
     const part = (value / whole) * top;
     const at = offset;
     offset += part;
-    return svg`<path part="segment" d="M${point(place, at)}L${point(place, at + part)}L${point(place + len, at + part)}L${point(place + len, at)}Z" fill="${seriesColor(i)}" stroke="var(--war-color-surface)"><title>${name}: ${host.formatValue(value)}</title></path>`;
+    return svg`<path part="segment" d="M${point(place, at)}L${point(place, at + part)}L${point(place + len, at + part)}L${point(place + len, at)}Z" fill="${seriesColor(i)}" stroke="var(--war-color-surface)">${renderSvgTitle(`${name}: ${host.formatValue(value)}`)}</path>`;
   });
 }
 
@@ -128,7 +129,7 @@ export function renderFittedLabel(
       ['shrink', 'truncate', 'outside', 'tooltip'].includes(s),
     );
   const fit = fitLabel(full, rect.width - 8, strategies);
-  if (fit.hidden) return svg`<title>${full}</title>`;
+  if (fit.hidden) return renderSvgTitle(full);
   const rtl = host.direction === 'rtl';
   const outside = fit.outside && !host.horizontal;
   const x = outside ? (rtl ? 4 : box.width - 4) : lx;
@@ -140,5 +141,5 @@ export function renderFittedLabel(
   }<text part="stage-label" aria-hidden="true" x=${x} y=${y} dominant-baseline="middle"
     text-anchor=${outside ? (rtl ? 'start' : 'end') : 'middle'}
     font-size=${fit.scale === 1 ? nothing : `${fit.scale}em`}
-    paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fit.text}${fit.by === 'truncate' ? svg`<title>${full}</title>` : nothing}</text>`;
+    paint-order="stroke" stroke="var(--war-color-surface)" stroke-width="3px">${fit.text}${fit.by === 'truncate' ? renderSvgTitle(full) : nothing}</text>`;
 }

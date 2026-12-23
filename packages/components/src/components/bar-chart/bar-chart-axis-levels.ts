@@ -1,4 +1,5 @@
 /** Hierarchy level labels of the `war-bar-chart` category axis. */
+import { renderSvgTitle } from '../../base/svg-title.js';
 import { nothing, svg } from 'lit';
 
 import { CHAR } from './bar-chart-axis-metrics.js';
@@ -43,7 +44,7 @@ export function renderGroup(f: AxisFrame, g: AxisGroup, depth: number) {
       <text x=${horizontal ? edge + outward * offset : middle}
         y=${horizontal ? middle : edge + outward * offset}
         text-anchor="middle" dominant-baseline="middle">${
-          shown === text ? nothing : svg`<title>${name}</title>`
+          shown === text ? nothing : renderSvgTitle(name)
         }${shown}</text>
       ${
         level.separator === false
