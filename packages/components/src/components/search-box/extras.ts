@@ -37,7 +37,8 @@ const relative: Record<DatePreset, [number, Intl.RelativeTimeFormatUnit]> = {
   'last-month': [-1, 'month'],
 };
 
-export function formatter(locale: string): Intl.RelativeTimeFormat {
+/** A relative-time formatter for the locale, English when the locale is unknown. */
+export function getRelativeFormatter(locale: string): Intl.RelativeTimeFormat {
   try {
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   } catch {
@@ -47,7 +48,7 @@ export function formatter(locale: string): Intl.RelativeTimeFormat {
 
 /** The localised words for a preset, such as "yesterday" or "la semana pasada". */
 export function presetLabel(preset: DatePreset, locale: string): string {
-  return formatter(locale).format(...relative[preset]);
+  return getRelativeFormatter(locale).format(...relative[preset]);
 }
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
@@ -142,10 +143,26 @@ export class ScanDetector {
 }
 
 export {
-  abbreviate,
   formatSuggestionAmount,
   formatSuggestionDate,
 } from './suggestion-format.js';
+
+/** Shortens a label to `max` user-perceived characters without splitting any. */
+export function abbreviate(text: string, max: number, locale: string): string {
+  if (!(max > 0)) return text;
+  const parts =
+    typeof Intl.Segmenter === 'function'
+      ? [...new Intl.Segmenter(locale || undefined).segment(text)].map(
+          (part) => part.segment,
+        )
+      : [...text];
+  return parts.length <= max
+    ? text
+    : `${parts
+        .slice(0, Math.max(1, max - 1))
+        .join('')
+        .trimEnd()}…`;
+}
 
 const accents = 'àƀçðéƒĝĥîĵķļɱñöþǫŕšţüṽŵẋýž';
 

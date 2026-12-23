@@ -139,7 +139,26 @@ export function matchSuggestions(
   return found.slice(0, options.limit ?? 8);
 }
 
-export { highlightParts, type Part } from './highlight-parts.js';
+export interface Part {
+  text: string;
+  hit: boolean;
+}
+
+/** Splits a label into plain and highlighted parts. */
+export function highlightParts(
+  label: string,
+  ranges: ReadonlyArray<readonly [number, number]>,
+): Part[] {
+  const parts: Part[] = [];
+  let at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) parts.push({ text: label.slice(at, start), hit: false });
+    parts.push({ text: label.slice(start, end), hit: true });
+    at = end;
+  }
+  if (at < label.length) parts.push({ text: label.slice(at), hit: false });
+  return parts;
+}
 
 /** The text to complete inline: the first label that starts with the query. */
 export function inlineCompletion(

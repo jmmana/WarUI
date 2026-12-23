@@ -1,4 +1,4 @@
-import { formatter, type MetaFormat } from './extras.js';
+import { getRelativeFormatter, type MetaFormat } from './extras.js';
 
 const conversions: Record<string, [string, string, number]> = {
   kilometer: ['imperial', 'mile', 0.621371],
@@ -16,7 +16,7 @@ export function formatSuggestionDate(
   if (Number.isNaN(date.getTime())) return '';
   try {
     if (options.dateFormat === 'relative')
-      return formatter(options.locale).format(
+      return getRelativeFormatter(options.locale).format(
         Math.round((date.getTime() - options.now) / 86_400_000),
         'day',
       );
@@ -53,21 +53,4 @@ export function formatSuggestionAmount(
   } catch {
     return String(value);
   }
-}
-
-/** Shortens a label to `max` user-perceived characters without splitting any. */
-export function abbreviate(text: string, max: number, locale: string): string {
-  if (!(max > 0)) return text;
-  const parts =
-    typeof Intl.Segmenter === 'function'
-      ? [...new Intl.Segmenter(locale || undefined).segment(text)].map(
-          (part) => part.segment,
-        )
-      : [...text];
-  return parts.length <= max
-    ? text
-    : `${parts
-        .slice(0, Math.max(1, max - 1))
-        .join('')
-        .trimEnd()}…`;
 }

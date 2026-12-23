@@ -1,7 +1,6 @@
 import { html, nothing } from 'lit';
-import { highlightParts } from './highlight-parts.js';
-import { parseSuggestions } from './suggest.js';
-import { abbreviate } from './suggestion-format.js';
+import { highlightParts, parseSuggestions } from './suggest.js';
+import { abbreviate } from './extras.js';
 import { renderMetaValues } from './suggestion-meta.js';
 import type { Entry } from './search-box-types.js';
 import { SYMBOLS } from './search-box-constants.js';
