@@ -8,7 +8,7 @@ const dirtySince = new WeakMap<MarkdownEditorHost, number>();
 const frames = new WeakMap<MarkdownEditorHost, number>();
 
 /** Forgets what was scheduled, once the preview renders or a new plan replaces it. */
-export function cancelPreviewSchedule(editor: MarkdownEditorHost): void {
+export function closePreviewSchedule(editor: MarkdownEditorHost): void {
   clearTimeout(getMarkdownEditorInternals(editor).previewTimer);
   const frame = frames.get(editor);
   if (frame !== undefined) cancelAnimationFrame(frame);
@@ -32,7 +32,7 @@ function getDelay(editor: MarkdownEditorHost, since: number): number {
 }
 
 /** Plans one render; `run` is not called once the editor has left the page. */
-export function schedulePreview(
+export function setPreviewSchedule(
   editor: MarkdownEditorHost,
   run: () => void,
 ): void {

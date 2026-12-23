@@ -32,7 +32,7 @@ function renderFragment(
 }
 
 /** Fetches one picture as a data URL; undefined when it cannot be read in time. */
-async function readImage(
+async function getImageData(
   url: string,
   timeoutMs: number,
 ): Promise<string | undefined> {
@@ -54,7 +54,7 @@ async function readImage(
 }
 
 /** Puts the pictures inside the HTML; the ones that cannot be read keep their address. */
-async function embedImages(
+async function applyImageData(
   editor: MarkdownEditorHost,
   fragment: HTMLTemplateElement,
   timeoutMs: number,
@@ -64,7 +64,7 @@ async function embedImages(
     [...fragment.content.querySelectorAll('img[src]')].map(async (image) => {
       const url = image.getAttribute('src')!;
       if (url.startsWith('data:')) return;
-      const data = await readImage(url, timeoutMs);
+      const data = await getImageData(url, timeoutMs);
       if (data) image.setAttribute('src', data);
       else failed.push(url);
     }),
@@ -72,21 +72,38 @@ async function embedImages(
   if (failed.length) editor.emit('exportwarning', { urls: failed });
 }
 
+/** The colour the preview is seen against: its own, or the nearest one behind it. */
+function getBackground(from: Element): string {
+  for (let el: Element | null = from; el; ) {
+    const color = getComputedStyle(el).backgroundColor;
+    if (color && color !== 'transparent' && !color.endsWith(', 0)'))
+      return color;
+    const root = el.getRootNode();
+    el = el.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return '';
+}
+
 /** The preview's rules, with the host page's theme values written into them. */
 function getStyles(editor: MarkdownEditorHost): string {
   const rules = mdThemeStyles.cssText.replace(/:host\b/g, 'body');
-  const computed = getComputedStyle(editor.previewElement ?? editor);
-  const values = [...new Set(rules.match(/--war-[\w-]+/g))]
-    .map((name) => [name, computed.getPropertyValue(name).trim()])
-    .filter(([, value]) => value)
-    .map(([name, value]) => `${name}: ${value};`);
-  const look = ['color', 'background-color', 'font-family', 'font-size']
+  const shown = editor.previewElement ?? editor;
+  const computed = getComputedStyle(shown);
+  const values = [...new Set(rules.match(/--war-[\w-]+/g))].map((name) => [
+    name,
+    computed.getPropertyValue(name),
+  ]);
+  const look = ['color', 'color-scheme', 'font-family', 'font-size']
     .map((name) => [name, computed.getPropertyValue(name)])
-    .filter(([, value]) => value && value !== 'rgba(0, 0, 0, 0)')
-    .map(([name, value]) => `${name}: ${value};`);
-  return `:root { ${values.join(' ')} }
+    .concat([['background-color', getBackground(shown)]]);
+  const declare = (pairs: string[][]) =>
+    pairs
+      .filter(([, value]) => value?.trim())
+      .map(([name, value]) => `${name}: ${value!.trim()};`)
+      .join(' ');
+  return `:root { ${declare(values)} }
 ${rules}
-body { ${look.join(' ')} }
+body { ${declare(look)} }
 .preview { block-size: auto; overflow: visible; }`;
 }
 
@@ -122,7 +139,7 @@ export async function getPreviewHtml(
 ): Promise<string> {
   const body = renderFragment(editor, !!options.includeSourceMap);
   if (options.embedImages)
-    await embedImages(editor, body, options.timeoutMs ?? 5000);
+    await applyImageData(editor, body, options.timeoutMs ?? 5000);
   const styles =
     (options.inlineStyles ?? options.standalone)
       ? `<style>\n${getStyles(editor).replace(/<\//g, '<\\/')}\n</style>\n`

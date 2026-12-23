@@ -3,8 +3,8 @@ import { applyPreviewPatch } from './markdown-editor-preview-patch.js';
 import type { PropertyValues } from 'lit';
 import { mdRenderDoc } from './md-render.js';
 import {
-  cancelPreviewSchedule,
-  schedulePreview,
+  closePreviewSchedule,
+  setPreviewSchedule,
 } from './markdown-editor-preview-schedule.js';
 import type { MdSanitizeReport } from './md-sanitize.js';
 import { getDialectKey } from './markdown-editor-misc.js';
@@ -43,7 +43,7 @@ export function renderPreview(
     return;
   }
   setStale(editor, true);
-  schedulePreview(editor, () => {
+  setPreviewSchedule(editor, () => {
     const el = editor.previewElement;
     if (el) renderPreviewNow(editor, el, 'update');
   });
@@ -73,7 +73,7 @@ function getPreviewKey(editor: MarkdownEditorHost): string {
 }
 
 /** Builds the preview from the parsed text and writes what changed. */
-function buildPreview(editor: MarkdownEditorHost, host: HTMLElement) {
+function renderPreviewBlocks(editor: MarkdownEditorHost, host: HTMLElement) {
   const report: MdSanitizeReport = {
     removedTags: [],
     removedAttributes: [],
@@ -105,16 +105,16 @@ export function renderPreviewNow(
 ): void {
   const internals = getMarkdownEditorInternals(editor);
   const t0 = performance.now();
-  cancelPreviewSchedule(editor);
+  closePreviewSchedule(editor);
   const text = editor.text;
   const version = (versions.get(editor) ?? 0) + 1;
   versions.set(editor, version);
   rendering.add(editor);
   editor.emit('previewstart', { reason, version });
   let failure: { error: unknown } | undefined;
-  let stats: ReturnType<typeof buildPreview> | undefined;
+  let stats: ReturnType<typeof renderPreviewBlocks> | undefined;
   try {
-    stats = buildPreview(editor, host);
+    stats = renderPreviewBlocks(editor, host);
   } catch (error) {
     failure = { error };
   }

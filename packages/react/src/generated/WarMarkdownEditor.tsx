@@ -74,6 +74,7 @@ type NativeElement = HTMLElement & {
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -137,6 +138,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'narrowBreakpoint'
   | 'previewUpdate'
   | 'previewDebounceMs'
+  | 'previewMaxWaitMs'
   | 'incrementalPreview'
   | 'virtualization'
   | 'keyBindings'
@@ -165,7 +167,11 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onOutlinechange'
   | 'onFrontmatterchange'
   | 'onPreviewactivate'
+  | 'onPreviewschedule'
+  | 'onPreviewstart'
+  | 'onPreviewerror'
   | 'onPreviewrender'
+  | 'onExportwarning'
   | 'onLinkclick'
   | 'onEditattempt'
   | 'onSplitratiochange'
@@ -232,6 +238,7 @@ export interface WarMarkdownEditorProps extends Omit<
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -260,7 +267,11 @@ export interface WarMarkdownEditorProps extends Omit<
   onOutlinechange?: (event: CustomEvent) => void;
   onFrontmatterchange?: (event: CustomEvent) => void;
   onPreviewactivate?: (event: CustomEvent) => void;
+  onPreviewschedule?: (event: CustomEvent) => void;
+  onPreviewstart?: (event: CustomEvent) => void;
+  onPreviewerror?: (event: CustomEvent) => void;
   onPreviewrender?: (event: CustomEvent) => void;
+  onExportwarning?: (event: CustomEvent) => void;
   onLinkclick?: (event: CustomEvent) => void;
   onEditattempt?: (event: CustomEvent) => void;
   onSplitratiochange?: (event: CustomEvent) => void;
@@ -332,6 +343,7 @@ export const WarMarkdownEditor = forwardRef<
     narrowBreakpoint,
     previewUpdate,
     previewDebounceMs,
+    previewMaxWaitMs,
     incrementalPreview,
     virtualization,
     keyBindings,
@@ -360,7 +372,11 @@ export const WarMarkdownEditor = forwardRef<
     onOutlinechange,
     onFrontmatterchange,
     onPreviewactivate,
+    onPreviewschedule,
+    onPreviewstart,
+    onPreviewerror,
     onPreviewrender,
+    onExportwarning,
     onLinkclick,
     onEditattempt,
     onSplitratiochange,
@@ -435,6 +451,7 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'narrowBreakpoint', narrowBreakpoint);
     syncProp(node, 'previewUpdate', previewUpdate);
     syncProp(node, 'previewDebounceMs', previewDebounceMs);
+    syncProp(node, 'previewMaxWaitMs', previewMaxWaitMs);
     syncProp(node, 'incrementalPreview', incrementalPreview);
     syncProp(node, 'virtualization', virtualization);
     syncProp(node, 'keyBindings', keyBindings);
@@ -512,10 +529,26 @@ export const WarMarkdownEditor = forwardRef<
       onPreviewactivate?.(event as CustomEvent);
     };
     node.addEventListener('war-previewactivate', handleonPreviewactivate);
+    const handleonPreviewschedule = (event: Event) => {
+      onPreviewschedule?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewschedule', handleonPreviewschedule);
+    const handleonPreviewstart = (event: Event) => {
+      onPreviewstart?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewstart', handleonPreviewstart);
+    const handleonPreviewerror = (event: Event) => {
+      onPreviewerror?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewerror', handleonPreviewerror);
     const handleonPreviewrender = (event: Event) => {
       onPreviewrender?.(event as CustomEvent);
     };
     node.addEventListener('war-previewrender', handleonPreviewrender);
+    const handleonExportwarning = (event: Event) => {
+      onExportwarning?.(event as CustomEvent);
+    };
+    node.addEventListener('war-exportwarning', handleonExportwarning);
     const handleonLinkclick = (event: Event) => {
       onLinkclick?.(event as CustomEvent);
     };
@@ -607,7 +640,11 @@ export const WarMarkdownEditor = forwardRef<
         handleonFrontmatterchange,
       );
       node.removeEventListener('war-previewactivate', handleonPreviewactivate);
+      node.removeEventListener('war-previewschedule', handleonPreviewschedule);
+      node.removeEventListener('war-previewstart', handleonPreviewstart);
+      node.removeEventListener('war-previewerror', handleonPreviewerror);
       node.removeEventListener('war-previewrender', handleonPreviewrender);
+      node.removeEventListener('war-exportwarning', handleonExportwarning);
       node.removeEventListener('war-linkclick', handleonLinkclick);
       node.removeEventListener('war-editattempt', handleonEditattempt);
       node.removeEventListener(

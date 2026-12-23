@@ -86,6 +86,7 @@ type NativeElement = HTMLElement & {
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -135,7 +136,11 @@ type NativeElement = HTMLElement & {
       (war-outlinechange)="handleonOutlinechange($event)"
       (war-frontmatterchange)="handleonFrontmatterchange($event)"
       (war-previewactivate)="handleonPreviewactivate($event)"
+      (war-previewschedule)="handleonPreviewschedule($event)"
+      (war-previewstart)="handleonPreviewstart($event)"
+      (war-previewerror)="handleonPreviewerror($event)"
       (war-previewrender)="handleonPreviewrender($event)"
+      (war-exportwarning)="handleonExportwarning($event)"
       (war-linkclick)="handleonLinkclick($event)"
       (war-editattempt)="handleonEditattempt($event)"
       (war-splitratiochange)="handleonSplitratiochange($event)"
@@ -216,6 +221,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly narrowBreakpoint = input<number>();
   readonly previewUpdate = input<WarMarkdownEditorPreviewUpdate>();
   readonly previewDebounceMs = input<number>();
+  readonly previewMaxWaitMs = input<number>();
   readonly incrementalPreview = input<boolean>();
   readonly virtualization = input<boolean>();
   readonly keyBindings = input<WarMarkdownEditorKeyBindings>();
@@ -244,7 +250,11 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly outlinechange = output<CustomEvent>();
   readonly frontmatterchange = output<CustomEvent>();
   readonly previewactivate = output<CustomEvent>();
+  readonly previewschedule = output<CustomEvent>();
+  readonly previewstart = output<CustomEvent>();
+  readonly previewerror = output<CustomEvent>();
   readonly previewrender = output<CustomEvent>();
+  readonly exportwarning = output<CustomEvent>();
   readonly linkclick = output<CustomEvent>();
   readonly editattempt = output<CustomEvent>();
   readonly splitratiochange = output<CustomEvent>();
@@ -320,6 +330,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'narrowBreakpoint', this.narrowBreakpoint());
       syncProp(control, 'previewUpdate', this.previewUpdate());
       syncProp(control, 'previewDebounceMs', this.previewDebounceMs());
+      syncProp(control, 'previewMaxWaitMs', this.previewMaxWaitMs());
       syncProp(control, 'incrementalPreview', this.incrementalPreview());
       syncProp(control, 'virtualization', this.virtualization());
       syncProp(control, 'keyBindings', this.keyBindings());
@@ -463,10 +474,34 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     this.previewactivate.emit(customEvent);
   }
 
+  protected handleonPreviewschedule(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewschedule.emit(customEvent);
+  }
+
+  protected handleonPreviewstart(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewstart.emit(customEvent);
+  }
+
+  protected handleonPreviewerror(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewerror.emit(customEvent);
+  }
+
   protected handleonPreviewrender(event: Event): void {
     const customEvent = event as CustomEvent;
 
     this.previewrender.emit(customEvent);
+  }
+
+  protected handleonExportwarning(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.exportwarning.emit(customEvent);
   }
 
   protected handleonLinkclick(event: Event): void {
