@@ -63,7 +63,10 @@ describe('PROP-A01-F21 multi object', () => {
       ],
       mixedValueDisplay: '—',
     });
-    grid.addEventListener('war-value-change', events as EventListener);
+    grid.addEventListener(
+      'war-value-change',
+      events as unknown as EventListener,
+    );
     expect(getLabels(grid)).toEqual(['Opacity', 'A']);
     expect(getEditor(grid, 'opacity').placeholder).toBe('—');
     expect(getEditor(grid, 'a').getAttribute('aria-checked')).toBe('mixed');
@@ -88,7 +91,10 @@ describe('PROP-A01-F22 transactions', () => {
     const events =
       vi.fn<(event: CustomEvent<{ records: ChangeRecord[] }>) => void>();
     const grid = await createGrid({ value: { a: 1, b: 2 } });
-    grid.addEventListener('war-value-change', events as EventListener);
+    grid.addEventListener(
+      'war-value-change',
+      events as unknown as EventListener,
+    );
     return { grid, events };
   };
 
