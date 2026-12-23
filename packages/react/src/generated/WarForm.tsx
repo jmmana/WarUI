@@ -9,10 +9,12 @@ import type {
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
+  WarFormMissingPaths,
   WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTouchOn,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -28,7 +30,13 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -41,11 +49,17 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormValues | undefined;
 };
 
 export interface WarFormProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  | 'initialValues'
+  | 'touchOn'
+  | 'missingPaths'
+  | 'onValuesChange'
+  | 'onReset'
+  | 'onBlur'
+  | 'onRestore'
   | 'validators'
   | 'validate'
   | 'schema'
@@ -56,6 +70,7 @@ export interface WarFormProps extends Omit<
   | 'columns'
   | 'errorSummary'
   | 'errorFocus'
+  | 'initialValues'
   | 'onFormChange'
   | 'onFormStateChange'
   | 'onFormSubmit'
@@ -64,7 +79,13 @@ export interface WarFormProps extends Omit<
   | 'onFormError'
   | 'onFormReset'
 > {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -77,6 +98,7 @@ export interface WarFormProps extends Omit<
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormValues | undefined;
   onFormChange?: (event: CustomEvent<WarFormChangeDetail>) => void;
   onFormStateChange?: (event: CustomEvent<WarFormState>) => void;
   onFormSubmit?: (event: CustomEvent<WarFormSubmitDetail>) => void;
@@ -96,7 +118,12 @@ export interface WarFormProps extends Omit<
 
 export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
   {
-    initialValues,
+    touchOn,
+    missingPaths,
+    onValuesChange,
+    onReset,
+    onBlur,
+    onRestore,
     validators,
     validate,
     schema,
@@ -107,6 +134,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     columns,
     errorSummary,
     errorFocus,
+    initialValues,
     onFormChange,
     onFormStateChange,
     onFormSubmit,
@@ -124,7 +152,12 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
-    syncProp(node, 'initialValues', initialValues);
+    syncProp(node, 'touchOn', touchOn);
+    syncProp(node, 'missingPaths', missingPaths);
+    syncProp(node, 'onValuesChange', onValuesChange);
+    syncProp(node, 'onReset', onReset);
+    syncProp(node, 'onBlur', onBlur);
+    syncProp(node, 'onRestore', onRestore);
     syncProp(node, 'validators', validators);
     syncProp(node, 'validate', validate);
     syncProp(node, 'schema', schema);
@@ -135,6 +168,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'columns', columns);
     syncProp(node, 'errorSummary', errorSummary);
     syncProp(node, 'errorFocus', errorFocus);
+    syncProp(node, 'initialValues', initialValues);
     const handleonFormChange = (event: Event) => {
       onFormChange?.(event as CustomEvent<WarFormChangeDetail>);
     };

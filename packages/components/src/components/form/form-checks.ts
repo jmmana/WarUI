@@ -12,7 +12,8 @@ interface Run {
   paths: Set<string> | undefined;
 }
 
-const getErrorKey = (path: string, list: readonly string[]): string => `${path}:${list.join(' ')}`;
+const getErrorKey = (path: string, list: readonly string[]): string =>
+  `${path}:${list.join(' ')}`;
 
 export class FormChecks {
   #found: WarFormErrors = {};
@@ -40,6 +41,29 @@ export class FormChecks {
     await this.#renderView();
   }
 
+  /** Moves every message to the new path of its field; undefined drops it. */
+  move(getPath: (path: string) => string | undefined): void {
+    const moveAll = (source: WarFormErrors): WarFormErrors =>
+      Object.fromEntries(
+        Object.entries(source).flatMap(([path, list]) => {
+          const next = getPath(path);
+          return next === undefined ? [] : [[next, list] as const];
+        }),
+      );
+    this.abort();
+    this.#found = moveAll(this.#found);
+    this.#server = moveAll(this.#server);
+    const checked = [...this.#checked].map(getPath);
+    this.#checked.clear();
+    for (const path of checked) if (path !== undefined) this.#checked.add(path);
+  }
+
+  /** Forgets the messages of the fields at or below a path. */
+  drop(isDropped: (path: string) => boolean): void {
+    this.move((path) => (isDropped(path) ? undefined : path));
+    this.paint();
+  }
+
   clear(): void {
     this.abort();
     this.#found = {};
@@ -59,14 +83,16 @@ export class FormChecks {
 
   /** Rechecks what a change can affect. */
   handleChange(path: string): Promise<unknown> | undefined {
-    const hadServerError = Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
+    const hadServerError =
+      Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
     delete this.#server[path];
     delete this.#server[''];
     const paths = new Set(Object.keys(this.#found));
     // Rules that compare fields: recheck the ones already seen.
     for (const name of Object.keys(this.form.host.validators))
       if (this.#checked.has(name)) paths.add(name);
-    if (this.form.host.validateOn === 'change' || this.#checked.has(path)) paths.add(path);
+    if (this.form.host.validateOn === 'change' || this.#checked.has(path))
+      paths.add(path);
     if (paths.size) return Promise.resolve(this.run(paths));
     if (hadServerError) {
       this.paint();
@@ -84,7 +110,10 @@ export class FormChecks {
       run.abort.abort();
       this.#runs.delete(run);
     }
-    const run = { abort: new AbortController(), paths: paths && new Set(paths) };
+    const run = {
+      abort: new AbortController(),
+      paths: paths && new Set(paths),
+    };
     this.#runs.add(run);
     return run;
   }
@@ -102,7 +131,10 @@ export class FormChecks {
     return this.#loadThenCompute(run, cleared);
   }
 
-  async #loadThenCompute(run: Run, cleared: readonly Promise<unknown>[]): Promise<boolean> {
+  async #loadThenCompute(
+    run: Run,
+    cleared: readonly Promise<unknown>[],
+  ): Promise<boolean> {
     this.#setPending(1);
     try {
       await Promise.all(cleared);
@@ -118,13 +150,19 @@ export class FormChecks {
   async #getSchema(): Promise<WarStandardSchema | undefined> {
     const { host } = this.form;
     if (!host.schema) return undefined;
-    const adapter = await loadFeature<typeof import('./features/schema.js')>(host, 'schema');
+    const adapter = await loadFeature<typeof import('./features/schema.js')>(
+      host,
+      'schema',
+    );
     if (!adapter) throw new Error('schema adapter');
     const locale = () => host.closest('[lang]')?.getAttribute('lang') ?? '';
     return adapter.resolveSchema(host.schema, locale);
   }
 
-  #compute(run: Run, schema: WarStandardSchema | undefined): boolean | Promise<boolean> {
+  #compute(
+    run: Run,
+    schema: WarStandardSchema | undefined,
+  ): boolean | Promise<boolean> {
     const { host } = this.form;
     const result = computeFormErrors({
       groups: this.form.groups,
@@ -139,7 +177,7 @@ export class FormChecks {
     });
     if (!isThenable(result)) return this.#apply(run, result);
     this.#setPending(1);
-    return (result)
+    return result
       .then((errors) => this.#apply(run, errors))
       .finally(() => this.#setPending(-1));
   }
@@ -171,9 +209,12 @@ export class FormChecks {
   /** Outside a submit, a new message is read once. */
   #emitAnnouncement(errors: WarFormErrors): void {
     if (this.form.submission.isChecking) return;
-    const first = Object.entries(errors).find(([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)));
+    const first = Object.entries(errors).find(
+      ([path]) => !this.#shown.has(getErrorKey(path, errors[path]!)),
+    );
     if (first) this.#view?.emitErrorAnnouncement(this.form, first[0], first[1]);
-    else if (this.form.host.validateOn !== 'submit' && !this.#view) this.#announceLater = errors;
+    else if (this.form.host.validateOn !== 'submit' && !this.#view)
+      this.#announceLater = errors;
   }
 
   #announceLater: WarFormErrors | undefined;
@@ -187,7 +228,8 @@ export class FormChecks {
       this.#view = await this.form.loadErrorView();
       const later = Object.entries(this.#announceLater ?? {})[0];
       this.#announceLater = undefined;
-      if (later) this.#view?.emitErrorAnnouncement(this.form, later[0], later[1]);
+      if (later)
+        this.#view?.emitErrorAnnouncement(this.form, later[0], later[1]);
     }
     this.paint();
   }
@@ -198,7 +240,9 @@ export class FormChecks {
     this.#isPainting = true;
     const errors = this.errors;
     this.#view.renderFieldErrors(this.form, errors);
-    this.#shown = new Set(Object.entries(errors).map(([path, list]) => getErrorKey(path, list)));
+    this.#shown = new Set(
+      Object.entries(errors).map(([path, list]) => getErrorKey(path, list)),
+    );
     this.#isPainting = false;
   }
 

@@ -1,5 +1,18 @@
 export {
   WarForm,
+  type WarFormArray,
+  type WarFormArrayItem,
+  type WarFormDirtyOptions,
+  type WarFormListener,
+  type WarFormMissingPaths,
+  type WarFormModelState,
+  type WarFormResetFieldOptions,
+  type WarFormResetOptions,
+  type WarFormSetOptions,
+  type WarFormSnapshot,
+  type WarFormSubscribeOptions,
+  type WarFormTopic,
+  type WarFormTouchOn,
   type WarFormChangeDetail,
   type WarFormErrorFocus,
   type WarFormErrorInput,
@@ -22,3 +35,5 @@ export {
   type WarStandardSchemaResult,
 } from './war-form.js';
 export type { JsonSchema, JsonSchemaOptions } from './json-schema.js';
+export { shallowEqual } from '../data-list/perf-cache.js';
+export { setDevMode } from '../../base/dev-warn.js';

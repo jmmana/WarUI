@@ -1,28 +1,46 @@
 import type { Example } from '../../lib/examples.js';
-import { ACTIONS, formSources, renderForm } from '../../lib/form-example.js';
+import { ACTIONS } from '../../lib/form-example.js';
+import { demoSources, field, renderFormDemo } from '../../lib/form-model-example.js';
 
-const fields = `<div><label for="a01f01-name">Name</label><input id="a01f01-name" name="name" /></div>
-<div><label for="a01f01-email">Email</label><input id="a01f01-email" name="email" type="email" /></div>
-<label><input type="checkbox" name="newsletter" /> Send me the newsletter</label>
-${ACTIONS}`;
+const fields = `${field('a01f01-name', 'Name', 'name')}
+${field('a01f01-email', 'Email', 'email', 'type="email"')}
+<label><input type="checkbox" name="newsletter" /> Send me the newsletter</label>`;
+
+const PRESETS: Record<string, Record<string, unknown>> = {
+  empty: {},
+  partial: { name: 'Ada Lovelace' },
+  full: { name: 'Ada Lovelace', email: 'ada@example.com', newsletter: true },
+};
 
 const example: Example = {
   featureId: 'FORM-A01-F01',
-  title: 'Initial values',
+  title: 'Declaring initial values',
   description:
-    'initialValues fills the fields by name and is the start that dirty state and reset compare with.',
+    'initialValues fills the fields by name. A field without one keeps its empty default: empty text, false for a checkbox, null for a number or radios, [] for a list.',
   expectedBehavior:
-    'The fields show the initial values; editing changes the JSON below and Reset puts them back.',
+    'Switching the preset recreates the form and fills the fields. Editing never changes getInitialValues().',
   element: 'war-form',
   status: 'stable',
-  controls: [],
-  sources: formSources('', fields, "form.initialValues = { name: 'Ada Lovelace', email: 'ada@example.com', newsletter: true };"),
+  controls: [
+    {
+      name: 'preset',
+      label: 'Initial values',
+      type: 'select',
+      default: 'full',
+      options: Object.keys(PRESETS).map((value) => ({ value, label: value })),
+    },
+    { name: 'showPanel', label: 'Show initialValues', type: 'checkbox', default: true },
+  ],
+  sources: demoSources(
+    fields,
+    "const user = { name: 'Ada Lovelace', email: 'ada@example.com', newsletter: true };\nform.initialValues = user;\nform.getInitialValues(); // a copy, unchanged by edits",
+  ),
   async render(target, values) {
-    void values;
-    await renderForm(target, {
-      fields,
-      properties: { initialValues: { name: 'Ada Lovelace', email: 'ada@example.com', newsletter: true } },
-      show: 'values',
+    const preset = PRESETS[String(values['preset'] ?? 'full')];
+    await renderFormDemo(target, {
+      fields: `${fields}${ACTIONS}`,
+      properties: { initialValues: structuredClone(preset) },
+      panel: (form) => (values['showPanel'] === false ? 'hidden' : form.getInitialValues()),
     });
   },
 };

@@ -1,4 +1,4 @@
-/** Field paths (`a.b`, `items[0].price`): parsing, reading and safe writing. */
+/** Field paths (`a.b`, `items[0].price`, `file\.name`): parsing, reading and safe writing. */
 import {
   getOwnKey,
   getPath,
@@ -11,10 +11,16 @@ const MAXIMUM_INDEX = 10_000;
 
 /** The segments of a path, or undefined when it is empty, malformed or unsafe. */
 export function parseFormPath(path: string): string[] | undefined {
-  const segments = path.replace(/\[([^[\]]*)\]/g, '.$1').split('.');
+  // `a\.b` is one key that contains a dot.
+  const segments = path
+    .replace(/\[([^[\]]*)\]/g, '.$1')
+    .split(/(?<!\\)\./)
+    .map((segment) => segment.replaceAll('\\.', '.'));
   // `tags[]` is the HTML habit for a list: the empty last part adds nothing.
   if (segments.length > 1 && path.endsWith('[]')) segments.pop();
-  return segments.some((segment) => /[[\]]/.test(segment)) ? undefined : parseKeys(segments);
+  return segments.some((segment) => /[[\]]/.test(segment))
+    ? undefined
+    : parseKeys(segments);
 }
 
 const isIndex = (segment: string): boolean =>
@@ -26,7 +32,10 @@ export function formatFormPath(segments: readonly unknown[]): string {
   for (const segment of segments) {
     const text = String(segment);
     if (isIndex(text) && path) path += `[${text}]`;
-    else path += path ? `.${text}` : text;
+    else {
+      const key = text.replaceAll('.', '\\.');
+      path += path ? `.${key}` : key;
+    }
   }
   return path;
 }
@@ -51,6 +60,8 @@ export function setFormPathValue(
 ): boolean {
   const segments = parseFormPath(path);
   if (!segments) return false;
-  setPath(target, segments, value, true, getOwnKey, (next) => (isIndex(next) ? [] : {}));
+  setPath(target, segments, value, true, getOwnKey, (next) =>
+    isIndex(next) ? [] : {},
+  );
   return true;
 }

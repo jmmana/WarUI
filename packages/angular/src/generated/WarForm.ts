@@ -16,10 +16,12 @@ import type {
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
+  WarFormMissingPaths,
   WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTouchOn,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -27,7 +29,13 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -40,6 +48,7 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: WarFormValues | undefined;
 };
 
 @Component({
@@ -63,7 +72,14 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarForm {
-  readonly initialValues = input<WarFormValues | undefined>();
+  readonly touchOn = input<WarFormTouchOn>();
+  readonly missingPaths = input<WarFormMissingPaths>();
+  readonly onValuesChange = input<
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null
+  >();
+  readonly onReset = input<((values: WarFormValues) => void) | null>();
+  readonly onBlur = input<((path: string) => void) | null>();
+  readonly onRestore = input<((values: WarFormValues) => void) | null>();
   readonly validators =
     input<
       Readonly<Record<string, WarFormValidator | readonly WarFormValidator[]>>
@@ -77,6 +93,7 @@ export class WarForm {
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();
   readonly errorFocus = input<WarFormErrorFocus>();
+  readonly initialValues = input<WarFormValues | undefined>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
@@ -98,7 +115,12 @@ export class WarForm {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      syncProp(control, 'initialValues', this.initialValues());
+      syncProp(control, 'touchOn', this.touchOn());
+      syncProp(control, 'missingPaths', this.missingPaths());
+      syncProp(control, 'onValuesChange', this.onValuesChange());
+      syncProp(control, 'onReset', this.onReset());
+      syncProp(control, 'onBlur', this.onBlur());
+      syncProp(control, 'onRestore', this.onRestore());
       syncProp(control, 'validators', this.validators());
       syncProp(control, 'validate', this.validate());
       syncProp(control, 'schema', this.schema());
@@ -109,6 +131,7 @@ export class WarForm {
       syncProp(control, 'columns', this.columns());
       syncProp(control, 'errorSummary', this.errorSummary());
       syncProp(control, 'errorFocus', this.errorFocus());
+      syncProp(control, 'initialValues', this.initialValues());
     });
   }
 
