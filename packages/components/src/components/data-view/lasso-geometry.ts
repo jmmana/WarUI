@@ -52,8 +52,11 @@ export function getLassoKeys(
 ): Key[] {
   if (combine === 'replace') return [...hits];
   if (combine === 'add') return [...new Set([...base, ...hits])];
+  // Sets: a drag over thousands of items runs this on every frame.
+  const hit = new Set(hits);
+  const before = new Set(base);
   return [
-    ...base.filter((key) => !hits.includes(key)),
-    ...hits.filter((key) => !base.includes(key)),
+    ...base.filter((key) => !hit.has(key)),
+    ...hits.filter((key) => !before.has(key)),
   ];
 }

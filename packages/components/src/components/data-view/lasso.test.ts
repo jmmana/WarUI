@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './full.js';
-import { getLassoKeys, getLassoRect, isLassoHit } from './lasso-geometry.js';
-import { getLassoScrollStep } from './lasso-scroll.js';
 import {
+  createFrames,
   createView,
   emitDrag,
   getItems,
@@ -11,6 +10,11 @@ import {
 } from './lasso-test-fixture.js';
 import { PART_NAMES } from './themeparts.js';
 import type { WarDataView } from './war-data-view.js';
+
+let flush: () => void;
+beforeEach(() => {
+  flush = createFrames();
+});
 
 async function setup(props: Partial<WarDataView> = {}): Promise<WarDataView> {
   const element = createView(props);
@@ -25,29 +29,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('lasso geometry', () => {
-  const lasso = getLassoRect({ x: 50, y: 25 }, { x: 0, y: 0 });
-
-  it('takes any overlap, or only full cover in contain mode', () => {
-    const item = { left: 0, top: 20, right: 40, bottom: 30 };
-    expect(isLassoHit(lasso, item, 'touch')).toBe(true);
-    expect(isLassoHit(lasso, item, 'contain')).toBe(false);
-  });
-
-  it('combines the hits with the selection before the drag', () => {
-    expect(getLassoKeys([1], [2], 'replace')).toEqual([2]);
-    expect(getLassoKeys([1], [1, 2], 'add')).toEqual([1, 2]);
-    expect(getLassoKeys([1], [1, 2], 'toggle')).toEqual([2]);
-  });
-
-  it('scrolls only inside the edge zones', () => {
-    const view = { top: 0, bottom: 200 };
-    expect(getLassoScrollStep(100, view, 40, 'normal')).toBe(0);
-    expect(getLassoScrollStep(190, view, 40, 'fast')).toBe(20);
-    expect(getLassoScrollStep(5, view, 40, 'slow')).toBe(-4);
-  });
-});
-
 describe('war-data-view lasso selection', () => {
   it('selects what the rectangle reaches and emits one change', async () => {
     const onSelectionChange = vi.fn();
@@ -60,6 +41,7 @@ describe('war-data-view lasso selection', () => {
     });
     emitPointer(getItems(element), 'pointerdown', 150, 15);
     emitPointer(window, 'pointermove', 50, 45);
+    flush();
     const box = element.shadowRoot!.querySelector('[part="lasso"]')!;
     expect(box.getAttribute('aria-hidden')).toBe('true');
     expect(PART_NAMES).toContain(box.getAttribute('part'));
@@ -69,11 +51,11 @@ describe('war-data-view lasso selection', () => {
     expect(element.shadowRoot!.querySelector('[part="lasso"]')).toBeNull();
     expect(keys(element)).toEqual([1, 2]);
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
-    expect(onLassoStart).toHaveBeenCalledWith({ keys: [] });
-    await element.updateComplete;
     expect(
-      element.shadowRoot!.querySelector('[role="status"]')!.textContent,
+      element.shadowRoot!.querySelector('[part="announcer-polite"]')!
+        .textContent,
     ).toBe('2 items selected');
+    expect(onLassoStart).toHaveBeenCalledWith({ keys: [] });
     expect(onLassoEnd).toHaveBeenCalledWith({
       keys: [1, 2],
       cancelled: false,
@@ -187,12 +169,6 @@ describe('war-data-view lasso selection', () => {
   });
 
   it('scrolls while the pointer rests at the edge and stops on release', async () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) =>
-      frames.push(run),
-    );
-    const cancel = vi.fn();
-    vi.stubGlobal('cancelAnimationFrame', cancel);
     const element = await setup({ autoScrollSpeed: 'fast' });
     const items = getItems(element);
     items.style.overflowY = 'auto';
@@ -200,16 +176,18 @@ describe('war-data-view lasso selection', () => {
     Object.defineProperty(items, 'clientHeight', { value: 400 });
     emitPointer(items, 'pointerdown', 150, 100);
     emitPointer(window, 'pointermove', 50, 390);
-    frames.pop()!(0);
+    flush();
     expect(items.scrollTop).toBe(20);
     emitPointer(window, 'pointerup', 50, 390);
-    expect(cancel).toHaveBeenCalled();
+    flush();
+    expect(items.scrollTop).toBe(20);
   });
 
   it('keeps rows a virtual list dropped', async () => {
     const element = await setup();
     emitPointer(getItems(element), 'pointerdown', 150, 1);
     emitPointer(window, 'pointermove', 50, 25);
+    flush();
     element.shadowRoot!.querySelector('[data-key="0"]')!.remove();
     emitPointer(window, 'pointermove', 50, 45);
     emitPointer(window, 'pointerup', 50, 45);

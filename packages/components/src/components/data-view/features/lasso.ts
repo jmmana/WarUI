@@ -3,6 +3,7 @@ import type { WarFeatureController } from '../../../base/features.js';
 import type { DataViewHost } from '../data-view-host.js';
 import { LassoDrag } from '../lasso-drag.js';
 import { normalizeMode } from '../selection.js';
+import { getLassoItems } from '../lasso-target.js';
 
 /** Creates the listener that starts a drag on the empty space of the list. */
 export function createController(host: DataViewHost): WarFeatureController {
@@ -18,9 +19,8 @@ export function createController(host: DataViewHost): WarFeatureController {
     )
       return;
     if (mode !== 'multiple' && mode !== 'checkbox') return;
-    const target = down.composedPath()[0] as Element;
-    const items = target.closest<HTMLElement>('[part~="items"]');
-    if (!items || target.closest('[data-war-row]')) return;
+    const items = getLassoItems(down);
+    if (!items) return;
     down.preventDefault();
     drag?.handleCancel();
     drag = new LassoDrag(host, items, down);

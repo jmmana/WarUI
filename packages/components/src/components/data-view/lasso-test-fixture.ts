@@ -48,6 +48,7 @@ export function emitPointer(
       pointerId: 1,
       pointerType: 'mouse',
       button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
       ...init,
     }),
   );
@@ -67,6 +68,22 @@ export function emitDrag(
   emitPointer(getItems(element), 'pointerdown', 150, from, init);
   emitPointer(window, 'pointermove', 50, to, init);
   emitPointer(window, 'pointerup', 50, to, init);
+}
+
+/** Holds animation frames until the test runs them. */
+export function createFrames(): () => void {
+  let queue: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) =>
+    queue.push(run),
+  );
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    queue = [];
+  });
+  return () => {
+    const run = queue;
+    queue = [];
+    for (const frame of run) frame(0);
+  };
 }
 
 /** Returns the selected keys in order. */

@@ -5,19 +5,18 @@ const SPEEDS = { slow: 4, normal: 10, fast: 20 } as const;
 export type LassoScrollSpeed = keyof typeof SPEEDS;
 
 /** Returns the element that scrolls the list, or nothing when the page does. */
-export function getLassoScroller(
-  items: HTMLElement,
-  host: HTMLElement,
-): HTMLElement | undefined {
+export function getLassoScroller(items: HTMLElement): HTMLElement | undefined {
+  const page = [document.body, document.documentElement];
   let node: Node | null = items;
   while (node) {
     if (node instanceof HTMLElement) {
+      if (page.includes(node)) return undefined;
       const overflow = getComputedStyle(node).overflowY;
       if (/auto|scroll/.test(overflow) && node.scrollHeight > node.clientHeight)
         return node;
-      if (node === host) return undefined;
     }
-    node = node.parentNode;
+    // A shadow root has no parent node: go on from its host.
+    node = node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
   }
   return undefined;
 }
