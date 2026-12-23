@@ -61,7 +61,6 @@ export class WarDataView extends DataViewRenderBase {
       },
       load: () => import('./features/query.js'),
     },
-    controls: { props: [], load: () => import('./features/controls.js') },
     selection: {
       props: { selectionOptions: undefined, selectionMode: 'multi' },
       load: () => import('./features/selection.js'),

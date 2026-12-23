@@ -3,7 +3,7 @@ import { dataViewFeatures as F, facetId } from './features.js';
 import { applyFeatureCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import type { WarDataViewQueryState } from './querystate.js';
 import type { WarDataViewTemplateResult } from './types.js';
-import { nothing } from 'lit';
+import { nothing, html } from 'lit';
 import type { WarDataViewPresetStorage, WarDataViewPreset } from './presets.js';
 import { queryStateChanged } from './data-view-facets-search-layout.js';
 
@@ -78,12 +78,44 @@ export function setQueryState(
   queryStateChanged(host);
 }
 /** Executes chipsTemplate for WarDataView. */
-function renderFilterChips(
+export function chipsTemplate(
   host: DataViewHost,
 ): WarDataViewTemplateResult | typeof nothing {
-  return F.renderChips?.(host) ?? nothing;
+  const filters = host.getActiveFilters();
+  if (!host.showFilterChips && !host.showClearAll) return nothing;
+  return html`<div part="chips" role="group" aria-label="Active filters">
+    ${
+      host.showFilterChips
+        ? filters.map(
+            (f) =>
+              html`<span part="chip" data-kind=${f.kind}
+                >${f.label}
+                <button
+                  type="button"
+                  part="chip-remove"
+                  aria-label=${`Remove filter ${f.label}`}
+                  @click=${() => host.removeFilter(f.id, 'user')}
+                >
+                  ×
+                </button></span
+              >`,
+          )
+        : nothing
+    }
+    ${
+      host.showClearAll
+        ? html`<button
+            type="button"
+            part="clear-all"
+            ?disabled=${!filters.length && !host.sortDescriptors.length}
+            @click=${() => host.clearAll()}
+          >
+            Clear all
+          </button>`
+        : nothing
+    }
+  </div>`;
 }
-export { renderFilterChips as chipsTemplate };
 /** The storage of the presets: the app's, or the browser's once its code is there. */
 export function loadPresetsAdapter(host: DataViewHost): Promise<WarDataViewPresetStorage> {
   return loadFeatureAnswer(host, 'presets', () => F.loadPresetsAdapter?.(host), host.presetStorage!);

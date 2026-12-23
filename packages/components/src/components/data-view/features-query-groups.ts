@@ -7,7 +7,6 @@ import type { flattenGroups, groupTreeFor, listGroups } from './grouping.js';
 import type { computeGroupTree, emitGroups, getGroups, getLocalGroups, setGroups, toggleLocalGroup } from './groupquery.js';
 import type { applyPreset, applyPresetRename, closePreset, isPresetModified, loadPresets, loadPresetsAdapter, setPreset } from './presetops.js';
 import type { applySettle, loadFromProvider } from './remotecalls.js';
-import type { renderChips, renderToolbar } from './controls-render.js';
 import type { groupKeyOf, isGroupCollapsed, isGroupToggleEvent, setGroupsExpanded } from './groupexpand.js';
 import type { clearPersistedExpansion, persistExpansion, restoreExpansion } from './groupstore.js';
 import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
@@ -106,8 +105,6 @@ export interface WarDataViewQueryGroupFeatures {
   loadPresetsAdapter?: typeof loadPresetsAdapter;
   setPreset?: typeof setPreset;
   applySettle?: typeof applySettle;
-  renderChips?: typeof renderChips;
-  renderToolbar?: typeof renderToolbar;
   loadFromProvider?: typeof loadFromProvider;
   flattenGroups?: typeof flattenGroups;
   listGroups?: typeof listGroups;
