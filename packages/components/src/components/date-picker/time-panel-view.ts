@@ -259,12 +259,16 @@ export function renderTimePanel(time: TimeFieldController): TemplateResult {
     hour: chosen === undefined ? first : Math.floor(chosen / 3600),
   };
   return html`<div part="time">
-    <div
-      class="columns"
-      @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
-    >
-      ${renderColumns(view)}
-    </div>
+    ${
+      host.timePresentation === 'clock'
+        ? time.renderDial()
+        : html`<div
+            class="columns"
+            @keydown=${(event: KeyboardEvent) => time.input.handleColumnKey(event)}
+          >
+            ${renderColumns(view)}
+          </div>`
+    }
     ${renderOffsets(time)} ${host.showNowButton ? renderNow(time) : nothing}
     ${host.commitMode === 'confirm' ? renderActions(time) : nothing}
     ${renderBounds(time, day)}

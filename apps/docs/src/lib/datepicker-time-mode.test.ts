@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDatePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 
@@ -173,4 +173,13 @@ test('F05 lists milliseconds on the step', async () => {
   expect(column('Milliseconds')).toHaveLength(20);
   await choose('Milliseconds', '300');
   expect(input().value).toBe('10:04:05.300');
+});
+
+test('F12 shows the dial with two rings', async () => {
+  const { all, el } = await open('F12');
+  await vi.waitFor(() => expect(all('[part=dial]')).toHaveLength(1));
+  expect(all('.dial .mark')).toHaveLength(24);
+  all('.dial .mark')[1]!.dispatchEvent(new MouseEvent('click'));
+  await el.updateComplete;
+  expect(el.value).toBe('12:00');
 });

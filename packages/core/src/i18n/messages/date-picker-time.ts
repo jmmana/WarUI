@@ -13,6 +13,8 @@ export const en = {
   datePickersApply: 'Apply',
   datePickersOffsets: 'Which of the two times',
   datePickersMilliseconds: 'Milliseconds',
+  datePickersClockHour: "{hour} o'clock",
+  datePickersEmpty: 'Empty',
   datePickersCancel: 'Cancel',
 };
 
@@ -30,5 +32,7 @@ export const es: typeof en = {
   datePickersApply: 'Aplicar',
   datePickersOffsets: 'Cuál de las dos horas',
   datePickersMilliseconds: 'Milisegundos',
+  datePickersClockHour: '{hour} en punto',
+  datePickersEmpty: 'Vacío',
   datePickersCancel: 'Cancelar',
 };

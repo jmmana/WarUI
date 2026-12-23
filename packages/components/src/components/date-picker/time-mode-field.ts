@@ -10,6 +10,9 @@ export abstract class WarTimeModeField extends WarCalendarField {
     minuteStep: { type: Number, attribute: 'minute-step' },
     secondStep: { type: Number, attribute: 'second-step' },
     showSeconds: { type: Boolean, attribute: 'show-seconds' },
+    timePresentation: { attribute: 'time-presentation' },
+    clockAutoAdvance: { attribute: false },
+    clockInnerRing: { attribute: false },
     showMilliseconds: { type: Boolean, attribute: 'show-milliseconds' },
     millisecondStep: { type: Number, attribute: 'millisecond-step' },
     showMeridiem: { attribute: false },
@@ -59,6 +62,12 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare minuteStep: number;
   declare secondStep: number;
   declare showSeconds: boolean;
+  /** Lists (default) or a clock face. */
+  declare timePresentation: 'list' | 'clock' | undefined;
+  /** `false` keeps the clock on the hours after one is picked. */
+  declare clockAutoAdvance: boolean | undefined;
+  /** `false` leaves out the ring of 12 to 23 on a 24-hour clock. */
+  declare clockInnerRing: boolean | undefined;
   /** Adds milliseconds, and seconds with them: `HH:mm:ss.SSS`. */
   declare showMilliseconds: boolean | undefined;
   /** A divisor of 1000; 1 by default. */

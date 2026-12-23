@@ -316,4 +316,19 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       value: '10:04:05.250',
     },
   },
+  'DATE-A07-F12': {
+    title: 'Clock-face entry',
+    description:
+      'A dial for the hour and then the minutes, by tap, drag or arrows.',
+    expectedBehavior:
+      'Hours 0 to 11 outside and 12 to 23 inside; picking one moves to minutes.',
+    attributes: {
+      label: 'Alarm',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'time-presentation': 'clock',
+      'minute-step': '5',
+      value: '03:00',
+    },
+  },
 };

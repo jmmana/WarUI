@@ -16,6 +16,7 @@ import { handleNow } from './time-now.js';
 import { renderTimePanel } from './time-panel-view.js';
 import { handleDayPick } from './time-day.js';
 import { handleSetTime } from './time-set.js';
+import { TimeDialLoader } from './time-dial-loader.js';
 import { getTimeProblem } from './time-problem.js';
 import { getInstant, getShiftedValue } from './time-dst.js';
 import { TimeDraft } from './time-draft.js';
@@ -47,6 +48,14 @@ export class TimeFieldController implements ReactiveController {
     });
     this.segments = new TimeSegments(host);
     this.draft = new TimeDraft(this);
+  }
+
+  private dial: TimeDialLoader | undefined;
+
+  /** The clock face, once its code has arrived. */
+  renderDial(): TemplateResult | undefined {
+    this.dial ??= new TimeDialLoader(this);
+    return this.dial.render();
   }
 
   /** The offset chosen for one repeated time. */
