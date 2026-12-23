@@ -7,11 +7,9 @@ vi.mock('./features/popup.js', () => {
 
 afterEach(() => {
   document.body.innerHTML = '';
-  vi.restoreAllMocks();
 });
 
 it('still searches when the popup code fails to load', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const field = document.createElement('war-search-box');
   field.suggestions = 'apple;banana';
   document.body.append(field);
@@ -21,7 +19,10 @@ it('still searches when the popup code fails to load', async () => {
   const input = field.shadowRoot!.querySelector('input')!;
   input.value = 'apple';
   input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-  await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+  await field.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  // The popup code never arrived: the field still points at the empty list.
+  expect(field.shadowRoot!.querySelector('#list[hidden]')).not.toBeNull();
   input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
   );

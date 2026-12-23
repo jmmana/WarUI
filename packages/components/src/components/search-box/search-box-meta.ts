@@ -1,7 +1,7 @@
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { parseList } from './query.js';
-import { didYouMean, type Suggestion } from './suggest.js';
+import { didYouMean } from './suggest.js';
 import type { SearchBoxHost } from './search-box-host.js';
 
 /** Computes stateName for WarSearchBox. */
