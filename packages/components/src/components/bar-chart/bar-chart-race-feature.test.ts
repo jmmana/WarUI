@@ -26,10 +26,10 @@ async function mount(
   return { chart, moved: () => count };
 }
 
-const original = HTMLElement.prototype.animate;
+const original: unknown = Reflect.get(SVGElement.prototype, 'animate');
 afterEach(() => {
   document.body.replaceChildren();
-  SVGElement.prototype.animate = original;
+  Object.assign(SVGElement.prototype, { animate: original });
 });
 
 describe('war-bar-chart race feature', () => {
@@ -40,7 +40,10 @@ describe('war-bar-chart race feature', () => {
 
   it('slides the bars that change rank once it has loaded', async () => {
     SVGElement.prototype.animate = () =>
-      ({ finished: Promise.resolve(), cancel: () => undefined }) as Animation;
+      ({
+        finished: Promise.resolve(),
+        cancel: () => undefined,
+      }) as unknown as Animation;
     const { chart, moved } = await mount({ race: { sortBy: 'value' } });
     expect(featureModule(chart, 'race')).toBeDefined();
     chart.appendData(swapped);

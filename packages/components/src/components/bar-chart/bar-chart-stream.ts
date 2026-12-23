@@ -12,7 +12,7 @@ import {
   renderPeriodOverlay,
   renderLiveControls,
 } from './bar-chart-stream-view.js';
-import { featureModule } from '../../base/features.js';
+import { getChartPart } from './bar-chart-feature-gate.js';
 import type * as Race from './features/race.js';
 import {
   openLiveSource,
@@ -178,7 +178,7 @@ export class StreamController {
   }
 
   slide(): void {
-    featureModule<typeof Race>(this.host.element, 'race')?.applyRaceSlide(this);
+    getChartPart<typeof Race>(this.host.element, 'race')?.applyRaceSlide(this);
   }
 
   domainMax(peak: number): number | undefined {
