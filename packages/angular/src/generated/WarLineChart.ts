@@ -68,6 +68,7 @@ type NativeElement = HTMLElement & {
       (war-animation-start)="handleonAnimationStart($event)"
       (war-animation-end)="handleonAnimationEnd($event)"
       (war-a11y-warning)="handleonA11yWarning($event)"
+      (war-axis-domain-change)="handleonAxisDomainChange($event)"
       (war-data-issue)="handleonDataIssue($event)"
       (war-series-state-change)="handleonSeriesStateChange($event)"
     >
@@ -109,6 +110,7 @@ export class WarLineChart {
   readonly animationStart = output<CustomEvent<unknown>>();
   readonly animationEnd = output<CustomEvent<unknown>>();
   readonly a11yWarning = output<CustomEvent<unknown>>();
+  readonly axisDomainChange = output<CustomEvent<unknown>>();
   readonly dataIssue = output<CustomEvent<unknown>>();
   readonly seriesStateChange = output<CustomEvent<unknown>>();
 
@@ -171,6 +173,12 @@ export class WarLineChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.a11yWarning.emit(customEvent);
+  }
+
+  protected handleonAxisDomainChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.axisDomainChange.emit(customEvent);
   }
 
   protected handleonDataIssue(event: Event): void {

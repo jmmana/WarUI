@@ -7,10 +7,11 @@ import {
   createScene,
   getAxisPart,
   type LineScene,
-  renderAxes,
   renderGrids,
   renderSeriesFills,
 } from './line-chart-scene.js';
+import { renderAxes } from './line-chart-axes.js';
+import { handleDomainChange } from './line-chart-domain-events.js';
 import { renderSeries } from './line-chart-template-series.js';
 import { renderLegend, renderTable } from './line-chart-legend-list.js';
 import { getLinePart } from './line-chart-parts.js';
@@ -57,6 +58,7 @@ function renderSvg(scene: LineScene, content: unknown): TemplateResult {
 /** Render for the line chart. */
 export function render(chart: LineChartHost): TemplateResult {
   const scene = createScene(chart);
+  handleDomainChange(chart, scene);
   const { domain, cats, width, height, painted, xAt } = scene;
   const { gridY, gridX } = renderGrids(scene);
   const activeIdx =
@@ -77,7 +79,11 @@ export function render(chart: LineChartHost): TemplateResult {
       ? ui.renderTooltip(chart, activeIdx!, domain, xAt(activeIdx!), width)
       : nothing;
   const axis = getAxisPart(chart);
-  const content = svg`${axis?.renderAxisUnder(scene)}${gridY}${gridX}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${axis?.renderClampedMarks(scene)}${activeMarks}`;
+  const isYAbove = chart.yAxis?.grid?.layer === 'above';
+  const isXAbove = chart.xAxis?.grid?.layer === 'above';
+  const under = [isYAbove ? nothing : gridY, isXAbove ? nothing : gridX];
+  const over = [isYAbove ? gridY : nothing, isXAbove ? gridX : nothing];
+  const content = svg`${axis?.renderAxisUnder(scene)}${under}${axis?.renderAxisRules(scene)}${axes}${axis?.renderAxisOver(scene)}${fillsBelow}${lines}${fillsAbove}${over}${axis?.renderClampedMarks(scene)}${activeMarks}`;
   return html`<div class="frame">
     ${keyed(chart.version, renderSvg(scene, content))}
     ${
@@ -91,8 +97,8 @@ export function render(chart: LineChartHost): TemplateResult {
           ></canvas>`
         : nothing
     }
-    ${axis?.renderAxisDescription(chart)} ${axis?.renderAxisError(chart)}
-    ${renderSourceState(chart)} ${tip}
+    ${axis?.renderAxisDescription(chart)}
+    ${axis?.renderAxisError(chart)} ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
     ${getStylePart(chart)?.renderFlowControl(chart)}
     ${renderTable(chart, domain)}

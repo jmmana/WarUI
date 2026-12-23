@@ -79,6 +79,66 @@ function getLogEnds(
   return { min, max };
 }
 
+const SUPERSCRIPTS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+/** The power of `base` that `value` is, when it is one. */
+function getExponent(value: number, base: number): number | undefined {
+  const exponent = Math.log(value) / Math.log(base);
+  const whole = Math.round(exponent);
+  return Math.abs(exponent - whole) < 1e-9 ? whole : undefined;
+}
+
+/** How the ticks are written, and which minor ticks get a label. */
+function getLogLabels(
+  axis: WarLineChartYAxis,
+  base: number,
+  ends: { min: number; max: number },
+): Pick<Domain, 'format' | 'power' | 'labelled'> {
+  const out: Pick<Domain, 'format' | 'power' | 'labelled'> = {};
+  const { logNotation, showMinorLabels } = axis.labels ?? {};
+  const name = base === Math.E ? 'e' : String(getCleanValue(base));
+  if (logNotation === 'superscript') {
+    out.power = (value, chart) => {
+      const exponent = getExponent(value, base);
+      return exponent === undefined
+        ? undefined
+        : chart.localize.message('lineChartPower', { base: name, exponent });
+    };
+    out.format = (value) => {
+      const exponent = getExponent(value, base);
+      if (exponent === undefined) return undefined;
+      const digits = String(Math.abs(exponent)).replace(
+        /\d/g,
+        (d) => SUPERSCRIPTS[Number(d)]!,
+      );
+      return `${name}${exponent < 0 ? '⁻' : ''}${digits}`;
+    };
+  }
+  if (logNotation === 'compact')
+    out.format = (value) =>
+      new Intl.NumberFormat(undefined, { notation: 'compact' }).format(value);
+  const decades = Math.log(ends.max / ends.min) / Math.log(base);
+  const isAsked =
+    showMinorLabels ?? Boolean(axis.minorTicks && decades < 2 - 1e-9);
+  if (isAsked) out.labelled = getMinorLabelValues(base, ends);
+  return out;
+}
+
+/** 2× and 5× every decade, inside the domain. */
+function getMinorLabelValues(
+  base: number,
+  { min, max }: { min: number; max: number },
+): number[] {
+  const out: number[] = [];
+  const first = Math.floor(Math.log(min) / Math.log(base));
+  for (let e = first; out.length < 24 && base ** e <= max; e++)
+    for (const k of [2, 5]) {
+      const value = getCleanValue(base ** e * k);
+      if (k < base && value >= min && value <= max) out.push(value);
+    }
+  return out;
+}
+
 /** A log axis: decade ticks; values at zero or below are left out. */
 export function getLogDomain(
   values: readonly number[],
@@ -93,6 +153,7 @@ export function getLogDomain(
   const hasMinor = Boolean(axis.minorTicks || axis.minorGrid);
   const { ticks, minor } = getLogTicks(base, min, max, hasMinor);
   return {
+    ...getLogLabels(axis, base, { min, max }),
     min,
     max,
     step: min,

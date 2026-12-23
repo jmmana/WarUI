@@ -117,6 +117,8 @@ export const WarLineChart = defineComponent({
       event instanceof CustomEvent,
     'a11y-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'axis-domain-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'data-issue': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'series-state-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
@@ -176,6 +178,9 @@ export const WarLineChart = defineComponent({
           },
           'on:war-a11y-warning': (event: CustomEvent<unknown>) => {
             emit('a11y-warning', event);
+          },
+          'on:war-axis-domain-change': (event: CustomEvent<unknown>) => {
+            emit('axis-domain-change', event);
           },
           'on:war-data-issue': (event: CustomEvent<unknown>) => {
             emit('data-issue', event);

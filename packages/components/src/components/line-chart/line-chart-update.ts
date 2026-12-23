@@ -60,6 +60,7 @@ function resolveChartData(chart: LineChartHost): void {
     palette: chart.palette,
     colorAssignment: chart.colorAssignment,
     categoryOrder: chart.xAxis?.categoryOrder ?? 'data',
+    isReversed: chart.xAxis?.reverse === true,
     hidden: chart.hiddenIds,
     seriesName: (n) => chart.localize.message('lineChartSeriesN', { n }),
   });

@@ -211,7 +211,9 @@ export function getDomain(
     y.tickCount ?? Math.max(2, Math.round((chart.chartHeight - 80) / 48));
   if (isAxisStyled(chart)) {
     const part = getLinePart(chart, 'axis');
-    if (part) return part.getAxisDomain(values, y, count, chart);
+    // The height of the last draw; none before the first.
+    const height = chart.plot.height || undefined;
+    if (part) return part.getAxisDomain(values, y, count, chart, height);
     // No labels on the wrong scale while the code is on its way.
     if (isScalePending(chart)) return { min: 0, max: 1, step: 1, ticks: [] };
   }

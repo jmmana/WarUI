@@ -4,7 +4,9 @@ import { devWarn } from '../../../base/dev-warn.js';
 import type { Domain } from '../line-chart-core-types.js';
 import { getNiceDomain } from '../line-chart-scale.js';
 import type { WarLineChartYAxis } from '../line-chart-types.js';
+import { getAxisValues } from './value-axis-bounds.js';
 import { getLogDomain } from './value-axis-log.js';
+import { applyTickSpacing } from './value-axis-spacing.js';
 import {
   applyLinearTicks,
   applyTickInterval,
@@ -14,44 +16,25 @@ import {
   getSteps,
 } from './value-axis-steps.js';
 
-/** The bounds after `softMin`, `softMax` and `padding`; a hard bound stays as set. */
-function getBounds(
-  values: readonly number[],
-  axis: WarLineChartYAxis,
-): { values: number[]; min: number | undefined; max: number | undefined } {
-  const { min, max } = axis;
-  const all = values.filter(Number.isFinite);
-  if (axis.extendToTicks)
-    all.push(...(axis.tickValues ?? []).filter(Number.isFinite));
-  for (const soft of [axis.softMin, axis.softMax])
-    if (soft !== undefined && Number.isFinite(soft)) all.push(soft);
-  const share = axis.padding && axis.padding > 0 ? axis.padding : 0;
-  if (share && all.length) {
-    const low = Math.min(...all);
-    const high = Math.max(...all);
-    const extra = (high - low) * share;
-    all.push(low - extra, high + extra);
-  }
-  return { values: all, min, max };
-}
-
 /** A linear or symlog axis. */
 function getLinearDomain(
   values: readonly number[],
   axis: WarLineChartYAxis,
   count: number,
 ): Domain {
-  const bounds = getBounds(values, axis);
-  const domain = getNiceDomain(bounds.values, {
-    ...(bounds.min !== undefined && { min: bounds.min }),
-    ...(bounds.max !== undefined && { max: bounds.max }),
-    includeZero: axis.includeZero ?? false,
+  const { min, max } = axis;
+  const domain = getNiceDomain(values, {
+    ...(min !== undefined && { min }),
+    ...(max !== undefined && { max }),
+    // A `baseline` takes the place of zero.
+    includeZero: (axis.baseline === undefined && axis.includeZero) || false,
     tickCount: axis.tickCount ?? count,
   });
-  if (axis.nice === false && bounds.values.length) {
-    const ends = axis.includeZero ? [0, ...bounds.values] : bounds.values;
-    domain.min = bounds.min ?? Math.min(...ends);
-    domain.max = bounds.max ?? Math.max(...ends);
+  if (axis.nice === false && values.length) {
+    const ends =
+      axis.includeZero && axis.baseline === undefined ? [0, ...values] : values;
+    domain.min = min ?? Math.min(...ends);
+    domain.max = max ?? Math.max(...ends);
     if (domain.max <= domain.min) domain.max = domain.min + 1;
     domain.ticks = getSteps(domain.min, domain.max, domain.step);
   }
@@ -104,18 +87,32 @@ function getNumericDomain(
 
 /** The domain, ticks and mapping of a value axis; `owner` is warned only once. */
 export function getAxisDomain(
-  values: readonly number[],
+  data: readonly number[],
   options: WarLineChartYAxis,
   count: number,
   owner: object = options,
+  plotHeight?: number,
 ): Domain {
   const axis = getOrderedAxis(options);
+  const values = getAxisValues(data, axis, plotHeight);
   let domain: Domain;
   if (axis.type === 'log') {
+    // The values at or below 0 are still told to the log axis, which warns.
     domain = getLogDomain(values, axis, owner);
     applyLinearTicks(domain, count);
     applyTickValues(domain, axis);
   } else domain = getNumericDomain(values, axis, count);
+  if (plotHeight) applyTickSpacing(domain, axis, plotHeight);
+  if (axis.overflow === 'clamp') domain.clamp = true;
   if (axis.reverse) domain.reverse = true;
   return domain;
+}
+
+/** True when the domain depends on how tall the plot is. */
+export function isPlotSized(axis: WarLineChartYAxis | undefined): boolean {
+  const padding = axis?.padding;
+  return Boolean(
+    axis?.minTickSpacing ||
+    (typeof padding === 'object' && padding.unit === 'pixel'),
+  );
 }

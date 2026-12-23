@@ -54,8 +54,9 @@ export function getAxisRoom(
   width: number,
   height: number,
 ): AxisRoom {
+  const isKept = chart.y2Axis?.keepWhenEmpty;
   const hasSecond = chart.resolved.series.some(
-    (s) => s.visible && s.axis === 'y2',
+    (s) => (s.visible || isKept) && s.axis === 'y2',
   );
   const first = getTitle(chart.yAxis?.title);
   const second = hasSecond ? getTitle(chart.y2Axis?.title) : undefined;
@@ -75,6 +76,13 @@ export function getAxisRoom(
     y2,
     x,
   };
+}
+
+/** The colour of the first visible series of an axis, for `colorLink`. */
+export function getLinkedStyle(chart: LineChartHost, axis: 'y' | 'y2') {
+  const options = axis === 'y' ? chart.yAxis : chart.y2Axis;
+  const first = chart.resolved.series.find((s) => s.visible && s.axis === axis);
+  return options?.colorLink && first ? `fill:${first.color}` : nothing;
 }
 
 /** A title as text lines. */

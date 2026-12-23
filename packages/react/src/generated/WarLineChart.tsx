@@ -91,6 +91,7 @@ export interface WarLineChartProps extends Omit<
   | 'onAnimationStart'
   | 'onAnimationEnd'
   | 'onA11yWarning'
+  | 'onAxisDomainChange'
   | 'onDataIssue'
   | 'onSeriesStateChange'
 > {
@@ -126,6 +127,7 @@ export interface WarLineChartProps extends Omit<
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
   onA11yWarning?: (event: CustomEvent<unknown>) => void;
+  onAxisDomainChange?: (event: CustomEvent<unknown>) => void;
   onDataIssue?: (event: CustomEvent<unknown>) => void;
   onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
 }
@@ -165,6 +167,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onAnimationStart,
       onAnimationEnd,
       onA11yWarning,
+      onAxisDomainChange,
       onDataIssue,
       onSeriesStateChange,
       ...attributes
@@ -221,6 +224,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onA11yWarning?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-a11y-warning', handleonA11yWarning);
+      const handleonAxisDomainChange = (event: Event) => {
+        onAxisDomainChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-axis-domain-change', handleonAxisDomainChange);
       const handleonDataIssue = (event: Event) => {
         onDataIssue?.(event as CustomEvent<unknown>);
       };
@@ -237,6 +244,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);
         node.removeEventListener('war-a11y-warning', handleonA11yWarning);
+        node.removeEventListener(
+          'war-axis-domain-change',
+          handleonAxisDomainChange,
+        );
         node.removeEventListener('war-data-issue', handleonDataIssue);
         node.removeEventListener(
           'war-series-state-change',

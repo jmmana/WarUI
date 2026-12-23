@@ -2,7 +2,11 @@ import { nothing, svg, type TemplateResult } from 'lit';
 import { LEGEND_HEIGHT } from './line-chart-constants.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type { ResolvedSeries } from './line-chart-core-types.js';
-import { getXLabel, getYLabel } from './line-chart-label-text.js';
+import {
+  getXLabel,
+  getYLabel,
+  secondDomains,
+} from './line-chart-label-text.js';
 import { getDomain, getStackTops } from './line-chart-point-data.js';
 import {
   renderGridLines,
@@ -16,6 +20,16 @@ import { isAxisStyled, isScalePending } from './line-chart-records.js';
 /** Geometry and series lists shared by the parts of one line chart render. */
 export type LineScene = ReturnType<typeof createScene>;
 
+/** True when no visible series is on the first axis and it may be left out. */
+export function isFirstAxisUnused(chart: LineChartHost): boolean {
+  const visible = chart.resolved.series.filter((s) => s.visible);
+  return (
+    !chart.yAxis?.keepWhenEmpty &&
+    visible.length > 0 &&
+    !visible.some((s) => s.axis === 'y')
+  );
+}
+
 /** True when markers are drawn on a canvas instead of SVG. */
 function isCanvasRenderer(
   chart: LineChartHost,
@@ -28,6 +42,8 @@ function isCanvasRenderer(
     (root.renderer === 'auto' && total > (root.canvasThreshold ?? 2000))
   );
 }
+
+export { renderAxes } from './line-chart-axes.js';
 
 /** Maps a category index to its x position; `edge` puts the first and last on the plot edges. */
 function createXScale(
@@ -44,6 +60,23 @@ function createXScale(
       : left + ((i + 0.5) * width) / Math.max(1, count);
 }
 
+/** The category labels laid out by the axis part, when its options ask for it. */
+function getLaidOutLabels(
+  chart: LineChartHost,
+  part: ReturnType<typeof getAxisPart>,
+  texts: readonly string[],
+  room: { width: number; box: { left: number; pw: number } },
+) {
+  const labels = chart.xAxis?.labels;
+  if (!part || !labels || !part.isCategoryLaidOut(labels)) return undefined;
+  const { width, box } = room;
+  return part.getCategoryLayout(
+    texts,
+    { width, left: box.left, plot: box.pw },
+    labels,
+  );
+}
+
 /** Label texts and plot box of one render. */
 function measurePlot(
   chart: LineChartHost,
@@ -58,11 +91,30 @@ function measurePlot(
   );
   const xLen = Math.max(0, ...xTexts.map((t) => t.length));
   const yLen = Math.max(0, ...yTexts.map((t) => t.length));
-  const room = getAxisPart(chart)?.getAxisRoom(chart, width, height);
+  const part = getAxisPart(chart);
+  const room = part?.getAxisRoom(chart, width, height);
   const size = { W: width, H: height, yLen, xLen, rot };
-  const box = resolvePlotBox(chart, size, room);
+  let box = resolvePlotBox(chart, size, room);
   const gaps = room ?? { x: 0, y: 0, y2: 0 };
-  return { rot, xLen, xTexts, yTexts, gaps, ...box };
+  const layout = getLaidOutLabels(chart, part, xTexts, { width, box });
+  if (layout) {
+    // The labels take the place of the single straight row.
+    const bottom = (room?.bottom ?? 0) + layout.height - 14;
+    const sides = { left: 0, right: 0, top: 0, ...room, bottom };
+    box = resolvePlotBox(chart, { ...size, rot: 0 }, sides);
+  }
+  return { rot, xLen, xTexts, yTexts, gaps, layout, ...box };
+}
+
+/** The value domain and plot box; pixel padding and tick spacing need a second pass. */
+function measureSizedPlot(chart: LineChartHost, width: number, height: number) {
+  let domain = getDomain(chart);
+  let plot = measurePlot(chart, domain, width, height);
+  if (getAxisPart(chart)?.isPlotSized(chart.yAxis)) {
+    domain = getDomain(chart);
+    plot = measurePlot(chart, domain, width, height);
+  }
+  return { domain, plot };
 }
 
 /** True when another series is emphasised, or this one was dimmed by `setSeriesState`. */
@@ -90,9 +142,8 @@ export function createScene(chart: LineChartHost) {
   const width = chart.chartWidth;
   const showLegend = chart.legendVisible && chart.resolved.series.length > 0;
   const height = chart.chartHeight - (showLegend ? LEGEND_HEIGHT : 0);
-  const domain = getDomain(chart);
   const cats = chart.resolved.categories;
-  const plot = measurePlot(chart, domain, width, height);
+  const { domain, plot } = measureSizedPlot(chart, width, height);
   const { left, top, pw, ph } = plot;
   const xAt = createXScale(
     cats.length,
@@ -102,6 +153,9 @@ export function createScene(chart: LineChartHost) {
   );
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
+  // For the table and tooltip.
+  if (domain2) secondDomains.set(chart, domain2);
+  const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);
   // The emphasised series paints last, so it is on top.
   // No series on a scale that is still to come.
@@ -120,6 +174,7 @@ export function createScene(chart: LineChartHost) {
     showLegend,
     domain,
     domain2,
+    isFirstUnused,
     cats,
     xAt,
     yAt,
@@ -144,8 +199,12 @@ export function renderGrids(scene: LineScene): {
   const { chart, domain, cats, xAt, yAt } = scene;
   const yGrid = { visible: true, ...chart.yAxis?.grid };
   const xGrid = { visible: false, ...chart.xAxis?.grid };
+  // With every series on the second axis, the grid follows that one.
+  const { domain2, yAt2, isFirstUnused } = scene;
+  const rows =
+    isFirstUnused && domain2 ? domain2.ticks.map(yAt2) : domain.ticks.map(yAt);
   const gridY = yGrid.visible
-    ? renderGridLines(chart, 'y', domain.ticks.map(yAt), yGrid, chart.plot)
+    ? renderGridLines(chart, 'y', rows, yGrid, chart.plot)
     : nothing;
   const gridX = xGrid.visible
     ? renderGridLines(
@@ -157,49 +216,6 @@ export function renderGrids(scene: LineScene): {
       )
     : nothing;
   return { gridY, gridX };
-}
-
-/** Left value axis, with its tick labels. */
-function renderYAxis(scene: LineScene) {
-  const { chart, domain, visible, left, top, ph, yAt, yTexts, gaps } = scene;
-  if (visible.length && !visible.some((s) => s.axis === 'y')) return nothing;
-  return svg`<g class="axis axis-y" part="axis" aria-hidden="true">
-  ${chart.yAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left} y1=${top} y2=${top + ph}></line>`}
-      ${domain.ticks.map((t, i) => svg`<text x=${left - 8 - gaps.y} y=${yAt(t)} dy="0.35em" text-anchor="end">${yTexts[i]}</text>`)}</g>`;
-}
-
-/** Right value axis of the series on `y2`. */
-function renderSecondYAxis(scene: LineScene) {
-  const { chart, domain2, left, top, pw, ph, yAt2, gaps } = scene;
-  if (!domain2) return nothing;
-  return svg`<g class="axis axis-y2" part="axis" aria-hidden="true" data-axis="y2">
-  ${chart.y2Axis?.line === false ? nothing : svg`<line class="axis-line" x1=${left + pw} x2=${left + pw} y1=${top} y2=${top + ph}></line>`}
-      ${domain2.ticks.map((t, i) => svg`<text x=${left + pw + 6 + gaps.y2} y=${yAt2(t)} dy="0.35em" text-anchor="start">${getYLabel(chart, t, i, domain2)}</text>`)}</g>`;
-}
-
-/** Bottom category axis, skipping labels that would overlap. */
-function renderXAxis(scene: LineScene) {
-  const { cats, rot, xLen, xTexts, left, top, pw, ph, xAt } = scene;
-  const slot = cats.length ? pw / cats.length : pw;
-  const skip = rot === 0 ? Math.max(1, Math.ceil((xLen * 6.4 + 8) / slot)) : 1;
-  const base = top + ph;
-  const under = base + scene.gaps.x;
-  return svg`<g class="axis axis-x" part="axis" aria-hidden="true">
-  ${scene.chart.xAxis?.line === false ? nothing : svg`<line class="axis-line" x1=${left} x2=${left + pw} y1=${base} y2=${base}></line>`}
-      ${cats.map((_, i) => {
-        if (i % skip) return nothing;
-        const x = xAt(i);
-        const text = xTexts[i];
-        if (!rot)
-          return svg`<text x=${x} y=${under + 16} text-anchor="middle">${text}</text>`;
-        const anchor = rot < 0 ? 'end' : 'start';
-        return svg`<text x=${x} y=${under + 10} dy="0.35em" text-anchor=${anchor} transform=${`rotate(${rot} ${x} ${under + 10})`} data-rotation=${rot}>${text}</text>`;
-      })}</g>`;
-}
-
-/** Both value axes and the category axis. */
-export function renderAxes(scene: LineScene) {
-  return [renderYAxis(scene), renderSecondYAxis(scene), renderXAxis(scene)];
 }
 
 /** Gradient and clip id of one series, safe to use in an SVG reference. */

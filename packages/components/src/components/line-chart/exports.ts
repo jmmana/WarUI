@@ -21,6 +21,8 @@ export {
   type WarLineChartSize,
   type WarLineChartTooltip,
   type WarLineChartLineStyle,
+  type WarLineChartPadding,
+  type WarLineChartStripes,
   type WarLineChartTickStyle,
   type WarLineChartMinorTicks,
   type WarLineChartAxisTitle,
