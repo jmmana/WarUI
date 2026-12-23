@@ -26,6 +26,12 @@ async function create(props: Record<string, unknown> = {}) {
   return { picker, root, months };
 }
 
+/** Months the list scrolls over: those drawn plus those the spacers stand for. */
+const length = (root: ShadowRoot) =>
+  [...root.querySelectorAll<HTMLElement>('.months > div:not(.month)')].reduce(
+    (sum, spacer) => sum + parseFloat(spacer.style.height) / 288,
+    root.querySelectorAll('.month').length,
+  );
 afterEach(() => document.body.replaceChildren());
 
 describe('scroll mode month list in mode "date"', () => {
@@ -35,7 +41,7 @@ describe('scroll mode month list in mode "date"', () => {
     expect(months()[0]).toBe('March 2024');
   });
 
-  it('keeps every month without virtualize', async () => {
+  it('keeps every month of a short list without virtualize', async () => {
     const { months } = await create({ scrollMonths: 24 });
     expect(months()).toHaveLength(24);
   });
@@ -52,9 +58,9 @@ describe('scroll mode month list in mode "date"', () => {
   });
 
   it('reaches the max month past the default length', async () => {
-    const { months } = await create({ max: '2025-12-31' });
-    expect(months().at(-1)).toBe('December 2025');
-    expect(months()).toHaveLength(22);
+    const { root } = await create({ max: '2025-12-31' });
+    // March 2024 to December 2025.
+    expect(length(root)).toBe(22);
   });
 
   it('moves the start for a jump before it', async () => {
@@ -64,9 +70,10 @@ describe('scroll mode month list in mode "date"', () => {
   });
 
   it('adds months for a jump past the end', async () => {
-    const { picker, months } = await create({ scrollMonths: 3 });
+    const { picker, root } = await create({ scrollMonths: 3 });
     picker.scrollToMonth('2024-09-01');
-    await vi.waitFor(() => expect(months().at(-1)).toBe('September 2024'));
+    // March to September.
+    await vi.waitFor(() => expect(length(root)).toBe(7));
   });
 
   it('does not move past min for a jump', async () => {
@@ -74,6 +81,28 @@ describe('scroll mode month list in mode "date"', () => {
     picker.scrollToMonth('2020-01-01');
     await picker.updateComplete;
     expect(months()[0]).toBe('February 2024');
+  });
+
+  const birth = { value: '2026-03-15', min: '1900-01-01' };
+
+  it('holds every month of a two century range', async () => {
+    const { root, months } = await create({ ...birth, max: '2100-12-31' });
+    expect(months()).toContain('March 2026');
+    expect(length(root)).toBe(201 * 12);
+    expect(months().length).toBeLessThan(6);
+  });
+
+  it('holds the selected month with a far min and no max', async () => {
+    const { root, months } = await create(birth);
+    expect(months()).toContain('March 2026');
+    // 126 years and two months before it, then the default length.
+    expect(length(root)).toBe(126 * 12 + 2 + 12);
+  });
+
+  it('draws only the window of a long range without virtualize', async () => {
+    const { months } = await create({ min: '2000-01-01', max: '2030-12-31' });
+    expect(months().length).toBeLessThan(6);
+    expect(months()).toContain('March 2024');
   });
 
   it('leaves other modes as they were', async () => {

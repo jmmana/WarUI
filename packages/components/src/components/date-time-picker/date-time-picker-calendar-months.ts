@@ -28,9 +28,11 @@ function renderListMonth(host: DateTimePickerHost, month: number, index: number,
 /** Executes renderScrollMonths for WarDateTimePicker. */
 export function renderScrollMonths(host: DateTimePickerHost) {
   const visible = Math.ceil(host.scrollViewport / host.monthPx) || 1;
+  const single = host.mode === 'date';
+  // In mode "date" a list longer than `scrollMonths` is always windowed.
   const getWindow = () => {
     const total = getScrollTotal(host);
-    return host.virtualize
+    return host.virtualize || (single && total > (host.scrollMonths || 12))
       ? virtualWindow(
           host.scrollTopMonth,
           visible,
@@ -39,7 +41,6 @@ export function renderScrollMonths(host: DateTimePickerHost) {
         )
       : { start: 0, end: total, count: total };
   };
-  const single = host.mode === 'date';
   if (single) {
     const before = getWindow();
     syncMonthList(host, (index) => index >= before.start && index < before.end);
@@ -47,8 +48,8 @@ export function renderScrollMonths(host: DateTimePickerHost) {
   const p = wallParts((host.scrollBase ??= host.cursor));
   const total = getScrollTotal(host);
   const win = getWindow();
-  // In mode "date" only the window is in the DOM, between two spacers.
-  const compact = single && !!host.virtualize;
+  // There only the window is in the DOM, between two spacers.
+  const compact = single && win.end - win.start < total;
   const space = (months: number) =>
     html`<div style="flex:none;height:${months * host.monthPx}px"></div>`;
   const from = compact ? win.start : 0;

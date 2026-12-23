@@ -156,7 +156,8 @@ export function handleMonthsScroll(host: DateTimePickerHost, event: Event): void
   if (
     host.infiniteScroll &&
     top + visible + 2 >= getScrollTotal(host) &&
-    getScrollTotal(host) < 1200
+    // Mode "date" may already be longer than that: its list can start at `min`.
+    getScrollTotal(host) < (host.mode === 'date' ? 12_000 : 1200)
   )
     host.scrollExtra += 12;
   host.requestUpdate();

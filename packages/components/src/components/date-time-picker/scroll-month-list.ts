@@ -61,7 +61,8 @@ export function syncMonthList(host: DateTimePickerHost, shown: (index: number) =
   const wanted = Math.min(Math.max(Math.trunc(host.scrollMonths || 12), 1), 1200);
   if (max !== undefined) {
     const total = getMonthNumber(host.model!.toWall(max)) - first + 1;
-    host.scrollExtra = Math.min(Math.max(total, 1), 1200) - wanted;
+    // A thousand years: far inside what a browser lays out in one element.
+    host.scrollExtra = Math.min(Math.max(total, 1), 12_000) - wanted;
   } else if (fresh) host.scrollExtra = index;
   else if (index >= wanted + host.scrollExtra) host.scrollExtra = index - wanted + 1;
   if (fresh || back || (moved && !shown(index)))

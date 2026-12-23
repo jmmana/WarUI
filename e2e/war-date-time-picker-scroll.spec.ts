@@ -117,3 +117,37 @@ test('a popup opens on the selected month every time', async ({ page }) => {
   await show();
   await atTop(page, 'March 2024');
 });
+
+test('a two century range: ends, jumps and a small page', async ({ page }) => {
+  await mount(page);
+  await page.evaluate(() =>
+    Object.assign(document.querySelector('war-date-time-picker')!, {
+      virtualize: false,
+      min: '1900-01-01',
+      max: '2100-12-31',
+    }),
+  );
+  await atTop(page, 'March 2024');
+  expect((await read(page)).months).toBeLessThanOrEqual(5);
+  await scroll(page, 0);
+  await atTop(page, 'January 1900');
+  await scroll(page, 10_000_000);
+  await expect(page.locator('.month-title').last()).toHaveText('December 2100');
+  // The browser kept the whole height: 2412 months of 288px.
+  const height = await page.evaluate(
+    () =>
+      document
+        .querySelector('war-date-time-picker')!
+        .shadowRoot!.querySelector('.months')!.scrollHeight,
+  );
+  expect(height).toBe(2412 * 288);
+  await page.evaluate(() =>
+    (
+      document.querySelector('war-date-time-picker') as unknown as {
+        scrollToMonth(day: string): void;
+      }
+    ).scrollToMonth('1985-06-15'),
+  );
+  await atTop(page, 'June 1985');
+  expect((await read(page)).months).toBeLessThanOrEqual(5);
+});
