@@ -66,6 +66,11 @@ export interface WorkflowStepType {
   readonly properties?: Readonly<Record<string, WorkflowField>>;
 }
 
+export interface WorkflowPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface WorkflowStep {
   readonly id: string;
   /** The `id` of a step type. */
@@ -74,6 +79,8 @@ export interface WorkflowStep {
   readonly properties?: Readonly<Record<string, unknown>>;
   /** Branch names of this step; they replace the outputs of its type. */
   readonly branches?: readonly WorkflowPort[];
+  /** Where the user put the step; without it the layout places it. */
+  readonly position?: WorkflowPoint;
   /** False keeps the user and `deleteElements()` from removing the step. */
   readonly deletable?: boolean;
   /** False keeps it out of the selection. */
@@ -136,6 +143,7 @@ export type WorkflowChangeReason =
   | 'paste'
   | 'cut'
   | 'rename'
+  | 'move'
   | 'undo'
   | 'redo';
 
@@ -194,7 +202,17 @@ export interface WorkflowOptions {
   readonly danglingEdgePolicy?: WorkflowDanglingEdgePolicy;
   readonly bridgeStrategy?: WorkflowBridgeStrategy;
   readonly labelEditing?: WorkflowLabelEditing;
+  readonly clipboard?: {
+    /** How far a paste lands from what was copied; 24 and 24 by default. */
+    readonly pasteOffset?: WorkflowPoint;
+    /** False keeps every paste at one offset; by default each goes further. */
+    readonly cascade?: boolean;
+    /** Names a pasted step; a taken id gets a number. */
+    readonly idGenerator?: (originalId: string, type: string) => string;
+  };
   readonly history?: {
+    /** False records nothing, so there is nothing to undo. */
+    readonly enabled?: boolean;
     /** Replaces the label of an entry. */
     readonly describe?: (entry: WorkflowHistoryEntry) => string;
   };

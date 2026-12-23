@@ -60,6 +60,8 @@ const watchWidth = createWidthWatcher();
  * @fires {CustomEvent<{id: string, label: string, previous: string}>} war-label-edit-commit - A label changed.
  * @fires {CustomEvent<{id: string}>} war-label-edit-cancel - The editor closed without a change.
  * @fires {CustomEvent<{undo: number, redo: number}>} war-history-change - An edit was recorded, undone or redone.
+ * @fires {CustomEvent<{ids: string[]}>} war-copy - Steps were copied to the clipboard.
+ * @fires {CustomEvent<{ids: Record<string, string>}>} war-paste - Steps were pasted: each original id and its new one.
  * @fires {CustomEvent<{label: string}>} war-transaction-commit - A transaction was recorded.
  * @fires {CustomEvent<{label: string}>} war-transaction-rollback - A transaction was undone.
  */

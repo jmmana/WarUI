@@ -100,7 +100,7 @@ function renderNodeSlot(node: DiagramNode) {
 
 /** Room kept between the HTML of a connection and a box. */
 const CLEARANCE = 12;
-const FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8];
+const FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
 
 /** The middle of a route or, when a box covers it, the nearest point that is free. */
 function computeEdgePlace(host: DiagramHost, route: DiagramRoute) {

@@ -11,7 +11,12 @@ import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 const searches = new WeakMap<WarWorkflowDesigner, string>();
 
 function renderButton(label: string, disabled: boolean, run: () => void) {
-  return html`<button type="button" ?disabled=${disabled} @click=${run}>
+  return html`<button
+    type="button"
+    ?disabled=${disabled}
+    aria-disabled=${disabled ? 'true' : 'false'}
+    @click=${run}
+  >
     ${label}
   </button>`;
 }
@@ -33,10 +38,10 @@ function renderToolbar(
       host.isLocked
         ? nothing
         : [
-            renderButton(t('workflowUndo'), !editing.history.canUndo, () =>
+            renderButton(t('workflowUndo'), !editing.canUndo, () =>
               editing.undo(),
             ),
-            renderButton(t('workflowRedo'), !editing.history.canRedo, () =>
+            renderButton(t('workflowRedo'), !editing.canRedo, () =>
               editing.redo(),
             ),
             renderButton(t('workflowCopy'), !host.selectedIds.length, () =>
