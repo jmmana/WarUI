@@ -4,13 +4,11 @@ import { applyPaneTabs } from '../markdown-editor-pane-tabs.js';
 import { renderDivider, renderPreviewPane } from '../markdown-editor-view-preview-pane.js';
 import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
 import { renderPreview as updatePreview } from '../markdown-editor-view-preview-update.js';
-import { applySplitRatio } from '../markdown-editor-view-split.js';
 
 export {
   renderPreviewNow,
   isRendering,
 } from '../markdown-editor-view-preview-update.js';
-export { markdownSplitStyles as styles } from '../markdown-editor-view-split.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
 export {
@@ -23,7 +21,6 @@ export function renderPreview(
   editor: MarkdownEditorHost,
   changed: Map<PropertyKey, unknown>,
 ): void {
-  applySplitRatio(editor);
   applyPaneTabs(editor);
   updatePreview(editor, changed);
 }

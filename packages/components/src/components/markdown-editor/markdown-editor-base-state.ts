@@ -71,8 +71,13 @@ export class MarkdownEditorStateBase extends WarElement {
 
   get currentSplitRatio(): number {
     const host = getMarkdownEditorHost(this);
+    const internals = getMarkdownEditorInternals(this);
+    // A server render has no connection, so nothing has read the default yet.
+    const own = internals.initialised
+      ? internals.splitInternal
+      : (host.defaultSplitRatio ?? internals.splitInternal);
     return mdClamp(
-      host.splitRatio ?? getMarkdownEditorInternals(this).splitInternal,
+      host.splitRatio ?? own,
       0.1,
       0.9,
     );

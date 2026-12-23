@@ -15,11 +15,12 @@ const tick = () => new Promise((done) => setTimeout(done, 20));
 const make = () =>
   mdMake({ mode: 'split', resizable: true, defaultValue: 'a\n\nb' });
 
-it('stays editable with no divider when the views fail, then recovers', async () => {
+it('stays editable with no working divider when the views fail, then recovers', async () => {
   views.load = () => Promise.reject(new Error('offline'));
   const el = await make();
   await tick();
-  expect(mdPart(el, '.divider')).toBeNull();
+  // Its room stays, but it is not a control.
+  expect(mdPart(el, '[role="separator"]')).toBeNull();
   expect(el.sourceToPreview(0)).toBeNull();
   expect(el.previewToSource(el)).toBeNull();
   await mdType(el, 'typed');
