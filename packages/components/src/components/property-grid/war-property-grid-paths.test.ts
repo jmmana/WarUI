@@ -84,15 +84,15 @@ describe('PROP-A01-F06 deep paths', () => {
 
   it('throws for a missing parent unless createMissing', async () => {
     const grid = await createGrid({ value: create() });
-    await expect(grid.setProperty('style.fill.color', 'red')).rejects.toThrow(
+    await expect(grid.setProperty('style.fill.color', 'accent')).rejects.toThrow(
       'createMissing',
     );
     expect(
-      await grid.setProperty('style.fill.color', 'red', {
+      await grid.setProperty('style.fill.color', 'accent', {
         createMissing: true,
       }),
     ).toBe(true);
-    expect(grid.getProperty('style.fill.color')).toBe('red');
+    expect(grid.getProperty('style.fill.color')).toBe('accent');
   });
 
   it('expands to a very deep path and stays open after focus', async () => {
