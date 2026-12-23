@@ -1,6 +1,7 @@
 /** Error block with a custom template or tooltip, the limit hint and server-error chip marks. */
 import { css, html, nothing } from 'lit';
 import type { WarFeatureController } from '../../../base/features.js';
+import { getLocalText } from '../ms-i18n.js';
 import type { MultiSelectHost } from '../multi-select-host.js';
 
 export const styles = css`
@@ -32,9 +33,7 @@ function renderLimitHint(host: MultiSelectHost) {
   const count = host.model.values.length;
   if (host.maxBehavior !== 'block' || max === undefined || count < max)
     return nothing;
-  const text = (host.locale || '').startsWith('es')
-    ? `${count} de ${max} seleccionados`
-    : `${count} of ${max} selected`;
+  const text = getLocalText(host, 'limit', { count, max });
   return html`<div part="limit-hint" role="status">${text}</div>`;
 }
 

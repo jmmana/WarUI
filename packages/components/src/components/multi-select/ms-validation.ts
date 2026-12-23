@@ -32,15 +32,6 @@ export const MULTI_SELECT_ERROR_MESSAGES: Record<string, string> = {
   failed: 'The selection could not be checked.',
 };
 
-export const MULTI_SELECT_ERROR_MESSAGES_ES: Record<string, string> = {
-  required: 'Seleccione al menos una opción.',
-  min: 'Seleccione al menos {n} opciones.',
-  max: 'Seleccione como máximo {n} opciones.',
-  orphan: 'Algunos valores seleccionados ya no están disponibles.',
-  pending: 'Comprobando…',
-  failed: 'No se pudo comprobar la selección.',
-};
-
 /** Message of an error key with developer overrides and `{n}` tokens (A15-F05). */
 export function multiSelectErrorMessage(
   key: string,
@@ -97,7 +88,7 @@ export function getSafeValidator(validate: MultiSelectValidator): MultiSelectVal
       return issue ? { ...issue, message: String(issue.message) } : issue;
     } catch (error) {
       console.warn('war-multi-select: a validator threw', error);
-      return { key: 'validator', message: MULTI_SELECT_ERROR_MESSAGES['failed']! };
+      return { key: 'validator', message: '' };
     }
   };
 }
@@ -137,7 +128,7 @@ export class MultiSelectAsyncRunner {
         validators.map((v) =>
           v(values, ctx, controller.signal).catch(() => ({
             key: 'failed',
-            message: MULTI_SELECT_ERROR_MESSAGES['failed']!,
+            message: '',
           })),
         ),
       );

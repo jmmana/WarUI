@@ -12,6 +12,14 @@ export const MS_EN: MsMessages = {
   'results.one': '{n} result available',
   'results.other': '{n} results available',
   overflow: '{n} more selected, show all',
+  limit: '{count} of {max} selected',
+  'error.required': 'Please select at least one option.',
+  'error.min': 'Select at least {n} options.',
+  'error.max': 'Select at most {n} options.',
+  'error.orphan': 'Some selected values are no longer available.',
+  'error.pending': 'Checking…',
+  'error.failed': 'The selection could not be checked.',
+  'error.validator': 'The selection could not be checked.',
 };
 
 export const MS_ES: MsMessages = {
@@ -25,6 +33,14 @@ export const MS_ES: MsMessages = {
   'results.one': '{n} resultado disponible',
   'results.other': '{n} resultados disponibles',
   overflow: '{n} más seleccionados, mostrar todos',
+  limit: '{count} de {max} seleccionados',
+  'error.required': 'Seleccione al menos una opción.',
+  'error.min': 'Seleccione al menos {n} opciones.',
+  'error.max': 'Seleccione como máximo {n} opciones.',
+  'error.orphan': 'Algunos valores seleccionados ya no están disponibles.',
+  'error.pending': 'Comprobando…',
+  'error.failed': 'No se pudo comprobar la selección.',
+  'error.validator': 'No se pudo comprobar la selección.',
 };
 
 /** Locale chain: `es-MX` falls back to `es`, then to the default locale. */
@@ -177,4 +193,17 @@ export function msDirection(localeOrText: string): 'ltr' | 'rtl' {
   const rtlLang = /^(ar|he|fa|ur|ps|sd|yi|dv|ug)(-|$)/i;
   if (rtlLang.test(localeOrText)) return 'rtl';
   return /[֐-ࣿ]/.test(localeOrText) ? 'rtl' : 'ltr';
+}
+
+/** A built-in text in the field's language; `messages` entries replace it. */
+export function getLocalText(
+  host: { locale: string; messages: Readonly<Record<string, string>> | undefined },
+  key: string,
+  params: Record<string, string | number> = {},
+): string {
+  const locale = host.locale || 'en';
+  const override = host.messages?.[key];
+  return override === undefined
+    ? new MsI18n(locale).t(key, params)
+    : msInterpolate(override, params, locale);
 }

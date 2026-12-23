@@ -66,6 +66,8 @@ export class MultiSelectPropsRuntimeState extends MultiSelectPropsTemplatesGestu
 
   private customMessage = '';
 
+  private isAsyncStopped = false;
+
   private readonly uid = `war-multi-select-${++nextId}`;
 
   private optionModel = new OptionModel<unknown>([]);

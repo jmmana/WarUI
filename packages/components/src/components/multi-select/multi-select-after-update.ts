@@ -101,7 +101,9 @@ export function syncFormValidity(host: MultiSelectHost, changed: PropertyValues<
     changed.has('siblings') ||
     changed.has('errorMessages') ||
     changed.has('allowOrphans') ||
-    changed.has('submitValue')
+    changed.has('submitValue') ||
+    changed.has('locale') ||
+    changed.has('messages')
   ) {
     if (changed.has('value') && host.serverErrorClearOn === 'change')
       host.serverIssues = [];

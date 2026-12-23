@@ -102,6 +102,8 @@ import { ensureLoaded } from './multi-select-data-source.js';
  * @csspart match - The highlighted part of an option label.
  * @csspart group - Wrapper of one group of options.
  * @csspart group-label - Heading of a group.
+ * @csspart pending - The "Checking…" text while async validators run.
+ * @csspart limit-hint - The "2 of 2 selected" text under `max-behavior="block"`.
  * @csspart status - Visually hidden live region.
  * @cssprop --war-multi-select-max-height - Height of the popup before it scrolls.
  */

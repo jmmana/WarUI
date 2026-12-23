@@ -3,7 +3,7 @@ import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectConformance } from './ms-quality.js';
 import { multiSelectIsDirty, multiSelectRestoreValues } from './ms-validation.js';
 import { afterStateChange } from './multi-select-open-state.js';
-import { getItemOfValue } from './multi-select-validation.js';
+import { getErrorText, getItemOfValue } from './multi-select-validation.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 import { setInternalsValidity } from '../../functions/form/set-internals-validity.js';
 
@@ -141,7 +141,15 @@ function syncValidity(host: MultiSelectHost): void {
   const issues = host.errors.filter(
     (issue) => host.serverErrorClearOn !== 'submit' || !host.serverIssues.includes(issue),
   );
-  if (issues.length === 0) setInternalsValidity(host.internals, {});
+  // A running check blocks the submit without making the field look wrong.
+  if (issues.length === 0 && host.asyncRunner.pending)
+    setInternalsValidity(
+      host.internals,
+      { customError: true },
+      getErrorText(host, 'pending'),
+      host.input ?? undefined,
+    );
+  else if (issues.length === 0) setInternalsValidity(host.internals, {});
   else if (issues[0]?.key === 'required')
     setInternalsValidity(
       host.internals,

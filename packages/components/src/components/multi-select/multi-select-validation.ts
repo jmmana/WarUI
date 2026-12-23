@@ -1,8 +1,9 @@
 import type { MultiSelectIssue, MultiSelectServerErrors } from './ms-validation.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectSafeCall } from './ms-safety.js';
+import { getLocalText, msInterpolate } from './ms-i18n.js';
 import { loadFeature } from '../../base/features.js';
-import { multiSelectErrorMessage, multiSelectErrorsVisible, multiSelectRunValidators, multiSelectServerIssues, getSafeValidator, MULTI_SELECT_ERROR_MESSAGES_ES } from './ms-validation.js';
+import { multiSelectErrorsVisible, multiSelectRunValidators, multiSelectServerIssues, getSafeValidator } from './ms-validation.js';
 import { syncForm } from './multi-select-form.js';
 import { afterStateChange, setOpen } from './multi-select-open-state.js';
 import { siblingValues } from './multi-select-selection.js';
@@ -13,15 +14,8 @@ import { isInternalsValid } from '../../functions/form/is-internals-valid.js';
 export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
   const values = host.model.values;
   const out: MultiSelectIssue[] = [];
-  const messages = (host.locale || '').startsWith('es')
-    ? { ...MULTI_SELECT_ERROR_MESSAGES_ES, ...host.errorMessages }
-    : host.errorMessages;
   const msg = (key: string, n?: number) =>
-    multiSelectErrorMessage(
-      key,
-      messages,
-      n === undefined ? {} : { n },
-    );
+    getErrorText(host, key, n === undefined ? {} : { n });
   if (host.required && values.length === 0)
     out.push({ key: 'required', message: msg('required') });
   if (
@@ -39,19 +33,41 @@ export function getErrors(host: MultiSelectHost): MultiSelectIssue[] {
   out.push(
     ...multiSelectRunValidators(host.validators.map(getSafeValidator), values, getValidationContext(host, values)),
   );
-  // The async rules only count once the others pass.
-  if (out.length === 0 && host.asyncRunner.pending)
-    out.push({ key: 'pending', message: msg('pending') });
-  else if (out.length === 0) out.push(...host.asyncIssues);
+  // The async answers only count once the other rules pass.
+  if (out.length === 0) out.push(...host.asyncIssues);
   out.push(...host.serverIssues);
-  return out;
+  return out.map((issue) =>
+    issue.message ? issue : { ...issue, message: getErrorText(host, issue.key) },
+  );
 }
+
+/** The text of an error key: the developer's own, else the built-in one. */
+export function getErrorText(
+  host: MultiSelectHost,
+  key: string,
+  params: Record<string, string | number> = {},
+): string {
+  const own = host.errorMessages?.[key];
+  return own === undefined
+    ? getLocalText(host, `error.${key}`, params)
+    : msInterpolate(own, params, host.locale || 'en');
+}
+
+const itemLookups = new WeakMap<object, Map<unknown, unknown>>();
 
 /** The option object behind a value; undefined when no option holds it. */
 export function getItemOfValue(host: MultiSelectHost, value: unknown): unknown {
-  return host.optionModel.options.find((o) =>
-    Object.is(host.optionModel.committedOf(o), value),
-  )?.item;
+  const options = host.optionModel.options;
+  let lookup = itemLookups.get(options);
+  if (!lookup) {
+    lookup = new Map(options.map((o) => [host.optionModel.committedOf(o), o.item]));
+    itemLookups.set(options, lookup);
+  }
+  if (lookup.has(value)) return lookup.get(value);
+  const isEqual = host.isOptionEqual ?? host.valueEquals;
+  return isEqual
+    ? options.find((o) => isEqual(host.optionModel.committedOf(o), value))?.item
+    : undefined;
 }
 
 /** What validators receive besides the values. */
@@ -83,6 +99,7 @@ export function setErrors(host: MultiSelectHost, errors: MultiSelectServerErrors
 
 /** Loads the chip marks and arranges the clearing that `submit` asks for. */
 function handleServerErrors(host: MultiSelectHost): void {
+  // A failed download is only a warning: the error text shows without the chip marks.
   void loadFeature(host, 'errors').then(() => host.requestUpdate());
   if (host.serverErrorClearOn !== 'submit') return;
   host.form?.addEventListener('formdata', () => host.clearErrors(), { once: true });

@@ -1,6 +1,7 @@
 import { getKbGroupChecked } from './multi-select-keyboard.js';
 import type { MultiSelectHost } from './multi-select-host.js';
 import { multiSelectPlaceholderFor } from './ms-mobile.js';
+import { getLocalText } from './ms-i18n.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -204,6 +205,13 @@ export function renderFieldMessages(host: MultiSelectHost) {
       host.helperText && !host.errorsVisible
         ? html`<div part="helper" id="${host.uid}-helper">
             ${host.helperText}
+          </div>`
+        : nothing
+    }
+    ${
+      host.asyncRunner.pending
+        ? html`<div part="helper pending" role="status">
+            ${getLocalText(host, 'error.pending')}
           </div>`
         : nothing
     }

@@ -104,13 +104,55 @@ describe('async validators', () => {
     el.select('Austria');
     el.select('Belgium');
     await el.updateComplete;
-    expect(el.errors.map((i) => i.key)).toEqual(['pending']);
-    expect(el.hasAttribute('aria-busy')).toBe(true);
+    // Running: busy and announced as a status, but the field does not look wrong.
+    expect(el.errors).toEqual([]);
+    expect(el.getAttribute('aria-busy')).toBe('true');
+    expect(el.hasAttribute('data-invalid')).toBe(false);
+    expect(el.shadowRoot!.querySelector('[aria-invalid]')).toBeNull();
+    expect(el.shadowRoot!.querySelector('[role=alert]')).toBeNull();
+    expect(text(el, 'helper pending')).toBe('Checking…');
     await vi.advanceTimersByTimeAsync(60);
     expect(check).toHaveBeenCalledTimes(1);
     expect(el.errors.map((i) => i.key)).toEqual(['quota']);
     expect(seen).toEqual(['validationstart', 'validationend']);
+    expect(el.hasAttribute('aria-busy')).toBe(false);
     vi.useRealTimers();
+  });
+
+  it('drops the check on removal and runs it again on return', async () => {
+    vi.useFakeTimers();
+    const check = vi.fn().mockResolvedValue(null);
+    const el = await make((e) => {
+      e.asyncDebounce = 50;
+      e.asyncValidators = [check];
+    });
+    el.select('Austria');
+    await el.updateComplete;
+    el.remove();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(check).not.toHaveBeenCalled();
+    expect(el.hasAttribute('data-pending')).toBe(false);
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(el.hasAttribute('data-pending')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('words a failed check like the other errors', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await make((e) => {
+      e.locale = 'es';
+      e.validators = [
+        () => {
+          throw new Error('boom');
+        },
+      ];
+    });
+    expect(el.validationMessage).toBe('No se pudo comprobar la selección.');
+    el.errorMessages = { validator: 'Try later' };
+    expect(el.validationMessage).toBe('Try later');
+    warn.mockRestore();
   });
 
   it('treats a rejected check as invalid', async () => {

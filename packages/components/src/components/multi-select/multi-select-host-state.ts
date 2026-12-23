@@ -24,6 +24,7 @@ export interface MultiSelectHostState {
   asyncTimer: ReturnType<typeof setTimeout> | undefined;
   customMessage: string;
   isFormDisabled: boolean;
+  isAsyncStopped: boolean;
   axisCache: { key: string; axis: VirtualAxis; } | undefined;
   listScroll: number;
   columnPath: unknown[];
