@@ -1,0 +1,81 @@
+/** The built-in rules of a field (`fields[path].rules`) and what a check answers. */
+export type WarFormSeverity = 'error' | 'warning' | 'info';
+
+/** One thing a check says about a field. */
+export interface WarFormResult {
+  /** The rule that answered, like `required`, or the key a validator gave. */
+  key: string;
+  message: string;
+  /** What the message was built from, like `min`, `max` and `actual`. */
+  params?: Readonly<Record<string, unknown>>;
+  severity: WarFormSeverity;
+}
+
+/** What a validator may return for one problem. */
+export type WarFormResultInput = string | Partial<WarFormResult>;
+
+export interface WarFormRuleOptions {
+  /** Replaces the built-in message; `{min}` and other parameters are filled in. */
+  message?: string;
+  /** `error` (default) blocks the submit; see `submitBlockingSeverities`. */
+  severity?: WarFormSeverity;
+}
+
+/** A limit: a value, or a function read at each check. */
+export type WarFormBound =
+  number | string | Date | (() => number | string | Date);
+
+export interface WarFormRules {
+  /** A text is the message. */
+  required?:
+    boolean | string | (WarFormRuleOptions & { trimWhitespace?: boolean });
+  minLength?: number | (WarFormRuleOptions & { value: number });
+  maxLength?: number | (WarFormRuleOptions & { value: number });
+  length?: {
+    /** `code-units` (default) or `graphemes`, which counts an emoji as one. */
+    countMode?: 'code-units' | 'graphemes';
+    /** True by default: an empty value is left to `required`. */
+    skipEmpty?: boolean;
+    /** True by default: shows the count beside the field. */
+    showCount?: boolean;
+  };
+  pattern?:
+    | RegExp
+    | string
+    | (WarFormRuleOptions & {
+        /** A regex, or its source (read with the `u` flag). */
+        regex: RegExp | string;
+        /** What the format is, in words; also shown as a hint. */
+        description?: string;
+        /** True by default: the whole value has to match. */
+        fullMatch?: boolean;
+      });
+  min?: WarFormBound | (WarFormRuleOptions & { value: WarFormBound });
+  max?: WarFormBound | (WarFormRuleOptions & { value: WarFormBound });
+  range?: {
+    /** True makes the limits themselves invalid. */
+    exclusive?: boolean;
+    /** Read from the field and the limits when not given. */
+    valueType?: 'number' | 'date';
+    /** `day` by default. */
+    granularity?: 'day' | 'minute' | 'second' | 'millisecond';
+  };
+  email?: boolean | (WarFormRuleOptions & { allowInternational?: boolean });
+  url?:
+    | boolean
+    | (WarFormRuleOptions & {
+        /** `http` and `https` by default; `javascript` is never accepted. */
+        protocols?: readonly string[];
+        /** True by default. */
+        requireTld?: boolean;
+      });
+  /** The path of the field this one has to equal. */
+  match?:
+    | string
+    | (WarFormRuleOptions & {
+        field: string;
+        comparator?: (value: unknown, other: unknown) => boolean;
+        /** Shows the message on the other field too. */
+        reportOnBoth?: boolean;
+      });
+}

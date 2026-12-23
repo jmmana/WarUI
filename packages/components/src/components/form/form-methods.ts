@@ -24,7 +24,16 @@ const NOW: readonly (readonly [unknown, string])[] = [
   [undefined, 'snapshot getDisplayValue getRawValue getDefaultValue'],
   [{}, 'getDirtyValues getErrors'],
   [[], 'getFieldElements getRegisteredPaths getFieldRegistry'],
-  [{ dirty: false, touched: false, isLoadingDefault: false }, 'getFieldState'],
+  [
+    {
+      dirty: false,
+      touched: false,
+      invalid: false,
+      isLoadingDefault: false,
+      errors: [],
+    },
+    'getFieldState',
+  ],
   [{ added: [], removed: [], moved: [], modified: [] }, 'getArrayChanges'],
 ];
 
@@ -59,6 +68,12 @@ export function applyFormMethods(prototype: object): void {
     Object.defineProperty(target, name, {
       get(this: Host) {
         return this.formState[name as keyof WarFormModelState];
+      },
+    });
+  for (const name of ['canUndo', 'canRedo', 'valid', 'hasWarnings'] as const)
+    Object.defineProperty(target, name, {
+      get(this: Host) {
+        return this.loadedEngine?.flags[name] ?? name === 'valid';
       },
     });
   // Writes wait for the form code.

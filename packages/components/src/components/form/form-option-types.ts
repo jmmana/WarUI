@@ -1,3 +1,5 @@
+import type { WarFormValidateOn } from './form-types.js';
+import type { WarFormResult, WarFormRules } from './form-rule-types.js';
 /** Types of the per-field rules, history, drafts, export and list changes. */
 
 /** A built-in comparison for dirty state, or your own. */
@@ -30,6 +32,13 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** What the checks say about the field, each with its rule key. */
+  errors: readonly WarFormResult[];
+  /** True while the field has an error. */
+  invalid: boolean;
+  /** Said about the field without blocking the submit. */
+  warnings: readonly WarFormResult[];
+  infos: readonly WarFormResult[];
   /** True while an async default is on its way. */
   isLoadingDefault: boolean;
 }
@@ -71,8 +80,7 @@ export interface WarFormRenameOptions {
 /** One field as `getFieldRegistry()` tells it. */
 export interface WarFormRegistryEntry {
   readonly path: string;
-  readonly binding:
-    'native' | 'custom' | 'controller' | 'adapter' | 'detached';
+  readonly binding: 'native' | 'custom' | 'controller' | 'adapter' | 'detached';
   readonly mode: WarFormFieldMode;
   readonly transforms: readonly string[];
   readonly unmountPolicy: WarFormUnmountPolicy;
@@ -99,6 +107,10 @@ export type WarFormPath = string | readonly string[];
 export type WarFormFieldMode = 'controlled' | 'uncontrolled';
 
 export interface WarFormFieldOptions {
+  /** Built-in checks: required, length, pattern, range, email, URL and match. */
+  rules?: WarFormRules;
+  /** When this field is checked; `validateOn` of the form when absent. */
+  validateOn?: WarFormValidateOn;
   /** When field subscribers hear of typing; `defaultFieldMode` when absent. */
   mode?: WarFormFieldMode;
   /** The value the field starts with when the form gives none. */

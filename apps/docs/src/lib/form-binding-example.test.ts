@@ -1,5 +1,5 @@
 /** Each FORM-A02 example, driven as a reader would. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -625,14 +625,25 @@ describe('form binding examples, F18 to F25', () => {
   });
 
   it.each([
-    ['valid path', /No type errors/],
-    ['typo', /adress\.city/],
-    ['wrong value type', /number/],
-    ['array index path', /No type errors/],
-  ])('F24 shows the result of the %s snippet', async (preset, message) => {
-    const target = await render('FORM-A02-F24', { preset });
-    expect(target.querySelector('[data-result]')!.textContent).toMatch(message);
-  });
+    ['valid path', false, /No type errors/],
+    ['typo', false, /adress\.city/],
+    ['wrong value type', false, /'number' is not assignable.*'string'/],
+    ['array index path', false, /No type errors/],
+    ['array index path', true, /undefined/],
+  ])(
+    'F24 type-checks the %s snippet (strict %s)',
+    async (preset, strict, message) => {
+      const target = await render('FORM-A02-F24', { preset, strict });
+      const status = target.querySelector('[data-result]')!;
+      await vi.waitFor(
+        () => expect(status.textContent).not.toContain('Checking'),
+        { timeout: 20_000 },
+      );
+      const list = target.querySelector('[aria-label="Type errors"]')!;
+      expect(`${status.textContent} ${list.textContent}`).toMatch(message);
+    },
+    30_000,
+  );
 
   it('F24 writes to its form through typed paths', async () => {
     const target = await render('FORM-A02-F24');

@@ -25,6 +25,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -51,7 +52,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -66,6 +67,8 @@ type NativeElement = HTMLElement & {
   pathEscapeChar?: string | undefined;
   focusOnError?: boolean | undefined;
   focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -117,7 +120,7 @@ export class WarForm {
   readonly schema = input<WarFormSchema | undefined>();
   readonly submitHandler = input<WarFormSubmitHandler | null>();
   readonly messages = input<WarFormMessages>();
-  readonly validateOn = input<WarFormValidateOn>();
+  readonly validateOn = input<WarFormValidateOn | undefined>();
   readonly layout = input<WarFormLayout>();
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();
@@ -134,6 +137,10 @@ export class WarForm {
   readonly pathEscapeChar = input<string | undefined>();
   readonly focusOnError = input<boolean | undefined>();
   readonly focusOrder = input<'dom' | 'registration' | undefined>();
+  readonly submitBlockingSeverities = input<
+    readonly WarFormSeverity[] | undefined
+  >();
+  readonly confirmWarnings = input<boolean | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -203,6 +210,12 @@ export class WarForm {
       syncProp(control, 'pathEscapeChar', this.pathEscapeChar());
       syncProp(control, 'focusOnError', this.focusOnError());
       syncProp(control, 'focusOrder', this.focusOrder());
+      syncProp(
+        control,
+        'submitBlockingSeverities',
+        this.submitBlockingSeverities(),
+      );
+      syncProp(control, 'confirmWarnings', this.confirmWarnings());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

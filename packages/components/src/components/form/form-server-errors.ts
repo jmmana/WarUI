@@ -4,8 +4,14 @@ import { formatFormPath, parseCanonicalPath } from './form-path.js';
 import type { WarFormErrorInput, WarFormErrors } from './form-types.js';
 
 /** Adds a message to a path, once. */
-export function setFormError(errors: WarFormErrors, path: string, message: string): void {
-  const list = Object.hasOwn(errors, path) ? errors[path]! : (errors[path] = []);
+export function setFormError(
+  errors: WarFormErrors,
+  path: string,
+  message: string,
+): void {
+  const list = Object.hasOwn(errors, path)
+    ? errors[path]!
+    : (errors[path] = []);
   if (!list.includes(message)) list.push(message);
 }
 
@@ -14,7 +20,9 @@ export function resolveIssuePath(path: unknown): string {
   const text = Array.isArray(path)
     ? formatFormPath(
         path.map((part: unknown) =>
-          typeof part === 'object' && part !== null && 'key' in part ? part.key : part,
+          typeof part === 'object' && part !== null && 'key' in part
+            ? part.key
+            : part,
         ),
       )
     : typeof path === 'string'
@@ -27,7 +35,10 @@ export function resolveIssuePath(path: unknown): string {
 export function parseFormErrors(input: unknown): WarFormErrors {
   const errors: WarFormErrors = {};
   if (Array.isArray(input)) {
-    for (const issue of input as Extract<WarFormErrorInput, readonly unknown[]>) {
+    for (const issue of input as Extract<
+      WarFormErrorInput,
+      readonly unknown[]
+    >) {
       if (typeof issue?.message !== 'string') continue;
       const path = resolveIssuePath(issue.path ?? issue.field ?? issue.name);
       setFormError(errors, path, issue.message);
@@ -36,8 +47,32 @@ export function parseFormErrors(input: unknown): WarFormErrors {
     for (const [key, value] of Object.entries(input)) {
       const path = resolveIssuePath(key);
       for (const message of Array.isArray(value) ? value : [value])
-        if (typeof message === 'string' && message) setFormError(errors, path, message);
+        if (typeof message === 'string' && message)
+          setFormError(errors, path, message);
     }
   }
   return errors;
 }
+
+/** The messages of several sources in one, without repeats. */
+export function getMergedErrors(
+  sources: readonly WarFormErrors[],
+): WarFormErrors {
+  const errors: WarFormErrors = {};
+  for (const source of sources)
+    for (const [path, list] of Object.entries(source))
+      for (const message of list) setFormError(errors, path, message);
+  return errors;
+}
+
+/** Messages under the new path of their field; undefined drops them. */
+export const getMovedErrors = (
+  errors: WarFormErrors,
+  getPath: (path: string) => string | undefined,
+): WarFormErrors =>
+  Object.fromEntries(
+    Object.entries(errors).flatMap(([path, list]) => {
+      const next = getPath(path);
+      return next === undefined ? [] : [[next, list] as const];
+    }),
+  );

@@ -8,7 +8,7 @@ import type { WarFormValues } from './form-types.js';
 const set = new WeakMap<Element, Set<string>>();
 
 /** Sets or takes back an attribute this set itself, leaving the page's own. */
-function setMark(element: Element, name: string, isOn: boolean): void {
+export function setMark(element: Element, name: string, isOn: boolean): void {
   let own = set.get(element);
   if (!own) set.set(element, (own = new Set()));
   if (isOn && !element.hasAttribute(name)) {

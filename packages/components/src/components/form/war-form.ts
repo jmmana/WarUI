@@ -142,7 +142,11 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
   declare submitHandler: WarFormSubmitHandler | null;
   /** Texts that replace the built-in messages, by field path. */
   declare messages: WarFormMessages;
-  declare validateOn: WarFormValidateOn;
+  /**
+   * When a field is checked; `fields[path].validateOn` wins. Not set: at submit,
+   * and after that again on each change.
+   */
+  declare validateOn: WarFormValidateOn | undefined;
   declare layout: WarFormLayout;
   /** Columns of the grid, 1 to 4; narrow forms use fewer. */
   declare columns: number;
@@ -164,7 +168,6 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     this.validate = null;
     this.submitHandler = null;
     this.messages = {};
-    this.validateOn = 'submit';
     this.layout = 'vertical';
     this.columns = 1;
     this.errorSummary = false;
@@ -238,21 +241,13 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.handleCall(() => undefined).then(
-      // A new task: during a submit's own dispatch the browser ignores another.
-      () =>
-        setTimeout(() =>
-          form.requestSubmit(submitter?.isConnected ? submitter : undefined),
-        ),
-      () => undefined,
-    );
+    void this.handleCall((code) =>
+      code.submission.replay(form, submitter),
+    ).catch(() => undefined);
   };
 
   readonly #handleReset = (event: Event): void => {
-    const engine = this.loadedEngine;
-    if (!engine || event.target !== this.formElement) return;
-    event.preventDefault();
-    engine.writes.reset();
+    this.loadedEngine?.submission.handleReset(event);
   };
 
   override updated(changed: Map<string, unknown>): void {
@@ -261,7 +256,9 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     if (!engine) return;
     if (changed.has('initialValues')) engine.scan();
     if (changed.has('errorSummary')) engine.checks.paint();
-    if (changed.has('fields')) engine.applyAccess();
+    if (!changed.has('fields')) return;
+    engine.applyAccess();
+    engine.checks.handleRulesChange();
   }
 
   /** The text of a key in the nearest language. */

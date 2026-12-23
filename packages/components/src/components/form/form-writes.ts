@@ -1,4 +1,5 @@
 /** Writing from code: values, batches, resets, new starting points and snapshots. */
+import { renderRuleHint } from './form-rule-marks.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
@@ -48,7 +49,7 @@ export class FormWrites {
   constructor(readonly form: FormController) {}
 
   /** Tells the page about written paths, once; a batch waits for its end. */
-  commit(paths: readonly string[], isSilent = false): void {
+  commit(paths: readonly string[], isSilent = false, isChecked = true): void {
     const { form } = this;
     if (form.subscriptions.depth) {
       for (const path of paths) this.#batched.add(path);
@@ -61,7 +62,8 @@ export class FormWrites {
     if (isSilent) form.subscriptions.skip();
     form.syncState();
     if (!isSilent) form.emitChange(paths.length === 1 ? paths[0]! : '');
-    for (const path of paths) void form.checks.handleChange(path);
+    if (isChecked)
+      for (const path of paths) void form.checks.handleChange(path);
   }
 
   /** Writes one value from code, as if the user had typed it. */
@@ -83,7 +85,8 @@ export class FormWrites {
     if (markTouched) values.touched.add(path);
     if (markDirty === false)
       setFormPathValue(values.initial, path, createFormCopy(value));
-    if (values.set(path, value)) this.commit([path], silent);
+    if (values.set(path, value))
+      this.commit([path], silent, all.validate !== false);
     else {
       // A write from code formats the text even when the value is the same.
       if (values.getRule(path)?.format) this.#applyValue(path);
@@ -287,7 +290,9 @@ export class FormWrites {
   /** Shows the stored values in the fields at, above or below a path. */
   #applyValue(path: string): void {
     for (const group of this.form.groups)
-      if (isSameBranch(group.path, path) || isSameBranch(path, group.path))
+      if (isSameBranch(group.path, path) || isSameBranch(path, group.path)) {
         this.#renderValue(group);
+        renderRuleHint(this.form, group);
+      }
   }
 }

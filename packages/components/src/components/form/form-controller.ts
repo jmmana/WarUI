@@ -9,6 +9,8 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { setFieldTouched } from './form-rule-run.js';
+import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
 import { createFormListeners, handleFieldEvents } from './form-events.js';
@@ -16,7 +18,7 @@ import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
-import { createStateCopy } from './form-state.js';
+import { createStateCopy, getFormFlags } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
@@ -28,7 +30,7 @@ import {
 } from './form-fields.js';
 import { setNoValidate } from './form-native-validation.js';
 import { isRemovedItem } from './form-list-keys.js';
-import { getFormPathValue, parseCanonicalPath } from './form-path.js';
+import { getFormPathValue } from './form-path.js';
 import { FormSubmission } from './form-submit.js';
 import { createFormCalls } from './form-calls.js';
 import { FormSubscriptions } from './form-subscriptions.js';
@@ -48,6 +50,8 @@ export class FormController implements ReactiveController {
   readonly extras: FormExtras;
   readonly calls: ReturnType<typeof createFormCalls>;
   readonly live: LiveRegionController;
+  /** For messages that come while the user works. */
+  readonly polite: LiveRegionController;
   groups: FormFieldGroup[] = [];
   /** Elements in shadow roots, bound by `register().ref`. */
   readonly outer = new Set<FormField>();
@@ -73,6 +77,7 @@ export class FormController implements ReactiveController {
     this.extras = new FormExtras(this);
     this.calls = createFormCalls(this);
     this.live = new LiveRegionController(host, { politeness: 'assertive' });
+    this.polite = new LiveRegionController(host);
   }
 
   hostConnected(): void {
@@ -160,6 +165,7 @@ export class FormController implements ReactiveController {
     if (problem) devWarn('war-form', problem);
     this.values.register(group);
     renderAccess(this, group);
+    renderRuleMarks(this, group);
     handleFieldEvents(this, group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
@@ -192,6 +198,7 @@ export class FormController implements ReactiveController {
       renderFormatted(this, group);
     if (!isChanged) return;
     if (source && group.elements.length > 1) this.values.mirror(group, source);
+    renderRuleHint(this, group);
     this.#handleValueChange(group.path);
   }
 
@@ -210,7 +217,10 @@ export class FormController implements ReactiveController {
   }
 
   applyAccess(): void {
-    for (const group of this.groups) renderAccess(this, group);
+    for (const group of this.groups) {
+      renderAccess(this, group);
+      renderRuleMarks(this, group);
+    }
     this.syncState();
   }
 
@@ -231,13 +241,11 @@ export class FormController implements ReactiveController {
 
   /** Marks a field touched or not; a touched one is checked when checks run on blur. */
   setTouched(name: string, isTouched: boolean): void {
-    const path = parseCanonicalPath(name);
-    if (!path) return;
-    if (isTouched) this.values.touched.add(path);
-    else this.values.touched.delete(path);
-    this.syncState();
-    if (isTouched && this.host.validateOn === 'blur')
-      void this.checks.run(new Set([path]));
+    setFieldTouched(this, name, isTouched);
+  }
+
+  get flags() {
+    return getFormFlags(this);
   }
 
   getValues(): WarFormValues {

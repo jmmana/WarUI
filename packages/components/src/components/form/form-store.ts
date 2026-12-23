@@ -14,7 +14,6 @@ const DEFAULTS = {
   validate: null,
   schema: undefined,
   messages: {},
-  validateOn: 'submit',
   touchOn: 'blur',
   missingPaths: 'create',
   submitHandler: null,

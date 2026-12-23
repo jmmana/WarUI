@@ -83,5 +83,6 @@ export function applyRename(
   }
   form.forgetFields();
   form.scan();
-  form.writes.commit([to]);
+  // Unchecked: a rename is no edit, so the moved messages stay.
+  form.writes.commit([to], false, false);
 }

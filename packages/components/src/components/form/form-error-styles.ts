@@ -11,6 +11,25 @@ export const lightErrorStyles = css`
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
+  [data-war-form] [data-war-note] {
+    display: block;
+    font-size: var(--war-form-error-size, 0.8125rem);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  /* An icon per severity; the words are in the text or its alternative. */
+  [data-war-form] [data-war-error]:not(:empty)::before {
+    content: '✖ ';
+    content: '✖ ' / 'Error: ';
+  }
+  [data-war-form] [data-war-severity='warning']::before {
+    content: '⚠ ';
+    content: '⚠ ' / '';
+  }
+  [data-war-form] [data-war-severity='info']::before {
+    content: 'ℹ ';
+    content: 'ℹ ' / '';
+  }
   [data-war-form] :where(input, select, textarea)[aria-invalid='true'] {
     border-color: var(--war-form-error-color, var(--war-color-danger));
   }

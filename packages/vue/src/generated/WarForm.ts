@@ -15,6 +15,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -49,7 +50,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -64,6 +65,8 @@ type NativeElement = HTMLElement & {
   pathEscapeChar?: string | undefined;
   focusOnError?: boolean | undefined;
   focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -113,7 +116,9 @@ export const WarForm = defineComponent({
       type: null as unknown as PropType<WarFormSubmitHandler | null>,
     },
     messages: { type: null as unknown as PropType<WarFormMessages> },
-    validateOn: { type: null as unknown as PropType<WarFormValidateOn> },
+    validateOn: {
+      type: null as unknown as PropType<WarFormValidateOn | undefined>,
+    },
     layout: { type: null as unknown as PropType<WarFormLayout> },
     columns: Number,
     errorSummary: { type: Boolean, default: undefined },
@@ -142,6 +147,10 @@ export const WarForm = defineComponent({
     focusOrder: {
       type: null as unknown as PropType<'dom' | 'registration' | undefined>,
     },
+    submitBlockingSeverities: {
+      type: null as unknown as PropType<readonly WarFormSeverity[] | undefined>,
+    },
+    confirmWarnings: { type: null as unknown as PropType<boolean | undefined> },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -237,6 +246,12 @@ export const WarForm = defineComponent({
         syncProp(node, 'pathEscapeChar', props.pathEscapeChar);
         syncProp(node, 'focusOnError', props.focusOnError);
         syncProp(node, 'focusOrder', props.focusOrder);
+        syncProp(
+          node,
+          'submitBlockingSeverities',
+          props.submitBlockingSeverities,
+        );
+        syncProp(node, 'confirmWarnings', props.confirmWarnings);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

@@ -18,6 +18,7 @@ import type {
   WarFormMissingPaths,
   WarFormPersistOptions,
   WarFormSchema,
+  WarFormSeverity,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
@@ -52,7 +53,7 @@ type NativeElement = HTMLElement & {
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -67,6 +68,8 @@ type NativeElement = HTMLElement & {
   pathEscapeChar?: string | undefined;
   focusOnError?: boolean | undefined;
   focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -109,6 +112,8 @@ export interface WarFormProps extends Omit<
   | 'pathEscapeChar'
   | 'focusOnError'
   | 'focusOrder'
+  | 'submitBlockingSeverities'
+  | 'confirmWarnings'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -143,7 +148,7 @@ export interface WarFormProps extends Omit<
   schema?: WarFormSchema | undefined;
   submitHandler?: WarFormSubmitHandler | null;
   messages?: WarFormMessages;
-  validateOn?: WarFormValidateOn;
+  validateOn?: WarFormValidateOn | undefined;
   layout?: WarFormLayout;
   columns?: number;
   errorSummary?: boolean;
@@ -158,6 +163,8 @@ export interface WarFormProps extends Omit<
   pathEscapeChar?: string | undefined;
   focusOnError?: boolean | undefined;
   focusOrder?: 'dom' | 'registration' | undefined;
+  submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
+  confirmWarnings?: boolean | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -215,6 +222,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     pathEscapeChar,
     focusOnError,
     focusOrder,
+    submitBlockingSeverities,
+    confirmWarnings,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -270,6 +279,8 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'pathEscapeChar', pathEscapeChar);
     syncProp(node, 'focusOnError', focusOnError);
     syncProp(node, 'focusOrder', focusOrder);
+    syncProp(node, 'submitBlockingSeverities', submitBlockingSeverities);
+    syncProp(node, 'confirmWarnings', confirmWarnings);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);

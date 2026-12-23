@@ -36,6 +36,21 @@ export class FormSubmission {
     return done;
   }
 
+  /** A reset of the form goes to the starting values, not the browser's. */
+  handleReset(event: Event): void {
+    if (event.target !== this.form.host.formElement) return;
+    event.preventDefault();
+    this.form.writes.reset();
+  }
+
+  /** Raises again a submit that was held while the form code arrived. */
+  replay(form: HTMLFormElement, submitter: HTMLElement | null): void {
+    // A new task: during a submit's own dispatch the browser ignores another.
+    setTimeout(() =>
+      form.requestSubmit(submitter?.isConnected ? submitter : undefined),
+    );
+  }
+
   /** The `submit` event of the form, before the page's own listeners see it. */
   handleSubmit(event: SubmitEvent): void {
     const submitter = event.submitter ?? null;
@@ -103,6 +118,10 @@ export class FormSubmission {
     form: HTMLFormElement | null,
     submitter: HTMLElement | null,
   ): void {
+    if (!this.#isConfirmed()) {
+      event?.preventDefault();
+      return this.#resolveWaiting(false);
+    }
     const detail: WarFormSubmitDetail = {
       values: getSubmitValues(this.form),
       formData: form ? new FormData(form) : undefined,
@@ -116,6 +135,15 @@ export class FormSubmission {
       event?.preventDefault();
       this.#resolveWaiting(true);
     } else this.#handleNativeSend(event, form);
+  }
+
+  /** With `confirmWarnings`, a form with warnings is sent only when agreed. */
+  #isConfirmed(): boolean {
+    const { host, checks, text } = this.form;
+    if (!host.confirmWarnings || !checks.notes.hasWarnings) return true;
+    return !!host.ownerDocument.defaultView?.confirm(
+      text('formConfirmWarnings'),
+    );
   }
 
   /** Leaves the browser to send the form, and blocks a second click meanwhile. */

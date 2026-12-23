@@ -14,7 +14,8 @@ type Leaf =
   | { arrayBuffer(): unknown }
   | { item(index: number): unknown; readonly length: number };
 
-/** Paths are followed this many keys deep, so recursive types end. */
+/** Paths are followed six keys deep, so recursive types end. A check of a
+ * 200-field type stays under 2 s: see `form-type-check.test.ts` of the docs. */
 type Next = [never, 0, 1, 2, 3, 4, 5];
 
 /** An untyped form: any path and any value. */
@@ -45,7 +46,7 @@ type Below<T, D extends number> = [D] extends [never]
 type Step<Head extends string, T, D extends number> =
   Head | `${Head}${Below<T, Next[D]>}`;
 
-/** Every path of `T`, to five keys deep; any text for an untyped form. */
+/** Every path of `T`, to six keys deep; any text for an untyped form. */
 export type WarFormFieldPath<T> =
   IsAny<T> extends true
     ? string
