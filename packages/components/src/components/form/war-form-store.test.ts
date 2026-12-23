@@ -26,7 +26,7 @@ it('FORM-A01-F27 runs a store without elements and binds it to forms', async () 
   const seen = vi.fn();
   store.subscribe(seen);
   await store.setValue('a', '2');
-  expect(await store.getValues()).toMatchObject({ a: '2' });
+  expect(store.getValues()).toMatchObject({ a: '2' });
   expect(store.isDirty).toBe(true);
   await store.fieldArray('rows').append({ t: 'y' });
   expect(seen).toHaveBeenCalledTimes(2);
@@ -49,7 +49,7 @@ it('FORM-A01-F27 runs a store without elements and binds it to forms', async () 
   expect(first.querySelector('input')!.value).toBe('3');
   expect(second.querySelector('input')!.value).toBe('1');
   store.destroy();
-  await expect(store.getValues()).rejects.toThrow('destroyed');
+  expect(() => store.getValues()).toThrow('destroyed');
 });
 
 it('FORM-A01-F18 counts only the field that changed', async () => {

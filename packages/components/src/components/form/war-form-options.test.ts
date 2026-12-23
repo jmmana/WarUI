@@ -26,14 +26,14 @@ it('FORM-A01-F23 keeps or removes the value of a field that leaves', async () =>
   const element = await createMounted({}, COMPANY);
   await setTyped('[name=company]', 'Acme');
   await emitRemount(element, false);
-  expect((await element.getValues())['company']).toBe('Acme');
+  expect((element.getValues())['company']).toBe('Acme');
   await emitRemount(element, true);
   expect(getField('[name=company]').value).toBe('Acme');
 
   element.keepValuesOnUnmount = false;
   await element.setTouched('company');
   await emitRemount(element, false);
-  expect(await element.getValues()).not.toHaveProperty('company');
+  expect(element.getValues()).not.toHaveProperty('company');
   expect(element.isDirty).toBe(false);
   expect(element.isFieldTouched('company')).toBe(false);
   await emitRemount(element, true);
@@ -42,9 +42,9 @@ it('FORM-A01-F23 keeps or removes the value of a field that leaves', async () =>
   element.fields = { company: { keepValueOnUnmount: true } };
   await setTyped('[name=company]', 'Kept');
   await emitRemount(element, false);
-  expect((await element.getValues())['company']).toBe('Kept');
+  expect((element.getValues())['company']).toBe('Kept');
   await element.unregister('company');
-  expect(await element.getValues()).not.toHaveProperty('company');
+  expect(element.getValues()).not.toHaveProperty('company');
 });
 
 it('FORM-A01-F20 compares with the comparators of the fields', async () => {
@@ -87,14 +87,14 @@ it('FORM-A01-F21 holds parsed values and shows formatted text', async () => {
   input.focus();
   await setTyped('[name=price]', '2000');
   expect(input.value).toBe('2000');
-  expect((await element.getValues())['price']).toBe(2000);
+  expect((element.getValues())['price']).toBe(2000);
   getField('[name=other]').focus();
   await updateSettled();
   expect(input.value).toBe('2,000');
   expect(element.getDisplayValue('price')).toBe('2,000');
   await setTyped('[name=price]', 'abc');
   expect(input.value).toBe('abc');
-  expect((await element.getValues())['price']).toBe(2000);
+  expect((element.getValues())['price']).toBe(2000);
   expect(await element.checkValidity()).toBe(false);
   await updateSettled();
   expect(getLines().join()).toContain('cannot be read');
@@ -151,7 +151,7 @@ it('FORM-A01-F14 undoes and redoes, grouping typing', async () => {
   });
   expect(element.canRedo).toBe(false);
   await element.undo();
-  expect(await element.getValues()).toEqual({ a: '', b: '' });
+  expect(element.getValues()).toEqual({ a: '', b: '' });
 });
 
 it('FORM-A01-F24 loads initial values and reports a failure', async () => {
@@ -223,7 +223,7 @@ it('FORM-A01-F25 exports and imports with types', async () => {
   expect(json).not.toContain('hunter2');
   await element.reset();
   await element.importState(json);
-  const values = await element.getValues();
+  const values = element.getValues();
   expect(values['when']).toEqual(initialValues.when);
   expect(values['big']).toBe(5n);
   expect(values['price']).toBeInstanceOf(Money);
@@ -233,7 +233,7 @@ it('FORM-A01-F25 exports and imports with types', async () => {
   await expect(element.importState({ version: 2, values: {} })).rejects.toThrow(
     'newer',
   );
-  expect((await element.getValues())['rows']).toEqual([{ a: 2 }]);
+  expect((element.getValues())['rows']).toEqual([{ a: 2 }]);
 });
 
 it('FORM-A01-F26 stores a draft and brings it back', async () => {

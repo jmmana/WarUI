@@ -141,9 +141,12 @@ export abstract class WarFormApi extends WarElement {
     return this.handleCall((engine) => engine.setTouched(path, isTouched));
   }
 
-  /** A copy of the values. */
-  getValues(): Promise<WarFormValues> {
-    return this.handleCall((engine) => (engine.readAll(), engine.getValues()));
+  /** A copy of the values now; the starting ones until the form code is here. */
+  getValues(): WarFormValues {
+    const engine = this.loadedEngine;
+    if (!engine) return this.getInitialValues();
+    if (this.isConnected) engine.readAll();
+    return engine.getValues();
   }
 
   /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
@@ -266,8 +269,8 @@ export abstract class WarFormApi extends WarElement {
   }
 
   /** The messages shown now, by path. */
-  getErrors(): Promise<WarFormErrors> {
-    return this.handleCall((engine) => engine.checks.errors);
+  getErrors(): WarFormErrors {
+    return this.loadedEngine?.checks.errors ?? {};
   }
 
   /** Removes every message. */

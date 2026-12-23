@@ -1,17 +1,14 @@
 /** Each form model example, driven as a reader would. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
-import valuesDemo from './form-values-demo.js';
 
 const modules = import.meta.glob<{ default: Example }>('../examples/form/FORM-A01-*.ts', {
   eager: true,
 });
 
-const examples = new Map<string, Pick<Example, 'render'>>([
-  ...Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
-  // Demos of functions that are not complete yet.
-  ['values', valuesDemo],
-]);
+const examples = new Map<string, Pick<Example, 'render'>>(
+  Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
+);
 
 const render = async (id: string, values: Record<string, string | boolean> = {}) => {
   const target = document.body.appendChild(document.createElement('div'));
@@ -50,12 +47,14 @@ describe('form model examples', () => {
     expect(panel(target)['name']).toBe('Ada Lovelace');
   });
 
-  it('copies the address and announces it', async () => {
-    const target = await render('values', { markTouched: true });
+  it('F02 copies the address and announces it', async () => {
+    const target = await render('FORM-A01-F02', { markTouched: true });
     await click(target, 'Copy billing to shipping');
     expect(getValue(target, 'shipping.city')).toBe('London');
     expect(target.querySelector('[role="status"]')!.textContent).toBe('Shipping address copied');
     expect(panel(target)['touched']).toEqual({ shipping: { street: true, city: true } });
+    await click(target, 'Read value at path');
+    expect(target.querySelector('[role="status"]')!.textContent).toBe('billing.city is "London"');
   });
 
   it('F03 shows the badge only while a field differs', async () => {

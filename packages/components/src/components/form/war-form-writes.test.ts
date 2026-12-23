@@ -48,10 +48,10 @@ describe('batches, partial resets and snapshots', () => {
     expect(form.getValue('address.city')).toBe('');
     expect(form.getValue('name')).toBe('Grace');
     expect(form.isFieldTouched('address.city')).toBe(true);
-    expect(Object.keys(await form.getErrors())).toEqual(['address.city']);
+    expect(Object.keys(form.getErrors())).toEqual(['address.city']);
     await form.resetField('address');
     expect([form.isFieldTouched('address'), form.isFieldTouched('name')]).toEqual([false, true]);
-    expect(await form.getErrors()).toEqual({});
+    expect(form.getErrors()).toEqual({});
   });
 
   it('restores its own snapshot once, and not one of another form', async () => {
@@ -87,4 +87,16 @@ describe('batches, partial resets and snapshots', () => {
     form.restore(token);
     expect(list.items.map((item) => item.key)).toEqual(keys);
   });
+});
+
+it('FORM-A01-F02 reads what was written in the same turn', async () => {
+  document.body.innerHTML = '<war-form><form><input name="city" /></form></war-form>';
+  const form = document.querySelector('war-form')!;
+  form.initialValues = { city: 'London' };
+  expect(form.getValues()).toEqual({ city: 'London' });
+  expect(form.getErrors()).toEqual({});
+  await form.getState();
+  void form.setValue('city', 'Cali');
+  expect(form.querySelector('input')!.value).toBe('Cali');
+  expect(form.getValues()).toEqual({ city: 'Cali' });
 });

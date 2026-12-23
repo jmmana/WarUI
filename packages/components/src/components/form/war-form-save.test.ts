@@ -34,7 +34,7 @@ async function createRows(extra = '') {
 
 /** Sends the values, lets the page be edited, then rebases on what was sent. */
 async function save(form: WarForm, edit: () => unknown, answer?: (sent: never) => object) {
-  const sent = await form.getValues();
+  const sent = form.getValues();
   await edit();
   await updateSettled();
   await form.reset(answer ? (answer(sent as never) as never) : sent, { keepDirtyValues: true });
@@ -49,7 +49,7 @@ describe('rows edited during a save', () => {
     const { form, list } = await createRows();
     await save(form, () => list.append({ title: 'c' }));
     expect(getTitles()).toEqual(['a', 'b', 'c']);
-    expect((await form.getValues())['lines']).toEqual([...rows, { title: 'c' }]);
+    expect((form.getValues())['lines']).toEqual([...rows, { title: 'c' }]);
     expect(form.getInitialValues()['lines']).toEqual(rows);
     expect([form.isFieldDirty('lines[0].title'), form.isFieldDirty('lines[2].title')]).toEqual([
       false,
@@ -61,7 +61,7 @@ describe('rows edited during a save', () => {
     const { form, list } = await createRows();
     await save(form, () => list.remove(0));
     expect(getTitles()).toEqual(['b']);
-    expect((await form.getValues())['lines']).toEqual([{ title: 'b' }]);
+    expect((form.getValues())['lines']).toEqual([{ title: 'b' }]);
     expect(form.isFieldDirty('lines[0].title')).toBe(false);
     expect(form.isDirty).toBe(true);
   });
@@ -83,7 +83,7 @@ describe('rows edited during a save', () => {
       () => ({ lines: [{ title: 'A' }, { title: 'b' }], note: 'y' }),
     );
     expect(getTitles()).toEqual(['A', 'b']);
-    expect((await form.getValues())['note']).toBe('y');
+    expect((form.getValues())['note']).toBe('y');
     expect(form.isDirty).toBe(false);
   });
 });

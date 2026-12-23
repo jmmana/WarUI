@@ -236,7 +236,7 @@ export class WarForm extends WarFormOptions {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.getValues().then(
+    void this.handleCall(() => undefined).then(
       // A new task: during a submit's own dispatch the browser ignores another.
       () =>
         setTimeout(() =>

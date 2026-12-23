@@ -51,7 +51,7 @@ const example: Example = {
   ],
   sources: demoSources(
     fields,
-    "form.fields = {\n  price: { parse: toNumber, format: (value) => money.format(value), formatOn: 'blur' },\n};\nawait form.getValues(); // { price: 1234.5 }\nform.getDisplayValue('price'); // '1,234.50'",
+    "form.fields = {\n  price: { parse: toNumber, format: (value) => money.format(value), formatOn: 'blur' },\n};\nform.getValues(); // { price: 1234.5 }\nform.getDisplayValue('price'); // '1,234.50'",
   ),
   async render(target, values) {
     const locale = String(values['locale'] ?? 'en-US');
