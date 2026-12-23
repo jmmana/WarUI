@@ -21,7 +21,10 @@ const isFlat = (tasks: readonly GanttTask[]): boolean =>
 function toFlat(branches: Branch[], parentId: string | null): GanttTask[] {
   return branches.flatMap(({ task, children }) => {
     const given = task.parentId == null ? null : String(task.parentId);
-    const own = given === parentId ? task : { ...task, parentId };
+    // A nested list left on the task would bring a removed child back.
+    const isSame = given === parentId && !task.children;
+    const own = isSame ? task : { ...task, parentId };
+    if (!isSame) delete own.children;
     return [own, ...toFlat(children, String(task.id))];
   });
 }

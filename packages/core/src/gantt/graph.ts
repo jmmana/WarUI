@@ -1,3 +1,4 @@
+import { createEdgeOrder } from './edge-order.js';
 import type { GanttModel, GanttNode } from './tree.js';
 import type { GanttDependency, GanttLinkType } from './types.js';
 
@@ -51,22 +52,6 @@ function treeEdges(model: GanttModel, index: Map<GanttNode, number>): Edges {
   return edges;
 }
 
-/** Tells whether `target` can be reached from `start`. */
-function reaches(edges: Edges, start: number, target: number): boolean {
-  const stack = [start];
-  const seen = new Set(stack);
-  while (stack.length) {
-    const at = stack.pop()!;
-    if (at === target) return true;
-    for (const next of edges[at]!)
-      if (!seen.has(next)) {
-        seen.add(next);
-        stack.push(next);
-      }
-  }
-  return false;
-}
-
 /** Kahn's algorithm; returns fewer vertices than there are when there is a circle. */
 function topological(edges: Edges): number[] {
   const pending = new Int32Array(edges.length);
@@ -90,7 +75,7 @@ function readLinks(
   for (const dependency of dependencies ?? []) {
     const from = model.byId.get(String(dependency.from));
     const to = model.byId.get(String(dependency.to));
-    const key = JSON.stringify([dependency.from, dependency.to]);
+    const key = JSON.stringify([from?.id, to?.id]);
     if (!from || !to || from === to || seen.has(key)) {
       rejected.push(dependency);
       continue;
@@ -105,27 +90,32 @@ function readLinks(
 
 /** Adds links one at a time, leaving out each one that would close a circle. */
 function addWithoutCircles(
-  edges: Edges,
+  model: GanttModel,
+  index: Map<GanttNode, number>,
   links: GanttLink[],
-  vertex: (node: GanttNode) => number,
   rejected: GanttDependency[],
-): GanttLink[] {
-  return links.filter((link) => {
-    const a = vertex(link.from) + 1;
-    const b = vertex(link.to);
-    if (reaches(edges, b, a)) {
-      rejected.push(link.dependency);
-      return false;
-    }
-    edges[a]!.push(b);
-    return true;
+  all: Edges,
+  step?: () => void,
+): { edges: Edges; links: GanttLink[] } {
+  const sorted = createEdgeOrder(all, step);
+  treeEdges(model, index).forEach((list, from) => {
+    for (const to of list) sorted.add(from, to);
   });
+  const kept = links.filter((link) => {
+    const from = 2 * index.get(link.from)! + 1;
+    if (sorted.add(from, 2 * index.get(link.to)!)) return true;
+    rejected.push(link.dependency);
+    return false;
+  });
+  return { edges: sorted.edges, links: kept };
 }
 
 /** Builds the dependency graph. Circular links are rejected, never followed. */
 export function buildGanttGraph(
   model: GanttModel,
   dependencies: readonly GanttDependency[],
+  /** Counts the work spent on circles, for tests. */
+  step?: () => void,
 ): GanttGraph {
   const index = new Map(model.nodes.map((node, i) => [node, i]));
   const vertex = (node: GanttNode) => 2 * index.get(node)!;
@@ -136,8 +126,14 @@ export function buildGanttGraph(
   let order = topological(edges);
   // Only data with a circle pays for the link-by-link check.
   if (order.length < edges.length) {
-    edges = treeEdges(model, index);
-    links = addWithoutCircles(edges, links, vertex, rejected);
+    ({ edges, links } = addWithoutCircles(
+      model,
+      index,
+      links,
+      rejected,
+      edges,
+      step,
+    ));
     order = topological(edges);
   }
   const incoming = new Map<string, GanttLink[]>();
