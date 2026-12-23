@@ -9,7 +9,7 @@ export class TimeScroll {
   constructor(private readonly host: WarDatePicker) {}
 
   /** With no value the lists stand at the current time, which stays unchosen. */
-  private findNow(options: HTMLElement[], index: number): HTMLElement {
+  private getNowEntry(options: HTMLElement[], index: number): HTMLElement {
     const now = this.host.getNow?.() ?? new Date();
     const hour = getShownHour(now.getHours(), getHourCycle(this.host));
     const wanted = [hour, now.getMinutes(), now.getSeconds()][index] ?? 0;
@@ -35,7 +35,7 @@ export class TimeScroll {
         selected ??
         (this.shown.has(column) || !options.length
           ? undefined
-          : this.findNow(options, index));
+          : this.getNowEntry(options, index));
       if (!target || this.shown.get(column) === target) return;
       this.shown.set(column, target);
       column.scrollTop = target.offsetTop - options[0]!.offsetTop;

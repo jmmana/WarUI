@@ -29,7 +29,7 @@ describe('accessibility of the time modes', () => {
   });
   it('takes a Date and keeps its day', async () => {
     const el = await createPicker({
-      value: new Date(2024, 2, 15, 9, 30),
+      value: new Date(2024, 2, 15, 9, 30) as unknown as string,
     });
     await el.updateComplete;
     expect(getInput(el).value).toBe('09:30');
