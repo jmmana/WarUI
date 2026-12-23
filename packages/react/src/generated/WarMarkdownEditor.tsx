@@ -55,6 +55,7 @@ type NativeElement = HTMLElement & {
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -67,8 +68,10 @@ type NativeElement = HTMLElement & {
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
@@ -120,6 +123,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'linkBase'
   | 'sourcePositions'
   | 'jumpToSource'
+  | 'jumpTrigger'
   | 'headingIds'
   | 'headingIdPrefix'
   | 'slugify'
@@ -133,6 +137,7 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'syncScroll'
   | 'syncScrollDirection'
   | 'syncScrollMode'
+  | 'syncScrollLocked'
   | 'splitOrientation'
   | 'narrowFallback'
   | 'narrowBreakpoint'
@@ -176,6 +181,8 @@ export interface WarMarkdownEditorProps extends Omit<
   | 'onEditattempt'
   | 'onSplitratiochange'
   | 'onSplitratioinput'
+  | 'onPreviewscrollsync'
+  | 'onScrollsyncchange'
   | 'onLayoutchange'
   | 'onHistorychange'
   | 'onShortcut'
@@ -219,6 +226,7 @@ export interface WarMarkdownEditorProps extends Omit<
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -231,8 +239,10 @@ export interface WarMarkdownEditorProps extends Omit<
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
@@ -276,6 +286,8 @@ export interface WarMarkdownEditorProps extends Omit<
   onEditattempt?: (event: CustomEvent) => void;
   onSplitratiochange?: (event: CustomEvent) => void;
   onSplitratioinput?: (event: CustomEvent) => void;
+  onPreviewscrollsync?: (event: CustomEvent) => void;
+  onScrollsyncchange?: (event: CustomEvent) => void;
   onLayoutchange?: (event: CustomEvent) => void;
   onHistorychange?: (event: CustomEvent) => void;
   onShortcut?: (event: CustomEvent) => void;
@@ -325,6 +337,7 @@ export const WarMarkdownEditor = forwardRef<
     linkBase,
     sourcePositions,
     jumpToSource,
+    jumpTrigger,
     headingIds,
     headingIdPrefix,
     slugify,
@@ -338,6 +351,7 @@ export const WarMarkdownEditor = forwardRef<
     syncScroll,
     syncScrollDirection,
     syncScrollMode,
+    syncScrollLocked,
     splitOrientation,
     narrowFallback,
     narrowBreakpoint,
@@ -381,6 +395,8 @@ export const WarMarkdownEditor = forwardRef<
     onEditattempt,
     onSplitratiochange,
     onSplitratioinput,
+    onPreviewscrollsync,
+    onScrollsyncchange,
     onLayoutchange,
     onHistorychange,
     onShortcut,
@@ -433,6 +449,7 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'linkBase', linkBase);
     syncProp(node, 'sourcePositions', sourcePositions);
     syncProp(node, 'jumpToSource', jumpToSource);
+    syncProp(node, 'jumpTrigger', jumpTrigger);
     syncProp(node, 'headingIds', headingIds);
     syncProp(node, 'headingIdPrefix', headingIdPrefix);
     syncProp(node, 'slugify', slugify);
@@ -446,6 +463,7 @@ export const WarMarkdownEditor = forwardRef<
     syncProp(node, 'syncScroll', syncScroll);
     syncProp(node, 'syncScrollDirection', syncScrollDirection);
     syncProp(node, 'syncScrollMode', syncScrollMode);
+    syncProp(node, 'syncScrollLocked', syncScrollLocked);
     syncProp(node, 'splitOrientation', splitOrientation);
     syncProp(node, 'narrowFallback', narrowFallback);
     syncProp(node, 'narrowBreakpoint', narrowBreakpoint);
@@ -565,6 +583,14 @@ export const WarMarkdownEditor = forwardRef<
       onSplitratioinput?.(event as CustomEvent);
     };
     node.addEventListener('war-splitratioinput', handleonSplitratioinput);
+    const handleonPreviewscrollsync = (event: Event) => {
+      onPreviewscrollsync?.(event as CustomEvent);
+    };
+    node.addEventListener('war-previewscrollsync', handleonPreviewscrollsync);
+    const handleonScrollsyncchange = (event: Event) => {
+      onScrollsyncchange?.(event as CustomEvent);
+    };
+    node.addEventListener('war-scrollsyncchange', handleonScrollsyncchange);
     const handleonLayoutchange = (event: Event) => {
       onLayoutchange?.(event as CustomEvent);
     };
@@ -652,6 +678,14 @@ export const WarMarkdownEditor = forwardRef<
         handleonSplitratiochange,
       );
       node.removeEventListener('war-splitratioinput', handleonSplitratioinput);
+      node.removeEventListener(
+        'war-previewscrollsync',
+        handleonPreviewscrollsync,
+      );
+      node.removeEventListener(
+        'war-scrollsyncchange',
+        handleonScrollsyncchange,
+      );
       node.removeEventListener('war-layoutchange', handleonLayoutchange);
       node.removeEventListener('war-historychange', handleonHistorychange);
       node.removeEventListener('war-shortcut', handleonShortcut);

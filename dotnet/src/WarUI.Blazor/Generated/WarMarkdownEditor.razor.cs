@@ -46,6 +46,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public string? LinkBase { get; set; }
     [Parameter] public bool? SourcePositions { get; set; }
     [Parameter] public bool? JumpToSource { get; set; }
+    [Parameter] public string? JumpTrigger { get; set; }
     [Parameter] public bool? HeadingIds { get; set; }
     [Parameter] public string? HeadingIdPrefix { get; set; }
     [Parameter] public JsonElement? Slugify { get; set; }
@@ -59,6 +60,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public bool? SyncScroll { get; set; }
     [Parameter] public string? SyncScrollDirection { get; set; }
     [Parameter] public string? SyncScrollMode { get; set; }
+    [Parameter] public bool? SyncScrollLocked { get; set; }
     [Parameter] public JsonElement? SplitOrientation { get; set; }
     [Parameter] public string? NarrowFallback { get; set; }
     [Parameter] public double? NarrowBreakpoint { get; set; }
@@ -102,6 +104,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnEditattempt { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitratiochange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitratioinput { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewscrollsync { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnScrollsyncchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLayoutchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnHistorychange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShortcut { get; set; }
@@ -145,6 +149,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["link-base"] = LinkBase,
         ["source-positions"] = SourcePositions,
         ["jump-to-source"] = JumpToSource,
+        ["jump-trigger"] = JumpTrigger,
         ["heading-ids"] = HeadingIds,
         ["heading-id-prefix"] = HeadingIdPrefix,
         ["link-target"] = LinkTarget,
@@ -156,6 +161,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["sync-scroll"] = SyncScroll,
         ["sync-scroll-direction"] = SyncScrollDirection,
         ["sync-scroll-mode"] = SyncScrollMode,
+        ["sync-scroll-locked"] = SyncScrollLocked,
         ["narrow-fallback"] = NarrowFallback,
         ["narrow-breakpoint"] = NarrowBreakpoint,
         ["preview-debounce-ms"] = PreviewDebounceMs,
@@ -206,6 +212,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-editattempt"] = nameof(ReceiveOnEditattempt),
                 ["war-splitratiochange"] = nameof(ReceiveOnSplitratiochange),
                 ["war-splitratioinput"] = nameof(ReceiveOnSplitratioinput),
+                ["war-previewscrollsync"] = nameof(ReceiveOnPreviewscrollsync),
+                ["war-scrollsyncchange"] = nameof(ReceiveOnScrollsyncchange),
                 ["war-layoutchange"] = nameof(ReceiveOnLayoutchange),
                 ["war-historychange"] = nameof(ReceiveOnHistorychange),
                 ["war-shortcut"] = nameof(ReceiveOnShortcut),
@@ -254,6 +262,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["linkBase"] = LinkBase,
             ["sourcePositions"] = SourcePositions,
             ["jumpToSource"] = JumpToSource,
+            ["jumpTrigger"] = JumpTrigger,
             ["headingIds"] = HeadingIds,
             ["headingIdPrefix"] = HeadingIdPrefix,
             ["slugify"] = Slugify,
@@ -267,6 +276,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["syncScroll"] = SyncScroll,
             ["syncScrollDirection"] = SyncScrollDirection,
             ["syncScrollMode"] = SyncScrollMode,
+            ["syncScrollLocked"] = SyncScrollLocked,
             ["splitOrientation"] = SplitOrientation,
             ["narrowFallback"] = NarrowFallback,
             ["narrowBreakpoint"] = NarrowBreakpoint,
@@ -444,6 +454,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnSplitratioinput(JsonElement detail)
     {
         await OnSplitratioinput.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewscrollsync(JsonElement detail)
+    {
+        await OnPreviewscrollsync.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScrollsyncchange(JsonElement detail)
+    {
+        await OnScrollsyncchange.InvokeAsync(detail);
     }
 
     [JSInvokable]

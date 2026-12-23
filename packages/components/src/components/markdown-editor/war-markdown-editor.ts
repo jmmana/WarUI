@@ -91,7 +91,7 @@ export {
  * @fires {CustomEvent} war-htmlsanitized - The preview removed unsafe HTML (detail: removed, each with kind, name, line and column).
  * @fires {CustomEvent} war-outlinechange - The heading outline changed after a parse (detail: outline).
  * @fires {CustomEvent} war-frontmatterchange - The front matter changed after a parse (detail: frontMatter).
- * @fires {CustomEvent} war-previewactivate - Cancelable; a preview block was double-clicked (detail: element, range).
+ * @fires {CustomEvent} war-previewactivate - Cancelable; a place in the preview was chosen (detail: element, range, line, column).
  * @fires {CustomEvent} war-previewschedule - A debounced or idle render was planned (detail: delayMs).
  * @fires {CustomEvent} war-previewstart - A preview render began (detail: reason, version).
  * @fires {CustomEvent} war-previewerror - A preview render failed; the last preview stays (detail: error, value, reason, version).

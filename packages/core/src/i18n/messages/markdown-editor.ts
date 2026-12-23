@@ -5,6 +5,7 @@ export const en = {
   markdownEditor_rich: 'Rich text editor',
   markdownEditor_preview: 'Preview',
   markdownEditor_divider: 'Resize editor and preview',
+  markdownEditor_movedToLine: 'Moved to line',
   markdownEditor_tabHint:
     'Press Escape, then Tab, to leave the editor. Tab inserts indentation.',
   markdownEditor_stale: 'Updating preview',
@@ -62,6 +63,7 @@ export const es = {
   markdownEditor_rich: 'Editor de texto enriquecido',
   markdownEditor_preview: 'Vista previa',
   markdownEditor_divider: 'Cambiar el tamaño del editor y la vista previa',
+  markdownEditor_movedToLine: 'Cursor en la línea',
   markdownEditor_tabHint:
     'Pulsa Escape y luego Tab para salir del editor. Tab inserta sangría.',
   markdownEditor_stale: 'Actualizando la vista previa',

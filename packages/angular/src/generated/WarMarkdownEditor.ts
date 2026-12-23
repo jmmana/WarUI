@@ -67,6 +67,7 @@ type NativeElement = HTMLElement & {
   linkBase?: string;
   sourcePositions?: boolean;
   jumpToSource?: boolean;
+  jumpTrigger?: 'click' | 'dblclick' | 'modifier-click';
   headingIds?: boolean;
   headingIdPrefix?: string;
   slugify?:
@@ -79,8 +80,10 @@ type NativeElement = HTMLElement & {
   minPaneSize?: number;
   resizable?: boolean;
   syncScroll?: boolean;
-  syncScrollDirection?: 'both' | 'source-to-preview' | 'preview-to-source';
+  syncScrollDirection?:
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none';
   syncScrollMode?: 'block' | 'proportional';
+  syncScrollLocked?: boolean;
   splitOrientation?: WarMarkdownEditorSplitOrientation;
   narrowFallback?: 'stack' | 'tabs';
   narrowBreakpoint?: number;
@@ -145,6 +148,8 @@ type NativeElement = HTMLElement & {
       (war-editattempt)="handleonEditattempt($event)"
       (war-splitratiochange)="handleonSplitratiochange($event)"
       (war-splitratioinput)="handleonSplitratioinput($event)"
+      (war-previewscrollsync)="handleonPreviewscrollsync($event)"
+      (war-scrollsyncchange)="handleonScrollsyncchange($event)"
       (war-layoutchange)="handleonLayoutchange($event)"
       (war-historychange)="handleonHistorychange($event)"
       (war-shortcut)="handleonShortcut($event)"
@@ -199,6 +204,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly linkBase = input<string>();
   readonly sourcePositions = input<boolean>();
   readonly jumpToSource = input<boolean>();
+  readonly jumpTrigger = input<'click' | 'dblclick' | 'modifier-click'>();
   readonly headingIds = input<boolean>();
   readonly headingIdPrefix = input<string>();
   readonly slugify = input<
@@ -213,9 +219,10 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly resizable = input<boolean>();
   readonly syncScroll = input<boolean>();
   readonly syncScrollDirection = input<
-    'both' | 'source-to-preview' | 'preview-to-source'
+    'both' | 'source-to-preview' | 'preview-to-source' | 'none'
   >();
   readonly syncScrollMode = input<'block' | 'proportional'>();
+  readonly syncScrollLocked = input<boolean>();
   readonly splitOrientation = input<WarMarkdownEditorSplitOrientation>();
   readonly narrowFallback = input<'stack' | 'tabs'>();
   readonly narrowBreakpoint = input<number>();
@@ -259,6 +266,8 @@ export class WarMarkdownEditor implements ControlValueAccessor {
   readonly editattempt = output<CustomEvent>();
   readonly splitratiochange = output<CustomEvent>();
   readonly splitratioinput = output<CustomEvent>();
+  readonly previewscrollsync = output<CustomEvent>();
+  readonly scrollsyncchange = output<CustomEvent>();
   readonly layoutchange = output<CustomEvent>();
   readonly historychange = output<CustomEvent>();
   readonly shortcut = output<CustomEvent>();
@@ -312,6 +321,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'linkBase', this.linkBase());
       syncProp(control, 'sourcePositions', this.sourcePositions());
       syncProp(control, 'jumpToSource', this.jumpToSource());
+      syncProp(control, 'jumpTrigger', this.jumpTrigger());
       syncProp(control, 'headingIds', this.headingIds());
       syncProp(control, 'headingIdPrefix', this.headingIdPrefix());
       syncProp(control, 'slugify', this.slugify());
@@ -325,6 +335,7 @@ export class WarMarkdownEditor implements ControlValueAccessor {
       syncProp(control, 'syncScroll', this.syncScroll());
       syncProp(control, 'syncScrollDirection', this.syncScrollDirection());
       syncProp(control, 'syncScrollMode', this.syncScrollMode());
+      syncProp(control, 'syncScrollLocked', this.syncScrollLocked());
       syncProp(control, 'splitOrientation', this.splitOrientation());
       syncProp(control, 'narrowFallback', this.narrowFallback());
       syncProp(control, 'narrowBreakpoint', this.narrowBreakpoint());
@@ -526,6 +537,18 @@ export class WarMarkdownEditor implements ControlValueAccessor {
     const customEvent = event as CustomEvent;
 
     this.splitratioinput.emit(customEvent);
+  }
+
+  protected handleonPreviewscrollsync(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.previewscrollsync.emit(customEvent);
+  }
+
+  protected handleonScrollsyncchange(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.scrollsyncchange.emit(customEvent);
   }
 
   protected handleonLayoutchange(event: Event): void {

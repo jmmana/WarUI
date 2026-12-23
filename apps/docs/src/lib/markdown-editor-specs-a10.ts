@@ -200,4 +200,31 @@ export const markdownSpecsA10: Record<string, MarkdownSpec> = {
       events: ['war-scrollsyncchange', 'war-previewscrollsync'],
     },
   ],
+  'MARK-A10-F10': [
+    'Click to Locate',
+    'Double-click the preview (or the trigger you choose) and the caret goes to that place in the source; `war-previewactivate` gives the line and column and can be cancelled. Links keep their click, and Alt+Enter does the same from the keyboard.',
+    {
+      value:
+        '# Title\n\nSome words with a [link](https://example.com) in a paragraph.\n\n> - a quoted item\n> - another one\n\n- [ ] A task\n',
+      attributes: [
+        ['mode', 'split'],
+        ['jump-to-source', ''],
+      ],
+      actions: {
+        'Double click': (e) => {
+          e['jumpTrigger'] = 'dblclick';
+        },
+        'Single click': (e) => {
+          e['jumpTrigger'] = 'click';
+        },
+        'Ctrl or Command click': (e) => {
+          e['jumpTrigger'] = 'modifier-click';
+        },
+        'Jump on or off': (e) => {
+          e['jumpToSource'] = !e['jumpToSource'];
+        },
+      },
+      events: ['war-previewactivate'],
+    },
+  ],
 };

@@ -11,6 +11,7 @@ export {
   isRendering,
 } from '../markdown-editor-view-preview-update.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
+export { applyLocate } from '../markdown-editor-locate.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
 export {
   resolveSourceToPreview,
