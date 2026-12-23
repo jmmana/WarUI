@@ -6,6 +6,7 @@ import { provideFeatures } from '../../base/features.js';
 import { WarSlider } from './war-slider.js';
 import * as wheel from './features/wheel.js';
 import * as buttons from './features/buttons.js';
+import * as hold from './features/hold.js';
 import * as keyboardAlternatives from './features/keyboard-alternatives.js';
 import * as presets from './features/presets.js';
 import * as rating from './features/rating.js';
@@ -15,6 +16,7 @@ import * as zoom from './features/zoom.js';
 provideFeatures(WarSlider, {
   wheel,
   buttons,
+  hold,
   keyboardAlternatives,
   presets,
   rating,

@@ -6,7 +6,7 @@ import { getEffectiveDebounce } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
 import { syncKeyboardStepMode } from './slider-keyboard.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes flushPendingKeyRelease for the slider. */

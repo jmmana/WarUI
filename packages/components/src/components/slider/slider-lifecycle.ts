@@ -15,7 +15,7 @@ import { syncReducedMotionPreference, syncForcedColorsPreference, closeMediaQuer
 import { handleAutoStartSchedule, handleClearScheduleTimers } from './slider-schedule.js';
 import { syncAttachMediaElement, closeMediaElement } from './slider-media.js';
 import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
-import { handleCancelAllInteractions } from './slider-hold.js';
+import { handleCancelAllInteractions } from './slider-interaction-reset.js';
 import { syncAttachLinkedElement, closeLinkedElement } from './slider-feedback.js';
 import { syncRegisterLinkGroup, syncUnregisterLinkGroup } from './slider-links.js';
 import { syncInitialLightDomSlots, syncShadowStyles, syncNonce } from './slider-shadow-dom.js';

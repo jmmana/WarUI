@@ -11,7 +11,7 @@ import type { WarSliderInteractionCause } from './slider-event-types.js';
 import { applyPointerMagnet, computeRawFromPointer, handleBeginPointerDrag, handleClearJumpAnimation } from './slider-pointer.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { applyStreamRaw } from './slider-streaming.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes onTrackPointerMove for the slider. */

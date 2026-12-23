@@ -26,6 +26,10 @@ export const sliderFeatures = defineFeatures({
     props: { buttons: false },
     load: () => import('./features/buttons.js'),
   },
+  hold: {
+    props: { holdToFill: false },
+    load: () => import('./features/hold.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

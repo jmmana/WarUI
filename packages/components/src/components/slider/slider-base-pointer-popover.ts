@@ -5,7 +5,7 @@ import { getPortalContainer, getPortalRoot } from './slider-observers.js';
 import { getSliderHost } from './slider-host.js';
 import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
 import { handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
-import { handleRetry } from './slider-hold.js';
+import { handleRetry } from './slider-interaction-reset.js';
 import { openPopover, closePopover, handleDocumentPointerDown } from './slider-popover.js';
 import { WarSlider } from './war-slider.js';
 import { SliderLocaleThemeBase } from './slider-base-locale-theme.js';

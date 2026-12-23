@@ -97,3 +97,13 @@ describeLazyFeature(
   (el) => part(el, '[part="increment-button"]').click(),
   (el) => Number(el.getValue()) === 51,
 );
+
+describeLazyFeature(
+  'hold',
+  { 'hold-to-fill': '' },
+  (el) =>
+    part(el, '.thumb').dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true, cancelable: true }),
+    ),
+  (el) => el.shadowRoot!.querySelector('[data-holding]') !== null || el.hasAttribute('data-holding'),
+);

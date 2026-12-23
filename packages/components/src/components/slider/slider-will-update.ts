@@ -15,7 +15,7 @@ import { syncReducedMotionPreference, getEffectiveReducedMotion } from './slider
 import { handleAutoStartSchedule } from './slider-schedule.js';
 import { syncAttachMediaElement, syncMutedToMedia } from './slider-media.js';
 import { syncBindPopoverOutside, closePopoverOutside } from './slider-popover.js';
-import { handleCancelAllInteractions } from './slider-hold.js';
+import { handleCancelAllInteractions } from './slider-interaction-reset.js';
 import { syncAttachLinkedElement, syncToLinked } from './slider-feedback.js';
 import { syncRegisterLinkGroup } from './slider-links.js';
 import { syncReconcileModel, syncReconcileFromRaw } from './slider-change.js';

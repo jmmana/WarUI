@@ -3,7 +3,7 @@ import { getActiveRenderRoot } from './slider-observers.js';
 import type { WarSliderPopoverDetail, WarSliderFocusDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
 import { handleFlushPendingKeyRelease, handleFinishKeyRepeat } from './slider-keyboard-release.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 
 /** Executes openPopover for the slider. */
 export function openPopover(host: SliderHost): void {

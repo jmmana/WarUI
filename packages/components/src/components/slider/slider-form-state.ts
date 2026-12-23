@@ -5,7 +5,7 @@ import { isNeutralUntouchedState, getBounds } from './slider-option-getters.js';
 import { getEffectiveSubmitAs, isValueMissingState, getActiveErrorMessages, getActiveWarningMessages } from './slider-validation-getters.js';
 import type { WarSliderInteractionStates } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { handleCancelAllInteractions } from './slider-hold.js';
+import { handleCancelAllInteractions } from './slider-interaction-reset.js';
 import { syncReconcileFromRaw } from './slider-change.js';
 import { setInternalsFormValue } from '../../functions/form/set-internals-form-value.js';
 

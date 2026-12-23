@@ -2,15 +2,9 @@ import { syncToLinked } from './slider-feedback.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { getBounds } from './slider-option-getters.js';
-import type { WarSliderRetryDetail } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { handleClearBoundaryError } from './slider-reliability-ops.js';
-import { applyModelWithAdapter } from './slider-ssr.js';
-import { handleFinishKeyRepeat } from './slider-keyboard-release.js';
 import { emitHoldEvent, emitSliderEvent } from './slider-events.js';
-import { handleClearScheduledInterval, getCurrentTime, handleClearScheduledTimeout, createScheduledInterval } from './slider-clock.js';
-import { handleClearRepeatTimers } from './slider-interaction-reset.js';
-import { handleCancelDrag } from './slider-drag.js';
+import { handleClearScheduledInterval, getCurrentTime, createScheduledInterval } from './slider-clock.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
 /** Executes startHold for the slider. */
@@ -201,42 +195,5 @@ export function handleClearHoldTimer(host: SliderHost): void {
   if (host.holdTimer !== null) {
     handleClearScheduledInterval(host, host.holdTimer);
     host.holdTimer = null;
-  }
-}
-
-/** Executes cancelAllInteractions for the slider. */
-export function handleCancelAllInteractions(host: SliderHost): void {
-  handleCancelDrag(host);
-  handleFinishKeyRepeat(host);
-  handleClearRepeatTimers(host);
-  host.buttonActiveDir = null;
-  host.isButtonChanged = false;
-  handleCancelHold(host, false);
-  if (host.wheelResetTimer !== null) {
-    handleClearScheduledTimeout(host, host.wheelResetTimer);
-    host.wheelResetTimer = null;
-  }
-  host.wheelDeltaAcc = 0;
-}
-
-/** Executes retry for the slider. */
-export function handleRetry(host: SliderHost): void {
-  const failedSource = host.lastFailedSource;
-  handleClearBoundaryError(host);
-  host.dispatchEvent(
-    new CustomEvent<WarSliderRetryDetail>('war-slider-retry', {
-      detail: { value: host.getValue(), rawValue: host.internalRaw },
-      bubbles: true,
-      composed: true,
-    }),
-  );
-  if (host.submitStatus === 'error' && typeof host.onSubmit === 'function') {
-    void host.submit();
-    return;
-  }
-  if (failedSource === 'adapter' && host.adapter && host.model !== undefined) {
-    applyModelWithAdapter(host, host.model, false);
-  } else {
-    host.requestUpdate();
   }
 }

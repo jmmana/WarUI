@@ -10,7 +10,7 @@ import { handleThumbKeyDown } from './slider-keyboard.js';
 import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture, handleCancelDrag } from './slider-drag.js';
 import { handleTrackPointerDown } from './slider-pointer.js';
 import { getTestId } from './slider-reliability-ops.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 
 /** Renders the circular/arc SVG slider mode when shape is arc or circle. */
 export function renderArcSection(host: SliderHost, core: CoreRenderContext, data: DataAndAriaContext) {
