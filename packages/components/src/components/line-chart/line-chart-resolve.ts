@@ -210,6 +210,7 @@ function createSeries(
     area: def.area === true ? {} : def.area || undefined,
     bands: def.band ? (Array.isArray(def.band) ? def.band : [def.band]) : [],
     noLine: def.noLine === true,
+    linkedTo: def.linkedTo,
     decimate: def.decimate,
     simplify: def.simplify ? (def.simplifyTolerance ?? 0.5) : undefined,
     unit: def.unit,

@@ -25,3 +25,16 @@ export interface LineBandPayload {
   /** Every band with both bounds at x, in declaration order. */
   intervals: LineBandInterval[];
 }
+
+export interface LineLinkOptions {
+  /** Id of the line this band belongs to: same colour, legend entry and visibility. */
+  linkedTo?: string;
+}
+
+/** What linking adds to a resolved series. */
+export interface LineLinkState extends LineLinkOptions {
+  /** The link has been applied. */
+  isJoined?: boolean;
+  /** The line it is linked to draws it and lists it. */
+  isLinked?: boolean;
+}

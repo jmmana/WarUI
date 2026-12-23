@@ -147,7 +147,8 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare tooltip: WarLineChartTooltip | undefined;
 
-  declare legend: boolean | { visible?: boolean } | undefined;
+  declare legend:
+    boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
 
   /** `canvas` paints the lines and markers on a canvas; the rest stays SVG. */
   declare renderer: 'svg' | 'canvas' | undefined;

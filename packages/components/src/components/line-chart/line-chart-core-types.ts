@@ -1,3 +1,7 @@
+import type {
+  LineLinkOptions,
+  LineLinkState,
+} from './line-chart-fill-types.js';
 import type { LineScene } from './line-chart-scene.js';
 import type { LineChartHost } from './line-chart-host.js';
 type LineArea = import('./features/line-chart-area.js').LineArea;
@@ -18,7 +22,6 @@ export type {
 /** Pure data, scale, path and palette helpers of `war-line-chart`. No DOM, no other chart. */
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
-
 export type LineCurve =
   | 'linear'
   | 'monotoneX'
@@ -94,7 +97,7 @@ export type LinePaletteName = 'default' | 'cool' | 'mono';
 
 export type LineColorAssignment = 'byIndex' | 'byId';
 
-export interface LineSeriesOptions {
+export interface LineSeriesOptions extends LineLinkOptions {
   id?: string;
   name?: string;
   /** Bar-chart compatible alias of `yField`. */
@@ -150,7 +153,7 @@ export interface LinePoint {
   raw: number | null;
 }
 
-export interface ResolvedSeries {
+export interface ResolvedSeries extends LineLinkState {
   id: string;
   name: string;
   visible: boolean;
@@ -187,6 +190,7 @@ export interface LineIssue {
   code:
     | 'duplicate-id'
     | 'missing-field'
+    | 'missing-link'
     | 'missing-category'
     | 'duplicate-category'
     | 'duplicate-x'

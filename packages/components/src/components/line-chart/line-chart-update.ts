@@ -117,4 +117,6 @@ export function applyUpdateChanges(
   // The domain covers the bands, so the area code is asked for before the first draw.
   if (chart.resolved.series.some((s) => s.area || s.bands.length))
     applyDrawPart(chart, 'area', () => chart.requestUpdate('linePart', 0));
+  // Runs again when the part arrives; a second pass changes nothing.
+  getLinePart(chart, 'area')?.applyLinkedBands(chart);
 }
