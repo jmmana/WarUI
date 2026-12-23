@@ -119,6 +119,8 @@ type NativeElement = HTMLElement & {
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -440,6 +442,8 @@ export interface WarDataViewProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'emptyTemplate'
   | 'anchorKey'
+  | 'dataAdapter'
+  | 'optimisticUpdates'
   | 'data'
   | 'pointerAdaptive'
   | 'coarsePointerSafeguard'
@@ -709,6 +713,8 @@ export interface WarDataViewProps extends Omit<
     context: WarDataViewEmptyContext,
   ) => WarDataViewTemplateResult;
   anchorKey?: WarDataViewKey | undefined;
+  dataAdapter?: WarDataViewDataProvider | undefined;
+  optimisticUpdates?: boolean;
   data?: WarDataViewData;
   pointerAdaptive?: boolean;
   coarsePointerSafeguard?: boolean;
@@ -1031,6 +1037,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
     {
       emptyTemplate,
       anchorKey,
+      dataAdapter,
+      optimisticUpdates,
       data,
       pointerAdaptive,
       coarsePointerSafeguard,
@@ -1307,6 +1315,8 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       if (!node) return;
       syncProp(node, 'emptyTemplate', emptyTemplate);
       syncProp(node, 'anchorKey', anchorKey);
+      syncProp(node, 'dataAdapter', dataAdapter);
+      syncProp(node, 'optimisticUpdates', optimisticUpdates);
       syncProp(node, 'data', data);
       syncProp(node, 'pointerAdaptive', pointerAdaptive);
       syncProp(node, 'coarsePointerSafeguard', coarsePointerSafeguard);
