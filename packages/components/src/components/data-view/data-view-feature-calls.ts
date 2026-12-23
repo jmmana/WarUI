@@ -33,3 +33,28 @@ export function handleUrlRestore(host: DataViewHost): void {
   if (F.parseQueryState) restore();
   else void loadFeature(host, 'query').then(restore);
 }
+
+type Method = keyof typeof F;
+
+/**
+ * Calls a method of the theme (`look`) or `state` code: now when it is
+ * registered, or once it arrives, so the call is not lost. Until then the
+ * answer is `fallback`.
+ */
+export function handlePartCall<T>(host: DataViewHost, part: 'look' | 'state', method: Method, fallback: T, ...args: unknown[]): T {
+  const run = () => (F[method] as ((...all: unknown[]) => T | undefined) | undefined)?.(host, ...args);
+  if (F[method]) return run() ?? fallback;
+  void loadFeature(host, part).then(run);
+  return fallback;
+}
+
+/** The old name of the theme call, for code that imports it. */
+export function applyThemeCall(host: DataViewHost, name: 'setTheme' | 'setDensity' | 'refreshStyles' | 'printView', ...args: unknown[]): void {
+  handlePartCall(host, 'look', name, undefined as void, ...args);
+}
+
+/** The same for a method that answers with a promise: it answers after the code has arrived. */
+export async function loadStateAnswer<T>(host: DataViewHost, method: Method, fallback: T, ...args: unknown[]): Promise<T> {
+  if (!F[method]) await loadFeature(host, 'state');
+  return (await (F[method] as ((...all: unknown[]) => Promise<T> | undefined) | undefined)?.(host, ...args)) ?? fallback;
+}

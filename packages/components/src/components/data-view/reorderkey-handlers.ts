@@ -118,7 +118,7 @@ function pickupRow(host: ReorderHost, key: Key): void {
 }
 
 /** Capture-phase host keydown for keyboard reordering. True when consumed. */
-export function reorderKeydown(
+export function handleReorderKeydown(
   host: ReorderHost,
   event: KeyboardEvent,
 ): boolean {
@@ -135,7 +135,8 @@ export function reorderKeydown(
   if (grab) {
     return grabbedKeydown(host, event, keys, move, key as Key, grab) ? handled() : false;
   }
-  if (ctrl && !event.shiftKey && !event.altKey) {
+  // Ctrl/Cmd or Alt with an arrow moves the row at once, without picking it up.
+  if (ctrl !== event.altKey && !event.shiftKey) {
     const delta = move(event.key);
     if (delta !== undefined) {
       ctrlMoveRow(host, key as Key, delta);
@@ -209,7 +210,10 @@ export function reorderFocusOut(host: ReorderHost, event: FocusEvent): void {
 
 
 registerDataViewFeatures({
-  reorderKeydown: reorderKeydown,
+  reorderKeydown: handleReorderKeydown,
   reorderFocusOut: reorderFocusOut,
   isGrabbed: isGrabbed,
 });
+
+// The old name stays importable.
+export { handleReorderKeydown as reorderKeydown };

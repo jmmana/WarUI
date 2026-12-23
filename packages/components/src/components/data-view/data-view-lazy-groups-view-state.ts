@@ -1,6 +1,7 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewLazyGroupState } from './grouplazysource.js';
 import { dataViewFeatures as F } from './features.js';
+import { handleMethod } from './data-view-forward.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
 import { applyFeatureCall, getFeatureState, loadFeatureAnswer } from './data-view-feature-calls.js';
 import type {
@@ -93,75 +94,6 @@ export function getResolvedRole(
   host: DataViewHost,
 ): 'list' | 'listbox' | 'grid' {
   return getFeatureState(host, 'a11y', () => F.resolveRole?.(host), 'grid');
-}
-/** Executes moveItem for WarDataView. */
-export function moveItem(
-  host: DataViewHost,
-  key: WarDataViewKey,
-  toIndex: number,
-): boolean {
-  return F.moveItem?.(host, key, toIndex) ?? false;
-}
-/** Executes retrySave for WarDataView. */
-export function retrySave(host: DataViewHost, key?: WarDataViewKey): boolean {
-  return F.retrySave?.(host, key) ?? false;
-}
-/** Executes itemState for WarDataView. */
-export function itemState(
-  host: DataViewHost,
-  key: WarDataViewKey,
-): 'idle' | 'pending' | 'error' {
-  return F.itemState?.(host, key) ?? 'idle';
-}
-/** Executes undo for WarDataView. */
-export function undo(host: DataViewHost): boolean {
-  return F.undo?.(host) ?? false;
-}
-/** Executes redo for WarDataView. */
-export function redo(host: DataViewHost): boolean {
-  return F.redo?.(host) ?? false;
-}
-/** Computes canUndo for WarDataView. */
-export function canUndo(host: DataViewHost): boolean {
-  return F.canUndo?.(host) ?? false;
-}
-/** Computes canRedo for WarDataView. */
-export function canRedo(host: DataViewHost): boolean {
-  return F.canRedo?.(host) ?? false;
-}
-/** Executes clearHistory for WarDataView. */
-export function clearHistory(host: DataViewHost): void {
-  F.clearHistory?.(host);
-}
-/** Executes saveChanges for WarDataView. */
-export function saveChanges(host: DataViewHost): Promise<boolean> {
-  return F.saveChanges?.(host) ?? Promise.resolve(false);
-}
-/** Executes cancelChanges for WarDataView. */
-export function cancelChanges(host: DataViewHost): void {
-  F.cancelChanges?.(host);
-}
-/** Executes getChangeSet for WarDataView. */
-export function getChangeSet(host: DataViewHost): unknown {
-  return F.getChangeSet?.(host);
-}
-/** Executes deleteItems for WarDataView. */
-export function deleteItems(
-  host: DataViewHost,
-  keys?: WarDataViewKey[],
-): boolean {
-  return F.deleteItems?.(host, keys) ?? false;
-}
-/** Executes addItem for WarDataView. */
-export function addItem(
-  host: DataViewHost,
-  values?: WarDataViewItem,
-): WarDataViewKey | null {
-  return F.addItem?.(host, values) ?? null;
-}
-/** Executes cancelEdit for WarDataView. */
-export function cancelEdit(host: DataViewHost): boolean {
-  return F.cancelEdit?.(host) ?? false;
 }
 /** Executes selectKeys for WarDataView. */
 export function applyKeySelection(host: DataViewHost, keys: WarDataViewKey[]): number {
@@ -273,3 +205,26 @@ export function setPageSize(host: DataViewHost, size: number | 'all'): void {
 export function goToPagerPage(host: DataViewHost, page: number): void {
   F.goToPagerPage?.(host as never, page, 'api');
 }
+
+// The editing calls stay importable from this path (deep imports of `./components/*`).
+export const moveItem = /* @__PURE__ */ handleMethod('moveItem');
+export const retrySave = /* @__PURE__ */ handleMethod('retrySave');
+export const itemState = /* @__PURE__ */ handleMethod('itemState');
+export const undo = /* @__PURE__ */ handleMethod('undo');
+export const redo = /* @__PURE__ */ handleMethod('redo');
+export const clearHistory = /* @__PURE__ */ handleMethod('clearHistory');
+export const saveChanges = /* @__PURE__ */ handleMethod('saveChanges');
+export const cancelChanges = /* @__PURE__ */ handleMethod('cancelChanges');
+export const getChangeSet = /* @__PURE__ */ handleMethod('getChangeSet');
+export const deleteItems = /* @__PURE__ */ handleMethod('deleteItems');
+export const addItem = /* @__PURE__ */ handleMethod('addItem');
+export const cancelEdit = /* @__PURE__ */ handleMethod('cancelEdit');
+/** Computes canUndo for WarDataView. */
+function isUndoable(host: DataViewHost): boolean {
+  return host.canUndo;
+}
+/** Computes canRedo for WarDataView. */
+function isRedoable(host: DataViewHost): boolean {
+  return host.canRedo;
+}
+export { isUndoable as canUndo, isRedoable as canRedo };

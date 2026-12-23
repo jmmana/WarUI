@@ -75,6 +75,7 @@ import './i18nindex.js';
 import './i18ndir.js';
 import './themetokens.js';
 import './theme.js';
+import './themelook.js';
 import './state.js';
 import './statelink.js';
 import './statebus.js';

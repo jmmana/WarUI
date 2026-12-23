@@ -27,7 +27,14 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !!host.fuzzy?.enabled ||
     !!host.searchSensitivity ||
     (!!host.urlSync && host.urlSync.enabled !== false),
+  look: (host) =>
+    host.density !== 'standard' ||
+    host.hasAttribute('dir') ||
+    !!(host.theme || host.locale || host.messages || host.formatting || host.indexBar || host.a11y) ||
+    host.rowColumns.some((column) => !!column.format),
+  editing: (host) => !!host.editing || !!host.reorderable,
   localGroups: (host) => !!host.groupBy && !host.grouped,
+  state: (host) => !!host.stateOptions,
   selection: (host) =>
     !!getSelectionOptions(host) ||
     host.selectionMode !== 'multi' ||
