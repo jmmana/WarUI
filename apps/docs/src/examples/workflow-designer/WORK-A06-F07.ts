@@ -4,11 +4,11 @@ import {
   renderEditing,
 } from '../../lib/workflow-editing-example.js';
 
-const link = (from: string, to: string, branch?: string) => ({
+const link = (from: string, to: string, output?: string) => ({
   id: `${from}-${to}`,
   from,
   to,
-  ...(branch ? { branch } : {}),
+  ...(output ? { output } : {}),
 });
 
 /** A request that is approved or sent back, then filed. */

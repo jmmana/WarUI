@@ -236,8 +236,9 @@ export class WorkflowDesignerBase extends WarElement {
 
   /** @internal Brings a step into view and focuses it. */
   async focusElement(id: string): Promise<void> {
+    if (this.activeView === 'canvas') await loadFeature(this, 'canvas');
     await this.updateComplete;
-    focusDrawnStep(this.renderRoot, id);
+    await focusDrawnStep(this.renderRoot, id);
   }
 
   /** @internal The selection is asked to be these steps and connections. */

@@ -103,6 +103,13 @@ describe('war-workflow-designer keyboard focus', () => {
     await vi.waitFor(() => expect(['s', 'e']).toContain(element.focusedId));
   });
 
+  it('takes a focus asked for before the canvas is drawn', async () => {
+    const element = await createDesigner();
+    element.view = 'canvas';
+    element.focus('a');
+    await expectFocus(element, 'a');
+  });
+
   it('can be switched off', async () => {
     const element = await create({ keyboardNavigation: false });
     expect(getCanvas(element).a11yArrowNavigation).toBe('off');

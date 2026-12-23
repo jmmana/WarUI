@@ -5,8 +5,12 @@ export type Canvas = HTMLElement & {
 };
 
 /** Brings the step `id` of the designer into view and focuses it. */
-export function focusDrawnStep(designer: ParentNode, id: string): void {
+export async function focusDrawnStep(
+  designer: ParentNode,
+  id: string,
+): Promise<void> {
   const canvas = designer.querySelector<Canvas>('war-diagram');
+  await canvas?.updateComplete;
   canvas?.ensureVisible(id);
   const root = canvas?.shadowRoot ?? designer;
   const selector = canvas ? '.diagram-node' : '.outline-step';
