@@ -109,7 +109,6 @@ export function handleConfirm(host: DateTimePickerHost): void {
   if (host.editorMode)
     host.emit('editor-commit', { value: host.getPendingValue() });
   host.emit('accept', { value: host.getPendingValue() });
-  host.closeReason = 'accept';
   if (host.draft !== undefined) host.applyWall(host.draft, 'selection');
   host.draft = undefined;
   host.editing = undefined;
@@ -122,7 +121,6 @@ export function handleCancel(host: DateTimePickerHost): void {
   if (host.editorMode)
     host.emit('editor-cancel', { value: host.getPendingValue() });
   host.emit('cancel', { value: host.getPendingValue() });
-  host.closeReason = 'cancel';
   host.draft = undefined;
   host.hide({ reason: 'cancel' });
 }
@@ -155,15 +153,13 @@ export function syncOverlays(host: DateTimePickerHost): void {
     host.display === 'popup' &&
     !getNative(host) &&
     host.resolvedVariant === 'mobile';
+  // A reason means hide() has already asked: the overlay must not ask again.
+  const reason = host.closeReason as OverlayCloseReason | undefined;
+  host.closeReason = undefined;
   if (wantPopup && !popup.isOpen) popup.open();
-  if (!wantPopup && popup.isOpen) {
-    popup.close(
-      (host.closeReason as OverlayCloseReason | undefined) ?? 'api',
-    );
-    host.closeReason = undefined;
-  }
+  if (!wantPopup && popup.isOpen) popup.close(reason ?? 'api', !!reason);
   if (wantSheet && !sheet.isOpen) sheet.open();
-  if (!wantSheet && sheet.isOpen) sheet.close('api');
+  if (!wantSheet && sheet.isOpen) sheet.close(reason ?? 'api', !!reason);
 }
 
 /** Executes show for WarDateTimePicker. */
@@ -186,7 +182,7 @@ export function handleHide(host: DateTimePickerHost, options: { commit?: boolean
   )
     return;
   if (options.commit === false) host.model?.revert();
-  host.closeReason = options.reason ?? 'api';
+  if (host.open) host.closeReason = options.reason ?? 'api';
   handleSettleIncompleteRange(host);
   host.open = false;
 }
