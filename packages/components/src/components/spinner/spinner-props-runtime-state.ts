@@ -187,6 +187,8 @@ export class SpinnerPropsRuntimeState extends SpinnerPropsButtonAccessibilityLoc
 
   private portalRoot: ShadowRoot | undefined;
 
+  private portalFailed = false;
+
   private portalTemplate: TemplateResult | typeof nothing = nothing;
 
   private defaultsInitialized = false;

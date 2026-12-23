@@ -36,7 +36,7 @@ export function handleRender(host: SpinnerHost) {
           >`
         : contentUnit;
   const output = html`${body}${speaker}`;
-  if (host.portal) {
+  if (host.portal && !host.portalFailed) {
     host.portalTemplate = output;
     return host.wrapped ? html`<slot></slot>` : nothing;
   }
