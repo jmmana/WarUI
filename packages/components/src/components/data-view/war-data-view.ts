@@ -47,6 +47,10 @@ export class WarDataView extends DataViewRenderBase {
       props: { presets: [], presetStorage: undefined },
       load: () => import('./features/presets.js'),
     },
+    selection: {
+      props: { selectionOptions: undefined, selectionMode: 'multi' },
+      load: () => import('./features/selection.js'),
+    },
     localGroups: {
       props: { groupBy: undefined },
       load: () => import('./features/local-groups.js'),

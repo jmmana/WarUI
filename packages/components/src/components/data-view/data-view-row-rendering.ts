@@ -1,5 +1,6 @@
 import type { DataViewHost } from './data-view-host.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall, handleEarlySelectionKey } from './data-view-selection-calls.js';
 import type {
   WarDataViewTemplateResult,
   WarDataViewItem,
@@ -166,7 +167,7 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     @click=${(event: MouseEvent) => {
       if (host.editing) F.editClick?.(host, key, event);
       if (host.selectionOptions)
-        F.onRowClick?.(host, key, item, event);
+        applySelectionCall(host, () => F.onRowClick?.(host, key, item, event), undefined);
       host.onItemClick?.(item, key);
       host.emit('item-click', { item, key });
     } }
@@ -176,7 +177,8 @@ function computeTree(host: DataViewHost, key: WarDataViewKey, index: number, ite
     } }
     @dblclick=${(event: MouseEvent) => {
       if (host.editing) F.editDblClick?.(host, key, event);
-      if (host.selectionOptions) F.onRowDoubleClick?.(host, key, item);
+      if (host.selectionOptions)
+        applySelectionCall(host, () => F.onRowDoubleClick?.(host, key, item), undefined);
     } }
     @focusin=${() => {
       host.focusedKey = key;
@@ -206,7 +208,8 @@ function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, it
   return (event: KeyboardEvent) => {
     if (host.editing && F.editKeydown?.(host, event, key)) return;
     if (host.selectionOptions &&
-      F.selectionKeydown?.(host, event, key))
+      (F.selectionKeydown?.(host, event, key) ||
+        handleEarlySelectionKey(host, event, () => F.selectionKeydown?.(host, event, key))))
       return;
     const embedded = event.target instanceof HTMLElement &&
       event.target !== event.currentTarget &&
@@ -232,7 +235,7 @@ function applyRowBody(host: DataViewHost, key: WarDataViewKey, index: number, it
       if (host.selectionOptions) {
         if (event.key === 'Enter' && F.onRowEnter?.(host, key, item))
           return;
-        F.applySelection?.(host, key, event, 'keyboard');
+        applySelectionCall(host, () => F.applySelection?.(host, key, event, 'keyboard'), undefined);
       } else host.toggleSelection(key);
     }
   };

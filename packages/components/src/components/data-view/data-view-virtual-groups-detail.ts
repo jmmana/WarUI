@@ -5,6 +5,7 @@ import type {
   WarDataViewGroupContext,
 } from './types.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewGroupInfo } from './grouping.js';
 
@@ -38,17 +39,17 @@ export function visibleKeys(host: DataViewHost): WarDataViewKey[] {
 }
 /** Executes selectGroup for WarDataView. */
 export function selectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.selectGroup?.(host, keyPath);
+  applySelectionCall(host, () => F.selectGroup?.(host, keyPath), undefined);
 }
 /** Executes deselectGroup for WarDataView. */
 export function deselectGroup(host: DataViewHost, keyPath: string[]): void {
-  F.deselectGroup?.(host, keyPath);
+  applySelectionCall(host, () => F.deselectGroup?.(host, keyPath), undefined);
 }
 /** Executes getSelection for WarDataView. */
 export function getSelection(
   host: DataViewHost,
 ): WarDataViewGroupSelection | undefined {
-  return F.getSelection?.(host);
+  return applySelectionCall(host, () => F.getSelection?.(host), undefined);
 }
 /** Executes sizeOf for WarDataView. */
 export function sizeOf(host: DataViewHost, key: WarDataViewKey): number {

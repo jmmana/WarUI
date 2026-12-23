@@ -1,6 +1,7 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -114,7 +115,7 @@ export function applySelection(
   event: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
   source: 'pointer' | 'keyboard' | 'checkbox' | 'api' = 'pointer',
 ): boolean {
-  return F.applySelection?.(host, key, event, source) ?? false;
+  return applySelectionCall(host, () => F.applySelection?.(host, key, event, source), false);
 }
 /** Executes beginEdit for WarDataView. */
 export function beginEdit(

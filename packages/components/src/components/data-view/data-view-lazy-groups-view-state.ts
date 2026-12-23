@@ -1,6 +1,7 @@
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewLazyGroupState } from './grouplazysource.js';
 import { dataViewFeatures as F } from './features.js';
+import { applySelectionCall } from './data-view-selection-calls.js';
 import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
@@ -163,14 +164,14 @@ export function cancelEdit(host: DataViewHost): boolean {
 }
 /** Executes selectKeys for WarDataView. */
 export function selectKeys(host: DataViewHost, keys: WarDataViewKey[]): number {
-  return F.selectKeys?.(host as never, keys) ?? 0;
+  return applySelectionCall(host, () => F.selectKeys?.(host as never, keys), 0);
 }
 /** Executes deselectKeys for WarDataView. */
 export function deselectKeys(
   host: DataViewHost,
   keys: WarDataViewKey[],
 ): number {
-  return F.deselectKeys?.(host as never, keys) ?? 0;
+  return applySelectionCall(host, () => F.deselectKeys?.(host as never, keys), 0);
 }
 /** Executes selectWhere for WarDataView. */
 export function selectWhere(
@@ -178,14 +179,14 @@ export function selectWhere(
   predicate: (item: WarDataViewItem, key: WarDataViewKey) => boolean,
   options?: { respectFilter?: boolean },
 ): number {
-  return F.selectWhere?.(host as never, predicate as never, options) ?? 0;
+  return applySelectionCall(host, () => F.selectWhere?.(host as never, predicate as never, options), 0);
 }
 /** Executes invertSelection for WarDataView. */
 export function invertSelection(
   host: DataViewHost,
   options?: { respectFilter?: boolean },
 ): boolean {
-  return F.invertSelection?.(host as never, options) ?? false;
+  return applySelectionCall(host, () => F.invertSelection?.(host as never, options), false);
 }
 /** Executes scrollToSelectedKey for WarDataView. */
 export function scrollToSelectedKey(
@@ -196,41 +197,41 @@ export function scrollToSelectedKey(
 }
 /** Executes batchSelection for WarDataView. */
 export function batchSelection(host: DataViewHost, fn: () => void): boolean {
-  return F.batchSelection?.(host, fn) ?? false;
+  return applySelectionCall(host, () => F.batchSelection?.(host, fn), false);
 }
 /** Computes selectAllState for WarDataView. */
 export function selectAllState(host: DataViewHost): 'none' | 'mixed' | 'all' {
-  return F.selectAllState?.(host) ?? 'none';
+  return applySelectionCall(host, () => F.selectAllState?.(host), 'none');
 }
 /** Executes toggleSelectAll for WarDataView. */
 export function toggleSelectAll(host: DataViewHost): boolean {
-  return F.toggleSelectAll?.(host) ?? false;
+  return applySelectionCall(host, () => F.toggleSelectAll?.(host), false);
 }
 /** Executes selectAll for WarDataView. */
 export function selectAll(host: DataViewHost): boolean {
-  return F.selectAll?.(host) ?? false;
+  return applySelectionCall(host, () => F.selectAll?.(host), false);
 }
 /** Executes clearSelection for WarDataView. */
 export function clearSelection(host: DataViewHost): boolean {
-  return F.clearSelection?.(host) ?? false;
+  return applySelectionCall(host, () => F.clearSelection?.(host), false);
 }
 /** Executes selectEntireDataset for WarDataView. */
 export function selectEntireDataset(host: DataViewHost): void {
-  F.selectEntireDataset?.(host);
+  applySelectionCall(host, () => F.selectEntireDataset?.(host), undefined);
 }
 /** Executes getSelectionModel for WarDataView. */
 export function getSelectionModel(
   host: DataViewHost,
 ): WarDataViewSelectionModel | undefined {
-  return F.getSelectionModel?.(host);
+  return applySelectionCall(host, () => F.getSelectionModel?.(host), undefined);
 }
 /** Executes isSelected for WarDataView. */
 export function isSelected(host: DataViewHost, key: WarDataViewKey): boolean {
-  return F.isSelected?.(host, key) ?? false;
+  return applySelectionCall(host, () => F.isSelected?.(host, key), host.selectedKeys.includes(key));
 }
 /** Computes anchorKey for WarDataView. */
 export function anchorKey(host: DataViewHost): WarDataViewKey | undefined {
-  return F.anchorKeyOf?.(host);
+  return applySelectionCall(host, () => F.anchorKeyOf?.(host), undefined);
 }
 /** Executes focusIndex for WarDataView. */
 export function focusIndex(host: DataViewHost, index: number): Promise<void> {

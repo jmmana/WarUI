@@ -15,23 +15,37 @@ export async function handleFirstPaint(host: DataViewHost): Promise<void> {
   ]);
 }
 
-/** Hosts whose grouping code could not download: they keep plain rows. */
-const ungroupable = new WeakSet<DataViewHost>();
+/** The features whose code decides what a list draws, and when a list needs each. */
+const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
+  localGroups: (host) => !!host.groupBy && !host.grouped,
+  selection: (host) =>
+    host.selectionOptions !== undefined || host.selectionMode !== 'multi',
+};
 
-/** True while a list with `groupBy` set still lacks the code that draws the groups. */
-export function isGroupingPending(host: DataViewHost): boolean {
-  return (
-    !!host.groupBy &&
-    !host.grouped &&
-    !ungroupable.has(host) &&
-    !featureModule(host, 'localGroups')
+/** Per host, the features that could not download: it draws without them. */
+const failed = new WeakMap<DataViewHost, Set<string>>();
+
+/** The features the next draw needs and that have not arrived yet. */
+export function getPendingParts(host: DataViewHost): string[] {
+  return Object.keys(DRAWN).filter(
+    (name) =>
+      DRAWN[name]!(host) &&
+      !failed.get(host)?.has(name) &&
+      !featureModule(host, name),
   );
 }
 
 /**
- * Holds a draw until the grouping code arrives, so no row is drawn and then
- * pushed down by a header: a first draw waits, a list on screen keeps its rows.
+ * Holds a draw until the parts it needs arrive, so nothing is drawn and then
+ * moved, and no control shows before it works: a first draw waits, a list on
+ * screen keeps what it shows.
  */
-export async function handleGroupingLoad(host: DataViewHost): Promise<void> {
-  if (!(await loadFeature(host, 'localGroups'))) ungroupable.add(host);
+export async function handlePartsLoad(host: DataViewHost, names: string[]): Promise<void> {
+  await Promise.all(
+    names.map(async (name) => {
+      if (await loadFeature(host, name)) return;
+      const lost = failed.get(host) ?? new Set<string>();
+      failed.set(host, lost.add(name));
+    }),
+  );
 }

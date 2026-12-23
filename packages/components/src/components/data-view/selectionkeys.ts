@@ -69,6 +69,8 @@ export function onRowFocus(host: KeysHost, key: Key): void {
   const previous = focusedKeys.get(host);
   focusedKeys.set(host, key);
   if (previous === key) return;
+  // The row with tabindex 0 moves with the focus.
+  host.requestUpdate();
   host.selectionOptions?.onFocusChange?.(key, previous);
   host.emit('focus-change', { key, previous });
   if (
