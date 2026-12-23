@@ -149,3 +149,25 @@ export function getTimeTicks(
     .map((wall) => getFirstInstant(wall, zone))
     .filter((instant) => instant >= min && instant <= max);
 }
+
+/**
+ * The interval if its ticks are no more than `count` over `span`; else the
+ * finest one from its unit up that is. A step that is not a whole number above
+ * zero is read as no step.
+ */
+export function getCappedInterval(
+  interval: TimeInterval,
+  span: number,
+  count: number,
+): TimeInterval {
+  const { unit, step } = interval;
+  const isValid =
+    TIME_UNITS.includes(unit) && Number.isInteger(step) && step > 0;
+  if (!isValid) return getAutoInterval(span, count, {});
+  // Ticks within a day restart at midnight, so a day holds one at least.
+  const isClock = TIME_UNITS.indexOf(unit) < TIME_UNITS.indexOf('day');
+  const size = LENGTHS[unit] * step;
+  return span / (isClock ? Math.min(size, DAY) : size) <= count
+    ? interval
+    : getAutoInterval(span, count, { min: unit });
+}

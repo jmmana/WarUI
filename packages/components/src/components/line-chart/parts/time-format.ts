@@ -131,6 +131,7 @@ export function formatPoint(
     day: 'numeric',
     ...(finest < 86_400_000 && { hour: '2-digit', minute: '2-digit' }),
     ...(finest < 60_000 && { second: '2-digit' }),
+    ...(finest < 1000 && { fractionalSecondDigits: 3 }),
   });
 }
 

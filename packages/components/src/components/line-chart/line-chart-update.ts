@@ -75,6 +75,7 @@ function resolveChartData(chart: LineChartHost): void {
     ...time?.getTimeShape(chart, shaped),
   });
   chart.resolved.issues.unshift(...shaped.issues);
+  time?.setAppRecords(chart);
   if (!isLineStyled(chart)) return;
   const style = getLinePart(chart, 'style');
   // Lines wait for the part; after a failed download they draw unchecked.

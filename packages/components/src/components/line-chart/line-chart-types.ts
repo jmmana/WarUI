@@ -239,7 +239,7 @@ export interface WarLineChartAccessibility {
 
 export interface WarLineChartAxis {
   id: string;
-  type: 'linear' | 'category';
+  type: 'linear' | 'category' | 'time';
   getDomain(): [number, number] | string[];
 }
 

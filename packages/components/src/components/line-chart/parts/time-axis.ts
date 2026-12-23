@@ -8,29 +8,36 @@ import type { LineShaped } from '../line-chart-data-types.js';
 import type { TimeScale } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { LineScene } from '../line-chart-scene.js';
+import type { WarLineChartAxis } from '../line-chart-types.js';
 import {
   formatDay,
   formatPoint,
-  formatTemplate,
-  formatTick,
   getFiscalPeriod,
   getOffsetText,
   getRepeatIndex,
   type TimeText,
 } from './time-format.js';
-import {
-  getAutoInterval,
-  getTimeTicks,
-  TIME_UNITS,
-  type TimeInterval,
-} from './time-ticks.js';
+import { getTickInstants, formatTickLabel } from './time-labels.js';
 import { DAY, getWallTime, isKnownZone } from './time-zone.js';
 
 /** The record field the text of the instant is written to. */
 const TIME_FIELD = 'warTime';
 
-/** The instant behind each category text of a chart. */
-const instantsByChart = new WeakMap<LineChartHost, Map<string, number>>();
+/** What the last shaping of a chart read. */
+interface TimeShape {
+  /** The instant behind each category text. */
+  instants: Map<string, number>;
+  /** The app record behind each copy the chart draws from. */
+  records: Map<unknown, unknown>;
+}
+
+const shapes = new WeakMap<LineChartHost, TimeShape>();
+
+/** The last scale of a chart, kept while nothing it was made from changes. */
+const scales = new WeakMap<
+  LineChartHost,
+  { key: unknown[]; scale: TimeScale; places: number[] }
+>();
 
 /** The zone, locale and calendar the options ask for. */
 function getTimeText(chart: LineChartHost): TimeText {
@@ -70,16 +77,17 @@ function formatInstants(
   const walls = instants.map((t) => getWallTime(t, time.zone));
   const fits = (size: number) => walls.every((wall) => !(wall % size));
   const finest = [DAY, 60_000, 1000].find(fits) ?? 1;
+  const used = new Set<string>();
   return new Map(
     instants.map((instant) => {
       const isOffset =
-        chart.xAxis?.labels?.showTimeZone ||
-        (finest < DAY && getRepeatIndex(instant, time.zone));
-      const text = formatPoint(instant, finest, time);
-      return [
-        instant,
-        isOffset ? `${text} ${getOffsetText(instant, time.zone)}` : text,
-      ];
+        chart.xAxis?.labels?.showTimeZone || getRepeatIndex(instant, time.zone);
+      let text = formatPoint(instant, finest, time);
+      if (isOffset) text = `${text} ${getOffsetText(instant, time.zone)}`;
+      // The text is the category: two instants must never share one.
+      for (let n = 2, base = text; used.has(text); n++) text = `${base} (${n})`;
+      used.add(text);
+      return [instant, text];
     }),
   );
 }
@@ -112,12 +120,17 @@ export function getTimeShape(chart: LineChartHost, shaped: LineShaped) {
     });
   const sorted = [...found].sort((a, b) => a - b);
   const texts = formatInstants(chart, sorted);
-  instantsByChart.set(chart, new Map(sorted.map((t) => [texts.get(t)!, t])));
+  const records = new Map<unknown, unknown>();
+  shapes.set(chart, {
+    instants: new Map(sorted.map((t) => [texts.get(t)!, t])),
+    records,
+  });
   const write = (rows: typeof data) =>
-    rows.map(({ record, instant }) => ({
-      ...record,
-      [TIME_FIELD]: texts.get(instant),
-    }));
+    rows.map(({ record, instant }) => {
+      const copy = { ...record, [TIME_FIELD]: texts.get(instant) };
+      records.set(copy, record);
+      return copy;
+    });
   return {
     data: write(data),
     categoryKey: TIME_FIELD,
@@ -128,60 +141,13 @@ export function getTimeShape(chart: LineChartHost, shaped: LineShaped) {
   };
 }
 
-/** The offset or the pass of a repeated hour, to tell its two readings apart. */
-function getTickSuffix(chart: LineChartHost, instant: number, zone: string) {
-  const axis = chart.xAxis;
-  if (axis?.labels?.showTimeZone) return ` ${getOffsetText(instant, zone)}`;
-  const policy = axis?.dstLabelPolicy ?? 'offset';
-  if (policy === 'none' || axis?.labels?.showOffsetOnAmbiguous === false)
-    return '';
-  const pass = getRepeatIndex(instant, zone);
-  if (!pass) return '';
-  return policy === 'suffix'
-    ? ` (${pass})`
-    : ` ${getOffsetText(instant, zone)}`;
-}
-
-/** One tick label: the formatter, the template or function, else the text of the unit. */
-function formatTickLabel(
-  chart: LineChartHost,
-  instant: number,
-  interval: TimeInterval,
-  time: TimeText,
-): string {
-  const { formatter, format } = chart.xAxis?.labels ?? {};
-  if (formatter) return String(formatter(new Date(instant).toISOString(), 0));
-  if (typeof format === 'function') return format(new Date(instant));
-  const text = format
-    ? formatTemplate(format, instant, time)
-    : formatTick(instant, interval, time);
-  const isClock =
-    TIME_UNITS.indexOf(interval.unit) < TIME_UNITS.indexOf('day') ||
-    chart.xAxis?.labels?.showTimeZone;
-  return isClock ? text + getTickSuffix(chart, instant, time.zone) : text;
-}
-
-/** The instants of the ticks between the first and last point. */
-function getTickInstants(
-  chart: LineChartHost,
-  instants: readonly number[],
-  width: number,
-  time: TimeText,
-) {
-  const axis = chart.xAxis;
-  const min = Math.min(...instants);
-  const max = Math.max(...instants);
-  const spacing =
-    axis?.minTickSpacing ?? (axis?.labels?.showTimeZone ? 96 : 60);
-  const interval =
-    axis?.tickInterval ??
-    getAutoInterval(max - min, Math.floor(width / spacing), {
-      unit: axis?.timeUnit,
-      min: axis?.minUnit,
-      max: axis?.maxUnit,
-    });
-  const found = min === max ? [min] : getTimeTicks(min, max, interval, time);
-  return { interval, found };
+/** Gives the resolved points the app's own records in place of the copies. */
+export function setAppRecords(chart: LineChartHost): void {
+  const records = shapes.get(chart)?.records;
+  for (const series of chart.resolved.series)
+    for (const point of series.points)
+      if (point && records?.has(point.datum))
+        point.datum = records.get(point.datum);
 }
 
 /** The axis as read aloud: what it is and the span it covers. */
@@ -229,34 +195,61 @@ export function createTimeScale(
   left: number,
   width: number,
 ): TimeScale | undefined {
-  const known = instantsByChart.get(chart);
+  // A redraw for the pointer keeps the scale: it formats every tick.
+  const locale = chart.locale ?? chart.localize.locale;
+  const key = [chart.resolved, chart.xAxis, locale, left, width];
+  const last = scales.get(chart);
+  if (last?.key.every((part, i) => part === key[i])) return last.scale;
+  const known = shapes.get(chart)?.instants;
   const instants = chart.resolved.categories.map((c) => known?.get(c) ?? NaN);
   if (!instants.length || instants.some(Number.isNaN)) return undefined;
   // First and last in drawing order, so a reversed axis runs the other way.
   const first = instants[0]!;
   const span = instants.at(-1)! - first;
   const place = (t: number) => left + (span ? (t - first) / span : 0.5) * width;
+  const places = instants.map(place);
   const time = getTimeText(chart);
   const { interval, found } = getTickInstants(chart, instants, width, time);
   const ticks = found.map((instant) => ({
     x: place(instant),
     text: formatTickLabel(chart, instant, interval, time),
   }));
-  return {
-    xAt: (index: number) => place(instants[index]!),
+  const name = getTimeAxisName(chart, instants, time);
+  const scale: TimeScale = {
+    xAt: (index) => places[index]!,
     grid: ticks.map((tick) => tick.x),
-    render: (scene: LineScene) =>
-      renderTimeAxis(scene, ticks, getTimeAxisName(chart, instants, time)),
+    render: (scene) => renderTimeAxis(scene, ticks, name),
   };
+  scales.set(chart, { key, scale, places });
+  return scale;
 }
 
 /** The category index nearest to a position within the plot. */
 export function getNearestIndex(chart: LineChartHost, x: number): number {
-  const { left, width } = chart.plot;
-  const scale = createTimeScale(chart, left, width);
-  const far = (i: number) => Math.abs(scale!.xAt(i) - left - x);
-  return chart.resolved.categories.reduce(
-    (best, _, i) => (scale && far(i) < far(best) ? i : best),
-    0,
-  );
+  const places = scales.get(chart)?.places ?? [];
+  const target = chart.plot.left + x;
+  // The positions run one way, the other on a reversed axis.
+  const way = places[0]! > places.at(-1)! ? -1 : 1;
+  let low = 0;
+  let high = places.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if ((places[middle]! - target) * way < 0) low = middle;
+    else high = middle;
+  }
+  const isHigh =
+    Math.abs(places[high]! - target) < Math.abs(places[low]! - target);
+  return Math.max(0, isHigh ? high : low);
+}
+
+/** `getAxis('x')` of a time axis: its first and last instant. */
+export function getTimeAxis(chart: LineChartHost): WarLineChartAxis {
+  return {
+    id: 'x',
+    type: 'time',
+    getDomain: () => {
+      const all = [...(shapes.get(chart)?.instants.values() ?? [])];
+      return all.length ? [all[0]!, all.at(-1)!] : [0, 1];
+    },
+  };
 }
