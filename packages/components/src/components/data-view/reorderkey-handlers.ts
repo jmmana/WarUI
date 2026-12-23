@@ -214,3 +214,6 @@ registerDataViewFeatures({
   reorderFocusOut: reorderFocusOut,
   isGrabbed: isGrabbed,
 });
+
+// The old name stays importable.
+export { handleReorderKeydown as reorderKeydown };

@@ -3,6 +3,7 @@ import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
 import { applyFeatureCall } from './data-view-feature-calls.js';
+import { handleMethod } from './data-view-forward.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -108,17 +109,6 @@ export function applySelection(
 export function focusItem(host: DataViewHost, key: WarDataViewKey): boolean {
   return applyFeatureCall(host, 'a11y', () => F.focusItem?.(host, key), false);
 }
-/** A method of the view, taking the view first. */
-type Forwarded<K extends keyof DataViewHost> = DataViewHost[K] extends (...args: infer A) => infer R
-  ? (host: DataViewHost, ...args: A) => R
-  : never;
-
-/** Calls a method of the view; the names below stay for code that imports them. */
-function handleMethod<K extends keyof DataViewHost>(method: K): Forwarded<K> {
-  return ((host: DataViewHost, ...args: unknown[]) =>
-    (host[method] as (...all: unknown[]) => unknown).apply(host, args)) as Forwarded<K>;
-}
-
 export const getState = /* @__PURE__ */ handleMethod('getState');
 export const setState = /* @__PURE__ */ handleMethod('setState');
 export const clearPersistedState = /* @__PURE__ */ handleMethod('clearPersistedState');
@@ -135,3 +125,8 @@ export const listViews = /* @__PURE__ */ handleMethod('listViews');
 export const getShareLink = /* @__PURE__ */ handleMethod('getShareLink');
 export const applyShareLink = /* @__PURE__ */ handleMethod('applyShareLink');
 export const print = /* @__PURE__ */ handleMethod('print');
+export const beginEdit = /* @__PURE__ */ handleMethod('beginEdit');
+export const commitEdit = /* @__PURE__ */ handleMethod('commitEdit');
+export const getChanges = /* @__PURE__ */ handleMethod('getChanges');
+export const isDirty = /* @__PURE__ */ handleMethod('isDirty');
+export const validate = /* @__PURE__ */ handleMethod('validate');

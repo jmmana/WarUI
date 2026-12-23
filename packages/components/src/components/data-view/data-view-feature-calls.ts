@@ -48,6 +48,11 @@ export function handlePartCall<T>(host: DataViewHost, part: 'look' | 'state', me
   return fallback;
 }
 
+/** The old name of the theme call, for code that imports it. */
+export function applyThemeCall(host: DataViewHost, name: 'setTheme' | 'setDensity' | 'refreshStyles' | 'printView', ...args: unknown[]): void {
+  handlePartCall(host, 'look', name, undefined as void, ...args);
+}
+
 /** The same for a method that answers with a promise: it answers after the code has arrived. */
 export async function loadStateAnswer<T>(host: DataViewHost, method: Method, fallback: T, ...args: unknown[]): Promise<T> {
   if (!F[method]) await loadFeature(host, 'state');
