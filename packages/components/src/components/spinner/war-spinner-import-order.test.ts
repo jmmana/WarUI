@@ -6,8 +6,7 @@ describe('war-spinner import order', () => {
     await import('./spinner-props-appearance-motion.js');
     const { WarSpinner } = await import('./war-spinner.js');
 
-    const early = document.createElement('war-spinner') as HTMLElement &
-      Record<string, unknown>;
+    const early = document.createElement('war-spinner');
     early.label = 'Before upgrade';
     document.body.append(early);
     class SubSpinner extends WarSpinner {
@@ -20,11 +19,10 @@ describe('war-spinner import order', () => {
     document.body.append(sub);
 
     expect(customElements.get('war-spinner')).toBe(WarSpinner);
-    const element = early as unknown as InstanceType<typeof WarSpinner>;
-    await element.updateComplete;
+    await early.updateComplete;
     await sub.updateComplete;
-    expect(element.label).toBe('Before upgrade');
+    expect(early.label).toBe('Before upgrade');
     expect(sub.label).toBe('Sub');
-    expect(element.shadowRoot?.childElementCount).toBeGreaterThan(0);
+    expect(early.shadowRoot?.childElementCount).toBeGreaterThan(0);
   });
 });
