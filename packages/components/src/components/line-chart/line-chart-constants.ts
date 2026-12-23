@@ -52,4 +52,5 @@ export const DATA_KEYS = [
   'dataOptions',
   'hiddenIds',
   'dataVersion',
+  'stroke',
 ];

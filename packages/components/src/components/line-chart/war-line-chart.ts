@@ -8,6 +8,7 @@ import {
   renderCanvas,
 } from './line-chart-layout.js';
 import { applyUpdateChanges } from './line-chart-update.js';
+import { handleFirstPaint } from './line-chart-first-paint.js';
 import { defineWarElement } from '../../base/registration.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { getAccessibleName } from './line-chart-label-text.js';
@@ -28,6 +29,10 @@ export type {
   WarLineChartResizeDetail,
   WarLineChartSize,
   WarLineChartSeries,
+  WarLineChartSeriesState,
+  WarLineChartStroke,
+  WarLineChartStrokeSide,
+  WarLineChartDash,
   WarLineChartMissing,
   WarLineChartMarkers,
   WarLineChartDataOptions,
@@ -50,16 +55,23 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-animation-end - Detail has `duration`.
  * @fires war-a11y-warning - Detail has `code` (`missing-name`).
  * @fires war-data-issue - Detail has `issues`.
+ * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
  * @csspart tooltip - The shared tooltip.
  * @csspart legend - The legend.
+ * @csspart legend-band - A legend entry of a labelled band.
+ * @csspart flow-toggle - The button that pauses flowing dashes.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
   private warnedName = '';
   private unsubscribe: (() => void) | undefined;
+
+  protected override shouldUpdate(): boolean {
+    return handleFirstPaint(getLineChartHost(this));
+  }
 
   override willUpdate(changed: PropertyValues): void {
     return applyUpdateChanges(getLineChartHost(this), changed);
