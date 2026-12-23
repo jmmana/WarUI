@@ -11,6 +11,7 @@ import type {
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
+  MultiSelectIssue,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
   MultiSelectMachine,
@@ -340,7 +341,17 @@ type NativeElement = HTMLElement & {
   validateOn?: MultiSelectValidateOn;
   revalidateOn?: MultiSelectValidateOn;
   showErrors?: boolean;
-  errorPlacement?: 'below' | 'none';
+  errorPlacement?: 'below' | 'tooltip' | 'none';
+  errorTemplate?:
+    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+  maxBehavior?: 'block' | 'flag' | undefined;
+  asyncDebounce?: number;
+  serverErrorClearOn?: 'change' | 'submit' | 'manual';
+  errorSummaryId?: string | undefined;
+  scrollIntoViewOnInvalid?: ScrollBehavior | 'none' | undefined;
+  submitValue?: ((item: unknown, value: unknown) => string) | undefined;
+  allowOrphans?: boolean;
+  restoreState?: boolean;
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
   validateDeps?: readonly unknown[] | undefined;
@@ -946,7 +957,32 @@ export const WarMultiSelect = defineComponent({
     validateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
     revalidateOn: { type: null as unknown as PropType<MultiSelectValidateOn> },
     showErrors: { type: Boolean, default: undefined },
-    errorPlacement: { type: null as unknown as PropType<'below' | 'none'> },
+    errorPlacement: {
+      type: null as unknown as PropType<'below' | 'tooltip' | 'none'>,
+    },
+    errorTemplate: {
+      type: null as unknown as PropType<
+        ((issues: readonly MultiSelectIssue[]) => unknown) | undefined
+      >,
+    },
+    maxBehavior: {
+      type: null as unknown as PropType<'block' | 'flag' | undefined>,
+    },
+    asyncDebounce: Number,
+    serverErrorClearOn: {
+      type: null as unknown as PropType<'change' | 'submit' | 'manual'>,
+    },
+    errorSummaryId: { type: null as unknown as PropType<string | undefined> },
+    scrollIntoViewOnInvalid: {
+      type: null as unknown as PropType<ScrollBehavior | 'none' | undefined>,
+    },
+    submitValue: {
+      type: null as unknown as PropType<
+        ((item: unknown, value: unknown) => string) | undefined
+      >,
+    },
+    allowOrphans: { type: Boolean, default: undefined },
+    restoreState: { type: Boolean, default: undefined },
     errorMessages: {
       type: null as unknown as PropType<Record<string, string> | undefined>,
     },
@@ -1016,6 +1052,11 @@ export const WarMultiSelect = defineComponent({
       event instanceof CustomEvent,
     limit: (event: CustomEvent<{ kind: string; limit: number }>) =>
       event instanceof CustomEvent,
+    validationstart: (event: CustomEvent<{ value: unknown[] }>) =>
+      event instanceof CustomEvent,
+    validationend: (
+      event: CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+    ) => event instanceof CustomEvent,
     'before-key-action': (
       event: CustomEvent<{ action: string; key: string }>,
     ) => event instanceof CustomEvent,
@@ -1318,6 +1359,19 @@ export const WarMultiSelect = defineComponent({
         syncProp(node, 'revalidateOn', props.revalidateOn);
         syncProp(node, 'showErrors', props.showErrors);
         syncProp(node, 'errorPlacement', props.errorPlacement);
+        syncProp(node, 'errorTemplate', props.errorTemplate);
+        syncProp(node, 'maxBehavior', props.maxBehavior);
+        syncProp(node, 'asyncDebounce', props.asyncDebounce);
+        syncProp(node, 'serverErrorClearOn', props.serverErrorClearOn);
+        syncProp(node, 'errorSummaryId', props.errorSummaryId);
+        syncProp(
+          node,
+          'scrollIntoViewOnInvalid',
+          props.scrollIntoViewOnInvalid,
+        );
+        syncProp(node, 'submitValue', props.submitValue);
+        syncProp(node, 'allowOrphans', props.allowOrphans);
+        syncProp(node, 'restoreState', props.restoreState);
         syncProp(node, 'errorMessages', props.errorMessages);
         syncProp(node, 'validators', props.validators);
         syncProp(node, 'validateDeps', props.validateDeps);
@@ -1381,6 +1435,16 @@ export const WarMultiSelect = defineComponent({
             event: CustomEvent<{ kind: string; limit: number }>,
           ) => {
             emit('limit', event);
+          },
+          'on:war-validationstart': (
+            event: CustomEvent<{ value: unknown[] }>,
+          ) => {
+            emit('validationstart', event);
+          },
+          'on:war-validationend': (
+            event: CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+          ) => {
+            emit('validationend', event);
           },
           'on:war-before-key-action': (
             event: CustomEvent<{ action: string; key: string }>,

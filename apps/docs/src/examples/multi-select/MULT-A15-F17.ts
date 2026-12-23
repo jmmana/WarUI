@@ -3,7 +3,7 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 export default warMultiSelectExample(
   'MULT-A15-F17',
   'Value Mapping for Object Options',
-  'value-field submits one property of object options while chips keep their labels.',
+  'value-field submits one property of object options while chips keep their labels; submitValue overrides it and getSelectedItems returns the objects.',
   [
     ['value-field', 'id'],
     ['text-field', 'name'],
@@ -20,7 +20,7 @@ export default warMultiSelectExample(
       [
         'Read value',
         async (f) => {
-          return { value: f.value };
+          return { value: f.value, items: f.getSelectedItems() };
         },
       ],
     ],

@@ -3,20 +3,15 @@ import { warMultiSelectExample } from '../../lib/multi-select-example.js';
 export default warMultiSelectExample(
   'MULT-A15-F18',
   'Creatable Values and Orphan Value Validation',
-  'A custom validator rejects values that break a pattern, including stale values that are not in the options.',
-  [['allow-create', true]],
+  'entry-pattern rejects typed text before it becomes a chip, and allow-orphans="false" reports stale values that are not among the options.',
+  [
+    ['allow-create', true],
+    ['entry-pattern', '^[a-z]{2,20}$'],
+    ['allow-orphans', 'false'],
+  ],
   {
     setup: (f) => {
       f.value = ['stale'];
-      f.validators = [
-        (v, c) =>
-          v.find((x) => !/^[a-z]{2,20}$/.test(String(x)))
-            ? {
-                key: 'pattern',
-                message: 'Tags must be lowercase without spaces.',
-              }
-            : null,
-      ];
     },
     actions: [
       [

@@ -2,7 +2,7 @@ import { type MultiSelectIssue, type MultiSelectServerErrors } from './ms-valida
 import { getMultiSelectHost } from './multi-select-host.js';
 import { guarded } from './multi-select-validation.js';
 import { getErrors, applyRevalidate, setErrors, clearErrors, validity, validationMessage, checkValidity, emitValidity, errorsVisible } from './multi-select-validation.js';
-import { handleInvalid } from './multi-select-validation.js';
+import { handleInvalid, setCustomMessage, getSelectedItems } from './multi-select-validation.js';
 import { MultiSelectBaseUpdateCycle } from './multi-select-base-update-cycle.js';
 
 export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
@@ -20,6 +20,15 @@ export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
 
   clearErrors(): void { clearErrors(getMultiSelectHost(this)); }
 
+  /** A non-empty message makes the field invalid until it is set to ''. */
+  setCustomValidity(message: string): void { setCustomMessage(getMultiSelectHost(this), message); }
+
+  /** False when the browser leaves the field out of validation. */
+  get willValidate(): boolean { return getMultiSelectHost(this).internals?.willValidate ?? true; }
+
+  /** The option objects of the selected values, in selection order. */
+  getSelectedItems(): unknown[] { return getSelectedItems(getMultiSelectHost(this)); }
+
   get validity(): ValidityState { return validity(getMultiSelectHost(this)); }
 
   get validationMessage(): string { return validationMessage(getMultiSelectHost(this)); }
@@ -28,7 +37,15 @@ export class MultiSelectBaseValidation extends MultiSelectBaseUpdateCycle {
 
   reportValidity(): boolean { return emitValidity(getMultiSelectHost(this)); }
 
-  private get errorsVisible(): boolean { return errorsVisible(getMultiSelectHost(this)); }
+  private get errorsVisible(): boolean {
+    const host = getMultiSelectHost(this);
+    return !host.disabled && !host.isFormDisabled && errorsVisible(host);
+  }
 
-  private readonly handleInvalidEvent = (): void => handleInvalid(getMultiSelectHost(this));
+  private readonly handleInvalidEvent = (event: Event): void => {
+    const host = getMultiSelectHost(this);
+    // The field shows the message itself, so the browser's bubble would repeat it.
+    if (host.showErrors && host.errorPlacement !== 'none') event.preventDefault();
+    handleInvalid(host);
+  };
 }
