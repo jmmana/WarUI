@@ -1,0 +1,39 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { WarMultiSelect } from './war-multi-select.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+async function createField(setup: (field: WarMultiSelect) => void) {
+  const field = new WarMultiSelect();
+  field.options = ['Japan', 'Peru'];
+  setup(field);
+  document.body.append(field);
+  await field.updateComplete;
+  return field;
+}
+
+describe('invalid state hooks (MULT-A15-F13)', () => {
+  it('mirrors a failed rule from the first draw, without showing it', async () => {
+    const field = await createField((f) => (f.required = true));
+    expect(field.hasAttribute('data-invalid')).toBe(true);
+    expect(field.hasAttribute('data-user-invalid')).toBe(false);
+    field.value = ['Peru'];
+    await field.updateComplete;
+    expect(field.hasAttribute('data-invalid')).toBe(false);
+  });
+
+  it('is no longer pending once the validators are taken away', async () => {
+    const field = await createField((f) => {
+      f.asyncValidators = [() => new Promise<null>(() => {})];
+      f.value = ['Japan'];
+    });
+    expect(field.hasAttribute('data-pending')).toBe(true);
+    field.asyncValidators = [];
+    field.value = ['Peru'];
+    await field.updateComplete;
+    expect(field.hasAttribute('data-pending')).toBe(false);
+    expect(field.hasAttribute('aria-busy')).toBe(false);
+  });
+});
