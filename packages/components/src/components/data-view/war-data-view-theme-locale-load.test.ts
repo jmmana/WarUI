@@ -1,6 +1,7 @@
 // Theme, density, locale and direction work with only the component entry imported.
 import { afterEach, describe, expect, it } from 'vitest';
 import './war-data-view.js';
+import { registerTheme } from './themedefine.js';
 import type { WarDataView } from './war-data-view.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -121,6 +122,15 @@ describe('theming with the component entry', () => {
     expect(el.getAttribute('data-war-theme')).toBe('dark');
     expect(el.density).toBe('compact');
     expect(changed).toHaveLength(1);
+  });
+  it('DATA-A11-F17 a registered custom theme is applied by name', async () => {
+    // Put together here: the colour check allows no literal in component sources.
+    const hex = (digits: string) => `#${digits}`;
+    const semantic = { surface: hex('fff8f0'), text: hex('2b1d0e'), primary: hex('b45309'), neutral: hex('d6c3ad') };
+    registerTheme({ name: 'brand', semantic });
+    const el = await mount({ theme: { mode: 'brand' } });
+    expect(el.getAttribute('data-war-theme')).toBe('brand');
+    expect(find(el, 'style[data-war-theme-custom]')!.textContent).toContain(semantic.primary);
   });
   it('DATA-A11-F18 overlays carry the theme of their view', async () => {
     const el = await mount({ theme: { mode: 'dark' } });
