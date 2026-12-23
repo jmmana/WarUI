@@ -55,6 +55,10 @@ export function applyValueDefaults(host: DateTimePickerHost, changed: PropertyVa
   if (host.rangeValue === undefined && host.defaultRangeValue)
     host.rangeValue = { ...host.defaultRangeValue };
   if (changed.has('rangeValue' as never)) host.rangeProblem = undefined;
+  // A range that arrives reversed is read as the same two days in order.
+  const { start, end } = host.rangeValue ?? {};
+  if (host.mode === 'date' && start && end && end < start)
+    host.rangeValue = { start: end, end: start };
   if (host.selectedDates === undefined && host.defaultSelectedDates)
     host.selectedDates = cleanDays(host.defaultSelectedDates);
   const max = host.maxSelections;

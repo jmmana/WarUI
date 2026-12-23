@@ -1,4 +1,13 @@
-import type { GradientStop, LineStroke } from './line-chart-core-types.js';
+import type {
+  GradientStop,
+  LineSide,
+  LineStroke,
+} from './line-chart-core-types.js';
+
+/** The colour of a threshold side. */
+function getSideColor(side: string | LineSide): string {
+  return typeof side === 'string' ? side : (side.color ?? 'currentColor');
+}
 
 /** Vertical user-space gradient stops (0 = plot top) for value based stroke colours; undefined when none apply. */
 export function getValueStops(
@@ -14,10 +23,10 @@ export function getValueStops(
   if (stroke.threshold) {
     const o = off(stroke.threshold.value);
     return [
-      { offset: 0, color: stroke.threshold.above },
-      { offset: o, color: stroke.threshold.above },
-      { offset: o, color: stroke.threshold.below },
-      { offset: 1, color: stroke.threshold.below },
+      { offset: 0, color: getSideColor(stroke.threshold.above) },
+      { offset: o, color: getSideColor(stroke.threshold.above) },
+      { offset: o, color: getSideColor(stroke.threshold.below) },
+      { offset: 1, color: getSideColor(stroke.threshold.below) },
     ];
   }
   if (stroke.bands?.length) {

@@ -14,9 +14,18 @@ export default lineChartExample({
         stroke: {
           width: 4,
           bands: [
-            { to: 70000, color: 'var(--war-color-success)' },
-            { from: 70000, to: 110000, color: 'var(--war-color-warning)' },
-            { from: 110000, color: 'var(--war-color-danger)' },
+            { to: 70000, color: 'var(--war-color-success)', label: 'Normal' },
+            {
+              from: 70000,
+              to: 110000,
+              color: 'var(--war-color-warning)',
+              label: 'Warning',
+            },
+            {
+              from: 110000,
+              color: 'var(--war-color-danger)',
+              label: 'Critical',
+            },
           ],
         },
       },

@@ -6,6 +6,7 @@ import * as data from '../line-chart-data.js';
 import * as interaction from './hover.js';
 import * as source from './source-load.js';
 import * as stroke from './rich-stroke.js';
+import * as style from './line-style.js';
 import { lineParts } from '../line-chart-parts.js';
 
 Object.assign(lineParts, {
@@ -16,4 +17,5 @@ Object.assign(lineParts, {
   interaction,
   source,
   stroke,
+  style,
 });

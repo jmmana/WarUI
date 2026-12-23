@@ -36,6 +36,9 @@ export class LineChartStateBase extends WarTableExportElement {
 
   private isDataPending = false;
 
+  /** True once the chart has drawn, so server markup is no longer on screen. */
+  private isPainted = false;
+
   private readonly failedParts = new Set<string>();
 
   private readonly partLoads = new Set<Promise<void>>();

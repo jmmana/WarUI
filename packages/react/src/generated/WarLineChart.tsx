@@ -12,6 +12,7 @@ import type {
   WarLineChartPalette,
   WarLineChartSeries,
   WarLineChartSize,
+  WarLineChartStroke,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -34,6 +35,7 @@ type NativeElement = HTMLElement & {
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
@@ -65,6 +67,7 @@ export interface WarLineChartProps extends Omit<
   | 'yField'
   | 'missing'
   | 'curve'
+  | 'stroke'
   | 'markers'
   | 'palette'
   | 'colorAssignment'
@@ -89,6 +92,7 @@ export interface WarLineChartProps extends Omit<
   | 'onAnimationEnd'
   | 'onA11yWarning'
   | 'onDataIssue'
+  | 'onSeriesStateChange'
 > {
   data?: unknown[];
   series?: WarLineChartSeries[];
@@ -98,6 +102,7 @@ export interface WarLineChartProps extends Omit<
   yField?: string | undefined;
   missing?: WarLineChartMissing;
   curve?: WarLineChartCurve;
+  stroke?: WarLineChartStroke | undefined;
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
@@ -122,6 +127,7 @@ export interface WarLineChartProps extends Omit<
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
   onA11yWarning?: (event: CustomEvent<unknown>) => void;
   onDataIssue?: (event: CustomEvent<unknown>) => void;
+  onSeriesStateChange?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
@@ -135,6 +141,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       yField,
       missing,
       curve,
+      stroke,
       markers,
       palette,
       colorAssignment,
@@ -159,6 +166,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       onAnimationEnd,
       onA11yWarning,
       onDataIssue,
+      onSeriesStateChange,
       ...attributes
     },
     ref,
@@ -177,6 +185,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'yField', yField);
       syncProp(node, 'missing', missing);
       syncProp(node, 'curve', curve);
+      syncProp(node, 'stroke', stroke);
       syncProp(node, 'markers', markers);
       syncProp(node, 'palette', palette);
       syncProp(node, 'colorAssignment', colorAssignment);
@@ -216,12 +225,23 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         onDataIssue?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-data-issue', handleonDataIssue);
+      const handleonSeriesStateChange = (event: Event) => {
+        onSeriesStateChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-series-state-change',
+        handleonSeriesStateChange,
+      );
       return () => {
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);
         node.removeEventListener('war-a11y-warning', handleonA11yWarning);
         node.removeEventListener('war-data-issue', handleonDataIssue);
+        node.removeEventListener(
+          'war-series-state-change',
+          handleonSeriesStateChange,
+        );
       };
     });
 

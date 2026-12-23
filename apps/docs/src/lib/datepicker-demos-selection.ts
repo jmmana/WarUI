@@ -1,5 +1,5 @@
 import type { Feature } from './datetime-feature.js';
-import type { Harness } from './datetime-example.js';
+import { check, select, type Harness } from './datetime-example.js';
 
 const watch = (h: Harness, names: readonly string[]) => {
   for (const name of names)
@@ -35,6 +35,41 @@ export const selectionDemos: Record<string, Feature> = {
       'After the first click the range has only a start (complete: false); the second click completes it.',
     props: range(),
     setup: (h) => watch(h, ['range-change']),
+  },
+  'DATE-A05-F08': {
+    title: 'Range serialization and partial ranges',
+    behaviour:
+      'The output is null until both days are picked, and uses the value format. Picking an earlier second day swaps the two.',
+    props: range({ emitPartialRange: false, valueFormat: 'dd/MM/yyyy' }),
+    controls: [
+      check('emitPartialRange', 'emitPartialRange', false),
+      select('valueFormat', 'valueFormat', 'dd/MM/yyyy', [
+        'dd/MM/yyyy',
+        'MM/dd/yyyy',
+        'yyyy-MM-dd',
+      ]),
+    ],
+    setup: (h) => {
+      watch(h, ['range-change']);
+      h.button('getRangeOutput()', () =>
+        h.log(`output ${JSON.stringify(h.el.getRangeOutput())}`),
+      );
+    },
+  },
+  'DATE-A05-F12': {
+    title: 'Week value serialization',
+    behaviour:
+      'With valueFormat "week" the value is the ISO week, its Monday and its Sunday, both always as ISO days (yyyy-MM-dd). The week text alone is accepted as input.',
+    props: { mode: 'week', valueFormat: 'week', defaultValue: '2025-W01' },
+    controls: [
+      select('weekNumbering', 'weekNumbering', 'iso', ['iso', 'us', 'locale']),
+      select('valueFormat', 'valueFormat', 'week', ['week', '']),
+    ],
+    setup: (h) => {
+      h.button('getValue()', () =>
+        h.log(`getValue ${JSON.stringify(h.el.getValue())}`),
+      );
+    },
   },
   'DATE-A05-F09': {
     title: 'Range length limits',
