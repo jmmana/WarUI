@@ -44,7 +44,7 @@ describe('fill emphasis', () => {
       dimOpacity: 0.1,
       activeOpacity: 0.8,
     });
-    point(fill(chart, 'a').querySelector('path')!, 'pointerover');
+    point(fill(chart, 'a').querySelector('path')!, 'pointermove');
     await chart.updateComplete;
     expect(fill(chart, 'b').style.opacity).toBe('0.1');
     expect(fill(chart, 'a').querySelector('path')!.style.fillOpacity).toBe(
@@ -78,7 +78,7 @@ describe('fill emphasis', () => {
 
   it('LINE-A04-F23 without the option the plot hover changes nothing', async () => {
     const { chart, focus } = await mount();
-    point(fill(chart, 'a').querySelector('path')!, 'pointerover');
+    point(fill(chart, 'a').querySelector('path')!, 'pointermove');
     await chart.updateComplete;
     expect(fill(chart, 'b').classList.contains('dimmed')).toBe(false);
     expect(focus).toEqual([]);

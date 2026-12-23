@@ -38,7 +38,7 @@ async function mount(tooltip?: Record<string, unknown>) {
     await chart.updateComplete;
   };
   const text = () =>
-    chart.shadowRoot!.querySelector('.tooltip .value')!.textContent!.trim();
+    chart.shadowRoot!.querySelector('.tooltip .value')!.textContent.trim();
   return { chart, hovers, press, text };
 }
 afterEach(() => (document.body.innerHTML = ''));

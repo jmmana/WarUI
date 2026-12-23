@@ -1,4 +1,4 @@
-import type { LineEmphasis } from './line-chart-fill-types.js';
+import type { WarLineChartSeriesEmphasis } from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {
@@ -121,7 +121,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   declare private emphasized: string | undefined;
 
   /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
-  declare emphasis: LineEmphasis | undefined;
+  declare emphasis: WarLineChartSeriesEmphasis | undefined;
 
   declare private dimmedIds: ReadonlySet<string> | undefined;
 

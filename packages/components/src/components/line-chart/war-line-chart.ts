@@ -32,6 +32,8 @@ export type {
   WarLineChartMinorTicks,
   WarLineChartAxisTitle,
   WarLineChartEmphasis,
+  WarLineChartSeriesEmphasis,
+  WarLineChartBandPayload,
   WarLineChartValueGrid,
   WarLineChartTooltip,
   WarLineChartAccessibility,

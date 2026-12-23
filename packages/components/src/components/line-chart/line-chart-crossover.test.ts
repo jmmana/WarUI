@@ -27,7 +27,13 @@ async function mount(data: unknown[]) {
       {
         id: 'a',
         yField: 'a',
-        area: { between: 'b', signed: { above: 'green', below: 'red' } },
+        area: {
+          between: 'b',
+          signed: {
+            above: 'var(--war-color-success)',
+            below: 'var(--war-color-danger)',
+          },
+        },
       },
       { id: 'b', yField: 'b' },
     ],
@@ -48,6 +54,20 @@ describe('fill between series', () => {
     const { chart } = await mount(make([3, 6, 2, 6], [4, 4, 4, 4]));
     // Grouped by side; "above" means this series is over the other.
     expect(regions(chart)).toEqual(['above', 'above', 'below', 'below']);
+  });
+
+  it('LINE-A04-F14 keeps every region its own shape when fills move', async () => {
+    const { chart } = await mount(make([3, 6, 2, 6], [4, 4, 4, 4]));
+    const read = () =>
+      [...chart.shadowRoot!.querySelectorAll('path.area')].map((p) =>
+        p.getAttribute('d'),
+      );
+    const still = read();
+    Object.assign(chart, { animation: true });
+    await chart.updateComplete;
+    await new Promise((r) => setTimeout(r, 900));
+    expect(new Set(read()).size).toBe(4);
+    expect(read()).toEqual(still);
   });
 
   it('LINE-A04-F14 reports where the series cross, once per drawing of new values', async () => {

@@ -39,6 +39,7 @@ export default lineChartExample({
     setup: (chart, target) => {
       const say = note(target);
       chart.animation = false;
+      chart.markers = { visible: false };
       chart.addEventListener('war-render-complete', (event) => {
         const { duration } = (event as CustomEvent<{ duration: number }>)
           .detail;

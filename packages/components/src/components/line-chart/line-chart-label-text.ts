@@ -5,7 +5,7 @@ import type {
 } from './line-chart-core-types.js';
 import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
-import { getLinePart } from './line-chart-parts.js';
+import { lineParts } from './line-chart-parts.js';
 
 /** Y label for the line chart. */
 export function getYLabel(
@@ -85,9 +85,9 @@ export function getValueText(
       { ...scale, format: undefined, ticks: [value] },
       labels,
     );
-  // A banded series has its area code: the domain already asked for it.
-  const area =
-    s.bands.length && !s.format ? getLinePart(chart, 'area') : undefined;
+  // Only a look: the update asked for the area code, and once is enough. A
+  // request from every table cell would redraw the chart once per cell.
+  const area = s.bands.length && !s.format ? lineParts.area : undefined;
   if (area) return area.getBandText(chart, s, point, write);
   if (s.format) return s.format(point.raw);
   if (s.precision !== undefined || s.unit)

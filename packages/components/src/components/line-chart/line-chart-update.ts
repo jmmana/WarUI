@@ -4,7 +4,12 @@ import type { LineChartHost } from './line-chart-host.js';
 import type { PropertyValues } from 'lit';
 import { lineChartChanged } from './line-chart-data-changes.js';
 import { getRecordShape, isLineStyled } from './line-chart-records.js';
-import { applyDrawPart, getLinePart, getTimePart } from './line-chart-parts.js';
+import {
+  applyDrawPart,
+  getLinePart,
+  getTimePart,
+  lineParts,
+} from './line-chart-parts.js';
 import { resolveSeries } from './line-chart-resolve.js';
 
 const RESOLVE_KEYS = [
@@ -21,6 +26,7 @@ const RESOLVE_KEYS = [
   'xAxis',
   'dataOptions',
   'hiddenIds',
+  'legend',
   'stroke',
 ];
 
@@ -101,7 +107,8 @@ export function applyUpdateChanges(
   if (
     !chart.hasUpdated ||
     chart.isResolveForced ||
-    DATA_KEYS.some((k) => changed.has(k))
+    DATA_KEYS.some((k) => changed.has(k)) ||
+    changed.has('legend') // linked bands are joined again
   ) {
     const isStale = isDataStale(chart, changed);
     chart.lastInput = chart.data;
@@ -118,5 +125,5 @@ export function applyUpdateChanges(
   if (chart.resolved.series.some((s) => s.area || s.bands.length))
     applyDrawPart(chart, 'area', () => chart.requestUpdate('linePart', 0));
   // Runs again when the part arrives; a second pass changes nothing.
-  getLinePart(chart, 'area')?.applyLinkedBands(chart);
+  lineParts.area?.applyLinkedBands(chart);
 }

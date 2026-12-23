@@ -2,7 +2,7 @@ import { readField, toNumber } from '../line-chart-core.js';
 import type { LinePoint, ResolvedSeries } from '../line-chart-core-types.js';
 import type {
   LineBandInterval,
-  LineBandPayload,
+  WarLineChartBandPayload,
 } from '../line-chart-fill-types.js';
 import { bandEdges } from '../features/line-chart-area.js';
 import type { LineChartHost } from '../line-chart-host.js';
@@ -14,7 +14,7 @@ function getBandPayload(
   s: ResolvedSeries,
   index: number,
   x: string,
-): LineBandPayload {
+): WarLineChartBandPayload {
   const point = s.points[index];
   const intervals: LineBandInterval[] = [];
   for (const band of s.bands) {

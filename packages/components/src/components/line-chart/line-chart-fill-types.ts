@@ -1,5 +1,5 @@
 /** Option and event types of the fills. Types only, nothing to download. */
-export interface LineEmphasis {
+export interface WarLineChartSeriesEmphasis {
   /** `false` turns the plot hover, the tap and `war-series-focus` off. */
   enabled?: boolean;
   /** Opacity of the fills that are not in focus. */
@@ -14,7 +14,7 @@ export interface LineBandInterval {
 }
 
 /** What the band formatter and `war-band-hover` receive. */
-export interface LineBandPayload {
+export interface WarLineChartBandPayload {
   seriesId: string;
   x: string;
   /** The value of the line at x; null without a line or in a gap. */

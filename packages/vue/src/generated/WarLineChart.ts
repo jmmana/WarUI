@@ -8,6 +8,7 @@ import type {
   WarLineChartMissing,
   WarLineChartPalette,
   WarLineChartSeries,
+  WarLineChartSeriesEmphasis,
   WarLineChartSize,
   WarLineChartStroke,
   WarLineChartTooltip,
@@ -46,12 +47,13 @@ type NativeElement = HTMLElement & {
     | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
+  emphasis?: WarLineChartSeriesEmphasis | undefined;
   source?: unknown;
   dataVersion?: unknown;
   xAxis?: WarLineChartXAxis | undefined;
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
-  legend?: boolean | { visible?: boolean } | undefined;
+  legend?: boolean | { visible?: boolean; groupLinked?: boolean } | undefined;
   renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
@@ -101,6 +103,9 @@ export const WarLineChart = defineComponent({
     y2Axis: {
       type: null as unknown as PropType<WarLineChartYAxis | undefined>,
     },
+    emphasis: {
+      type: null as unknown as PropType<WarLineChartSeriesEmphasis | undefined>,
+    },
     source: { type: null as unknown as PropType<unknown> },
     dataVersion: { type: null as unknown as PropType<unknown> },
     xAxis: { type: null as unknown as PropType<WarLineChartXAxis | undefined> },
@@ -110,7 +115,7 @@ export const WarLineChart = defineComponent({
     },
     legend: {
       type: null as unknown as PropType<
-        boolean | { visible?: boolean } | undefined
+        boolean | { visible?: boolean; groupLinked?: boolean } | undefined
       >,
     },
     renderer: {
@@ -128,6 +133,12 @@ export const WarLineChart = defineComponent({
   },
   emits: {
     'render-complete': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    crossover: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'series-focus': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'band-hover': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'legend-toggle': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'animation-start': (event: CustomEvent<unknown>) =>
@@ -163,6 +174,7 @@ export const WarLineChart = defineComponent({
         syncProp(node, 'animation', props.animation);
         syncProp(node, 'dataOptions', props.dataOptions);
         syncProp(node, 'y2Axis', props.y2Axis);
+        syncProp(node, 'emphasis', props.emphasis);
         syncProp(node, 'source', props.source);
         syncProp(node, 'dataVersion', props.dataVersion);
         syncProp(node, 'xAxis', props.xAxis);
@@ -189,6 +201,18 @@ export const WarLineChart = defineComponent({
           ref: control,
           'on:war-render-complete': (event: CustomEvent<unknown>) => {
             emit('render-complete', event);
+          },
+          'on:war-crossover': (event: CustomEvent<unknown>) => {
+            emit('crossover', event);
+          },
+          'on:war-series-focus': (event: CustomEvent<unknown>) => {
+            emit('series-focus', event);
+          },
+          'on:war-band-hover': (event: CustomEvent<unknown>) => {
+            emit('band-hover', event);
+          },
+          'on:war-legend-toggle': (event: CustomEvent<unknown>) => {
+            emit('legend-toggle', event);
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);

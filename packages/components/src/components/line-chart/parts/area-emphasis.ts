@@ -3,16 +3,17 @@ import type { LineChartHost } from '../line-chart-host.js';
 const wired = new WeakSet<LineChartHost>();
 const told = new WeakMap<LineChartHost, string | null>();
 
-/** The series under a pointer event of the plot, if it is over one. */
-function getFocusedSeries(event: Event): string | null {
-  const target = event.target as Element;
-  if (!target.closest('svg[part="svg"]')) return null;
-  const group = target.closest('[data-fill], g.series');
-  return (
-    group?.getAttribute('data-fill') ??
-    group?.getAttribute('data-series') ??
-    null
-  );
+/** The series drawn under the pointer: the hit layer covers the plot, so look through it. */
+function getFocusedSeries(root: ShadowRoot, event: Event): string | null {
+  const { clientX, clientY } = event as PointerEvent;
+  const stack = root.elementsFromPoint?.(clientX, clientY) ?? [];
+  for (const node of [...stack, event.target as Element]) {
+    const group = node.closest('[data-fill], svg[part="svg"] g.series');
+    const id =
+      group?.getAttribute('data-fill') ?? group?.getAttribute('data-series');
+    if (id) return id;
+  }
+  return null;
 }
 
 /** Puts a series in focus while the mouse is over it; a tap switches it on and off. */
@@ -23,10 +24,10 @@ function setPlotListeners(chart: LineChartHost): void {
   const isOff = () => !chart.emphasis || chart.emphasis.enabled === false;
   const isPlot = (e: Event) =>
     !!(e.target as Element).closest('svg[part="svg"]');
-  root.addEventListener('pointerover', (e) => {
+  root.addEventListener('pointermove', (e) => {
     if (isOff() || !isPlot(e)) return;
     if ((e as PointerEvent).pointerType === 'touch') return;
-    chart.emphasized = getFocusedSeries(e) ?? undefined;
+    chart.emphasized = getFocusedSeries(root, e) ?? undefined;
   });
   root.addEventListener('pointerout', (e) => {
     const next = (e as PointerEvent).relatedTarget as Element | null;
@@ -37,7 +38,7 @@ function setPlotListeners(chart: LineChartHost): void {
   root.addEventListener('pointerdown', (e) => {
     if (isOff() || !isPlot(e)) return;
     if ((e as PointerEvent).pointerType !== 'touch') return;
-    const id = getFocusedSeries(e) ?? undefined;
+    const id = getFocusedSeries(root, e) ?? undefined;
     chart.emphasized = id === chart.emphasized ? undefined : id;
   });
 }

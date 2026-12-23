@@ -26,11 +26,15 @@ const motions = new WeakMap<LineChartHost, Motion>();
 
 /** The fill paths of the drawing, under a name that outlives their elements. */
 function getFillPaths(chart: LineChartHost): [string, Element][] {
+  // A signed fill has several regions of one kind: they are told apart by order.
+  const seen = new Map<string, number>();
   return [...chart.renderRoot.querySelectorAll('.fill-group path')].map(
     (el) => {
       const series = el.parentElement!.getAttribute('data-fill');
       const kind = `${el.classList.value}|${el.getAttribute('data-band')}|${el.getAttribute('data-side')}`;
-      return [`${series}|${kind}`, el];
+      const at = seen.get(`${series}|${kind}`) ?? 0;
+      seen.set(`${series}|${kind}`, at + 1);
+      return [`${series}|${kind}|${at}`, el];
     },
   );
 }

@@ -55,12 +55,14 @@ describe('fills in the legend', () => {
 
   it('LINE-A04-F18 shows the colors of a flat area and of a band', async () => {
     const { chart } = await mount([
-      { id: 'a', yField: 'a', area: { color: 'green' } },
+      { id: 'a', yField: 'a', area: { color: 'var(--war-color-success)' } },
       { id: 'b', yField: 'b', band: { low: 'low', high: 'high' } },
     ]);
     const fills = all(chart, '.legend rect.fill');
     expect(fills).toHaveLength(2);
-    expect(fills[0]!.getAttribute('fill')).toContain('green');
+    expect(fills[0]!.getAttribute('fill')).toContain(
+      'var(--war-color-success)',
+    );
   });
 
   it('LINE-A04-F18 setSeriesVisibility does what a click does', async () => {
