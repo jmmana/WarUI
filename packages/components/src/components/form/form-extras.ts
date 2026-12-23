@@ -1,8 +1,8 @@
 /** The optional parts of a form, and where the controller calls them. */
-import { alignListKeys, getArrayChanges } from './form-array-changes.js';
+import { syncListKeys, getArrayChanges } from './form-array-changes.js';
 import type { FormController } from './form-controller.js';
 import { FormDraft } from './form-draft.js';
-import { exportState, importState } from './form-export.js';
+import { applyFormImport, createFormExport } from './form-export.js';
 import { getDisplayValue } from './form-format.js';
 import { FormHistory } from './form-history.js';
 import { FormInitial } from './form-initial.js';
@@ -11,7 +11,7 @@ import type {
   WarFormExport,
   WarFormExportOptions,
 } from './form-option-types.js';
-import { unregisterPath } from './form-unmount.js';
+import { applyUnregister } from './form-unmount.js';
 
 export class FormExtras {
   readonly history: FormHistory;
@@ -47,19 +47,19 @@ export class FormExtras {
   }
 
   unregister(path: string): void {
-    unregisterPath(this.form, path);
+    applyUnregister(this.form, path);
   }
 
   exportState(options?: WarFormExportOptions): WarFormExport {
-    return exportState(this.form, options);
+    return createFormExport(this.form, options);
   }
 
   importState(input: unknown): void {
-    importState(this.form, input);
+    applyFormImport(this.form, input);
   }
 
   /** Before dirty state is worked out. */
   align(): void {
-    if (this.idKeys.size) alignListKeys(this.form, this.idKeys);
+    if (this.idKeys.size) syncListKeys(this.form, this.idKeys);
   }
 }

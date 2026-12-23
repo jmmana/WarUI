@@ -11,7 +11,7 @@ import {
 import { isSameBranch } from './form-writes.js';
 
 /** Takes a path out of an object; an item of a list leaves a hole. */
-export function deleteFormPath(
+export function applyPathRemoval(
   source: Record<string, unknown>,
   path: string,
 ): void {
@@ -28,11 +28,11 @@ export function deleteFormPath(
 }
 
 /** Forgets the value, start, touched flag and messages of a path and below. */
-function removePath(form: FormController, path: string): void {
+function applyFieldRemoval(form: FormController, path: string): void {
   const { values, checks } = form;
   const from = values.getStart(path);
-  deleteFormPath(values.current, path);
-  if (from !== undefined) deleteFormPath(values.initial, from);
+  applyPathRemoval(values.current, path);
+  if (from !== undefined) applyPathRemoval(values.initial, from);
   const isTarget = (other: string) => isSameBranch(other, path);
   for (const map of [values.defaults, values.touched])
     for (const other of [...map.keys()]) if (isTarget(other)) map.delete(other);
@@ -43,7 +43,7 @@ function removePath(form: FormController, path: string): void {
  * Takes out what the fields that left the page held, unless they are kept.
  * Returns the groups removed, so their elements are read again if they return.
  */
-export function removeGoneFields(
+export function updateGoneFields(
   form: FormController,
   previous: readonly FormFieldGroup[],
   found: readonly FormFieldGroup[],
@@ -60,15 +60,15 @@ export function removeGoneFields(
         host.keepValuesOnUnmount !== false
       ),
   );
-  for (const { path } of gone) removePath(form, path);
+  for (const { path } of gone) applyFieldRemoval(form, path);
   return gone;
 }
 
 /** Removes a value from the form; fields still on the page stay as they are. */
-export function unregisterPath(form: FormController, name: string): void {
+export function applyUnregister(form: FormController, name: string): void {
   const path = parseCanonicalPath(name);
   if (!path) return;
-  removePath(form, path);
+  applyFieldRemoval(form, path);
   form.syncState();
   form.emitChange(path);
 }

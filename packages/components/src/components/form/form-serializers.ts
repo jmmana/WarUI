@@ -10,7 +10,7 @@ export interface WarFormSerializer {
 export const formSerializers = new Map<string, WarFormSerializer>();
 
 /** Teaches `exportState()` and `importState()` a type of your own. */
-export function registerFormSerializer(
+export function setFormSerializer(
   name: string,
   serializer: WarFormSerializer,
 ): void {

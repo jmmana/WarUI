@@ -9,11 +9,11 @@ import { LiveRegionController } from '../../controllers/live-region.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
-import { listenToForm } from './form-events.js';
+import { createFormListeners } from './form-events.js';
 import { FormExtras } from './form-extras.js';
-import { readTypedValue, showFormatted, UNREAD } from './form-format.js';
+import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
 import { createStateCopy } from './form-state.js';
-import { removeGoneFields } from './form-unmount.js';
+import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
@@ -59,7 +59,7 @@ export class FormController implements ReactiveController {
 
   hostConnected(): void {
     if (this.#stop || typeof MutationObserver === 'undefined') return;
-    this.#stop = listenToForm(this);
+    this.#stop = createFormListeners(this);
     if (!this.#isRebased) this.rebase();
     else this.scan();
   }
@@ -116,7 +116,7 @@ export class FormController implements ReactiveController {
     const form = this.form;
     if (form) setNoValidate(this.host, form);
     const found = getFormFields(this.host);
-    for (const group of removeGoneFields(this, this.groups, found))
+    for (const group of updateGoneFields(this, this.groups, found))
       for (const element of group.elements) this.#seen.delete(element);
     const fresh = found.filter((group) =>
       group.elements.some((element) => this.#seen.get(element) !== group.path),
@@ -169,10 +169,10 @@ export class FormController implements ReactiveController {
 
   /** Takes in what the user typed in a field. */
   syncValue(group: FormFieldGroup): void {
-    const value = readTypedValue(this, group);
+    const value = getTypedValue(this, group);
     if (value === UNREAD || !this.values.set(group.path, value)) return;
     if (this.values.getRule(group.path)?.formatOn === 'input')
-      showFormatted(this, group);
+      renderFormatted(this, group);
     this.#handleValueChange(group.path);
   }
 

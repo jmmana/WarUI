@@ -21,7 +21,7 @@ function getIds(list: unknown[], idKey: string): unknown[] | undefined {
 }
 
 /** Makes the key of each item follow its id, however the list was written. */
-export function alignListKeys(
+export function syncListKeys(
   form: FormController,
   idKeys: ReadonlyMap<string, string>,
 ): void {

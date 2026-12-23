@@ -1,6 +1,6 @@
 /** What a form listens to: typing, leaving a field, new fields and shortcuts. */
 import type { FormController } from './form-controller.js';
-import { showFormattedOnBlur } from './form-format.js';
+import { renderFormattedOnBlur } from './form-format.js';
 
 /** The events that can mean a field changed. */
 const CHANGE_EVENTS = [
@@ -21,13 +21,13 @@ function handleFocusOut(form: FormController, event: FocusEvent): void {
   const active = form.host.ownerDocument.activeElement;
   if (!next && group.elements.includes(active as never)) return;
   form.syncValue(group);
-  showFormattedOnBlur(form, group);
+  renderFormattedOnBlur(form, group);
   form.setTouched(group.path, true);
   form.host.onBlur?.(group.path);
 }
 
 /** Starts listening; returns how to stop. */
-export function listenToForm(form: FormController): () => void {
+export function createFormListeners(form: FormController): () => void {
   const { host } = form;
   const stops: (() => void)[] = [];
   const listen = (type: string, listener: (event: Event) => void) => {

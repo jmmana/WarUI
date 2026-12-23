@@ -1,12 +1,12 @@
 /** `exportState()` and `importState()`. */
 import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
-import { decodeFormValue, encodeFormValue } from './form-encoding.js';
+import { parseFormValue, formatFormValue } from './form-encoding.js';
 import type {
   WarFormExport,
   WarFormExportOptions,
 } from './form-option-types.js';
-import { deleteFormPath } from './form-unmount.js';
+import { applyPathRemoval } from './form-unmount.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 
 const VERSION = 1;
@@ -21,11 +21,12 @@ export const getSecretPaths = (form: FormController): string[] =>
 export function createWithout<T>(source: T, paths: readonly string[]): T {
   const copy = createFormCopy(source);
   for (const path of paths)
-    deleteFormPath(copy as Record<string, unknown>, path);
+    applyPathRemoval(copy as Record<string, unknown>, path);
   return copy;
 }
 
-export function exportState(
+/** The state as versioned JSON-safe data, without passwords. */
+export function createFormExport(
   form: FormController,
   options: WarFormExportOptions = {},
 ): WarFormExport {
@@ -33,7 +34,7 @@ export function exportState(
   const { values } = form;
   const secrets = getSecretPaths(form);
   const encode = (source: unknown) =>
-    encodeFormValue(createWithout(source, secrets));
+    formatFormValue(createWithout(source, secrets));
   const state: WarFormExport = {
     version: VERSION,
     values: encode(values.current),
@@ -56,19 +57,20 @@ function parseExport(input: unknown) {
     throw new Error('this is not an exported form state');
   if (data.version > VERSION)
     throw new Error(`version ${data.version} is newer than this form reads`);
-  const values = decodeFormValue(data.values);
+  const values = parseFormValue(data.values);
   if (!isPlainObject(values)) throw new Error('the values are missing');
   const initial =
     data.initialValues === undefined
       ? undefined
-      : decodeFormValue(data.initialValues);
+      : parseFormValue(data.initialValues);
   const touched = Array.isArray(data.touched)
     ? data.touched.filter((path) => typeof path === 'string')
     : undefined;
   return { values, initial, touched };
 }
 
-export function importState(form: FormController, input: unknown): void {
+/** Loads exported state, or throws and changes nothing. */
+export function applyFormImport(form: FormController, input: unknown): void {
   const { values, initial, touched } = parseExport(input);
   const store = form.values;
   const kept = [...store.touched];

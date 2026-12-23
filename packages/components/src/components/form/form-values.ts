@@ -73,8 +73,7 @@ export class FormValues {
     } catch {
       value = undefined;
     }
-    const isFailed =
-      (value === undefined && raw !== '') || Number.isNaN(value as number);
+    const isFailed = (value === undefined && raw !== '') || Number.isNaN(value);
     return { value, isFailed };
   }
 

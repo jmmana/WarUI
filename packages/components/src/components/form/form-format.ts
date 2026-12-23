@@ -4,7 +4,7 @@ import { getFieldValue, type FormFieldGroup } from './form-fields.js';
 import { getFormPathValue } from './form-path.js';
 
 /** Formats again while typing; the caret keeps its distance from the end. */
-export function showFormatted(
+export function renderFormatted(
   form: FormController,
   group: FormFieldGroup,
 ): void {
@@ -17,7 +17,7 @@ export function showFormatted(
 }
 
 /** On leaving a field with `format`; unreadable text stays as typed. */
-export function showFormattedOnBlur(
+export function renderFormattedOnBlur(
   form: FormController,
   group: FormFieldGroup,
 ): void {
@@ -31,7 +31,7 @@ export function showFormattedOnBlur(
 export const UNREAD = Symbol('unread');
 
 /** The value of a field the user changed; flags the field when unreadable. */
-export function readTypedValue(
+export function getTypedValue(
   form: FormController,
   group: FormFieldGroup,
 ): unknown {

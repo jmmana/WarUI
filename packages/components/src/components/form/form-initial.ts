@@ -27,7 +27,7 @@ export class FormInitial {
       }
   }
 
-  #unlock(): void {
+  #updateUnlocked(): void {
     for (const element of this.#locked) element.disabled = false;
     this.#locked.clear();
   }
@@ -43,12 +43,12 @@ export class FormInitial {
       const found: unknown = await source();
       if (run !== this.#run) return;
       this.result = isPlainObject(found) ? found : {};
-      this.#unlock();
+      this.#updateUnlocked();
       this.#setState(false, false);
       this.form.applyValues(this.result);
     } catch (error) {
       if (run !== this.#run) return;
-      this.#unlock();
+      this.#updateUnlocked();
       this.#setState(false, true);
       host.onInitialLoadError?.(error);
       devWarn('war-form', `initialValues failed: ${String(error)}`);

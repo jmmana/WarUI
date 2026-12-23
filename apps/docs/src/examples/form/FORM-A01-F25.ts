@@ -18,7 +18,7 @@ const example: Example = {
   featureId: 'FORM-A01-F25',
   title: 'Export and import state',
   description:
-    'exportState() gives versioned JSON-safe data with tagged Date, BigInt, Map and Set; passwords are left out. importState(json) checks all of it before changing anything. registerFormSerializer() adds your own types.',
+    'exportState() gives versioned JSON-safe data with tagged Date, BigInt, Map and Set; passwords are left out. importState(json) checks all of it before changing anything. setFormSerializer() adds your own types.',
   expectedBehavior:
     'Paste an export into the second box and Import: the same values come back, with flags when included. Bad JSON shows an error.',
   element: 'war-form',
@@ -33,7 +33,7 @@ const example: Example = {
   ],
   sources: demoSources(
     fields,
-    "registerFormSerializer('Money', { test: (v) => v instanceof Money, serialize: (m) => m.cents, deserialize: (cents) => new Money(cents) });\nconst json = JSON.stringify(await form.exportState({ flags: true }));\nawait form.importState(json);",
+    "setFormSerializer('Money', { test: (v) => v instanceof Money, serialize: (m) => m.cents, deserialize: (cents) => new Money(cents) });\nconst json = JSON.stringify(await form.exportState({ flags: true }));\nawait form.importState(json);",
   ),
   async render(target, values) {
     await renderFormDemo(target, {

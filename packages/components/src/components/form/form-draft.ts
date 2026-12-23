@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
-import { decodeFormValue, encodeFormValue } from './form-encoding.js';
+import { parseFormValue, formatFormValue } from './form-encoding.js';
 import { createWithout, getSecretPaths } from './form-export.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 
@@ -22,7 +22,7 @@ export class FormDraft {
   }
 
   /** Storage can be missing or refuse (private mode, quota): the form goes on. */
-  #useStorage<T>(use: (storage: Storage, key: string) => T): T | undefined {
+  #applyStorage<T>(use: (storage: Storage, key: string) => T): T | undefined {
     const options = this.form.host.persist;
     if (!options) return undefined;
     try {
@@ -40,7 +40,7 @@ export class FormDraft {
   #getStart(): unknown {
     const secrets = getSecretPaths(this.form);
     const { initial } = this.form.values;
-    return encodeFormValue(createWithout(initial, secrets));
+    return formatFormValue(createWithout(initial, secrets));
   }
 
   /** Saves a little after the last change. */
@@ -57,12 +57,12 @@ export class FormDraft {
       ...getSecretPaths(this.form),
       ...(host.persist?.exclude ?? []),
     ];
-    this.#useStorage((storage, key) => {
+    this.#applyStorage((storage, key) => {
       if (!values.isDirty) return storage.removeItem(key);
       const draft: Draft = {
         savedAt: Date.now(),
         start: values.defaults.size ? this.#getStart() : {},
-        values: encodeFormValue(createWithout(values.current, excluded)),
+        values: formatFormValue(createWithout(values.current, excluded)),
       };
       storage.setItem(key, JSON.stringify(draft));
     });
@@ -70,7 +70,7 @@ export class FormDraft {
 
   clear(): void {
     clearTimeout(this.#timer);
-    this.#useStorage((storage, key) => storage.removeItem(key));
+    this.#applyStorage((storage, key) => storage.removeItem(key));
     this.form.host.notice = nothing;
   }
 
@@ -79,7 +79,7 @@ export class FormDraft {
     const options = this.form.host.persist;
     if (!options || this.#isRestored || !this.form.groups.length) return;
     this.#isRestored = true;
-    this.#useStorage((storage, key) => {
+    this.#applyStorage((storage, key) => {
       const text = storage.getItem(key);
       if (!text) return;
       const draft = JSON.parse(text) as Draft;
@@ -88,7 +88,7 @@ export class FormDraft {
       const isStale =
         JSON.stringify(draft.start) !== JSON.stringify(this.#getStart());
       if (isExpired || isStale) return storage.removeItem(key);
-      this.#apply(decodeFormValue(draft.values));
+      this.#apply(parseFormValue(draft.values));
     });
   }
 
@@ -100,11 +100,11 @@ export class FormDraft {
     for (const group of this.form.groups) values.register(group);
     writes.renderAll();
     this.form.syncState();
-    this.#showBanner();
+    this.#renderBanner();
     host.onDraftRestored?.(this.form.getValues());
   }
 
-  #showBanner(): void {
+  #renderBanner(): void {
     const { host, text } = this.form;
     const close = () => (host.notice = nothing);
     const discard = () => {

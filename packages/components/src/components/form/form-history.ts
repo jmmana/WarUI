@@ -64,14 +64,14 @@ export class FormHistory {
   }
 
   undo(): boolean {
-    return this.#step(this.#past, this.#future, 'formUndone');
+    return this.#applyStep(this.#past, this.#future, 'formUndone');
   }
 
   redo(): boolean {
-    return this.#step(this.#future, this.#past, 'formRedone');
+    return this.#applyStep(this.#future, this.#past, 'formRedone');
   }
 
-  #step(
+  #applyStep(
     from: Saved[],
     to: Saved[],
     said: 'formUndone' | 'formRedone',

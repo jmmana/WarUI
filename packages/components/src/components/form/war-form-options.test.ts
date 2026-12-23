@@ -6,7 +6,7 @@ import {
   setTyped,
   updateSettled,
 } from './war-form-test-kit.js';
-import { registerFormSerializer } from './form-serializers.js';
+import { setFormSerializer } from './form-serializers.js';
 import type { WarForm } from './war-form.js';
 
 afterEach(() => {
@@ -201,7 +201,7 @@ it('FORM-A01-F25 exports and imports with types', async () => {
   class Money {
     constructor(readonly cents: number) {}
   }
-  registerFormSerializer('Money', {
+  setFormSerializer('Money', {
     test: (value) => value instanceof Money,
     serialize: (value: Money) => value.cents,
     deserialize: (cents: number) => new Money(cents),
