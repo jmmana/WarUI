@@ -108,6 +108,10 @@ export class FormSubscriptions {
       handleIsolated(() => notify(next, previous));
   }
 
+  clear(): void {
+    this.#listeners.clear();
+  }
+
   /** Takes the state as told, after a silent write. */
   skip(): void {
     if (this.#listeners.size)

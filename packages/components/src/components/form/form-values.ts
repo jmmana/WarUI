@@ -86,9 +86,16 @@ export class FormValues {
   /** Registers a field: a known value is shown in it, otherwise its own is taken. */
   register(group: FormFieldGroup): void {
     const { path } = group;
-    if (!this.defaults.has(path))
-      this.defaults.set(path, createFormCopy(this.read(group).value));
     const from = this.getStart(path);
+    const declared = from && getFormPathValue(this.#declared, from);
+    // A field with a starting value was shown it early: its default is empty.
+    if (!this.defaults.has(path))
+      this.defaults.set(
+        path,
+        declared === undefined
+          ? createFormCopy(this.read(group).value)
+          : createEmptyValue(declared),
+      );
     if (
       from !== undefined &&
       getFormPathValue(this.initial, from) === undefined
@@ -153,6 +160,13 @@ export class FormValues {
   get dirtyFields(): string[] {
     return [...this.defaults.keys()].filter((path) => this.isFieldDirty(path));
   }
+}
+
+/** The type default of a field: `''`, `false`, `null` or `[]`. */
+function createEmptyValue(value: unknown): unknown {
+  if (Array.isArray(value)) return [];
+  if (typeof value === 'boolean') return false;
+  return typeof value === 'string' ? '' : null;
 }
 
 /** Every path a partial values object writes, as `[path, value]` pairs. */

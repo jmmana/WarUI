@@ -260,3 +260,25 @@ describe('form option examples', () => {
     sessionStorage.clear();
   });
 });
+
+describe('form tool examples', () => {
+  it('F18 counts one field, or all of them', async () => {
+    const one = await render('FORM-A01-F18');
+    await type(one, 'cell3', 'x');
+    await click(one, 'Reset counters');
+    await type(one, 'cell3', 'xy');
+    expect(one.querySelectorAll('[data-render-count]')).toHaveLength(50);
+    const total = [...one.querySelectorAll('[data-render-count]')].filter(
+      (badge) => badge.textContent !== 'renders: 0',
+    );
+    expect(total).toHaveLength(1);
+  });
+
+  it('F27 drives a bound form from the store', async () => {
+    const target = await render('FORM-A01-F27');
+    await settle();
+    await click(target, 'Set name');
+    await settle();
+    expect(getValue(target, 'name')).toBe('Grace');
+  });
+});

@@ -11,6 +11,7 @@ import {
   applyPageValidation,
   setNoValidate,
 } from './form-native-validation.js';
+import { renderStartValues } from './form-first-paint.js';
 import { WarFormOptions } from './war-form-options.js';
 import type {
   WarFormErrorFocus,
@@ -196,6 +197,7 @@ export class WarForm extends WarFormOptions {
       target?.addEventListener('submit', this.#handleSubmit, true);
       target?.addEventListener('reset', this.#handleReset, true);
     }
+    if (!this.loadedEngine) renderStartValues(this);
     void this.#loadCode();
   }
 
