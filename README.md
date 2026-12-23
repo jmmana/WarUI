@@ -275,7 +275,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟡 WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 11 | **1.4 %** |
 | 🟡 WarPropertyGrid | Data & Grids | [#305](https://github.com/jmmana/warui/issues/305) | 782 | 9 | **1.2 %** |
 | 🟢 WarDataList | Data & Grids | [#58](https://github.com/jmmana/warui/issues/58) | 291 | 291 | **100.0 %** |
-| 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 268 | **92.1 %** |
+| 🟡 WarDataView | Data & Grids | [#1543](https://github.com/jmmana/warui/issues/1543) | 291 | 270 | **92.8 %** |
 | 🟢 WarVirtualScroller | Data & Grids | [#1574](https://github.com/jmmana/warui/issues/1574) | 288 | 288 | **100.0 %** |
 | 🟡 WarQueryBuilder | Data & Grids | [#15](https://github.com/jmmana/warui/issues/15) | 754 | 11 | **1.5 %** |
 | 🟢 WarDataPager | Data & Grids | [#2559](https://github.com/jmmana/warui/issues/2559) | 108 | 108 | **100.0 %** |
@@ -316,7 +316,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | 🟢 WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 132 | **100.0 %** |
 | 🟢 WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 267 | **100.0 %** |
 | 🟢 WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 132 | **100.0 %** |
-| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 514 | **68.0 %** |
+| 🟡 WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 515 | **68.1 %** |
 | 🟢 WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 700 | **100.0 %** |
 | 🟢 WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 292 | **100.0 %** |
 | 🟡 WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 353 | **45.4 %** |

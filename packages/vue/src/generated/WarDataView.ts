@@ -333,6 +333,17 @@ type NativeElement = HTMLElement & {
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -909,6 +920,31 @@ export const WarDataView = defineComponent({
         (change: WarDataViewSelectionChange) => void | undefined
       >,
     },
+    lassoSelection: { type: null as unknown as PropType<boolean | undefined> },
+    lassoIntersectMode: {
+      type: null as unknown as PropType<'touch' | 'contain' | undefined>,
+    },
+    lassoThreshold: { type: null as unknown as PropType<number | undefined> },
+    lassoModifierBehavior: {
+      type: null as unknown as PropType<'add' | 'toggle' | undefined>,
+    },
+    autoScrollEdge: { type: null as unknown as PropType<number | undefined> },
+    autoScrollSpeed: {
+      type: null as unknown as PropType<'slow' | 'normal' | 'fast' | undefined>,
+    },
+    onLassoStart: {
+      type: null as unknown as PropType<
+        (detail: { keys: (string | number)[] }) => void | undefined
+      >,
+    },
+    onLassoEnd: {
+      type: null as unknown as PropType<
+        (detail: {
+          keys: (string | number)[];
+          cancelled: boolean;
+        }) => void | undefined
+      >,
+    },
     paging: {
       type: null as unknown as PropType<WarDataViewPagingOptions | undefined>,
     },
@@ -1300,6 +1336,14 @@ export const WarDataView = defineComponent({
         syncProp(node, 'itemInteractive', props.itemInteractive);
         syncProp(node, 'reorderOptions', props.reorderOptions);
         syncProp(node, 'onSelectionChange', props.onSelectionChange);
+        syncProp(node, 'lassoSelection', props.lassoSelection);
+        syncProp(node, 'lassoIntersectMode', props.lassoIntersectMode);
+        syncProp(node, 'lassoThreshold', props.lassoThreshold);
+        syncProp(node, 'lassoModifierBehavior', props.lassoModifierBehavior);
+        syncProp(node, 'autoScrollEdge', props.autoScrollEdge);
+        syncProp(node, 'autoScrollSpeed', props.autoScrollSpeed);
+        syncProp(node, 'onLassoStart', props.onLassoStart);
+        syncProp(node, 'onLassoEnd', props.onLassoEnd);
         syncProp(node, 'paging', props.paging);
         syncProp(node, 'virtualize', props.virtualize);
         syncProp(node, 'groupDataSource', props.groupDataSource);

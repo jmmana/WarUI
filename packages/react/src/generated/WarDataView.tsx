@@ -336,6 +336,17 @@ type NativeElement = HTMLElement & {
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -608,6 +619,14 @@ export interface WarDataViewProps extends Omit<
   | 'itemInteractive'
   | 'reorderOptions'
   | 'onSelectionChange'
+  | 'lassoSelection'
+  | 'lassoIntersectMode'
+  | 'lassoThreshold'
+  | 'lassoModifierBehavior'
+  | 'autoScrollEdge'
+  | 'autoScrollSpeed'
+  | 'onLassoStart'
+  | 'onLassoEnd'
   | 'paging'
   | 'virtualize'
   | 'groupDataSource'
@@ -907,6 +926,17 @@ export interface WarDataViewProps extends Omit<
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -1180,6 +1210,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       itemInteractive,
       reorderOptions,
       onSelectionChange,
+      lassoSelection,
+      lassoIntersectMode,
+      lassoThreshold,
+      lassoModifierBehavior,
+      autoScrollEdge,
+      autoScrollSpeed,
+      onLassoStart,
+      onLassoEnd,
       paging,
       virtualize,
       groupDataSource,
@@ -1448,6 +1486,14 @@ export const WarDataView = forwardRef<HTMLElement, WarDataViewProps>(
       syncProp(node, 'itemInteractive', itemInteractive);
       syncProp(node, 'reorderOptions', reorderOptions);
       syncProp(node, 'onSelectionChange', onSelectionChange);
+      syncProp(node, 'lassoSelection', lassoSelection);
+      syncProp(node, 'lassoIntersectMode', lassoIntersectMode);
+      syncProp(node, 'lassoThreshold', lassoThreshold);
+      syncProp(node, 'lassoModifierBehavior', lassoModifierBehavior);
+      syncProp(node, 'autoScrollEdge', autoScrollEdge);
+      syncProp(node, 'autoScrollSpeed', autoScrollSpeed);
+      syncProp(node, 'onLassoStart', onLassoStart);
+      syncProp(node, 'onLassoEnd', onLassoEnd);
       syncProp(node, 'paging', paging);
       syncProp(node, 'virtualize', virtualize);
       syncProp(node, 'groupDataSource', groupDataSource);

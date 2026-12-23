@@ -334,6 +334,17 @@ type NativeElement = HTMLElement & {
   itemInteractive?: boolean | undefined;
   reorderOptions?: WarDataViewReorderOptions | undefined;
   onSelectionChange?: (change: WarDataViewSelectionChange) => void | undefined;
+  lassoSelection?: boolean | undefined;
+  lassoIntersectMode?: 'touch' | 'contain' | undefined;
+  lassoThreshold?: number | undefined;
+  lassoModifierBehavior?: 'add' | 'toggle' | undefined;
+  autoScrollEdge?: number | undefined;
+  autoScrollSpeed?: 'slow' | 'normal' | 'fast' | undefined;
+  onLassoStart?: (detail: { keys: (string | number)[] }) => void | undefined;
+  onLassoEnd?: (detail: {
+    keys: (string | number)[];
+    cancelled: boolean;
+  }) => void | undefined;
   paging?: WarDataViewPagingOptions | undefined;
   virtualize?: boolean | WarDataViewVirtualizeOptions | undefined;
   groupDataSource?: WarDataViewGroupDataSource | undefined;
@@ -690,6 +701,21 @@ export class WarDataView {
   readonly reorderOptions = input<WarDataViewReorderOptions | undefined>();
   readonly onSelectionChange =
     input<(change: WarDataViewSelectionChange) => void | undefined>();
+  readonly lassoSelection = input<boolean | undefined>();
+  readonly lassoIntersectMode = input<'touch' | 'contain' | undefined>();
+  readonly lassoThreshold = input<number | undefined>();
+  readonly lassoModifierBehavior = input<'add' | 'toggle' | undefined>();
+  readonly autoScrollEdge = input<number | undefined>();
+  readonly autoScrollSpeed = input<'slow' | 'normal' | 'fast' | undefined>();
+  readonly onLassoStart =
+    input<(detail: { keys: (string | number)[] }) => void | undefined>();
+  readonly onLassoEnd =
+    input<
+      (detail: {
+        keys: (string | number)[];
+        cancelled: boolean;
+      }) => void | undefined
+    >();
   readonly paging = input<WarDataViewPagingOptions | undefined>();
   readonly virtualize = input<
     boolean | WarDataViewVirtualizeOptions | undefined
@@ -996,6 +1022,14 @@ export class WarDataView {
       syncProp(control, 'itemInteractive', this.itemInteractive());
       syncProp(control, 'reorderOptions', this.reorderOptions());
       syncProp(control, 'onSelectionChange', this.onSelectionChange());
+      syncProp(control, 'lassoSelection', this.lassoSelection());
+      syncProp(control, 'lassoIntersectMode', this.lassoIntersectMode());
+      syncProp(control, 'lassoThreshold', this.lassoThreshold());
+      syncProp(control, 'lassoModifierBehavior', this.lassoModifierBehavior());
+      syncProp(control, 'autoScrollEdge', this.autoScrollEdge());
+      syncProp(control, 'autoScrollSpeed', this.autoScrollSpeed());
+      syncProp(control, 'onLassoStart', this.onLassoStart());
+      syncProp(control, 'onLassoEnd', this.onLassoEnd());
       syncProp(control, 'paging', this.paging());
       syncProp(control, 'virtualize', this.virtualize());
       syncProp(control, 'groupDataSource', this.groupDataSource());

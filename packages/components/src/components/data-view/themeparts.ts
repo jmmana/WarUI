@@ -98,6 +98,7 @@ export const PART_NAMES: readonly string[] = [
   'index-letter',
   'item-link',
   'items',
+  'lasso',
   'layout-switcher',
   'limit-message',
   'load-more',
