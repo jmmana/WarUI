@@ -38,6 +38,10 @@ export const sliderFeatures = defineFeatures({
     props: { syncWith: null },
     load: () => import('./features/linked-element.js'),
   },
+  feedbackTone: {
+    props: { haptics: false, sound: false },
+    load: () => import('./features/feedback-tone.js'),
+  },
   keyboardAlternatives: {
     props: { keyboardAlternatives: false, showKeymap: false },
     load: () => import('./features/keyboard-alternatives.js'),

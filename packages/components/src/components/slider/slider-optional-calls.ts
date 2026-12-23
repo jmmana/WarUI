@@ -66,3 +66,8 @@ export function closeLinkedElement(host: SliderHost): void {
 export function syncToLinked(host: SliderHost): void {
   host.feature<typeof import('./features/linked-element.js')>('linkedElement')?.syncToLinked(host);
 }
+
+/** Vibrates or clicks when a stop, mark or limit is reached. */
+export function handleTriggerFeedback(host: SliderHost, value: number, min: number, max: number): void {
+  host.feature<typeof import('./features/feedback-tone.js')>('feedbackTone')?.handleTriggerFeedback(host, value, min, max);
+}

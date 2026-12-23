@@ -145,3 +145,22 @@ describeLazyFeature(
   () => {},
   () => document.querySelector<HTMLInputElement>('#linked')!.value === '50',
 );
+
+let vibrations = 0;
+describeLazyFeature(
+  'feedbackTone',
+  { haptics: '' },
+  (el) => {
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: () => {
+        vibrations += 1;
+        return true;
+      },
+    });
+    part(el, '.thumb').dispatchEvent(
+      new KeyboardEvent('keydown', { key: Number(el.getValue()) === 100 ? 'Home' : 'End', bubbles: true, composed: true, cancelable: true }),
+    );
+  },
+  () => vibrations > 0,
+);
