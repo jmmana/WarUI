@@ -7,7 +7,7 @@ import {
   matchesShortcut,
   parseShortcut,
   shortcutId,
-} from '../icon-button-actions.js';
+} from '../icon-button-shortcut-keys.js';
 
 /** What the shortcut needs from its button. */
 export interface ShortcutHost {
