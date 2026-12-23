@@ -81,6 +81,8 @@ type NativeElement = HTMLElement & {
       (war-label-edit-commit)="handleonLabelEditCommit($event)"
       (war-label-edit-cancel)="handleonLabelEditCancel($event)"
       (war-history-change)="handleonHistoryChange($event)"
+      (war-copy)="handleonCopy($event)"
+      (war-paste)="handleonPaste($event)"
       (war-transaction-commit)="handleonTransactionCommit($event)"
       (war-transaction-rollback)="handleonTransactionRollback($event)"
       (focusout)="onTouched()"
@@ -140,6 +142,8 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
   readonly labelEditCancel = output<CustomEvent<{ id: string }>>();
   readonly historyChange =
     output<CustomEvent<{ undo: number; redo: number }>>();
+  readonly copy = output<CustomEvent<{ ids: string[] }>>();
+  readonly paste = output<CustomEvent<{ ids: Record<string, string> }>>();
   readonly transactionCommit = output<CustomEvent<{ label: string }>>();
   readonly transactionRollback = output<CustomEvent<{ label: string }>>();
 
@@ -297,6 +301,18 @@ export class WarWorkflowDesigner implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ undo: number; redo: number }>;
 
     this.historyChange.emit(customEvent);
+  }
+
+  protected handleonCopy(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.copy.emit(customEvent);
+  }
+
+  protected handleonPaste(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: Record<string, string> }>;
+
+    this.paste.emit(customEvent);
   }
 
   protected handleonTransactionCommit(event: Event): void {

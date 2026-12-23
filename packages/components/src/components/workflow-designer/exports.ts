@@ -12,6 +12,7 @@ export type {
   WorkflowLabelTrigger,
   WorkflowOptions,
   WorkflowModifierAction,
+  WorkflowPoint,
   WorkflowSelectionSource,
   WorkflowPort,
   WorkflowProblem,

@@ -34,7 +34,9 @@ export class SelectionController implements ReactiveController {
     const root = host.shadowRoot!;
     const press = (event: Event) => this.handleKey(event as KeyboardEvent);
     const say = (event: Event) =>
-      this.#setAnnouncement((event as CustomEvent<{ current: string[] }>).detail);
+      this.#setAnnouncement(
+        (event as CustomEvent<{ current: string[] }>).detail,
+      );
     root.addEventListener('keydown', press, true);
     host.addEventListener('war-selection-change', say);
     this.#dispose = () => {
@@ -99,7 +101,9 @@ export class SelectionController implements ReactiveController {
     const known = computeSelectable(this.host, ids);
     const unknown = ids.filter((id) => !known.includes(id));
     if (unknown.length)
-      console.warn(`war-workflow-designer: cannot select ${unknown.join(', ')}`);
+      console.warn(
+        `war-workflow-designer: cannot select ${unknown.join(', ')}`,
+      );
     if (append) this.add(known);
     else this.host.choose(this.#isMultiple ? known : known.slice(0, 1), 'api');
     const [first] = known;

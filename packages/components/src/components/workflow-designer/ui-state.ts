@@ -5,6 +5,7 @@ export class DesignerUi {
   #isNarrow = false;
   #connectingFrom: string | null = null;
   #connections: readonly string[] = [];
+  #drag: { ids: readonly string[]; x: number; y: number } | null = null;
   /** The keys held when the pointer last went down on the canvas. */
   keys = { shiftKey: false, ctrlKey: false, metaKey: false };
   #problems: readonly WorkflowProblem[] = [];
@@ -72,6 +73,17 @@ export class DesignerUi {
   /** The selected connection, when there is one: a new step is inserted in it. */
   get selectedConnection(): string | null {
     return this.#connections[0] ?? null;
+  }
+
+  /** The steps being dragged and how far, in canvas units. */
+  get drag(): { ids: readonly string[]; x: number; y: number } | null {
+    return this.#drag;
+  }
+
+  set drag(value: { ids: readonly string[]; x: number; y: number } | null) {
+    if (value === this.#drag) return;
+    this.#drag = value;
+    this.redraw();
   }
 
   get problems(): readonly WorkflowProblem[] {

@@ -107,6 +107,10 @@ export const WarWorkflowDesigner = defineComponent({
       event instanceof CustomEvent,
     'history-change': (event: CustomEvent<{ undo: number; redo: number }>) =>
       event instanceof CustomEvent,
+    copy: (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    paste: (event: CustomEvent<{ ids: Record<string, string> }>) =>
+      event instanceof CustomEvent,
     'transaction-commit': (event: CustomEvent<{ label: string }>) =>
       event instanceof CustomEvent,
     'transaction-rollback': (event: CustomEvent<{ label: string }>) =>
@@ -219,6 +223,14 @@ export const WarWorkflowDesigner = defineComponent({
             event: CustomEvent<{ undo: number; redo: number }>,
           ) => {
             emit('history-change', event);
+          },
+          'on:war-copy': (event: CustomEvent<{ ids: string[] }>) => {
+            emit('copy', event);
+          },
+          'on:war-paste': (
+            event: CustomEvent<{ ids: Record<string, string> }>,
+          ) => {
+            emit('paste', event);
           },
           'on:war-transaction-commit': (
             event: CustomEvent<{ label: string }>,

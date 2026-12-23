@@ -103,7 +103,18 @@ export function createCanvasModel(
   const { nodes, connectors, branches } = getGraph(host, t);
   const sideways = host.matches(':dir(rtl)') ? 'RL' : 'LR';
   const orientation = host.orientation === 'horizontal' ? sideways : 'TB';
-  const key = JSON.stringify([nodes, connectors, [...branches], orientation]);
+  const own = new Map(
+    host.flow.steps.map((step) => [step.id, step.position] as const),
+  );
+  const { drag } = host.ui;
+  const key = JSON.stringify([
+    nodes,
+    connectors,
+    [...branches],
+    orientation,
+    [...own.values()],
+    drag,
+  ]);
   const last = built.get(host);
   if (last?.key === key) return last;
   const places = layoutDiagram(nodes, connectors, {
@@ -111,7 +122,13 @@ export function createCanvasModel(
     spacing: { x: 40, y: 60 },
     alignment: 'center',
   });
-  const placed = nodes.map((node) => ({ ...node, ...places.get(node.id) }));
+  const placed = nodes.map((node) => {
+    const at = own.get(node.id);
+    const isSet = at && Number.isFinite(at.x) && Number.isFinite(at.y);
+    const next = { ...node, ...places.get(node.id), ...(isSet ? at : {}) };
+    const by = drag?.ids.includes(node.id) ? drag : undefined;
+    return by ? { ...next, x: next.x + by.x, y: next.y + by.y } : next;
+  });
   const next = {
     key,
     model: createDiagramModel({ nodes: placed, connectors }),

@@ -152,11 +152,21 @@ export function copySteps(
 export function pasteSteps(
   value: WorkflowValue,
   copied: WorkflowValue,
-): { value: WorkflowValue; ids: string[] } {
+  createId?: (step: WorkflowStep) => string,
+): {
+  value: WorkflowValue;
+  ids: string[];
+  renamed: ReadonlyMap<string, string>;
+} {
   let next = value;
   const renamed = new Map<string, string>();
   for (const step of copied.steps) {
-    const id = getFreeId(next, step.type);
+    const wanted = createId?.(step);
+    const taken = [...next.steps, ...next.connections].some(
+      (item) => item.id === wanted,
+    );
+    const id =
+      wanted && !taken ? wanted : getFreeId(next, wanted || step.type);
     renamed.set(step.id, id);
     next = {
       steps: [...next.steps, { ...structuredClone(step), id }],
@@ -173,5 +183,5 @@ export function pasteSteps(
       connections: [...next.connections, connection],
     };
   }
-  return { value: next, ids: [...renamed.values()] };
+  return { value: next, ids: [...renamed.values()], renamed };
 }

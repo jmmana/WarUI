@@ -33,30 +33,47 @@ const example: Example = {
   element: 'war-workflow-designer',
   status: 'stable',
   controls: [
-    { name: 'multi', label: 'Multiple selection', type: 'checkbox', default: true },
+    {
+      name: 'multi',
+      label: 'Multiple selection',
+      type: 'checkbox',
+      default: true,
+    },
     {
       name: 'shift',
       label: 'Shift',
       type: 'select',
-      options: ['add', 'toggle'],
+      options: [
+        { value: 'add', label: 'add' },
+        { value: 'toggle', label: 'toggle' },
+      ],
       default: 'add',
     },
     {
       name: 'mod',
       label: 'Control / Command',
       type: 'select',
-      options: ['toggle', 'add'],
+      options: [
+        { value: 'toggle', label: 'toggle' },
+        { value: 'add', label: 'add' },
+      ],
       default: 'toggle',
     },
     {
       name: 'platform',
       label: 'Platform',
       type: 'select',
-      options: ['auto', 'mac', 'pc'],
+      options: [
+        { value: 'auto', label: 'auto' },
+        { value: 'mac', label: 'mac' },
+        { value: 'pc', label: 'pc' },
+      ],
       default: 'auto',
     },
   ],
-  sources: editingSources('{ multiSelect: true, modifierMap: { shift: \'add\', ctrl: \'toggle\' } }'),
+  sources: editingSources(
+    "{ multiSelect: true, modifierMap: { shift: 'add', ctrl: 'toggle' } }",
+  ),
   async render(target, values) {
     const action = (name: string) =>
       values[name] === 'add' ? ('add' as const) : ('toggle' as const);

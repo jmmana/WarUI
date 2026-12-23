@@ -67,6 +67,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   | 'onLabelEditCommit'
   | 'onLabelEditCancel'
   | 'onHistoryChange'
+  | 'onCopy'
+  | 'onPaste'
   | 'onTransactionCommit'
   | 'onTransactionRollback'
   | 'toolbarContent'
@@ -123,6 +125,8 @@ export interface WarWorkflowDesignerProps extends Omit<
   onHistoryChange?: (
     event: CustomEvent<{ undo: number; redo: number }>,
   ) => void;
+  onCopy?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onPaste?: (event: CustomEvent<{ ids: Record<string, string> }>) => void;
   onTransactionCommit?: (event: CustomEvent<{ label: string }>) => void;
   onTransactionRollback?: (event: CustomEvent<{ label: string }>) => void;
   toolbarContent?: ReactNode;
@@ -160,6 +164,8 @@ export const WarWorkflowDesigner = forwardRef<
     onLabelEditCommit,
     onLabelEditCancel,
     onHistoryChange,
+    onCopy,
+    onPaste,
     onTransactionCommit,
     onTransactionRollback,
     toolbarContent,
@@ -269,6 +275,14 @@ export const WarWorkflowDesigner = forwardRef<
       onHistoryChange?.(event as CustomEvent<{ undo: number; redo: number }>);
     };
     node.addEventListener('war-history-change', handleonHistoryChange);
+    const handleonCopy = (event: Event) => {
+      onCopy?.(event as CustomEvent<{ ids: string[] }>);
+    };
+    node.addEventListener('war-copy', handleonCopy);
+    const handleonPaste = (event: Event) => {
+      onPaste?.(event as CustomEvent<{ ids: Record<string, string> }>);
+    };
+    node.addEventListener('war-paste', handleonPaste);
     const handleonTransactionCommit = (event: Event) => {
       onTransactionCommit?.(event as CustomEvent<{ label: string }>);
     };
@@ -303,6 +317,8 @@ export const WarWorkflowDesigner = forwardRef<
         handleonLabelEditCancel,
       );
       node.removeEventListener('war-history-change', handleonHistoryChange);
+      node.removeEventListener('war-copy', handleonCopy);
+      node.removeEventListener('war-paste', handleonPaste);
       node.removeEventListener(
         'war-transaction-commit',
         handleonTransactionCommit,
