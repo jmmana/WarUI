@@ -102,7 +102,7 @@ export class FormWrites {
   /** Runs `change`; its writes are told once, and undone if it throws. */
   batch(change: () => unknown): void {
     const { subscriptions } = this.form;
-    const saved = this.#save();
+    const saved = this.#getSaved();
     const written = new Set(this.#batched);
     subscriptions.depth++;
     try {
@@ -130,14 +130,14 @@ export class FormWrites {
     const current = options.keepValues
       ? createFormCopy(form.values.current)
       : undefined;
-    const before = this.#save();
+    const before = this.#getSaved();
     const hadState = this.#hasState();
     form.values.rebase(values === undefined ? form.values.initial : values);
     if (current) form.values.current = current;
     for (const [path, value] of kept) form.values.set(path, value);
     form.checks.clear();
     form.submission.submitCount = 0;
-    this.#showAll();
+    this.#renderAll();
     const isSame =
       isSameFormData(before.values, form.values.current) &&
       isSameFormData(before.initial, form.values.initial);
@@ -205,7 +205,7 @@ export class FormWrites {
     return (found ?? {}) as WarFormValues;
   }
 
-  #save(): Saved {
+  #getSaved(): Saved {
     const { current, initial, touched, lists } = this.form.values;
     return {
       values: createFormCopy(current),
@@ -227,13 +227,13 @@ export class FormWrites {
     values.lists.clear();
     for (const [path, keys] of saved.lists)
       values.lists.set(path, { now: [...keys.now], start: [...keys.start] });
-    this.#showAll();
+    this.#renderAll();
   }
 
   /** The whole state as an opaque token for `restore()`. */
   snapshot(): WarFormSnapshot {
     const token: WarFormSnapshot = Object.freeze({ createdAt: Date.now() });
-    snapshots.set(token, { form: this.form, saved: this.#save() });
+    snapshots.set(token, { form: this.form, saved: this.#getSaved() });
     return token;
   }
 
@@ -245,24 +245,24 @@ export class FormWrites {
     const found = snapshots.get(token);
     if (found?.form !== this.form) return false;
     const { form } = this;
-    const before = this.#save();
+    const before = this.#getSaved();
     const { saved } = found;
     this.#load(
       options.valuesOnly ? { ...before, values: saved.values } : saved,
     );
-    if (isSameFormData(before, this.#save())) return true;
+    if (isSameFormData(before, this.#getSaved())) return true;
     form.syncState();
     form.emitChange('');
     form.host.onRestore?.(form.getValues());
     return true;
   }
 
-  #showAll(): void {
+  #renderAll(): void {
     this.form.forgetFields();
-    for (const group of this.form.groups) this.#show(group);
+    for (const group of this.form.groups) this.#renderValue(group);
   }
 
-  #show(group: FormFieldGroup): void {
+  #renderValue(group: FormFieldGroup): void {
     setFieldValue(
       group,
       getFormPathValue(this.form.values.current, group.path),
@@ -273,6 +273,6 @@ export class FormWrites {
   #applyValue(path: string): void {
     for (const group of this.form.groups)
       if (isSameBranch(group.path, path) || isSameBranch(path, group.path))
-        this.#show(group);
+        this.#renderValue(group);
   }
 }

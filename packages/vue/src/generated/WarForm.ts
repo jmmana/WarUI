@@ -6,10 +6,12 @@ import type {
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
+  WarFormMissingPaths,
   WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
   WarFormSubmitHandler,
+  WarFormTouchOn,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -25,7 +27,13 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  initialValues?: WarFormValues | undefined;
+  touchOn?: WarFormTouchOn;
+  missingPaths?: WarFormMissingPaths;
+  onValuesChange?:
+    ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null;
+  onReset?: ((values: WarFormValues) => void) | null;
+  onBlur?: ((path: string) => void) | null;
+  onRestore?: ((values: WarFormValues) => void) | null;
   validators?: Readonly<
     Record<string, WarFormValidator | readonly WarFormValidator[]>
   >;
@@ -38,14 +46,32 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
+  initialValues?: Values | undefined;
 };
 
 export const WarForm = defineComponent({
   name: 'WarForm',
   inheritAttrs: false,
   props: {
-    initialValues: {
-      type: null as unknown as PropType<WarFormValues | undefined>,
+    touchOn: { type: null as unknown as PropType<WarFormTouchOn> },
+    missingPaths: { type: null as unknown as PropType<WarFormMissingPaths> },
+    onValuesChange: {
+      type: null as unknown as PropType<
+        ((values: WarFormValues, detail: WarFormChangeDetail) => void) | null
+      >,
+    },
+    onReset: {
+      type: null as unknown as PropType<
+        ((values: WarFormValues) => void) | null
+      >,
+    },
+    onBlur: {
+      type: null as unknown as PropType<((path: string) => void) | null>,
+    },
+    onRestore: {
+      type: null as unknown as PropType<
+        ((values: WarFormValues) => void) | null
+      >,
     },
     validators: {
       type: null as unknown as PropType<
@@ -63,6 +89,7 @@ export const WarForm = defineComponent({
     columns: Number,
     errorSummary: { type: Boolean, default: undefined },
     errorFocus: { type: null as unknown as PropType<WarFormErrorFocus> },
+    initialValues: { type: null as unknown as PropType<Values | undefined> },
   },
   emits: {
     'form-change': (event: CustomEvent<WarFormChangeDetail>) =>
@@ -92,7 +119,12 @@ export const WarForm = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        syncProp(node, 'initialValues', props.initialValues);
+        syncProp(node, 'touchOn', props.touchOn);
+        syncProp(node, 'missingPaths', props.missingPaths);
+        syncProp(node, 'onValuesChange', props.onValuesChange);
+        syncProp(node, 'onReset', props.onReset);
+        syncProp(node, 'onBlur', props.onBlur);
+        syncProp(node, 'onRestore', props.onRestore);
         syncProp(node, 'validators', props.validators);
         syncProp(node, 'validate', props.validate);
         syncProp(node, 'schema', props.schema);
@@ -103,6 +135,7 @@ export const WarForm = defineComponent({
         syncProp(node, 'columns', props.columns);
         syncProp(node, 'errorSummary', props.errorSummary);
         syncProp(node, 'errorFocus', props.errorFocus);
+        syncProp(node, 'initialValues', props.initialValues);
       },
       { flush: 'post' },
     );

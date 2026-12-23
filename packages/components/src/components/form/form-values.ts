@@ -8,7 +8,7 @@ import {
 import {
   getStartPath,
   isRemovedItem,
-  resetListKeys,
+  updateListKeys,
   type FormLists,
 } from './form-list-keys.js';
 import {
@@ -64,7 +64,7 @@ export class FormValues {
   /** Makes `declared` the new starting point: values, dirty and touched start over. */
   rebase(declared: unknown): void {
     this.initial = isPlainObject(declared) ? createFormCopy(declared) : {};
-    resetListKeys(this.lists, this.initial);
+    updateListKeys(this.lists, this.initial);
     for (const [path, value] of this.defaults)
       if (
         !isRemovedItem(this.lists, path) &&

@@ -22,3 +22,4 @@ export {
   type WarStandardSchemaResult,
 } from './war-form.js';
 export type { JsonSchema, JsonSchemaOptions } from './json-schema.js';
+export { shallowEqual } from '../data-list/perf-cache.js';

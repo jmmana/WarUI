@@ -13,18 +13,18 @@ import {
 import type { WarFormArrayItem } from './form-types.js';
 
 /** An item while a list is edited: its value and its key. */
-interface Entry {
+export interface FormArrayEntry {
   key: string;
   value: unknown;
 }
 
 /** Changes a list in place; false when the operation does not apply. */
-export type FormArrayEdit = (list: Entry[]) => boolean;
+export type FormArrayEdit = (list: FormArrayEntry[]) => boolean;
 
 const isInside = (list: readonly unknown[], index: number): boolean =>
   Number.isInteger(index) && index >= 0 && index < list.length;
 
-const insertAt = (list: Entry[], index: number, value: unknown): boolean => {
+const setInsertedItem = (list: FormArrayEntry[], index: number, value: unknown): boolean => {
   if (!Number.isInteger(index) || index < 0 || index > list.length)
     return false;
   list.splice(index, 0, { key: createItemKey(), value });
@@ -32,20 +32,20 @@ const insertAt = (list: Entry[], index: number, value: unknown): boolean => {
 };
 
 export const ARRAY_EDITS = {
-  append: (value: unknown) => (list: Entry[]) =>
-    insertAt(list, list.length, value),
-  prepend: (value: unknown) => (list: Entry[]) => insertAt(list, 0, value),
-  insert: (index: number, value: unknown) => (list: Entry[]) =>
-    insertAt(list, index, value),
-  remove: (index: number) => (list: Entry[]) =>
+  append: (value: unknown) => (list: FormArrayEntry[]) =>
+    setInsertedItem(list, list.length, value),
+  prepend: (value: unknown) => (list: FormArrayEntry[]) => setInsertedItem(list, 0, value),
+  insert: (index: number, value: unknown) => (list: FormArrayEntry[]) =>
+    setInsertedItem(list, index, value),
+  remove: (index: number) => (list: FormArrayEntry[]) =>
     isInside(list, index) && list.splice(index, 1).length > 0,
-  move: (from: number, to: number) => (list: Entry[]) => {
+  move: (from: number, to: number) => (list: FormArrayEntry[]) => {
     if (!isInside(list, from) || !isInside(list, to) || from === to)
       return false;
     list.splice(to, 0, ...list.splice(from, 1));
     return true;
   },
-  swap: (first: number, second: number) => (list: Entry[]) => {
+  swap: (first: number, second: number) => (list: FormArrayEntry[]) => {
     if (!isInside(list, first) || !isInside(list, second) || first === second)
       return false;
     [list[first], list[second]] = [list[second]!, list[first]!];
@@ -91,7 +91,7 @@ function getMovedPath(
 }
 
 /** Moves touched flags, messages and nested keys along with their items. */
-function moveState(
+function updateMovedState(
   form: FormController,
   getPath: (path: string) => string | undefined,
 ): void {
@@ -125,7 +125,7 @@ export function updateArray(
   if (!edit(list)) return;
   const before = keys.now;
   const after = list.map((entry) => entry.key);
-  moveState(form, getMovedPath(path, before, after));
+  updateMovedState(form, getMovedPath(path, before, after));
   form.values.lists.set(path, { start: keys.start, now: after });
   setFormPathValue(
     form.values.current,
@@ -134,4 +134,13 @@ export function updateArray(
   );
   form.forgetFields();
   form.writes.commit([path]);
+}
+
+/** What `fieldArray()` uses of one form. */
+export function createArrayApi(form: FormController) {
+  return {
+    edits: ARRAY_EDITS,
+    getItems: (path: string) => getArrayItems(form, path),
+    update: (path: string, edit: FormArrayEdit) => updateArray(form, path, edit),
+  };
 }

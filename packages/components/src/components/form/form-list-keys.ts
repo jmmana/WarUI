@@ -42,7 +42,7 @@ export function getListKeys(
 }
 
 /** New keys for every tracked list, after the form starts over. */
-export function resetListKeys(lists: FormLists, initial: unknown): void {
+export function updateListKeys(lists: FormLists, initial: unknown): void {
   for (const [path, keys] of lists) {
     keys.start = getList(initial, path).map(createItemKey);
     keys.now = keys.start.slice();

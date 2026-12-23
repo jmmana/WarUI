@@ -23,7 +23,7 @@ const TOPICS: Readonly<
 };
 
 /** Runs code of the page: what it throws is reported and stops nothing else. */
-function runIsolated(run: () => void): void {
+function handleIsolated(run: () => void): void {
   try {
     run();
   } catch (error) {
@@ -52,7 +52,7 @@ function createSelectorNotify(
   state: WarFormModelState,
 ): Notify {
   let slice: unknown;
-  runIsolated(() => (slice = select(state)));
+  handleIsolated(() => (slice = select(state)));
   return (next) => {
     const found = select(next);
     if (isSame(slice, found)) return;
@@ -105,7 +105,7 @@ export class FormSubscriptions {
     this.#state = next;
     // A copy: a listener added now starts with the next change.
     for (const notify of [...this.#listeners])
-      runIsolated(() => notify(next, previous));
+      handleIsolated(() => notify(next, previous));
   }
 
   /** Takes the state as told, after a silent write. */

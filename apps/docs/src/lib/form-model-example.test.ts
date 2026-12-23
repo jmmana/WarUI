@@ -117,4 +117,70 @@ describe('form model examples', () => {
     await type(target, 'name', 'xy');
     expect(log.children.length).toBe(lines);
   });
+
+  it('F09 reverts only the chosen part', async () => {
+    const target = await render('FORM-A01-F09', { path: 'address' });
+    await type(target, 'address.city', 'Cali');
+    await type(target, 'contact.email', 'x@y.co');
+    await click(target, 'Revert address');
+    expect(getValue(target, 'address.city')).toBe('London');
+    expect(getValue(target, 'contact.email')).toBe('x@y.co');
+  });
+
+  it('F10 keeps what was typed during the save', async () => {
+    const target = await render('FORM-A01-F10', { latency: '20' as never, keep: true });
+    await type(target, 'title', 'Final');
+    await click(target, 'Save');
+    await type(target, 'owner', 'Grace');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(panel(target)['dirtyFields']).toEqual({ owner: true });
+    expect(panel(target)['initialValues']).toEqual({ title: 'Final', owner: 'Ada' });
+  });
+
+  it('F11 shares the unchanged branch and refuses writes', async () => {
+    const target = await render('FORM-A01-F11');
+    await type(target, 'contact.email', 'x@y.co');
+    expect(panel(target)).toEqual({ root: 'changed', address: 'same', contact: 'changed' });
+    await click(target, 'Try to mutate');
+    expect(target.querySelector('[role="status"]')!.textContent).toContain('threw');
+  });
+
+  it.each([
+    [true, 1],
+    [false, 3],
+  ])('F12 with batch %s counts %i', async (batch, count) => {
+    const target = await render('FORM-A01-F12', { batch });
+    await click(target, 'Choose Colombia');
+    expect(panel(target)['notifications']).toBe(count);
+  });
+
+  it('F13 restores a snapshot', async () => {
+    const target = await render('FORM-A01-F13');
+    await click(target, 'Take snapshot');
+    await type(target, 'plan', 'Pro');
+    target.querySelector<HTMLButtonElement>('[data-snapshots] button')!.click();
+    expect(getValue(target, 'plan')).toBe('Basic');
+  });
+
+  it('F16 counts only the chosen slice', async () => {
+    const target = await render('FORM-A01-F16', { equality: 'shallow' });
+    await type(target, 'note', 'hello');
+    expect(panel(target)['notifications']).toBe(0);
+    await type(target, 'country', 'Peru');
+    expect(panel(target)['notifications']).toBe(1);
+  });
+
+  it('F17 counts only when isDirty flips', async () => {
+    const target = await render('FORM-A01-F17');
+    await type(target, 'name', 'a');
+    await type(target, 'name', 'ab');
+    expect(panel(target)['renders']).toBe(1);
+  });
+
+  it('F19 previews only the changes', async () => {
+    const target = await render('FORM-A01-F19', { arrayPolicy: 'items' });
+    expect(panel(target)).toEqual({});
+    await type(target, 'tags[1]', 'art');
+    expect(panel(target)).toEqual({ tags: [null, 'art'] });
+  });
 });

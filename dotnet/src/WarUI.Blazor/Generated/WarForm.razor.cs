@@ -17,7 +17,12 @@ public partial class WarForm : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
-    [Parameter] public JsonElement? InitialValues { get; set; }
+    [Parameter] public JsonElement? TouchOn { get; set; }
+    [Parameter] public JsonElement? MissingPaths { get; set; }
+    [Parameter] public JsonElement? OnValuesChange { get; set; }
+    [Parameter] public JsonElement? OnReset { get; set; }
+    [Parameter] public JsonElement? OnBlur { get; set; }
+    [Parameter] public JsonElement? OnRestore { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public JsonElement? Validate { get; set; }
     [Parameter] public JsonElement? Schema { get; set; }
@@ -28,6 +33,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public double? Columns { get; set; }
     [Parameter] public bool? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
+    [Parameter] public JsonElement? InitialValues { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSubmit { get; set; }
@@ -64,7 +70,12 @@ public partial class WarForm : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
-            ["initialValues"] = InitialValues,
+            ["touchOn"] = TouchOn,
+            ["missingPaths"] = MissingPaths,
+            ["onValuesChange"] = OnValuesChange,
+            ["onReset"] = OnReset,
+            ["onBlur"] = OnBlur,
+            ["onRestore"] = OnRestore,
             ["validators"] = Validators,
             ["validate"] = Validate,
             ["schema"] = Schema,
@@ -75,6 +86,7 @@ public partial class WarForm : IAsyncDisposable
             ["columns"] = Columns,
             ["errorSummary"] = ErrorSummary,
             ["errorFocus"] = ErrorFocus,
+            ["initialValues"] = InitialValues,
         });
     }
 

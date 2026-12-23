@@ -8,7 +8,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { FormChecks } from './form-checks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
-import { ARRAY_EDITS, getArrayItems, updateArray } from './form-arrays.js';
+import { createArrayApi } from './form-arrays.js';
 import type { FormText } from './form-field-rules.js';
 import {
   getFormFields,
@@ -41,12 +41,7 @@ export class FormController implements ReactiveController {
   readonly submission = new FormSubmission(this);
   readonly subscriptions = new FormSubscriptions(this);
   readonly writes = new FormWrites(this);
-  readonly arrays = {
-    edits: ARRAY_EDITS,
-    getItems: (path: string) => getArrayItems(this, path),
-    update: (path: string, edit: Parameters<typeof updateArray>[2]) =>
-      updateArray(this, path, edit),
-  };
+  readonly arrays = createArrayApi(this);
   readonly live: LiveRegionController;
   groups: FormFieldGroup[] = [];
   /** The path each element was last given its value for. */

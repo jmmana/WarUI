@@ -14,7 +14,7 @@ const isOpenable = (value: unknown): value is Record<string, unknown> =>
  * `next` built from the parts of `previous` that are the same, so an unchanged
  * branch keeps its reference.
  */
-export function shareFormData<T>(previous: unknown, next: T): T {
+export function createSharedData<T>(previous: unknown, next: T): T {
   if (Object.is(previous, next)) return next;
   if (next instanceof Date && previous instanceof Date)
     return previous.getTime() === next.getTime() ? (previous as T) : next;
@@ -27,7 +27,7 @@ export function shareFormData<T>(previous: unknown, next: T): T {
   let isSame =
     source !== undefined && Object.keys(source).length === keys.length;
   for (const key of keys) {
-    result[key] = shareFormData(source?.[key], next[key]);
+    result[key] = createSharedData(source?.[key], next[key]);
     isSame &&=
       Object.hasOwn(source!, key) && Object.is(source![key], result[key]);
   }
@@ -57,7 +57,7 @@ export function createFormState(
     leaf: () => true,
     isWholeList: false,
   });
-  return shareFormData<WarFormModelState>(previous, {
+  return createSharedData<WarFormModelState>(previous, {
     values: createFormCopy(values.current),
     initialValues: createFormCopy(values.initial),
     errors,
