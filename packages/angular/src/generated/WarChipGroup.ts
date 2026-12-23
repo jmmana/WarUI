@@ -3,8 +3,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
+  inject,
   input,
   output,
   signal,
@@ -12,7 +14,15 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type { WarChipGroupSelectionMode } from '@warlockcode/warui';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import {
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  type ControlValueAccessor,
+} from '@angular/forms';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   items?: unknown[];
@@ -66,6 +76,11 @@ type NativeElement = HTMLElement & {
       useExisting: forwardRef(() => WarChipGroup),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useFactory: () => inject(WarChipGroup).formValidity,
+      multi: true,
+    },
   ],
   template: `
     <war-chip-group
@@ -101,7 +116,9 @@ export class WarChipGroup implements ControlValueAccessor {
   readonly labelHidden = input<boolean>();
   readonly selectionMode = input<WarChipGroupSelectionMode>();
   readonly value = input<string[]>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly maxSelected = input<number>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
@@ -205,6 +222,7 @@ export class WarChipGroup implements ControlValueAccessor {
       syncProp(control, 'rovingWrap', this.rovingWrap());
       syncProp(control, 'persistKey', this.persistKey());
       syncProp(control, 'maxRecent', this.maxRecent());
+      this.formValidity.refresh();
     });
   }
 
@@ -212,9 +230,13 @@ export class WarChipGroup implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
+  readonly formValidity = createWarFormValidity(
+    () => this.control()?.nativeElement,
+  );
 
   writeValue(value: string[] | null): void {
     this.formValue.set(value ?? []);
+    this.formValidity.refresh();
   }
 
   registerOnChange(callback: (value: string[]) => void): void {
@@ -231,6 +253,15 @@ export class WarChipGroup implements ControlValueAccessor {
   protected handleonSelectionChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string[]; mode: string }>;
 
+    if (event.target === event.currentTarget && !event.defaultPrevented) {
+      const next = (event as CustomEvent<{ value: string[] }>).detail
+        .value as string[];
+      if (!isSameFormValue(next, this.formValue())) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }
     this.selectionChange.emit(customEvent);
   }
 

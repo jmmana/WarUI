@@ -14,6 +14,10 @@
     "src/generated/WarComboBox.ts",
     "src/generated/WarChat.ts",
     "src/generated/WarMultiSelect.ts",
-    "src/generated/WarCheckbox.ts"
+    "src/generated/WarCheckbox.ts",
+    "src/generated/WarChipGroup.ts",
+    "src/generated/WarSwitch.ts",
+    "src/generated/WarToggleButton.ts",
+    "src/generated/WarTriStateCheckbox.ts"
   ]
 }

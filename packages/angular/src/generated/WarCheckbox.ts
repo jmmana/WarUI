@@ -24,7 +24,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   dirty?: boolean;
@@ -202,11 +205,11 @@ export class WarCheckbox implements ControlValueAccessor {
       if (!control) return;
       syncProp(control, 'dirty', this.dirty());
       syncProp(control, 'touched', this.touched());
-      syncProp(control, 'checked', this.checked());
+      syncProp(control, 'checked', this.checked() ?? this.formValue());
       syncProp(control, 'indeterminate', this.indeterminate());
       syncProp(control, 'defaultChecked', this.defaultChecked());
       syncProp(control, 'controlled', this.controlled());
-      syncProp(control, 'value', this.value() ?? this.formValue());
+      syncProp(control, 'value', this.value());
       syncProp(control, 'name', this.name());
       syncProp(control, 'label', this.label());
       syncProp(control, 'labelPosition', this.labelPosition());
@@ -268,20 +271,20 @@ export class WarCheckbox implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<boolean | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: boolean) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
   readonly formValidity = createWarFormValidity(
     () => this.control()?.nativeElement,
   );
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: boolean | null): void {
+    this.formValue.set(value === true);
     this.formValidity.refresh();
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: boolean) => void): void {
     this.onChange = callback;
   }
 
@@ -300,14 +303,18 @@ export class WarCheckbox implements ControlValueAccessor {
 
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarCheckboxChangeDetail>;
-    const value = this.control()?.nativeElement.value;
-    // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
-      this.formValue.set(value);
-      this.onChange(value);
+
+    this.change.emit(customEvent);
+    const next = (event as CustomEvent<{ checked: boolean }>).detail.checked;
+    if (
+      event.target === event.currentTarget &&
+      !event.defaultPrevented &&
+      !isSameFormValue(next, this.formValue())
+    ) {
+      this.formValue.set(next);
+      this.onChange(next);
     }
     this.formValidity.refresh();
-    this.change.emit(customEvent);
   }
 
   protected handleonCheckboxMetrics(event: Event): void {

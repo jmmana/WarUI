@@ -68,6 +68,11 @@ public partial class WarChipGroup : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["label"] = Label,
@@ -99,6 +104,7 @@ public partial class WarChipGroup : IAsyncDisposable
         ["roving-wrap"] = RovingWrap,
         ["persist-key"] = PersistKey,
         ["max-recent"] = MaxRecent,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -119,7 +125,7 @@ public partial class WarChipGroup : IAsyncDisposable
                 ["war-recent-select"] = nameof(ReceiveOnRecentSelect),
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-expand"] = nameof(ReceiveOnExpand),
-            });
+            }, new Dictionary<string, string> { ["war-selection-change"] = nameof(ReceiveValue1) });
         }
 
         if (module is null) return;
@@ -160,6 +166,7 @@ public partial class WarChipGroup : IAsyncDisposable
             ["persistKey"] = PersistKey,
             ["maxRecent"] = MaxRecent,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -222,6 +229,15 @@ public partial class WarChipGroup : IAsyncDisposable
         await OnExpand.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveValue1(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("value", out var next)) return;
+        Value = next.Clone();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try
@@ -239,6 +255,7 @@ public partial class WarChipGroup : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

@@ -51,7 +51,7 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
 };
 
 export interface WarTreeViewProps extends Omit<
@@ -120,7 +120,7 @@ export interface WarTreeViewProps extends Omit<
   disabled?: boolean;
   name?: string;
   required?: boolean;
-  value?: string;
+  value?: string[];
   onExpandedChange?: (event: CustomEvent<WarTreeExpandedDetail>) => void;
   onSelectionChange?: (event: CustomEvent<WarTreeSelectionDetail>) => void;
   onCheckChange?: (event: CustomEvent<WarTreeCheckDetail>) => void;
@@ -189,7 +189,11 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'renderNode', renderNode);
       syncProp(node, 'label', label);
       syncProp(node, 'selectionMode', selectionMode);
-      syncProp(node, 'selectedKeys', selectedKeys);
+      syncProp(
+        node,
+        'selectedKeys',
+        selectedKeys ?? (checkboxes !== true ? value : undefined),
+      );
       syncProp(node, 'defaultSelectedKeys', defaultSelectedKeys);
       syncProp(node, 'expandedKeys', expandedKeys);
       syncProp(node, 'defaultExpandedKeys', defaultExpandedKeys);
@@ -197,7 +201,11 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'expandOnClick', expandOnClick);
       syncProp(node, 'checkboxes', checkboxes);
       syncProp(node, 'checkMode', checkMode);
-      syncProp(node, 'checkedKeys', checkedKeys);
+      syncProp(
+        node,
+        'checkedKeys',
+        checkedKeys ?? (checkboxes === true ? value : undefined),
+      );
       syncProp(node, 'defaultCheckedKeys', defaultCheckedKeys);
       syncProp(node, 'filter', filter);
       syncProp(node, 'virtual', virtual);
@@ -207,17 +215,20 @@ export const WarTreeView = forwardRef<HTMLElement, WarTreeViewProps>(
       syncProp(node, 'disabled', disabled);
       syncProp(node, 'name', name);
       syncProp(node, 'required', required);
-      syncProp(node, 'value', value);
       const handleonExpandedChange = (event: Event) => {
         onExpandedChange?.(event as CustomEvent<WarTreeExpandedDetail>);
       };
       node.addEventListener('war-expanded-change', handleonExpandedChange);
       const handleonSelectionChange = (event: Event) => {
         onSelectionChange?.(event as CustomEvent<WarTreeSelectionDetail>);
+        if (value !== undefined && (checkboxes === true) === false)
+          node.selectedKeys = value;
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
       const handleonCheckChange = (event: Event) => {
         onCheckChange?.(event as CustomEvent<WarTreeCheckDetail>);
+        if (value !== undefined && (checkboxes === true) === true)
+          node.checkedKeys = value;
       };
       node.addEventListener('war-check-change', handleonCheckChange);
       const handleonActivate = (event: Event) => {

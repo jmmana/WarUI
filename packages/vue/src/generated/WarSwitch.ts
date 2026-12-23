@@ -317,7 +317,7 @@ export const WarSwitch = defineComponent({
     resolveMode: {
       type: null as unknown as PropType<'on' | 'off' | 'previous'>,
     },
-    modelValue: String,
+    modelValue: { type: [String, Boolean], default: undefined },
     onValue: { type: null as unknown as PropType<unknown> },
     offValue: { type: null as unknown as PropType<unknown> },
     unsetValue: { type: null as unknown as PropType<unknown> },
@@ -400,7 +400,9 @@ export const WarSwitch = defineComponent({
         cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
       }>,
     ) => event instanceof CustomEvent,
-    'update:modelValue': (value: string) => typeof value === 'string',
+    'update:modelValue': (value: string | boolean) =>
+      typeof value === 'string' || typeof value === 'boolean',
+    'update:checked': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -500,13 +502,24 @@ export const WarSwitch = defineComponent({
         syncProp(node, 'syncTabs', props.syncTabs);
         syncProp(node, 'offlineQueue', props.offlineQueue);
         syncProp(node, 'optimistic', props.optimistic);
-        syncProp(node, 'checked', props.checked);
+        syncProp(
+          node,
+          'checked',
+          props.checked ??
+            (typeof props.modelValue === 'boolean'
+              ? props.modelValue
+              : undefined),
+        );
         syncProp(node, 'defaultChecked', props.defaultChecked);
         syncProp(node, 'indeterminate', props.indeterminate);
         syncProp(node, 'triState', props.triState);
         syncProp(node, 'cycle', props.cycle);
         syncProp(node, 'resolveMode', props.resolveMode);
-        syncProp(node, 'value', props.modelValue);
+        syncProp(
+          node,
+          'value',
+          typeof props.modelValue === 'boolean' ? undefined : props.modelValue,
+        );
         syncProp(node, 'onValue', props.onValue);
         syncProp(node, 'offValue', props.offValue);
         syncProp(node, 'unsetValue', props.unsetValue);
@@ -579,8 +592,22 @@ export const WarSwitch = defineComponent({
             }>,
           ) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (typeof props.modelValue !== 'boolean') {
+              const value = control.value?.value;
+              if (value !== undefined) emit('update:modelValue', value);
+            } else if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented
+            )
+              emit(
+                'update:modelValue',
+                (event as CustomEvent<{ checked: never }>).detail.checked,
+              );
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:checked',
+                (event as CustomEvent<{ checked: never }>).detail.checked,
+              );
           },
           'on:war-confirm': (
             event: CustomEvent<{

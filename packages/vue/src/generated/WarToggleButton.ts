@@ -74,7 +74,7 @@ export const WarToggleButton = defineComponent({
     trackHistory: { type: Boolean, default: undefined },
     label: String,
     pressed: { type: Boolean, default: undefined },
-    modelValue: String,
+    modelValue: { type: [String, Boolean], default: undefined },
     tone: {
       type: null as unknown as PropType<
         | 'primary'
@@ -166,7 +166,9 @@ export const WarToggleButton = defineComponent({
         source: 'pointer' | 'keyboard' | 'programmatic';
       }>,
     ) => event instanceof CustomEvent,
-    'update:modelValue': (value: string) => typeof value === 'string',
+    'update:modelValue': (value: string | boolean) =>
+      typeof value === 'string' || typeof value === 'boolean',
+    'update:pressed': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -183,8 +185,19 @@ export const WarToggleButton = defineComponent({
         syncProp(node, 'readOnly', props.readOnly);
         syncProp(node, 'trackHistory', props.trackHistory);
         syncProp(node, 'label', props.label);
-        syncProp(node, 'pressed', props.pressed);
-        syncProp(node, 'value', props.modelValue);
+        syncProp(
+          node,
+          'pressed',
+          props.pressed ??
+            (typeof props.modelValue === 'boolean'
+              ? props.modelValue
+              : undefined),
+        );
+        syncProp(
+          node,
+          'value',
+          typeof props.modelValue === 'boolean' ? undefined : props.modelValue,
+        );
         syncProp(node, 'tone', props.tone);
         syncProp(node, 'appearance', props.appearance);
         syncProp(node, 'size', props.size);
@@ -245,8 +258,22 @@ export const WarToggleButton = defineComponent({
             }>,
           ) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (typeof props.modelValue !== 'boolean') {
+              const value = control.value?.value;
+              if (value !== undefined) emit('update:modelValue', value);
+            } else if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented
+            )
+              emit(
+                'update:modelValue',
+                (event as CustomEvent<{ pressed: never }>).detail.pressed,
+              );
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:pressed',
+                (event as CustomEvent<{ pressed: never }>).detail.pressed,
+              );
           },
         },
         [

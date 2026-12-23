@@ -11,6 +11,7 @@ import {
   registrationOverrides,
   twoWayModels,
 } from './model-two-way.ts';
+import { isMappedValue } from './value-bindings.ts';
 
 /** Turns a kebab-case tag into UpperCamelCase. */
 export function upperCamel(name: string): string {
@@ -95,7 +96,7 @@ function readElement(
   if (formAssociated && !properties.some((field) => field.name === 'value')) {
     properties.push({
       name: 'value',
-      type: 'string',
+      type: isMappedValue(tag) ? 'string[]' : 'string',
       attribute: undefined,
     });
   }

@@ -75,7 +75,7 @@ export const WarChipGroup = defineComponent({
     selectionMode: {
       type: null as unknown as PropType<WarChipGroupSelectionMode>,
     },
-    value: { type: null as unknown as PropType<string[]> },
+    modelValue: { type: null as unknown as PropType<string[]> },
     required: { type: Boolean, default: undefined },
     maxSelected: Number,
     disabled: { type: Boolean, default: undefined },
@@ -147,6 +147,7 @@ export const WarChipGroup = defineComponent({
       event instanceof CustomEvent,
     expand: (event: CustomEvent<{ expanded: boolean }>) =>
       event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -160,7 +161,7 @@ export const WarChipGroup = defineComponent({
         syncProp(node, 'label', props.label);
         syncProp(node, 'labelHidden', props.labelHidden);
         syncProp(node, 'selectionMode', props.selectionMode);
-        syncProp(node, 'value', props.value);
+        syncProp(node, 'value', props.modelValue);
         syncProp(node, 'required', props.required);
         syncProp(node, 'maxSelected', props.maxSelected);
         syncProp(node, 'disabled', props.disabled);
@@ -202,6 +203,12 @@ export const WarChipGroup = defineComponent({
             event: CustomEvent<{ value: string[]; mode: string }>,
           ) => {
             emit('selection-change', event);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as CustomEvent<{ value: unknown }>).detail
+                  .value as never,
+              );
           },
           'on:war-add': (
             event: CustomEvent<{

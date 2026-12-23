@@ -91,7 +91,7 @@ export const WarCheckbox = defineComponent({
     indeterminate: { type: Boolean, default: undefined },
     defaultChecked: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
-    modelValue: String,
+    modelValue: { type: [String, Boolean], default: undefined },
     name: String,
     label: String,
     labelPosition: { type: null as unknown as PropType<'start' | 'end'> },
@@ -175,7 +175,9 @@ export const WarCheckbox = defineComponent({
       event instanceof CustomEvent,
     'checkbox-metrics': (event: CustomEvent<WarCheckboxMetricsDetail>) =>
       event instanceof CustomEvent,
-    'update:modelValue': (value: string) => typeof value === 'string',
+    'update:modelValue': (value: string | boolean) =>
+      typeof value === 'string' || typeof value === 'boolean',
+    'update:checked': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -185,11 +187,22 @@ export const WarCheckbox = defineComponent({
         if (!node) return;
         syncProp(node, 'dirty', props.dirty);
         syncProp(node, 'touched', props.touched);
-        syncProp(node, 'checked', props.checked);
+        syncProp(
+          node,
+          'checked',
+          props.checked ??
+            (typeof props.modelValue === 'boolean'
+              ? props.modelValue
+              : undefined),
+        );
         syncProp(node, 'indeterminate', props.indeterminate);
         syncProp(node, 'defaultChecked', props.defaultChecked);
         syncProp(node, 'controlled', props.controlled);
-        syncProp(node, 'value', props.modelValue);
+        syncProp(
+          node,
+          'value',
+          typeof props.modelValue === 'boolean' ? undefined : props.modelValue,
+        );
         syncProp(node, 'name', props.name);
         syncProp(node, 'label', props.label);
         syncProp(node, 'labelPosition', props.labelPosition);
@@ -262,8 +275,22 @@ export const WarCheckbox = defineComponent({
           },
           'on:war-change': (event: CustomEvent<WarCheckboxChangeDetail>) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (typeof props.modelValue !== 'boolean') {
+              const value = control.value?.value;
+              if (value !== undefined) emit('update:modelValue', value);
+            } else if (
+              event.target === event.currentTarget &&
+              !event.defaultPrevented
+            )
+              emit(
+                'update:modelValue',
+                (event as CustomEvent<{ checked: never }>).detail.checked,
+              );
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:checked',
+                (event as CustomEvent<{ checked: never }>).detail.checked,
+              );
           },
           'on:war-checkbox-metrics': (
             event: CustomEvent<WarCheckboxMetricsDetail>,

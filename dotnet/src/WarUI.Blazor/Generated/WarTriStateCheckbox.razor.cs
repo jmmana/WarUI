@@ -68,6 +68,8 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
+    [Parameter] public EventCallback<string?> StateChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? StateExpression { get; set; }
 
     private WarFieldValidity? fieldValidity;
 
@@ -115,7 +117,7 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["variant"] = Variant,
         ["announcement"] = Announcement,
         ["errorShown"] = ErrorShown,
-        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
+        ["class"] = StateExpression is null ? FieldValidity.ClassFor(EditContext, ValueExpression) : FieldValidity.ClassFor(EditContext, StateExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -128,7 +130,7 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             {
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
-            });
+            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveState) });
         }
 
         if (module is null) return;
@@ -197,6 +199,16 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         await OnInput.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveState(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("state", out var next)) return;
+        if (next.ValueKind != JsonValueKind.String) return;
+        State = next.GetString();
+        await StateChanged.InvokeAsync(State);
+        if (EditContext is not null && StateExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(StateExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

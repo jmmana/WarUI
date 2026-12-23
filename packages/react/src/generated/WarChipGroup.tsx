@@ -278,6 +278,7 @@ export const WarChipGroup = forwardRef<HTMLElement, WarChipGroupProps>(
         onSelectionChange?.(
           event as CustomEvent<{ value: string[]; mode: string }>,
         );
+        if (value !== undefined) node.value = value;
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
       const handleonAdd = (event: Event) => {

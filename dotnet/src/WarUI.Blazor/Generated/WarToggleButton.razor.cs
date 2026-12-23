@@ -71,6 +71,8 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
+    [Parameter] public EventCallback<bool?> PressedChanged { get; set; }
+    [Parameter] public Expression<Func<bool?>>? PressedExpression { get; set; }
 
     private WarFieldValidity? fieldValidity;
 
@@ -119,7 +121,7 @@ public partial class WarToggleButton : IAsyncDisposable
         ["align"] = Align,
         ["full-width"] = FullWidth,
         ["locale"] = Locale,
-        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
+        ["class"] = PressedExpression is null ? FieldValidity.ClassFor(EditContext, ValueExpression) : FieldValidity.ClassFor(EditContext, PressedExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -132,7 +134,7 @@ public partial class WarToggleButton : IAsyncDisposable
             {
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-change"] = nameof(ReceiveOnChange),
-            });
+            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveState) });
         }
 
         if (module is null) return;
@@ -203,6 +205,16 @@ public partial class WarToggleButton : IAsyncDisposable
         await OnChange.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveState(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("pressed", out var next)) return;
+        if (next.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
+        Pressed = next.GetBoolean();
+        await PressedChanged.InvokeAsync(Pressed);
+        if (EditContext is not null && PressedExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(PressedExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try

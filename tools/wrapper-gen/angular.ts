@@ -4,6 +4,7 @@ import {
   type ElementModel,
 } from './model.ts';
 import { isOwnStateEvent, SYNC_PROP_IMPORT } from './own-state.ts';
+import { formatMappedValue, isMappedValue, listOwnValueSources, stateBindings, type StateBinding, type ValueSource } from './value-bindings.ts';
 
 /**
  * The masonry's imperative API on the Angular component. Two element methods
@@ -92,36 +93,60 @@ function getFormTypes(element: ElementModel) {
   return { untyped, narrowValue, formType, writeType, writeFallback };
 }
 
-// Where the user changes a toggle, `value` is only what gets submitted: an
-// unchanged `value` says nothing there, so every change is reported.
-function isValueUserChanged(element: ElementModel): boolean {
-  return !element.properties.some(({ name }) =>
-    ['checked', 'pressed', 'indeterminate'].includes(name),
-  );
-}
-
-/** Renders how the change handler of a form wrapper tells the form. */
+/** Renders how the change handler of a form wrapper tells the form its `value`. */
 function renderFormChange(element: ElementModel): string {
   const { untyped, narrowValue, formType } = getFormTypes(element);
   const cast = untyped ? ' as string | undefined' : narrowValue ? ` as ${formType} | undefined` : '';
-  const isGuarded = isValueUserChanged(element);
-  const note = isGuarded
-    ? "\n    // The form's own write also raises this event: it is not a change to report."
-    : '';
-  const guard = isGuarded ? ' && !isSameFormValue(value, this.formValue())' : '';
   return `const value = this.control()?.nativeElement.value${cast};
-    // Kept too, so a later input change does not write an older value back.${note}
-    if (value !== undefined${guard}) {
+    // Kept too, so a later input change does not write an older value back.
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
       this.formValue.set(value);
       this.onChange(value);
     }
     this.formValidity.refresh();`;
 }
 
+/**
+ * The same for an element whose form value is a state (`checked`), taken from the
+ * event: some elements raise it before they commit, and it can be cancelled.
+ */
+function renderStateChange(state: StateBinding, formType: string): string {
+  return `
+    const next = (event as CustomEvent<{ ${state.property}: ${formType} }>).detail.${state.property};
+    if (event.target === event.currentTarget && !event.defaultPrevented && !isSameFormValue(next, this.formValue())) {
+      this.formValue.set(next);
+      this.onChange(next);
+    }
+    this.formValidity.refresh();`;
+}
+
+/** The lines that hand a chosen value to the form. */
+function renderValueFeed(sources: readonly ValueSource[], formType: string): string {
+  return sources
+    .map(({ key, flag }) => {
+      const test = flag ? ` && (this.${flag.name}() === true) === ${flag.is}` : '';
+      const read = `(event as CustomEvent<{ ${key}: ${formType} }>).detail.${key}`;
+      return `
+    if (event.target === event.currentTarget && !event.defaultPrevented${test}) {
+      const next = ${read} as ${formType};
+      if (!isSameFormValue(next, this.formValue())) {
+        this.formValue.set(next);
+        this.onChange(next);
+      }
+      this.formValidity.refresh();
+    }`;
+    })
+    .join('');
+}
+
 export function renderAngular(element: ElementModel): string {
   const model = element.model;
   const isForm = element.formAssociated || model?.property === 'value';
-  const { untyped, narrowValue, formType, writeType, writeFallback } = getFormTypes(element);
+  const state = stateBindings[element.tag];
+  const types = getFormTypes(element);
+  const formType = state ? state.type : types.formType;
+  const writeType = state ? `${state.type} | null` : types.writeType;
   const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   // A bare `required` attribute arrives as '', which the element would read as off.
   const hasBareRequired =
@@ -149,7 +174,13 @@ export function renderAngular(element: ElementModel): string {
         : base;
     return { name, callback, output, type };
   });
-  const bindings = element.events
+  const sources = listOwnValueSources(element.tag);
+  // A value event the manifest does not list (not `war-*`) gets its own handler.
+  const extras = [...new Set(sources.map(({ event }) => event))].filter(
+    (name) => !element.events.some((event) => event.name === name),
+  );
+  const feed = (name: string) => renderValueFeed(sources.filter(({ event }) => event === name), formType);
+  const bindings = [...element.events, ...extras.map((name) => ({ name, callback: 'onValueSource' }))]
     .map(({ name, callback }) => `(${name})="handle${callback}($event)"`)
     .join(' ');
   const projections = element.slots
@@ -159,12 +190,14 @@ export function renderAngular(element: ElementModel): string {
         : '<ng-content></ng-content>',
     )
     .join('\n    ');
-  const assignments = element.properties.map(({ name }) => {
-    const fallback = isForm && name === 'value' ? ' ?? this.formValue()' : '';
+  const assigned = element.properties.filter(({ name }) => !(isMappedValue(element.tag) && name === 'value'));
+  const assignments = assigned.map(({ name }) => {
+    const fallback = isForm && name === (state?.property ?? 'value') ? ' ?? this.formValue()' : '';
     const disabled =
       isForm && name === 'disabled' ? ' || this.formDisabled()' : '';
     const localName = name === 'for' ? 'forTarget' : name;
-    return `    syncProp(control, '${name}', this.${name}()${fallback}${disabled});`;
+    const mapped = formatMappedValue(element.tag, name, `this.${name}()`, '(this.value() ?? this.formValue())', (flag) => `this.${flag}()`);
+    return `    syncProp(control, '${name}', ${mapped ?? `this.${name}()${fallback}${disabled}`});`;
   });
   if (isForm && !element.properties.some(({ name }) => name === 'disabled')) {
     assignments.push(
@@ -182,8 +215,8 @@ export function renderAngular(element: ElementModel): string {
         type,
       }) => `  protected handle${callback}(event: Event): void {${isOwnStateEvent(name) ? '\n    if (event.target !== event.currentTarget) return;' : ''}
     const customEvent = event as ${type};
-    ${element.formAssociated && callback === 'onChange' ? renderFormChange(element) : ''}
-    this.${output}.emit(customEvent);${
+    ${element.formAssociated && callback === 'onChange' && !state ? renderFormChange(element) : ''}${feed(name)}
+    this.${output}.emit(customEvent);${state && callback === 'onChange' ? renderStateChange(state, formType) : ''}${
       name === model?.event
         ? `
     // Ignore events of nested elements and cancelled changes.
@@ -194,6 +227,8 @@ ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange
     }
   }`,
     )
+    .concat(extras.map((name) => `  protected handleonValueSource(event: Event): void {${feed(name)}
+  }`))
     .join('\n\n');
   const formMembers = isForm
     ? `  private readonly formValue = signal<${formType} | undefined>(undefined);
@@ -205,7 +240,7 @@ ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange
   );
 
   writeValue(value: ${writeType}): void {
-    this.formValue.set(value${writeFallback});
+    this.formValue.set(${state ? state.write : `value${types.writeFallback}`});
     this.formValidity.refresh();
   }
 
@@ -237,7 +272,7 @@ ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange
     .join(', ');
   const avatarTypes = publicTypeImport(element);
   const formImports = `import { NG_VALIDATORS, NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
-${element.formAssociated && isValueUserChanged(element) && element.events.some(({ callback }) => callback === 'onChange') ? 'import { createWarFormValidity, isSameFormValue }' : 'import { createWarFormValidity }'} from '../war-form-validators.js';`;
+${sources.length || (element.formAssociated && element.events.some(({ callback }) => callback === 'onChange')) ? 'import { createWarFormValidity, isSameFormValue }' : 'import { createWarFormValidity }'} from '../war-form-validators.js';`;
   return `// Generated by WarUI. Do not edit.
 import { ${imports} } from '@angular/core';
 ${element.properties.length ? `${SYNC_PROP_IMPORT}\n` : ''}${avatarTypes ? `${avatarTypes}\n` : ''}${isForm ? formImports : ''}

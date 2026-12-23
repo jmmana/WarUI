@@ -159,6 +159,8 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
+    [Parameter] public EventCallback<bool?> CheckedChanged { get; set; }
+    [Parameter] public Expression<Func<bool?>>? CheckedExpression { get; set; }
 
     private WarFieldValidity? fieldValidity;
 
@@ -270,7 +272,7 @@ public partial class WarSwitch : IAsyncDisposable
         ["off-icon"] = OffIcon,
         ["label-position"] = LabelPosition,
         ["description"] = Description,
-        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
+        ["class"] = CheckedExpression is null ? FieldValidity.ClassFor(EditContext, ValueExpression) : FieldValidity.ClassFor(EditContext, CheckedExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -289,7 +291,7 @@ public partial class WarSwitch : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
                 ["war-group-change"] = nameof(ReceiveOnGroupChange),
-            });
+            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveState) });
         }
 
         if (module is null) return;
@@ -478,6 +480,16 @@ public partial class WarSwitch : IAsyncDisposable
         await OnGroupChange.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveState(JsonElement detail)
+    {
+        if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("checked", out var next)) return;
+        if (next.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
+        Checked = next.GetBoolean();
+        await CheckedChanged.InvokeAsync(Checked);
+        if (EditContext is not null && CheckedExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(CheckedExpression));
+    }
     public async ValueTask DisposeAsync()
     {
         try
