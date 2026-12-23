@@ -71,3 +71,74 @@ test('the dial keeps its keyboard control: focus, name and arrows', async ({ pag
   await expect(dial).toHaveAttribute('aria-valuenow', '4');
   expect(await value(page)).toContain('04:00');
 });
+
+/** Sets properties of the mounted picker. */
+const set = (page: Page, props: Record<string, unknown>) =>
+  page.evaluate(async (next) => {
+    const picker = document.querySelector('war-date-time-picker')!;
+    Object.assign(picker, next);
+    await (picker as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+  }, props);
+
+test('releasing outside the dial cancels, also after one jump out of it', async ({ page }) => {
+  await mount(page, 'time');
+  const from = await spot(page, 3);
+  const to = await spot(page, 8);
+  const box = (await page.locator('.dial').boundingBox())!;
+  for (const way of [[to, { x: box.x + box.width + 60, y: from.y }], [{ x: box.x + box.width + 60, y: from.y }]]) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (const point of way) await page.mouse.move(point.x, point.y);
+    await page.mouse.up();
+    expect(await value(page)).toContain('03:00');
+    // Nothing is left dragging: moving over the dial changes nothing.
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    await expect(page.locator('[part="clock-hour"]')).toHaveText(/03/);
+  }
+});
+
+test('with clockDrag off a drag does nothing and a tap still picks', async ({ page }) => {
+  await mount(page, 'time');
+  await set(page, { clockDrag: false, clockAutoAdvance: false });
+  const from = await spot(page, 3);
+  const to = await spot(page, 8);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  expect(await value(page)).toContain('03:00');
+  await page.mouse.click(to.x, to.y);
+  expect(await value(page)).toContain('08:00');
+});
+
+test('dragSnap label moves the minutes in fives, step follows the minute step', async ({ page }) => {
+  await mount(page, 'time');
+  await set(page, { minuteStep: 1, dragSnap: 'label' });
+  await page.locator('[part="clock-minute"]').click();
+  const from = await spot(page, 0);
+  const to = await spot(page, 15);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y + 6, { steps: 6 });
+  await page.mouse.up();
+  expect(await value(page)).toMatch(/03:(15|20)/);
+});
+
+test('a wider hit radius takes a tap beside the number', async ({ page }) => {
+  await mount(page, 'time');
+  await set(page, { dialHitRadius: 9, clockAutoAdvance: false });
+  const hit = (await page.locator('.mark[data-value="3"] circle.hit').boundingBox())!;
+  await page.mouse.click(hit.x + hit.width / 2, hit.y + hit.height - 2);
+  expect(await value(page)).toContain('03:00');
+  const six = (await page.locator('.mark[data-value="6"] circle.hit').boundingBox())!;
+  await page.mouse.click(six.x + 2, six.y + six.height / 2);
+  expect(await value(page)).toContain('06:00');
+});
+
+test('the split dial takes 12 to 23 from its inner ring', async ({ page }) => {
+  await mount(page, 'time');
+  await set(page, { clockInnerHours: '12-23' });
+  const hour = await spot(page, 12);
+  await page.mouse.click(hour.x, hour.y);
+  expect(await value(page)).toContain('12:00');
+});

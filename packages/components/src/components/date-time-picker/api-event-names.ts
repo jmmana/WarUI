@@ -5,6 +5,7 @@ export const warDateTimeEventNames = [
   'value-change',
   'invalid',
   'range-change',
+  'range-endpoint-change',
   'range-invalid',
   'view-change',
   'navigation',

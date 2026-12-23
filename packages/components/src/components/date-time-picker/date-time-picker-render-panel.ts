@@ -83,6 +83,9 @@ function renderPanelTabs(host: DateTimePickerHost, both: boolean) {
 /** Renders the calendar and time panels in their configured order. */
 function renderPanelBody(host: DateTimePickerHost, hasDate: boolean, hasTime: boolean, both: boolean) {
   const layout = host.datetimeLayout;
+  // A time range has its own two fields: no panel for one time beside them.
+  if (hasTime && host.selection === 'range' && host.showRangeTime && (host.mode === 'time' || host.endpointTabs))
+    hasTime = false;
   return html`<div class="body" data-time-position=${host.timePanelPosition}>
     ${
       hasTime &&
