@@ -1,5 +1,9 @@
 import type { CopyButtonHost } from './copy-button-host.js';
 import { CopyFailure, getToText } from './copy-button-constants.js';
+import {
+  getSurfaceSelection,
+  type SurfaceSelection,
+} from '../../functions/dom/get-surface-selection.js';
 
 /** Executes readUrl for WarCopyButton. */
 export function getUrl(host: CopyButtonHost): string {
@@ -30,25 +34,29 @@ export function getUrl(host: CopyButtonHost): string {
 export function getSelection(host: CopyButtonHost): string {
   const container = host.for ? host.resolve(host.for) : undefined;
   let selection: Selection | null;
+  let ends: SurfaceSelection | Selection | null | undefined;
   try {
     const frame =
       container instanceof HTMLIFrameElement ? container.contentWindow : null;
-    const root = container?.getRootNode() ?? host.getRootNode();
+    const root = (container?.getRootNode() ?? host.getRootNode()) as Document | ShadowRoot;
     selection =
       frame?.getSelection() ??
       (root as { getSelection?: () => Selection | null }).getSelection?.() ??
       host.ownerDocument.getSelection();
+    // Safari shows the ends of a selection in a shadow root only this way.
+    ends = frame ? selection : getSurfaceSelection(root);
   } catch (error) {
     throw new CopyFailure('denied', error); // cross-origin iframe
   }
-  const anchor = selection?.anchorNode;
+  const anchor = ends?.anchorNode;
   const inside =
     !container ||
     container instanceof HTMLIFrameElement ||
     (!!anchor && container.contains(anchor));
-  return selection && !selection.isCollapsed && inside
-    ? selection.toString()
-    : '';
+  const isCollapsed =
+    !ends ||
+    (ends.anchorNode === ends.focusNode && ends.anchorOffset === ends.focusOffset);
+  return selection && !isCollapsed && inside ? selection.toString() : '';
 }
 /** Executes cleanCode for WarCopyButton. */
 export function getCleanCode(host: CopyButtonHost, text: string): string {

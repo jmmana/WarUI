@@ -1,6 +1,7 @@
 import { WarChatExtra, extraStyles } from './base.js';
 import { nothing, html } from 'lit';
 import { quoteText } from './core.js';
+import { getSurfaceSelection } from '../../../functions/dom/get-surface-selection.js';
 
 /**
  * Shows a Quote button next to a text selection made inside `target` (CHAT-A06-F09).
@@ -28,12 +29,13 @@ export class WarChatQuote extends WarChatExtra {
   override connectedCallback(): void {
     super.connectedCallback();
     const doc = this.ownerDocument;
-    const handler = () => this.sync();
+    const handler = () => this.handleSelectionChange();
     doc.addEventListener('selectionchange', handler);
     this.disposables.add(() => doc.removeEventListener('selectionchange', handler));
   }
 
-  private sync(): void {
+  /** Keeps the selected text of the target, or nothing when it is elsewhere. */
+  private handleSelectionChange(): void {
     const root = this.getRootNode() as Document | ShadowRoot;
     // Inside a shadow root the document selection is retargeted to its host.
     const sel =
@@ -41,8 +43,9 @@ export class WarChatQuote extends WarChatExtra {
       this.ownerDocument.getSelection();
     const area = this.target ? root.querySelector(this.target) : null;
     const text = sel?.toString().trim() ?? '';
-    const inside =
-      !!area && !!sel?.anchorNode && area.contains(sel.anchorNode);
+    // Safari shows the ends of a selection in a shadow root only this way.
+    const anchor = getSurfaceSelection(root)?.anchorNode;
+    const inside = !!area && !!anchor && area.contains(anchor);
     this.selected = inside ? text : '';
   }
 

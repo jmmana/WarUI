@@ -15,7 +15,7 @@ import '../../base/features.js';
 import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import './rte-editor-document.js';
-import { getSurfaceSelection, type SurfaceSelection } from './rte-read-selection.js';
+import { getSurfaceSelection, type SurfaceSelection } from '../../functions/dom/get-surface-selection.js';
 import './rte-editor-selection.js';
 
 /** Executes renderEditorView for WarRichTextEditor. */
