@@ -100,10 +100,13 @@ describe('F06 persisted expansion', () => {
   });
 
   it('survives a storage that throws', async () => {
-    const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = () => {
-      throw new Error('quota');
-    };
+    const original = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem')!;
+    Object.defineProperty(Storage.prototype, 'setItem', {
+      ...original,
+      value: () => {
+        throw new Error('quota');
+      },
+    });
     try {
       const view = make({ data: people, groupBy: 'team', groupOptions: persisted('local') });
       await until(() => heads(view).length === 3, 'groups');
@@ -111,7 +114,7 @@ describe('F06 persisted expansion', () => {
       await wait(350);
       expect(keys(view).includes('2')).toBe(false);
     } finally {
-      Storage.prototype.setItem = set;
+      Object.defineProperty(Storage.prototype, 'setItem', original);
     }
   });
 });
@@ -354,11 +357,13 @@ describe('F18 server groups', () => {
       calls,
       aborted: () => aborted,
       source: {
-        getGroups: async ({ keyPath }: { keyPath: string[] }) => {
+        getGroups: ({ keyPath }: { keyPath: string[] }) => {
           calls.push(`groups ${keyPath.join('/')}`);
-          return keyPath.length
-            ? [{ key: 'high', count: 2 }]
-            : [{ key: 'api', count: 1000000, aggregates: { errors: 12 } }, { key: 'web', count: 3, hasChildren: true }];
+          return Promise.resolve(
+            keyPath.length
+              ? [{ key: 'high', count: 2 }]
+              : [{ key: 'api', count: 1000000, aggregates: { errors: 12 } }, { key: 'web', count: 3, hasChildren: true }],
+          );
         },
         getGroupItems: async (keyPath: string[], params: { offset: number; limit: number; signal: AbortSignal }) => {
           calls.push(`items ${keyPath.join('/')} ${params.offset} ${params.limit}`);

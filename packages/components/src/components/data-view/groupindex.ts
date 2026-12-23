@@ -72,7 +72,7 @@ export function scrollToIndex(host: IndexHost, letter: string): boolean {
   );
   target?.scrollIntoView?.({ block: 'start' });
   // A virtualized list may not have drawn that header: the row model knows where it is.
-  if (!target) dataViewFeatures.scrollToGroupVirtual?.(host as never, group.keyPath);
+  if (!target) dataViewFeatures.scrollToGroupVirtual?.(host, group.keyPath);
   target?.querySelector<HTMLElement>('button, [role="button"]')?.focus({ preventScroll: true });
   return true;
 }
