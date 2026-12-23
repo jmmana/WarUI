@@ -12,7 +12,6 @@ import { handleKey, handleShortcut, formResetCallback, firstUpdated, updated, wi
 import './search-box-media.js';
 import { renderExtras, showTip, hideTip, renderTools } from './search-box-render-tools.js';
 import { renderMeta, renderRecovery } from './search-box-meta.js';
-import { renderPopup } from './search-box-popup.js';
 import { renderField, render } from './search-box-render.js';
 
 /** Campos privados, ciclo de vida de Lit, handlers y renderizado de `WarSearchBox`. */
@@ -104,8 +103,6 @@ export class SearchBoxBaseLifecycle extends WarElement {
   private renderField() { return renderField(getSearchBoxHost(this)); }
 
   override render() { return render(getSearchBoxHost(this)); }
-
-  private renderPopup() { return renderPopup(getSearchBoxHost(this)); }
 
   private renderExtras() { return renderExtras(getSearchBoxHost(this)); }
 

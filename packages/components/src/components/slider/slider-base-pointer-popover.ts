@@ -3,11 +3,8 @@ import { type NormalizedSliderZone } from './slider-model.js';
 import { type TemplateResult, nothing } from 'lit';
 import { getPortalContainer, getPortalRoot } from './slider-observers.js';
 import { getSliderHost } from './slider-host.js';
-import { getLinkedPeers, computeLinkedRebalance, applyLinkedPeerUpdates } from './slider-links.js';
-import { handleLinkedInput, handleLinkedChange } from './slider-feedback.js';
-import { handleHostWheel } from './slider-wheel.js';
-import { handleRetry } from './slider-hold.js';
-import { openPopover, closePopover, handleDocumentPointerDown } from './slider-popover.js';
+import { handlePopoverCall } from './slider-optional-calls.js';
+import { handleRetry } from './slider-interaction-reset.js';
 import { WarSlider } from './war-slider.js';
 import { SliderLocaleThemeBase } from './slider-base-locale-theme.js';
 
@@ -121,28 +118,28 @@ export class SliderPointerPopoverBase extends SliderLocaleThemeBase {
   /** Returns the scoped ShadowRoot of the active portal host, or `null` when not portalled. */
   getPortalRoot(): ShadowRoot | null { return getPortalRoot(getSliderHost(this)); }
 
-  private getLinkedPeers(): WarSlider[] { return getLinkedPeers(getSliderHost(this)) as never; }
+  private getLinkedPeers(): WarSlider[] { return (this.feature<typeof import('./features/link-group.js')>('linkGroup')?.getLinkedPeers(getSliderHost(this)) ?? []) as never; }
 
-  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return computeLinkedRebalance(getSliderHost(this), desiredRaw) as never; }
+  private computeLinkedRebalance(desiredRaw: number): { activeValue: number; peerUpdates: Array<{ peer: WarSlider; value: number }>; constrained: boolean; } | null { return (this.feature<typeof import('./features/link-group.js')>('linkGroup')?.computeLinkedRebalance(getSliderHost(this), desiredRaw) ?? null) as never; }
 
-  private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { applyLinkedPeerUpdates(getSliderHost(this), updates as never) as never; }
+  private applyLinkedPeerUpdates(updates: Array<{ peer: WarSlider; value: number }>,): void { this.feature<typeof import('./features/link-group.js')>('linkGroup')?.applyLinkedPeerUpdates(getSliderHost(this), updates as never); }
 
-  private readonly handleLinkedInput = (event: Event): void => handleLinkedInput(getSliderHost(this), event);
+  private readonly handleLinkedInput = (event: Event): void => this.feature<typeof import('./features/linked-element.js')>('linkedElement')?.handleLinkedInput(getSliderHost(this), event);
 
-  private readonly handleLinkedChange = (event: Event): void => handleLinkedChange(getSliderHost(this), event);
+  private readonly handleLinkedChange = (event: Event): void => this.feature<typeof import('./features/linked-element.js')>('linkedElement')?.handleLinkedChange(getSliderHost(this), event);
 
-  private readonly handleHostWheel = (event: WheelEvent): void => handleHostWheel(getSliderHost(this), event);
+  private readonly handleHostWheel = (event: WheelEvent): void => this.feature<typeof import('./features/wheel.js')>('wheel')?.handleHostWheel(getSliderHost(this), event);
 
   /** Dispatches `war-slider-retry` and recovers from a submission or boundary error. */
   retry(): void { handleRetry(getSliderHost(this)); }
 
   /** Opens the floating popover panel (when `floating` is enabled). */
-  openPopover(): void { openPopover(getSliderHost(this)); }
+  openPopover(): void { const host = getSliderHost(this); handlePopoverCall(host, (floating) => floating.openPopover(host)); }
 
   /** Closes the floating popover panel and optionally restores focus to the trigger button. */
-  closePopover(restoreFocus = true): void { closePopover(getSliderHost(this), restoreFocus); }
+  closePopover(restoreFocus = true): void { const host = getSliderHost(this); handlePopoverCall(host, (floating) => floating.closePopover(host, restoreFocus)); }
 
-  private readonly handleDocumentPointerDown = (event: PointerEvent): void => handleDocumentPointerDown(getSliderHost(this), event);
+  private readonly handleDocumentPointerDown = (event: PointerEvent): void => this.feature<typeof import('./features/floating.js')>('floating')?.handleDocumentPointerDown(getSliderHost(this), event);
 
   private static getPortalCssText(): string {
     const out: string[] = [];

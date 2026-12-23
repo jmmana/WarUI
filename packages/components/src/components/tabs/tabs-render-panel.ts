@@ -61,7 +61,7 @@ export function renderPanel(host: TabsHost, tab: Tab, index: number, current: st
   const body = renderPanelBody(host, tab, selected, empty, render);
   return html`<div
       class="header"
-      ?hidden=${!selected || !host.querySelector(`:scope > [slot="header-${CSS.escape(tab.value)}"]`)}
+      ?hidden=${!selected || !host.querySelector?.(`:scope > [slot="header-${CSS.escape(tab.value)}"]`)}
     >
       <slot name="header-${tab.value}"></slot>
     </div>

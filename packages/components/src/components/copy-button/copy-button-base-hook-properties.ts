@@ -14,6 +14,7 @@ import { CopyLocalePropertiesBase } from './copy-button-base-locale-properties.j
 export class CopyHookPropertiesBase extends CopyLocalePropertiesBase {
   static override properties: PropertyDeclarations = {
     customPalette: { attribute: false },
+    beforeCopy: { attribute: false },
   };
 
   /** List of values joined with `separator` (property only). */
@@ -32,7 +33,7 @@ export class CopyHookPropertiesBase extends CopyLocalePropertiesBase {
   transform: ((text: string) => string | Promise<string>) | undefined;
 
   /** Cancelable sync or async hook called before writing to the clipboard (property only). */
-  beforeCopy: WarCopyBeforeHook | undefined;
+  declare beforeCopy: WarCopyBeforeHook | undefined;
 
   /** Optional analytics-free interaction observer callback (property only). */
   interaction: ((detail: WarCopyInteractionDetail) => void) | undefined;

@@ -1,6 +1,6 @@
 import { type WarSliderDataSummary, type WarSliderIncrementalPatch, type WarSliderLazyFeature, type WarSliderLazyFeatureStatus, type WarSliderEventLogEntry, type WarSliderSeedReplayResult, type WarSliderPerfMetrics, type WarSliderDiagnosticsReport } from './slider-reliability.js';
 import { type WarSliderDebugState } from './slider-model.js';
-import { getState } from './slider-portal.js';
+import { getState } from './slider-debug-state.js';
 import { getSliderHost } from './slider-host.js';
 import { getEffectiveTestHooks, getEventLog, handleClearEventLog, applyIncrementalUpdate, setPausedState, handleResume } from './slider-reliability-ops.js';
 import { getCurrentTime } from './slider-clock.js';

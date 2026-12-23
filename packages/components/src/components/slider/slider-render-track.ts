@@ -8,7 +8,7 @@ import { renderCompareStage } from './slider-render-compare.js';
 import { handleTrackPointerMove, handleTrackPointerUp, handleTrackLostPointerCapture, handleCancelDrag } from './slider-drag.js';
 import { handleTrackPointerDown } from './slider-pointer.js';
 import { getTestId } from './slider-reliability-ops.js';
-import { handleCancelHold } from './slider-hold.js';
+import { handleCancelHold } from './slider-optional-calls.js';
 import { renderTrackPendingMarker, renderTrackMarkers, renderTrackMarks, renderTrackChapters } from './slider-render-track-marks.js';
 import { renderTrackRail } from './slider-render-track-rail.js';
 

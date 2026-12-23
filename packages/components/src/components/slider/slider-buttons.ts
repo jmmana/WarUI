@@ -1,4 +1,5 @@
-import { syncToLinked } from './slider-feedback.js';
+import { handleClearRepeatTimers } from './slider-interaction-reset.js';
+import { syncToLinked } from './slider-optional-calls.js';
 import { syncHostAttrs } from './slider-theming.js';
 import { syncFormValue } from './slider-form-state.js';
 import { emitSliderEvent } from './slider-events.js';
@@ -6,7 +7,7 @@ import { getEffectiveStep } from './slider-scale-getters.js';
 import { getBounds } from './slider-option-getters.js';
 import { getEffectiveDebounce, isInteractionLockedState } from './slider-validation-getters.js';
 import type { SliderHost } from './slider-host.js';
-import { handleClearScheduledInterval, handleClearScheduledTimeout, createScheduledTimeout, createScheduledInterval } from './slider-clock.js';
+import { createScheduledTimeout, createScheduledInterval } from './slider-clock.js';
 import { emitValueChangeAnnouncement } from './slider-announce.js';
 import { emitOrScheduleChange } from './slider-commit.js';
 
@@ -167,18 +168,6 @@ function emitStepButtonCommit(host: SliderHost, moved: boolean, prevExternal: st
     } else if (host.isConnected && getEffectiveDebounce(host) === 0) {
       emitValueChangeAnnouncement(host);
     }
-  }
-}
-
-/** Executes clearRepeatTimers for the slider. */
-export function handleClearRepeatTimers(host: SliderHost): void {
-  if (host.repeatDelayTimer !== null) {
-    handleClearScheduledTimeout(host, host.repeatDelayTimer);
-    host.repeatDelayTimer = null;
-  }
-  if (host.repeatIntervalTimer !== null) {
-    handleClearScheduledInterval(host, host.repeatIntervalTimer);
-    host.repeatIntervalTimer = null;
   }
 }
 

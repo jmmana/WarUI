@@ -99,6 +99,22 @@ export class WarTextArea extends TextAreaBaseContentProperties {
       },
       load: () => import('./features/toolbar.js'),
     },
+    transform: {
+      props: { transform: undefined },
+      load: () => import('./features/transform.js'),
+    },
+    mentions: {
+      props: { mentions: [], triggers: [] },
+      load: () => import('./features/mentions.js'),
+    },
+    attachments: {
+      props: { pasteImages: false, acceptFiles: '', uploadHandler: undefined },
+      load: () => import('./features/attachments.js'),
+    },
+    importFile: {
+      props: { importExport: false },
+      load: () => import('./features/import-file.js'),
+    },
     /** Optional public methods; loaded by the first call to one of them. */
     api: {
       props: {},

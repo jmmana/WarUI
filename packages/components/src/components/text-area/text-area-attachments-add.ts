@@ -6,15 +6,12 @@ import {
   getAttachmentRejection,
   handleAttachmentRejection,
 } from './text-area-attachments-rejection.js';
-import type {
-  WarTextAreaAttachmentErrorDetail,
-  WarTextAreaAttachmentsChangeDetail,
-} from './text-area-event-types.js';
-import {
-} from './text-area-editing-helpers.js';
+import type { WarTextAreaAttachmentErrorDetail, WarTextAreaAttachmentsChangeDetail } from './text-area-event-types.js';
 import { getNow } from './text-area-host-utilities.js';
 import { getMessage } from './text-area-i18n-messages.js';
 import type { WarTextAreaHost } from './text-area-host.js';
+import { loadFeature } from '../../base/features.js';
+import type * as Attachments from './features/attachments.js';
 
 /** The files or attachment descriptors that can be added to the field. */
 type AttachmentInput =
@@ -149,50 +146,6 @@ export function handleAddAttachments(
   applyAddedAttachments(host, added);
 }
 
-/** Run attachment upload for the text area. */
-export async function handleRunAttachmentUpload(
-  host: WarTextAreaHost,
-  att: WarTextAreaAttachment,
-): Promise<void> {
-  if (!host.uploadHandler) return;
-  try {
-    const res = await host.uploadHandler(att);
-    host.attachments = host.attachments.map((item) =>
-      item.id === att.id
-        ? {
-            ...item,
-            status: res?.status ?? 'uploaded',
-            ...(res?.previewUrl ? { previewUrl: res.previewUrl } : {}),
-            ...(res?.error ? { error: res.error } : {}),
-          }
-        : item,
-    );
-    host.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...host.attachments] },
-    );
-  } catch (err) {
-    const msg =
-      err instanceof Error && err.message
-        ? err.message
-        : getMessage(host, 'textAreaAttachmentUploadFailed');
-    host.attachments = host.attachments.map((item) =>
-      item.id === att.id ? { ...item, status: 'error', error: msg } : item,
-    );
-    host.announce(msg);
-    host.emit<WarTextAreaAttachmentErrorDetail>('text-area-attachment-error', {
-      reason: 'upload-failed',
-      fileName: att.name,
-      size: att.size,
-      message: msg,
-    });
-    host.emit<WarTextAreaAttachmentsChangeDetail>(
-      'text-area-attachments-change',
-      { attachments: [...host.attachments] },
-    );
-  }
-}
-
 /** Revoke created object urls for the text area. */
 export function handleRevokeCreatedObjectUrls(host: WarTextAreaHost): void {
   if (host.createdObjectUrls.size === 0) return;
@@ -226,4 +179,20 @@ export function getClipboardImages(
     }
   }
   return files;
+}
+
+/** Runs `handleRunAttachmentUpload` of the attachments code, which arrives with its options. */
+export async function handleRunAttachmentUpload(host: WarTextAreaHost, att: WarTextAreaAttachment): Promise<void> {
+  const loaded = host.feature<typeof Attachments>('attachments') ?? (await loadFeature<typeof Attachments>(host, 'attachments'));
+  if (loaded) return loaded.handleRunAttachmentUpload(host, att);
+  const msg = getMessage(host, 'textAreaAttachmentUploadFailed');
+  host.attachments = host.attachments.map((item) => (item.id === att.id ? { ...item, status: 'error', error: msg } : item));
+  host.announce(msg);
+  host.emit<WarTextAreaAttachmentErrorDetail>('text-area-attachment-error', {
+    reason: 'upload-failed',
+    fileName: att.name,
+    size: att.size,
+    message: msg,
+  });
+  host.emit<WarTextAreaAttachmentsChangeDetail>('text-area-attachments-change', { attachments: [...host.attachments] });
 }

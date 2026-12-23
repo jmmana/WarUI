@@ -297,10 +297,11 @@ export function commandScore(query: string, text: string): number {
 }
 
 let exporter: typeof import('./element-export.js') | undefined;
-/** Downloads the export code the first time it is needed. */
+/** The command palette and the tool panels, downloaded when first opened. */
 export const palettePart = createLazyPart(() => import('./workspace-palette.js'));
 export const panelsPart = createLazyPart(() => import('./workspace-panels.js'));
 
+/** Downloads the export code the first time it is needed. */
 const loadExporter = async () =>
   (exporter ??= await import('./element-export.js'));
 

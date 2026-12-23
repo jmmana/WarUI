@@ -8,7 +8,7 @@ import { getEffectiveShape, getNormalizedMarks, getNormalizedMarkers, getEffecti
 import { applyMagnetSnap, pointerToArcRatio, ratioToValue, resolveArcAngles, resolveZoomConfig, type NormalizedSliderMark } from './slider-model.js';
 import type { WarSliderInteractionCause } from './slider-event-types.js';
 import type { SliderHost } from './slider-host.js';
-import { handleStartHold } from './slider-hold.js';
+import { handleStartHold } from './slider-optional-calls.js';
 import { handleClearScheduledTimeout, createScheduledTimeout } from './slider-clock.js';
 
 /** Executes applyPointerMagnet for the slider. */
