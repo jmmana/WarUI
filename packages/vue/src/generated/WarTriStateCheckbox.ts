@@ -261,8 +261,12 @@ export const WarTriStateCheckbox = defineComponent({
             }>,
           ) => {
             emit('change', event);
-            const value = control.value?.value;
-            if (value !== undefined) emit('update:modelValue', value);
+            if (event.target === event.currentTarget && !event.defaultPrevented)
+              emit(
+                'update:modelValue',
+                (event as unknown as CustomEvent<{ value: never }>).detail
+                  .value,
+              );
             // Writing the bound state raises the event again: that is not a change to report.
             if (
               event.target === event.currentTarget &&

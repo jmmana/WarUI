@@ -125,10 +125,37 @@ const OFF: WarFormValidity = {
   refresh: () => undefined,
 };
 
-/** Creates the validator side of a wrapper; call it where `inject()` works. */
-export function createWarFormValidity(element: () => Element | undefined): WarFormValidity {
+/**
+ * Adds Angular's `required` error to a validator, turned on or not: Angular's own
+ * validator takes `false` and `'unchecked'` as filled in.
+ */
+function createRequiredValidity(
+  validity: WarFormValidity,
+  isMissing: (value: unknown) => boolean,
+): WarFormValidity {
+  return {
+    validate: (control) => {
+      const errors = validity.validate(control);
+      return isMissing(control.value) ? { ...errors, required: true } : errors;
+    },
+    registerOnValidatorChange: (callback) => validity.registerOnValidatorChange(callback),
+    refresh: () => validity.refresh(),
+  };
+}
+
+/** Creates the validator side of an element; call it where `inject()` works. */
+function createElementValidity(element: () => Element | undefined): WarFormValidity {
   if (!inject(WAR_FORM_VALIDATORS, { optional: true })) return OFF;
   const validity = new Validity(element as () => FormElement | undefined);
   inject(DestroyRef).onDestroy(() => validity.destroy());
   return validity;
+}
+
+/** Creates the validator side of a wrapper; call it where `inject()` works. */
+export function createWarFormValidity(
+  element: () => Element | undefined,
+  isMissing?: (value: unknown) => boolean,
+): WarFormValidity {
+  const validity = createElementValidity(element);
+  return isMissing ? createRequiredValidity(validity, isMissing) : validity;
 }
