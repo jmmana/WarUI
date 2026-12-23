@@ -18,6 +18,8 @@ const getErrorKey = (path: string, list: readonly string[]): string =>
 export class FormChecks {
   #found: WarFormErrors = {};
   #server: WarFormErrors = {};
+  /** Fields whose text could not be parsed. */
+  #unread: WarFormErrors = {};
   /** Paths that have been checked once, so a change checks them again. */
   readonly #checked = new Set<string>();
   readonly #runs = new Set<Run>();
@@ -29,7 +31,7 @@ export class FormChecks {
   /** The messages shown, from the rules and from the server. */
   get errors(): WarFormErrors {
     const errors: WarFormErrors = {};
-    for (const source of [this.#server, this.#found])
+    for (const source of [this.#unread, this.#server, this.#found])
       for (const [path, list] of Object.entries(source))
         for (const message of list) setFormError(errors, path, message);
     return errors;
@@ -39,6 +41,16 @@ export class FormChecks {
   async setServerErrors(input: unknown): Promise<void> {
     this.#server = parseFormErrors(input);
     await this.#renderView();
+  }
+
+  /** Flags a field whose text cannot be parsed; no message takes it off. */
+  setParseError(path: string, message?: string): void {
+    if (message === this.#unread[path]?.[0]) return;
+    if (message) this.#unread[path] = [message];
+    else delete this.#unread[path];
+    void this.#renderView();
+    this.paint();
+    this.form.syncState();
   }
 
   /** Moves every message to the new path of its field; undefined drops it. */
@@ -53,6 +65,7 @@ export class FormChecks {
     this.abort();
     this.#found = moveAll(this.#found);
     this.#server = moveAll(this.#server);
+    this.#unread = moveAll(this.#unread);
     const checked = [...this.#checked].map(getPath);
     this.#checked.clear();
     for (const path of checked) if (path !== undefined) this.#checked.add(path);
@@ -68,6 +81,7 @@ export class FormChecks {
     this.abort();
     this.#found = {};
     this.#server = {};
+    this.#unread = {};
     this.#checked.clear();
     this.paint();
   }
@@ -203,7 +217,7 @@ export class FormChecks {
     this.#emitAnnouncement(errors);
     void this.#renderView();
     this.form.syncState();
-    return Object.keys(errors).length === 0;
+    return !Object.keys({ ...errors, ...this.#unread }).length;
   }
 
   /** Outside a submit, a new message is read once. */

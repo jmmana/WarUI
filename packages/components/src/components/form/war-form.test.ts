@@ -10,7 +10,7 @@ afterEach(() => {
 describe('war-form values', () => {
   it('matches fields by name, with nested and list paths', async () => {
     const element = await createMounted();
-    expect(await element.getValues()).toEqual({
+    expect(element.getValues()).toEqual({
       name: '',
       email: '',
       address: { city: '' },
@@ -74,7 +74,7 @@ describe('war-form values', () => {
     await setTyped('#name', 'Grace');
     element.initialValues = { name: 'Ada' };
     await element.updateComplete;
-    expect((await element.getValues())['name']).toBe('Grace');
+    expect((element.getValues())['name']).toBe('Grace');
   });
 
   it('ignores unsafe paths', async () => {
@@ -82,7 +82,7 @@ describe('war-form values', () => {
     await element.setValue('__proto__.polluted', 'x');
     await element.setValues(JSON.parse('{"__proto__":{"polluted":1}}') as Record<string, unknown>);
     expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
-    expect(await element.getValues()).toEqual({ ok: '' });
+    expect(element.getValues()).toEqual({ ok: '' });
   });
 
   it('takes fields added later and keeps the values of removed ones', async () => {
@@ -94,7 +94,7 @@ describe('war-form values', () => {
     expect(input.value).toBe('yes');
     input.remove();
     await updateSettled();
-    expect((await element.getValues())['late']).toBe('yes');
+    expect((element.getValues())['late']).toBe('yes');
   });
 
   it('works inside another shadow root and around it with an outer form', async () => {

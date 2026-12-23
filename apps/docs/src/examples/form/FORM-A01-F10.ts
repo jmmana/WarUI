@@ -18,7 +18,7 @@ const example: Example = {
   ],
   sources: demoSources(
     fields,
-    "const sent = await form.getValues();\nconst saved = await save(sent);\nawait form.reset(saved, { keepDirtyValues: true });\nform.getInitialValues(); // the saved values\n// Or only move the start: await form.setInitialValues(saved);",
+    "const sent = form.getValues();\nconst saved = await save(sent);\nawait form.reset(saved, { keepDirtyValues: true });\nform.getInitialValues(); // the saved values\n// Or only move the start: await form.setInitialValues(saved);",
   ),
   async render(target, values) {
     const latency = Number(values['latency'] ?? 2000);
@@ -27,7 +27,7 @@ const example: Example = {
       properties: { initialValues: { title: 'Draft', owner: 'Ada' } },
       actions: {
         Save: async (form, say) => {
-          const sent = await form.getValues();
+          const sent = form.getValues();
           say('Saving');
           await new Promise((resolve) => setTimeout(resolve, latency));
           // The server answers with what was sent.

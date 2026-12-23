@@ -1,6 +1,5 @@
 import { css, html, nothing } from 'lit';
 import { resolveLocale } from '@warlockcode/warui-core/i18n/locale';
-import { en } from '@warlockcode/warui-core/i18n/messages/form';
 import { defineFeatures, loadFeature } from '../../base/features.js';
 import { closestAttribute } from '../../base/locale-watch.js';
 import { lookupMessage, registerMessages } from '../../base/messages.js';
@@ -12,7 +11,8 @@ import {
   applyPageValidation,
   setNoValidate,
 } from './form-native-validation.js';
-import { WarFormApi } from './war-form-api.js';
+import { renderStartValues } from './form-first-paint.js';
+import { WarFormOptions } from './war-form-options.js';
 import type {
   WarFormErrorFocus,
   WarFormLayout,
@@ -27,7 +27,11 @@ import type {
   WarFormSchema,
 } from './form-types.js';
 
-registerMessages('form', 'en', en);
+// Only what shows when the form code cannot load; the rest comes with that code.
+registerMessages('form', 'en', {
+  formLoadError: 'Form checks could not be loaded.',
+  formRetry: 'Retry',
+});
 
 export type * from './form-types.js';
 export type { WarFormMessages };
@@ -60,7 +64,7 @@ export type { WarFormMessages };
  * @fires {CustomEvent<{values: WarFormValues, error: unknown, errors: WarFormErrors}>} war-form-error - `submitHandler` failed.
  * @fires {CustomEvent<{values: WarFormValues}>} war-form-reset - The values went back to the start.
  */
-export class WarForm extends WarFormApi {
+export class WarForm extends WarFormOptions {
   static override styles = [
     WarElement.styles,
     css`
@@ -173,7 +177,9 @@ export class WarForm extends WarFormApi {
     return Object.assign(
       form,
       properties,
-      initialValues && { initialValues: structuredClone(initialValues) },
+      typeof initialValues === 'object' && {
+        initialValues: structuredClone(initialValues),
+      },
     );
   }
 
@@ -191,6 +197,7 @@ export class WarForm extends WarFormApi {
       target?.addEventListener('submit', this.#handleSubmit, true);
       target?.addEventListener('reset', this.#handleReset, true);
     }
+    if (!this.loadedEngine) renderStartValues(this);
     void this.#loadCode();
   }
 
@@ -229,7 +236,7 @@ export class WarForm extends WarFormApi {
     event.preventDefault();
     event.stopImmediatePropagation();
     const { submitter } = event as SubmitEvent;
-    void this.getValues().then(
+    void this.handleCall(() => undefined).then(
       // A new task: during a submit's own dispatch the browser ignores another.
       () =>
         setTimeout(() =>
@@ -273,7 +280,7 @@ export class WarForm extends WarFormApi {
               </button>
             </div>`
           : nothing
-      }${this.renderFeature('errors')}<slot></slot>`;
+      }${this.notice}${this.renderFeature('errors')}<slot></slot>`;
   }
 }
 

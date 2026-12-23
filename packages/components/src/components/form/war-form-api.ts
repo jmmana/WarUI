@@ -29,6 +29,8 @@ const EMPTY_STATE = {
   isValid: true,
   isValidating: false,
   isSubmitting: false,
+  isLoadingInitial: false,
+  hasInitialError: false,
   submitCount: 0,
 };
 
@@ -38,7 +40,8 @@ export abstract class WarFormApi extends WarElement {
    * none keeps its own empty default: `''` for text, `false` for a checkbox,
    * `null` for a number or radios and `[]` for a list.
    */
-  declare initialValues: WarFormValues | undefined;
+  declare initialValues:
+    WarFormValues | (() => Promise<WarFormValues>) | undefined;
 
   /** The controller, when its code has arrived. */
   protected get loadedEngine(): FormController | undefined {
@@ -55,7 +58,9 @@ export abstract class WarFormApi extends WarElement {
   }
 
   /** Runs `use` at once when the code is here, else when it arrives. */
-  #handleCall<T>(use: (engine: FormController) => T | Promise<T>): Promise<T> {
+  protected handleCall<T>(
+    use: (engine: FormController) => T | Promise<T>,
+  ): Promise<T> {
     const engine = this.loadedEngine;
     if (!engine || !this.isConnected) return this.#loadEngine().then(use);
     return new Promise((resolve) => {
@@ -98,9 +103,9 @@ export abstract class WarFormApi extends WarElement {
 
   /** A copy of the starting values. */
   getInitialValues(): WarFormValues {
-    return structuredClone(
-      this.loadedEngine?.values.initial ?? this.initialValues ?? {},
-    );
+    const declared =
+      typeof this.initialValues === 'function' ? {} : this.initialValues;
+    return structuredClone(this.loadedEngine?.values.initial ?? declared ?? {});
   }
 
   /** The value at a path; undefined when there is none. */
@@ -133,12 +138,15 @@ export abstract class WarFormApi extends WarElement {
   }
 
   setTouched(path: string, isTouched = true): Promise<void> {
-    return this.#handleCall((engine) => engine.setTouched(path, isTouched));
+    return this.handleCall((engine) => engine.setTouched(path, isTouched));
   }
 
-  /** A copy of the values. */
-  getValues(): Promise<WarFormValues> {
-    return this.#handleCall((engine) => (engine.readAll(), engine.getValues()));
+  /** A copy of the values now; the starting ones until the form code is here. */
+  getValues(): WarFormValues {
+    const engine = this.loadedEngine;
+    if (!engine) return this.getInitialValues();
+    if (this.isConnected) engine.readAll();
+    return engine.getValues();
   }
 
   /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
@@ -147,41 +155,39 @@ export abstract class WarFormApi extends WarElement {
     value: unknown,
     options?: boolean | WarFormSetOptions,
   ): Promise<void> {
-    return this.#handleCall((engine) =>
+    return this.handleCall((engine) =>
       engine.writes.setValue(path, value, options),
     );
   }
 
   /** Writes many values at once; objects merge key by key, lists are replaced. */
   setValues(values: WarFormValues): Promise<void> {
-    return this.#handleCall((engine) => engine.writes.setValues(values));
+    return this.handleCall((engine) => engine.writes.setValues(values));
   }
 
   /** Groups the writes of `change`: one notification, and none if it throws. */
   batch(change: () => void): Promise<void> {
-    return this.#handleCall((engine) => engine.writes.batch(change));
+    return this.handleCall((engine) => engine.writes.batch(change));
   }
 
   /** Values, errors, dirty and touched flags. */
   getState(): Promise<WarFormState> {
-    return this.#handleCall((engine) => (engine.readAll(), engine.getState()));
+    return this.handleCall((engine) => (engine.readAll(), engine.getState()));
   }
 
   /** Goes back to the initial values, or starts again from `values`. */
   reset(values?: WarFormValues, options?: WarFormResetOptions): Promise<void> {
-    return this.#handleCall((engine) => engine.writes.reset(values, options));
+    return this.handleCall((engine) => engine.writes.reset(values, options));
   }
 
   /** Sets one field, or everything below a path, back to where it started. */
   resetField(path: string, options?: WarFormResetFieldOptions): Promise<void> {
-    return this.#handleCall((engine) =>
-      engine.writes.resetField(path, options),
-    );
+    return this.handleCall((engine) => engine.writes.resetField(path, options));
   }
 
   /** Replaces the start that dirty state compares with; the values stay. */
   setInitialValues(values: WarFormValues): Promise<void> {
-    return this.#handleCall((engine) => engine.writes.setInitialValues(values));
+    return this.handleCall((engine) => engine.writes.setInitialValues(values));
   }
 
   /** The changed values only, ready to send as a partial update. */
@@ -216,7 +222,7 @@ export abstract class WarFormApi extends WarElement {
   subscribe(...args: unknown[]): () => void {
     let stop: (() => void) | undefined;
     let isStopped = false;
-    void this.#handleCall((engine) => {
+    void this.handleCall((engine) => {
       if (!isStopped) stop = engine.subscriptions.subscribe(...args);
     });
     return () => {
@@ -229,7 +235,7 @@ export abstract class WarFormApi extends WarElement {
   fieldArray(path: string): WarFormArray {
     type Name = keyof FormController['arrays']['edits'];
     const call = (name: Name, ...args: unknown[]) =>
-      this.#handleCall((engine) => {
+      this.handleCall((engine) => {
         const create = engine.arrays.edits[name] as (
           ...values: unknown[]
         ) => never;
@@ -251,27 +257,25 @@ export abstract class WarFormApi extends WarElement {
 
   /** Checks everything and shows the errors; true when there are none. */
   checkValidity(): Promise<boolean> {
-    return this.#handleCall(
-      (engine) => (engine.readAll(), engine.checks.run()),
-    );
+    return this.handleCall((engine) => (engine.readAll(), engine.checks.run()));
   }
 
   /** Shows messages from a server by field path; they clear as fields change. */
   setErrors(errors: WarFormErrorInput): Promise<void> {
-    return this.#handleCall(async (engine) => {
+    return this.handleCall(async (engine) => {
       await engine.checks.setServerErrors(errors);
       engine.syncState();
     });
   }
 
   /** The messages shown now, by path. */
-  getErrors(): Promise<WarFormErrors> {
-    return this.#handleCall((engine) => engine.checks.errors);
+  getErrors(): WarFormErrors {
+    return this.loadedEngine?.checks.errors ?? {};
   }
 
   /** Removes every message. */
   clearErrors(): Promise<void> {
-    return this.#handleCall((engine) => {
+    return this.handleCall((engine) => {
       engine.checks.clear();
       engine.syncState();
     });
@@ -279,6 +283,6 @@ export abstract class WarFormApi extends WarElement {
 
   /** Submits as a submit button would; true when the values were accepted. */
   submit(): Promise<boolean> {
-    return this.#handleCall((engine) => engine.submission.submit());
+    return this.handleCall((engine) => engine.submission.submit());
   }
 }

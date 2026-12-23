@@ -34,6 +34,15 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public bool? ErrorSummary { get; set; }
     [Parameter] public JsonElement? ErrorFocus { get; set; }
     [Parameter] public JsonElement? InitialValues { get; set; }
+    [Parameter] public JsonElement? Fields { get; set; }
+    [Parameter] public JsonElement? IsEqual { get; set; }
+    [Parameter] public bool? KeepValuesOnUnmount { get; set; }
+    [Parameter] public JsonElement? ArrayDirtyMode { get; set; }
+    [Parameter] public JsonElement? History { get; set; }
+    [Parameter] public JsonElement? Persist { get; set; }
+    [Parameter] public JsonElement? OnInitialLoadError { get; set; }
+    [Parameter] public JsonElement? OnDraftRestored { get; set; }
+    [Parameter] public JsonElement? Notice { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFormSubmit { get; set; }
@@ -87,6 +96,15 @@ public partial class WarForm : IAsyncDisposable
             ["errorSummary"] = ErrorSummary,
             ["errorFocus"] = ErrorFocus,
             ["initialValues"] = InitialValues,
+            ["fields"] = Fields,
+            ["isEqual"] = IsEqual,
+            ["keepValuesOnUnmount"] = KeepValuesOnUnmount,
+            ["arrayDirtyMode"] = ArrayDirtyMode,
+            ["history"] = History,
+            ["persist"] = Persist,
+            ["onInitialLoadError"] = OnInitialLoadError,
+            ["onDraftRestored"] = OnDraftRestored,
+            ["notice"] = Notice,
         });
     }
 

@@ -10,13 +10,18 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarFormArrayDirtyMode,
   WarFormChangeDetail,
+  WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldOptions,
+  WarFormHistoryOptions,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
   WarFormMissingPaths,
+  WarFormPersistOptions,
   WarFormSchema,
   WarFormState,
   WarFormSubmitDetail,
@@ -48,7 +53,16 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | undefined;
+  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
+  isEqual?: WarFormComparator | undefined;
+  keepValuesOnUnmount?: boolean;
+  arrayDirtyMode?: WarFormArrayDirtyMode;
+  history?: WarFormHistoryOptions | undefined;
+  persist?: WarFormPersistOptions | undefined;
+  onInitialLoadError?: ((error: unknown) => void) | null;
+  onDraftRestored?: ((values: WarFormValues) => void) | null;
+  notice?: unknown;
 };
 
 @Component({
@@ -93,7 +107,20 @@ export class WarForm {
   readonly columns = input<number>();
   readonly errorSummary = input<boolean>();
   readonly errorFocus = input<WarFormErrorFocus>();
-  readonly initialValues = input<WarFormValues | undefined>();
+  readonly initialValues = input<
+    WarFormValues | (() => Promise<WarFormValues>) | undefined
+  >();
+  readonly fields = input<
+    Readonly<Record<string, WarFormFieldOptions>> | undefined
+  >();
+  readonly isEqual = input<WarFormComparator | undefined>();
+  readonly keepValuesOnUnmount = input<boolean>();
+  readonly arrayDirtyMode = input<WarFormArrayDirtyMode>();
+  readonly history = input<WarFormHistoryOptions | undefined>();
+  readonly persist = input<WarFormPersistOptions | undefined>();
+  readonly onInitialLoadError = input<((error: unknown) => void) | null>();
+  readonly onDraftRestored = input<((values: WarFormValues) => void) | null>();
+  readonly notice = input<unknown>();
   readonly formChange = output<CustomEvent<WarFormChangeDetail>>();
   readonly formStateChange = output<CustomEvent<WarFormState>>();
   readonly formSubmit = output<CustomEvent<WarFormSubmitDetail>>();
@@ -132,6 +159,15 @@ export class WarForm {
       syncProp(control, 'errorSummary', this.errorSummary());
       syncProp(control, 'errorFocus', this.errorFocus());
       syncProp(control, 'initialValues', this.initialValues());
+      syncProp(control, 'fields', this.fields());
+      syncProp(control, 'isEqual', this.isEqual());
+      syncProp(control, 'keepValuesOnUnmount', this.keepValuesOnUnmount());
+      syncProp(control, 'arrayDirtyMode', this.arrayDirtyMode());
+      syncProp(control, 'history', this.history());
+      syncProp(control, 'persist', this.persist());
+      syncProp(control, 'onInitialLoadError', this.onInitialLoadError());
+      syncProp(control, 'onDraftRestored', this.onDraftRestored());
+      syncProp(control, 'notice', this.notice());
     });
   }
 

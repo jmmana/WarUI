@@ -194,7 +194,7 @@ describe('list fields', () => {
     await page.list.append({ title: 'only' });
     await page.list.remove(0);
     await updateSettled();
-    expect(await form.getValues()).toEqual({ items: [] });
+    expect(form.getValues()).toEqual({ items: [] });
   });
 
   it('gets its initial length and new keys on reset', async () => {
@@ -207,7 +207,7 @@ describe('list fields', () => {
     await updateSettled();
     expect(page.titles()).toEqual(['a', 'b', 'c']);
     expect(page.list.items.some((item) => keys.includes(item.key))).toBe(false);
-    expect((await form.getValues())['items']).toHaveLength(3);
+    expect((form.getValues())['items']).toHaveLength(3);
   });
 });
 
@@ -220,7 +220,7 @@ describe('reset', () => {
     await setTyped('[name="name"]', 'Grace');
     await form.submit();
     await form.reset();
-    expect(await form.getValues()).toMatchObject(initialValues);
+    expect(form.getValues()).toMatchObject(initialValues);
     expect([form.isDirty, form.isTouched, form.formState.submitCount]).toEqual([false, false, 0]);
     expect(onReset).toHaveBeenCalledTimes(1);
   });

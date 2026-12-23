@@ -4,7 +4,7 @@ import type { FormController } from './form-controller.js';
 import { createFormCopy } from './form-data.js';
 import { getFormDiff } from './form-diff.js';
 import { setFormPathValue } from './form-path.js';
-import type { WarFormModelState } from './form-types.js';
+import type { WarFormModelState, WarFormState } from './form-types.js';
 
 const isOpenable = (value: unknown): value is Record<string, unknown> =>
   Array.isArray(value) ||
@@ -53,7 +53,8 @@ export function createFormState(
   const isDirty = values.isDirty;
   const isTouched = values.touched.size > 0;
   const dirty = getFormDiff(values.current, values.initial, '', {
-    lists: values.lists,
+    lists: values.matchedLists,
+    isSame: values.isSame.bind(values),
     leaf: () => true,
     isWholeList: false,
   });
@@ -70,6 +71,27 @@ export function createFormState(
     isValid: Object.keys(errors).length === 0,
     isValidating: checks.pending > 0,
     isSubmitting: submission.isSubmitting,
+    isLoadingInitial: form.extras.initial.isLoading,
+    hasInitialError: form.extras.initial.isFailed,
     submitCount: submission.submitCount,
   });
+}
+
+/** What `getState()` answers: a copy of everything. */
+export function createStateCopy(form: FormController): WarFormState {
+  const { values, checks, submission } = form;
+  const errors = checks.errors;
+  return {
+    values: form.getValues(),
+    initialValues: createFormCopy(values.initial),
+    errors,
+    isDirty: values.isDirty,
+    isTouched: values.touched.size > 0,
+    isValid: Object.keys(errors).length === 0,
+    isValidating: checks.pending > 0,
+    isSubmitting: submission.isSubmitting,
+    dirtyFields: values.dirtyFields,
+    touchedFields: [...values.touched],
+    submitCount: submission.submitCount,
+  };
 }
