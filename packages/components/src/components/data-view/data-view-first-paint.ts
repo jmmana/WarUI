@@ -20,8 +20,9 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
   a11y: (host) =>
     !!host.a11y || !!host.a11yRole || !!host.keyboardNavigation?.enabled,
   facets: (host) => host.facets.length > 0,
+  // A filter the server applies does not wait for the local filter code.
   query: (host) =>
-    !!host.filterExpression ||
+    (!!host.filterExpression && host.mode !== 'server' && !host.remoteOperations.filter) ||
     !!host.fuzzy?.enabled ||
     !!host.searchSensitivity ||
     (!!host.urlSync && host.urlSync.enabled !== false),
