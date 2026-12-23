@@ -23,7 +23,7 @@ async function type(box: WarComboBox, text: string): Promise<void> {
 }
 
 /** A box that was given a source and focused and typed in while the code is still on its way. */
-async function createWaiting(source: () => Promise<string[]>): Promise<WarComboBox> {
+async function createWaiting(source: ReturnType<typeof createSource>): Promise<WarComboBox> {
   const box = document.createElement('war-combo-box') as WarComboBox;
   box.label = 'Letter';
   box.debounce = 0;
@@ -45,7 +45,7 @@ const textOf = (box: WarComboBox, part: string): string =>
 it('asks once for the typed text when the code arrives, and not after a cancel or replacement', async () => {
   let release = (): void => {};
   const held = new Promise<void>((done) => (release = done));
-  const feature = WarComboBox.features!.async!;
+  const feature = WarComboBox.features.async;
   const original = feature.load.bind(feature);
   vi.spyOn(feature, 'load').mockImplementation(async () => {
     await held;

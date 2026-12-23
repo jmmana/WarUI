@@ -23,7 +23,7 @@ async function type(box: WarComboBox, text: string): Promise<void> {
 }
 
 /** A box that was given a source and focused and typed in while the code is still on its way. */
-async function createWaiting(source: () => Promise<string[]>): Promise<WarComboBox> {
+async function createWaiting(source: ReturnType<typeof createSource>): Promise<WarComboBox> {
   const box = document.createElement('war-combo-box') as WarComboBox;
   box.label = 'Letter';
   box.debounce = 0;
@@ -42,7 +42,7 @@ const textOf = (box: WarComboBox, part: string): string =>
 
 it('shows the load error and tries again on the next keystroke', async () => {
   const load = vi
-    .spyOn(WarComboBox.features!.async!, 'load')
+    .spyOn(WarComboBox.features.async, 'load')
     .mockRejectedValue(new Error('offline'));
   const source = createSource();
   const box = await createWaiting(source);
