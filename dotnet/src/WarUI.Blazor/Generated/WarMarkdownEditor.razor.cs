@@ -17,6 +17,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public JsonElement? Mode { get; set; }
@@ -105,6 +106,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnAftercommand { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCommanderror { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActivestatechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToolbarwarning { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOverflowchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionstart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCompositionend { get; set; }
 
@@ -196,6 +199,8 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-aftercommand"] = nameof(ReceiveOnAftercommand),
                 ["war-commanderror"] = nameof(ReceiveOnCommanderror),
                 ["war-activestatechange"] = nameof(ReceiveOnActivestatechange),
+                ["war-toolbarwarning"] = nameof(ReceiveOnToolbarwarning),
+                ["war-overflowchange"] = nameof(ReceiveOnOverflowchange),
                 ["war-compositionstart"] = nameof(ReceiveOnCompositionstart),
                 ["war-compositionend"] = nameof(ReceiveOnCompositionend),
             });
@@ -204,6 +209,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["toolbar"] = Toolbar,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
             ["mode"] = Mode,
@@ -450,6 +456,18 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     public async Task ReceiveOnActivestatechange(JsonElement detail)
     {
         await OnActivestatechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToolbarwarning(JsonElement detail)
+    {
+        await OnToolbarwarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowchange(JsonElement detail)
+    {
+        await OnOverflowchange.InvokeAsync(detail);
     }
 
     [JSInvokable]

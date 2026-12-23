@@ -394,7 +394,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | ⚪ WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 0 | **0.0 %** |
 | 🟡 WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 10 | **1.3 %** |
 | 🟡 WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 39 | **8.9 %** |
-| 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 47 | **9.0 %** |
+| 🟡 WarMarkdownEditor | Enterprise Productivity | [#1200](https://github.com/jmmana/warui/issues/1200) | 520 | 54 | **10.4 %** |
 | 🟡 WarCodeEditor | Enterprise Productivity | [#1190](https://github.com/jmmana/warui/issues/1190) | 728 | 8 | **1.1 %** |
 | 🟢 WarFileUploader | Media & Documents | [#73](https://github.com/jmmana/warui/issues/73) | 132 | 132 | **100.0 %** |
 | 🟡 WarFileManager | Media & Documents | [#87](https://github.com/jmmana/warui/issues/87) | 748 | 11 | **1.5 %** |

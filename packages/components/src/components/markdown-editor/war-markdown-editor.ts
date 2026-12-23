@@ -52,6 +52,11 @@ export type {
   WarMarkdownEditorShortcutDetail,
 } from './markdown-editor-types.js';
 export type {
+  WarMarkdownEditorToolbar,
+  WarMarkdownEditorToolbarGroup,
+  WarMarkdownEditorToolbarOptions,
+} from './markdown-editor-toolbar-types.js';
+export type {
   WarMarkdownEditorCommand,
   WarMarkdownEditorCommandContext,
   WarMarkdownEditorCommandInfo,
@@ -100,9 +105,13 @@ export {
  * @fires {CustomEvent} war-aftercommand - A command ran or was refused (detail: id, args, source, result, durationMs).
  * @fires {CustomEvent} war-commanderror - A command threw; the text was put back (detail: id, error).
  * @fires {CustomEvent} war-activestatechange - The pressed state of a toggle command changed (detail: states).
+ * @fires {CustomEvent} war-toolbarwarning - A toolbar item was skipped (detail: id, reason).
+ * @fires {CustomEvent} war-overflowchange - The items in the More menu changed (detail: ids).
  * @fires {CustomEvent} war-compositionstart - IME composition started.
  * @fires {CustomEvent} war-compositionend - IME composition ended.
  * @csspart base - The outer container.
+ * @csspart toolbar - The formatting toolbar.
+ * @csspart toolbar-button - One toolbar button.
  * @csspart modes - The mode switcher.
  * @csspart mode - One mode button.
  * @csspart source - The source textarea.
@@ -126,6 +135,10 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
     highlighting: {
       props: { sourceHighlighting: false },
       load: () => import('./features/highlighting.js'),
+    },
+    toolbar: {
+      props: ['toolbar'],
+      load: () => import('./features/toolbar.js'),
     },
     views: {
       props: { mode: undefined, defaultMode: 'source' },
@@ -223,6 +236,8 @@ export class WarMarkdownEditor extends MarkdownEditorCommandsBase {
     getMarkdownEditorInternals(this).ready = true;
     updateLayout(getMarkdownEditorHost(this));
     updateForm(getMarkdownEditorHost(this));
+    // The first picture only kept the toolbar's space.
+    if (this.toolbar) this.requestUpdate();
     this.emit('ready', { mode: this.currentMode });
   }
 

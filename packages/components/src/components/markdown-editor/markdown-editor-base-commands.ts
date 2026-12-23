@@ -1,5 +1,7 @@
 /** The command methods: names and rules at once, running through a feature. */
 import { loadFeature } from '../../base/features.js';
+import type * as Toolbar from './features/toolbar.js';
+import type { WarMarkdownEditorToolbar } from './markdown-editor-toolbar-types.js';
 import { MarkdownEditorContentPropertiesBase } from './markdown-editor-base-content-properties.js';
 import {
   getCommandInfo,
@@ -19,8 +21,34 @@ import type {
 } from './markdown-editor-command-types.js';
 import type { WarMarkdownEditor } from './war-markdown-editor.js';
 
+/** `toolbar` alone shows the default items; a list of ids picks them. */
+function parseToolbar(value: string | null): WarMarkdownEditorToolbar | undefined {
+  if (value === null) return undefined;
+  const items = value.split(/[\s,]+/).filter(Boolean);
+  return items.length ? items : true;
+}
+
 /** Commands of the markdown editor: run, query, register and group them. */
 export class MarkdownEditorCommandsBase extends MarkdownEditorContentPropertiesBase {
+  static override properties = {
+    toolbar: { converter: { fromAttribute: parseToolbar } },
+  };
+
+  /** Shows a toolbar: `true` for the default items, a list, or options. */
+  declare toolbar: WarMarkdownEditorToolbar | undefined;
+
+  /** Moves the focus to the toolbar, once it has loaded. */
+  async focusToolbar(): Promise<void> {
+    const api = await loadFeature<typeof Toolbar>(this, 'toolbar');
+    await this.updateComplete;
+    api?.focusToolbar(this.editor);
+  }
+
+  /** Asks again which commands can run. */
+  refreshToolbar(): void {
+    this.requestUpdate();
+  }
+
   private get editor(): WarMarkdownEditor {
     return this as unknown as WarMarkdownEditor;
   }

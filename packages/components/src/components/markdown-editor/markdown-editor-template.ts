@@ -4,6 +4,7 @@ import { getLabelTexts, getMessage } from './markdown-editor-messages.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
 import { renderHelp } from './markdown-editor-keyboard.js';
 import { html, nothing } from 'lit';
+import { renderToolbarSlot } from './markdown-editor-toolbar-slot.js';
 import { loadViews } from './markdown-editor-view-loading.js';
 import { renderModeSwitcher, renderPaneTabs, renderSourcePane, renderViewPane } from './markdown-editor-template-panes.js';
 
@@ -57,6 +58,7 @@ data-mode=${mode}
 aria-disabled=${editor.disabled ? 'true' : nothing}
 >
 ${editor.showModeSwitcher ? renderModeSwitcher(editor, mode, labels, modes) : nothing}
+${renderToolbarSlot(editor)}
 ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) : nothing}
 <div
 class="panes"

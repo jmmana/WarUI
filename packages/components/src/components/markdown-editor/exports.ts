@@ -39,6 +39,9 @@ export {
   type WarMarkdownEditorShortcutDetail,
   type WarMarkdownEditorSplitOrientation,
   type WarMarkdownEditorViewState,
+  type WarMarkdownEditorToolbar,
+  type WarMarkdownEditorToolbarGroup,
+  type WarMarkdownEditorToolbarOptions,
 } from './war-markdown-editor.js';
 export {
   mdAstSchemaVersion as warMarkdownEditorAstSchemaVersion,
