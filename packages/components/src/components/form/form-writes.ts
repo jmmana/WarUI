@@ -1,4 +1,5 @@
 /** Writing from code: values, batches, resets, new starting points and snapshots. */
+import { renderRuleHint } from './form-rule-marks.js';
 import { devWarn } from '../../base/dev-warn.js';
 import type { FormController } from './form-controller.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
@@ -289,7 +290,9 @@ export class FormWrites {
   /** Shows the stored values in the fields at, above or below a path. */
   #applyValue(path: string): void {
     for (const group of this.form.groups)
-      if (isSameBranch(group.path, path) || isSameBranch(path, group.path))
+      if (isSameBranch(group.path, path) || isSameBranch(path, group.path)) {
         this.#renderValue(group);
+        renderRuleHint(this.form, group);
+      }
   }
 }

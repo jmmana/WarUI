@@ -273,6 +273,8 @@ describe('FORM-A03-F05 email and url', () => {
     );
     expect(await computeKeys(mail, ' ana@example.com ')).toEqual([]);
     expect(await computeKeys(mail, 'ana@@x')).toEqual(['email']);
-    expect(getMessage(mail)).toBe('Enter an email address like name@example.com.');
+    expect(getMessage(mail)).toBe(
+      'Enter an email address like name@example.com.',
+    );
   });
 });

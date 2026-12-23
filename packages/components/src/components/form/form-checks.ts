@@ -79,7 +79,6 @@ export class FormChecks {
     for (const path of checked) if (path !== undefined) this.#checked.add(path);
   }
 
-  /** Forgets the messages of the fields at or below a path. */
   drop(isDropped: (path: string) => boolean): void {
     this.move((path) => (isDropped(path) ? undefined : path));
     this.paint();
@@ -155,10 +154,7 @@ export class FormChecks {
     return run;
   }
 
-  /**
-   * Checks paths, or everything. Returns whether the checked paths are valid; a
-   * promise only when something is asynchronous, so plain submits stay native.
-   */
+  /** Checks paths, or all; answers at once unless something is asynchronous. */
   run(
     paths?: ReadonlySet<string>,
     cause?: RunCause,
@@ -234,6 +230,9 @@ export class FormChecks {
   #apply(run: Run, errors: WarFormErrors): boolean {
     const paths = run.paths;
     this.#runs.delete(run);
+    const isValid = !Object.keys({ ...errors, ...this.#unread }).length;
+    // A newer check took over: drawing the old messages would mislead it.
+    if (run.abort.signal.aborted) return isValid;
     if (paths === undefined) {
       this.#found = errors;
       for (const group of this.form.groups) this.#checked.add(group.path);
@@ -247,7 +246,7 @@ export class FormChecks {
     this.#emitAnnouncement(errors);
     void this.#renderView();
     this.form.syncState();
-    return !Object.keys({ ...errors, ...this.#unread }).length;
+    return isValid;
   }
 
   /** Outside a submit, a new message is read once. */
