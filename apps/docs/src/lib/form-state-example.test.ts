@@ -1,0 +1,62 @@
+/** The FORM-A03 examples of state and submit, driven as a reader would. */
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Example } from './examples.js';
+
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/form/FORM-A03-*.ts',
+  { eager: true },
+);
+const examples = new Map<string, Example>(
+  Object.values(modules).map((m) => [m.default.featureId, m.default] as const),
+);
+
+const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+const render = async (
+  id: string,
+  values: Record<string, string | boolean | number> = {},
+) => {
+  const target = document.body.appendChild(document.createElement('div'));
+  await examples.get(id)!.render(target, values);
+  await target.querySelector('war-form')!.getState();
+  await wait();
+  return target;
+};
+
+const type = async (target: HTMLElement, name: string, value: string) => {
+  const input = target.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait();
+};
+
+const getError = (target: HTMLElement, path: string) =>
+  target.querySelector('war-form')!.getFieldState(path).error;
+
+afterEach(() => (document.body.innerHTML = ''));
+
+describe('FORM-A03 state examples', () => {
+  it('F21 asks for the VAT number of a business only', async () => {
+    const target = await render('FORM-A03-F21');
+    const form = target.querySelector('war-form')!;
+    const pick = async (value: string) => {
+      const radio = target.querySelector<HTMLInputElement>(
+        `[value="${value}"]`,
+      )!;
+      radio.click();
+      await wait();
+    };
+    expect(form.getFieldState('vat').activeRules).toEqual([]);
+    await pick('business');
+    expect(form.getFieldState('vat').activeRules).toEqual([
+      'required',
+      'pattern',
+    ]);
+    form.querySelector('form')!.requestSubmit();
+    await wait();
+    expect(getError(target, 'vat')).toBeTruthy();
+    await pick('personal');
+    await wait();
+    expect(getError(target, 'vat')).toBeUndefined();
+  });
+});

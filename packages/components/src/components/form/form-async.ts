@@ -3,6 +3,7 @@
  * replacing the older, with a time limit and, when asked, a cache.
  */
 import { GROUP, getGroupAsyncValidators } from './form-field-groups.js';
+import { getActiveValidators } from './form-conditions.js';
 import { FormAsyncCache } from './form-async-cache.js';
 import type {
   WarFormAsyncOptions,
@@ -75,10 +76,10 @@ export class FormAsync {
     if (path.startsWith(GROUP)) return getGroupAsyncValidators(this.form, path);
     const { host, values } = this.form;
     if (!path) return host.formAsyncValidators ?? [];
-    return [
-      host.asyncValidators?.[path] ?? [],
-      values.getRule(path)?.asyncValidators ?? [],
-    ].flat();
+    return getActiveValidators(this.form, path, [
+      ...[host.asyncValidators?.[path] ?? []].flat(),
+      ...(values.getRule(path)?.asyncValidators ?? []),
+    ]);
   }
 
   /** Every path that has one by name. */

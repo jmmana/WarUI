@@ -36,6 +36,8 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** The rules that are on now, past their `when`. */
+  activeRules?: readonly string[];
   /** True while an async check of the field is on its way. */
   pending?: boolean;
   /** The number of the newest async run of the field. */

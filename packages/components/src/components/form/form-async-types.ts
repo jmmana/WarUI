@@ -1,12 +1,16 @@
 /** Checks that answer later: the functions, and how they are run. */
+import type { WarFormCondition } from './form-rule-types.js';
 import type { WarFormValidatorContext } from './form-types.js';
 
 /** Returns what a validator returns, later; `signal` says it was replaced. */
-export type WarFormAsyncValidator = (
+export type WarFormAsyncValidator = ((
   value: unknown,
   context: WarFormValidatorContext,
   signal: AbortSignal,
-) => unknown;
+) => unknown) & {
+  /** Set on the function: it is asked only while this answers true. */
+  when?: WarFormCondition;
+};
 
 export interface WarFormAsyncCache {
   /** How long an answer is reused; no limit by default. */

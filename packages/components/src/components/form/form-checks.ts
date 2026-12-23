@@ -33,7 +33,7 @@ export class FormChecks {
   /** Fields whose text could not be parsed. */
   #unread: WarFormErrors = {};
   /** Paths that have been checked once, so a change checks them again. */
-  readonly #checked = new Set<string>();
+  readonly checked = new Set<string>();
   readonly #runs = new Set<Run>();
   /** What each field held when it was last left. */
   readonly #left = new Map<string, string | undefined>();
@@ -83,9 +83,9 @@ export class FormChecks {
     this.#server = getMovedErrors(this.#server, getPath);
     this.notes.move(getPath);
     this.#unread = getMovedErrors(this.#unread, getPath);
-    const checked = [...this.#checked].map(getPath);
-    this.#checked.clear();
-    for (const path of checked) if (path !== undefined) this.#checked.add(path);
+    const checked = [...this.checked].map(getPath);
+    this.checked.clear();
+    for (const path of checked) if (path !== undefined) this.checked.add(path);
   }
 
   drop(isDropped: (path: string) => boolean): void {
@@ -102,7 +102,7 @@ export class FormChecks {
     this.#found = {};
     this.#server = {};
     this.#unread = {};
-    this.#checked.clear();
+    this.checked.clear();
     this.#left.clear();
     this.notes.found = {};
     this.paint();
@@ -138,7 +138,7 @@ export class FormChecks {
       Object.hasOwn(this.#server, path) || Object.hasOwn(this.#server, '');
     delete this.#server[path];
     delete this.#server[''];
-    const paths = getChangePaths(this.form, path, this.#checked, {
+    const paths = getChangePaths(this.form, path, this.checked, {
       ...this.#found,
       ...this.notes.found,
     });
@@ -172,14 +172,14 @@ export class FormChecks {
     );
     if (groups.length) void this.run(new Set(groups), { reason: 'blur' });
     const seen = readFieldText(this.form, path);
-    if (this.#checked.has(path) && this.#left.get(path) === seen) return;
+    if (this.checked.has(path) && this.#left.get(path) === seen) return;
     this.#left.set(path, seen);
     void this.run(new Set([path]), { reason: 'blur' });
   }
 
   /** Checks again what was checked before, after the rules changed. */
   handleRulesChange(): void {
-    const paths = [...this.#checked].filter(
+    const paths = [...this.checked].filter(
       (path) => hasRules(this.form, path) || Object.hasOwn(this.#found, path),
     );
     if (paths.length) void this.run(new Set(paths), { reason: 'change' });
@@ -266,10 +266,10 @@ export class FormChecks {
     this.notes.apply(paths, check?.notes ?? {});
     if (paths === undefined) {
       this.#found = errors;
-      for (const group of this.form.groups) this.#checked.add(group.path);
+      for (const group of this.form.groups) this.checked.add(group.path);
     } else
       for (const path of paths) {
-        this.#checked.add(path);
+        this.checked.add(path);
         delete this.#found[path];
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }

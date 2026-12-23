@@ -9,6 +9,7 @@ import { FormChecks } from './form-checks.js';
 import { setAsyncMethods } from './form-async-methods.js';
 import { applyMode, watchMode } from './form-modes.js';
 import { setFieldTouched } from './form-rule-run.js';
+import { drawSwitched } from './form-conditions.js';
 import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
@@ -236,6 +237,7 @@ export class FormController implements ReactiveController {
       isDirty: this.values.isDirty,
     };
     this.extras.handleChange(path);
+    void drawSwitched(this);
     this.emit('form-change', detail);
     this.host.onValuesChange?.(detail.values, detail);
   }

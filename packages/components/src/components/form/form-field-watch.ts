@@ -1,4 +1,5 @@
 /** `subscribeField()`: tells about one field, and only about the parts asked for. */
+import { getActiveRules } from './form-conditions.js';
 import { isShown } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { isLoadingDefault } from './form-async-default.js';
@@ -59,6 +60,7 @@ export function getFieldSubscription(
     invalid: Object.hasOwn(checks.errors, path),
     pending: checks.remote.isPending(path),
     validationRunId: checks.remote.getRunId(path),
+    activeRules: Object.keys(getActiveRules(form, path) ?? {}),
     showErrors: isShown(form) && Object.hasOwn(checks.errors, path),
     warnings: checks.notes.get(path, 'warning'),
     infos: checks.notes.get(path, 'info'),

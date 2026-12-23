@@ -10,6 +10,7 @@ import {
   getGroupPaths,
 } from './form-field-groups.js';
 import { getDependents, getSources } from './form-dependencies.js';
+import { getActiveRules, getActiveValidators } from './form-conditions.js';
 import { getModeTrigger } from './form-modes.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
@@ -32,7 +33,7 @@ function getRuleInput(
 ): Partial<FormCheck> {
   const { host, values } = form;
   return {
-    getRules: (path) => values.getRule(path)?.rules,
+    getRules: (path) => getActiveRules(form, path),
     rulePaths: Object.keys({ ...host.fields, ...host.registered }),
     isAll: (path) =>
       (values.getRule(path)?.validationStrategy ?? host.validationStrategy) ===
@@ -69,7 +70,12 @@ export function createFormCheck(
     remote: form.checks.remote,
     isAsyncOnly: run.isAsyncOnly === true,
     validators: {
-      ...host.validators,
+      ...Object.fromEntries(
+        Object.entries(host.validators).map(([name, list]) => [
+          name,
+          getActiveValidators(form, name, list),
+        ]),
+      ),
       ...createGroupValidators(form, skipped),
     },
     validate: host.validate,

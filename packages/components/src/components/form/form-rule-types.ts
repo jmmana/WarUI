@@ -25,7 +25,19 @@ export interface WarFormResult {
 /** What a validator may return for one problem. */
 export type WarFormResultInput = string | Partial<WarFormResult>;
 
+/** What a `when` reads. */
+export interface WarFormConditionContext {
+  values: Readonly<Record<string, unknown>>;
+  path: string;
+  getValue: (path: string) => unknown;
+}
+
+/** True while a rule or a validator is on; `validator.when` takes one too. */
+export type WarFormCondition = (context: WarFormConditionContext) => boolean;
+
 export interface WarFormRuleOptions {
+  /** The rule is on only while this answers true. */
+  when?: WarFormCondition;
   /** Replaces the built-in message; `{min}` and other parameters are filled in. */
   message?: WarFormMessage;
   /** `error` (default) blocks the submit; see `submitBlockingSeverities`. */
@@ -45,6 +57,7 @@ export interface WarFormRules {
   minLength?: number | (WarFormRuleOptions & { value: number });
   maxLength?: number | (WarFormRuleOptions & { value: number });
   length?: {
+    when?: WarFormCondition;
     /** `code-units` (default) or `graphemes`, which counts an emoji as one. */
     countMode?: 'code-units' | 'graphemes';
     /** True by default: an empty value is left to `required`. */
@@ -66,6 +79,7 @@ export interface WarFormRules {
   min?: WarFormBound | (WarFormRuleOptions & { value: WarFormBound });
   max?: WarFormBound | (WarFormRuleOptions & { value: WarFormBound });
   range?: {
+    when?: WarFormCondition;
     /** True makes the limits themselves invalid. */
     exclusive?: boolean;
     /** Read from the field and the limits when not given. */
