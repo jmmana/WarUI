@@ -8,6 +8,7 @@ import type { WarLineChart } from './war-line-chart.js';
 export interface LineChartInternals {
   active: number | undefined;
   announcement: string;
+  dimmedIds: ReadonlySet<string> | undefined;
   emphasized: string | undefined;
   isDataPending: boolean;
   failedParts: Set<string>;

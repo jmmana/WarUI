@@ -1,3 +1,4 @@
+import { lineParts } from './line-chart-parts.js';
 import type { Domain, ResolvedSeries } from './line-chart-core-types.js';
 import { dashArray } from './line-chart-paths.js';
 import {
@@ -82,20 +83,22 @@ export function renderLegendIcon(
   const mk = rs?.markers;
   const plain =
     !mk ||
+    !mk.visible ||
+    mk.mode === 'never' ||
     (mk.shape === 'circle' &&
       !mk.symbols &&
       !mk.fill &&
       !mk.stroke &&
       !mk.highContrast &&
       !mk.cycle);
-  if (!rs || !mk?.visible || mk.mode === 'never' || plain)
+  const dash = dashArray(rs?.stroke.dash);
+  if (!rs || !mk || (plain && !dash))
     return html`<span
       class="swatch"
       style="background:${color}"
       aria-hidden="true"
     ></span>`;
-  const marker = getLegendMarker(rs, mk, id, color);
-  const dash = dashArray(rs.stroke.dash);
+  const marker = plain ? nothing : getLegendMarker(rs, mk, id, color);
   return html`<svg
     class="swatch swatch-marker"
     part="legend-icon"
@@ -150,7 +153,7 @@ export function renderLegend(chart: LineChartHost): TemplateResult {
               ${renderLegendIcon(chart, e.id, e.color)}${e.name}
             </button>
           </li>`,
-    )}
+    )}${lineParts.style?.renderBandKeys(chart)}
   </ul>`;
 }
 
@@ -163,6 +166,7 @@ export function renderTable(
   return html`<table class="sr-only">
     <caption>
       ${chart.localize.message('lineChartTable')}
+      ${lineParts.style?.getStyleSummary(chart)}
     </caption>
     <thead>
       <tr>

@@ -43,10 +43,26 @@ it('LINE-A26-F06 imports no other chart, so the embed budget holds', () => {
   }
 });
 
+/** The files the element imports statically; `import()`ed parts stay out of its chunk. */
+function getElementFiles(): string[] {
+  const found = new Set(['war-line-chart.ts']);
+  for (const file of found) {
+    const text = fs.readFileSync(`${dir}${file}`, 'utf8');
+    const statements = /^(?:import|export)\s(?!type\s)[^;]*?'(\.[^']+)\.js';/gm;
+    for (const [, spec = ''] of text.matchAll(statements)) {
+      const next = new URL(`${spec}.ts`, `file:///${file}`).pathname.slice(1);
+      if (!spec.startsWith('../')) found.add(next);
+    }
+  }
+  return [...found];
+}
+
 it('LINE-A26-F06 the element chunk stays far below the 150 KB budget', () => {
-  const total = sources
-    .filter((source) => !isFacade(source))
-    .reduce((sum, [, text]) => sum + text.length, 0);
+  const total = getElementFiles().reduce(
+    (sum, file) => sum + fs.readFileSync(`${dir}${file}`, 'utf8').length,
+    0,
+  );
+  expect(total).toBeGreaterThan(10 * 1024);
   // Source size is an upper bound for the minified, gzipped chunk.
   expect(total).toBeLessThan(150 * 1024);
 });

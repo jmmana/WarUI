@@ -11,7 +11,7 @@ import {
 } from './line-chart-scene.js';
 import { renderSeries } from './line-chart-template-series.js';
 import { renderLegend, renderTable } from './line-chart-legend-list.js';
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, lineParts } from './line-chart-parts.js';
 import { renderSourceState } from './line-chart-plot.js';
 
 /** The `<svg>` element with its accessibility attributes and event handlers. */
@@ -89,7 +89,7 @@ export function render(chart: LineChartHost): TemplateResult {
     }
     ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
-    ${renderTable(chart, domain)}
+    ${lineParts.style?.renderFlowControl(chart)} ${renderTable(chart, domain)}
     <div class="sr-only" role="status" aria-live="polite">
       ${chart.keySeries ? chart.announcement : live}
     </div>

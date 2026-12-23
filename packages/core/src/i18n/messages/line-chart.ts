@@ -10,6 +10,9 @@ export const en = {
   lineChartLoading: 'Loading data',
   lineChartError: 'The data could not be loaded',
   lineChartRetry: 'Retry',
+  lineChartThreshold: '{series} threshold: {value}.',
+  lineChartPauseFlow: 'Pause line animation',
+  lineChartResumeFlow: 'Play line animation',
 };
 
 export const es = {
@@ -24,4 +27,7 @@ export const es = {
   lineChartLoading: 'Cargando datos',
   lineChartError: 'No se pudieron cargar los datos',
   lineChartRetry: 'Reintentar',
+  lineChartThreshold: 'Umbral de {series}: {value}.',
+  lineChartPauseFlow: 'Pausar la animación de las líneas',
+  lineChartResumeFlow: 'Reanudar la animación de las líneas',
 };

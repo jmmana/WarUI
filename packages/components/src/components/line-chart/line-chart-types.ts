@@ -8,6 +8,7 @@ import type {
   LinePaletteName,
   LinePoint,
   LineSeriesOptions,
+  LineStroke,
   ResolvedSeries,
 } from './line-chart-core-types.js';
 import type { LineDataOptions } from './line-chart-data.js';
@@ -60,6 +61,8 @@ export interface WarLineChartAccessibility {
   labelledBy?: string;
   role?: string;
   keyboard?: { enabled?: boolean };
+  /** Give each series without a dash its own pattern, so colour is not the only cue. */
+  autoDashPatterns?: boolean;
 }
 
 export interface WarLineChartAxis {
@@ -76,6 +79,10 @@ export interface WarLineChartResizeDetail {
 export type WarLineChartSize = number | 'auto' | '100%';
 
 export type WarLineChartSeries = LineSeriesOptions;
+
+export type WarLineChartStroke = LineStroke;
+
+export type WarLineChartSeriesState = 'emphasis' | 'dimmed' | 'normal';
 
 export type WarLineChartMissing = LineMissing;
 

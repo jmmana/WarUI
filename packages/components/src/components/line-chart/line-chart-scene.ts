@@ -60,6 +60,26 @@ function measurePlot(
   return { rot, xLen, xTexts, yTexts, ...box };
 }
 
+/** True when another series is emphasised, or this one was dimmed by `setSeriesState`. */
+export function isDimmed(chart: LineChartHost, id: string): boolean {
+  return (
+    Boolean(chart.dimmedIds?.has(id)) ||
+    (chart.emphasized !== undefined && chart.emphasized !== id)
+  );
+}
+
+/** How far the outer steps of a series may reach. */
+export function getStepEnds(scene: LineScene, s: ResolvedSeries) {
+  const { cats, xAt, left, pw } = scene;
+  return {
+    slot: cats.length > 1 ? xAt(1) - xAt(0) : pw,
+    left,
+    right: left + pw,
+    first: s.extendFirstStep,
+    last: s.extendLastStep,
+  };
+}
+
 /** Computes the plot box, scales and series lists of one render. */
 export function createScene(chart: LineChartHost) {
   const width = chart.chartWidth;
@@ -79,8 +99,11 @@ export function createScene(chart: LineChartHost) {
     top + ((domain.max - v) / (domain.max - domain.min)) * ph;
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   const visible = chart.resolved.series.filter((s) => s.visible);
+  // The emphasised series paints last, so it is on top.
   const painted = [...chart.resolved.series].sort(
-    (a, b) => a.zIndex - b.zIndex,
+    (a, b) =>
+      Number(a.id === chart.emphasized) - Number(b.id === chart.emphasized) ||
+      a.zIndex - b.zIndex,
   );
   return {
     ...plot,
@@ -190,7 +213,7 @@ export function renderSeriesFills(
       v === null || v === undefined ? null : { x: xAt(i), y: at(v) },
     );
   const topPts = mk(s.points.map((p, i) => (topV ? topV[i] : p?.value)));
-  const dim = chart.emphasized !== undefined && chart.emphasized !== s.id;
+  const dim = isDimmed(chart, s.id);
   const gid = getSeriesGradientId(scene, s);
   const area =
     s.area || s.bands.length ? getLinePart(chart, 'area') : undefined;

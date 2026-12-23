@@ -28,6 +28,8 @@ export type {
   WarLineChartResizeDetail,
   WarLineChartSize,
   WarLineChartSeries,
+  WarLineChartSeriesState,
+  WarLineChartStroke,
   WarLineChartMissing,
   WarLineChartMarkers,
   WarLineChartDataOptions,
@@ -50,11 +52,14 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-animation-end - Detail has `duration`.
  * @fires war-a11y-warning - Detail has `code` (`missing-name`).
  * @fires war-data-issue - Detail has `issues`.
+ * @fires war-series-state-change - Detail has `seriesId` and `state`.
  * @csspart svg - The drawing.
  * @csspart line - Each series line.
  * @csspart axis - The axis labels.
  * @csspart tooltip - The shared tooltip.
  * @csspart legend - The legend.
+ * @csspart legend-band - A legend entry of a labelled band.
+ * @csspart flow-toggle - The button that pauses flowing dashes.
  */
 export class WarLineChart extends LineChartPropertiesBase {
   static override styles = [WarElement.styles, ...lineChartStyles];
