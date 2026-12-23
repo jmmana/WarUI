@@ -94,3 +94,37 @@ test('date and time: the calendar opens first and the popup does not jump', asyn
   expect(Math.abs(after!.width - before!.width)).toBeLessThan(2);
   expect(Math.abs(after!.height - before!.height)).toBeLessThan(2);
 });
+
+test('the time columns sit beside the calendar, below it on request and on a narrow screen', async ({
+  page,
+}) => {
+  await mount(
+    page,
+    'mode="datetime" hour-cycle="h23" value="2024-03-15T09:00"',
+  );
+  await toggle(page).click();
+  const grid = page.locator('war-date-picker [part=grid]').first();
+  const time = page.locator('war-date-picker [part=time]');
+  await expect(time).toBeVisible();
+  const below = async () =>
+    (await time.boundingBox())!.y >=
+    (await grid.boundingBox())!.y + (await grid.boundingBox())!.height - 1;
+  expect(await below()).toBe(false);
+  await page.evaluate(() => {
+    (
+      document.querySelector('war-date-picker') as unknown as {
+        timePanelPosition: string;
+      }
+    ).timePanelPosition = 'bottom';
+  });
+  await expect.poll(below).toBe(true);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => {
+    (
+      document.querySelector('war-date-picker') as unknown as {
+        timePanelPosition: string;
+      }
+    ).timePanelPosition = 'end';
+  });
+  await expect.poll(below).toBe(true);
+});

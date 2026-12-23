@@ -16,6 +16,9 @@ export const styles = css`
     min-inline-size: 11rem;
     min-block-size: 16rem;
   }
+  .layout:has(> .time-slot[data-position='bottom']) {
+    flex-wrap: wrap;
+  }
   .time-slot[data-position='bottom'] {
     flex-basis: 100%;
   }
