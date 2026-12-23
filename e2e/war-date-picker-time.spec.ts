@@ -128,3 +128,25 @@ test('the time columns sit beside the calendar, below it on request and on a nar
   });
   await expect.poll(below).toBe(true);
 });
+
+test('right to left mirrors the arrows between the columns, and segments type', async ({
+  page,
+}) => {
+  await mount(page, 'mode="time" hour-cycle="h23" value="10:30" dir="rtl"');
+  await toggle(page).click();
+  await option(page, 'Hours', '10').focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowDown');
+  expect(await value(page)).toBe('10:31');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const picker = document.querySelector('war-date-picker') as unknown as {
+      segmentEditing: boolean;
+    };
+    picker.segmentEditing = true;
+  });
+  const hours = page.locator('war-date-picker [data-kind=hour]');
+  await hours.focus();
+  await page.keyboard.type('0745');
+  expect(await value(page)).toBe('07:45');
+});
