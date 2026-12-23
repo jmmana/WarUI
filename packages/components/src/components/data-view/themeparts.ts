@@ -130,6 +130,7 @@ export const PART_NAMES: readonly string[] = [
   'select-all-checkbox',
   'selected-indicator',
   'selection-checkbox',
+  'selection-area',
   'selection-summary',
   'separator',
   'skeleton',

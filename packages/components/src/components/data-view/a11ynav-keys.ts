@@ -1,5 +1,6 @@
 import type { WarDataViewA11y } from './a11ynames.js';
 import { dataViewFeatures } from './features.js';
+import { getSelectionOptions } from './selection-options.js';
 
 export type Key = string | number;
 
@@ -64,8 +65,21 @@ export const addResolver = (resolver: Resolver): number =>
   resolvers.push(resolver);
 
 
-const listStep: Resolver = (host, event, keys, at) => {
+/** Shift+arrows extend a selection of several: the row's own handler takes them. */
+function isExtending(host: NavHost, event: KeyboardEvent): boolean {
+  const mode = (host as { selectionMode?: string }).selectionMode;
+  return (
+    event.shiftKey &&
+    !!dataViewFeatures.selectionKeydown &&
+    !!getSelectionOptions(host as never) &&
+    mode !== 'single' &&
+    mode !== 'none'
+  );
+}
+
+const getListStep: Resolver = (host, event, keys, at) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+  if (isExtending(host, event)) return undefined;
   const grid = host.layout === 'grid' || host.layout === 'masonry';
   if (grid) return undefined;
   const delta =
@@ -77,7 +91,7 @@ const listStep: Resolver = (host, event, keys, at) => {
   return null;
 };
 
-resolvers.push(listStep);
+resolvers.push(getListStep);
 
 
 /** Columns of the rendered layout: rows that share the first row's top. */
@@ -94,9 +108,10 @@ export function getColumnCount(host: NavHost): number {
 }
 
 
-const gridStep: Resolver = (host, event, keys, at) => {
+const getGridStep: Resolver = (host, event, keys, at) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
   if (host.layout !== 'grid' && host.layout !== 'masonry') return undefined;
+  if (isExtending(host, event)) return undefined;
   const rtl = getComputedStyle(host).direction === 'rtl';
   const cols = getColumnCount(host);
   const wrap = host.a11y?.keyboardWrap;
@@ -123,7 +138,7 @@ const gridStep: Resolver = (host, event, keys, at) => {
   return wrap === true ? keys[at % cols] : null;
 };
 
-resolvers.push(gridStep);
+resolvers.push(getGridStep);
 
 
 export const jumpKeys: Resolver = (host, event, keys, at) => {

@@ -94,12 +94,13 @@ export function getSelection(host: SelectHost): WarDataViewGroupSelection {
   };
 }
 
+/** The checkbox of a group header, when groups can be selected. */
 export function renderGroupCheckbox(
   host: SelectHost,
   group: WarDataViewGroupInfo,
 ): TemplateResult | typeof nothing {
-  if (!host.groupOptions?.groupSelectable || host.selectionMode !== 'multi')
-    return nothing;
+  const isMany = host.selectionMode === 'multi' || host.selectionMode === 'multiple';
+  if (!host.groupOptions?.groupSelectable || !isMany) return nothing;
   const state = groupSelectionState(host, group);
   return html`<input
     type="checkbox"

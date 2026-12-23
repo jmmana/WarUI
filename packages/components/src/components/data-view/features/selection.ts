@@ -7,7 +7,7 @@
  * selection wrap the `syncSelection` registered before them.
  */
 import { syncSelection } from '../selection-sync.js';
-import { onRowClick } from '../selectionactivate.js';
+import { handleRowClick } from '../selectionactivate.js';
 import { selectKeys } from '../selectionapi.js';
 import { confirmBulkAction } from '../selectionbulk-confirm.js';
 import { pruneSelection } from '../selectionkeep.js';
@@ -20,7 +20,7 @@ import { selectGroup } from '../groupselect.js';
 /** One value of every module of the feature. */
 export const selectionParts = [
   syncSelection,
-  onRowClick,
+  handleRowClick,
   selectKeys,
   confirmBulkAction,
   pruneSelection,
