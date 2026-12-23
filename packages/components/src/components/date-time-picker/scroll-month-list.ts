@@ -66,6 +66,8 @@ export function handleListScroll(host: DateTimePickerHost, list: Element) {
   reports.set(host, report);
   clearTimeout(report.timer);
   report.timer = window.setTimeout(() => {
+    // A removed picker reports nothing.
+    if (!host.isConnected) return;
     const range = getShownRange(host, list);
     const key = `${range.first} ${range.last}`;
     if (key === report.sent) return;
