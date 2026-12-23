@@ -6,11 +6,9 @@ import {
 import { getChipAccessibleName, getChipKeymap } from './chip-a11y.js';
 import { emitChipAnnouncement, formatChipVerbose } from './chip-announce.js';
 import { syncChipTooltip } from './chip-tooltip.js';
-import {
-  updateChipPeers,
-  applyChipRemoval,
-  applyChipUndo,
-} from './chip-removal.js';
+import { handleChipRemovalRequest, updateChipPeers } from './chip-removal.js';
+import { handleChipCode } from './chip-code.js';
+import type * as Removal from './features/removal.js';
 import { isChipMenuEvent } from './chip-menu.js';
 import type { WarChipHost } from './chip-host.js';
 
@@ -79,16 +77,23 @@ export function emitChipInteraction(host: WarChipHost, action: string): void {
   }
 }
 
+/** Handle the undo shortcut while a removal is pending. */
+function handleChipUndoKeydown(host: WarChipHost, event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z')
+    return;
+  event.preventDefault();
+  handleChipCode<typeof Removal>(host, 'removal', 'undo', (code) =>
+    code.applyChipUndo(host),
+  );
+}
+
 /** Handle chip keydown. */
 export function handleChipKeydown(
   host: WarChipHost,
   event: KeyboardEvent,
 ): void {
   if (host.pendingRemoval) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      applyChipUndo(host);
-    }
+    handleChipUndoKeydown(host, event);
     return;
   }
   if (isChipMenuEvent(host, event)) return;
@@ -126,7 +131,7 @@ export function handleChipKeydown(
     event.preventDefault();
     if (event.repeat) return; // A held key removes one chip, not all.
     host.emit('key', detail);
-    applyChipRemoval(host);
+    handleChipRemovalRequest(host);
   }
 }
 

@@ -1,95 +1,22 @@
-import { devWarn,isDevMode } from '../../base/dev-warn.js';
-import { contrastRatio } from './spinner-a11y.js';
+import { isDevMode } from '../../base/dev-warn.js';
+import { featureModule, loadFeature } from '../../base/features.js';
+import type * as Diagnostics from './features/diagnostics.js';
 import type { SpinnerHost } from './spinner-host.js';
 import { siblingsUpTo } from './spinner-overlay.js';
-import type { WarSpinnerDiagnosticsEventDetail } from './spinner-reliability.js';
-import { isSpinnerDevEnvironment,validateSpinnerConfig } from './spinner-reliability.js';
+import { isSpinnerDevEnvironment } from './spinner-reliability.js';
 import type { LayerMode } from './spinner-types.js';
 import type { WarSpinner } from './war-spinner.js';
 import { setPositioned, syncRect } from './spinner-button-anchor.js';
-import { resolvedMode, getLayerMode } from './spinner-visibility-requests.js';
+import { getLayerMode } from './spinner-visibility-requests.js';
 
-/** Executes warnUsage for WarSpinner. */
+/** Runs the development diagnostics, loading them on first use. */
 export function emitUsage(host: SpinnerHost): void {
   if (!isSpinnerDevEnvironment()) return;
-  const devOn = (host.constructor as unknown as typeof WarSpinner).development || isDevMode();
-  const diagOn = (host.constructor as unknown as typeof WarSpinner).diagnosticsEnabled;
-  if (!devOn && !diagOn) return;
-  const record = (code: string, message: string): void => {
-    if (host.warned.has(code)) return;
-    host.warned.add(code);
-    host.diagnosticMessages.push(message);
-    if (devOn) devWarn('war-spinner', message, true);
-    if (diagOn) {
-      host.emit<WarSpinnerDiagnosticsEventDetail>('spinner-diagnostics', {
-        code,
-        message,
-        warnings: [...host.diagnosticMessages],
-      });
-    }
-  };
-  const findings = validateSpinnerConfig({
-    type: host.type,
-    mode: resolvedMode(host),
-    size: host.size,
-    value: host.value,
-    hasValueAttr: host.hasAttribute('value'),
-    determinate: host.determinate,
-    blockInteraction: host.blockInteraction,
-    hasBlockInteractionAttr: host.hasAttribute('block-interaction'),
-    stallTimeoutMs: host.stallTimeoutMs,
-    hasStallTimeoutAttr: host.hasAttribute('stall-timeout-ms'),
-    decorative: host.decorative,
-    cancelable: host.cancelable,
-    announce: host.announce,
-    roleMode: host.roleMode,
-  });
-  for (const finding of findings) {
-    record(finding.code, finding.message);
-  }
-  const hasExplicitLabel =
-    (host.hasAttribute('label') && host.label.trim() !== '') ||
-    (!host.hasAttribute('label') && host.label.trim() !== '' && host.label !== 'Loading') ||
-    Boolean(host.userAriaLabel?.trim()) ||
-    Boolean(host.ariaLabelledby?.trim()) ||
-    host.resolvedOutcome !== undefined ||
-    host.stageInfo !== undefined;
-  if (!host.decorative && host.roleMode !== 'none' && !host.wrapped && !hasExplicitLabel)
-    record('missing-label', 'standalone spinner has no explicit label; set `label`, `aria-label`, `aria-labelledby`, or `decorative`.');
-  warnLowContrast(host, record);
-}
-
-/** Executes warnLowContrast for WarSpinner. */
-export function warnLowContrast(host: SpinnerHost, once: (key: string, message: string) => void): void {
-  const view = host.ownerDocument.defaultView;
-  if (!view) return;
-  const hostStyle = view.getComputedStyle(host);
-  const labelColor =
-    hostStyle.getPropertyValue('--war-spinner-label-color').trim() ||
-    (host.renderRoot.querySelector('.label')
-      ? view.getComputedStyle(host.renderRoot.querySelector('.label') as Element).color
-      : '');
-  const surfaceBg =
-    hostStyle.getPropertyValue('--war-spinner-backdrop-color').trim() ||
-    host.backdropColor?.trim() ||
-    (host.parentElement
-      ? view.getComputedStyle(host.parentElement).backgroundColor
-      : '');
-  const labelRatio = contrastRatio(labelColor, surfaceBg);
-  if (labelRatio !== undefined && labelRatio < 4.5) {
-    once(
-      'low-contrast-label',
-      `custom label contrast (${labelRatio.toFixed(2)}:1) is below the 4.5:1 WCAG AA minimum.`,
-    );
-  }
-  const indicatorColor = hostStyle.getPropertyValue('--war-spinner-color').trim();
-  const indicatorRatio = contrastRatio(indicatorColor, surfaceBg);
-  if (indicatorRatio !== undefined && indicatorRatio < 3) {
-    once(
-      'low-contrast-indicator',
-      `custom indicator contrast (${indicatorRatio.toFixed(2)}:1) is below the 3:1 WCAG AA minimum.`,
-    );
-  }
+  const type = host.constructor as unknown as typeof WarSpinner;
+  if (!type.development && !isDevMode() && !type.diagnosticsEnabled) return;
+  const diagnostics = featureModule<typeof Diagnostics>(host, 'diagnostics');
+  if (diagnostics) diagnostics.emitDiagnostics(host);
+  else void loadFeature(host, 'diagnostics');
 }
 
 /** Executes resolveContainer for WarSpinner. */

@@ -1,4 +1,5 @@
 import type { WarSelectCloseDetail } from './select-types.js';
+import { loadFeature } from '../../base/features.js';
 import type { PropertyValues } from 'lit';
 import { same } from './select-model.js';
 import { SelectPersist } from './select-persist.js';
@@ -178,6 +179,8 @@ export abstract class SelectForm extends SelectPersist {
         this.renderRoot.querySelector<HTMLElement>('[part=listbox]')
           ?.scrollTop ?? -1;
     if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
+    // The request code is fetched as soon as there is a loader to call.
+    if (changed.has('loader') && this.loader) void loadFeature(this, 'loader');
     if (changed.has('loader') && this.hasUpdated) {
       this.requests.clear();
       this.warmed = false;

@@ -286,7 +286,7 @@ import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
 import type { StreamImportInput, StreamImportOptions, StreamImportResult } from './streaming-import.js';
-import { type ExportResult, type ExportStartOptions } from './export-output.js';
+import type { ExportResult, ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
 import { type GridGroupPath, type GridGroupingOptions, type GridRowGroup } from './grouping.js';
@@ -1572,6 +1572,36 @@ export type ExportRowGrid<TRow extends object> = Pick<GridApi<TRow>, 'getColumns
 export declare function usesRowModel(options: ExportRowOptions): boolean;
 export declare function aggregateColumn<TRow extends object>(grid: Pick<GridApi<TRow>, 'getCellValue'>, column: ColumnDef<TRow>, rows: readonly TRow[]): ExportAggregateValue | undefined;
 export declare function buildExportRows<TRow extends object>(grid: ExportRowGrid<TRow>, rows: readonly TRow[], exported: readonly ColumnDef<TRow>[], options: ExportRowOptions): ExportRowModel<TRow>;",
+  "export-run.d.ts": "/**
+ * The work behind \`grid.runExport\` for the registered formats. Downloaded the
+ * first time an export runs, together with the export adapters.
+ */
+import type { GridApi } from './create-grid.js';
+import type { CsvExport, GridExportOptions, GridExportScope } from './csv-export.js';
+import type { createGridEvents } from './events.js';
+import { type ExportResult, type ExportStartOptions } from './export-output.js';
+import { type JsonExportOptions } from './json-export.js';
+import type { XlsxExport, XlsxExportOptions } from './xlsx-export.js';
+type Report = (code: string, columnId?: string) => void;
+/** What the grid lends to an export run. */
+export interface ExportRunGrid<TRow extends object> {
+    readonly api: GridApi<TRow>;
+    readonly events: ReturnType<typeof createGridEvents>;
+    readonly gridLocale: string | undefined;
+    readonly getRowId: ((row: TRow, position: number) => unknown) | undefined;
+    getRows(scope?: GridExportScope): readonly TRow[];
+    buildExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions, report?: Report): {
+        kind: 'xlsx';
+        file: XlsxExport;
+        rowCount: number;
+    } | {
+        kind: 'text';
+        file: CsvExport;
+        rowCount: number;
+    };
+}
+export declare function runRegisteredExport<TRow extends object>(grid: ExportRunGrid<TRow>, format: string, options: ExportStartOptions): Promise<ExportResult>;
+export {};",
   "expression-engine.d.ts": "/**
  * Safe expression engine for computed columns (GRID-A29-F13).
  *

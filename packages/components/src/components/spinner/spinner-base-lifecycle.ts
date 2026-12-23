@@ -9,7 +9,7 @@ import { syncButton } from './spinner-button-anchor.js';
 import { syncCover, closeCover } from './spinner-cover-diagnostics.js';
 import { syncMessageTimer, syncTimer } from './spinner-frames-drawing.js';
 import { stopTimer, stopMessageTimer } from './spinner-messages-render-state.js';
-import { syncAnchorTracking, releaseAnchor, syncPortal, teardownPortal, syncService } from './spinner-portal-service.js';
+import { syncAnchor, releaseAnchor, syncPortalPlacement, teardownPortal, syncService } from './spinner-portal-service.js';
 import { syncStallTimer, listenForEscape } from './spinner-stall-cancel-focus.js';
 import { applyOutcome, applyTaskTimers } from './spinner-tasks-retry.js';
 import { clearTimers, syncSchedule, syncGate, syncSlowHint } from './spinner-timers-escalation.js';
@@ -52,9 +52,9 @@ export class SpinnerBaseLifecycle extends SpinnerBaseLayer {
     if (this.hasUpdated) {
       syncGate(host);
       syncCover(host);
-      syncAnchorTracking(host);
+      syncAnchor(host);
       syncButton(host);
-      syncPortal(host);
+      syncPortalPlacement(host);
       syncTimer(host);
       syncMessageTimer(host);
       syncSchedule(host);

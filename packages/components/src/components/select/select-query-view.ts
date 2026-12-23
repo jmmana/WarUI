@@ -1,4 +1,4 @@
-import { SelectRequests } from './select-loader.js';
+import { SelectRequestQueue } from './select-request-queue.js';
 import { collectItems, type Item } from './select-model.js';
 import { duplicate } from './select-create.js';
 import { CREATE } from './select-types.js';
@@ -7,7 +7,11 @@ import { SelectQueryFilter } from './select-query-filter.js';
 
 /** View computation, request loading and query updates of the select. */
 export abstract class SelectQueryView extends SelectQueryFilter {
-  protected readonly requests = new SelectRequests({
+  protected readonly requests = new SelectRequestQueue(this, {
+    wait: () => {
+      this.pending = true;
+      this.loadFailed = false;
+    },
     start: () => {
       this.emit('load-start', { query: this.appliedQuery });
       this.pending = true;

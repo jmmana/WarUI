@@ -87,6 +87,16 @@ export class WarAccordion extends WarAccordionListeners {
       props: { stickyHeaders: false, stickySections: false, stickyOffset: 0 },
       load: () => import('./features/sticky.js'),
     },
+    search: {
+      props: {
+        searchable: false,
+        searchQuery: '',
+        filterPredicate: undefined,
+        matchNavigation: false,
+        highlightMatches: false,
+      },
+      load: () => import('./features/search.js'),
+    },
     persist: {
       props: { persistKey: '', persistStorage: 'local' },
       load: () => import('./features/persist.js'),
