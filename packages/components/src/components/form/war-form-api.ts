@@ -27,6 +27,7 @@ import type {
   WarFormDirtyOptions,
   WarFormErrorInput,
   WarFormErrors,
+  WarFormInitialValues,
   WarFormListener,
   WarFormModelState,
   WarFormResetFieldOptions,
@@ -44,8 +45,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
    * none keeps its own empty default: `''` for text, `false` for a checkbox,
    * `null` for a number or radios and `[]` for a list.
    */
-  declare initialValues:
-    WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  declare initialValues: WarFormInitialValues;
 
   /** The controller, when its code has arrived. */
   protected get loadedEngine(): FormController | undefined {
@@ -103,58 +103,63 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   }
 
   /** True when the field differs from its starting value. */
-  declare isFieldDirty: (path: string) => boolean;
+  declare readonly isFieldDirty: (path: string) => boolean;
   /** True when the field, or one below it, has been touched. */
-  declare isFieldTouched: (path: string) => boolean;
-  declare setTouched: (path: string, isTouched?: boolean) => Promise<void>;
+  declare readonly isFieldTouched: (path: string) => boolean;
+  declare readonly setTouched: (
+    path: string,
+    isTouched?: boolean,
+  ) => Promise<void>;
   /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
-  declare setValue: <P extends WarFormFieldPath<TValues>>(
+  declare readonly setValue: <P extends WarFormFieldPath<TValues>>(
     path: P | readonly string[],
     value: WarFormFieldPathValue<TValues, P>,
     options?: boolean | WarFormSetOptions,
   ) => Promise<void>;
   /** Empties a field, or all below a path, by type: `''`, false, null, `[]`. */
-  declare clearField: (
+  declare readonly clearField: (
     path: string,
     options?: WarFormSetOptions,
   ) => Promise<void>;
   /** Writes many values at once; objects merge key by key, lists are replaced. */
-  declare setValues: (values: WarFormValues) => Promise<void>;
+  declare readonly setValues: (values: WarFormValues) => Promise<void>;
   /** Groups the writes of `change`: one notification, and none if it throws. */
-  declare batch: (change: () => void) => Promise<void>;
+  declare readonly batch: (change: () => void) => Promise<void>;
   /** Values, errors, dirty and touched flags. */
-  declare getState: () => Promise<WarFormState>;
+  declare readonly getState: () => Promise<WarFormState>;
   /** Goes back to the initial values, or starts again from `values`. */
-  declare reset: (
+  declare readonly reset: (
     values?: WarFormValues,
     options?: WarFormResetOptions,
   ) => Promise<void>;
   /** Sets one field, or everything below a path, back to where it started. */
-  declare resetField: (
+  declare readonly resetField: (
     path: string,
     options?: WarFormResetFieldOptions,
   ) => Promise<void>;
   /** Replaces the start that dirty state compares with; the values stay. */
-  declare setInitialValues: (values: WarFormValues) => Promise<void>;
+  declare readonly setInitialValues: (values: WarFormValues) => Promise<void>;
   /** The changed values only, ready to send as a partial update. */
-  declare getDirtyValues: (options?: WarFormDirtyOptions) => WarFormValues;
+  declare readonly getDirtyValues: (
+    options?: WarFormDirtyOptions,
+  ) => WarFormValues;
   /** The whole state as a token; undefined until the form code is here. */
-  declare snapshot: () => WarFormSnapshot | undefined;
+  declare readonly snapshot: () => WarFormSnapshot | undefined;
   /** Brings a snapshot of this form back; false for one of another form. */
-  declare restore: (
+  declare readonly restore: (
     snapshot: WarFormSnapshot,
     options?: { valuesOnly?: boolean },
   ) => boolean;
   /** Checks everything and shows the errors; true when there are none. */
-  declare checkValidity: () => Promise<boolean>;
+  declare readonly checkValidity: () => Promise<boolean>;
   /** Shows messages from a server by field path; they clear as fields change. */
-  declare setErrors: (errors: WarFormErrorInput) => Promise<void>;
+  declare readonly setErrors: (errors: WarFormErrorInput) => Promise<void>;
   /** The messages shown now, by path. */
-  declare getErrors: () => WarFormErrors;
+  declare readonly getErrors: () => WarFormErrors;
   /** Removes every message. */
-  declare clearErrors: () => Promise<void>;
+  declare readonly clearErrors: () => Promise<void>;
   /** Submits as a submit button would; true when the values were accepted. */
-  declare submit: () => Promise<boolean>;
+  declare readonly submit: () => Promise<boolean>;
 
   static {
     applyFormMethods(this.prototype);
@@ -174,7 +179,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   }
 
   /** Hears each change, or only of what `select` takes; returns how to stop. */
-  declare subscribe: {
+  declare readonly subscribe: {
     (listener: WarFormListener, options?: WarFormSubscribeOptions): () => void;
     <T>(
       select: (state: WarFormModelState) => T,
@@ -183,7 +188,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
     ): () => void;
   };
   /** Hears of one field, and only of the slices asked for; returns how to stop. */
-  declare subscribeField: (
+  declare readonly subscribeField: (
     path: string,
     listener: (
       next: WarFormFieldSubscription,
@@ -192,35 +197,35 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
     options?: WarFormSubscribeFieldOptions,
   ) => () => void;
   /** Hears of paths, subtrees or `items.*.qty`, once per change or batch. */
-  declare watch: (
+  declare readonly watch: (
     paths: WarFormWatchPath<TValues> | readonly WarFormWatchPath<TValues>[],
     listener: (result: unknown, previous: unknown) => void,
     options?: WarFormWatchOptions,
   ) => () => void;
   /** Focuses the field of a path; `select` also selects its text. */
-  declare setFocus: (
+  declare readonly setFocus: (
     path: string,
     options?: WarFormFocusOptions,
   ) => Promise<void>;
   /** Moves a field and its state to a new path; rejects when it is taken. */
-  declare renameField: (
+  declare readonly renameField: (
     from: string,
     to: string,
     options?: WarFormRenameOptions,
   ) => Promise<void>;
   /** The paths the form has, in canonical form. */
-  declare getRegisteredPaths: () => string[];
+  declare readonly getRegisteredPaths: () => string[];
   /** Every field and how it is bound, as read-only copies. */
-  declare getFieldRegistry: () => readonly WarFormRegistryEntry[];
+  declare readonly getFieldRegistry: () => readonly WarFormRegistryEntry[];
   /** @internal Binds an element that is inside a shadow root. */
-  declare bindElement: (element: Element) => Promise<void>;
-  declare getFieldElements: (path: string) => HTMLElement[];
+  declare readonly bindElement: (element: Element) => Promise<void>;
+  declare readonly getFieldElements: (path: string) => HTMLElement[];
   /** The value, dirty, touched and error of one field now. */
-  declare getFieldState: (path: string) => WarFormFieldSubscription;
+  declare readonly getFieldState: (path: string) => WarFormFieldSubscription;
   /** What the field itself shows, before `parse` and coercion. */
-  declare getRawValue: (path: string) => unknown;
+  declare readonly getRawValue: (path: string) => unknown;
   /** The value the field started with, after all defaults. */
-  declare getDefaultValue: (path: string) => unknown;
+  declare readonly getDefaultValue: (path: string) => unknown;
   #bound = new Map<string, WarFormRegistration>();
 
   /** Binds a native control to a path: `name`, `ref`, `onChange`, `onBlur`. */

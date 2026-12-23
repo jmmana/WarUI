@@ -15,7 +15,7 @@ import type {
   WarFormUnmountPolicy,
   WarFormUnregisterOptions,
 } from './form-option-types.js';
-import type { WarFormValues } from './form-types.js';
+import type { WarFormInitialValues, WarFormValues } from './form-types.js';
 
 export abstract class WarFormOptions<
   TValues = Untyped,
@@ -34,11 +34,11 @@ export abstract class WarFormOptions<
   };
 
   /** The same as `initialValues`. */
-  get defaultValues(): WarFormApi['initialValues'] {
+  get defaultValues(): WarFormInitialValues {
     return this.initialValues;
   }
 
-  set defaultValues(values: WarFormApi['initialValues']) {
+  set defaultValues(values: WarFormInitialValues) {
     this.initialValues = values;
   }
 
@@ -80,9 +80,9 @@ export abstract class WarFormOptions<
   /** Keeps a draft in the browser; nothing is stored without it. */
   declare persist: WarFormPersistOptions | undefined;
   /** Called when the function in `initialValues` fails. */
-  declare onInitialLoadError: ((error: unknown) => void) | null;
+  declare readonly onInitialLoadError: ((error: unknown) => void) | null;
   /** Called after a stored draft was brought back. */
-  declare onDraftRestored: ((values: WarFormValues) => void) | null;
+  declare readonly onDraftRestored: ((values: WarFormValues) => void) | null;
   /** @internal What the form code shows above the fields. */
   declare notice: unknown;
 
@@ -95,16 +95,16 @@ export abstract class WarFormOptions<
   }
 
   /** Items added, removed, moved and modified since the start. */
-  declare getArrayChanges: (path: string) => WarFormArrayChanges;
+  declare readonly getArrayChanges: (path: string) => WarFormArrayChanges;
   /** The text a field shows, when the form holds another form of it. */
-  declare getDisplayValue: (path: string) => unknown;
+  declare readonly getDisplayValue: (path: string) => unknown;
   /** Takes a value out of the form. */
-  declare unregister: (
+  declare readonly unregister: (
     path: string,
     options?: WarFormUnregisterOptions,
   ) => Promise<void>;
   /** Calls the function in `initialValues` again and starts over. */
-  declare reloadInitialValues: () => Promise<void>;
+  declare readonly reloadInitialValues: () => Promise<void>;
 
   get canUndo(): boolean {
     return this.loadedEngine?.extras.history.canUndo ?? false;
@@ -115,14 +115,14 @@ export abstract class WarFormOptions<
   }
 
   /** Goes back one change; false when there is none. */
-  declare undo: () => Promise<boolean>;
-  declare redo: () => Promise<boolean>;
+  declare readonly undo: () => Promise<boolean>;
+  declare readonly redo: () => Promise<boolean>;
   /** The state as JSON-safe data; password fields are left out. */
-  declare exportState: (
+  declare readonly exportState: (
     options?: WarFormExportOptions,
   ) => Promise<WarFormExport>;
   /** Loads exported state; rejects, changing nothing, when it is not valid. */
-  declare importState: (json: string | WarFormExport) => Promise<void>;
+  declare readonly importState: (json: string | WarFormExport) => Promise<void>;
   /** Removes the stored draft. */
-  declare clearDraft: () => Promise<void>;
+  declare readonly clearDraft: () => Promise<void>;
 }

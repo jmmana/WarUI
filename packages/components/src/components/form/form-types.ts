@@ -3,6 +3,10 @@
 /** The values of a form, nested by field path (`address.city`, `items[0].price`). */
 export type WarFormValues = Record<string, unknown>;
 
+/** The starting values, or a function that loads them. */
+export type WarFormInitialValues =
+  WarFormValues | (() => Promise<WarFormValues>) | undefined;
+
 /** Messages by field path. The empty path holds the messages of the whole form. */
 export type WarFormErrors = Record<string, string[]>;
 
