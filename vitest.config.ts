@@ -188,6 +188,7 @@ export default defineConfig({
             'tools/weight-map/**/*.test.ts',
             'tools/material-api-diff/**/*.test.ts',
             'tools/minify-styles/**/*.test.ts',
+            'tools/wrapper-gen/**/*.test.ts',
           ],
         },
       },
