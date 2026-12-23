@@ -16,7 +16,7 @@ import { type RichTextEditorHost } from './rte-editor-host.js';
 import { getRichTextEditorInternals } from './rte-editor-internals.js';
 import { type Meta } from './rte-editor-constants.js';
 import './rte-editor-document.js';
-import { handleValueAnswer } from './rte-controlled-value.js';
+import { handleAnswerLeave, handleAnswerStart, handleValueAnswer } from './rte-controlled-value.js';
 import { addDocumentListeners, removeDocumentListeners, renderEditorView } from './rte-editor-dom-sync.js';
 import { fireEditorEvent } from './rte-editor-events.js';
 import { mountEditorCore } from './rte-editor-mount.js';
@@ -44,6 +44,7 @@ export function handleEditorDisconnectedCallback(host: RichTextEditorHost): void
   const internals = getRichTextEditorInternals(host);
   removeDocumentListeners(host);
   internals.core?.flushChanges();
+  handleAnswerLeave(host);
   internals.ready = false;
 
 }
@@ -127,6 +128,7 @@ export function handleEditorFirstUpdated(host: RichTextEditorHost): void {
   const internals = getRichTextEditorInternals(host);
   internals.surface = host.renderRoot.querySelector<HTMLElement>('.surface');
   internals.ready = true;
+  handleAnswerStart(host);
   renderEditorView(host);
   addDocumentListeners(host);
   if (host.autoFocus) host.focus();
