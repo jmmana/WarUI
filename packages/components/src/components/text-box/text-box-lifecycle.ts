@@ -44,9 +44,11 @@ export function adoptServerText(host: TextBoxHost): void {
   host.dirty = true;
 }
 
-/** Executes referencedText for WarTextBox. */
-export function referencedText(host: TextBoxHost, ids: string | null): string {
+/** Returns the text of the elements named by ids. */
+export function getReferencedText(host: TextBoxHost, ids: string | null): string {
   const root = host.getRootNode() as Document | ShadowRoot;
+  // The plain Node server render has no tree to look ids up in.
+  if (typeof root.getElementById !== 'function') return '';
   return (ids ?? '')
     .split(/\s+/)
     .filter(Boolean)
