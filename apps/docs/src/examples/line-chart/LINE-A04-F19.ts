@@ -3,7 +3,8 @@ import { button, lineChartExample } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F19',
   title: 'Fill layers',
-  description: 'Fills are below lines; layer above to overlay.',
+  description:
+    'Fills are below lines; layer above to overlay. A blend mode the browser does not support draws as normal; fills are SVG with every renderer.',
   expectedBehavior: 'Net fill is drawn above the lines.',
   code: "  area: { layer: 'above' },",
   props: {

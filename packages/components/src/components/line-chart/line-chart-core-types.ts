@@ -231,6 +231,8 @@ export interface Resolved {
   issues: LineIssue[];
   /** Number of times each distinct data array was parsed (shared data parses once). */
   parses: number;
+  /** Rows the hidden table writes so far; all of them when unset. */
+  tableEnd?: number;
 }
 
 export interface Domain {

@@ -21,6 +21,7 @@ export const en = {
   lineChartLines: 'horizontal lines',
   lineChartVertical: 'vertical lines',
   lineChartCross: 'crosshatch',
+  lineChartMoreRows: '{shown} of {total} rows. Show more',
 };
 
 export const es = {
@@ -46,4 +47,5 @@ export const es = {
   lineChartLines: 'líneas horizontales',
   lineChartVertical: 'líneas verticales',
   lineChartCross: 'cuadrícula cruzada',
+  lineChartMoreRows: '{shown} de {total} filas. Mostrar más',
 };

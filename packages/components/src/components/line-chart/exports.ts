@@ -32,6 +32,7 @@ export {
   type WarLineChartA11y,
   type WarLineChartDefaults,
   type WarLineChartPlot,
+  type WarLineChartTheme,
   type WarLineChartLegend,
   type WarLineChartBandPayload,
   type WarLineChartValueGrid,

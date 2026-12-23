@@ -38,8 +38,29 @@ export function getNearestMarker(
   return best && (radius === undefined || bd <= radius) ? best : undefined;
 }
 
+/** Where a tap opened the tooltip, so the next one there closes it. */
+const tapped = new WeakMap<LineChartHost, number>();
+
+/**
+ * A click with no tooltip open is a tap: a finger leaves the drawing before it
+ * clicks, a mouse stays on it.
+ */
+function handleTap(chart: LineChartHost, event: MouseEvent): void {
+  if (chart.active !== undefined || chart.tooltipMode === 'none') return;
+  const index = getIndexAt(
+    chart,
+    event.clientX,
+    event.currentTarget as unknown as SVGSVGElement,
+  );
+  const isAgain = index !== undefined && tapped.get(chart) === index;
+  if (isAgain || index === undefined) return void tapped.delete(chart);
+  tapped.set(chart, index);
+  chart.active = index;
+}
+
 /** On click for the line chart. */
 export function handleClick(chart: LineChartHost, event: MouseEvent): void {
+  handleTap(chart, event);
   const mode = chart.markers?.selection;
   if (!mode || mode === 'none') return;
   const pt = getSvgPoint(

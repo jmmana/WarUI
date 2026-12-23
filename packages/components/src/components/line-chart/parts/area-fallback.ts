@@ -77,6 +77,21 @@ export function applyFillFallback(chart: LineChartHost): void {
         : 'fill:transparent';
     setStyle(path, `${fill};stroke:CanvasText;stroke-width:1`);
   });
+  // The legend shows the same pattern as the fill of its series.
+  for (const item of root.querySelectorAll('.legend li[data-series]')) {
+    const id = item.getAttribute('data-series');
+    const swatch = item.querySelector<SVGPathElement>('rect.fill');
+    const first = [...fills].findIndex(
+      (path) => path.closest('[data-fill]')?.getAttribute('data-fill') === id,
+    );
+    if (swatch && first >= 0)
+      setStyle(
+        swatch,
+        isOn && mode === 'pattern'
+          ? `fill:url(#${chart.uid}-forced-${first});fill-opacity:1`
+          : undefined,
+      );
+  }
   for (const edge of svg.querySelectorAll<SVGPathElement>('path.band-edge'))
     setStyle(edge, isOn ? 'stroke:CanvasText' : undefined);
 }

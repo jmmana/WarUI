@@ -3,7 +3,8 @@ import { button, lineChartExample } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F02',
   title: 'Fill opacity',
-  description: 'Separate from the stroke opacity.',
+  description:
+    'Separate from the stroke opacity. An opacity below 0.2 may miss the 3:1 non-text contrast when the fill alone carries meaning: keep a visible stroke with it.',
   expectedBehavior: 'Buttons change the fill opacity.',
   code: '  area: { opacity: 0.4 },',
   props: {

@@ -47,7 +47,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public JsonElement? Height { get; set; }
     [Parameter] public bool? AutoResize { get; set; }
-    [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public JsonElement? Accessibility { get; set; }
     [Parameter] public string? Locale { get; set; }
@@ -73,7 +73,6 @@ public partial class WarLineChart : IAsyncDisposable
         ["y-field"] = YField,
         ["renderer"] = Renderer,
         ["auto-resize"] = AutoResize,
-        ["theme"] = Theme,
         ["label"] = Label,
         ["locale"] = Locale,
     };

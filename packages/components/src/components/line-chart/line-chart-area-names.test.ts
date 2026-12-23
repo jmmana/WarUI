@@ -144,7 +144,7 @@ describe('A04 acceptance', () => {
         },
       ],
     });
-    expect(cells(c)[0]).toBe('20 (16 – 24) [mean ± 2σ]');
+    expect(cells(c)[0]).toBe('20 (16 – 24) [mean ± 2σ, sd = 2]');
     expect(warn.mock.calls.flat().join(' ')).toContain('negative spread');
   });
 
@@ -237,6 +237,7 @@ describe('A04 acceptance', () => {
     const ys = [...d.matchAll(/-?[\d.]+[ ,](-?[\d.]+)/g)].map((m) => +m[1]!);
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
     expect(bottom - top).toBeGreaterThan(100);
-    expect(cells(c)).toHaveLength(5000);
+    // The table comes a page at a time.
+    expect(cells(c)).toHaveLength(500);
   });
 });

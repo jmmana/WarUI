@@ -30,6 +30,8 @@ import {
 } from '../parts/area-edges.js';
 import { applyFillAccess } from '../parts/area-a11y.js';
 import { isLevelHidden } from '../parts/area-keys.js';
+import { renderTablePager } from '../parts/area-table.js';
+import { getAreaTheme, getThemedArea } from '../parts/area-theme.js';
 import { applyFillEmphasis } from '../parts/area-emphasis.js';
 import { emitBandHover } from '../parts/area-hover.js';
 import { renderFillMotion } from '../parts/area-motion.js';
@@ -160,7 +162,7 @@ function renderAreas(host: AreaHost, s: ResolvedSeries, c: FillContext) {
   const zones = s.def?.zones ?? [];
   return [
     renderClipped(
-      renderAreaPath(host, s, c, a),
+      renderAreaPath(host, s, c, getThemedArea(host, s, a)),
       applyMovedStart(host, s.id, a.xRange, cats, c.xAt),
       `${c.gid}-range`,
       cats,
@@ -172,7 +174,11 @@ function renderAreas(host: AreaHost, s: ResolvedSeries, c: FillContext) {
           host,
           s,
           { ...c, gid: `${c.gid}-z${i}` },
-          { ...a, gradient: undefined, ...(zone as LineArea) },
+          getThemedArea(host, s, {
+            ...a,
+            gradient: undefined,
+            ...(zone as LineArea),
+          }),
         ),
         zone.xRange,
         `${c.gid}-zone${i}`,
@@ -215,12 +221,21 @@ function renderBand(
   // Edges of `band` ignore the tension of the line, as in 2.0.0.
   const curve = s.def?.['band'] ? {} : { tension: s.tension, clamp: s.clamp };
   const d = areaPath(top, bottom, s.curve, gap === 'connect', curve);
+  const theme = getAreaTheme(host, s);
   const color =
-    b.color ?? s.explicitColor ?? `var(--war-line-band-color, ${s.color})`;
+    b.color ??
+    s.explicitColor ??
+    theme.color ??
+    `var(--war-line-band-color, ${s.color})`;
   const paint = b.paint
-    ? resolveAreaPaint(s, b.paint, { ...c, gid: `${c.gid}-b${bi}` })
+    ? resolveAreaPaint(s, getThemedArea(host, s, b.paint), {
+        ...c,
+        gid: `${c.gid}-b${bi}`,
+      })
     : { fill: color, defs: '' };
-  const opacity = b.opacity ?? 0.15;
+  const isPainted = b.paint?.gradient || b.paint?.pattern;
+  const opacity =
+    b.opacity ?? theme.opacity ?? (isPainted ? 1 : b.paint ? 0.2 : 0.15);
   const style = getFillStyle(b.paint ?? {}, false, opacity);
   const edges = [
     (b.strokeLow ?? s.noLine) ? bottom : undefined,
@@ -270,6 +285,7 @@ export function renderFillEffects(chart: LineChartHost): void {
   applyFillAccess(chart);
   applyFillEmphasis(chart);
   applyRangeHandles(chart);
+  renderTablePager(chart);
   renderFillMotion(chart);
 }
 

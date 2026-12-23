@@ -7,6 +7,7 @@ import type { ResolvedSeries } from '../line-chart-core-types.js';
 import type { LineArea, LineBand } from '../features/line-chart-area.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import { applyLinkedBands } from './area-linked.js';
+import { setTablePage } from './area-table.js';
 import { getIntervalBands } from './area-intervals.js';
 
 const CURVES: Record<string, ResolvedSeries['curve']> = {
@@ -109,7 +110,7 @@ function applyRange(s: ResolvedSeries): void {
       strokeLow: own.strokeLow,
       strokeHigh: own.strokeHigh,
       xRange: own.xRange,
-      opacity: paint.opacity ?? (paint.gradient || paint.pattern ? 1 : 0.2),
+      opacity: paint.opacity,
       color: paint.color,
       paint,
     },
@@ -161,4 +162,5 @@ export function applyFillSeries(
   for (const s of chart.resolved.series)
     if (!s.isApplied) applySeriesFill(chart, s);
   applyLinkedBands(chart);
+  setTablePage(chart);
 }

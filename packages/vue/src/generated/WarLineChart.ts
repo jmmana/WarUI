@@ -16,6 +16,7 @@ import type {
   WarLineChartSeriesEmphasis,
   WarLineChartSize,
   WarLineChartStroke,
+  WarLineChartTheme,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -67,7 +68,7 @@ type NativeElement = HTMLElement & {
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | WarLineChartTheme;
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
@@ -141,7 +142,11 @@ export const WarLineChart = defineComponent({
     width: { type: null as unknown as PropType<WarLineChartSize | undefined> },
     height: { type: null as unknown as PropType<WarLineChartSize | undefined> },
     autoResize: { type: Boolean, default: undefined },
-    theme: { type: null as unknown as PropType<'auto' | 'light' | 'dark'> },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | WarLineChartTheme
+      >,
+    },
     label: String,
     accessibility: {
       type: null as unknown as PropType<WarLineChartAccessibility | undefined>,

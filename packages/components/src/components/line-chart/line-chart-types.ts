@@ -291,6 +291,7 @@ export type {
   WarLineChartA11y,
   WarLineChartDefaults,
   WarLineChartPlot,
+  WarLineChartTheme,
   WarLineChartLegend,
   WarLineChartBandPayload,
 } from './line-chart-fill-types.js';

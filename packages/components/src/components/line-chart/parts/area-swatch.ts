@@ -4,6 +4,7 @@ import type { Domain, ResolvedSeries } from '../line-chart-core.js';
 import type { LineArea } from '../features/line-chart-area.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import { resolveAreaPaint } from './area-paint.js';
+import { getThemedArea } from './area-theme.js';
 
 /** What a swatch shows, in words: its pattern, a gradient or a filled area. */
 function getFillName(chart: LineChartHost, a: LineArea): string {
@@ -32,7 +33,8 @@ export function renderFillSwatch(
       aria-hidden="true"
     ></span>`;
   const given = style === 'area' ? {} : (s.area ?? s.bands[0]?.paint ?? {});
-  const a: LineArea = { ...given, color: given.color ?? color };
+  const themed = getThemedArea(chart, s, given);
+  const a: LineArea = { ...themed, color: themed.color ?? color };
   const value = typeof a.threshold === 'object' ? a.threshold.value : 0;
   const dom = { min: value - 1, max: value + 1 } as Domain;
   const c = { gid: `swatch-${s.slot}`, dom, top: 0, ph: 12, pw: 24 };

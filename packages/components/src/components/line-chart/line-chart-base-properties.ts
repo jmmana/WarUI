@@ -5,6 +5,7 @@ import type {
   WarLineChartLegend,
   WarLineChartPlot,
   WarLineChartSeriesEmphasis,
+  WarLineChartTheme,
 } from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
@@ -75,7 +76,12 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
     width: { converter: sizeConverter },
     height: { converter: sizeConverter },
     autoResize: { attribute: 'auto-resize', type: Boolean },
-    theme: { reflect: true },
+    theme: {
+      reflect: true,
+      converter: {
+        toAttribute: (v?: WarLineChartTheme) => (v?.area ? v.mode : v),
+      },
+    },
     label: {},
     accessibility: { converter: jsonConverter },
     locale: {},
@@ -134,13 +140,13 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
   /** Focus on hover and tap: the opacities of the fills, and `war-series-focus`. */
   declare emphasis: WarLineChartSeriesEmphasis | undefined;
 
-  /** `enabled: false` hides the line at the active point. */
+  /** The line at the active point. */
   declare crosshair: WarLineChartCrosshair | undefined;
-  /** What fills become in forced colours or with `highContrast`. */
+  /** Fills in forced colours or high contrast. */
   declare a11y: WarLineChartA11y | undefined;
-  /** Values every series starts from, such as `area.opacity`. */
+  /** Series defaults: `area.opacity`. */
   declare defaults: WarLineChartDefaults | undefined;
-  /** `fillLayer: 'belowGrid'` puts the grid lines over the fills. */
+  /** Fill order. */
   declare plot: WarLineChartPlot | undefined;
 
   declare private dimmedIds: ReadonlySet<string> | undefined;
@@ -179,7 +185,7 @@ export class LineChartPropertiesBase extends LineChartSelectionBase {
 
   declare autoResize: boolean;
 
-  declare theme: 'auto' | 'light' | 'dark';
+  declare theme: 'auto' | 'light' | 'dark' | WarLineChartTheme;
 
   /** Accessible name. */
   declare label: string;

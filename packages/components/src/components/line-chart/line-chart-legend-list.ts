@@ -193,7 +193,7 @@ export function renderTable(
       </tr>
     </thead>
     <tbody>
-      ${chart.resolved.categories.map(
+      ${chart.resolved.categories.slice(0, chart.resolved.tableEnd).map(
         (c, i) =>
           html`<tr>
             <th scope="row">${c}</th>

@@ -19,6 +19,7 @@ import type {
   WarLineChartSeriesEmphasis,
   WarLineChartSize,
   WarLineChartStroke,
+  WarLineChartTheme,
   WarLineChartTooltip,
   WarLineChartXAxis,
   WarLineChartYAxis,
@@ -70,7 +71,7 @@ type NativeElement = HTMLElement & {
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | WarLineChartTheme;
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
@@ -162,7 +163,7 @@ export interface WarLineChartProps extends Omit<
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
-  theme?: 'auto' | 'light' | 'dark';
+  theme?: 'auto' | 'light' | 'dark' | WarLineChartTheme;
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;

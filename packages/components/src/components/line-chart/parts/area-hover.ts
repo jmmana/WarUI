@@ -40,12 +40,25 @@ function getBandPayload(
   };
 }
 
-/** `mean ± 2σ`, for a band computed or spread around a centre. */
-function getFormula(s: ResolvedSeries): string {
-  const band = s.bands.find((b) => b.compute);
-  if (!band || band.compute?.lowerSpreadKey) return '';
-  const k = band.compute!.multiplier ?? 1;
-  return ` [${band.compute?.centerKey ?? s.name} ± ${k === 1 ? '' : k}σ]`;
+/** The formula of a `compute` band and the values that went in at one point. */
+function getFormula(s: ResolvedSeries, datum: unknown): string {
+  const compute = s.bands.find((b) => b.compute)?.compute;
+  if (!compute) return '';
+  const { centerKey, spreadKey, lowerSpreadKey, upperSpreadKey } = compute;
+  const k = compute.multiplier ?? 1;
+  const times = k === 1 ? '' : String(k);
+  const center = centerKey ?? s.name;
+  const isSplit = Boolean(lowerSpreadKey ?? upperSpreadKey);
+  const formula = isSplit
+    ? `${center} +${times}${upperSpreadKey ?? spreadKey} −${times}${lowerSpreadKey ?? spreadKey}`
+    : `${center} ± ${times}σ`;
+  const keys = isSplit
+    ? [upperSpreadKey ?? spreadKey, lowerSpreadKey ?? spreadKey]
+    : [spreadKey];
+  const raw = [centerKey, ...keys].flatMap((key) =>
+    key ? [`${key} = ${toNumber(readField(datum, key)) ?? '—'}`] : [],
+  );
+  return ` [${[formula, ...raw].join(', ')}]`;
 }
 
 /** The value as the series writes it, and on which side of a threshold it is. */
@@ -99,7 +112,9 @@ export function getBandText(
   });
   // A range has no line: its bounds are the value.
   if (point.raw === null || (s.noLine && isRange))
-    return bounds.join(', ') || placeholder;
+    return bounds.length
+      ? bounds.join(', ') + getFormula(s, point.datum)
+      : placeholder;
   const value = getOwnText(chart, s, point.raw, write);
   const first = payload.intervals[0];
   if (first && s.bands[0]!.isLinked && bounds.length === 1)
@@ -109,7 +124,8 @@ export function getBandText(
       high: write(first.high),
     });
   return (
-    [value, ...bounds.map((range) => `(${range})`)].join(' ') + getFormula(s)
+    [value, ...bounds.map((range) => `(${range})`)].join(' ') +
+    getFormula(s, point.datum)
   );
 }
 

@@ -93,6 +93,12 @@ export interface WarLineChartDefaults {
   area?: { opacity?: number };
 }
 
+/** `theme` as an object: what fills take when their options say nothing. */
+export interface WarLineChartTheme {
+  mode?: 'auto' | 'light' | 'dark';
+  area?: { opacity?: number; colors?: string[] };
+}
+
 export interface WarLineChartPlot {
   fillLayer?: 'belowGrid' | 'aboveGrid';
 }

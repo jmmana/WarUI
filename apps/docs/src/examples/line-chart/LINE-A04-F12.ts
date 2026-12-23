@@ -3,7 +3,8 @@ import { lineChartExample, monthly } from '../../lib/line-chart-example.js';
 export default lineChartExample({
   featureId: 'LINE-A04-F12',
   title: 'Fill between two series',
-  description: 'Fill from one line to another.',
+  description:
+    'Fill from one line to another. A hidden target series makes the fill fall back to the baseline.',
   expectedBehavior: 'The area between net and cost is filled.',
   code: "  area: { fillTo: 'cost' },",
   props: {
