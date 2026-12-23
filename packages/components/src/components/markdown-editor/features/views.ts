@@ -9,6 +9,10 @@ export { renderPreviewNow } from '../markdown-editor-view-preview-update.js';
 export { markdownSplitStyles as styles } from '../markdown-editor-view-split.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
+export {
+  resolveSourceToPreview,
+  resolvePreviewToSource,
+} from '../markdown-editor-source-map.js';
 
 /** Brings the preview and the split panes up to date after an update. */
 export function renderPreview(

@@ -1,16 +1,22 @@
 /** The preview pane, the split divider and the preview's pointer handlers. */
 import { html, nothing } from 'lit';
 import { getMessage } from './markdown-editor-messages.js';
-import { getMinimumRatio, focusPane } from './markdown-editor-layout.js';
+import { focusPane } from './markdown-editor-layout.js';
+import {
+  getMinimumRatio,
+  handleDividerDown,
+  handleDividerKey,
+  handleDividerMove,
+  handleDividerUp,
+} from './markdown-editor-divider.js';
 import { getMarkdownEditorInternals } from './markdown-editor-internals.js';
-import { resolvePreviewToSource } from './markdown-editor-scroll.js';
+import { resolvePreviewToSource } from './markdown-editor-source-map.js';
 import { setSelection } from './markdown-editor-value.js';
 import { toggleTask } from './markdown-editor-task-toggle.js';
 import type { MarkdownEditorHost } from './markdown-editor-host.js';
 
 /** Renders the divider between the source and preview panes. */
 export function renderDivider(editor: MarkdownEditorHost, ratio: number) {
-  const internals = getMarkdownEditorInternals(editor);
   return html`<div
 part="divider"
 class="divider"
@@ -22,10 +28,10 @@ aria-valuemin=${Math.round(getMinimumRatio(editor) * 100)}
 aria-valuemax=${Math.round((1 - getMinimumRatio(editor)) * 100)}
 aria-label=${getMessage(editor, 'divider')}
 aria-disabled=${editor.disabled || !editor.resizable ? 'true' : nothing}
-@keydown=${internals.onDividerKey}
-@pointerdown=${internals.onDividerDown}
-@pointermove=${internals.onDividerMove}
-@pointerup=${internals.onDividerUp}
+@keydown=${(e: KeyboardEvent) => handleDividerKey(editor, e)}
+@pointerdown=${(e: PointerEvent) => handleDividerDown(editor, e)}
+@pointermove=${(e: PointerEvent) => handleDividerMove(editor, e)}
+@pointerup=${() => handleDividerUp(editor)}
 ></div>`;
 }
 
