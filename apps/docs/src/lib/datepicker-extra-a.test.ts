@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { WarDateTimePicker } from '@warlockcode/warui';
 import type { Example } from './examples.js';
 import { extraDemosA } from './datepicker-demos-extra-a.js';
@@ -56,4 +56,20 @@ test('hooks wrap the value and describe cells', async () => {
   expect(el.parseValue?.({ day: '2024-03-15' })).toBe('2024-03-15');
   const { el: cells } = await open('DATE-A10-F23');
   expect(cells.getCellDescription).toBeTypeOf('function');
+});
+
+test('continuous scroll examples work', async () => {
+  const flat = await open('DATE-A04-F22');
+  expect(flat.el.scrollMode).toBe(true);
+  await vi.waitFor(() =>
+    expect(flat.el.shadowRoot!.querySelector('[data-cell]')).not.toBeNull(),
+  );
+  expect(flat.el.shadowRoot!.querySelector('[part=next]')).toBeNull();
+  flat.target.remove();
+  const long = await open('DATE-A04-F23');
+  await vi.waitFor(() =>
+    expect(long.el.shadowRoot!.querySelector('[data-cell]')).not.toBeNull(),
+  );
+  expect(long.el.shadowRoot!.querySelectorAll('.month').length).toBeLessThan(6);
+  expect(long.el.scrollToMonth('2040-01-01')).toBe(false);
 });

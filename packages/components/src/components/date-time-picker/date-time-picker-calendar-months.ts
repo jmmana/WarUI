@@ -5,7 +5,7 @@ import type { DateTimePickerHost } from './date-time-picker-host.js';
 import { html, nothing } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { syncMonthList } from './scroll-month-list.js';
+import { handleListLeave, handleListScroll, syncMonthList } from './scroll-month-list.js';
 import { virtualWindow } from './range-more.js';
 import { getPanelCount, getScrollTotal, handleFirstMonth } from './date-time-picker-month-panels.js';
 import { handleHeaderText } from './date-time-picker-render-panel.js';
@@ -28,8 +28,7 @@ function renderListMonth(host: DateTimePickerHost, month: number, index: number,
 /** Executes renderScrollMonths for WarDateTimePicker. */
 export function renderScrollMonths(host: DateTimePickerHost) {
   const visible = Math.ceil(host.scrollViewport / host.monthPx) || 1;
-  const single = host.mode === 'date';
-  // In mode "date" a list longer than `scrollMonths` is always windowed.
+  const single = host.mode === 'date'; // there a list past `scrollMonths` is windowed
   const getWindow = () => {
     const total = getScrollTotal(host);
     return host.virtualize || (single && total > (host.scrollMonths || 12))
@@ -48,7 +47,7 @@ export function renderScrollMonths(host: DateTimePickerHost) {
   const p = wallParts((host.scrollBase ??= host.cursor));
   const total = getScrollTotal(host);
   const win = getWindow();
-  // There only the window is in the DOM, between two spacers.
+  // Mode "date": the window alone is in the DOM, between two spacers.
   const compact = single && win.end - win.start < total;
   const space = (months: number) =>
     html`<div style="flex:none;height:${months * host.monthPx}px"></div>`;
@@ -58,10 +57,14 @@ export function renderScrollMonths(host: DateTimePickerHost) {
     class="months"
     part="months"
     role="group"
+    aria-label=${single ? host.label || host.getUi('calendar', 'Calendar') : nothing}
     data-scroll
     data-sticky=${ifDefined(host.stickyMonthHeaders ? '' : undefined)}
     data-orientation="vertical"
-    @scroll=${host.onMonthsScroll}
+    @scroll=${(event: Event) => {
+      host.onMonthsScroll(event);
+      if (single) handleListScroll(host, event.currentTarget as Element);
+    }}
   >
     ${compact ? space(win.start) : nothing}
     ${repeat(
@@ -78,6 +81,7 @@ export function renderScrollMonths(host: DateTimePickerHost) {
 export function renderMonths(host: DateTimePickerHost) {
   if (host.scrollMode && host.view === 'day')
     return renderScrollMonths(host);
+  if (host.mode === 'date' && host.scrollBase !== undefined) handleListLeave(host);
   host.scrollBase = undefined;
   const count = getPanelCount(host);
   if (count === 1) return renderDays(host, host.cursor, false);
@@ -127,6 +131,8 @@ function isPastLimit(host: DateTimePickerHost, direction: 'previous' | 'next') {
 
 /** Renders the previous or next navigation button. */
 function renderNavButton(host: DateTimePickerHost, direction: 'previous' | 'next') {
+  // A scrolled list has no pages to step through.
+  if (host.scrollMode && host.mode === 'date' && host.view === 'day') return nothing;
   const unit = NAV_UNIT_LABELS[host.view];
   const isPrevious = direction === 'previous';
   const custom = isPrevious ? host.prevLabel : host.nextLabel;

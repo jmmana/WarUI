@@ -4,9 +4,10 @@
  */
 import { wallParts } from '@warlockcode/warui-core/datetime/zone';
 import type { DateTimePickerHost } from './date-time-picker-host.js';
+import { isoDay } from './day-rules.js';
 
-/** The cursor each picker was last drawn with. */
-const drawn = new WeakMap<DateTimePickerHost, number>();
+/** The cursor and the `min` and `max` each picker was last drawn with. */
+const drawn = new WeakMap<DateTimePickerHost, { cursor: number; limits: string }>();
 
 /** Counts months from year zero, to take differences. */
 function getMonthNumber(wall: number) {
@@ -32,13 +33,59 @@ function handlePopupWatch(host: DateTimePickerHost) {
 /** Scrolls the list to one of its months, once it is on screen. */
 function handleScrollToIndex(host: DateTimePickerHost, index: number) {
   host.scrollTopMonth = index;
-  void host.updateComplete.then(() =>
+  // A busy page may not have laid the list out yet: it cannot scroll until then.
+  const place = (frames: number) =>
     requestAnimationFrame(() => {
       const list = host.renderRoot.querySelector<HTMLElement>('.months[data-scroll]');
-      const height = list?.querySelector<HTMLElement>('.month')?.offsetHeight;
-      if (list) list.scrollTop = index * (height || host.monthPx);
-    }),
-  );
+      if (!list) return;
+      const height = list.querySelector<HTMLElement>('.month')?.offsetHeight;
+      list.scrollTop = index * (height || host.monthPx);
+      if (frames && index && list.scrollHeight <= list.clientHeight) place(frames - 1);
+    });
+  void host.updateComplete.then(() => place(60));
+}
+
+/** The pending report of each list, and what was last reported. */
+const reports = new WeakMap<DateTimePickerHost, { timer?: number; sent?: string }>();
+
+/**
+ * The first and last months on screen, from the scroll position: the month
+ * elements may still be those of the previous window.
+ */
+function getShownRange(host: DateTimePickerHost, list: Element) {
+  const base = wallParts(host.scrollBase ?? host.cursor);
+  const month = (pixel: number) =>
+    isoDay(Date.UTC(base.year, base.month - 1 + Math.floor(pixel / host.monthPx), 1));
+  const top = list.scrollTop;
+  return { first: month(top + 1), last: month(Math.max(top + 1, top + list.clientHeight - 1)) };
+}
+
+/** Reports the months on screen once scrolling has stopped. */
+export function handleListScroll(host: DateTimePickerHost, list: Element) {
+  const report = reports.get(host) ?? {};
+  reports.set(host, report);
+  clearTimeout(report.timer);
+  report.timer = window.setTimeout(() => {
+    const range = getShownRange(host, list);
+    const key = `${range.first} ${range.last}`;
+    if (key === report.sent) return;
+    report.sent = key;
+    host.emit('visible-range-change', range);
+  }, 150);
+}
+
+/**
+ * Back to paged months: the month the reader scrolled to stays on screen, unless
+ * the cursor's month is still among those in view.
+ */
+export function handleListLeave(host: DateTimePickerHost) {
+  const top = getMonthNumber(host.scrollBase!) + host.scrollTopMonth;
+  const inView = Math.ceil(host.scrollViewport / host.monthPx) || 1;
+  const ahead = getMonthNumber(host.cursor) - top;
+  if (ahead >= 0 && ahead < inView) return;
+  host.cursor = Date.UTC(Math.floor(top / 12), top % 12, 1);
+  // The header is already drawn with the old month.
+  void host.updateComplete.then(() => host.requestUpdate());
 }
 
 /**
@@ -49,9 +96,12 @@ export function syncMonthList(host: DateTimePickerHost, shown: (index: number) =
   handlePopupWatch(host);
   const { min, max } = host.model?.limits ?? {};
   const cursor = getMonthNumber(host.cursor);
-  const moved = drawn.get(host) !== host.cursor;
-  const fresh = host.scrollBase === undefined;
-  drawn.set(host, host.cursor);
+  const limits = `${String(min)} ${String(max)}`;
+  const before = drawn.get(host);
+  const moved = before?.cursor !== host.cursor;
+  // New limits start the list over.
+  const fresh = host.scrollBase === undefined || (!!before && before.limits !== limits);
+  drawn.set(host, { cursor: host.cursor, limits });
   if (fresh) host.scrollBase = min === undefined ? host.cursor : host.model!.toWall(min);
   // Without a `min`, going back past the first month moves the start.
   const back = !fresh && min === undefined && cursor < getMonthNumber(host.scrollBase!);
