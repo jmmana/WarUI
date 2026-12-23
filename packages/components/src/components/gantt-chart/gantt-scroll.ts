@@ -17,14 +17,22 @@ export const getTimeline = (host: WarGanttChart) =>
 export const getScroller = (host: WarGanttChart) =>
   getTimeline(host) ?? getElement(host, '.grid-scroll');
 
+// The position given to the follower pane, to tell its own scroll event apart.
+const echoes = new WeakMap<HTMLElement, number>();
+
 /** Gives the other pane the vertical scroll of the one that moved. */
 export function syncPanes(host: WarGanttChart, source: HTMLElement): void {
+  const echo = echoes.get(source);
+  echoes.delete(source);
+  // Writing that echo back would stop a scroll that is still moving (WebKit).
+  if (echo !== undefined && Math.abs(echo - source.scrollTop) < 1) return;
   const other =
     source.className === 'timeline-pane'
       ? getElement(host, '.grid-scroll')
       : getTimeline(host);
-  if (other && Math.abs(other.scrollTop - source.scrollTop) >= 1)
-    other.scrollTop = source.scrollTop;
+  if (!other || Math.abs(other.scrollTop - source.scrollTop) < 1) return;
+  other.scrollTop = source.scrollTop;
+  echoes.set(other, other.scrollTop);
 }
 
 /** Sets the vertical scroll of both panes at once. */

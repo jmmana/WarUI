@@ -21,6 +21,24 @@ public partial class WarGanttChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? MinZoomLevel { get; set; }
+    [Parameter] public JsonElement? MaxZoomLevel { get; set; }
+    [Parameter] public JsonElement? TimelineRange { get; set; }
+    [Parameter] public double? SplitterPosition { get; set; }
+    [Parameter] public JsonElement? SplitterUnit { get; set; }
+    [Parameter] public string? BaselineStartField { get; set; }
+    [Parameter] public string? BaselineEndField { get; set; }
+    [Parameter] public JsonElement? BaselinePosition { get; set; }
+    [Parameter] public JsonElement? BaselineStyle { get; set; }
+    [Parameter] public JsonElement? LinkTypes { get; set; }
+    [Parameter] public JsonElement? Scheduling { get; set; }
+    [Parameter] public JsonElement? Editing { get; set; }
+    [Parameter] public JsonElement? Virtualization { get; set; }
+    [Parameter] public JsonElement? OnReady { get; set; }
+    [Parameter] public JsonElement? OnZoomChange { get; set; }
+    [Parameter] public JsonElement? OnScheduleComplete { get; set; }
+    [Parameter] public JsonElement? OnVisibleRangeChange { get; set; }
+    [Parameter] public JsonElement? ZoomLevel { get; set; }
     [Parameter] public JsonElement? Tasks { get; set; }
     [Parameter] public JsonElement? Dependencies { get; set; }
     [Parameter] public JsonElement? Columns { get; set; }
@@ -29,7 +47,7 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public JsonElement? View { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public bool? AutoSchedule { get; set; }
-    [Parameter] public bool? CriticalPath { get; set; }
+    [Parameter] public JsonElement? CriticalPath { get; set; }
     [Parameter] public bool? ShowBaseline { get; set; }
     [Parameter] public JsonElement? NonWorkingDays { get; set; }
     [Parameter] public JsonElement? Holidays { get; set; }
@@ -59,15 +77,22 @@ public partial class WarGanttChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDependencyRemove { get; set; }
     [Parameter] public EventCallback<WarGanttChartTaskToggleDetail> OnTaskToggle { get; set; }
     [Parameter] public EventCallback<WarGanttChartTaskSelectDetail> OnTaskSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskDragStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskDrag { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTaskDragEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCriticalPathChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDirectionChange { get; set; }
     [Parameter] public EventCallback<WarGanttChartScaleChangeDetail> OnScaleChange { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["splitter-position"] = SplitterPosition,
+        ["baseline-start-field"] = BaselineStartField,
+        ["baseline-end-field"] = BaselineEndField,
         ["zoom"] = Zoom,
         ["readonly"] = Readonly,
         ["auto-schedule"] = AutoSchedule,
-        ["critical-path"] = CriticalPath,
         ["show-baseline"] = ShowBaseline,
         ["first-day-of-week"] = FirstDayOfWeek,
         ["table-width"] = TableWidth,
@@ -101,6 +126,11 @@ public partial class WarGanttChart : IAsyncDisposable
                 ["war-dependency-remove"] = nameof(ReceiveOnDependencyRemove),
                 ["war-task-toggle"] = nameof(ReceiveOnTaskToggle),
                 ["war-task-select"] = nameof(ReceiveOnTaskSelect),
+                ["war-task-drag-start"] = nameof(ReceiveOnTaskDragStart),
+                ["war-task-drag"] = nameof(ReceiveOnTaskDrag),
+                ["war-task-drag-end"] = nameof(ReceiveOnTaskDragEnd),
+                ["war-critical-path-change"] = nameof(ReceiveOnCriticalPathChange),
+                ["war-direction-change"] = nameof(ReceiveOnDirectionChange),
                 ["war-scale-change"] = nameof(ReceiveOnScaleChange),
             });
         }
@@ -108,6 +138,24 @@ public partial class WarGanttChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["minZoomLevel"] = MinZoomLevel,
+            ["maxZoomLevel"] = MaxZoomLevel,
+            ["timelineRange"] = TimelineRange,
+            ["splitterPosition"] = SplitterPosition,
+            ["splitterUnit"] = SplitterUnit,
+            ["baselineStartField"] = BaselineStartField,
+            ["baselineEndField"] = BaselineEndField,
+            ["baselinePosition"] = BaselinePosition,
+            ["baselineStyle"] = BaselineStyle,
+            ["linkTypes"] = LinkTypes,
+            ["scheduling"] = Scheduling,
+            ["editing"] = Editing,
+            ["virtualization"] = Virtualization,
+            ["onReady"] = OnReady,
+            ["onZoomChange"] = OnZoomChange,
+            ["onScheduleComplete"] = OnScheduleComplete,
+            ["onVisibleRangeChange"] = OnVisibleRangeChange,
+            ["zoomLevel"] = ZoomLevel,
             ["tasks"] = Tasks,
             ["dependencies"] = Dependencies,
             ["columns"] = Columns,
@@ -197,6 +245,36 @@ public partial class WarGanttChart : IAsyncDisposable
     public async Task ReceiveOnTaskSelect(WarGanttChartTaskSelectDetail detail)
     {
         await OnTaskSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskDragStart(JsonElement detail)
+    {
+        await OnTaskDragStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskDrag(JsonElement detail)
+    {
+        await OnTaskDrag.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTaskDragEnd(JsonElement detail)
+    {
+        await OnTaskDragEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCriticalPathChange(JsonElement detail)
+    {
+        await OnCriticalPathChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDirectionChange(JsonElement detail)
+    {
+        await OnDirectionChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

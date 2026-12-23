@@ -10,18 +10,50 @@ import {
 } from '@angular/core';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGanttBaselinePosition,
+  WarGanttBaselineStyle,
   WarGanttColumn,
+  WarGanttCriticalDetail,
+  WarGanttCriticalPathOptions,
   WarGanttDependency,
   WarGanttDependencyDetail,
+  WarGanttDragDetail,
+  WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLinkType,
   WarGanttOutlineDetail,
   WarGanttScale,
+  WarGanttScheduleDetail,
+  WarGanttSchedulingOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
+  WarGanttTimelineRange,
   WarGanttView,
+  WarGanttVirtualizationOptions,
+  WarGanttVisibleRange,
+  WarGanttZoomDetail,
+  WarGanttZoomLevel,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  minZoomLevel?: WarGanttZoomLevel | '';
+  maxZoomLevel?: WarGanttZoomLevel | '';
+  timelineRange?: WarGanttTimelineRange | undefined;
+  splitterPosition?: number;
+  splitterUnit?: 'px' | '%';
+  baselineStartField?: string;
+  baselineEndField?: string;
+  baselinePosition?: WarGanttBaselinePosition;
+  baselineStyle?: WarGanttBaselineStyle;
+  linkTypes?: readonly WarGanttLinkType[];
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -30,7 +62,7 @@ type NativeElement = HTMLElement & {
   view?: WarGanttView;
   readonly?: boolean;
   autoSchedule?: boolean;
-  criticalPath?: boolean;
+  criticalPath?: boolean | WarGanttCriticalPathOptions;
   showBaseline?: boolean;
   nonWorkingDays?: readonly number[];
   holidays?: readonly string[];
@@ -70,6 +102,11 @@ type NativeElement = HTMLElement & {
       (war-dependency-remove)="handleonDependencyRemove($event)"
       (war-task-toggle)="handleonTaskToggle($event)"
       (war-task-select)="handleonTaskSelect($event)"
+      (war-task-drag-start)="handleonTaskDragStart($event)"
+      (war-task-drag)="handleonTaskDrag($event)"
+      (war-task-drag-end)="handleonTaskDragEnd($event)"
+      (war-critical-path-change)="handleonCriticalPathChange($event)"
+      (war-direction-change)="handleonDirectionChange($event)"
       (war-scale-change)="handleonScaleChange($event)"
     >
       <ng-content select="[slot='toolbar']"></ng-content>
@@ -77,6 +114,30 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarGanttChart {
+  readonly minZoomLevel = input<WarGanttZoomLevel | ''>();
+  readonly maxZoomLevel = input<WarGanttZoomLevel | ''>();
+  readonly timelineRange = input<WarGanttTimelineRange | undefined>();
+  readonly splitterPosition = input<number>();
+  readonly splitterUnit = input<'px' | '%'>();
+  readonly baselineStartField = input<string>();
+  readonly baselineEndField = input<string>();
+  readonly baselinePosition = input<WarGanttBaselinePosition>();
+  readonly baselineStyle = input<WarGanttBaselineStyle>();
+  readonly linkTypes = input<readonly WarGanttLinkType[]>();
+  readonly scheduling = input<WarGanttSchedulingOptions | undefined>();
+  readonly editing = input<WarGanttEditingOptions | undefined>();
+  readonly virtualization = input<WarGanttVirtualizationOptions | undefined>();
+  readonly onReady = input<(() => void) | undefined>();
+  readonly onZoomChange = input<
+    ((detail: WarGanttZoomDetail) => void) | undefined
+  >();
+  readonly onScheduleComplete = input<
+    ((detail: WarGanttScheduleDetail) => void) | undefined
+  >();
+  readonly onVisibleRangeChange = input<
+    ((range: WarGanttVisibleRange) => void) | undefined
+  >();
+  readonly zoomLevel = input<WarGanttZoomLevel>();
   readonly tasks = input<readonly WarGanttTask[]>();
   readonly dependencies = input<readonly WarGanttDependency[]>();
   readonly columns = input<readonly WarGanttColumn[]>();
@@ -85,7 +146,7 @@ export class WarGanttChart {
   readonly view = input<WarGanttView>();
   readonly readonly = input<boolean>();
   readonly autoSchedule = input<boolean>();
-  readonly criticalPath = input<boolean>();
+  readonly criticalPath = input<boolean | WarGanttCriticalPathOptions>();
   readonly showBaseline = input<boolean>();
   readonly nonWorkingDays = input<readonly number[]>();
   readonly holidays = input<readonly string[]>();
@@ -117,6 +178,12 @@ export class WarGanttChart {
   readonly taskToggle =
     output<CustomEvent<{ id: string; expanded: boolean }>>();
   readonly taskSelect = output<CustomEvent<{ id: string }>>();
+  readonly taskDragStart = output<CustomEvent<WarGanttDragDetail>>();
+  readonly taskDrag = output<CustomEvent<WarGanttDragDetail>>();
+  readonly taskDragEnd = output<CustomEvent<WarGanttDragDetail>>();
+  readonly criticalPathChange = output<CustomEvent<WarGanttCriticalDetail>>();
+  readonly directionChange =
+    output<CustomEvent<{ direction: 'ltr' | 'rtl' }>>();
   readonly scaleChange = output<CustomEvent<{ scale: string; zoom: number }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -125,6 +192,24 @@ export class WarGanttChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'minZoomLevel', this.minZoomLevel());
+      syncProp(control, 'maxZoomLevel', this.maxZoomLevel());
+      syncProp(control, 'timelineRange', this.timelineRange());
+      syncProp(control, 'splitterPosition', this.splitterPosition());
+      syncProp(control, 'splitterUnit', this.splitterUnit());
+      syncProp(control, 'baselineStartField', this.baselineStartField());
+      syncProp(control, 'baselineEndField', this.baselineEndField());
+      syncProp(control, 'baselinePosition', this.baselinePosition());
+      syncProp(control, 'baselineStyle', this.baselineStyle());
+      syncProp(control, 'linkTypes', this.linkTypes());
+      syncProp(control, 'scheduling', this.scheduling());
+      syncProp(control, 'editing', this.editing());
+      syncProp(control, 'virtualization', this.virtualization());
+      syncProp(control, 'onReady', this.onReady());
+      syncProp(control, 'onZoomChange', this.onZoomChange());
+      syncProp(control, 'onScheduleComplete', this.onScheduleComplete());
+      syncProp(control, 'onVisibleRangeChange', this.onVisibleRangeChange());
+      syncProp(control, 'zoomLevel', this.zoomLevel());
       syncProp(control, 'tasks', this.tasks());
       syncProp(control, 'dependencies', this.dependencies());
       syncProp(control, 'columns', this.columns());
@@ -214,6 +299,36 @@ export class WarGanttChart {
     const customEvent = event as CustomEvent<{ id: string }>;
 
     this.taskSelect.emit(customEvent);
+  }
+
+  protected handleonTaskDragStart(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttDragDetail>;
+
+    this.taskDragStart.emit(customEvent);
+  }
+
+  protected handleonTaskDrag(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttDragDetail>;
+
+    this.taskDrag.emit(customEvent);
+  }
+
+  protected handleonTaskDragEnd(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttDragDetail>;
+
+    this.taskDragEnd.emit(customEvent);
+  }
+
+  protected handleonCriticalPathChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarGanttCriticalDetail>;
+
+    this.criticalPathChange.emit(customEvent);
+  }
+
+  protected handleonDirectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ direction: 'ltr' | 'rtl' }>;
+
+    this.directionChange.emit(customEvent);
   }
 
   protected handleonScaleChange(event: Event): void {

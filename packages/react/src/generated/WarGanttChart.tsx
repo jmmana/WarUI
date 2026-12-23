@@ -3,15 +3,29 @@
 import '@warlockcode/warui/components/gantt-chart/war-gantt-chart';
 import { syncProp } from '@warlockcode/warui-core/sync-prop';
 import type {
+  WarGanttBaselinePosition,
+  WarGanttBaselineStyle,
   WarGanttColumn,
+  WarGanttCriticalDetail,
+  WarGanttCriticalPathOptions,
   WarGanttDependency,
   WarGanttDependencyDetail,
+  WarGanttDragDetail,
+  WarGanttEditingOptions,
   WarGanttHistoryDetail,
+  WarGanttLinkType,
   WarGanttOutlineDetail,
   WarGanttScale,
+  WarGanttScheduleDetail,
+  WarGanttSchedulingOptions,
   WarGanttTask,
   WarGanttTaskChangeDetail,
+  WarGanttTimelineRange,
   WarGanttView,
+  WarGanttVirtualizationOptions,
+  WarGanttVisibleRange,
+  WarGanttZoomDetail,
+  WarGanttZoomLevel,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -24,6 +38,24 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  minZoomLevel?: WarGanttZoomLevel | '';
+  maxZoomLevel?: WarGanttZoomLevel | '';
+  timelineRange?: WarGanttTimelineRange | undefined;
+  splitterPosition?: number;
+  splitterUnit?: 'px' | '%';
+  baselineStartField?: string;
+  baselineEndField?: string;
+  baselinePosition?: WarGanttBaselinePosition;
+  baselineStyle?: WarGanttBaselineStyle;
+  linkTypes?: readonly WarGanttLinkType[];
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -32,7 +64,7 @@ type NativeElement = HTMLElement & {
   view?: WarGanttView;
   readonly?: boolean;
   autoSchedule?: boolean;
-  criticalPath?: boolean;
+  criticalPath?: boolean | WarGanttCriticalPathOptions;
   showBaseline?: boolean;
   nonWorkingDays?: readonly number[];
   holidays?: readonly string[];
@@ -56,6 +88,24 @@ type NativeElement = HTMLElement & {
 
 export interface WarGanttChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'minZoomLevel'
+  | 'maxZoomLevel'
+  | 'timelineRange'
+  | 'splitterPosition'
+  | 'splitterUnit'
+  | 'baselineStartField'
+  | 'baselineEndField'
+  | 'baselinePosition'
+  | 'baselineStyle'
+  | 'linkTypes'
+  | 'scheduling'
+  | 'editing'
+  | 'virtualization'
+  | 'onReady'
+  | 'onZoomChange'
+  | 'onScheduleComplete'
+  | 'onVisibleRangeChange'
+  | 'zoomLevel'
   | 'tasks'
   | 'dependencies'
   | 'columns'
@@ -94,9 +144,32 @@ export interface WarGanttChartProps extends Omit<
   | 'onDependencyRemove'
   | 'onTaskToggle'
   | 'onTaskSelect'
+  | 'onTaskDragStart'
+  | 'onTaskDrag'
+  | 'onTaskDragEnd'
+  | 'onCriticalPathChange'
+  | 'onDirectionChange'
   | 'onScaleChange'
   | 'toolbarContent'
 > {
+  minZoomLevel?: WarGanttZoomLevel | '';
+  maxZoomLevel?: WarGanttZoomLevel | '';
+  timelineRange?: WarGanttTimelineRange | undefined;
+  splitterPosition?: number;
+  splitterUnit?: 'px' | '%';
+  baselineStartField?: string;
+  baselineEndField?: string;
+  baselinePosition?: WarGanttBaselinePosition;
+  baselineStyle?: WarGanttBaselineStyle;
+  linkTypes?: readonly WarGanttLinkType[];
+  scheduling?: WarGanttSchedulingOptions | undefined;
+  editing?: WarGanttEditingOptions | undefined;
+  virtualization?: WarGanttVirtualizationOptions | undefined;
+  onReady?: (() => void) | undefined;
+  onZoomChange?: ((detail: WarGanttZoomDetail) => void) | undefined;
+  onScheduleComplete?: ((detail: WarGanttScheduleDetail) => void) | undefined;
+  onVisibleRangeChange?: ((range: WarGanttVisibleRange) => void) | undefined;
+  zoomLevel?: WarGanttZoomLevel;
   tasks?: readonly WarGanttTask[];
   dependencies?: readonly WarGanttDependency[];
   columns?: readonly WarGanttColumn[];
@@ -105,7 +178,7 @@ export interface WarGanttChartProps extends Omit<
   view?: WarGanttView;
   readonly?: boolean;
   autoSchedule?: boolean;
-  criticalPath?: boolean;
+  criticalPath?: boolean | WarGanttCriticalPathOptions;
   showBaseline?: boolean;
   nonWorkingDays?: readonly number[];
   holidays?: readonly string[];
@@ -139,6 +212,13 @@ export interface WarGanttChartProps extends Omit<
     event: CustomEvent<{ id: string; expanded: boolean }>,
   ) => void;
   onTaskSelect?: (event: CustomEvent<{ id: string }>) => void;
+  onTaskDragStart?: (event: CustomEvent<WarGanttDragDetail>) => void;
+  onTaskDrag?: (event: CustomEvent<WarGanttDragDetail>) => void;
+  onTaskDragEnd?: (event: CustomEvent<WarGanttDragDetail>) => void;
+  onCriticalPathChange?: (event: CustomEvent<WarGanttCriticalDetail>) => void;
+  onDirectionChange?: (
+    event: CustomEvent<{ direction: 'ltr' | 'rtl' }>,
+  ) => void;
   onScaleChange?: (event: CustomEvent<{ scale: string; zoom: number }>) => void;
   toolbarContent?: ReactNode;
 }
@@ -146,6 +226,24 @@ export interface WarGanttChartProps extends Omit<
 export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
   function WarGanttChart(
     {
+      minZoomLevel,
+      maxZoomLevel,
+      timelineRange,
+      splitterPosition,
+      splitterUnit,
+      baselineStartField,
+      baselineEndField,
+      baselinePosition,
+      baselineStyle,
+      linkTypes,
+      scheduling,
+      editing,
+      virtualization,
+      onReady,
+      onZoomChange,
+      onScheduleComplete,
+      onVisibleRangeChange,
+      zoomLevel,
       tasks,
       dependencies,
       columns,
@@ -184,6 +282,11 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
       onDependencyRemove,
       onTaskToggle,
       onTaskSelect,
+      onTaskDragStart,
+      onTaskDrag,
+      onTaskDragEnd,
+      onCriticalPathChange,
+      onDirectionChange,
       onScaleChange,
       toolbarContent,
       children,
@@ -197,6 +300,24 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'minZoomLevel', minZoomLevel);
+      syncProp(node, 'maxZoomLevel', maxZoomLevel);
+      syncProp(node, 'timelineRange', timelineRange);
+      syncProp(node, 'splitterPosition', splitterPosition);
+      syncProp(node, 'splitterUnit', splitterUnit);
+      syncProp(node, 'baselineStartField', baselineStartField);
+      syncProp(node, 'baselineEndField', baselineEndField);
+      syncProp(node, 'baselinePosition', baselinePosition);
+      syncProp(node, 'baselineStyle', baselineStyle);
+      syncProp(node, 'linkTypes', linkTypes);
+      syncProp(node, 'scheduling', scheduling);
+      syncProp(node, 'editing', editing);
+      syncProp(node, 'virtualization', virtualization);
+      syncProp(node, 'onReady', onReady);
+      syncProp(node, 'onZoomChange', onZoomChange);
+      syncProp(node, 'onScheduleComplete', onScheduleComplete);
+      syncProp(node, 'onVisibleRangeChange', onVisibleRangeChange);
+      syncProp(node, 'zoomLevel', zoomLevel);
       syncProp(node, 'tasks', tasks);
       syncProp(node, 'dependencies', dependencies);
       syncProp(node, 'columns', columns);
@@ -267,6 +388,29 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
         onTaskSelect?.(event as CustomEvent<{ id: string }>);
       };
       node.addEventListener('war-task-select', handleonTaskSelect);
+      const handleonTaskDragStart = (event: Event) => {
+        onTaskDragStart?.(event as CustomEvent<WarGanttDragDetail>);
+      };
+      node.addEventListener('war-task-drag-start', handleonTaskDragStart);
+      const handleonTaskDrag = (event: Event) => {
+        onTaskDrag?.(event as CustomEvent<WarGanttDragDetail>);
+      };
+      node.addEventListener('war-task-drag', handleonTaskDrag);
+      const handleonTaskDragEnd = (event: Event) => {
+        onTaskDragEnd?.(event as CustomEvent<WarGanttDragDetail>);
+      };
+      node.addEventListener('war-task-drag-end', handleonTaskDragEnd);
+      const handleonCriticalPathChange = (event: Event) => {
+        onCriticalPathChange?.(event as CustomEvent<WarGanttCriticalDetail>);
+      };
+      node.addEventListener(
+        'war-critical-path-change',
+        handleonCriticalPathChange,
+      );
+      const handleonDirectionChange = (event: Event) => {
+        onDirectionChange?.(event as CustomEvent<{ direction: 'ltr' | 'rtl' }>);
+      };
+      node.addEventListener('war-direction-change', handleonDirectionChange);
       const handleonScaleChange = (event: Event) => {
         onScaleChange?.(event as CustomEvent<{ scale: string; zoom: number }>);
       };
@@ -285,6 +429,17 @@ export const WarGanttChart = forwardRef<HTMLElement, WarGanttChartProps>(
         );
         node.removeEventListener('war-task-toggle', handleonTaskToggle);
         node.removeEventListener('war-task-select', handleonTaskSelect);
+        node.removeEventListener('war-task-drag-start', handleonTaskDragStart);
+        node.removeEventListener('war-task-drag', handleonTaskDrag);
+        node.removeEventListener('war-task-drag-end', handleonTaskDragEnd);
+        node.removeEventListener(
+          'war-critical-path-change',
+          handleonCriticalPathChange,
+        );
+        node.removeEventListener(
+          'war-direction-change',
+          handleonDirectionChange,
+        );
         node.removeEventListener('war-scale-change', handleonScaleChange);
       };
     });

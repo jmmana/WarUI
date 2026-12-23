@@ -1,5 +1,4 @@
 import { DAY_WIDTH } from '@warlockcode/warui-core/gantt/scale';
-import type { GanttLinkType } from '@warlockcode/warui-core/gantt/types';
 import { getClosestLevel, ZOOM_LEVELS } from './gantt-levels.js';
 import type {
   WarGanttBaselinePosition,
@@ -14,6 +13,7 @@ import type {
   WarGanttZoomDetail,
   WarGanttZoomLevel,
 } from './gantt-option-types.js';
+import type { WarGanttLinkType } from './gantt-types.js';
 import { GanttProperties } from './gantt-properties.js';
 
 /** Zoom, baselines, links, scheduling, editing, direction and callbacks. */
@@ -55,7 +55,7 @@ export class GanttOptionProperties extends GanttProperties {
   declare baselinePosition: WarGanttBaselinePosition;
   declare baselineStyle: WarGanttBaselineStyle;
   /** Kinds of link the user can create. */
-  declare linkTypes: readonly GanttLinkType[];
+  declare linkTypes: readonly WarGanttLinkType[];
   declare scheduling: WarGanttSchedulingOptions | undefined;
   declare editing: WarGanttEditingOptions | undefined;
   declare virtualization: WarGanttVirtualizationOptions | undefined;
