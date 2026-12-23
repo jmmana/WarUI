@@ -3,7 +3,7 @@ import { type Shape, type Scene, type WarSparklineThreshold, type Series, type W
 import { renderPie, renderBullet, thresholdList, trendDirection, trendColor, renderMarkers } from './sparkline-shapes.js';
 import { getSparklineHost } from './sparkline-host.js';
 import { renderCartesian } from './sparkline-cartesian.js';
-import { problem, detail, pointText, triggers, placeTip, fitTip, say, getPointAt } from './sparkline-tooltip.js';
+import { problem, detail, pointText, triggers, placeTip, say, getPointAt } from './sparkline-tooltip.js';
 import { groups } from './sparkline-constants.js';
 import { nearest, engage, leave, onMove, onDown, onUp, onClick, onKey, showTable, play, stop } from './sparkline-interaction.js';
 import { getSummary, summaryText, formatCount, setMessages } from './sparkline-locale.js';
@@ -12,6 +12,8 @@ import { type WarSparklineMessages } from './sparkline-messages.js';
 import { getToken, setTheme, exportTheme, importTheme, resolvedTheme, themeChanged, applyTokens } from './sparkline-theme.js';
 import { whenIdle, checksum, getMetrics, willUpdate } from './sparkline-scene.js';
 import { type PropertyValues } from 'lit';
+import { featureModule } from '../../base/features.js';
+import type * as Tooltip from './features/tooltip.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
 import { usesCanvas, paint, renderShapes } from './sparkline-render.js';
 import { SparklineBaseBehavior1 } from './sparkline-base-behavior-1.js';
@@ -68,7 +70,7 @@ export class SparklineBaseBehavior2 extends SparklineBaseBehavior1 {
   protected placeTip(): void { placeTip(getSparklineHost(this)); }
 
   /** Keeps the rendered tooltip inside the viewport or the boundary element. */
-  protected fitTip(): void { fitTip(getSparklineHost(this)); }
+  protected fitTip(): void { featureModule<typeof Tooltip>(this, 'tooltip')?.fitTip(getSparklineHost(this)); }
 
   protected say(index: number): void { say(getSparklineHost(this), index); }
 
