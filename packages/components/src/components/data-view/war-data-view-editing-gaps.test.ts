@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './war-data-view.js';
+import type { WarDataView } from './war-data-view.js';
+
+type Item = { id: string | number; name: string; due?: Date };
+
+async function make(editing: Record<string, unknown>, extra: Record<string, unknown> = {}): Promise<WarDataView> {
+  // happy-dom cannot read the focus of a second list once the first one took it.
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+  const element = document.createElement('war-data-view') as WarDataView;
+  Object.assign(element, {
+    keyField: 'id',
+    fieldMap: { title: 'name' },
+    data: Array.from({ length: 4 }, (_, id) => ({ id, name: `Item ${id}`, due: new Date(2026, 0, 1) })),
+    editing: { editableFields: ['name'], ...editing },
+    ...extra,
+  });
+  document.body.append(element);
+  await vi.waitFor(() => expect(element.shadowRoot!.querySelectorAll('[data-war-row]').length).toBeGreaterThan(0), { timeout: 5000 });
+  return element;
+}
+
+const q = <T extends HTMLElement = HTMLElement>(element: WarDataView, selector: string) =>
+  element.shadowRoot!.querySelector<T>(selector);
+const type = (element: WarDataView, selector: string, value: string): void => {
+  const input = q<HTMLInputElement>(element, selector)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+const item = (element: WarDataView, id: number) => element.getItemByKey(id) as Item;
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe('editing against the whole list of the specification', () => {
+  it('holds the commit for a promise from validators and aborts the superseded check', async () => {
+    const answers: ((text: string | undefined) => void)[] = [];
+    const signals: AbortSignal[] = [];
+    const validate = (_: unknown, __: unknown, signal?: AbortSignal) => {
+      signals.push(signal!);
+      return new Promise<string | undefined>((resolve) => answers.push(resolve));
+    };
+    const element = await make({ validators: { name: { validate } } });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Taken');
+    expect(element.commitEdit().ok).toBe(false);
+    expect(item(element, 1).name).toBe('Item 1');
+    answers.at(-1)!('Name is taken');
+    await vi.waitFor(() => expect(q(element, '[part="editor-error"]')?.textContent?.trim()).toBe('Name is taken'));
+    expect(signals[0]!.aborted).toBe(true);
+    type(element, '[part="editor-input"]', 'Free');
+    element.commitEdit();
+    answers.at(-1)!(undefined);
+    await vi.waitFor(() => expect(item(element, 1).name).toBe('Free'));
+  });
+
+  it('counts an equal date as no change only with compareByValue', async () => {
+    for (const compareByValue of [false, true]) {
+      const element = await make({
+        compareByValue,
+        editMode: 'dialog',
+        editorTemplate: ({ draft, save }: { draft: Item; save: () => void }) => {
+          draft.due = new Date(2026, 0, 1);
+          queueMicrotask(save);
+          return 'x';
+        },
+        formFields: ['due'],
+      });
+      const committed = vi.fn<(event: CustomEvent<{ changed: boolean }>) => void>();
+      element.addEventListener('war-edit-commit', committed as never);
+      element.openEditor(0);
+      await vi.waitFor(() => expect(committed).toHaveBeenCalled());
+      expect(committed.mock.calls[0]![0].detail.changed).toBe(!compareByValue);
+      element.remove();
+    }
+  });
+
+  it('asks before a changed popup is cancelled, only with confirmDiscard', async () => {
+    const element = await make({ editMode: 'popup', confirmDiscard: true });
+    element.openEditor(1);
+    await element.updateComplete;
+    type(element, '[part="edit-form"] input', 'Changed');
+    q(element, '[data-cancel]')!.click();
+    await element.updateComplete;
+    expect(q(element, '[part="editor-discard"]')).not.toBeNull();
+    q(element, '[data-keep]')!.click();
+    await element.updateComplete;
+    expect(q(element, '[part="editor-discard"]')).toBeNull();
+    q(element, '[data-cancel]')!.click();
+    await element.updateComplete;
+    q(element, '[data-discard]')!.click();
+    await element.updateComplete;
+    expect(q(element, '[part="edit-form"]')).toBeNull();
+    expect(item(element, 1).name).toBe('Item 1');
+  });
+
+  it('says that a form panel cannot edit several items and leads back to the list', async () => {
+    const element = await make({ editMode: 'form' }, { selectedKeys: [1, 2] });
+    element.openEditor(1);
+    await element.updateComplete;
+    expect(q(element, '[part="editor-multi"]')).not.toBeNull();
+    expect(q(element, '[part="edit-form"] input')).toBeNull();
+    expect(q(element, '[data-to-list]')).not.toBeNull();
+  });
+
+  it('turns to the page of a new item', async () => {
+    const element = await make({ newItemPosition: 'bottom' }, { paging: { pageSize: 2 } });
+    const key = element.addItem({ name: 'New' });
+    expect(key).not.toBeNull();
+    await vi.waitFor(() => expect(q(element, `[data-war-row][data-key="${String(key)}"] input`)).not.toBeNull());
+    expect(element.getPageInfo()!.page).toBe(3);
+  });
+
+  it('opens the field of an entry of the batch error summary', async () => {
+    const element = await make({ batchEdit: true, validators: { name: { minLength: 9 } } });
+    element.beginEdit(1, 'name');
+    await element.updateComplete;
+    type(element, '[part="editor-input"]', 'Long enough name');
+    element.commitEdit();
+    element.editing = { ...element.editing!, validators: { name: { minLength: 30 } } };
+    expect(await element.saveChanges()).toBe(false);
+    await element.updateComplete;
+    element.cancelEdit();
+    q(element, '[part="batch-errors"] button')!.click();
+    await element.updateComplete;
+    expect(q(element, '[part="editor-input"]')).not.toBeNull();
+  });
+
+  it('picks the target of the transfer key with three views, only when asked', async () => {
+    const make3 = async (chooseTransferTarget: boolean) => {
+      const views: WarDataView[] = [];
+      for (const name of ['a', 'b', 'c'])
+        views.push(
+          await make({}, { id: name, reorderable: true, reorderOptions: { dragGroup: `g${String(chooseTransferTarget)}`, viewName: name, chooseTransferTarget } }),
+        );
+      return views;
+    };
+    for (const choose of [false, true]) {
+      const [a, b, c] = await make3(choose);
+      const moved: string[] = [];
+      for (const view of [b!, c!]) view.addEventListener('war-item-receive', () => moved.push(view.id));
+      const row = q(a!, '[data-war-row][data-key="0"]')!;
+      const press = (shiftKey: boolean) =>
+        row.dispatchEvent(new KeyboardEvent('keydown', { key: shiftKey ? 'M' : 'm', shiftKey, bubbles: true, composed: true }));
+      if (choose) {
+        press(true);
+        expect(moved).toEqual([]);
+        // The other views already hold the same ids.
+        c!.reorderOptions = { ...c!.reorderOptions, allowDuplicates: true };
+        press(false);
+        expect(moved).toEqual(['c']);
+      } else {
+        b!.reorderOptions = { ...b!.reorderOptions, allowDuplicates: true };
+        press(true);
+        expect(moved).toEqual(['b']);
+      }
+      document.body.replaceChildren();
+    }
+  });
+});

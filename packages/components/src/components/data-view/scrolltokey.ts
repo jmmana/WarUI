@@ -106,10 +106,11 @@ async function handleScrollToItem(
   dataViewFeatures.announceScroll?.(host, text);
 }
 
-/** Scrolls to an item by key, turning to its page; false when it is not there. */
+/** Scrolls to an item by key, turning to its page, and focuses it; false when it is not there. */
 async function handleScrollToKey(host: KeyHost, key: Key): Promise<boolean> {
   try {
     await handleScrollToItem(host, key);
+    (host as unknown as HTMLElement).shadowRoot?.querySelector<HTMLElement>(`[data-war-row][data-key="${String(key)}"]`)?.focus();
     return true;
   } catch {
     return false;

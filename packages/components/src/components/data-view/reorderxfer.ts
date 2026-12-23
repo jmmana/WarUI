@@ -1,4 +1,5 @@
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { getTransferTarget } from './reordertarget.js';
 import type { ReorderHost, WarDataViewDrop } from './reorder.js';
 
 type Key = string | number;
@@ -254,11 +255,8 @@ function applyTransfer(
   return true;
 }
 
-/** Keyboard transfer: key sends the focused item to the next view. */
-function handleTransferKeydown(
-  host: ReorderHost,
-  event: KeyboardEvent,
-): boolean {
+/** Keyboard transfer: key sends the focused item to the next or the picked view. */
+function handleTransferKeydown(host: ReorderHost, event: KeyboardEvent): boolean {
   const options = host.reorderOptions;
   if (
     !host.reorderable ||
@@ -279,8 +277,8 @@ function handleTransferKeydown(
   ] as Key | undefined;
   if (key === undefined) return false;
   const group = members(host);
-  const next = group[(group.indexOf(host) + 1) % group.length];
-  if (!next || next === host || !accepts(host, next)) return false;
+  const next = getTransferTarget(host, group, event, nameOf);
+  if (!next || next === host || !accepts(host, next)) return next === null;
   event.preventDefault();
   event.stopPropagation();
   const carried = dataViewFeatures.dragKeys?.(host as never, key) ?? [key];

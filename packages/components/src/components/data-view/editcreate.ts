@@ -71,7 +71,7 @@ export const isDraft = (host: object, key: Key): boolean =>
   drafts.get(host)?.has(key) ?? false;
 
 /** Creates a draft item, inserts it and opens its editor. Null when vetoed. */
-export function addItem(host: CreateHost, values: Item = {}): Key | null {
+function handleItemAdd(host: CreateHost, values: Item = {}): Key | null {
   const options = host.editing;
   if (!options || options.editable === false || options.allowCreate === false)
     return null;
@@ -117,7 +117,25 @@ export function addItem(host: CreateHost, values: Item = {}): Key | null {
     discardDraft(host, key);
     return null;
   }
+  applyDraftReveal(host, key);
   return key;
+}
+
+/** Turns to the page, or scrolls to the place, where the new item and its editor are. */
+function applyDraftReveal(host: CreateHost, key: Key): void {
+  const list = host as unknown as { paging?: unknown; virtual?: boolean; scrollToIndex?(index: number): Promise<void> };
+  if (!list.paging && !list.virtual) return;
+  const said = host.announcement;
+  const show = async (): Promise<void> => {
+    await host.updateComplete;
+    if (list.paging) await dataViewFeatures.scrollToItemKey?.(host as never, key);
+    else await list.scrollToIndex?.(host.visibleKeys().indexOf(key));
+    await host.updateComplete;
+    host.announcement = said;
+    host.shadowRoot?.querySelector<HTMLElement>('[part="editor-input"]')?.focus();
+  };
+  // A list that cannot place it keeps the editor where it is.
+  void show().catch(() => undefined);
 }
 
 /** Removes a draft without leaving a trace in the change list. */
@@ -172,10 +190,10 @@ function applyDraftSettle(
 }
 
 registerDataViewFeatures({
-  addItem: addItem,
+  addItem: handleItemAdd,
   isDraft: isDraft,
   applyDrafts: applyDrafts,
   settleDraft: applyDraftSettle,
 });
 
-export { applyDraftSettle as settleDraft };
+export { applyDraftSettle as settleDraft, handleItemAdd as addItem };

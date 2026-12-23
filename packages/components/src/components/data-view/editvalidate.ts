@@ -16,10 +16,11 @@ export interface WarDataViewFieldRules {
   minLength?: number;
   maxLength?: number;
   pattern?: RegExp;
-  /** Return a message to fail; may be async. */
+  /** Return a message to fail; may be async. `signal` aborts when a newer check starts. */
   validate?: (
     value: unknown,
     item: Item,
+    signal?: AbortSignal,
   ) => string | undefined | Promise<string | undefined>;
   message?: string;
 }
@@ -33,7 +34,7 @@ declare module './edit.js' {
     /** Default texts per rule (`required`, `min`, ...); `{min}` takes the rule's value. */
     validationMessages?: Record<string, string>;
     /** Checked after the rules; a commit waits for it. A returned text fails. */
-    asyncValidator?: (value: unknown, item: Item, field: string) => Promise<string | undefined>;
+    asyncValidator?: (value: unknown, item: Item, field: string, signal?: AbortSignal) => Promise<string | undefined>;
   }
 }
 
@@ -41,6 +42,20 @@ interface ValHost extends HTMLElement {
   editing?: WarDataViewEditing;
   getItemByKey?(key: Key): unknown;
 }
+
+/** The check under way per host: its signal and the answers `validate` promised. */
+const checks = new WeakMap<object, { controller: AbortController; answers: Map<string, Promise<string | undefined>> }>();
+
+/** Aborts the check before and starts one. */
+function createCheck(host: object) {
+  checks.get(host)?.controller.abort();
+  const check = { controller: new AbortController(), answers: new Map<string, Promise<string | undefined>>() };
+  checks.set(host, check);
+  return check;
+}
+
+/** True when the last synchronous run met a rule that answers later. */
+export const hasAsyncRule = (host: object): boolean => !!checks.get(host)?.answers.size;
 
 const empty = (value: unknown): boolean =>
   value === undefined || value === null || value === '';
@@ -51,6 +66,8 @@ function getFieldError(
   value: unknown,
   item: Item,
   messages?: Record<string, string>,
+  signal?: AbortSignal,
+  onAnswer?: (answer: Promise<string | undefined>) => void,
 ): string | undefined {
   if (!rules) return undefined;
   const fail = (text: string, rule: keyof WarDataViewFieldRules): string =>
@@ -82,9 +99,13 @@ function getFieldError(
       return fail(`Must be at most ${rules.max}`, 'max');
   }
   if (rules.pattern && !rules.pattern.test(text)) return fail('Invalid format', 'pattern');
-  const custom = rules.validate?.(value, item);
+  const custom = rules.validate?.(value, item, signal);
   // An async rule answers in loadAllErrors, which reports its failure.
-  if (custom instanceof Promise) custom.catch(() => undefined);
+  if (typeof custom === 'object') {
+    const answer = Promise.resolve(custom);
+    answer.catch(() => undefined);
+    onAnswer?.(answer);
+  }
   return typeof custom === 'string' ? custom : undefined;
 }
 
@@ -95,12 +116,15 @@ function getValueErrors(
   fields: string[],
 ): WarDataViewValidationError[] {
   const errors: WarDataViewValidationError[] = [];
+  const check = createCheck(host);
   for (const field of fields) {
     const message = getFieldError(
       host.editing?.validators?.[field],
       item[field],
       item,
       host.editing?.validationMessages,
+      check.controller.signal,
+      (answer) => check.answers.set(field, answer),
     );
     if (message) errors.push({ field, message });
   }
@@ -128,10 +152,11 @@ const tokens = new WeakMap<object, number>();
 
 /** The async rule, then the async validator; a check that fails is an error too. */
 async function loadAsyncError(host: ValHost, item: Item, field: string): Promise<string | undefined> {
+  const check = checks.get(host);
   try {
-    const result = await host.editing?.validators?.[field]?.validate?.(item[field], item);
+    const result = await check?.answers.get(field);
     if (typeof result === 'string') return result;
-    const late = await host.editing?.asyncValidator?.(item[field], item, field);
+    const late = await host.editing?.asyncValidator?.(item[field], item, field, check?.controller.signal);
     return typeof late === 'string' ? late : undefined;
   } catch {
     return host.editing?.validationMessages?.['asyncValidator'] ?? 'Could not check the value';
@@ -161,6 +186,7 @@ async function loadAllErrors(
 registerDataViewFeatures({
   validateValues: getValueErrors,
   validateAll: loadAllErrors,
+  hasAsyncRule: hasAsyncRule,
 });
 
 export { getFieldError as checkField };

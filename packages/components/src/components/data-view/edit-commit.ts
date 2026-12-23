@@ -1,4 +1,5 @@
 import { dataViewFeatures } from './features.js';
+import { isSameValue } from './editequal.js';
 
 export type Key = string | number;
 
@@ -190,7 +191,7 @@ function applyEditCommit(host: EditHost): boolean {
       return false;
     }
   }
-  if (item && host.editing?.asyncValidator && !(session.passed && Object.is(session.passed.value, session.value))) {
+  if (item && (host.editing?.asyncValidator || dataViewFeatures.hasAsyncRule?.(host)) && !(session.passed && Object.is(session.passed.value, session.value))) {
     applyAfterCheck(host, session);
     return false;
   }
@@ -198,7 +199,7 @@ function applyEditCommit(host: EditHost): boolean {
   host.requestUpdate();
   if (!item) return true;
   const newValue = coerce(host, session.field, session.value);
-  const changed = !Object.is(newValue, session.original);
+  const changed = !isSameValue(host.editing, newValue, session.original);
   if (changed)
     void host.updateItems({ ...item, [session.field]: newValue }, true);
   if (changed)
