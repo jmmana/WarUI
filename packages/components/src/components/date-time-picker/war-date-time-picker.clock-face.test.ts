@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WarDateTimePicker } from './war-date-time-picker.js';
 import { registerWarDateTimePickerTimePanel } from './time-panel-plugin.js';
-import { angleHour } from './time-panel.js';
+import { getSplitHour } from './time-panel.js';
 
 registerWarDateTimePickerTimePanel();
 
@@ -35,10 +35,10 @@ afterEach(() => document.body.replaceChildren());
 
 describe('split 24-hour clock dial', () => {
   it('reads 0 to 11 outside and 12 to 23 inside', () => {
-    expect(angleHour(0, false, true, true)).toBe(0);
-    expect(angleHour(90, false, true, true)).toBe(3);
-    expect(angleHour(0, true, false, true)).toBe(12);
-    expect(angleHour(90, true, false, true)).toBe(15);
+    expect(getSplitHour(0, false)).toBe(0);
+    expect(getSplitHour(90, false)).toBe(3);
+    expect(getSplitHour(0, true)).toBe(12);
+    expect(getSplitHour(90, true)).toBe(15);
   });
 
   it('draws 12 to 23 on the inner ring and keeps the hour tapped', async () => {

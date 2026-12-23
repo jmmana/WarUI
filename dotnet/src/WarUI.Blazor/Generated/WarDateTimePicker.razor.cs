@@ -228,6 +228,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? MinPeriods { get; set; }
     [Parameter] public JsonElement? MaxPeriods { get; set; }
     [Parameter] public JsonElement? ShowRangeTime { get; set; }
+    [Parameter] public string? RangeStartPolicy { get; set; }
+    [Parameter] public JsonElement? EndpointTabs { get; set; }
+    [Parameter] public JsonElement? ContiguousOnly { get; set; }
     [Parameter] public JsonElement? StartTimeEnabled { get; set; }
     [Parameter] public JsonElement? EndTimeEnabled { get; set; }
     [Parameter] public JsonElement? TimeRequired { get; set; }
@@ -474,6 +477,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? WrapNavigation { get; set; }
     [Parameter] public bool? ClockAutoAdvance { get; set; }
     [Parameter] public bool? ClockInnerRing { get; set; }
+    [Parameter] public string? ClockInnerHours { get; set; }
     [Parameter] public bool? ClockDrag { get; set; }
     [Parameter] public string? DragSnap { get; set; }
     [Parameter] public double? StepperRepeatDelay { get; set; }
@@ -681,6 +685,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["position-target"] = PositionTarget,
         ["resize-behavior"] = ResizeBehavior,
         ["navigation-animation"] = NavigationAnimation,
+        ["range-start-policy"] = RangeStartPolicy,
         ["range-time-layout"] = RangeTimeLayout,
         ["range-min-time"] = RangeMinTime,
         ["range-max-time"] = RangeMaxTime,
@@ -789,6 +794,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["wrap-navigation"] = WrapNavigation,
         ["clock-auto-advance"] = ClockAutoAdvance,
         ["clock-inner-ring"] = ClockInnerRing,
+        ["clock-inner-hours"] = ClockInnerHours,
         ["clock-drag"] = ClockDrag,
         ["drag-snap"] = DragSnap,
         ["stepper-repeat-delay"] = StepperRepeatDelay,
@@ -1106,6 +1112,9 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["minPeriods"] = MinPeriods,
             ["maxPeriods"] = MaxPeriods,
             ["showRangeTime"] = ShowRangeTime,
+            ["rangeStartPolicy"] = RangeStartPolicy,
+            ["endpointTabs"] = EndpointTabs,
+            ["contiguousOnly"] = ContiguousOnly,
             ["startTimeEnabled"] = StartTimeEnabled,
             ["endTimeEnabled"] = EndTimeEnabled,
             ["timeRequired"] = TimeRequired,
@@ -1352,6 +1361,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["wrapNavigation"] = WrapNavigation,
             ["clockAutoAdvance"] = ClockAutoAdvance,
             ["clockInnerRing"] = ClockInnerRing,
+            ["clockInnerHours"] = ClockInnerHours,
             ["clockDrag"] = ClockDrag,
             ["dragSnap"] = DragSnap,
             ["stepperRepeatDelay"] = StepperRepeatDelay,

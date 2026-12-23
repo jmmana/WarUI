@@ -1,4 +1,4 @@
-import { pointAngle, angleHour, angleMinute, type ClockUnit } from './time-panel.js';
+import { pointAngle, angleHour, angleMinute, getSplitHour, type ClockUnit } from './time-panel.js';
 import { TimePanelColumnKeys } from './time-panel-column-keys.js';
 
 
@@ -19,7 +19,7 @@ export class TimePanelDial extends TimePanelColumnKeys {
       const inner =
         this.host.hourCycle() === 'h23' && o.clockInnerRing && dist < 0.62;
       const pm = (this.host.parts()?.hour ?? 0) >= 12;
-      return angleHour(angle, inner, pm, this.splitHours());
+      return this.splitHours() ? getSplitHour(angle, inner) : angleHour(angle, inner, pm);
     }
     const steps = this.host.steps();
     const step =

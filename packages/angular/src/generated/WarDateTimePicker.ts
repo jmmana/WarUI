@@ -311,6 +311,9 @@ type NativeElement = HTMLElement & {
   minPeriods?: number | undefined;
   maxPeriods?: number | undefined;
   showRangeTime?: boolean | undefined;
+  rangeStartPolicy?: 'shift' | 'clear' | undefined;
+  endpointTabs?: boolean | undefined;
+  contiguousOnly?: boolean | undefined;
   startTimeEnabled?: boolean | undefined;
   endTimeEnabled?: boolean | undefined;
   timeRequired?: boolean | undefined;
@@ -621,6 +624,7 @@ type NativeElement = HTMLElement & {
   wrapNavigation?: boolean;
   clockAutoAdvance?: boolean;
   clockInnerRing?: boolean;
+  clockInnerHours?: '13-00' | '12-23' | undefined;
   clockDrag?: boolean;
   dragSnap?: 'step' | 'label';
   stepperRepeatDelay?: number;
@@ -1117,6 +1121,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly minPeriods = input<number | undefined>();
   readonly maxPeriods = input<number | undefined>();
   readonly showRangeTime = input<boolean | undefined>();
+  readonly rangeStartPolicy = input<'shift' | 'clear' | undefined>();
+  readonly endpointTabs = input<boolean | undefined>();
+  readonly contiguousOnly = input<boolean | undefined>();
   readonly startTimeEnabled = input<boolean | undefined>();
   readonly endTimeEnabled = input<boolean | undefined>();
   readonly timeRequired = input<boolean | undefined>();
@@ -1490,6 +1497,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly wrapNavigation = input<boolean>();
   readonly clockAutoAdvance = input<boolean>();
   readonly clockInnerRing = input<boolean>();
+  readonly clockInnerHours = input<'13-00' | '12-23' | undefined>();
   readonly clockDrag = input<boolean>();
   readonly dragSnap = input<'step' | 'label'>();
   readonly stepperRepeatDelay = input<number>();
@@ -1962,6 +1970,9 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'minPeriods', this.minPeriods());
       syncProp(control, 'maxPeriods', this.maxPeriods());
       syncProp(control, 'showRangeTime', this.showRangeTime());
+      syncProp(control, 'rangeStartPolicy', this.rangeStartPolicy());
+      syncProp(control, 'endpointTabs', this.endpointTabs());
+      syncProp(control, 'contiguousOnly', this.contiguousOnly());
       syncProp(control, 'startTimeEnabled', this.startTimeEnabled());
       syncProp(control, 'endTimeEnabled', this.endTimeEnabled());
       syncProp(control, 'timeRequired', this.timeRequired());
@@ -2212,6 +2223,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
       syncProp(control, 'wrapNavigation', this.wrapNavigation());
       syncProp(control, 'clockAutoAdvance', this.clockAutoAdvance());
       syncProp(control, 'clockInnerRing', this.clockInnerRing());
+      syncProp(control, 'clockInnerHours', this.clockInnerHours());
       syncProp(control, 'clockDrag', this.clockDrag());
       syncProp(control, 'dragSnap', this.dragSnap());
       syncProp(control, 'stepperRepeatDelay', this.stepperRepeatDelay());

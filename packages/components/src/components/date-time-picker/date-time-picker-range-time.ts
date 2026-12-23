@@ -10,12 +10,15 @@ import { getFormatLocale } from './date-time-picker-locale.js';
 
 /** Executes getRangeDateTimes for WarDateTimePicker. */
 export function getRangeDateTimes(host: DateTimePickerHost): { start: string | null; end: string | null } {
-  return rangeDateTimes(
+  const times = getRangeTimeValues(host);
+  const found = rangeDateTimes(
     host.rangeValue ?? EMPTY_RANGE,
-    getRangeTimeValues(host),
+    times,
     !!host.allDay,
     host.endBoundary === 'exclusive',
   );
+  // A cleared end time leaves no end to report.
+  return times.end || host.allDay ? found : { ...found, end: null };
 }
 
 /** Executes timeOf for WarDateTimePicker. */

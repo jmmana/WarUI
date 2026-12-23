@@ -88,13 +88,14 @@ export function valueAngle(unit: ClockUnit, value: number): number {
   return unit === 'hour' ? (value % 12) * 30 : (value % 60) * 6;
 }
 
-/**
- * Hour (0-23) for an angle; on the inner ring of a 24-hour dial it is 13-23 and 00,
- * or 12-23 on a split dial, whose outer ring is 0-11.
- */
-export function angleHour(angle: number, inner: boolean, pm: boolean, split = false): number {
+/** Hour for an angle on a split dial: 0 to 11 on the outer ring, 12 to 23 on the inner one. */
+export function getSplitHour(angle: number, inner: boolean): number {
+  return (Math.round(angle / 30) % 12) + (inner ? 12 : 0);
+}
+
+/** Hour (0-23) for an angle; on the inner ring of a 24-hour dial it is 13-23 and 00. */
+export function angleHour(angle: number, inner: boolean, pm: boolean): number {
   const slot = Math.round(angle / 30) % 12;
-  if (split) return inner ? slot + 12 : slot;
   if (inner) return slot === 0 ? 0 : slot + 12;
   return slot + (pm ? 12 : 0);
 }
