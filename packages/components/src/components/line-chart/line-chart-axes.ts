@@ -23,11 +23,19 @@ function getAxisName(chart: LineChartHost, domain: Domain, axis: 'y' | 'y2') {
   );
   const write = (value: number) =>
     getYLabel(chart, value, 0, domain, options?.labels);
-  return chart.localize.message('lineChartAxisRange', {
+  const name = chart.localize.message('lineChartAxisRange', {
     axis: text ? `${side}, ${text}` : side,
     min: write(domain.min),
     max: write(domain.max),
   });
+  // Said when the chart was asked to start away from zero, and does.
+  const isAsked =
+    axis === 'y' &&
+    (chart.yAxis?.includeZero === false ||
+      chart.yAxis?.baseline !== undefined);
+  return isAsked && (domain.min > 0 || domain.max < 0)
+    ? `${name}. ${chart.localize.message('lineChartNotFromZero')}`
+    : name;
 }
 
 /** One tick label; a power is read in words. */

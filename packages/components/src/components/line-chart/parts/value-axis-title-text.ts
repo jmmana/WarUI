@@ -62,20 +62,9 @@ export function getAxisDescriptionId(chart: LineChartHost): string | undefined {
   const axes = [chart.yAxis, chart.y2Axis, chart.xAxis];
   const isSaid =
     axes.some((axis) => getTitle(axis?.title)) ||
-    chart.yAxis?.includeZero === false ||
-    chart.yAxis?.baseline !== undefined ||
     chart.yAxis?.type === 'log' ||
     chart.y2Axis?.type === 'log';
   return isSaid ? `${chart.uid}-axes` : undefined;
-}
-
-/** Says when the value axis was asked to start away from zero, and does. */
-function getZeroNotes(chart: LineChartHost, domain: Domain): string[] {
-  const { yAxis } = chart;
-  const isAsked = yAxis?.includeZero === false || yAxis?.baseline !== undefined;
-  return isAsked && yAxis?.type !== 'log' && (domain.min > 0 || domain.max < 0)
-    ? [chart.localize.message('lineChartNotFromZero')]
-    : [];
 }
 
 /** The log axes and their base, as sentences. */
@@ -107,7 +96,7 @@ export function renderAxisDescription(chart: LineChartHost, domain: Domain) {
         ? [chart.localize.message(message, { title: getTitleName(title) })]
         : [];
     })
-    .concat(getScaleNotes(chart), getZeroNotes(chart, domain))
+    .concat(getScaleNotes(chart))
     .join(' ');
   return html`<div class="sr-only" id=${id}>${text}</div>`;
 }

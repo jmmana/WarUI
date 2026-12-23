@@ -143,11 +143,8 @@ describe('LINE-A06-F05 baseline', () => {
       ],
       yAxis: { includeZero: false },
     });
-    const svg = chart.shadowRoot!.querySelector('svg')!;
-    const id = svg.getAttribute('aria-describedby')!;
-    expect(chart.shadowRoot!.getElementById(id)!.textContent).toContain(
-      'does not start at zero',
-    );
+    const axis = chart.shadowRoot!.querySelector('.axis-y')!;
+    expect(axis.getAttribute('aria-label')).toContain('does not start at zero');
   });
 });
 

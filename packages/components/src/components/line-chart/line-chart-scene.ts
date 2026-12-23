@@ -2,7 +2,11 @@ import { nothing, svg, type TemplateResult } from 'lit';
 import { LEGEND_HEIGHT } from './line-chart-constants.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type { ResolvedSeries } from './line-chart-core-types.js';
-import { getXLabel, getYLabel } from './line-chart-label-text.js';
+import {
+  getXLabel,
+  getYLabel,
+  secondDomains,
+} from './line-chart-label-text.js';
 import { getDomain, getStackTops } from './line-chart-point-data.js';
 import {
   renderGridLines,
@@ -149,6 +153,8 @@ export function createScene(chart: LineChartHost) {
   );
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
+  // The table and tooltip write their values with the same scale.
+  if (domain2) secondDomains.set(chart, domain2);
   const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);
   // The emphasised series paints last, so it is on top.

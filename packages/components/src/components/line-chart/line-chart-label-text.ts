@@ -61,15 +61,8 @@ export function getAccessibleName(chart: LineChartHost): string {
   return chart.title || chart.label || '';
 }
 
-/** The domain of the second axis, once per resolved data. */
-const secondDomains = new WeakMap<object, Domain>();
-
-function getSecondDomain(chart: LineChartHost): Domain {
-  let domain = secondDomains.get(chart.resolved);
-  if (!domain)
-    secondDomains.set(chart.resolved, (domain = getDomain(chart, 'y2')));
-  return domain;
-}
+/** The domain the second axis was last drawn with, per chart. */
+export const secondDomains = new WeakMap<object, Domain>();
 
 /** Value text for the line chart. */
 export function getValueText(
@@ -83,7 +76,7 @@ export function getValueText(
   // Each series is written as its own axis writes numbers; values, not powers.
   const isSecond = s.axis === 'y2';
   const labels = isSecond ? chart.y2Axis?.labels : chart.yAxis?.labels;
-  const scale = isSecond ? getSecondDomain(chart) : domain;
+  const scale = isSecond ? (secondDomains.get(chart) ?? domain) : domain;
   const write = (value: number) =>
     getYLabel(
       chart,

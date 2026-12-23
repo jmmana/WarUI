@@ -1,3 +1,4 @@
+import { isServer } from 'lit';
 import type { ResolvedSeries } from './line-chart-core-types.js';
 import type { LineChartHost } from './line-chart-host.js';
 import type { LineInput, LineShaped } from './line-chart-data-types.js';
@@ -93,19 +94,26 @@ function isScaleChanged(chart: LineChartHost): boolean {
   );
 }
 
+/** True when an axis option that takes room, or moves labels, needs the `axis` part. */
+function isLayoutChanged(chart: LineChartHost): boolean {
+  const axes = [chart.xAxis, chart.yAxis, chart.y2Axis];
+  const labels = chart.xAxis?.labels ?? {};
+  return (
+    axes.some((axis) => axis?.title || axis?.tickSize !== undefined) ||
+    ['overflow', 'maxWidth', 'maxLines', 'autoSkip'].some(
+      (key) => key in labels,
+    ) ||
+    Boolean(chart.yAxis?.labels?.padding)
+  );
+}
+
 /** True when an axis option needs the `axis` part to scale or draw it. */
 export function isAxisStyled(chart: LineChartHost): boolean {
   return (
-    Boolean(chart.xAxis?.title) ||
-    chart.xAxis?.tickSize !== undefined ||
+    isLayoutChanged(chart) ||
     chart.xAxis?.tickStyle !== undefined ||
-    ['overflow', 'maxWidth', 'maxLines', 'autoSkip'].some(
-      (key) => key in (chart.xAxis?.labels ?? {}),
-    ) ||
-    chart.yAxis?.includeZero === false ||
     Boolean(chart.yAxis?.grid?.emphasize?.length) ||
     Boolean(chart.y2Axis?.grid?.emphasize?.length) ||
-    Boolean(chart.yAxis?.labels?.padding) ||
     isScaleChanged(chart) ||
     [chart.yAxis, chart.y2Axis].some((axis) =>
       DECORATION_KEYS.some((key) => axis?.[key] !== undefined),
@@ -113,11 +121,11 @@ export function isAxisStyled(chart: LineChartHost): boolean {
   );
 }
 
-/** True while the scale is unknown: nothing is drawn on a scale that would change. */
+/** True while the scale or the layout is unknown: nothing is drawn that would move. */
 export function isScalePending(chart: LineChartHost): boolean {
-  return (
-    !lineParts.axis && !chart.failedParts.has('axis') && isScaleChanged(chart)
-  );
+  if (lineParts.axis || chart.failedParts.has('axis')) return false;
+  // A server render keeps the plain layout rather than leaving the lines out.
+  return isScaleChanged(chart) || (!isServer && isLayoutChanged(chart));
 }
 
 /** The `style` part, for a chart that uses it: a plain chart draws the same with or without it. */

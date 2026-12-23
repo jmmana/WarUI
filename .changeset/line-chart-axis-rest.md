@@ -1,6 +1,9 @@
 ---
 '@warlockcode/warui': minor
 '@warlockcode/warui-core': minor
+'@warlockcode/warui-react': minor
+'@warlockcode/warui-angular': minor
+'@warlockcode/warui-vue': minor
 ---
 
 `war-line-chart` axes: `minTickSpacing`, `overflow: 'clamp'`, `padding` per end in shares or pixels
