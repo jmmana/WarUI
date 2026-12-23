@@ -1,5 +1,6 @@
 /** When to check what, which answers are stale, and the messages in force. */
 import { loadFeature } from '../../base/features.js';
+import { getDisabledPaths } from './form-access.js';
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
 import { parseFormErrors, setFormError } from './form-server-errors.js';
@@ -181,6 +182,13 @@ export class FormChecks {
     const result = computeFormErrors({
       groups: this.form.groups,
       paths: run.paths,
+      skipped: host.validateDisabled
+        ? this.form.values.detached
+        : new Set([
+            ...this.form.values.detached,
+            ...getDisabledPaths(this.form),
+          ]),
+      isDisabledChecked: host.validateDisabled === true,
       values: this.form.getValues(),
       validators: host.validators,
       validate: host.validate,

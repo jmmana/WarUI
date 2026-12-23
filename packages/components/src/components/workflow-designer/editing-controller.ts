@@ -5,12 +5,15 @@ import type {
   WorkflowChangeReason,
   WorkflowDanglingEdgePolicy,
   WorkflowDeletionResult,
+  WorkflowPoint,
   WorkflowStep,
   WorkflowValue,
 } from '@warlockcode/warui-core/workflow-designer/types';
 import type { ReactiveController } from 'lit';
 import { loadFeature } from '../../base/features.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
+import { handleCopy, handlePaste } from './clipboard-commands.js';
+import { applyPlaces } from './move-commands.js';
 import { handleDeletion } from './deletion-commands.js';
 import { createDesignerListeners } from './designer-events.js';
 import { WorkflowHistory, type HistoryRecord } from './history.js';
@@ -21,6 +24,8 @@ import type { WarWorkflowDesigner } from './war-workflow-designer.js';
 export class EditingController implements ReactiveController {
   history: WorkflowHistory;
   clipboard: WorkflowValue | undefined;
+  /** How many times the clipboard has been pasted. */
+  pasteCount = 0;
   readonly live: LiveRegionController;
   readonly transactions: Transactions;
   #applied: unknown;
@@ -76,9 +81,23 @@ export class EditingController implements ReactiveController {
     if (!this.host.apply(next, reason)) return false;
     this.#applied = next;
     // A transaction records once, when it ends.
-    if (!this.transactions.isOpen)
+    if (this.#isRecording && !this.transactions.isOpen)
       this.record({ label, type: reason, previous, next });
+    // Edits that are not recorded make the earlier entries meaningless.
+    if (!this.#isRecording) this.history = this.#createHistory();
     return true;
+  }
+
+  get #isRecording(): boolean {
+    return this.host.options.history?.enabled !== false;
+  }
+
+  get canUndo(): boolean {
+    return this.#isRecording && this.history.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.#isRecording && this.history.canRedo;
   }
 
   /** Adds an entry for a change that has been applied. */
@@ -214,6 +233,7 @@ export class EditingController implements ReactiveController {
   /** Takes back or repeats an entry, and says which. */
   #applyStep(direction: 'undo' | 'redo'): void {
     this.#handleOpenTransaction(direction);
+    if (!this.#isRecording) return;
     const entry = this.history[direction]();
     if (!entry) return;
     const { history } = this.host.options;
@@ -232,15 +252,15 @@ export class EditingController implements ReactiveController {
     this.#applyStep('redo');
   }
 
+  move(id: string, position: WorkflowPoint): void {
+    applyPlaces(this, this.host, new Map([[id, position]]));
+  }
+
   copy(): void {
-    const copied = model.copySteps(this.host.flow, this.host.selectedIds);
-    if (copied.steps.length) this.clipboard = structuredClone(copied);
-    this.host.requestUpdate();
+    handleCopy(this, this.host);
   }
 
   paste(): void {
-    if (!this.clipboard) return;
-    const { value, ids } = model.pasteSteps(this.host.flow, this.clipboard);
-    if (this.change(value, 'paste')) this.host.choose(ids);
+    handlePaste(this, this.host);
   }
 }

@@ -11,6 +11,7 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectErrorDetail,
   MultiSelectExpandTrigger,
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
@@ -26,6 +27,7 @@ import type {
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
+  MultiSelectSchemaAdapter,
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
@@ -48,6 +50,18 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  schemaAdapter?: MultiSelectSchemaAdapter | undefined;
+  dirtyCompare?: 'set' | 'order' | undefined;
+  resetValue?: readonly unknown[] | undefined;
+  showAllErrors?: boolean | undefined;
+  showCounter?: boolean | undefined;
+  invalid?: boolean | undefined;
+  submitFormat?: 'repeat' | 'delimited' | 'json' | undefined;
+  submitDelimiter?: string;
+  creatable?: boolean;
+  createPattern?: string | undefined;
+  createMaxLength?: number | undefined;
+  labelField?: string | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
   clearable?: boolean;
   reorderable?: boolean;
@@ -347,7 +361,11 @@ type NativeElement = HTMLElement & {
   showErrors?: boolean;
   errorPlacement?: 'below' | 'tooltip' | 'none';
   errorTemplate?:
-    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined;
   maxBehavior?: 'block' | 'flag' | undefined;
   asyncDebounce?: number;
   serverErrorClearOn?: 'change' | 'submit' | 'manual';
@@ -386,6 +404,18 @@ type NativeElement = HTMLElement & {
 
 export interface WarMultiSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'schemaAdapter'
+  | 'dirtyCompare'
+  | 'resetValue'
+  | 'showAllErrors'
+  | 'showCounter'
+  | 'invalid'
+  | 'submitFormat'
+  | 'submitDelimiter'
+  | 'creatable'
+  | 'createPattern'
+  | 'createMaxLength'
+  | 'labelField'
   | 'tagColorOf'
   | 'clearable'
   | 'reorderable'
@@ -707,6 +737,18 @@ export interface WarMultiSelectProps extends Omit<
   | 'onClear'
   | 'onReorder'
 > {
+  schemaAdapter?: MultiSelectSchemaAdapter | undefined;
+  dirtyCompare?: 'set' | 'order' | undefined;
+  resetValue?: readonly unknown[] | undefined;
+  showAllErrors?: boolean | undefined;
+  showCounter?: boolean | undefined;
+  invalid?: boolean | undefined;
+  submitFormat?: 'repeat' | 'delimited' | 'json' | undefined;
+  submitDelimiter?: string;
+  creatable?: boolean;
+  createPattern?: string | undefined;
+  createMaxLength?: number | undefined;
+  labelField?: string | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
   clearable?: boolean;
   reorderable?: boolean;
@@ -1006,7 +1048,11 @@ export interface WarMultiSelectProps extends Omit<
   showErrors?: boolean;
   errorPlacement?: 'below' | 'tooltip' | 'none';
   errorTemplate?:
-    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined;
   maxBehavior?: 'block' | 'flag' | undefined;
   asyncDebounce?: number;
   serverErrorClearOn?: 'change' | 'submit' | 'manual';
@@ -1077,6 +1123,18 @@ export interface WarMultiSelectProps extends Omit<
 export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
   function WarMultiSelect(
     {
+      schemaAdapter,
+      dirtyCompare,
+      resetValue,
+      showAllErrors,
+      showCounter,
+      invalid,
+      submitFormat,
+      submitDelimiter,
+      creatable,
+      createPattern,
+      createMaxLength,
+      labelField,
       tagColorOf,
       clearable,
       reorderable,
@@ -1408,6 +1466,18 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      syncProp(node, 'schemaAdapter', schemaAdapter);
+      syncProp(node, 'dirtyCompare', dirtyCompare);
+      syncProp(node, 'resetValue', resetValue);
+      syncProp(node, 'showAllErrors', showAllErrors);
+      syncProp(node, 'showCounter', showCounter);
+      syncProp(node, 'invalid', invalid);
+      syncProp(node, 'submitFormat', submitFormat);
+      syncProp(node, 'submitDelimiter', submitDelimiter);
+      syncProp(node, 'creatable', creatable);
+      syncProp(node, 'createPattern', createPattern);
+      syncProp(node, 'createMaxLength', createMaxLength);
+      syncProp(node, 'labelField', labelField);
       syncProp(node, 'tagColorOf', tagColorOf);
       syncProp(node, 'clearable', clearable);
       syncProp(node, 'reorderable', reorderable);

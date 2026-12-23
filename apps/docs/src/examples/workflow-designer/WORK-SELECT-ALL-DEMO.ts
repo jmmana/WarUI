@@ -19,11 +19,14 @@ const example: Example = {
       name: 'scope',
       label: 'Scope of select all',
       type: 'select',
-      options: ['diagram', 'nodes-only'],
+      options: [
+        { value: 'diagram', label: 'diagram' },
+        { value: 'nodes-only', label: 'nodes-only' },
+      ],
       default: 'diagram',
     },
   ],
-  sources: editingSources('{ selectAllScope: \'diagram\' }'),
+  sources: editingSources("{ selectAllScope: 'diagram' }"),
   async render(target, values) {
     await renderEditing(target, {
       value: createChain(['Start', 'Submit', 'Review', 'Approve', 'End']),

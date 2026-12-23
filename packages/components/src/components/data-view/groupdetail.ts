@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { msg } from './paging-state.js';
 import type { WarDataViewItem } from './types.js';
 
 type Key = string | number;
@@ -130,7 +131,9 @@ export function renderRowPrefix(
       part="detail-toggle"
       aria-expanded=${String(isOpen)}
       aria-controls=${`detail-${String(key)}`}
-      aria-label=${isOpen ? 'Hide details' : 'Show details'}
+      aria-label=${isOpen
+        ? msg(host, 'group.hideDetails', 'Hide details')
+        : msg(host, 'group.showDetails', 'Show details')}
       @click=${(event: Event) => {
         event.stopPropagation();
         setDetailOpen(host, key, !isOpen, 'user');

@@ -6,7 +6,7 @@ import type {
   WarFormExport,
   WarFormExportOptions,
 } from './form-option-types.js';
-import { applyPathRemoval } from './form-unmount.js';
+import { applyPathRemoval } from './form-path.js';
 import { isPlainObject } from '../../functions/layout/is-plain-object.js';
 
 const VERSION = 1;

@@ -1,5 +1,5 @@
 /** Whether a write from code may reach a path. */
-import { resolveDescriptor } from './property-commit.js';
+import { getPathDescriptor } from './host-descriptors.js';
 import { getFlag } from './row-facts.js';
 import { getState } from './grid-state.js';
 import type { GridContext } from './features/grid.js';
@@ -12,8 +12,8 @@ export function isReadOnlyPath(
   if (host.readOnly) return true;
   const { targets } = getState(host);
   return keys.some((_, end) => {
-    const { readOnly, readOnlyWhen } = resolveDescriptor(
-      host.descriptors,
+    const { readOnly, readOnlyWhen } = getPathDescriptor(
+      host,
       keys.slice(0, end + 1),
     );
     return targets.some(

@@ -10,8 +10,14 @@ export const timeFieldStyles = css`
   [part='time'] .column {
     display: flex;
     flex-direction: column;
-    max-block-size: 14rem;
+    max-block-size: max(var(--war-time-column-height, 14rem), 7.5rem);
     overflow: auto;
+    scroll-behavior: var(--war-time-column-scroll, smooth);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part='time'] .column {
+      scroll-behavior: auto;
+    }
   }
   [part='time'] .column button {
     flex: none;
@@ -24,6 +30,23 @@ export const timeFieldStyles = css`
     display: block;
     font-size: var(--war-font-size-xs, 0.75rem);
   }
+  [part~='segments'] {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding-inline: var(--war-space-sm, 0.5rem);
+  }
+  [part='segment'] {
+    padding-inline: 0.0625rem;
+    font-variant-numeric: tabular-nums;
+  }
+  [part='actions'] {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--war-space-sm, 0.5rem);
+  }
+  [part='apply'],
+  [part='cancel'],
   [part='now'] {
     inline-size: 100%;
   }

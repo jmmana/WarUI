@@ -1,12 +1,33 @@
 /** The methods of war-form. Reads answer at once; writes wait for the form code. */
 import { getFeatureController, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
+import { applyFormMethods } from './form-methods.js';
+import { EMPTY_STATE, getFormValue, getPathText } from './form-lookup.js';
 import type { FormController } from './form-controller.js';
+import type {
+  WarFormFieldPath,
+  WarFormFieldPathValue,
+  Untyped,
+  WarFormWatchPath,
+} from './form-path-types.js';
+import type {
+  WarFormArrayOptions,
+  WarFormFieldOptions,
+  WarFormFieldSubscription,
+  WarFormPath,
+  WarFormFocusOptions,
+  WarFormRegistration,
+  WarFormRegistryEntry,
+  WarFormRenameOptions,
+  WarFormSubscribeFieldOptions,
+  WarFormWatchOptions,
+} from './form-option-types.js';
 import type {
   WarFormArray,
   WarFormDirtyOptions,
   WarFormErrorInput,
   WarFormErrors,
+  WarFormInitialValues,
   WarFormListener,
   WarFormModelState,
   WarFormResetFieldOptions,
@@ -18,30 +39,13 @@ import type {
   WarFormValues,
 } from './form-types.js';
 
-const EMPTY_STATE = {
-  errors: {},
-  dirtyFields: {},
-  touchedFields: {},
-  isDirty: false,
-  isPristine: true,
-  isTouched: false,
-  isUntouched: true,
-  isValid: true,
-  isValidating: false,
-  isSubmitting: false,
-  isLoadingInitial: false,
-  hasInitialError: false,
-  submitCount: 0,
-};
-
-export abstract class WarFormApi extends WarElement {
+export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   /**
    * Starting values; dirty state and `reset()` compare with them. A field with
    * none keeps its own empty default: `''` for text, `false` for a checkbox,
    * `null` for a number or radios and `[]` for a list.
    */
-  declare initialValues:
-    WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  declare initialValues: WarFormInitialValues;
 
   /** The controller, when its code has arrived. */
   protected get loadedEngine(): FormController | undefined {
@@ -77,29 +81,12 @@ export abstract class WarFormApi extends WarElement {
     return Object.freeze({ ...EMPTY_STATE, values, initialValues: values });
   }
 
-  get isDirty(): boolean {
-    return this.formState.isDirty;
-  }
-
-  get isPristine(): boolean {
-    return this.formState.isPristine;
-  }
-
-  get isTouched(): boolean {
-    return this.formState.isTouched;
-  }
-
-  get isUntouched(): boolean {
-    return this.formState.isUntouched;
-  }
-
-  get dirtyFields(): Readonly<Record<string, unknown>> {
-    return this.formState.dirtyFields;
-  }
-
-  get touchedFields(): Readonly<Record<string, unknown>> {
-    return this.formState.touchedFields;
-  }
+  declare readonly isDirty: boolean;
+  declare readonly isPristine: boolean;
+  declare readonly isTouched: boolean;
+  declare readonly isUntouched: boolean;
+  declare readonly dirtyFields: Readonly<Record<string, unknown>>;
+  declare readonly touchedFields: Readonly<Record<string, unknown>>;
 
   /** A copy of the starting values. */
   getInitialValues(): WarFormValues {
@@ -109,180 +96,175 @@ export abstract class WarFormApi extends WarElement {
   }
 
   /** The value at a path; undefined when there is none. */
-  getValue(path: string): unknown {
-    let value: unknown = this.formState.values;
-    for (const part of path.replace(/\[(\d+)\]/g, '.$1').split(/(?<!\\)\./)) {
-      const key = part.replaceAll('\\.', '.');
-      value =
-        typeof value === 'object' && value !== null && Object.hasOwn(value, key)
-          ? (value as WarFormValues)[key]
-          : undefined;
-    }
-    return value === undefined ? undefined : structuredClone(value);
+  getValue(path: WarFormPath): unknown {
+    const engine = this.loadedEngine;
+    if (engine) return engine.calls.getValue(path);
+    return getFormValue(this.formState.values, getPathText(path));
   }
 
   /** True when the field differs from its starting value. */
-  isFieldDirty(path: string): boolean {
-    return this.loadedEngine?.values.isFieldDirty(path) ?? false;
-  }
-
+  declare readonly isFieldDirty: (path: string) => boolean;
   /** True when the field, or one below it, has been touched. */
-  isFieldTouched(path: string): boolean {
-    const touched = [...(this.loadedEngine?.values.touched ?? [])];
-    return touched.some(
-      (other) =>
-        other === path ||
-        other.startsWith(`${path}.`) ||
-        other.startsWith(`${path}[`),
-    );
-  }
-
-  setTouched(path: string, isTouched = true): Promise<void> {
-    return this.handleCall((engine) => engine.setTouched(path, isTouched));
-  }
-
-  /** A copy of the values now; the starting ones until the form code is here. */
-  getValues(): WarFormValues {
-    const engine = this.loadedEngine;
-    if (!engine) return this.getInitialValues();
-    if (this.isConnected) engine.readAll();
-    return engine.getValues();
-  }
-
-  /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
-  setValue(
+  declare readonly isFieldTouched: (path: string) => boolean;
+  declare readonly setTouched: (
     path: string,
-    value: unknown,
+    isTouched?: boolean,
+  ) => Promise<void>;
+  /** Writes one value by path; `true` or `markTouched` also marks the field touched. */
+  declare readonly setValue: <P extends WarFormFieldPath<TValues>>(
+    path: P | readonly string[],
+    value: WarFormFieldPathValue<TValues, P>,
     options?: boolean | WarFormSetOptions,
-  ): Promise<void> {
-    return this.handleCall((engine) =>
-      engine.writes.setValue(path, value, options),
-    );
-  }
-
+  ) => Promise<void>;
+  /** Empties a field, or all below a path, by type: `''`, false, null, `[]`. */
+  declare readonly clearField: (
+    path: string,
+    options?: WarFormSetOptions,
+  ) => Promise<void>;
   /** Writes many values at once; objects merge key by key, lists are replaced. */
-  setValues(values: WarFormValues): Promise<void> {
-    return this.handleCall((engine) => engine.writes.setValues(values));
-  }
-
+  declare readonly setValues: (values: WarFormValues) => Promise<void>;
   /** Groups the writes of `change`: one notification, and none if it throws. */
-  batch(change: () => void): Promise<void> {
-    return this.handleCall((engine) => engine.writes.batch(change));
-  }
-
+  declare readonly batch: (change: () => void) => Promise<void>;
   /** Values, errors, dirty and touched flags. */
-  getState(): Promise<WarFormState> {
-    return this.handleCall((engine) => (engine.readAll(), engine.getState()));
-  }
-
+  declare readonly getState: () => Promise<WarFormState>;
   /** Goes back to the initial values, or starts again from `values`. */
-  reset(values?: WarFormValues, options?: WarFormResetOptions): Promise<void> {
-    return this.handleCall((engine) => engine.writes.reset(values, options));
-  }
-
+  declare readonly reset: (
+    values?: WarFormValues,
+    options?: WarFormResetOptions,
+  ) => Promise<void>;
   /** Sets one field, or everything below a path, back to where it started. */
-  resetField(path: string, options?: WarFormResetFieldOptions): Promise<void> {
-    return this.handleCall((engine) => engine.writes.resetField(path, options));
-  }
-
+  declare readonly resetField: (
+    path: string,
+    options?: WarFormResetFieldOptions,
+  ) => Promise<void>;
   /** Replaces the start that dirty state compares with; the values stay. */
-  setInitialValues(values: WarFormValues): Promise<void> {
-    return this.handleCall((engine) => engine.writes.setInitialValues(values));
-  }
-
+  declare readonly setInitialValues: (values: WarFormValues) => Promise<void>;
   /** The changed values only, ready to send as a partial update. */
-  getDirtyValues(options?: WarFormDirtyOptions): WarFormValues {
-    return this.loadedEngine?.writes.getDirtyValues(options) ?? {};
-  }
-
+  declare readonly getDirtyValues: (
+    options?: WarFormDirtyOptions,
+  ) => WarFormValues;
   /** The whole state as a token; undefined until the form code is here. */
-  snapshot(): WarFormSnapshot | undefined {
-    return this.loadedEngine?.writes.snapshot();
-  }
-
+  declare readonly snapshot: () => WarFormSnapshot | undefined;
   /** Brings a snapshot of this form back; false for one of another form. */
-  restore(
+  declare readonly restore: (
     snapshot: WarFormSnapshot,
     options?: { valuesOnly?: boolean },
-  ): boolean {
-    return this.loadedEngine?.writes.restore(snapshot, options) ?? false;
+  ) => boolean;
+  /** Checks everything and shows the errors; true when there are none. */
+  declare readonly checkValidity: () => Promise<boolean>;
+  /** Shows messages from a server by field path; they clear as fields change. */
+  declare readonly setErrors: (errors: WarFormErrorInput) => Promise<void>;
+  /** The messages shown now, by path. */
+  declare readonly getErrors: () => WarFormErrors;
+  /** Removes every message. */
+  declare readonly clearErrors: () => Promise<void>;
+  /** Submits as a submit button would; true when the values were accepted. */
+  declare readonly submit: () => Promise<boolean>;
+
+  static {
+    applyFormMethods(this.prototype);
   }
 
-  /** Calls `listener` after each change of the state; returns how to stop. */
-  subscribe(
-    listener: WarFormListener,
-    options?: WarFormSubscribeOptions,
-  ): () => void;
-  /** Calls `listener` only when what `select` takes from the state changes. */
-  subscribe<T>(
-    select: (state: WarFormModelState) => T,
-    listener: (slice: T, previous: T) => void,
-    isSame?: (first: T, second: T) => boolean,
-  ): () => void;
-  subscribe(...args: unknown[]): () => void {
-    let stop: (() => void) | undefined;
-    let isStopped = false;
-    void this.handleCall((engine) => {
-      if (!isStopped) stop = engine.subscriptions.subscribe(...args);
-    });
-    return () => {
-      isStopped = true;
-      stop?.();
+  /**
+   * A copy of the values now, or of what is below `path`; the starting ones
+   * until the form code is here.
+   */
+  getValues(): WarFormValues;
+  getValues(path: string): unknown;
+  getValues(path?: string): unknown {
+    const engine = this.loadedEngine;
+    if (engine && this.isConnected) engine.readAll();
+    if (path !== undefined) return this.getValue(path);
+    return engine ? engine.getValues() : this.getInitialValues();
+  }
+
+  /** Hears each change, or only of what `select` takes; returns how to stop. */
+  declare readonly subscribe: {
+    (listener: WarFormListener, options?: WarFormSubscribeOptions): () => void;
+    <T>(
+      select: (state: WarFormModelState) => T,
+      listener: (slice: T, previous: T) => void,
+      isSame?: (first: T, second: T) => boolean,
+    ): () => void;
+  };
+  /** Hears of one field, and only of the slices asked for; returns how to stop. */
+  declare readonly subscribeField: (
+    path: string,
+    listener: (
+      next: WarFormFieldSubscription,
+      previous: WarFormFieldSubscription,
+    ) => void,
+    options?: WarFormSubscribeFieldOptions,
+  ) => () => void;
+  /** Hears of paths, subtrees or `items.*.qty`, once per change or batch. */
+  declare readonly watch: (
+    paths: WarFormWatchPath<TValues> | readonly WarFormWatchPath<TValues>[],
+    listener: (result: unknown, previous: unknown) => void,
+    options?: WarFormWatchOptions,
+  ) => () => void;
+  /** Focuses the field of a path; `select` also selects its text. */
+  declare readonly setFocus: (
+    path: string,
+    options?: WarFormFocusOptions,
+  ) => Promise<void>;
+  /** Moves a field and its state to a new path; rejects when it is taken. */
+  declare readonly renameField: (
+    from: string,
+    to: string,
+    options?: WarFormRenameOptions,
+  ) => Promise<void>;
+  /** The paths the form has, in canonical form. */
+  declare readonly getRegisteredPaths: () => string[];
+  /** Every field and how it is bound, as read-only copies. */
+  declare readonly getFieldRegistry: () => readonly WarFormRegistryEntry[];
+  /** @internal Binds an element that is inside a shadow root. */
+  declare readonly bindElement: (element: Element) => Promise<void>;
+  declare readonly getFieldElements: (path: string) => HTMLElement[];
+  /** The value, dirty, touched and error of one field now. */
+  declare readonly getFieldState: (path: string) => WarFormFieldSubscription;
+  /** What the field itself shows, before `parse` and coercion. */
+  declare readonly getRawValue: (path: string) => unknown;
+  /** The value the field started with, after all defaults. */
+  declare readonly getDefaultValue: (path: string) => unknown;
+  #bound = new Map<string, WarFormRegistration>();
+
+  /** Binds a native control to a path: `name`, `ref`, `onChange`, `onBlur`. */
+  register(
+    target: WarFormFieldPath<TValues> | readonly string[],
+    options?: WarFormFieldOptions,
+  ): WarFormRegistration {
+    const path = getPathText(target);
+    if (options)
+      void this.handleCall((engine) => engine.calls.register(path, options));
+    let bound = this.#bound.get(path);
+    if (bound) return bound;
+    bound = {
+      name: path,
+      ref: (element) => {
+        if (!element) return;
+        if (!element.getAttribute('name')) element.setAttribute('name', path);
+        void this.bindElement(element);
+      },
+      onChange: () =>
+        void this.handleCall((engine) => engine.calls.syncPath(path)),
+      onBlur: () => void this.setTouched(path),
     };
+    this.#bound.set(path, bound);
+    return bound;
   }
 
-  /** Adds, removes and reorders the items of a list, keeping each item's state. */
-  fieldArray(path: string): WarFormArray {
-    type Name = keyof FormController['arrays']['edits'];
-    const call = (name: Name, ...args: unknown[]) =>
-      this.handleCall((engine) => {
-        const create = engine.arrays.edits[name] as (
-          ...values: unknown[]
-        ) => never;
-        engine.arrays.update(path, create(...args));
-      });
+  /** Adds, removes and reorders the items of a list, keeping each item's state; `idKey` identifies them. */
+  fieldArray(path: string, options?: WarFormArrayOptions): WarFormArray {
+    if (options) void this.handleCall((e) => e.calls.setIdKey(path, options));
     const getItems = () => this.loadedEngine?.arrays.getItems(path) ?? [];
-    return {
+    const list = {
       get items() {
         return getItems();
       },
-      append: (value) => call('append', value),
-      prepend: (value) => call('prepend', value),
-      insert: (index, value) => call('insert', index, value),
-      remove: (index) => call('remove', index),
-      move: (from, to) => call('move', from, to),
-      swap: (first, second) => call('swap', first, second),
-    };
-  }
-
-  /** Checks everything and shows the errors; true when there are none. */
-  checkValidity(): Promise<boolean> {
-    return this.handleCall((engine) => (engine.readAll(), engine.checks.run()));
-  }
-
-  /** Shows messages from a server by field path; they clear as fields change. */
-  setErrors(errors: WarFormErrorInput): Promise<void> {
-    return this.handleCall(async (engine) => {
-      await engine.checks.setServerErrors(errors);
-      engine.syncState();
-    });
-  }
-
-  /** The messages shown now, by path. */
-  getErrors(): WarFormErrors {
-    return this.loadedEngine?.checks.errors ?? {};
-  }
-
-  /** Removes every message. */
-  clearErrors(): Promise<void> {
-    return this.handleCall((engine) => {
-      engine.checks.clear();
-      engine.syncState();
-    });
-  }
-
-  /** Submits as a submit button would; true when the values were accepted. */
-  submit(): Promise<boolean> {
-    return this.handleCall((engine) => engine.submission.submit());
+    } as unknown as Record<string, unknown>;
+    for (const name of 'append prepend insert remove move swap'.split(' '))
+      list[name] = (...args: unknown[]) =>
+        this.handleCall((engine) => engine.calls.editArray(path, name, args));
+    return list as unknown as WarFormArray;
   }
 }

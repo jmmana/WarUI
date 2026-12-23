@@ -1,3 +1,4 @@
+import type { WarDatePicker } from '@warlockcode/warui';
 import type { DatePickerDemo } from './date-pickers-example.js';
 
 type TimeModeDemo = Omit<DatePickerDemo, 'featureId' | 'tag'>;
@@ -52,15 +53,20 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
   'DATE-A07-F09': {
     title: 'Typed time and segment keys',
     description:
-      'Loose text such as 930p is read; Arrow Up and Down step the part under the caret.',
+      'Loose text such as 930p is read; the button splits the field into parts.',
     expectedBehavior: '930p becomes 9:30 PM; 25:00 is flagged and kept.',
     attributes: {
       label: 'Start',
       mode: 'time',
       'hour-cycle': 'h12',
-      'segment-editing': true,
       'minute-step': '5',
       lang: 'en-US',
+    },
+    actions: {
+      'Toggle segments': (picker) => {
+        const field = picker as WarDatePicker;
+        field.segmentEditing = !field.segmentEditing;
+      },
     },
   },
   'DATE-A07-F13': {
@@ -139,6 +145,112 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       'hour-cycle': 'h23',
       'minute-step': '5',
       value: '10:00',
+    },
+  },
+  'DATE-A07-F04': {
+    title: 'Seconds column',
+    description: 'A third column picks seconds.',
+    expectedBehavior: 'The input shows 03:12:47 and the column lists 00 to 59.',
+    attributes: {
+      label: 'Incident',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'show-seconds': true,
+      value: '03:12:47',
+    },
+  },
+  'DATE-A07-F07': {
+    title: 'Off-step values',
+    description: 'A value between the steps is rounded to the nearest one.',
+    expectedBehavior: '09:07 becomes 09:00 and the change is announced.',
+    attributes: {
+      label: 'Slot',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'minute-step': '15',
+      'step-strict': 'round',
+      value: '09:07',
+    },
+    actions: {
+      'Set 09:08': (picker) => ((picker as WarDatePicker).value = '09:08'),
+    },
+  },
+  'DATE-A07-F08': {
+    title: 'Time display format',
+    description: 'The locale decides the clock; time-format overrides it.',
+    expectedBehavior: 'German shows 18:05; with the format it shows 18h05.',
+    attributes: { label: 'Time', mode: 'time', lang: 'de-DE', value: '18:05' },
+    actions: {
+      'en-US': (picker) => (picker.lang = 'en-US'),
+      "Format HH'h'mm": (picker) =>
+        ((picker as WarDatePicker).timeFormat = "HH'h'mm"),
+    },
+  },
+  'DATE-A07-F14': {
+    title: 'Date-aware minimum and maximum',
+    description: 'Bounds with a time limit only their own day.',
+    expectedBehavior:
+      'On 15 March nothing before 10:30; on 16 March every time is free.',
+    attributes: {
+      label: 'Delivery',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      'minute-step': '15',
+      'min-date-time': '2024-03-15T10:30',
+      'max-date-time': '2024-03-22T17:00',
+      value: '2024-03-15T12:00',
+    },
+  },
+  'DATE-A07-F18': {
+    title: 'Default time for a new day',
+    description: 'The first day picked takes 09:00 instead of midnight.',
+    expectedBehavior: 'Picking a day fills in 09:00.',
+    attributes: {
+      label: 'Event',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      'default-time': '09:00',
+    },
+  },
+  'DATE-A07-F21': {
+    title: 'Apply and Cancel',
+    description: 'The value changes only when Apply is pressed.',
+    expectedBehavior: 'Cancel, Escape and a click outside keep the old value.',
+    attributes: {
+      label: 'Filter from',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      'commit-mode': 'confirm',
+      value: '2024-03-15T08:00',
+    },
+  },
+  'DATE-A07-F25': {
+    title: 'Setting the time from code',
+    description: 'setTime changes the time only and reports what is wrong.',
+    expectedBehavior: 'The button sets 18:00 and keeps the day.',
+    attributes: {
+      label: 'Shift end',
+      mode: 'datetime',
+      'hour-cycle': 'h23',
+      value: '2024-03-15T10:00',
+    },
+    actions: {
+      'Set to end of shift': (picker) =>
+        void (picker as WarDatePicker).setTime('18:00'),
+      'Set 99:00': (picker) => void (picker as WarDatePicker).setTime('99:00'),
+    },
+  },
+  'DATE-A07-F10': {
+    title: 'Scrolling lists',
+    description:
+      'Each unit is its own list, opened with the chosen entry at the top.',
+    expectedBehavior:
+      'Opening shows 08 and 40 first; --war-time-column-height sets the height.',
+    attributes: {
+      label: 'Wake up',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      value: '08:40',
     },
   },
 };

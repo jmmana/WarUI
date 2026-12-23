@@ -3,7 +3,7 @@ import { getDataViewHost } from './data-view-host.js';
 import { applyFeatureCall } from './data-view-feature-calls.js';
 import { dataViewFeatures as F } from './features.js';
 import { scrollToGroup, scrollToGroupItem, groupWindow, refreshGroup, refreshGroups } from './data-view-editing-selection-paging.js';
-import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
+import { getLazyGroups, expandLazyGroup, collapseLazyGroup, loadMoreGroup, exportGroupedView, exportAllGroups, getViewState, setViewState } from './data-view-lazy-groups-view-state.js';
 import { clearPersistedExpansion, updateExpandAll, updateCollapseAll } from './data-view-row-rendering.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewVirtualWindow } from './groupvirtual.js';
@@ -12,6 +12,7 @@ import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
 } from './groupexport.js';
+import type { WarDataViewGroupExportAllOptions } from './groupserver-export.js';
 import { DataViewHistorySelectionBase } from './data-view-base-history-selection.js';
 
 /** Holds the batch retry, cursor paging, pager and lazy group handling of the data view. */
@@ -94,6 +95,11 @@ export class DataViewPagingGroupsBase extends DataViewHistorySelectionBase {
 
   exportGroupedView(options: WarDataViewGroupExportOptions): string {
     return exportGroupedView(getDataViewHost(this), options);
+  }
+
+  /** The grouped export with every page of the server groups; `signal` cancels it. */
+  exportAllGroups(options: WarDataViewGroupExportAllOptions): Promise<string> {
+    return exportAllGroups(getDataViewHost(this), options);
   }
 
   getViewState(): WarDataViewViewState | undefined {

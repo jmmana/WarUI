@@ -8,8 +8,10 @@ import type {
   WarFormComparator,
   WarFormErrorFocus,
   WarFormErrors,
+  WarFormFieldMode,
   WarFormFieldOptions,
   WarFormHistoryOptions,
+  WarFormInitialValues,
   WarFormInvalidDetail,
   WarFormLayout,
   WarFormMessages,
@@ -20,6 +22,7 @@ import type {
   WarFormSubmitDetail,
   WarFormSubmitHandler,
   WarFormTouchOn,
+  WarFormUnmountPolicy,
   WarFormValidate,
   WarFormValidateOn,
   WarFormValidator,
@@ -54,7 +57,19 @@ type NativeElement = HTMLElement & {
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
   fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
   isEqual?: WarFormComparator | undefined;
   keepValuesOnUnmount?: boolean;
@@ -85,6 +100,18 @@ export interface WarFormProps extends Omit<
   | 'errorSummary'
   | 'errorFocus'
   | 'initialValues'
+  | 'defaultValues'
+  | 'defaultFieldMode'
+  | 'defaultPrecedence'
+  | 'createMissingContainers'
+  | 'numericSegmentsCreateArrays'
+  | 'unmountPolicy'
+  | 'pathEscapeChar'
+  | 'focusOnError'
+  | 'focusOrder'
+  | 'submitDisabled'
+  | 'validateDisabled'
+  | 'defaultTimeoutMs'
   | 'fields'
   | 'isEqual'
   | 'keepValuesOnUnmount'
@@ -121,7 +148,19 @@ export interface WarFormProps extends Omit<
   columns?: number;
   errorSummary?: boolean;
   errorFocus?: WarFormErrorFocus;
-  initialValues?: WarFormValues | (() => Promise<WarFormValues>) | undefined;
+  initialValues?: WarFormInitialValues;
+  defaultValues?: WarFormInitialValues;
+  defaultFieldMode?: WarFormFieldMode | undefined;
+  defaultPrecedence?: 'form-first' | 'field-first' | undefined;
+  createMissingContainers?: boolean | undefined;
+  numericSegmentsCreateArrays?: boolean | undefined;
+  unmountPolicy?: WarFormUnmountPolicy | undefined;
+  pathEscapeChar?: string | undefined;
+  focusOnError?: boolean | undefined;
+  focusOrder?: 'dom' | 'registration' | undefined;
+  submitDisabled?: boolean | undefined;
+  validateDisabled?: boolean | undefined;
+  defaultTimeoutMs?: number | undefined;
   fields?: Readonly<Record<string, WarFormFieldOptions>> | undefined;
   isEqual?: WarFormComparator | undefined;
   keepValuesOnUnmount?: boolean;
@@ -167,6 +206,18 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     errorSummary,
     errorFocus,
     initialValues,
+    defaultValues,
+    defaultFieldMode,
+    defaultPrecedence,
+    createMissingContainers,
+    numericSegmentsCreateArrays,
+    unmountPolicy,
+    pathEscapeChar,
+    focusOnError,
+    focusOrder,
+    submitDisabled,
+    validateDisabled,
+    defaultTimeoutMs,
     fields,
     isEqual,
     keepValuesOnUnmount,
@@ -210,6 +261,18 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'errorSummary', errorSummary);
     syncProp(node, 'errorFocus', errorFocus);
     syncProp(node, 'initialValues', initialValues);
+    syncProp(node, 'defaultValues', defaultValues);
+    syncProp(node, 'defaultFieldMode', defaultFieldMode);
+    syncProp(node, 'defaultPrecedence', defaultPrecedence);
+    syncProp(node, 'createMissingContainers', createMissingContainers);
+    syncProp(node, 'numericSegmentsCreateArrays', numericSegmentsCreateArrays);
+    syncProp(node, 'unmountPolicy', unmountPolicy);
+    syncProp(node, 'pathEscapeChar', pathEscapeChar);
+    syncProp(node, 'focusOnError', focusOnError);
+    syncProp(node, 'focusOrder', focusOrder);
+    syncProp(node, 'submitDisabled', submitDisabled);
+    syncProp(node, 'validateDisabled', validateDisabled);
+    syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);
     syncProp(node, 'fields', fields);
     syncProp(node, 'isEqual', isEqual);
     syncProp(node, 'keepValuesOnUnmount', keepValuesOnUnmount);

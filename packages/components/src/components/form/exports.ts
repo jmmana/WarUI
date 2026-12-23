@@ -8,6 +8,19 @@ export {
   type WarFormExport,
   type WarFormExportOptions,
   type WarFormFieldOptions,
+  type WarFormFieldMode,
+  type WarFormFieldSlice,
+  type WarFormFieldSubscription,
+  type WarFormParseContext,
+  type WarFormPath,
+  type WarFormUnmountPolicy,
+  type WarFormUnregisterOptions,
+  type WarFormWatchOptions,
+  type WarFormFocusOptions,
+  type WarFormRegistryEntry,
+  type WarFormRenameOptions,
+  type WarFormRegistration,
+  type WarFormSubscribeFieldOptions,
   type WarFormHistoryOptions,
   type WarFormItemChange,
   type WarFormPersistOptions,
@@ -27,6 +40,7 @@ export {
   type WarFormErrorFocus,
   type WarFormErrorInput,
   type WarFormErrors,
+  type WarFormInitialValues,
   type WarFormInvalidDetail,
   type WarFormLayout,
   type WarFormMessages,
@@ -45,9 +59,29 @@ export {
   type WarStandardSchemaResult,
 } from './war-form.js';
 export type { JsonSchema, JsonSchemaOptions } from './json-schema.js';
+export {
+  createFieldBinding,
+  WarFieldController,
+  type WarFieldBinding,
+  type WarFieldOptions,
+  type WarFieldRender,
+  type WarFieldSource,
+  type WarFieldState,
+} from './field-controller.js';
+export { escapePathSegment, normalizePath } from './form-path.js';
 export { shallowEqual } from '../data-list/perf-cache.js';
 export { setDevMode } from '../../base/dev-warn.js';
 export {
   setFormSerializer,
   type WarFormSerializer,
 } from './form-serializers.js';
+export { WarFormDevPanel } from './form-dev-panel.js';
+export {
+  createFieldAdapter,
+  type FieldAdapter,
+  type FieldAdapterOptions,
+} from './field-adapter.js';
+export type {
+  WarFormFieldPath,
+  WarFormFieldPathValue,
+} from './form-path-types.js';

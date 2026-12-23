@@ -1,6 +1,19 @@
 // Texts of property-grid that only its lazy code reads, so that they stay out
 // of the first download.
 export const en = {
+  propertyGridCreate: 'Create',
+  propertyGridCreateName: 'Create {name}',
+  propertyGridUnique: 'Items must not repeat',
+  propertyGridMinItems: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'At least # item', other: 'At least # items' },
+  },
+  propertyGridMaxItems: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'At most # item', other: 'At most # items' },
+  },
   propertyGridStep: 'Use steps of {step}',
   propertyGridNotOption: 'Choose one of the options',
   propertyGridUnknown: '(unknown: {value})',
@@ -95,6 +108,22 @@ export const en = {
 };
 
 export const es = {
+  propertyGridCreate: 'Crear',
+  propertyGridCreateName: 'Crear {name}',
+  propertyGridUnique: 'Los elementos no se pueden repetir',
+  propertyGridMinItems: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: { one: 'Al menos # elemento', other: 'Al menos # elementos' },
+  },
+  propertyGridMaxItems: {
+    type: 'plural' as const,
+    argument: 'count',
+    variants: {
+      one: 'Como máximo # elemento',
+      other: 'Como máximo # elementos',
+    },
+  },
   propertyGridStep: 'Use pasos de {step}',
   propertyGridNotOption: 'Elija una de las opciones',
   propertyGridUnknown: '(desconocido: {value})',

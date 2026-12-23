@@ -1,5 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { dataViewFeatures, registerDataViewFeatures } from './features.js';
+import { msg } from './paging-state.js';
 import type {
   WarDataViewGroupInfo,
   WarDataViewGroupOptions,
@@ -143,7 +144,7 @@ export function renderIndexBar(
   syncCurrentLetter(host);
   return html`<nav
     part="index-bar"
-    aria-label="Index"
+    aria-label=${msg(host, 'group.index', 'Index')}
     data-position=${bar.position ?? 'end'}
     @keydown=${(event: KeyboardEvent) => handleLetterKeys(event, bar.skipEmpty !== false)}
   >

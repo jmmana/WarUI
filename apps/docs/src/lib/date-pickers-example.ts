@@ -1,9 +1,7 @@
 import type { Example } from './examples.js';
 
 export type DatePickerTag =
-  | 'war-date-picker'
-  | 'war-date-range-picker'
-  | 'war-time-picker';
+  'war-date-picker' | 'war-date-range-picker' | 'war-time-picker';
 
 export interface DatePickerDemo {
   featureId: string;
@@ -15,18 +13,25 @@ export interface DatePickerDemo {
   attributes: Readonly<Record<string, string | true>>;
   /** Properties that have no attribute, with the code that sets them. */
   properties?: { code: string; values: () => Record<string, unknown> };
+  /** Buttons under the picker that call it. */
+  actions?: Readonly<Record<string, (picker: HTMLElement) => void>>;
 }
 
 const pascal = (tag: string): string =>
-  tag.replace(/(^|-)(\w)/g, (_, _dash: string, letter: string) => letter.toUpperCase());
+  tag.replace(/(^|-)(\w)/g, (_, _dash: string, letter: string) =>
+    letter.toUpperCase(),
+  );
 
 /** The same markup for every framework. */
 function sources(demo: DatePickerDemo): Example['sources'] {
   const attributes = Object.entries(demo.attributes)
-    .map(([name, value]) => (value === true ? ` ${name}` : ` ${name}="${value}"`))
+    .map(([name, value]) =>
+      value === true ? ` ${name}` : ` ${name}="${value}"`,
+    )
     .join('');
   const name = pascal(demo.tag);
-  const markup = (element: string): string => `<${element}${attributes}></${element}>`;
+  const markup = (element: string): string =>
+    `<${element}${attributes}></${element}>`;
   const script = demo.properties
     ? `\n<script type="module">\n  const picker = document.querySelector('${demo.tag}');\n  ${demo.properties.code}\n</script>`
     : '';
@@ -65,7 +70,14 @@ export function datePickerExample(demo: DatePickerDemo): Example {
       picker.addEventListener('war-change', (event) => {
         output.textContent = `Value: ${(event as CustomEvent<{ value: string }>).detail.value}`;
       });
-      target.replaceChildren(picker, output);
+      const buttons = Object.entries(demo.actions ?? {}).map(([text, run]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        button.addEventListener('click', () => run(picker));
+        return button;
+      });
+      target.replaceChildren(picker, ...buttons, output);
       await picker.updateComplete;
     },
   };

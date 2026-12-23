@@ -41,11 +41,6 @@ const timed = (extra: Record<string, unknown> = {}) => ({
 });
 
 export const timeCellDemos: Record<string, Feature> = {
-  'DATE-A07-F04': {
-    title: 'Seconds column',
-    behaviour: 'A third column picks seconds.',
-    props: timed({ showSeconds: true, format: 'yyyy-MM-dd HH:mm:ss' }),
-  },
   'DATE-A07-F12': {
     title: 'Clock-face (analog dial) entry',
     behaviour:
@@ -70,18 +65,6 @@ export const timeCellDemos: Record<string, Feature> = {
       });
       watch(h, ['clock-view-change', 'value-change']);
     },
-  },
-  'DATE-A07-F14': {
-    title: 'Date-aware minimum date-time',
-    behaviour:
-      'Nothing before 15 March 10:30: on that day earlier times are disabled.',
-    props: timed({ minDateTime: '2024-03-15T10:30' }),
-  },
-  'DATE-A07-F18': {
-    title: 'Default time for new dates',
-    behaviour: 'Picking a day in an empty picker uses the default time 09:30.',
-    props: timed({ defaultValue: undefined, defaultTime: '09:30' }),
-    setup: (h) => watch(h, ['value-change']),
   },
   'DATE-A10-F03': {
     title: 'Weekend highlighting',

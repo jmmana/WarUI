@@ -8,15 +8,16 @@ import { formatScalar, resolveType } from './property-infer.js';
 import { getKeys } from './discovery.js';
 import {
   createPropertyRow,
-  getDescriptor,
   type Parent,
   type PropertyRow,
   type RowOptions,
   type GridRow,
 } from './property-row.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 import { getGroupedRows, isGrouped } from './row-grouping.js';
 import { getSortedRows } from './row-order.js';
-import { getDescriptorSet } from './descriptor-map.js';
+import { getChildDescriptor, getHostDescriptors } from './host-descriptors.js';
+import { isIncluded } from './inference-rules.js';
 import { getListedChildren, type Child } from './root-rows.js';
 import { isShown } from './visibility.js';
 import { getRowId } from './grid-state.js';
@@ -38,7 +39,7 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
     return [...new Set(parent.values.flatMap(list))];
   if (!others.length) return list(first);
   return list(first).filter((key) => {
-    const descriptor = getDescriptor(parent, key);
+    const descriptor = getChildDescriptor(options.host, parent, key);
     const type = resolveType(descriptor, getPath(first, [key]));
     return others.every(
       (object) =>
@@ -61,36 +62,30 @@ function getItemKeys(values: unknown): string[] | undefined {
 }
 
 /**
- * With `inferDescriptors`, functions and symbols are left out; without it
- * (`false`), only the keys a descriptor names.
+ * Functions and symbols are left out unless a descriptor names them; with
+ * `inferDescriptors` false, so is every other key without one.
  */
-function isWanted(
-  infer: boolean | undefined,
-  parent: Parent,
-  key: string,
-): boolean {
-  if (infer === undefined) return true;
+function isWanted(host: WarPropertyGrid, parent: Parent, key: string): boolean {
+  // Without a list, `inferDescriptors` is off only when it says so.
+  const infer = host.inferDescriptors;
   if (parent.descriptors && Object.hasOwn(parent.descriptors, key)) return true;
-  if (!infer) return false;
-  return parent.values.every((object) => {
-    const value = getPath(object, [key]);
-    return typeof value !== 'function' && typeof value !== 'symbol';
-  });
+  return infer !== false && isIncluded(host, key);
 }
 
 /** The keys a parent has, and where each one lives. */
 function getChildren(options: RowOptions, parent: Parent): Child[] {
   const listed = getItemKeys(parent.values[0]);
   if (listed) return listed.map((key) => ({ parent, key }));
-  const { keys } = getDescriptorSet(options.host.descriptors);
+  const { keys } = getHostDescriptors(options.host);
+  // Decorated fields are a list too.
   const { inferDescriptors } = options.host;
   if (parent.path.length || !keys)
     return getSharedKeys(options, parent)
-      .filter((key) => isWanted(inferDescriptors, parent, key))
+      .filter((key) => isWanted(options.host, parent, key))
       .map((key) => ({ parent, key }));
   const others = inferDescriptors
     ? getSharedKeys(options, parent).filter((key) =>
-        isWanted(inferDescriptors, parent, key),
+        isWanted(options.host, parent, key),
       )
     : [];
   return getListedChildren(parent, keys, others);
@@ -98,7 +93,7 @@ function getChildren(options: RowOptions, parent: Parent): Child[] {
 
 /** The row of a child, or nothing when a rule hides it. */
 function createChild(options: RowOptions, { parent, key }: Child) {
-  const descriptor = getDescriptor(parent, key);
+  const descriptor = getChildDescriptor(options.host, parent, key);
   const shown = isShown(descriptor, parent.values);
   const path = [...parent.path, key];
   options.seen?.set(getRowId(path), { path, shown });
@@ -135,6 +130,13 @@ function isMatch(row: PropertyRow, term: string): boolean {
   ].some((part) => formatFolded(part).includes(term));
 }
 
+/** Opens a row with `expanded` the first time it is seen. */
+function applyInitialOpen({ state }: RowOptions, row: PropertyRow): void {
+  if (!row.descriptor.expanded || state.initial.has(row.id)) return;
+  state.initial.add(row.id);
+  if (row.expandable) state.open.add(row.id);
+}
+
 /** A row followed by its visible descendants; empty when a search drops it. */
 function createBranch(
   options: RowOptions,
@@ -145,9 +147,11 @@ function createBranch(
   const found = !term || isMatch(row, term);
   // Around a cycle only what is open, or a few levels for "expand all".
   const follows = !row.link || (options.cycleDepth ?? 0) > row.level;
+  applyInitialOpen(options, row);
   const open =
     row.expandable &&
-    (row.expanded || (follows && (options.all || Boolean(term))));
+    (options.state.open.has(row.id) ||
+      (follows && (options.all || Boolean(term))));
   if (!open) return found ? [row] : [];
   const load = getLoader(row.descriptor)
     ? options.state.loads.get(row.id)
@@ -164,6 +168,7 @@ function createBranch(
     values,
     descriptors: row.descriptor.properties,
     items: row.type === 'array' ? (row.descriptor.items ?? {}) : undefined,
+    itemLabel: row.descriptor.itemLabel,
     level: row.level + 1,
     readOnly: row.locked,
     mode: row.inherited,
@@ -178,7 +183,10 @@ function createBranch(
     createBranch(options, next, child, inner),
   );
   if (!found && !children.length) return [];
-  return [{ ...row, expanded: row.expanded || Boolean(term) }, ...children];
+  return [
+    { ...row, expanded: options.state.open.has(row.id) || Boolean(term) },
+    ...children,
+  ];
 }
 
 /** Every row that the grid shows now, top to bottom. */
@@ -188,7 +196,7 @@ export function createRows(options: RowOptions): GridRow[] {
   const root: Parent = {
     path: [],
     values: state.targets,
-    descriptors: getDescriptorSet(host.descriptors).map,
+    descriptors: getHostDescriptors(host).map,
     level: 1,
     readOnly: false,
     ancestors: new Map(state.targets.map((target) => [target, []])),

@@ -7,46 +7,23 @@ import {
   isEqual,
 } from './object-path.js';
 import { formatName, formatScalar } from './property-infer.js';
-import { getDefault, getEffective } from './constraints.js';
+import { getDefault } from './constraints.js';
 import { applyValidity } from './validity.js';
 import { getRegion } from './binding.js';
-import type {
-  WarPropertyChangeSource,
-  WarPropertyDescriptor,
-} from './property-grid-types.js';
+import type { WarPropertyChangeSource } from './property-grid-types.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
 import { updateHistory } from './history.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
-import { getDescriptorSet } from './descriptor-map.js';
+import { getPathDescriptor } from './host-descriptors.js';
 import type { GridContext } from './features/grid.js';
-import type { WarPropertyGrid } from './war-property-grid.js';
 
 export { applyHistory } from './history.js';
 
 /** True when written, false when refused, a promise while the hook decides. */
 export type Outcome = boolean | Promise<boolean>;
-
-/** The descriptor at a path, following nested and item descriptors. */
-export function resolveDescriptor(
-  descriptors: WarPropertyGrid['descriptors'],
-  path: readonly string[],
-): WarPropertyDescriptor {
-  const { map } = getDescriptorSet(descriptors);
-  // A dotted key of a list names its path as a whole.
-  const whole = path.join('.');
-  if (map && Object.hasOwn(map, whole)) return getEffective(map[whole]!);
-  let found: WarPropertyDescriptor = { properties: map };
-  for (const key of path) {
-    const { properties, items } = found;
-    found =
-      items ??
-      (properties && Object.hasOwn(properties, key) ? properties[key]! : {});
-  }
-  return getEffective(found);
-}
 
 const isSame = (a: readonly unknown[], b: readonly unknown[]) =>
   a.every((value, i) => Object.is(value, b[i]));
@@ -98,7 +75,7 @@ function getMessage(
   path: readonly string[],
   value: unknown,
 ): string {
-  const descriptor = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = getPathDescriptor(context.host, path);
   const [first] = getState(context.host).targets;
   const parent = getPath(first, path.slice(0, -1));
   if (parent instanceof Set && parent.has(value))
@@ -177,7 +154,7 @@ function getOriginals(
   path: readonly string[],
 ): readonly unknown[] {
   const state = getState(context.host);
-  const descriptor = resolveDescriptor(context.host.descriptors, path);
+  const descriptor = getPathDescriptor(context.host, path);
   return state.baselines.map((baseline) =>
     createSnapshot(
       getDefault(descriptor) ?? getPath(baseline, path),

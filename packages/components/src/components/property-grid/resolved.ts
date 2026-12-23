@@ -5,6 +5,9 @@ import type { WarPropertyResolvedDescriptor } from './property-grid-types.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 import type { GridContext } from './features/grid.js';
 
+const isCode = (value: unknown): boolean =>
+  typeof value === 'function' || typeof value === 'symbol';
+
 /** One entry per row that the values and descriptors give. */
 export function getResolvedDescriptors(
   host: WarPropertyGrid,
@@ -14,7 +17,8 @@ export function getResolvedDescriptors(
   const state = getState(host);
   const rows = createRows({ host, state, text, locale, all: true });
   return rows.flatMap((row) => {
-    if (row.kind !== 'property') return [];
+    // A function or a symbol has its row, and nothing to describe.
+    if (row.kind !== 'property' || isCode(row.value)) return [];
     const { path, label, value, descriptor, locked } = row;
     const empty = !descriptor.type && (value === null || value === undefined);
     return [

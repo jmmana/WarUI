@@ -6,9 +6,14 @@ import {
   getValueSeconds,
 } from './time-clock.js';
 import { getTimeRefusal } from './time-limits.js';
-import { handleNow } from './time-now.js';
 import { TimeInput } from './time-input.js';
+import { TimeSegments } from './time-segments.js';
+import { getRoundedValue, isOnStep } from './time-steps.js';
+import { handleNow } from './time-now.js';
 import { renderTimePanel } from './time-panel-view.js';
+import { handleDayPick } from './time-day.js';
+import { handleSetTime } from './time-set.js';
+import { TimeDraft } from './time-draft.js';
 import { TimeSlots } from './time-slots.js';
 import { formatClock, formatShownValue, parseTypedValue } from './time-text.js';
 import type { DateFieldProblem } from '../../date-fields/field-types.js';
@@ -21,17 +26,91 @@ export class TimeFieldController implements ReactiveController {
   /** What the live region says after the picker moved a time itself. */
   notice = '';
 
+  private readonly segments: TimeSegments;
+  /** The choice not yet applied, with `commitMode="confirm"`. */
+  readonly draft: TimeDraft;
+  /** A move of the picker itself, sent with the events of its commit. */
+  adjusted: { from: string; to: string } | undefined;
+  /** The last value whose step was looked at. */
+  checked: string | undefined;
+
   constructor(readonly host: WarDatePicker) {
     this.slots = new TimeSlots(host);
-    this.input = new TimeInput(host);
+    this.input = new TimeInput(host, () => {
+      this.notice = host.text('Unavailable');
+      host.requestUpdate();
+    });
+    this.segments = new TimeSegments(host);
+    this.draft = new TimeDraft(this);
+  }
+
+  /** The draft while there is one, or else the value. */
+  get current(): string {
+    return this.draft.value ?? this.host.value;
+  }
+
+  /** `stepStrict` on a value set from code. */
+  private handleStep(): void {
+    const { host } = this;
+    const value = host.value;
+    if (value === this.checked) return;
+    this.checked = value;
+    const rounded = getRoundedValue(host, this.slots, value);
+    const seconds = getValueSeconds(value);
+    if (rounded !== undefined) {
+      const day = getValueDay(value);
+      host.commit(formatJoinedValue(day, rounded, host.showSeconds));
+      this.handleRounded(rounded);
+    } else if (
+      host.stepStrict === 'reject' &&
+      seconds !== undefined &&
+      !isOnStep(host, seconds)
+    )
+      this.handleRefusal('step');
+  }
+
+  private handleRounded(seconds: number): void {
+    const time = formatClock(this.host, seconds);
+    this.notice = this.host.text('TimeRounded', { time });
+    this.host.requestUpdate();
+  }
+
+  /** Whether a whole day is outside `minDateTime` and `maxDateTime`. */
+  isDayOutside(date: string): boolean {
+    const { mode, minDateTime, maxDateTime } = this.host;
+    if (mode !== 'datetime') return false;
+    const min = minDateTime?.slice(0, 10);
+    const max = maxDateTime?.slice(0, 10);
+    if ((min && date < min) || (max && date > max)) return true;
+    if (date !== min && date !== max) return false;
+    return this.slots.getFreeTimes(date).length === 0;
   }
 
   hostUpdate(): void {
     this.slots.reset();
+    this.handleDateObject();
+  }
+
+  /** A `Date` given as value keeps its day; time mode shows and changes the time only. */
+  private handleDateObject(): void {
+    const given = this.host.value as unknown;
+    if (!(given instanceof Date)) return;
+    const seconds =
+      given.getHours() * 3600 + given.getMinutes() * 60 + given.getSeconds();
+    this.host.value = Number.isNaN(seconds)
+      ? ''
+      : formatJoinedValue(formatIsoDay(given), seconds, this.host.showSeconds);
+  }
+
+  /** The spin buttons that replace the input while `segmentEditing` is on. */
+  renderSegments(invalid: boolean): TemplateResult | undefined {
+    return this.host.segmentEditing ? this.segments.render(invalid) : undefined;
   }
 
   hostUpdated(): void {
     this.input.handleRendered();
+    this.handleStep();
+    this.draft.handleClosed();
   }
 
   get example(): string {
@@ -59,8 +138,18 @@ export class TimeFieldController implements ReactiveController {
 
   parseValue(text: string): string | undefined {
     const value = parseTypedValue(this.host, text);
-    if (value === undefined) this.handleRefusal('parse');
-    return value;
+    if (value === undefined) {
+      this.handleRefusal('parse');
+      return value;
+    }
+    const rounded = getRoundedValue(this.host, this.slots, value);
+    if (rounded === undefined) return value;
+    queueMicrotask(() => this.handleRounded(rounded));
+    return formatJoinedValue(
+      getValueDay(value),
+      rounded,
+      this.host.showSeconds,
+    );
   }
 
   findProblem(value: string): DateFieldProblem | undefined {
@@ -77,6 +166,11 @@ export class TimeFieldController implements ReactiveController {
       };
     const dayProblem = dated ? host.findDayProblem(day) : undefined;
     if (dayProblem) return dayProblem;
+    if (host.stepStrict === 'reject' && !isOnStep(host, seconds))
+      return {
+        flags: { stepMismatch: true },
+        message: host.text('OffStep'),
+      };
     const refusal = getTimeRefusal(host, dated ? day : '', seconds);
     if (!refusal) return undefined;
     if (refusal === 'disabled')
@@ -100,69 +194,58 @@ export class TimeFieldController implements ReactiveController {
     this.host.handleTimeEvent('invalid', { reason });
   }
 
-  /** Says which part changed, and why the new value cannot be accepted. */
+  /** Says what changed: a move or a refusal first, then the date and the time. */
   handleCommit(previous: string): void {
     const { host } = this;
     const value = host.value;
+    const seconds = getValueSeconds(value);
+    this.checked = value;
+    this.notice = value
+      ? host.text('TimeChosen', { value: this.formatValue(value) })
+      : '';
+    if (this.adjusted) host.handleTimeEvent('time-adjusted', this.adjusted);
+    this.adjusted = undefined;
+    this.handleRefused(value, seconds);
     if (
       host.mode === 'datetime' &&
       getValueDay(value) !== getValueDay(previous)
     )
       host.handleTimeEvent('date-change', { value: getValueDay(value) });
-    if (getValueSeconds(value) !== getValueSeconds(previous)) {
-      const at = getValueSeconds(value);
+    if (seconds !== getValueSeconds(previous))
       host.handleTimeEvent('time-change', {
         value:
-          at === undefined ? '' : formatJoinedValue('', at, host.showSeconds),
+          seconds === undefined
+            ? ''
+            : formatJoinedValue('', seconds, host.showSeconds),
       });
-    }
-    const seconds = getValueSeconds(value);
-    const refusal =
-      seconds === undefined
-        ? undefined
-        : getTimeRefusal(host, getValueDay(value), seconds);
+  }
+
+  private handleRefused(value: string, seconds: number | undefined): void {
+    const { host } = this;
+    if (seconds === undefined) return;
+    const refusal = getTimeRefusal(host, getValueDay(value), seconds);
     if (refusal) this.handleRefusal(refusal);
+    else if (host.stepStrict === 'reject' && !isOnStep(host, seconds))
+      this.handleRefusal('step');
   }
 
   /** A time chosen in a column; a date-time without a day takes today. */
   handleTimePick(seconds: number): void {
     const { host } = this;
-    const day =
-      host.mode === 'datetime'
-        ? getValueDay(host.value) || formatIsoDay(host.getNow?.() ?? new Date())
-        : '';
-    this.notice = '';
-    host.commit(formatJoinedValue(day, seconds, host.showSeconds));
+    // Time mode keeps a day it was given; a date-time without one takes today.
+    let day = getValueDay(this.current);
+    if (!day && host.mode === 'datetime')
+      day = formatIsoDay(host.getNow?.() ?? new Date());
+    this.draft.handleChange(formatJoinedValue(day, seconds, host.showSeconds));
   }
 
-  /** A new day: `timeRetention` decides the time. */
   handleDayPick(day: string): void {
-    const { host } = this;
-    if (host.mode === 'time' || !host.isEditable) return;
-    const before = getValueSeconds(host.value);
-    const wanted = before ?? getValueSeconds(host.defaultTime) ?? 0;
-    const policy = host.timeRetention;
-    let next: number | undefined = wanted;
-    if (before !== undefined && policy === 'reset')
-      next = getValueSeconds(host.defaultTime) ?? 0;
-    else if (before !== undefined && policy === 'clear') next = undefined;
-    else if (policy === 'clamp' && !this.slots.isFree(day, wanted))
-      next = this.slots.getNearest(day, wanted);
-    this.notice = '';
-    const adjusted = policy === 'clamp' && next !== wanted;
-    if (adjusted) this.notice = this.getAdjustedNotice(next);
-    const from = formatJoinedValue(day, wanted, host.showSeconds);
-    const value = formatJoinedValue(day, next, host.showSeconds);
-    if (host.commit(value) && adjusted)
-      host.handleTimeEvent('time-adjusted', { from, to: value });
+    handleDayPick(this, day);
   }
 
-  private getAdjustedNotice(seconds: number | undefined): string {
-    return seconds === undefined
-      ? this.host.text('Unavailable')
-      : this.host.text('TimeAdjusted', {
-          time: formatClock(this.host, seconds),
-        });
+  /** `setTime()`. */
+  handleSetTime(text: string, silent?: boolean): void {
+    handleSetTime(this, text, silent);
   }
 
   handleNowClick(): void {

@@ -15,8 +15,18 @@ const example: Example = {
   element: 'war-workflow-designer',
   status: 'stable',
   controls: [
-    { name: 'controlled', label: 'Controlled selection', type: 'checkbox', default: false },
-    { name: 'scroll', label: 'Scroll into view on select', type: 'checkbox', default: true },
+    {
+      name: 'controlled',
+      label: 'Controlled selection',
+      type: 'checkbox',
+      default: false,
+    },
+    {
+      name: 'scroll',
+      label: 'Scroll into view on select',
+      type: 'checkbox',
+      default: true,
+    },
     { name: 'ids', label: 'Ids to select', type: 'text', default: 'n3, n7' },
   ],
   sources: editingSources('{}'),
@@ -32,7 +42,9 @@ const example: Example = {
       actions: {
         'Select the typed ids': (designer) =>
           designer.select(
-            String(values['ids']).split(',').map((id) => id.trim()),
+            String(values['ids'])
+              .split(',')
+              .map((id) => id.trim()),
             { scroll },
           ),
         'Clear selection': (designer) => designer.clearSelection(),

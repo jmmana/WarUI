@@ -8,6 +8,7 @@ import type {
   WarDataViewGroupExportOptions,
   WarDataViewViewState,
 } from './groupexport.js';
+import type { WarDataViewGroupExportAllOptions } from './groupserver-export.js';
 import type { WarDataViewItem, WarDataViewKey } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
 
@@ -33,6 +34,13 @@ function formatGroupedView(
   options: WarDataViewGroupExportOptions,
 ): string {
   return handlePartCall(host, 'localGroups', 'exportGroupedView', '', options);
+}
+/** Executes exportAllGroups for WarDataView. */
+function handleExportAll(
+  host: DataViewHost,
+  options: WarDataViewGroupExportAllOptions,
+): Promise<string> {
+  return loadFeatureAnswer(host, 'localGroups', () => F.exportAllGroups?.(host, options), '');
 }
 /** Executes getViewState for WarDataView. */
 export function getViewState(
@@ -230,3 +238,4 @@ function isRedoable(host: DataViewHost): boolean {
 export { isUndoable as canUndo, isRedoable as canRedo };
 
 export { openLazyGroup as expandLazyGroup, closeLazyGroup as collapseLazyGroup, formatGroupedView as exportGroupedView };
+export { handleExportAll as exportAllGroups };

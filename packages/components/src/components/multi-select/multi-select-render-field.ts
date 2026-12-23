@@ -28,7 +28,7 @@ export function renderSearchInput(host: MultiSelectHost, values: readonly unknow
         aria-label=${ifDefined(host.label || undefined)}
         aria-required=${ifDefined(host.required ? 'true' : undefined)}
         aria-invalid=${ifDefined(host.errorsVisible ? 'true' : undefined)}
-        aria-describedby=${ifDefined(host.errorsVisible && host.errorPlacement !== 'none' ? `${host.uid}-error` : undefined)}
+        aria-describedby=${ifDefined(getDescriptionIds(host))}
         .value=${host.query}
         dir=${ifDefined(host.inputDir === 'auto' ? 'auto' : undefined)}
         @compositionend=${() => {
@@ -195,6 +195,13 @@ export function renderPanelFooter(host: MultiSelectHost) {
         >${host.announcement}</span
       >
   `;
+}
+
+/** The ids of the texts that describe the input: the error and the counter. */
+function getDescriptionIds(host: MultiSelectHost): string | undefined {
+  const error = host.errorsVisible && host.errorPlacement !== 'none' ? `${host.uid}-error` : '';
+  const count = host.showCounter ? `${host.uid}-count` : '';
+  return `${error} ${count}`.trim() || undefined;
 }
 
 /** Renders the helper text and the error message below the field. */

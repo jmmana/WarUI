@@ -41,7 +41,6 @@ test('every example in this set mounts the picker', async () => {
 
 test('time and view examples configure the picker', async () => {
   expect((await open('DATE-A07-F11')).el.pickerStyle).toBe('wheel');
-  expect((await open('DATE-A07-F21')).el.commitMode).toBe('confirm');
   expect((await open('DATE-A07-F24')).el.timeZone).toBe('America/New_York');
   expect((await open('DATE-A04-F06')).el.mode).toBe('quarter');
   expect((await open('DATE-A10-F24')).el.density).toBe('compact');

@@ -17,10 +17,26 @@ export interface WarPropertyResolvedDescriptor {
 /** How descriptors are worked out from the values. */
 export interface WarPropertyInferenceRules {
   /**
-   * With `inferDescriptors`: reads `#abc` and `#aabbcc` texts as colours and
-   * `YYYY-MM-DD` texts as dates.
+   * Reads `#abc` and `#aabbcc` texts (`^#(?:[\da-f]{3}|[\da-f]{6})$`, any
+   * case) as colours and `^\d{4}-\d{2}-\d{2}$` texts as dates.
    */
   readonly semanticStrings?: boolean;
+  /** Globs (`*`, `?`) over whole keys; `exclude` wins over `include`. */
+  readonly include?: string | readonly string[];
+  readonly exclude?: string | readonly string[];
+  /**
+   * Label of a key without one. `sentence` (the default) makes `htmlURL`
+   * into `Html URL`: words split at case changes, `_` and `-`; a run of
+   * capitals or digits stays as it is.
+   */
+  readonly labelStrategy?:
+    | 'sentence'
+    | 'title'
+    | 'raw'
+    | ((key: string, path: readonly string[]) => string);
+  /** `prefix` groups the top keys that start with the same word. */
+  readonly categoryStrategy?:
+    'prefix' | ((key: string, path: readonly string[]) => string | undefined);
 }
 
 /** Why a value changes. */

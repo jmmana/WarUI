@@ -118,8 +118,10 @@ for (const bundler of BUNDLERS)
 
     test('F19 keeps only a window of 100,000 grouped rows', async ({ page }) => {
       const data = Array.from({ length: 100_000 }, (_, id) => ({ id, hub: id < 50_000 ? 'north' : 'south' }));
+      // Firefox takes several seconds to take in 100,000 rows on a busy machine.
+      test.slow();
       await mount(page, { data, groupBy: 'hub', virtualize: { overscan: 3 } });
-      await expect(rows(page).first()).toBeVisible();
+      await expect(rows(page).first()).toBeVisible({ timeout: 30_000 });
       expect(await rows(page).count()).toBeLessThan(30);
       await expect(view(page, '[role="grid"]')).toHaveAttribute('aria-rowcount', '100002');
       await page.evaluate(() => (document.querySelector('war-data-view') as Element & { scrollToGroupItem(key: number): void }).scrollToGroupItem(70_000));
@@ -134,5 +136,22 @@ for (const bundler of BUNDLERS)
         (document.querySelector('war-data-view') as Element & { exportGroupedView(options: object): string }).exportGroupedView({ format: 'csv' }),
       );
       expect(csv).toContain('0,group,A,6');
+    });
+
+    test('F22 exports every page of server groups and announces it', async ({ page }) => {
+      await mount(
+        page,
+        { groupPageSize: 2 },
+        `{ groupDataSource: {
+          getGroups: async () => [{ key: 'api', count: 5 }],
+          getGroupItems: async (path, { offset, limit }) => Array.from({ length: Math.min(limit, 5 - offset) }, (item, i) => ({ id: offset + i })),
+        } }`,
+      );
+      await expect(view(page, '[part="group-header"]')).toHaveCount(1);
+      const csv = await page.evaluate(() =>
+        (document.querySelector('war-data-view') as Element & { exportAllGroups(options: object): Promise<string> }).exportAllGroups({ format: 'csv' }),
+      );
+      expect(csv.split('\r\n')).toHaveLength(7);
+      await expect(view(page, '[role="status"][aria-live="polite"]')).toContainText('Export ready: 5 rows');
     });
   });

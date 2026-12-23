@@ -253,7 +253,9 @@ for (const [bundler, load] of [
       const first = await cards(page).nth(0).getAttribute('data-place');
       const last = await cards(page).nth(2).getAttribute('data-place');
       await cards(page).nth(0).click();
-      await cards(page).nth(2).click({ modifiers: ['Shift'] });
+      await cards(page)
+        .nth(2)
+        .click({ modifiers: ['Shift'] });
       await expect.poll(selection).toEqual([first, last]);
       await expect(designer(page).locator('.selection-status')).toHaveText(
         '2 selected',
@@ -264,6 +266,39 @@ for (const [bundler, load] of [
       await expect.poll(selection).toEqual([]);
       await button(page, 'Select all').click();
       await expect.poll(async () => (await selection()).length).toBe(5);
+      expect(errors).toEqual([]);
+    });
+
+    test('drags a step, undoes the move and pastes a copy', async ({
+      page,
+    }) => {
+      const errors = await open(page, app, {});
+      await expect(cards(page)).toHaveCount(3);
+      const review = cards(page).nth(1);
+      const id = await review.getAttribute('data-place');
+      const getPosition = () =>
+        designer(page).evaluate(
+          (node: Designer, step) =>
+            node.value.steps.find((item) => item.id === step)?.position ?? null,
+          id,
+        );
+      await expect(
+        designer(page).locator('.palette-item').first(),
+      ).toBeVisible();
+      const box = (await review.boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 130, box.y + 60, { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(getPosition).not.toBeNull();
+      await designer(page).evaluate((node: Designer) => node.undo());
+      await expect.poll(getPosition).toBeNull();
+      await review.click();
+      await designer(page).evaluate(async (node: Designer) => {
+        await node.copy();
+        await node.paste();
+      });
+      await expect(cards(page)).toHaveCount(4);
       expect(errors).toEqual([]);
     });
 

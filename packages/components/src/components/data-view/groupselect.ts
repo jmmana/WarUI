@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { msg } from './paging-state.js';
 import { registerDataViewFeatures } from './features.js';
 import type {
   WarDataViewGroupInfo,
@@ -105,7 +106,8 @@ export function renderGroupCheckbox(
   return html`<input
     type="checkbox"
     part="group-checkbox"
-    aria-label=${`Select ${group.label}`}
+    aria-label=${msg(host as never, 'group.select', `Select ${group.label}`, { label: group.label })
+      .replace(/[\u2066-\u2069]/g, '')}
     aria-checked=${state === 'indeterminate' ? 'mixed' : String(state === 'checked')}
     .checked=${state === 'checked'}
     .indeterminate=${state === 'indeterminate'}

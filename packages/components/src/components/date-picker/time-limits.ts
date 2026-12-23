@@ -28,12 +28,33 @@ export function getStepValues(step: number, size: number): number[] {
 const parseBound = (text: string): number | undefined =>
   text === '24:00' ? 86_400 : parseIsoTime(text);
 
+/** A moment as `YYYY-MM-DDTHH:mm:ss`; a bare day takes the given time. */
+const getFullMoment = (text: string, time: string): string => {
+  const full = text.length === 10 ? `${text}T${time}` : text;
+  return full.length === 16 ? `${full}:00` : full;
+};
+
+/** Whether a moment is before `minDateTime` or after `maxDateTime`. */
+function getBoundRefusal(
+  host: WarDatePicker,
+  day: string,
+  seconds: number,
+): TimeRefusal | undefined {
+  const at = `${day}T${toIsoTime(seconds, true)}`;
+  const { minDateTime: min, maxDateTime: max } = host;
+  if (min && at < getFullMoment(min, '00:00:00')) return 'minTime';
+  if (max && at > getFullMoment(max, '23:59:59')) return 'maxTime';
+  return undefined;
+}
+
 /** Why a time of a day cannot be chosen, if it cannot. */
 export function getTimeRefusal(
   host: WarDatePicker,
   day: string,
   seconds: number,
 ): TimeRefusal | undefined {
+  const outside = day ? getBoundRefusal(host, day, seconds) : undefined;
+  if (outside) return outside;
   const min = parseIsoTime(host.minTime);
   const max = parseIsoTime(host.maxTime);
   if (!isTimeInRange(seconds, min, max))

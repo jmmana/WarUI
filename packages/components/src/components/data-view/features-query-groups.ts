@@ -27,8 +27,8 @@ import type { getPagedIndex } from './paging-state.js';
 import type { getItemOffset, measureItemHeight, measuredCount, scrollToIndexAligned, remeasure, resetItemSizes, sizedWindow } from './virtualoffsets.js';
 import type { ariaColumnAttributes, ariaRowAttributes, directionalOverscan, columnWindow, engineWindow, getVisibleRange, gridColumns, gridWindow, navigateGrid, notifyColumnRange, notifyLayout, stableColumns } from './virtualengine.js';
 import type { applySelection, syncSelection } from './selection.js';
-import type { acceptChanges, forgetChange } from './editdirty.js';
-import type { addItem, isDraft, settleDraft } from './editcreate.js';
+import type { acceptChanges, forgetChange, resetItem } from './editdirty.js';
+import type { addItem, applyDrafts, isDraft, settleDraft } from './editcreate.js';
 import type { moveItem, retarget } from './reorder.js';
 import type { evalDrop } from './reorderrules.js';
 import type { resolveRole } from './a11yroles.js';
@@ -75,6 +75,7 @@ import type { syncHelp } from './a11yhelp.js';
 import type { isGrabbed, reorderFocusOut, handleReorderKeydown } from './reorderkey.js';
 import type { syncCursor } from './pagingcursor.js';
 import type { syncPaging } from './pagingremote.js';
+import type { exportAllGroups } from './groupserver-export.js';
 import type { csvCell, exportGroupedView, getViewState, setViewState } from './groupexport.js';
 import type { sanitizeDataViewHtml } from './sanitize.js';
 
@@ -148,6 +149,7 @@ export interface WarDataViewQueryGroupFeatures {
   syncSearchGroups?: typeof syncSearchGroups;
   isAutoExpanded?: typeof isAutoExpanded;
   exportGroupedView?: typeof exportGroupedView;
+  exportAllGroups?: typeof exportAllGroups;
   getViewState?: typeof getViewState;
   setViewState?: typeof setViewState;
   csvCell?: typeof csvCell;
@@ -187,6 +189,8 @@ export interface WarDataViewQueryGroupFeatures {
   forgetChange?: typeof forgetChange;
   addItem?: typeof addItem;
   isDraft?: typeof isDraft;
+  applyDrafts?: typeof applyDrafts;
+  resetItem?: typeof resetItem;
   settleDraft?: typeof settleDraft;
   isGrabbed?: typeof isGrabbed;
   reorderFocusOut?: typeof reorderFocusOut;

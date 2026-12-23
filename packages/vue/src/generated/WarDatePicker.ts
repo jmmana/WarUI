@@ -35,6 +35,16 @@ type NativeElement = HTMLElement & {
   segmentEditing?: boolean;
   editable?: boolean;
   typeAheadTimeout?: number;
+  stepStrict?: 'off' | 'round' | 'reject' | undefined;
+  stepRounding?: 'nearest' | 'floor' | 'ceil' | undefined;
+  showMinutes?: boolean;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  timeFormat?: string | undefined;
+  commitMode?: 'immediate' | 'confirm' | undefined;
+  outsideClick?: 'cancel' | 'apply' | undefined;
+  applyLabel?: string | undefined;
+  cancelLabel?: string | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -102,6 +112,26 @@ export const WarDatePicker = defineComponent({
     segmentEditing: { type: Boolean, default: undefined },
     editable: { type: Boolean, default: undefined },
     typeAheadTimeout: Number,
+    stepStrict: {
+      type: null as unknown as PropType<'off' | 'round' | 'reject' | undefined>,
+    },
+    stepRounding: {
+      type: null as unknown as PropType<
+        'nearest' | 'floor' | 'ceil' | undefined
+      >,
+    },
+    showMinutes: { type: Boolean, default: undefined },
+    minDateTime: { type: null as unknown as PropType<string | undefined> },
+    maxDateTime: { type: null as unknown as PropType<string | undefined> },
+    timeFormat: { type: null as unknown as PropType<string | undefined> },
+    commitMode: {
+      type: null as unknown as PropType<'immediate' | 'confirm' | undefined>,
+    },
+    outsideClick: {
+      type: null as unknown as PropType<'cancel' | 'apply' | undefined>,
+    },
+    applyLabel: { type: null as unknown as PropType<string | undefined> },
+    cancelLabel: { type: null as unknown as PropType<string | undefined> },
     min: String,
     max: String,
     disabledDates: { type: null as unknown as PropType<readonly string[]> },
@@ -168,6 +198,16 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'segmentEditing', props.segmentEditing);
         syncProp(node, 'editable', props.editable);
         syncProp(node, 'typeAheadTimeout', props.typeAheadTimeout);
+        syncProp(node, 'stepStrict', props.stepStrict);
+        syncProp(node, 'stepRounding', props.stepRounding);
+        syncProp(node, 'showMinutes', props.showMinutes);
+        syncProp(node, 'minDateTime', props.minDateTime);
+        syncProp(node, 'maxDateTime', props.maxDateTime);
+        syncProp(node, 'timeFormat', props.timeFormat);
+        syncProp(node, 'commitMode', props.commitMode);
+        syncProp(node, 'outsideClick', props.outsideClick);
+        syncProp(node, 'applyLabel', props.applyLabel);
+        syncProp(node, 'cancelLabel', props.cancelLabel);
         syncProp(node, 'min', props.min);
         syncProp(node, 'max', props.max);
         syncProp(node, 'disabledDates', props.disabledDates);
