@@ -32,6 +32,8 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** The first of `errors`. */
+  firstError?: WarFormResult | undefined;
   /** What the checks say about the field, each with its rule key. */
   errors: readonly WarFormResult[];
   /** True while the field has an error. */
@@ -111,6 +113,8 @@ export interface WarFormFieldOptions {
   rules?: WarFormRules;
   /** When this field is checked; `validateOn` of the form when absent. */
   validateOn?: WarFormValidateOn;
+  /** `firstError` stops at the first broken rule; `all` lists every one. */
+  validationStrategy?: 'firstError' | 'all';
   /** When field subscribers hear of typing; `defaultFieldMode` when absent. */
   mode?: WarFormFieldMode;
   /** The value the field starts with when the form gives none. */

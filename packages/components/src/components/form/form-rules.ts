@@ -80,6 +80,26 @@ const isCheckbox = (group: FormFieldGroup | undefined): boolean => {
   );
 };
 
+/** A check of one or more rules that share it, like `min` and `max`. */
+type Step = [
+  keys: readonly (keyof WarFormRules)[],
+  run: () => RuleProblem | undefined,
+];
+
+/** When a step runs: by the `order` of its rules, then where they were declared. */
+function getStepRank(rules: WarFormRules, [keys]: Step): [number, number] {
+  const declared = Object.keys(rules);
+  const [first] = keys
+    .filter((key) => rules[key] !== undefined)
+    .map((key): [number, number] => {
+      const at = declared.indexOf(key);
+      const { order = at } = getRuleSettings<WarFormRuleOptions>(rules[key]);
+      return [order, at];
+    })
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return first!;
+}
+
 /** The broken rules of a field in order, one by one so that a check can stop. */
 function* getProblems(
   check: FormCheck,
@@ -90,23 +110,38 @@ function* getProblems(
   const group = check.groups.find((other) => other.path === path);
   const element = group?.elements[0];
   // Text the browser cannot read leaves the value empty: that is not "missing".
-  if (element?.validity?.badInput) {
-    const text = element.type === 'date' ? 'formDate' : 'formNumber';
-    yield { key: 'invalidType', text };
+  const unread = element?.validity?.badInput
+    ? {
+        key: 'invalidType',
+        text: element.type === 'date' ? 'formDate' : 'formNumber',
+      }
+    : computeRequired(value, rules, isCheckbox(group));
+  if (unread) {
+    // The other rules have nothing to read.
+    (check.halted ??= new Set()).add(path);
+    yield unread;
     return;
   }
-  const required = computeRequired(value, rules, isCheckbox(group));
-  if (required) yield required;
   const match = getMatch(rules);
-  for (const problem of [
-    computeLength(value, rules),
-    computeEmail(value, rules),
-    computeUrl(value, rules),
-    computeRange(value, rules, element?.type, check.locale ?? ''),
-    computePattern(value, rules),
-    match && computeMatch(check, path, value, match),
-  ])
+  const steps: Step[] = [
+    [['minLength', 'maxLength'], () => computeLength(value, rules)],
+    [['email'], () => computeEmail(value, rules)],
+    [['url'], () => computeUrl(value, rules)],
+    [
+      ['min', 'max', 'range'],
+      () => computeRange(value, rules, element?.type, check.locale ?? ''),
+    ],
+    [['pattern'], () => computePattern(value, rules)],
+    [['match'], () => match && computeMatch(check, path, value, match)],
+  ];
+  const ranked = steps
+    .filter(([keys]) => keys.some((key) => rules[key] !== undefined))
+    .map((step) => [...getStepRank(rules, step), step] as const)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [, , [, run]] of ranked) {
+    const problem = run();
     if (problem) yield problem;
+  }
 }
 
 /** The message of a problem: the rule's, the field's in `messages`, or the built-in. */
@@ -161,7 +196,7 @@ export function applyDeclaredRules(
       if (isShared && problem.key === 'match')
         setFormResult(check, other, result);
       // The first that blocks ends the list; warnings do not.
-      if (isBlocking(check, result)) break;
+      if (isBlocking(check, result) && !check.isAll?.(path)) break;
     }
   }
 }

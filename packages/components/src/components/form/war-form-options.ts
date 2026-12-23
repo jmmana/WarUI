@@ -63,6 +63,8 @@ export abstract class WarFormOptions<
   declare submitBlockingSeverities?: readonly WarFormSeverity[];
   /** Asks before sending a form that has warnings. */
   declare confirmWarnings?: boolean;
+  /** `firstError` (default) or `all`; `fields[path].validationStrategy` wins. */
+  declare validationStrategy?: 'firstError' | 'all';
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

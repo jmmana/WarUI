@@ -45,6 +45,7 @@ public partial class WarForm : IAsyncDisposable
     [Parameter] public string? FocusOrder { get; set; }
     [Parameter] public JsonElement? SubmitBlockingSeverities { get; set; }
     [Parameter] public JsonElement? ConfirmWarnings { get; set; }
+    [Parameter] public string? ValidationStrategy { get; set; }
     [Parameter] public JsonElement? SubmitDisabled { get; set; }
     [Parameter] public JsonElement? ValidateDisabled { get; set; }
     [Parameter] public JsonElement? DefaultTimeoutMs { get; set; }
@@ -121,6 +122,7 @@ public partial class WarForm : IAsyncDisposable
             ["focusOrder"] = FocusOrder,
             ["submitBlockingSeverities"] = SubmitBlockingSeverities,
             ["confirmWarnings"] = ConfirmWarnings,
+            ["validationStrategy"] = ValidationStrategy,
             ["submitDisabled"] = SubmitDisabled,
             ["validateDisabled"] = ValidateDisabled,
             ["defaultTimeoutMs"] = DefaultTimeoutMs,

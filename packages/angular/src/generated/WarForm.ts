@@ -69,6 +69,7 @@ type NativeElement = HTMLElement & {
   focusOrder?: 'dom' | 'registration' | undefined;
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
+  validationStrategy?: 'firstError' | 'all' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -141,6 +142,7 @@ export class WarForm {
     readonly WarFormSeverity[] | undefined
   >();
   readonly confirmWarnings = input<boolean | undefined>();
+  readonly validationStrategy = input<'firstError' | 'all' | undefined>();
   readonly submitDisabled = input<boolean | undefined>();
   readonly validateDisabled = input<boolean | undefined>();
   readonly defaultTimeoutMs = input<number | undefined>();
@@ -216,6 +218,7 @@ export class WarForm {
         this.submitBlockingSeverities(),
       );
       syncProp(control, 'confirmWarnings', this.confirmWarnings());
+      syncProp(control, 'validationStrategy', this.validationStrategy());
       syncProp(control, 'submitDisabled', this.submitDisabled());
       syncProp(control, 'validateDisabled', this.validateDisabled());
       syncProp(control, 'defaultTimeoutMs', this.defaultTimeoutMs());

@@ -67,6 +67,7 @@ type NativeElement = HTMLElement & {
   focusOrder?: 'dom' | 'registration' | undefined;
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
+  validationStrategy?: 'firstError' | 'all' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -151,6 +152,9 @@ export const WarForm = defineComponent({
       type: null as unknown as PropType<readonly WarFormSeverity[] | undefined>,
     },
     confirmWarnings: { type: null as unknown as PropType<boolean | undefined> },
+    validationStrategy: {
+      type: null as unknown as PropType<'firstError' | 'all' | undefined>,
+    },
     submitDisabled: { type: null as unknown as PropType<boolean | undefined> },
     validateDisabled: {
       type: null as unknown as PropType<boolean | undefined>,
@@ -252,6 +256,7 @@ export const WarForm = defineComponent({
           props.submitBlockingSeverities,
         );
         syncProp(node, 'confirmWarnings', props.confirmWarnings);
+        syncProp(node, 'validationStrategy', props.validationStrategy);
         syncProp(node, 'submitDisabled', props.submitDisabled);
         syncProp(node, 'validateDisabled', props.validateDisabled);
         syncProp(node, 'defaultTimeoutMs', props.defaultTimeoutMs);

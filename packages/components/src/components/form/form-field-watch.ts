@@ -50,6 +50,11 @@ export function getFieldSubscription(
     touched: [...values.touched].some((other) => isSameBranch(other, path)),
     error: checks.errors[path]?.[0],
     errors: getFieldResults(checks.results, path, checks.errors[path] ?? []),
+    firstError: getFieldResults(
+      checks.results,
+      path,
+      checks.errors[path] ?? [],
+    )[0],
     invalid: Object.hasOwn(checks.errors, path),
     warnings: checks.notes.get(path, 'warning'),
     infos: checks.notes.get(path, 'info'),

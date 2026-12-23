@@ -23,6 +23,9 @@ export function getRuleInput(
   return {
     getRules: (path) => values.getRule(path)?.rules,
     rulePaths: Object.keys({ ...host.fields, ...host.registered }),
+    isAll: (path) =>
+      (values.getRule(path)?.validationStrategy ?? host.validationStrategy) ===
+      'all',
     locale: host.closest('[lang]')?.getAttribute('lang') ?? '',
     isAutomatic,
     isFieldDirty: (path) => values.isFieldDirty(path),

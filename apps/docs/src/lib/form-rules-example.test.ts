@@ -126,4 +126,23 @@ describe('FORM-A03 rule examples', () => {
     await type(strict, 'password', 'a1');
     expect(strict.querySelector('war-form')!.valid).toBe(false);
   });
+
+  it('F08 marks each rule, follows a move and the strategy', async () => {
+    const target = await render('FORM-A03-F08', { strategy: 'all' });
+    const read = () =>
+      [...target.querySelectorAll('li')].map((item) => item.textContent);
+    await type(target, 'password', 'abc');
+    expect(read().join()).toContain('At least 8 characters: not met');
+    expect(read().join()).toContain('At most 16 characters: met');
+    expect(read().join()).toContain('Has a digit: not met');
+    const first = await render('FORM-A03-F08');
+    await type(first, 'password', 'abc');
+    const shown = () => first.querySelector('war-form')!.getErrors();
+    expect(shown()['password']).toHaveLength(1);
+    expect(first.querySelector('ol')!.textContent).toContain('not checked');
+    first
+      .querySelector<HTMLButtonElement>('[aria-label="Move up: Has a digit"]')!
+      .click();
+    expect(first.querySelectorAll('li')[2]!.textContent).toContain('digit');
+  });
 });

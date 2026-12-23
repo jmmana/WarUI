@@ -19,6 +19,8 @@ export interface WarFormRuleOptions {
   message?: string;
   /** `error` (default) blocks the submit; see `submitBlockingSeverities`. */
   severity?: WarFormSeverity;
+  /** Where the rule runs among the others; its declared place when absent. */
+  order?: number;
 }
 
 /** A limit: a value, or a function read at each check. */

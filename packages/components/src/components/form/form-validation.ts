@@ -57,6 +57,10 @@ export interface FormCheck {
   /** True for a check the user did not ask for: a change or a blur. */
   isAutomatic?: boolean;
   isFieldDirty?: (path: string) => boolean;
+  /** True when every broken rule of a path is listed. */
+  isAll?: (path: string) => boolean;
+  /** Paths whose other rules have nothing to read. */
+  halted?: Set<string>;
   /** Where results are kept, and the messages of this run. */
   results?: Map<string, WarFormResult>;
   errors?: WarFormErrors;
@@ -158,8 +162,9 @@ function applyValidators(
   const context = createContext(check, path);
   let returned: unknown;
   const next = (): Maybe<void> => {
-    if (setValidatorResults(check, path, returned)) return;
-    if (Object.hasOwn(check.errors!, path)) return;
+    const isBlocked = setValidatorResults(check, path, returned);
+    if (!check.isAll?.(path))
+      if (isBlocked || Object.hasOwn(check.errors!, path)) return;
     return applyValidators(check, path, rules, position + 1);
   };
   const run = computeSafely<unknown>(
@@ -197,7 +202,8 @@ function applyAllValidators(check: FormCheck): Maybe<void>[] {
     const path = parseCanonicalPath(name);
     if (!path || !isWanted(check, path)) return;
     // The field's own message comes first: rules need a well-formed value.
-    if (Object.hasOwn(check.errors!, path)) return;
+    if (check.halted?.has(path)) return;
+    if (Object.hasOwn(check.errors!, path) && !check.isAll?.(path)) return;
     return applyValidators(
       check,
       path,

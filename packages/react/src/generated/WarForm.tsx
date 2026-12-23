@@ -70,6 +70,7 @@ type NativeElement = HTMLElement & {
   focusOrder?: 'dom' | 'registration' | undefined;
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
+  validationStrategy?: 'firstError' | 'all' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -114,6 +115,7 @@ export interface WarFormProps extends Omit<
   | 'focusOrder'
   | 'submitBlockingSeverities'
   | 'confirmWarnings'
+  | 'validationStrategy'
   | 'submitDisabled'
   | 'validateDisabled'
   | 'defaultTimeoutMs'
@@ -165,6 +167,7 @@ export interface WarFormProps extends Omit<
   focusOrder?: 'dom' | 'registration' | undefined;
   submitBlockingSeverities?: readonly WarFormSeverity[] | undefined;
   confirmWarnings?: boolean | undefined;
+  validationStrategy?: 'firstError' | 'all' | undefined;
   submitDisabled?: boolean | undefined;
   validateDisabled?: boolean | undefined;
   defaultTimeoutMs?: number | undefined;
@@ -224,6 +227,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     focusOrder,
     submitBlockingSeverities,
     confirmWarnings,
+    validationStrategy,
     submitDisabled,
     validateDisabled,
     defaultTimeoutMs,
@@ -281,6 +285,7 @@ export const WarForm = forwardRef<HTMLElement, WarFormProps>(function WarForm(
     syncProp(node, 'focusOrder', focusOrder);
     syncProp(node, 'submitBlockingSeverities', submitBlockingSeverities);
     syncProp(node, 'confirmWarnings', confirmWarnings);
+    syncProp(node, 'validationStrategy', validationStrategy);
     syncProp(node, 'submitDisabled', submitDisabled);
     syncProp(node, 'validateDisabled', validateDisabled);
     syncProp(node, 'defaultTimeoutMs', defaultTimeoutMs);
