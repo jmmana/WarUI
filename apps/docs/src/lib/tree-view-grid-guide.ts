@@ -46,7 +46,7 @@ export async function renderGridGuide(target: HTMLElement): Promise<void> {
     view.history.replaceState(
       view.history.state,
       '',
-      formatAnswers(view.location.search, answers),
+      formatAnswers(view.location.search, answers) + view.location.hash,
     );
     void update();
   });

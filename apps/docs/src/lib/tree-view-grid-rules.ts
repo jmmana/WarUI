@@ -167,3 +167,12 @@ export function formatAnswers(query: string, answers: Answers): string {
   for (const [name, value] of Object.entries(answers)) params.set(name, value);
   return `?${params.toString()}`;
 }
+
+/** The rule table as markup, for a page read without scripts. */
+export function formatRuleTable(): string {
+  const rows = RULES.map(
+    (rule) =>
+      `<tr><td>${rule.when}</td><td>${ADVICE[rule.outcome].title}</td></tr>`,
+  ).join('');
+  return `<table><caption>Decision rules: the first one that applies wins</caption><thead><tr><th scope="col">When</th><th scope="col">Recommendation</th></tr></thead><tbody>${rows}</tbody></table>`;
+}

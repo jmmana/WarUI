@@ -28,6 +28,43 @@ export function renderChecklist(
   return table;
 }
 
+const TOUCH_STEPS = [
+  'Swipe right until "main.ts" is read, then double tap it.',
+  'Swipe to the "Move" button and double tap. Expect "main.ts picked up".',
+  'Swipe to "docs" and double tap. Expect "Inside docs".',
+  'Swipe to the "Inside" button and double tap. Expect "main.ts moved to docs".',
+  'Pick a node up again and double tap "Cancel". Expect "Move cancelled."',
+];
+
+const SCRIPTS: readonly (readonly [string, readonly string[]])[] = [
+  [
+    'NVDA with a desktop browser',
+    [
+      'Tab into the tree and press the Down arrow until "main.ts" is read.',
+      'Press Enter. Expect "main.ts picked up. Choose a target, then where to put it."',
+      'Press the Down arrow to "docs". Expect "Inside docs".',
+      'Press Enter. Expect "main.ts moved to docs", with its position.',
+      'Pick a node up again and press Escape. Expect "Move cancelled."',
+    ],
+  ],
+  ['VoiceOver on iOS', TOUCH_STEPS],
+  ['TalkBack on Android', TOUCH_STEPS],
+];
+
+/** The steps to check the move by ear, to be run with Move mode on. */
+export function renderScreenReaderScript(document: Document): HTMLElement {
+  const panel = document.createElement('details');
+  panel.appendChild(document.createElement('summary')).textContent =
+    'Screen reader test script';
+  for (const [reader, steps] of SCRIPTS) {
+    panel.appendChild(document.createElement('h4')).textContent = reader;
+    const list = panel.appendChild(document.createElement('ol'));
+    for (const step of steps)
+      list.appendChild(document.createElement('li')).textContent = step;
+  }
+  return panel;
+}
+
 /** Copies what the tree says to screen readers into a visible list. */
 export function renderAnnouncements(tree: WarTreeView): HTMLElement {
   const document = tree.ownerDocument;

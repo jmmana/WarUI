@@ -40,6 +40,15 @@ describe('tree grid or data grid guide', () => {
     expect(getRule({ ...base, hierarchy: 'no' }).outcome).toBe('data-grid');
   });
 
+  it('writes every rule into the page for readers without scripts', () => {
+    const page = new DOMParser().parseFromString(
+      example.staticHtml!,
+      'text/html',
+    );
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(5);
+    expect(page.body.textContent).toContain('Tree grid (war-tree-grid)');
+  });
+
   it('keeps the answers in the address and ignores unknown ones', () => {
     const answers = parseAnswers('?columns=many&size=huge');
     expect(answers).toMatchObject({ columns: 'many', size: 'small' });

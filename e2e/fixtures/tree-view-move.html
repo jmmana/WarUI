@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WarTreeView move mode fixture</title>
+    <link rel="stylesheet" href="/packages/themes/dist/tokens.css" />
+    <script type="module">
+      import '/packages/components/dist/components/tree-view/war-tree-view.js';
+      const tree = document.querySelector('war-tree-view');
+      const log = document.querySelector('output');
+      tree.items = [
+        { id: 'app', label: 'App' },
+        { id: 'main', label: 'Main' },
+        { id: 'docs', label: 'Docs', children: [{ id: 'guide', label: 'Guide' }] },
+      ];
+      tree.defaultExpandedKeys = ['docs'];
+      tree.addEventListener('war-selection-change', (event) => {
+        log.textContent += `selected ${event.detail.selectedKeys.join()};`;
+      });
+      tree.addEventListener('war-node-move', (event) => {
+        const { key, parentKey, index } = event.detail;
+        log.textContent += `moved ${key} to ${parentKey} at ${index};`;
+      });
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>WarTreeView move mode fixture</h1>
+      <war-tree-view move-mode label="Files"></war-tree-view>
+      <output aria-label="Events"></output>
+    </main>
+  </body>
+</html>

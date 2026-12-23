@@ -2,6 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import {
   renderAnnouncements,
   renderChecklist,
+  renderScreenReaderScript,
 } from '../../lib/tree-view-conformance.js';
 import {
   renderTreeView,
@@ -96,7 +97,10 @@ const example: Example = {
       items: structuredClone(TREE_VIEW_FILES),
       defaultExpandedKeys: ['src', 'docs'],
     });
-    target.append(renderChecklist(target.ownerDocument, settings));
+    target.append(
+      renderChecklist(target.ownerDocument, settings),
+      renderScreenReaderScript(target.ownerDocument),
+    );
     if (values.announcements !== false)
       target.append(renderAnnouncements(tree));
   },
