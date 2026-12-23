@@ -12,17 +12,17 @@ type Row = Record<string, unknown>;
 /** What a panel borrows from the workspace of its grid. */
 export interface SidePanelContext {
   readonly element: WarGridElement<Row>;
-  words(): WarGridTexts;
-  make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, content?: string): HTMLElementTagNameMap[K];
-  check(label: string, on: boolean, run: (on: boolean) => void): { wrap: HTMLLabelElement; box: HTMLInputElement };
-  columns(): readonly ColumnDef<Row>[];
-  headerOf(column: ColumnDef<Row>): string;
-  setHidden(hidden: (column: ColumnDef<Row>) => boolean): void;
-  side(): WarGridSideBarOptions | undefined;
+  words: () => WarGridTexts;
+  make: <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, content?: string) => HTMLElementTagNameMap[K];
+  check: (label: string, on: boolean, run: (on: boolean) => void) => { wrap: HTMLLabelElement; box: HTMLInputElement };
+  columns: () => readonly ColumnDef<Row>[];
+  headerOf: (column: ColumnDef<Row>) => string;
+  setHidden: (hidden: (column: ColumnDef<Row>) => boolean) => void;
+  side: () => WarGridSideBarOptions | undefined;
 }
 
 /** Chooses what the pivot of the grid uses: row groups, columns and values. */
-export function pivotPanel({ element, words, make, side }: SidePanelContext, container: HTMLElement): () => void {
+export function pivotPanel({ element, words, make }: SidePanelContext, container: HTMLElement): () => void {
   const text = words();
   const aggregators = ['sum', 'avg', 'min', 'max', 'count'] as const;
   const current = element.pivot;

@@ -13,17 +13,17 @@ type Shut = (refocus?: boolean) => void;
 /** What the palette borrows from the workspace of its grid. */
 export interface PaletteContext {
   readonly element: WarGridElement<Row>;
-  words(): WarGridTexts;
-  make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, content?: string): HTMLElementTagNameMap[K];
+  words: () => WarGridTexts;
+  make: <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, content?: string) => HTMLElementTagNameMap[K];
   readonly options: WarGridCommandPaletteOptions;
   readonly uid: string;
   readonly recent: readonly string[];
-  allCommands(): readonly WarGridCommand[];
-  commandScore(query: string, text: string): number;
-  formatShortcut(shortcut: string): string;
-  enabled(command: WarGridCommand): boolean;
-  execute(id: string, args: unknown, source: string): boolean;
-  closed(): void;
+  allCommands: () => readonly WarGridCommand[];
+  commandScore: (query: string, text: string) => number;
+  formatShortcut: (shortcut: string) => string;
+  enabled: (command: WarGridCommand) => boolean;
+  execute: (id: string, args: unknown, source: string) => boolean;
+  closed: () => void;
 }
 
 export function open(deps: PaletteContext, frame: HTMLElement): Shut {
