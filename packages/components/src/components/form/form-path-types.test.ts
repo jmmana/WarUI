@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldPath, FieldPathValue } from './form-path-types.js';
+import type { WarForm } from './war-form.js';
 
 interface Values {
   address: { city: string };
@@ -19,6 +20,16 @@ describe('form path types', () => {
     setValue('adress.city', 'Cali');
     // @ts-expect-error a city is a string
     setValue('address.city', 42);
+    const form = {} as WarForm<Values>;
+    const check = () => {
+      form.register('address.city');
+      form.watch(['items.*.qty', 'address'], () => {});
+      // @ts-expect-error the path has a typo
+      form.register('adress.city');
+      // @ts-expect-error the path has a typo
+      form.watch('adress', () => {});
+    };
+    expect(check).toBeTypeOf('function');
     expect(setValue('items', [])).toEqual(['items', []]);
   });
 });

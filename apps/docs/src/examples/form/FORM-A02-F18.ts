@@ -9,9 +9,11 @@ const fields = `${field('a02f18-name', 'Name', 'name', 'required')}
 <details><summary>More</summary>${field('a02f18-city', 'City', 'city', 'required')}</details>
 <div data-rating><button type="button" id="a02f18-rating">Give 5 stars</button></div>
 ${field('a02f18-email', 'Email', 'email', 'type="email" required')}
+<div><span id="a02f18-notes-label">Notes</span> <div id="a02f18-notes" data-notes contenteditable="true" role="textbox" aria-labelledby="a02f18-notes-label"></div></div>
+${field('a02f18-phone', 'Phone', 'phone', 'type="tel"')}
 <div><button type="submit">Submit</button></div>`;
 
-const TARGETS = ['name', 'city', 'rating', 'email'];
+const TARGETS = ['name', 'city', 'rating', 'email', 'notes', 'phone'];
 
 const example: Example = {
   featureId: 'FORM-A02-F18',
@@ -55,6 +57,8 @@ const example: Example = {
   async render(target, values) {
     const { createFieldBinding } =
       await import('@warlockcode/warui/components/form/field-controller');
+    const { createFieldAdapter } =
+      await import('@warlockcode/warui/components/form/field-adapter');
     await renderFormDemo(target, {
       fields,
       properties: {
@@ -75,6 +79,25 @@ const example: Example = {
         focused: form.ownerDocument.activeElement?.id,
       }),
       setup: (form) => {
+        const notes = form.querySelector<HTMLElement>('[data-notes]')!;
+        // contenteditable takes focus itself; tabindex says so to older pages.
+        notes.tabIndex = 0;
+        createFieldAdapter({
+          form,
+          path: 'notes',
+          container: notes,
+          adapter: {
+            mount: () => {},
+            read: () => notes.textContent,
+            write: (value) => (notes.textContent = String(value ?? '')),
+            subscribe: (listener) => {
+              notes.addEventListener('input', listener);
+              return () => notes.removeEventListener('input', listener);
+            },
+            destroy: () => {},
+            focus: () => notes.focus(),
+          },
+        });
         const button = form.querySelector<HTMLButtonElement>('#a02f18-rating')!;
         const rating = createFieldBinding(form, 'rating', () => {});
         rating.get().field.ref(button);

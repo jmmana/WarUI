@@ -643,3 +643,42 @@ describe('form binding examples, F18 to F25', () => {
     expect(panel(target)['price'] ?? '').toBe('');
   });
 });
+
+describe('form binding limits', () => {
+  it('F20 follows the unmount policy when a path changes', async () => {
+    const form = document.body.appendChild(document.createElement('war-form'));
+    form.unmountPolicy = 'remove';
+    form.innerHTML = '<form><input name="old"></form>';
+    await form.getState();
+    const input = form.querySelector('input')!;
+    input.value = 'x';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait();
+    input.name = 'next';
+    await wait();
+    expect(form.getValues()).not.toHaveProperty('old');
+    expect(form.getRegisteredPaths()).toEqual(['next']);
+  });
+
+  it('F20 registers 500 fields of one tick within a second', async () => {
+    const form = document.body.appendChild(document.createElement('war-form'));
+    await form.getState();
+    const start = performance.now();
+    form.innerHTML = `<form>${Array.from({ length: 500 }, (_, i) => `<input name="answers.q${i}">`).join('')}</form>`;
+    await wait();
+    await form.getState();
+    expect(form.getRegisteredPaths()).toHaveLength(500);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('F24 checks a 200 field type within five seconds', async () => {
+    const { checkSnippet } = await import('./form-path-check.js');
+    const fields = Array.from({ length: 200 }, (_, i) => `f${i}: string;`);
+    const start = performance.now();
+    const found = checkSnippet(
+      `interface Big { ${fields.join(' ')} }\nconst path: FieldPath<Big> = 'f199';`,
+    );
+    expect(found).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+});

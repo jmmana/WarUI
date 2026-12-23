@@ -11,20 +11,24 @@ export const isLater = (value: unknown): boolean =>
 /** The paths still waiting, each with the run that may answer it. */
 const waiting = new WeakMap<FormController, Map<string, object>>();
 
-export const isLoadingDefault = (
-  form: FormController,
-  path: string,
-): boolean => waiting.get(form)?.has(path) ?? false;
+export const isLoadingDefault = (form: FormController, path: string): boolean =>
+  waiting.get(form)?.has(path) ?? false;
+
+/** The elements this disabled, so the page's own `disabled` stays. */
+const held = new WeakSet<Element>();
 
 function setBusy(form: FormController, path: string, isBusy: boolean): void {
   const group = form.groups.find((other) => other.path === path);
   for (const element of group?.elements ?? []) {
     if (isBusy) {
       element.setAttribute('aria-busy', 'true');
-      element.setAttribute('disabled', '');
+      if (!element.hasAttribute('disabled')) {
+        element.setAttribute('disabled', '');
+        held.add(element);
+      }
     } else {
       element.removeAttribute('aria-busy');
-      element.removeAttribute('disabled');
+      if (held.delete(element)) element.removeAttribute('disabled');
     }
   }
 }

@@ -8,6 +8,7 @@ import type {
   FieldPath,
   FieldPathValue,
   Untyped,
+  WatchPath,
 } from './form-path-types.js';
 import type {
   WarFormArrayOptions,
@@ -213,7 +214,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   ) => () => void;
   /** Hears of paths, subtrees or `items.*.qty`, once per change or batch. */
   declare watch: (
-    paths: string | readonly string[],
+    paths: WatchPath<TValues> | readonly WatchPath<TValues>[],
     listener: (result: unknown, previous: unknown) => void,
     options?: WarFormWatchOptions,
   ) => () => void;
@@ -236,7 +237,6 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
   declare setAdapted: (path: string, isAdapted: boolean) => Promise<void>;
   /** @internal Binds an element that is inside a shadow root. */
   declare bindElement: (element: Element) => Promise<void>;
-  /** The elements bound to a path. */
   declare getFieldElements: (path: string) => HTMLElement[];
   /** @internal Runs `read` before the values are read; returns how to stop. */
   declare addReader: (read: () => void) => () => void;
@@ -252,7 +252,7 @@ export abstract class WarFormApi<TValues = Untyped> extends WarElement {
 
   /** Binds a native control to a path: `name`, `ref`, `onChange`, `onBlur`. */
   register(
-    target: WarFormPath,
+    target: FieldPath<TValues> | readonly string[],
     options?: WarFormFieldOptions,
   ): WarFormRegistration {
     const path =

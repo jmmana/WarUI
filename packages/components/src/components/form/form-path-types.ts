@@ -52,8 +52,7 @@ export type FieldPath<T> =
     : T extends Leaf
       ? never
       : {
-          [K in keyof T & string]:
-            K | `${K}${Below<NonNullable<T[K]>, 4>}`;
+          [K in keyof T & string]: K | `${K}${Below<NonNullable<T[K]>, 4>}`;
         }[keyof T & string];
 
 /** `a[0].b` as `a.0.b`. */
@@ -80,3 +79,6 @@ type At<T, P extends string> = P extends `${infer K}.${infer Rest}`
 /** The type the path `P` of `T` holds. */
 export type FieldPathValue<T, P extends string> =
   IsAny<T> extends true ? Untyped : At<T, Dotted<P>>;
+
+/** What `watch()` takes: a path of `T`, or a pattern with `*`. */
+export type WatchPath<T> = FieldPath<T> | `${string}*${string}`;
