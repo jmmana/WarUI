@@ -50,6 +50,23 @@ describe('chart data table export (issue 3795)', () => {
     expect(await readSheet(blobs[1]!)).toContain('<v>3</v>');
   });
 
+  it('keeps every formula start as text, in CSV and in XLSX', async () => {
+    const chart = await mount<WarPieChart>('war-pie-chart', {
+      data: [
+        ['=1+1', 1],
+        ['+1', 2],
+        ['-1', 3],
+        ['@SUM(A1)', 4],
+      ],
+    });
+    await chart.exportCsv();
+    const csv = await blobs[0]!.text();
+    for (const text of ["'=1+1,", "'+1,", "'-1,", "'@SUM(A1),"])
+      expect(csv).toContain(text);
+    await chart.exportXlsx();
+    expect(await readSheet(blobs[1]!)).not.toContain('<f>');
+  });
+
   it('writes the bar chart rows, with ISO categories as dates', async () => {
     const chart = await mount<WarBarChart>('war-bar-chart', {
       data: [{ day: '2024-03-01', sales: 7 }],
