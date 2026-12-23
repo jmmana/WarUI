@@ -9,6 +9,7 @@ import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 import { renderAccess } from './form-access.js';
 import { FormChecks } from './form-checks.js';
+import { renderRuleHint, renderRuleMarks } from './form-rule-marks.js';
 import { createFormCopy, isSameFormData } from './form-data.js';
 import { createArrayApi } from './form-arrays.js';
 import { createFormListeners, handleFieldEvents } from './form-events.js';
@@ -160,6 +161,7 @@ export class FormController implements ReactiveController {
     if (problem) devWarn('war-form', problem);
     this.values.register(group);
     renderAccess(this, group);
+    renderRuleMarks(this, group);
     handleFieldEvents(this, group);
     for (const element of group.elements) this.#seen.set(element, group.path);
   }
@@ -192,6 +194,7 @@ export class FormController implements ReactiveController {
       renderFormatted(this, group);
     if (!isChanged) return;
     if (source && group.elements.length > 1) this.values.mirror(group, source);
+    renderRuleHint(this, group);
     this.#handleValueChange(group.path);
   }
 
@@ -210,7 +213,10 @@ export class FormController implements ReactiveController {
   }
 
   applyAccess(): void {
-    for (const group of this.groups) renderAccess(this, group);
+    for (const group of this.groups) {
+      renderAccess(this, group);
+      renderRuleMarks(this, group);
+    }
     this.syncState();
   }
 
@@ -237,7 +243,7 @@ export class FormController implements ReactiveController {
     else this.values.touched.delete(path);
     this.syncState();
     if (isTouched && this.host.validateOn === 'blur')
-      void this.checks.run(new Set([path]));
+      void this.checks.run(new Set([path]), true);
   }
 
   getValues(): WarFormValues {

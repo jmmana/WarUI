@@ -7,6 +7,7 @@ import type {
   WarFormFieldSubscription,
   WarFormSubscribeFieldOptions,
 } from './form-option-types.js';
+import { getFieldResults } from './form-results.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import { isSameBranch } from './form-writes.js';
 
@@ -48,6 +49,8 @@ export function getFieldSubscription(
     isLoadingDefault: isLoadingDefault(form, path),
     touched: [...values.touched].some((other) => isSameBranch(other, path)),
     error: checks.errors[path]?.[0],
+    errors: getFieldResults(checks.results, path, checks.errors[path] ?? []),
+    invalid: Object.hasOwn(checks.errors, path),
   };
 }
 

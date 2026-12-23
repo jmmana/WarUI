@@ -24,7 +24,16 @@ const NOW: readonly (readonly [unknown, string])[] = [
   [undefined, 'snapshot getDisplayValue getRawValue getDefaultValue'],
   [{}, 'getDirtyValues getErrors'],
   [[], 'getFieldElements getRegisteredPaths getFieldRegistry'],
-  [{ dirty: false, touched: false, isLoadingDefault: false }, 'getFieldState'],
+  [
+    {
+      dirty: false,
+      touched: false,
+      invalid: false,
+      isLoadingDefault: false,
+      errors: [],
+    },
+    'getFieldState',
+  ],
   [{ added: [], removed: [], moved: [], modified: [] }, 'getArrayChanges'],
 ];
 

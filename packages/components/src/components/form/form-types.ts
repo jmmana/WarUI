@@ -1,4 +1,7 @@
 /** Public types of war-form. */
+import type { WarFormResultInput } from './form-rule-types.js';
+
+export type * from './form-rule-types.js';
 
 /** The values of a form, nested by field path (`address.city`, `items[0].price`). */
 export type WarFormValues = Record<string, unknown>;
@@ -30,14 +33,23 @@ export interface WarFormValidatorContext {
   path: string;
   /** Aborted when a newer check replaces this one. */
   signal: AbortSignal;
+  /** The same as `path`. */
+  field: string;
+  /** Reads another field; what it gives cannot be changed. */
+  getValue: (path: string) => unknown;
 }
 
-/** A field rule: returns a message, or nothing when the value is valid. */
+type ValidatorAnswer =
+  WarFormResultInput | readonly WarFormResultInput[] | null | undefined | void;
+
+/**
+ * A field rule: returns a message, a result or a list of them, or nothing when
+ * the value is valid.
+ */
 export type WarFormValidator = (
   value: unknown,
   context: WarFormValidatorContext,
-) =>
-  string | null | undefined | void | Promise<string | null | undefined | void>;
+) => ValidatorAnswer | Promise<ValidatorAnswer>;
 
 /** The form-level rule: messages by path, or one message for the whole form. */
 export type WarFormValidate = (

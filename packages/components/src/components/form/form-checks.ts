@@ -3,7 +3,13 @@ import { loadFeature } from '../../base/features.js';
 import { getDisabledPaths } from './form-access.js';
 import { isThenable } from '../../functions/misc/is-thenable.js';
 import type { FormController } from './form-controller.js';
-import { parseFormErrors, setFormError } from './form-server-errors.js';
+import { getMergedErrors, parseFormErrors } from './form-server-errors.js';
+import {
+  emitFieldsValidated,
+  getRuleInput,
+  hasRules,
+} from './form-rule-run.js';
+import type { WarFormResult } from './form-rule-types.js';
 import { computeFormErrors } from './form-validation.js';
 import type { WarFormErrors, WarStandardSchema } from './form-types.js';
 
@@ -11,6 +17,8 @@ interface Run {
   abort: AbortController;
   /** The paths this run still answers for; undefined means the whole form. */
   paths: Set<string> | undefined;
+  /** True for a check the user did not ask for. */
+  isAutomatic?: boolean;
 }
 
 const getErrorKey = (path: string, list: readonly string[]): string =>
@@ -25,17 +33,15 @@ export class FormChecks {
   readonly #checked = new Set<string>();
   readonly #runs = new Set<Run>();
   #isPainting = false;
+  /** What each message stands for. */
+  readonly results = new Map<string, WarFormResult>();
   pending = 0;
 
   constructor(readonly form: FormController) {}
 
   /** The messages shown, from the rules and from the server. */
   get errors(): WarFormErrors {
-    const errors: WarFormErrors = {};
-    for (const source of [this.#unread, this.#server, this.#found])
-      for (const [path, list] of Object.entries(source))
-        for (const message of list) setFormError(errors, path, message);
-    return errors;
+    return getMergedErrors([this.#unread, this.#server, this.#found]);
   }
 
   /** Server messages stay until their field changes. */
@@ -104,16 +110,24 @@ export class FormChecks {
     delete this.#server[''];
     const paths = new Set(Object.keys(this.#found));
     // Rules that compare fields: recheck the ones already seen.
-    for (const name of Object.keys(this.form.host.validators))
-      if (this.#checked.has(name)) paths.add(name);
+    for (const name of this.#checked)
+      if (hasRules(this.form, name)) paths.add(name);
     if (this.form.host.validateOn === 'change' || this.#checked.has(path))
       paths.add(path);
-    if (paths.size) return Promise.resolve(this.run(paths));
+    if (paths.size) return Promise.resolve(this.run(paths, true));
     if (hadServerError) {
       this.paint();
       this.form.syncState();
     }
     return undefined;
+  }
+
+  /** Checks again what was checked before, after the rules changed. */
+  handleRulesChange(): void {
+    const paths = [...this.#checked].filter(
+      (path) => hasRules(this.form, path) || Object.hasOwn(this.#found, path),
+    );
+    if (paths.length) void this.run(new Set(paths), true);
   }
 
   /** Drops from older runs the paths a new one checks. */
@@ -137,8 +151,12 @@ export class FormChecks {
    * Checks paths, or everything. Returns whether the checked paths are valid; a
    * promise only when something is asynchronous, so plain submits stay native.
    */
-  run(paths?: ReadonlySet<string>): boolean | Promise<boolean> {
+  run(
+    paths?: ReadonlySet<string>,
+    isAutomatic = false,
+  ): boolean | Promise<boolean> {
     const run = this.#createRun(paths);
+    run.isAutomatic = isAutomatic;
     const { host } = this.form;
     // Messages shown on a field may count in its validity: take them off first.
     const cleared = this.#view?.closeFieldErrors(this.form, paths) ?? [];
@@ -196,6 +214,7 @@ export class FormChecks {
       text: this.form.text,
       messages: host.messages,
       signal: run.abort.signal,
+      ...getRuleInput(this.form, this.results, run.isAutomatic),
     });
     if (!isThenable(result)) return this.#apply(run, result);
     this.#setPending(1);
@@ -222,6 +241,7 @@ export class FormChecks {
         delete this.#found[path];
         if (Object.hasOwn(errors, path)) this.#found[path] = errors[path]!;
       }
+    emitFieldsValidated(this.form, this.results, paths, errors);
     this.#emitAnnouncement(errors);
     void this.#renderView();
     this.form.syncState();

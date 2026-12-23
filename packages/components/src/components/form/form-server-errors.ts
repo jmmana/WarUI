@@ -41,3 +41,14 @@ export function parseFormErrors(input: unknown): WarFormErrors {
   }
   return errors;
 }
+
+/** The messages of several sources in one, without repeats. */
+export function getMergedErrors(
+  sources: readonly WarFormErrors[],
+): WarFormErrors {
+  const errors: WarFormErrors = {};
+  for (const source of sources)
+    for (const [path, list] of Object.entries(source))
+      for (const message of list) setFormError(errors, path, message);
+  return errors;
+}

@@ -253,7 +253,9 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
     if (!engine) return;
     if (changed.has('initialValues')) engine.scan();
     if (changed.has('errorSummary')) engine.checks.paint();
-    if (changed.has('fields')) engine.applyAccess();
+    if (!changed.has('fields')) return;
+    engine.applyAccess();
+    engine.checks.handleRulesChange();
   }
 
   /** The text of a key in the nearest language. */

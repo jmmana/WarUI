@@ -72,7 +72,7 @@ function getFieldRender(
   options: WarFieldOptions,
   handlers: Pick<WarFieldBinding, 'onChange' | 'onBlur' | 'ref'>,
 ): WarFieldRender {
-  const { dirty, touched, error, isLoadingDefault } = form.getFieldState(path);
+  const state = form.getFieldState(path);
   const rule = form.fields?.[path];
   return {
     field: {
@@ -82,7 +82,14 @@ function getFieldRender(
       disabled: (options.disabled ?? rule?.disabled) === true,
       readOnly: (options.readOnly ?? rule?.readOnly) === true,
     },
-    fieldState: { dirty, touched, error, isLoadingDefault },
+    fieldState: {
+      dirty: state.dirty,
+      touched: state.touched,
+      error: state.error,
+      errors: state.errors,
+      invalid: state.invalid,
+      isLoadingDefault: state.isLoadingDefault,
+    },
   };
 }
 
