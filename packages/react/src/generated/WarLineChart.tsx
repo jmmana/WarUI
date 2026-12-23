@@ -39,7 +39,14 @@ type NativeElement = HTMLElement & {
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
@@ -48,6 +55,7 @@ type NativeElement = HTMLElement & {
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | { visible?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -80,6 +88,7 @@ export interface WarLineChartProps extends Omit<
   | 'yAxis'
   | 'tooltip'
   | 'legend'
+  | 'renderer'
   | 'width'
   | 'height'
   | 'autoResize'
@@ -87,6 +96,7 @@ export interface WarLineChartProps extends Omit<
   | 'label'
   | 'accessibility'
   | 'locale'
+  | 'onRenderComplete'
   | 'onResize'
   | 'onAnimationStart'
   | 'onAnimationEnd'
@@ -107,7 +117,14 @@ export interface WarLineChartProps extends Omit<
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
@@ -116,6 +133,7 @@ export interface WarLineChartProps extends Omit<
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | { visible?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -123,6 +141,7 @@ export interface WarLineChartProps extends Omit<
   label?: string;
   accessibility?: WarLineChartAccessibility | undefined;
   locale?: string | undefined;
+  onRenderComplete?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
@@ -156,6 +175,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       yAxis,
       tooltip,
       legend,
+      renderer,
       width,
       height,
       autoResize,
@@ -163,6 +183,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       label,
       accessibility,
       locale,
+      onRenderComplete,
       onResize,
       onAnimationStart,
       onAnimationEnd,
@@ -201,6 +222,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'yAxis', yAxis);
       syncProp(node, 'tooltip', tooltip);
       syncProp(node, 'legend', legend);
+      syncProp(node, 'renderer', renderer);
       syncProp(node, 'width', width);
       syncProp(node, 'height', height);
       syncProp(node, 'autoResize', autoResize);
@@ -208,6 +230,10 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
       syncProp(node, 'label', label);
       syncProp(node, 'accessibility', accessibility);
       syncProp(node, 'locale', locale);
+      const handleonRenderComplete = (event: Event) => {
+        onRenderComplete?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-render-complete', handleonRenderComplete);
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -240,6 +266,7 @@ export const WarLineChart = forwardRef<HTMLElement, WarLineChartProps>(
         handleonSeriesStateChange,
       );
       return () => {
+        node.removeEventListener('war-render-complete', handleonRenderComplete);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
         node.removeEventListener('war-animation-end', handleonAnimationEnd);

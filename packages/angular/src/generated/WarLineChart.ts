@@ -38,7 +38,14 @@ type NativeElement = HTMLElement & {
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
@@ -47,6 +54,7 @@ type NativeElement = HTMLElement & {
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | { visible?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -64,6 +72,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-line-chart
       #control
+      (war-render-complete)="handleonRenderComplete($event)"
       (war-resize)="handleonResize($event)"
       (war-animation-start)="handleonAnimationStart($event)"
       (war-animation-end)="handleonAnimationEnd($event)"
@@ -89,7 +98,13 @@ export class WarLineChart {
   readonly palette = input<WarLineChartPalette>();
   readonly colorAssignment = input<WarLineChartColorAssignment>();
   readonly animation = input<
-    boolean | { enabled?: boolean; duration?: number } | undefined
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined
   >();
   readonly dataOptions = input<WarLineChartDataOptions | undefined>();
   readonly y2Axis = input<WarLineChartYAxis | undefined>();
@@ -99,6 +114,7 @@ export class WarLineChart {
   readonly yAxis = input<WarLineChartYAxis | undefined>();
   readonly tooltip = input<WarLineChartTooltip | undefined>();
   readonly legend = input<boolean | { visible?: boolean } | undefined>();
+  readonly renderer = input<'svg' | 'canvas' | undefined>();
   readonly width = input<WarLineChartSize | undefined>();
   readonly height = input<WarLineChartSize | undefined>();
   readonly autoResize = input<boolean>();
@@ -106,6 +122,7 @@ export class WarLineChart {
   readonly label = input<string>();
   readonly accessibility = input<WarLineChartAccessibility | undefined>();
   readonly locale = input<string | undefined>();
+  readonly renderComplete = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
   readonly animationEnd = output<CustomEvent<unknown>>();
@@ -141,6 +158,7 @@ export class WarLineChart {
       syncProp(control, 'yAxis', this.yAxis());
       syncProp(control, 'tooltip', this.tooltip());
       syncProp(control, 'legend', this.legend());
+      syncProp(control, 'renderer', this.renderer());
       syncProp(control, 'width', this.width());
       syncProp(control, 'height', this.height());
       syncProp(control, 'autoResize', this.autoResize());
@@ -149,6 +167,12 @@ export class WarLineChart {
       syncProp(control, 'accessibility', this.accessibility());
       syncProp(control, 'locale', this.locale());
     });
+  }
+
+  protected handleonRenderComplete(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.renderComplete.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

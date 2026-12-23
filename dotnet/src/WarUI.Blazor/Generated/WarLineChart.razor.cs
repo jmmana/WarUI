@@ -38,6 +38,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public JsonElement? YAxis { get; set; }
     [Parameter] public JsonElement? Tooltip { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public string? Renderer { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public JsonElement? Height { get; set; }
     [Parameter] public bool? AutoResize { get; set; }
@@ -45,6 +46,7 @@ public partial class WarLineChart : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public JsonElement? Accessibility { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRenderComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationEnd { get; set; }
@@ -60,6 +62,7 @@ public partial class WarLineChart : IAsyncDisposable
         ["value-key"] = ValueKey,
         ["x-field"] = XField,
         ["y-field"] = YField,
+        ["renderer"] = Renderer,
         ["auto-resize"] = AutoResize,
         ["theme"] = Theme,
         ["label"] = Label,
@@ -74,6 +77,7 @@ public partial class WarLineChart : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-render-complete"] = nameof(ReceiveOnRenderComplete),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
                 ["war-animation-end"] = nameof(ReceiveOnAnimationEnd),
@@ -108,6 +112,7 @@ public partial class WarLineChart : IAsyncDisposable
             ["yAxis"] = YAxis,
             ["tooltip"] = Tooltip,
             ["legend"] = Legend,
+            ["renderer"] = Renderer,
             ["width"] = Width,
             ["height"] = Height,
             ["autoResize"] = AutoResize,
@@ -116,6 +121,12 @@ public partial class WarLineChart : IAsyncDisposable
             ["accessibility"] = Accessibility,
             ["locale"] = Locale,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRenderComplete(JsonElement detail)
+    {
+        await OnRenderComplete.InvokeAsync(detail);
     }
 
     [JSInvokable]

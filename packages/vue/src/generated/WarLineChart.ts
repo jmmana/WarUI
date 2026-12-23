@@ -36,7 +36,14 @@ type NativeElement = HTMLElement & {
   markers?: WarLineChartMarkers | undefined;
   palette?: WarLineChartPalette;
   colorAssignment?: WarLineChartColorAssignment;
-  animation?: boolean | { enabled?: boolean; duration?: number } | undefined;
+  animation?:
+    | boolean
+    | {
+        enabled?: boolean;
+        duration?: number;
+        easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+      }
+    | undefined;
   dataOptions?: WarLineChartDataOptions | undefined;
   y2Axis?: WarLineChartYAxis | undefined;
   source?: unknown;
@@ -45,6 +52,7 @@ type NativeElement = HTMLElement & {
   yAxis?: WarLineChartYAxis | undefined;
   tooltip?: WarLineChartTooltip | undefined;
   legend?: boolean | { visible?: boolean } | undefined;
+  renderer?: 'svg' | 'canvas' | undefined;
   width?: WarLineChartSize | undefined;
   height?: WarLineChartSize | undefined;
   autoResize?: boolean;
@@ -78,7 +86,13 @@ export const WarLineChart = defineComponent({
     },
     animation: {
       type: null as unknown as PropType<
-        boolean | { enabled?: boolean; duration?: number } | undefined
+        | boolean
+        | {
+            enabled?: boolean;
+            duration?: number;
+            easing?: 'linear' | 'ease-in' | 'ease-out' | 'ease-in-out';
+          }
+        | undefined
       >,
     },
     dataOptions: {
@@ -99,6 +113,9 @@ export const WarLineChart = defineComponent({
         boolean | { visible?: boolean } | undefined
       >,
     },
+    renderer: {
+      type: null as unknown as PropType<'svg' | 'canvas' | undefined>,
+    },
     width: { type: null as unknown as PropType<WarLineChartSize | undefined> },
     height: { type: null as unknown as PropType<WarLineChartSize | undefined> },
     autoResize: { type: Boolean, default: undefined },
@@ -110,6 +127,8 @@ export const WarLineChart = defineComponent({
     locale: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
+    'render-complete': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'animation-start': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
@@ -150,6 +169,7 @@ export const WarLineChart = defineComponent({
         syncProp(node, 'yAxis', props.yAxis);
         syncProp(node, 'tooltip', props.tooltip);
         syncProp(node, 'legend', props.legend);
+        syncProp(node, 'renderer', props.renderer);
         syncProp(node, 'width', props.width);
         syncProp(node, 'height', props.height);
         syncProp(node, 'autoResize', props.autoResize);
@@ -167,6 +187,9 @@ export const WarLineChart = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-render-complete': (event: CustomEvent<unknown>) => {
+            emit('render-complete', event);
+          },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
           },
