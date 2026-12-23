@@ -292,6 +292,15 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public JsonElement? RevalidateOn { get; set; }
     [Parameter] public bool? ShowErrors { get; set; }
     [Parameter] public string? ErrorPlacement { get; set; }
+    [Parameter] public JsonElement? ErrorTemplate { get; set; }
+    [Parameter] public string? MaxBehavior { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? ServerErrorClearOn { get; set; }
+    [Parameter] public string? ErrorSummaryId { get; set; }
+    [Parameter] public JsonElement? ScrollIntoViewOnInvalid { get; set; }
+    [Parameter] public JsonElement? SubmitValue { get; set; }
+    [Parameter] public bool? AllowOrphans { get; set; }
+    [Parameter] public bool? RestoreState { get; set; }
     [Parameter] public JsonElement? ErrorMessages { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public JsonElement? ValidateDeps { get; set; }
@@ -323,6 +332,8 @@ public partial class WarMultiSelect : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<WarMultiSelectInputDetail> OnInput { get; set; }
     [Parameter] public EventCallback<WarMultiSelectLimitDetail> OnLimit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationstart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationend { get; set; }
     [Parameter] public EventCallback<WarMultiSelectBeforeKeyActionDetail> OnBeforeKeyAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeLoading { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
@@ -514,6 +525,12 @@ public partial class WarMultiSelect : IAsyncDisposable
         ["required"] = Required,
         ["show-errors"] = ShowErrors,
         ["error-placement"] = ErrorPlacement,
+        ["max-behavior"] = MaxBehavior,
+        ["async-debounce"] = AsyncDebounce,
+        ["server-error-clear-on"] = ServerErrorClearOn,
+        ["error-summary-id"] = ErrorSummaryId,
+        ["allow-orphans"] = AllowOrphans,
+        ["restore-state"] = RestoreState,
         ["text-field"] = TextField,
         ["value-field"] = ValueField,
         ["description-field"] = DescriptionField,
@@ -543,6 +560,8 @@ public partial class WarMultiSelect : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-limit"] = nameof(ReceiveOnLimit),
+                ["war-validationstart"] = nameof(ReceiveOnValidationstart),
+                ["war-validationend"] = nameof(ReceiveOnValidationend),
                 ["war-before-key-action"] = nameof(ReceiveOnBeforeKeyAction),
                 ["war-node-loading"] = nameof(ReceiveOnNodeLoading),
                 ["war-load-error"] = nameof(ReceiveOnLoadError),
@@ -827,6 +846,15 @@ public partial class WarMultiSelect : IAsyncDisposable
             ["revalidateOn"] = RevalidateOn,
             ["showErrors"] = ShowErrors,
             ["errorPlacement"] = ErrorPlacement,
+            ["errorTemplate"] = ErrorTemplate,
+            ["maxBehavior"] = MaxBehavior,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["serverErrorClearOn"] = ServerErrorClearOn,
+            ["errorSummaryId"] = ErrorSummaryId,
+            ["scrollIntoViewOnInvalid"] = ScrollIntoViewOnInvalid,
+            ["submitValue"] = SubmitValue,
+            ["allowOrphans"] = AllowOrphans,
+            ["restoreState"] = RestoreState,
             ["errorMessages"] = ErrorMessages,
             ["validators"] = Validators,
             ["validateDeps"] = ValidateDeps,
@@ -891,6 +919,18 @@ public partial class WarMultiSelect : IAsyncDisposable
     public async Task ReceiveOnLimit(WarMultiSelectLimitDetail detail)
     {
         await OnLimit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationstart(JsonElement detail)
+    {
+        await OnValidationstart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationend(JsonElement detail)
+    {
+        await OnValidationend.InvokeAsync(detail);
     }
 
     [JSInvokable]

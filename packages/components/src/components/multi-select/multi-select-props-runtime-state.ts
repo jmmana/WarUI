@@ -62,6 +62,12 @@ export class MultiSelectPropsRuntimeState extends MultiSelectPropsTemplatesGestu
       ? this.attachInternals()
       : undefined;
 
+  private asyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private customMessage = '';
+
+  private isAsyncStopped = false;
+
   private readonly uid = `war-multi-select-${++nextId}`;
 
   private optionModel = new OptionModel<unknown>([]);

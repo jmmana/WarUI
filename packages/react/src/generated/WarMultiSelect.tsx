@@ -14,6 +14,7 @@ import type {
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
   MultiSelectGroupOrder,
+  MultiSelectIssue,
   MultiSelectKeyBindings,
   MultiSelectKeyMessageKey,
   MultiSelectMachine,
@@ -343,7 +344,17 @@ type NativeElement = HTMLElement & {
   validateOn?: MultiSelectValidateOn;
   revalidateOn?: MultiSelectValidateOn;
   showErrors?: boolean;
-  errorPlacement?: 'below' | 'none';
+  errorPlacement?: 'below' | 'tooltip' | 'none';
+  errorTemplate?:
+    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+  maxBehavior?: 'block' | 'flag' | undefined;
+  asyncDebounce?: number;
+  serverErrorClearOn?: 'change' | 'submit' | 'manual';
+  errorSummaryId?: string | undefined;
+  scrollIntoViewOnInvalid?: ScrollBehavior | 'none' | undefined;
+  submitValue?: ((item: unknown, value: unknown) => string) | undefined;
+  allowOrphans?: boolean;
+  restoreState?: boolean;
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
   validateDeps?: readonly unknown[] | undefined;
@@ -643,6 +654,15 @@ export interface WarMultiSelectProps extends Omit<
   | 'revalidateOn'
   | 'showErrors'
   | 'errorPlacement'
+  | 'errorTemplate'
+  | 'maxBehavior'
+  | 'asyncDebounce'
+  | 'serverErrorClearOn'
+  | 'errorSummaryId'
+  | 'scrollIntoViewOnInvalid'
+  | 'submitValue'
+  | 'allowOrphans'
+  | 'restoreState'
   | 'errorMessages'
   | 'validators'
   | 'validateDeps'
@@ -674,6 +694,8 @@ export interface WarMultiSelectProps extends Omit<
   | 'onChange'
   | 'onInput'
   | 'onLimit'
+  | 'onValidationstart'
+  | 'onValidationend'
   | 'onBeforeKeyAction'
   | 'onNodeLoading'
   | 'onLoadError'
@@ -981,7 +1003,17 @@ export interface WarMultiSelectProps extends Omit<
   validateOn?: MultiSelectValidateOn;
   revalidateOn?: MultiSelectValidateOn;
   showErrors?: boolean;
-  errorPlacement?: 'below' | 'none';
+  errorPlacement?: 'below' | 'tooltip' | 'none';
+  errorTemplate?:
+    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+  maxBehavior?: 'block' | 'flag' | undefined;
+  asyncDebounce?: number;
+  serverErrorClearOn?: 'change' | 'submit' | 'manual';
+  errorSummaryId?: string | undefined;
+  scrollIntoViewOnInvalid?: ScrollBehavior | 'none' | undefined;
+  submitValue?: ((item: unknown, value: unknown) => string) | undefined;
+  allowOrphans?: boolean;
+  restoreState?: boolean;
   errorMessages?: Record<string, string> | undefined;
   validators?: MultiSelectValidator[];
   validateDeps?: readonly unknown[] | undefined;
@@ -1022,6 +1054,10 @@ export interface WarMultiSelectProps extends Omit<
   ) => void;
   onInput?: (event: CustomEvent<{ text: string }>) => void;
   onLimit?: (event: CustomEvent<{ kind: string; limit: number }>) => void;
+  onValidationstart?: (event: CustomEvent<{ value: unknown[] }>) => void;
+  onValidationend?: (
+    event: CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+  ) => void;
   onBeforeKeyAction?: (
     event: CustomEvent<{ action: string; key: string }>,
   ) => void;
@@ -1309,6 +1345,15 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       revalidateOn,
       showErrors,
       errorPlacement,
+      errorTemplate,
+      maxBehavior,
+      asyncDebounce,
+      serverErrorClearOn,
+      errorSummaryId,
+      scrollIntoViewOnInvalid,
+      submitValue,
+      allowOrphans,
+      restoreState,
       errorMessages,
       validators,
       validateDeps,
@@ -1340,6 +1385,8 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       onChange,
       onInput,
       onLimit,
+      onValidationstart,
+      onValidationend,
       onBeforeKeyAction,
       onNodeLoading,
       onLoadError,
@@ -1628,6 +1675,15 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
       syncProp(node, 'revalidateOn', revalidateOn);
       syncProp(node, 'showErrors', showErrors);
       syncProp(node, 'errorPlacement', errorPlacement);
+      syncProp(node, 'errorTemplate', errorTemplate);
+      syncProp(node, 'maxBehavior', maxBehavior);
+      syncProp(node, 'asyncDebounce', asyncDebounce);
+      syncProp(node, 'serverErrorClearOn', serverErrorClearOn);
+      syncProp(node, 'errorSummaryId', errorSummaryId);
+      syncProp(node, 'scrollIntoViewOnInvalid', scrollIntoViewOnInvalid);
+      syncProp(node, 'submitValue', submitValue);
+      syncProp(node, 'allowOrphans', allowOrphans);
+      syncProp(node, 'restoreState', restoreState);
       syncProp(node, 'errorMessages', errorMessages);
       syncProp(node, 'validators', validators);
       syncProp(node, 'validateDeps', validateDeps);
@@ -1684,6 +1740,16 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         onLimit?.(event as CustomEvent<{ kind: string; limit: number }>);
       };
       node.addEventListener('war-limit', handleonLimit);
+      const handleonValidationstart = (event: Event) => {
+        onValidationstart?.(event as CustomEvent<{ value: unknown[] }>);
+      };
+      node.addEventListener('war-validationstart', handleonValidationstart);
+      const handleonValidationend = (event: Event) => {
+        onValidationend?.(
+          event as CustomEvent<{ value: unknown[]; errors: unknown[] }>,
+        );
+      };
+      node.addEventListener('war-validationend', handleonValidationend);
       const handleonBeforeKeyAction = (event: Event) => {
         onBeforeKeyAction?.(
           event as CustomEvent<{ action: string; key: string }>,
@@ -1732,6 +1798,11 @@ export const WarMultiSelect = forwardRef<HTMLElement, WarMultiSelectProps>(
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-input', handleonInput);
         node.removeEventListener('war-limit', handleonLimit);
+        node.removeEventListener(
+          'war-validationstart',
+          handleonValidationstart,
+        );
+        node.removeEventListener('war-validationend', handleonValidationend);
         node.removeEventListener(
           'war-before-key-action',
           handleonBeforeKeyAction,

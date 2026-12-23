@@ -55,6 +55,15 @@ export function renderLabel(host: MultiSelectHost, option: OptionItem<unknown>) 
   return parts;
 }
 
+/** True when `max-behavior="block"` and no more options can be chosen. */
+function isBlockedByLimit(host: MultiSelectHost): boolean {
+  return (
+    host.maxBehavior === 'block' &&
+    host.maxSelected !== undefined &&
+    host.model.values.length >= host.maxSelected
+  );
+}
+
 /** Executes renderOption for WarMultiSelect. */
 export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>, position?: { index: number; total: number; height: number },) {
   const active = host.tracker.active;
@@ -64,6 +73,7 @@ export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>,
   const reason = option.disabled
     ? host.disabledReason?.(option.item)
     : undefined;
+  const disabled = option.disabled || (!selected && isBlockedByLimit(host));
   return html`<div
       style=${ifDefined(getOptionStyle(host, option, position))}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
@@ -76,7 +86,7 @@ export function renderOption(host: MultiSelectHost, option: OptionItem<unknown>,
       role="option"
       id="${host.uid}-opt-${option.id}"
       aria-selected=${String(selected)}
-      aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
+      aria-disabled=${ifDefined(disabled ? 'true' : undefined)}
       title=${ifDefined(reason)}
       @mousedown=${(e: Event) => e.preventDefault()}
       @pointerdown=${(e: PointerEvent) => onOptionPointerDown(host, e, option)}

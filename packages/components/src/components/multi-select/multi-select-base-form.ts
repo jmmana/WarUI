@@ -38,5 +38,5 @@ export class MultiSelectBaseForm extends MultiSelectBaseFocus {
 
   private get input(): HTMLInputElement | null { return input(getMultiSelectHost(this)); }
 
-  private get locked(): boolean { return locked(getMultiSelectHost(this)); }
+  private get locked(): boolean { return getMultiSelectHost(this).isFormDisabled || locked(getMultiSelectHost(this)); }
 }
