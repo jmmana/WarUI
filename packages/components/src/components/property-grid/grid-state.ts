@@ -1,6 +1,7 @@
 /** What the grid remembers about one element between renders. */
 import { isControlled } from './binding.js';
 import { createNodeCopy, createSnapshot, isCopyable } from './object-path.js';
+import type { WarPropertyObjectError } from './multi-validation.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** One write of one path: the values before and after, per edited object. */
@@ -10,12 +11,16 @@ export interface Edit {
   readonly after: readonly unknown[];
   /** True for the objects that keep what they have. */
   readonly skip?: readonly boolean[];
+  /** The objects left out because their rules refuse the value. */
+  readonly skipped?: readonly WarPropertyObjectError[];
 }
 
 /** Text typed into an editor that was not accepted. */
 export interface Draft {
   readonly text: string;
   readonly message: string;
+  /** Which of the selected objects refused it. */
+  readonly failures?: readonly WarPropertyObjectError[];
 }
 
 export interface GridState {

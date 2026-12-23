@@ -120,8 +120,9 @@ export function getBrokenMessage(
 ): string {
   if (values.length > 1) {
     // Differing values show nothing until one is written.
-    if (values.some((other) => !isEqual(other, values[0]))) return '';
     const context = { host: options.host, text: options.text };
+    if (values.some((other) => !isEqual(other, values[0])))
+      return formatFailures(context, path, []);
     return formatFailures(
       context,
       path,

@@ -1,5 +1,9 @@
 /** Committing edits: validation, the change hook, waiting modes and reset. */
-import { formatFailures, getObjectErrors } from './multi-validation.js';
+import {
+  formatFailures,
+  getObjectErrors,
+  type WarPropertyObjectError,
+} from './multi-validation.js';
 import {
   getPath,
   createNodeCopy,
@@ -67,6 +71,7 @@ export function applyEdit(
   }
   if (!applyChanges(context, [edit], source)) return false;
   updateHistory(host, [edit]);
+  emitPartial(context, edit);
   return true;
 }
 
@@ -107,20 +112,27 @@ function getMessage(
   return '';
 }
 
-/** Leaves out the objects whose rules refuse the value, and says which. */
+/** Leaves out the objects whose rules refuse the value, and returns them. */
 function applySkips(
   context: GridContext,
   path: readonly string[],
   values: readonly unknown[],
   skip: boolean[],
-): void {
+): readonly WarPropertyObjectError[] {
   const skipped = getObjectErrors(context, path, values);
-  if (!skipped.length || skipped.length === values.length) return;
+  if (skipped.length === values.length) return [];
   for (const { index } of skipped) skip[index] = true;
+  return skipped;
+}
+
+/** Says which objects a written edit left out. Call it only after the write. */
+export function emitPartial(context: GridContext, edit: Edit): void {
+  const { path, after, skip, skipped } = edit;
+  if (!skip || !skipped?.length) return;
   const applied = [...skip.keys()].filter((index) => !skip[index]);
   context.host.dispatchEvent(
     new CustomEvent('war-partial-apply', {
-      detail: { path, value: values[0], applied, skipped },
+      detail: { path, value: after[0], applied, skipped },
       bubbles: true,
       composed: true,
     }),
@@ -128,7 +140,7 @@ function applySkips(
   getRegion(context.host).announce(
     context.text('propertyGridPartial', {
       count: applied.length,
-      total: values.length,
+      total: after.length,
     }),
   );
 }
@@ -148,9 +160,17 @@ export function createEdit(
     targets.length > 1 && !host.createMissing
       ? targets.map((target) => !hasPath(target, path))
       : targets.map(() => false);
-  if (targets.length > 1 && host.multiObjectCommitPolicy === 'valid-only')
-    applySkips(context, path, after, skip);
-  return { path, before, after, ...(skip?.some(Boolean) && { skip }) };
+  const skipped =
+    targets.length > 1 && host.multiObjectCommitPolicy === 'valid-only'
+      ? applySkips(context, path, after, skip)
+      : [];
+  return {
+    path,
+    before,
+    after,
+    ...(skip.some(Boolean) && { skip }),
+    ...(skipped.length && { skipped }),
+  };
 }
 
 const hasPath = (root: object, path: readonly string[]): boolean => {
@@ -181,9 +201,17 @@ export function applyValue(
   if (!message || context.host.invalidCommitPolicy === 'allowAndFlag')
     return applyHook(context, edit, source);
   getRegion(context.host).announce(message);
+  const { targets } = state;
   state.drafts.set(getRowId(path), {
     text: typed ?? formatScalar(value),
     message,
+    ...(targets.length > 1 && {
+      failures: getObjectErrors(
+        context,
+        path,
+        targets.map(() => value),
+      ),
+    }),
   });
   if (state.batch) state.batch.failed = true;
   context.host.requestUpdate();

@@ -48,6 +48,64 @@ describe('war-property-grid validation of several objects', () => {
     expect(getValues(grid)).toEqual([10, 20, 30]);
   });
 
+  it('PROP-A12-F27 keeps the list when the current values are equal', async () => {
+    const same = services().map((one) => ({ ...one, timeout: 10 }));
+    const grid = await createGrid({ objects: same, descriptors });
+    await setEditorValue(grid, getEditor(grid, 'timeout'), '120');
+    grid.requestUpdate();
+    await grid.updateComplete;
+    const row = getRow(grid, 'timeout');
+    expect(row.querySelector('[part="error"]')!.textContent).toContain(
+      '1 of 3 objects',
+    );
+    expect(row.querySelector('[part="failures"]')!.textContent).toContain('db:');
+    expect(getValues(grid)).toEqual([10, 10, 10]);
+    await setEditorValue(grid, getEditor(grid, 'timeout'), '11');
+    expect(
+      getRow(grid, 'timeout').querySelector('[part="failures"]'),
+    ).toBeNull();
+  });
+
+  it('PROP-A12-F27 reports a partial write only once it happened', async () => {
+    let allow = false;
+    const grid = await createGrid({
+      objects: services(),
+      descriptors,
+      multiObjectCommitPolicy: 'valid-only',
+      beforeChange: () => (allow ? 'accept' : 'reject'),
+    });
+    let events = 0;
+    grid.addEventListener('war-partial-apply', () => events++);
+    await setEditorValue(grid, getEditor(grid, 'timeout'), '120');
+    expect(getValues(grid)).toEqual([10, 20, 30]);
+    expect(events).toBe(0);
+    allow = true;
+    grid.transaction(() => {
+      void grid.setValue('timeout', 120);
+      expect(events).toBe(0);
+    });
+    expect(events).toBe(1);
+    expect(getValues(grid)).toEqual([120, 20, 120]);
+  });
+
+  it('PROP-A12-F27 keeps quiet about a batch that is not written', async () => {
+    const grid = await createGrid({
+      objects: services(),
+      descriptors,
+      multiObjectCommitPolicy: 'valid-only',
+      commitMode: 'manual',
+    });
+    let events = 0;
+    grid.addEventListener('war-partial-apply', () => events++);
+    await setEditorValue(grid, getEditor(grid, 'timeout'), '120');
+    expect(events).toBe(0);
+    grid.discard();
+    expect(events).toBe(0);
+    await setEditorValue(grid, getEditor(grid, 'timeout'), '120');
+    await grid.apply();
+    expect(events).toBe(1);
+  });
+
   it('PROP-A12-F27 writes to the valid ones and reports the rest', async () => {
     const grid = await createGrid({
       objects: services(),

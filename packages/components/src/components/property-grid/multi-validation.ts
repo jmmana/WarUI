@@ -3,7 +3,7 @@
  * the ones that fail.
  */
 import { getPathDescriptor } from './host-descriptors.js';
-import { getState } from './grid-state.js';
+import { getRowId, getState } from './grid-state.js';
 import { getPath } from './object-path.js';
 import { formatName } from './property-infer.js';
 import { getValueMessage, type Translate } from './property-validation.js';
@@ -30,7 +30,10 @@ export const getFailures = (
   host: WarPropertyGrid,
   path: readonly string[],
 ): readonly WarPropertyObjectError[] =>
-  failures.get(host)?.get(path.join('.')) ?? [];
+  // Those of a refused value stay with its draft, whatever the objects hold.
+  getState(host).drafts.get(getRowId(path))?.failures ??
+  failures.get(host)?.get(path.join('.')) ??
+  [];
 
 /** What an object is called in the list of the failing ones. */
 function formatObjectName(object: object, index: number, text: Translate) {
