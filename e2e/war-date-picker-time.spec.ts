@@ -148,6 +148,8 @@ test('right to left mirrors the arrows between the columns, and segments type', 
   const hours = page.locator('war-date-picker [data-kind=hour]');
   await hours.focus();
   await page.keyboard.type('0745');
+  // The last part is committed on Enter or when the field is left.
+  await page.keyboard.press('Enter');
   expect(await value(page)).toBe('07:45');
 });
 
