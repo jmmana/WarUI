@@ -79,6 +79,26 @@ export abstract class PropertyGridApi extends WarElement {
     this.#read((grid, host) => grid.markClean(host), undefined);
   }
 
+  /** Reads again what changed outside: everything, or one subtree. */
+  refresh(path?: string | WarPropertyPath): void {
+    void this.#run((grid, c) => grid.refresh(c.host, path), undefined);
+  }
+
+  /** Works out every computed row again. */
+  recomputeAll(): void {
+    this.refresh();
+  }
+
+  /** Loads a lazy value again, such as after a failure. */
+  retryLoad(path: string | WarPropertyPath): void {
+    void this.#run((grid, c) => grid.retryLoad(c.host, path), undefined);
+  }
+
+  /** Focuses the row a circular reference points to. */
+  navigateToRef(path: string | WarPropertyPath): Promise<boolean> {
+    return this.focusProperty(path);
+  }
+
   /** Writes what waits in the `manual` commit mode, as one change. */
   apply(): Promise<boolean> {
     return this.#run((grid, c) => grid.applyPending(c), false);

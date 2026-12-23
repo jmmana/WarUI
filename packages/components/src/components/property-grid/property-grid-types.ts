@@ -63,6 +63,11 @@ export interface WarPropertyDescriptor {
   readonly maxLength?: number;
   /** Regular expression the whole text must match. */
   readonly pattern?: string;
+  /**
+   * Loads the value the first time its row is opened; the signal aborts when
+   * the row closes or the grid leaves the page.
+   */
+  readonly load?: (signal: AbortSignal) => PromiseLike<unknown>;
   /** Returns a message when the value is not valid. */
   readonly validate?: (
     value: unknown,
@@ -140,7 +145,7 @@ export interface WarPropertyDiscovery {
 /** One committed change. */
 export interface ChangeRecord {
   /** Keys from the root: array positions are numbers, symbol keys are symbols. */
-  readonly path: readonly (string | number | symbol)[];
+  readonly path: readonly WarPropertyKey[];
   /** Undefined when the selected objects held different values. */
   readonly prev: unknown;
   readonly next: unknown;
@@ -151,6 +156,8 @@ export interface ChangeRecord {
   readonly batchId?: string;
   /** Index of the edited object, when several are bound. */
   readonly target?: number;
+  /** The grid that made the change. */
+  readonly changeOrigin?: string;
 }
 
 /** What `setProperty` may do besides writing. */
@@ -175,7 +182,7 @@ export interface WarPropertyParseError {
 
 /** A change that `beforeChange` may stop or alter. */
 export interface ProposedChange {
-  readonly path: readonly (string | number | symbol)[];
+  readonly path: readonly WarPropertyKey[];
   readonly prev: unknown;
   readonly next: unknown;
   readonly source: WarPropertyChangeSource;
@@ -194,7 +201,7 @@ export interface WarPropertyArrayOptions {
   readonly allowRemove?: boolean;
   readonly allowReorder?: boolean;
   readonly itemFactory?: (
-    path: readonly (string | number | symbol)[],
+    path: readonly WarPropertyKey[],
     list: readonly unknown[],
   ) => unknown;
 }
@@ -202,7 +209,7 @@ export interface WarPropertyArrayOptions {
 /** One change of an array. */
 export interface WarPropertyArrayChange {
   readonly type: 'insert' | 'remove' | 'move' | 'set';
-  readonly path: readonly (string | number | symbol)[];
+  readonly path: readonly WarPropertyKey[];
   readonly index: number;
   /** New position of a moved item. */
   readonly to?: number;
@@ -229,4 +236,57 @@ export interface WarPropertyHistoryState {
   /** Steps that can be undone and redone. */
   readonly past: number;
   readonly future: number;
+}
+
+/** One step of a path in records: a Map entry is told apart from a property. */
+export type WarPropertyKey =
+  string | number | symbol | { readonly mapKey: unknown };
+
+/** A read-only row whose value comes from the others. */
+export interface WarPropertyComputed {
+  readonly key: string;
+  readonly label?: string;
+  readonly category?: string;
+  /** Receives the object; may read other computed keys. */
+  readonly get: (root: never) => unknown;
+  /** Paths it reads, matched by prefix; without them it follows every change. */
+  readonly deps?: readonly string[];
+}
+
+/** An outside change of the value being typed. */
+export interface WarPropertyConflict {
+  readonly path: readonly WarPropertyKey[];
+  readonly mine: string;
+  readonly theirs: unknown;
+}
+
+/** Any observable store, without depending on one. */
+export interface WarPropertyStore {
+  getSnapshot(): unknown;
+  subscribe(listener: () => void): () => void;
+  update(
+    path: readonly (string | number)[],
+    value: unknown,
+    info: { readonly origin: string },
+  ): void;
+}
+
+/** How Maps and Sets show; both are rows unless set to false. */
+export interface WarPropertyCollectionOptions {
+  readonly map?: boolean;
+  readonly set?: boolean;
+  /** Lets the text keys of a Map be renamed. */
+  readonly mapKeyEditable?: boolean;
+}
+
+export interface WarPropertyDiagnostic {
+  readonly code: string;
+  readonly message: string;
+  readonly path: readonly string[];
+}
+
+export interface WarPropertyDiagnosticsOptions {
+  readonly enabled?: boolean;
+  readonly overlay?: boolean;
+  readonly slowGetterMs?: number;
 }

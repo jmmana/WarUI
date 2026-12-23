@@ -57,6 +57,14 @@ export interface GridState {
   batch: { edits: Edit[]; failed: boolean; error: string } | undefined;
   /** Rows waiting for `beforeChange`, with the edit they wait for. */
   readonly busy: Map<string, object>;
+  /** Computed values until something they read changes. */
+  readonly computed: Map<string, import('./computed.js').ComputedResult>;
+  /** The computed keys of the last change. */
+  recomputed: ReadonlySet<string>;
+  /** The outside value that met the text being typed. */
+  conflict: { id: string; theirs: unknown } | undefined;
+  /** Values of `load` properties, by row id. */
+  readonly loads: Map<string, import('./lazy-values.js').Load>;
   /** What the host was last told. */
   told: { pending: boolean; dirty: boolean; history: string };
 }
@@ -99,6 +107,10 @@ function createState(): GridState {
     pending: new Map(),
     batch: undefined,
     busy: new Map(),
+    computed: new Map(),
+    recomputed: new Set(),
+    conflict: undefined,
+    loads: new Map(),
     told: { pending: false, dirty: false, history: '0,0' },
   };
 }
@@ -115,6 +127,16 @@ function copyDefault(host: WarPropertyGrid): void {
     host.heldValue = createSnapshot(host.heldValue, isPlain);
 }
 
+/** A clean copy; a proxy that cannot be read any more compares with itself. */
+function createBaseline(host: WarPropertyGrid, target: object): object {
+  try {
+    const raw = host.toRaw?.(target) ?? target;
+    return createSnapshot(raw, undefined, createNodeCopy);
+  } catch {
+    return target;
+  }
+}
+
 /** Starts over from other objects, unless they continue the same document. */
 function applyTargets(
   state: GridState,
@@ -126,11 +148,11 @@ function applyTargets(
     (isControlled(host) || host.bindingMode === 'oneWayToSource');
   state.targets = targets;
   state.nodes.clear();
+  state.computed.clear();
   state.frozen ||= targets.some((target) => Object.isFrozen(target));
   if (kept) return;
-  state.baselines = targets.map((target) =>
-    createSnapshot(target, undefined, createNodeCopy),
-  );
+  state.baselines = targets.map((target) => createBaseline(host, target));
+  state.loads.clear();
   state.past = [];
   state.future = [];
   state.drafts.clear();

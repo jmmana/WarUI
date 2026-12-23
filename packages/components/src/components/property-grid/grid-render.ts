@@ -12,6 +12,9 @@ import { handleKeydown } from './grid-keyboard.js';
 import { renderSplitter } from './name-splitter.js';
 import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
+import type * as Diagnostics from './features/diagnostics.js';
+import { featureModule } from '../../base/features.js';
+import { devWarn } from '../../base/dev-warn.js';
 
 /** The name column width, between 20 and 75 percent. */
 export const getClampedWidth = (width: number): number =>
@@ -158,6 +161,18 @@ function renderPending(context: GridContext) {
 
 /** Renders the toolbar, the rows and the description panel. */
 export function render(host: unknown, context: GridContext): TemplateResult {
+  try {
+    return renderContent(context);
+  } catch (error) {
+    // A revoked or throwing proxy: nothing can be read.
+    devWarn(context.host.localName, String(error));
+    return html`<p part="error" role="alert">
+      ${context.text('propertyGridReadError')}
+    </p>`;
+  }
+}
+
+function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
   const rows = createRows({ ...context, state });
   const active = getActiveRow(rows, state.active);
@@ -169,6 +184,13 @@ export function render(host: unknown, context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   announceDiscovery(context, found);
+  if (context.host.diagnostics?.enabled)
+    loadOptional<typeof Diagnostics>(context.host, 'diagnostics')?.inspect(
+      context,
+    );
+  const overlay = context.host.diagnostics?.overlay
+    ? featureModule<typeof Diagnostics>(context.host, 'diagnostics')
+    : undefined;
   return html`${toolbar?.renderToolbar(context, found) ?? nothing}
   ${
     rows.length
@@ -181,5 +203,6 @@ export function render(host: unknown, context: GridContext): TemplateResult {
           )}
         </p>`
   }
-  ${renderPending(context)}${renderDescription(context, active)}`;
+  ${renderPending(context)}${renderDescription(context, active)}
+  ${overlay?.renderOverlay(context) ?? nothing}`;
 }

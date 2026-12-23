@@ -25,6 +25,8 @@ export { createController } from '../grid-controller.js';
 export { render } from '../grid-render.js';
 export { applyDiscard, applyPending, applyTransaction } from '../batch.js';
 export * from '../grid-reports.js';
+export { refresh, resolveConflict } from '../refresh.js';
+export { retryLoad } from '../lazy-values.js';
 
 /** What the lazy code needs from the element. */
 export interface GridContext {
@@ -199,7 +201,10 @@ export async function focusProperty(
   context: GridContext,
   path: string | WarPropertyPath,
 ): Promise<boolean> {
-  const id = await expandToPath(context, path);
+  const root = Array.isArray(path) && !path.length;
+  const id = root
+    ? createRows({ ...context, state: getState(context.host) })[0]?.id
+    : await expandToPath(context, path);
   if (!id) return false;
   const state = getState(context.host);
   state.active = state.pendingFocus = id;

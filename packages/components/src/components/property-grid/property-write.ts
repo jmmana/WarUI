@@ -1,5 +1,8 @@
 /** Writing edits into the objects, and telling the host about them. */
 import { getRegion, isControlled, warnOnce } from './binding.js';
+import { invalidate } from './computed.js';
+import { relinkShared } from './shared.js';
+import { getOrigin, writeStore } from './store.js';
 import {
   createPublicPath,
   getPath,
@@ -37,6 +40,8 @@ function isInPlace(
     state.targets.some((target) => isLockedPath(target, path)),
   );
   if (locked) state.frozen = true;
+  // A proxy has to be written itself, or its owner never hears of it.
+  if (host.proxyMode) return true;
   if (host.updateStrategy !== 'mutate' || isControlled(host)) return false;
   if (!locked) return true;
   warnOnce(
@@ -55,13 +60,12 @@ export function createWritten(
   mutate: boolean,
   define: boolean,
 ): object {
-  return edits.reduce(
-    (next, edit) =>
-      edit.skip?.[index]
-        ? next
-        : setPath(next, edit.path, edit.after[index], mutate, define),
-    target,
-  );
+  return edits.reduce((next, edit) => {
+    if (edit.skip?.[index]) return next;
+    const value = edit.after[index];
+    const written = setPath(next, edit.path, value, mutate, define);
+    return mutate ? written : relinkShared(next, written, edit.path);
+  }, target);
 }
 
 /** The next objects with the edits written; undefined when a write failed. */
@@ -81,12 +85,29 @@ function createNext(
   }
 }
 
+/** What rows had read below a written path is read again. */
+function applyHeld(
+  state: GridState,
+  next: object,
+  edits: readonly Edit[],
+): void {
+  for (const { path } of edits) {
+    const id = getRowId(path);
+    const below = `${id.slice(0, -1)},`;
+    for (const key of state.sent.keys())
+      if (key.startsWith(below)) state.sent.delete(key);
+    if (state.sent.has(id)) state.sent.set(id, getPath(next, path));
+  }
+}
+
 /** Keeps the next objects, unless the host owns them and must give them back. */
 function storeNext(
   state: GridState,
   host: WarPropertyGrid,
   next: object[],
 ): void {
+  // A store gets each edit and answers with its next snapshot.
+  if (host.store) return;
   if (isControlled(host)) {
     state.proposed = next;
     return;
@@ -168,6 +189,7 @@ function createRecords(context: GridContext, written: Written): ChangeRecord[] {
               next: getPath(object, edit.path),
               source,
               root,
+              changeOrigin: getOrigin(context.host),
               ...(batchId && { batchId }),
               ...(many && { target: i }),
             },
@@ -229,14 +251,16 @@ export function applyChanges(
   const state = getState(host);
   const accepted = isAccepted(context, edits, source);
   const next = accepted ? createNext(state, host, edits) : undefined;
-  host.requestUpdate();
+  // With `notifyVia: 'proxy'`, the proxy's owner asks for the next draw.
+  if (host.notifyVia !== 'proxy') host.requestUpdate();
   if (!next) return false;
   const controlled = isControlled(host);
   storeNext(state, host, next);
-  for (const { path } of edits) {
-    const id = getRowId(path);
-    if (state.sent.has(id)) state.sent.set(id, getPath(next[0], path));
-  }
+  applyHeld(state, next[0]!, edits);
+  invalidate(host, edits.map((edit) => edit.path));
+  if (host.store)
+    for (const { path } of edits)
+      writeStore(host, path, getPath(next[0], path));
   sendChange(context, { edits, next, source, batchId });
   if (controlled)
     for (const { path } of edits)

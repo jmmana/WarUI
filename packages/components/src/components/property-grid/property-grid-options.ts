@@ -3,6 +3,12 @@ import { PropertyGridApi } from './property-grid-api.js';
 import type {
   ChangeDecision,
   ChangeRecord,
+  WarPropertyCollectionOptions,
+  WarPropertyComputed,
+  WarPropertyConflict,
+  WarPropertyDiagnostic,
+  WarPropertyDiagnosticsOptions,
+  WarPropertyStore,
   ProposedChange,
   WarPropertyArrayChange,
   WarPropertyArrayOptions,
@@ -16,28 +22,20 @@ import type {
 /** Reactive options that only the lazy code reads. */
 export abstract class PropertyGridOptions extends PropertyGridApi {
   static override properties = {
-    defaultValue: { attribute: false },
-    onValueChange: { attribute: false },
-    onPropertyChange: { attribute: false },
+    // Read by the lazy code only; no attribute.
+    ...Object.fromEntries(
+      'defaultValue onValueChange onPropertyChange discovery arrays onArrayChange onPendingChange onParseError beforeChange onChangeRejected onDirtyChange history onHistoryChange targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy onConflict store selector changeOrigin proxyMode toRaw notifyVia collections loadTimeoutMs onLoadError cycles maxDepth onCycleDetected diagnostics onDiagnostic'
+        .split(' ')
+        .map((name) => [name, { attribute: false }]),
+    ),
     controlled: { type: Boolean },
     bindingMode: { type: String, attribute: 'binding-mode' },
     pathSyntax: { type: String, attribute: 'path-syntax' },
-    discovery: { attribute: false },
     writeVia: { type: String, attribute: 'write-via' },
     emitMode: { type: String, attribute: 'emit-mode' },
-    arrays: { attribute: false },
-    onArrayChange: { attribute: false },
     commitMode: { type: String, attribute: 'commit-mode' },
     commitDebounceMs: { type: Number, attribute: 'commit-debounce-ms' },
-    onPendingChange: { attribute: false },
-    onParseError: { attribute: false },
-    beforeChange: { attribute: false },
-    onChangeRejected: { attribute: false },
     rejectMode: { type: String, attribute: 'reject-mode' },
-    onDirtyChange: { attribute: false },
-    history: { attribute: false },
-    onHistoryChange: { attribute: false },
-    targets: { attribute: false },
     multiMode: { type: String, attribute: 'multi-mode' },
     mixedValueDisplay: { type: String, attribute: 'mixed-value-display' },
     createMissing: { type: Boolean, attribute: 'create-missing' },
@@ -115,6 +113,48 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   /** With `union`, lets a write create the property where it is missing. */
   declare createMissing: boolean;
 
+  declare computed: readonly WarPropertyComputed[] | undefined;
+  /** Says the new values of the computed rows after a change. */
+  declare announceComputed: boolean;
+  /** `none` and `interval` keep what was read until `refresh()` or the tick. */
+  declare autoRefresh: 'none' | 'reference' | 'interval';
+  declare refreshIntervalMs: number;
+  /** What happens when the value being typed changes outside. */
+  declare conflictPolicy: 'keepEdit' | 'takeExternal' | 'prompt';
+  /** @ignore */
+  declare onConflict: ((conflict: WarPropertyConflict) => void) | undefined;
+  declare store: WarPropertyStore | undefined;
+  /** Path from the store root to the part the grid shows. */
+  declare selector: string | readonly (string | number)[] | undefined;
+  /** Names this grid in the records and in `store.update`. */
+  declare changeOrigin: string | undefined;
+  /** `passthrough` reads and writes the proxy; `snapshot` reads it once. */
+  declare proxyMode: 'passthrough' | 'snapshot' | undefined;
+  /** The plain object behind a reactive one, for the clean copy. */
+  declare toRaw: ((object: object) => object) | undefined;
+  /** `proxy`: the owner of the proxy asks for the next draw. */
+  declare notifyVia: 'grid' | 'proxy';
+  declare collections: WarPropertyCollectionOptions | undefined;
+  /** Limit for a `load`; 0 is none. */
+  declare loadTimeoutMs: number;
+  /** @ignore */
+  declare onLoadError:
+    ((failure: { path: readonly string[]; error: unknown }) => void) | undefined;
+  /** A link to the repeated row, an error, or followed down to `maxDepth`. */
+  declare cycles: 'link' | 'error' | 'expandLimit';
+  declare maxDepth: number;
+  /** @ignore */
+  declare onCycleDetected:
+    | ((cycle: {
+        path: readonly string[];
+        ref: readonly string[];
+      }) => void)
+    | undefined;
+  declare diagnostics: WarPropertyDiagnosticsOptions | undefined;
+  /** @ignore */
+  declare onDiagnostic:
+    ((diagnostic: WarPropertyDiagnostic) => void) | undefined;
+
   constructor() {
     super();
     this.defaultValue = undefined;
@@ -129,5 +169,12 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
     this.rejectMode = 'revert';
     this.multiMode = 'intersection';
     this.createMissing = false;
+    this.autoRefresh = 'reference';
+    this.refreshIntervalMs = 1000;
+    this.conflictPolicy = 'keepEdit';
+    this.notifyVia = 'grid';
+    this.loadTimeoutMs = 0;
+    this.cycles = 'link';
+    this.maxDepth = 100;
   }
 }

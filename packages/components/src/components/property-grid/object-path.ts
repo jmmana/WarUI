@@ -4,12 +4,24 @@
  */
 import {
   createCopy,
+  getKey,
   getPath as readPath,
   isSafeKey,
   parseKeys,
   setPath as writePath,
 } from '../../base/object-path.js';
-import type { WarPropertyPath } from './property-grid-types.js';
+import {
+  copyCollection,
+  createMapToken,
+  isMapToken,
+  readEntry,
+  resolveMapKey,
+  writeEntry,
+} from './builtins.js';
+import type {
+  WarPropertyKey,
+  WarPropertyPath,
+} from './property-grid-types.js';
 
 export {
   createCopy,
@@ -31,19 +43,31 @@ export function createToken(key: symbol): string {
   return `${SYMBOL}${index}`;
 }
 
-/** The real key behind a text key: the symbol of a token, else the text. */
-export const resolveKey = (key: string): string | symbol =>
-  key.startsWith(SYMBOL) ? symbols[Number(key.slice(SYMBOL.length))]! : key;
+/**
+ * The real key behind a text key: the symbol or Map key of a token, else the
+ * text.
+ */
+export function resolveKey(key: string): string | symbol {
+  if (key.startsWith(SYMBOL)) return symbols[Number(key.slice(SYMBOL.length))]!;
+  return (isMapToken(key) ? resolveMapKey(key) : key) as string;
+}
 
-// Symbols work as keys at run time in the shared reader and writer.
+// Symbols and Map keys work at run time in the shared reader and writer.
 const toKeys = (path: readonly string[]) => path.map(resolveKey) as string[];
+
+const readKey = (target: unknown, key: string): unknown => {
+  const entry = readEntry(target, key);
+  return entry ? entry.value : getKey(target, key);
+};
 
 /** The value at a path, or undefined. */
 export const getPath = (root: unknown, path: readonly string[]): unknown =>
-  readPath(root, toKeys(path));
+  readPath(root, toKeys(path), readKey);
 
 /** A shallow copy of one node; a class with a `clone()` method makes its own. */
 export function createNodeCopy<T extends object>(node: T): T {
+  const collection = copyCollection(node);
+  if (collection) return collection as T;
   const clone = (node as { clone?: unknown }).clone;
   return typeof clone === 'function' && !Object.hasOwn(node, 'clone')
     ? (clone.call(node) as T)
@@ -75,9 +99,13 @@ export const setPath = (
   mutate: boolean,
   define = false,
 ): object =>
-  writePath(root, toKeys(path), value, mutate, undefined, undefined, {
+  writePath(root, toKeys(path), value, mutate, readKey, undefined, {
     copy: createNodeCopy,
-    write: define ? defineValue : undefined,
+    write: (target, key, next) => {
+      if (writeEntry(target, key, next)) return;
+      if (define) defineValue(target, key, next);
+      else target[key] = next;
+    },
   });
 
 const DOT_PART = /\[\s*(?:'([^']*)'|"([^"]*)"|([^\]]*?))\s*\]|([^.[\]]+)/g;
@@ -99,13 +127,14 @@ const parsePointer = (path: string): string[] =>
 
 /** A path from text in either syntax or from a list of keys; undefined when unsafe. */
 export function parsePath(
-  path: string | WarPropertyPath | readonly (string | number | symbol)[],
+  path: string | WarPropertyPath | readonly WarPropertyKey[],
   syntax: 'dot' | 'jsonPointer' = 'dot',
 ): string[] | undefined {
   if (typeof path !== 'string') {
-    const keys = path.map((key) =>
-      typeof key === 'symbol' ? createToken(key) : String(key),
-    );
+    const keys = path.map((key) => {
+      if (typeof key === 'symbol') return createToken(key);
+      return typeof key === 'object' ? createMapToken(key.mapKey) : String(key);
+    });
     return keys.length && keys.every(isSafeKey) ? keys : undefined;
   }
   return parseKeys(syntax === 'dot' ? parseDots(path) : parsePointer(path));
@@ -115,12 +144,15 @@ export function parsePath(
 export function createPublicPath(
   root: unknown,
   path: readonly string[],
-): (string | number | symbol)[] {
+): WarPropertyKey[] {
   let node = root;
   return path.map((key) => {
-    const index = Array.isArray(node) ? Number(key) : Number.NaN;
-    node = readPath(node, toKeys([key]));
-    return Number.isNaN(index) ? resolveKey(key) : index;
+    const real = resolveKey(key);
+    const listed = Array.isArray(node) || node instanceof Set;
+    const inMap = node instanceof Map;
+    node = getPath(node, [key]);
+    if (inMap) return { mapKey: real };
+    return listed ? Number(key) : real;
   });
 }
 

@@ -1,5 +1,8 @@
 /** The rows to show: which properties, in what order and with what state. */
 import { getPath, resolveKey } from './object-path.js';
+import { createMapToken } from './builtins.js';
+import { createComputedRows } from './computed-rows.js';
+import { createStatusRow } from './lazy-rows.js';
 import { formatScalar, resolveType } from './property-infer.js';
 import { getKeys } from './discovery.js';
 import type { WarPropertyDescriptor } from './property-grid-types.js';
@@ -32,6 +35,7 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
     getKeys(object, parent.descriptors, options.host.discovery);
   if (options.host.multiMode === 'union')
     return [...new Set(parent.values.flatMap(list))];
+  if (!others.length) return list(first);
   return list(first).filter((key) => {
     const descriptor = getDescriptor(parent, key);
     const type = resolveType(descriptor, getPath(first, [key]));
@@ -43,20 +47,32 @@ function getSharedKeys(options: RowOptions, parent: Parent): string[] {
   });
 }
 
+/** The keys of an array, a Map or a Set, in their own order. */
+function getItemKeys(values: unknown): string[] | undefined {
+  // `from` also visits the holes of a sparse array.
+  if (Array.isArray(values))
+    return Array.from(values, (_, index) => String(index));
+  if (values instanceof Set)
+    return Array.from(values, (_, index) => String(index));
+  if (values instanceof Map)
+    return Array.from((values as Map<unknown, unknown>).keys(), createMapToken);
+  return undefined;
+}
+
 /** The rows of the direct children, ordered; arrays keep their order. */
 function createChildRows(options: RowOptions, parent: Parent): PropertyRow[] {
+  const listed = getItemKeys(parent.values[0]);
   const array = Array.isArray(parent.values[0]);
-  const keys = array
-    ? // `from` also visits the holes of a sparse array.
-      Array.from(parent.values[0] as unknown[], (_, index) => String(index))
-    : getSharedKeys(options, parent).filter((key) =>
-        isShown(getDescriptor(parent, key), parent.values),
-      );
+  const keys =
+    listed ??
+    getSharedKeys(options, parent).filter((key) =>
+      isShown(getDescriptor(parent, key), parent.values),
+    );
   const rows = keys.map((key, index) => {
     const row = createPropertyRow(options, parent, key);
     return array ? { ...row, item: { index, length: keys.length } } : row;
   });
-  return array ? rows : sortRows(options, rows);
+  return listed ? rows : sortRows(options, rows);
 }
 
 /** `discovery.order` wins over the view and the descriptors' `order`. */
@@ -96,9 +112,14 @@ function createBranch(
   const found = !term || isMatch(row, term);
   const open = row.expandable && (row.expanded || options.all || Boolean(term));
   if (!open) return found ? [row] : [];
-  const values = parent.values.map(
-    (object) => getPath(object, [row.path[row.path.length - 1]!]) as object,
-  );
+  const load = row.descriptor.load ? options.state.loads.get(row.id) : null;
+  if (load !== null && load?.status !== 'done')
+    return options.all ? [row] : [row, createStatusRow(options, row, load)];
+  const values = load
+    ? [load.value as object]
+    : parent.values.map(
+        (object) => getPath(object, [row.path.at(-1)!]) as object,
+      );
   const next: Parent = {
     path: row.path,
     values,
@@ -107,7 +128,10 @@ function createBranch(
     level: row.level + 1,
     readOnly: row.locked,
     mode: row.inherited,
-    ancestors: new Set([...parent.ancestors, ...values]),
+    ancestors: new Map([
+      ...parent.ancestors,
+      ...values.map((value) => [value, row.path] as const),
+    ]),
   };
   // A matching parent keeps all its children.
   const inner = found && term ? '' : term;
@@ -128,7 +152,7 @@ export function createRows(options: RowOptions): GridRow[] {
     descriptors: host.descriptors,
     level: 1,
     readOnly: false,
-    ancestors: new Set(state.targets),
+    ancestors: new Map(state.targets.map((target) => [target, []])),
   };
   const term = options.all ? '' : formatFolded(host.search.trim());
   const groups = createChildRows(options, root)
@@ -137,5 +161,11 @@ export function createRows(options: RowOptions): GridRow[] {
   const grouped =
     host.view !== 'alphabetical' &&
     groups.some((group) => group[0]!.descriptor.category);
-  return grouped ? getGroupedRows(options, groups, term) : groups.flat();
+  const listed = grouped
+    ? getGroupedRows(options, groups, term)
+    : groups.flat();
+  const computed = createComputedRows(options).filter(
+    (row) => !term || isMatch(row, term),
+  );
+  return [...listed, ...computed];
 }

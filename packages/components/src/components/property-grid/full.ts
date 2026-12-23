@@ -8,7 +8,14 @@ import * as grid from './features/grid.js';
 import * as editors from './features/editors.js';
 import * as collections from './features/collections.js';
 import * as toolbar from './features/toolbar.js';
+import * as diagnostics from './features/diagnostics.js';
 
-provideFeatures(WarPropertyGrid, { grid, editors, collections, toolbar });
+provideFeatures(WarPropertyGrid, {
+  grid,
+  editors,
+  collections,
+  toolbar,
+  diagnostics,
+});
 
 export * from './war-property-grid.js';

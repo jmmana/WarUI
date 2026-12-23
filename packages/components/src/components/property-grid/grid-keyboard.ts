@@ -66,6 +66,8 @@ function handleEdit({ context, row, element }: Press): void {
 function handleActivate(press: Press): void {
   const { context, row, element, event } = press;
   if (row.kind === 'category') return toggleRow(context, row);
+  const action = element.querySelector<HTMLElement>('.link, [part="retry"]');
+  if (action) return action.click();
   if (row.expandable) return toggleRow(context, row);
   const box = element.querySelector<HTMLInputElement>('[type="checkbox"]');
   if (box && event.key === ' ') return box.click();

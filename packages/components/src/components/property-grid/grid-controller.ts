@@ -2,6 +2,9 @@
 import { checkOwnership, getRegion } from './binding.js';
 import { getState } from './grid-state.js';
 import { sendReports } from './grid-reports.js';
+import { createRefreshTimer } from './refresh.js';
+import { createSubscription } from './store.js';
+import { stopLoads } from './lazy-values.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** Text typed before a change of mode is committed under the old one. */
@@ -41,6 +44,8 @@ export function createController(host: WarPropertyGrid) {
   // Made now, so that the first announcement already has its region.
   getRegion(host);
   const typing = createTyping(host);
+  const timer = createRefreshTimer(host);
+  const subscription = createSubscription(host);
   const listen = (on: boolean) => {
     const method = on ? 'addEventListener' : 'removeEventListener';
     host.renderRoot[method]('input', typing.onInput);
@@ -48,15 +53,24 @@ export function createController(host: WarPropertyGrid) {
   };
   if (host.isConnected) listen(true);
   return {
-    hostConnected: () => listen(true),
+    hostConnected(): void {
+      listen(true);
+      timer.sync();
+      subscription.sync();
+    },
     hostDisconnected(): void {
       typing.stop();
+      timer.stop();
+      subscription.stop();
+      stopLoads(host);
       listen(false);
       // Nothing is committed; the host learns that edits were left waiting.
       if (getState(host).pending.size) host.onPendingChange?.(true);
     },
     willUpdate(): void {
       const state = getState(host);
+      timer.sync();
+      subscription.sync();
       checkOwnership(state, host);
       if (state.mode && state.mode !== host.bindingMode) commitTyped(host);
       state.mode = host.bindingMode;

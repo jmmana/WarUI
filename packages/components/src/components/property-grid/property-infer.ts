@@ -1,5 +1,6 @@
 /** What a property is, from its value and its descriptor. */
 import { isEditableObject, resolveKey } from './object-path.js';
+import { isMapToken, resolveMapKey } from './builtins.js';
 import type {
   WarPropertyDescriptor,
   WarPropertyType,
@@ -77,6 +78,7 @@ export function findAccessor(
 
 /** A readable name of a key; a symbol shows as `Symbol(description)`. */
 export function formatName(key: string): string {
+  if (isMapToken(key)) return String(resolveMapKey(key));
   const real = resolveKey(key);
   return typeof real === 'symbol' ? real.toString() : formatKey(key);
 }

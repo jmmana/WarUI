@@ -5,6 +5,10 @@ import { getState } from './grid-state.js';
 import { applyDefault } from './property-commit.js';
 import { getErrorId, renderEditor } from './editor-render.js';
 import { loadOptional, type GridContext } from './features/grid.js';
+import { stopLoad } from './lazy-values.js';
+import { renderStatusRow } from './lazy-rows.js';
+import { findConflict } from './refresh.js';
+import { isRenamable, renderConflict, renderKey } from './name-render.js';
 import type * as Collections from './features/collections.js';
 
 /** Opens or closes a category, object or array. */
@@ -15,6 +19,7 @@ export function toggleRow(
   const state = getState(context.host);
   const set = row.kind === 'category' ? state.closed : state.open;
   if (!set.delete(row.id)) set.add(row.id);
+  else if (set === state.open) stopLoad(context.host, row.id);
   context.host.requestUpdate();
 }
 
@@ -68,7 +73,11 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
   const required = row.descriptor.required;
   return html`<div part="name" role="rowheader">
     ${row.expandable ? renderChevron(context, row) : html`<span class="gap"></span>`}
-    <span class="label" dir="auto" title=${row.label}>${row.label}</span>
+    ${
+      isRenamable(context, row) && !isLockedRow(context, row)
+        ? renderKey(context, row, row.id === getState(context.host).active ? 0 : -1)
+        : html`<span class="label" dir="auto" title=${row.label}>${row.label}</span>`
+    }
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
@@ -120,9 +129,13 @@ export function renderRow(
   active: boolean,
 ): TemplateResult {
   const tab = active ? 0 : -1;
+  if (row.type === 'status') return renderStatusRow(context, row, tab);
+  // Read before the editor, which may drop the typed text.
+  const conflict = findConflict(context.host, row.id, row.path);
   const parts = ['row'];
   if (row.changed) parts.push('changed');
   if (row.pending) parts.push('pending');
+  if (row.recomputed) parts.push('recomputed');
   if (row.message) parts.push('invalid');
   if (active) parts.push('active');
   return html`<div
@@ -152,6 +165,7 @@ export function renderRow(
             </div>`
           : nothing
       }
+      ${conflict ? renderConflict(context, row) : nothing}
     </div>
   </div>`;
 }

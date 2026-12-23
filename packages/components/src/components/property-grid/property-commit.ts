@@ -11,6 +11,7 @@ import { getValueMessage } from './property-validation.js';
 import { applyChanges, createWritten } from './property-write.js';
 import { addStep } from './history.js';
 import { applyHook } from './change-hook.js';
+import { applyLoaded } from './lazy-values.js';
 import type { GridContext } from './features/grid.js';
 
 /** True when written, false when refused, a promise while the hook decides. */
@@ -82,6 +83,10 @@ function findMessage(
   value: unknown,
 ): string {
   const descriptor = resolveDescriptor(context.host.descriptors, path);
+  const [first] = getState(context.host).targets;
+  const parent = getPath(first, path.slice(0, -1));
+  if (parent instanceof Set && parent.has(value))
+    return context.text('propertyGridDuplicate');
   for (const target of getState(context.host).targets) {
     const message = getValueMessage(value, descriptor, target, context.text);
     if (message) return message;
@@ -126,6 +131,7 @@ export function applyValue(
   typed?: string,
 ): Outcome {
   const state = getState(context.host);
+  if (!applyLoaded(context.host, path)) return false;
   const edit = createEdit(context, path, value);
   // The same value (also NaN again) is no change, so nothing to check.
   if (isSame(edit.before, edit.after))

@@ -5,9 +5,14 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import type { PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyValue } from './property-commit.js';
-import { isEqual } from './object-path.js';
+import { isEqual, resolveKey } from './object-path.js';
+import { formatLink } from './name-render.js';
 import { formatScalar } from './property-infer.js';
-import { loadOptional, type GridContext } from './features/grid.js';
+import {
+  focusProperty,
+  loadOptional,
+  type GridContext,
+} from './features/grid.js';
 import { renderConverted } from './converted-editor.js';
 import type * as Editors from './features/editors.js';
 
@@ -155,11 +160,31 @@ function renderSelect(props: EditorProps): TemplateResult {
   </select>`;
 }
 
+/** A circular value as a link to the row it repeats. */
+function renderLink(
+  context: GridContext,
+  link: readonly string[],
+): TemplateResult {
+  const name = formatLink(link);
+  return html`<button
+    class="link"
+    type="button"
+    role="link"
+    aria-label=${context.text('propertyGridReference', { name })}
+    @click=${() => void focusProperty(context, link.map(resolveKey) as string[])}
+  >
+    ↻ ${name}
+  </button>`;
+}
+
 /** What an object, an array or a value that cannot be edited shows. */
 function renderSummary({ context, row }: EditorProps): TemplateResult {
-  const { value, mixed, circular, type } = row;
+  const { value, mixed, circular, type, link } = row;
+  if (link && context.host.cycles !== 'error') return renderLink(context, link);
   let summary: string;
   if (circular) summary = context.text('propertyGridCircular');
+  else if (value instanceof Map || value instanceof Set)
+    summary = context.text('propertyGridItems', { count: value.size });
   else if (value === null || value === undefined)
     summary = context.text('propertyGridNone');
   else if (Array.isArray(value))
@@ -184,6 +209,8 @@ const basic: Record<string, (props: EditorProps) => TemplateResult> = {
   select: renderSelect,
   object: renderSummary,
   array: renderSummary,
+  map: renderSummary,
+  set: renderSummary,
   opaque: renderSummary,
 };
 

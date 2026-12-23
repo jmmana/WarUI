@@ -45,10 +45,14 @@ export function findDifferences(
   after: unknown,
   path: readonly string[] = [],
   found: Difference[] = [],
+  seen = new Set<unknown>(),
 ): Difference[] {
-  if (isEqual(before, after)) return found;
+  // A cycle was already compared on the way down.
+  if (isEqual(before, after) || seen.has(after)) return found;
+  seen.add(after);
   if (Array.isArray(before) && Array.isArray(after)) {
     findListDifferences(before, after, path, found);
+    seen.delete(after);
     return found;
   }
   if (!isEditableObject(before) || !isEditableObject(after)) {
@@ -60,24 +64,41 @@ export function findDifferences(
     if (!Object.hasOwn(after, key)) found.push({ op: 'remove', path: next });
     else if (!Object.hasOwn(before, key))
       found.push({ op: 'add', path: next, value: getKey(after, key) });
-    else findDifferences(getKey(before, key), getKey(after, key), next, found);
+    else
+      findDifferences(
+        getKey(before, key),
+        getKey(after, key),
+        next,
+        found,
+        seen,
+      );
   }
+  seen.delete(after);
   return found;
 }
 
 /** A value as JSON has it: dates as text, maps as objects, sets as lists. */
-function formatJson(value: unknown): unknown {
+function formatJson(value: unknown, seen = new Set<unknown>()): unknown {
   if (value === undefined) return null;
   if (value instanceof Date)
     return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  if (value instanceof Map)
-    return formatJson(Object.fromEntries(value as Map<string, unknown>));
-  if (value instanceof Set) return [...value].map(formatJson);
-  if (Array.isArray(value)) return value.map(formatJson);
-  if (!isEditableObject(value)) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, formatJson(item)]),
-  );
+  if (typeof value !== 'object' || value === null) return value;
+  // JSON has no cycles: the repeat says where it stops.
+  if (seen.has(value)) return '[circular]';
+  seen.add(value);
+  const next = (item: unknown) => formatJson(item, seen);
+  let result: unknown = value;
+  if (value instanceof Set || Array.isArray(value))
+    result = [...(value as Iterable<unknown>)].map(next);
+  else if (value instanceof Map || isEditableObject(value))
+    result = Object.fromEntries(
+      (value instanceof Map
+        ? [...(value as Map<unknown, unknown>)]
+        : Object.entries(value)
+      ).map(([key, item]) => [String(key), next(item)]),
+    );
+  seen.delete(value);
+  return result;
 }
 
 const formatPointer = (path: readonly string[]) =>
