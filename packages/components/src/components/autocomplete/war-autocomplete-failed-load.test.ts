@@ -16,7 +16,7 @@ describe('features that fail to load', () => {
     const root = field.shadowRoot!;
     expect(root.querySelector('[role=alert]')).not.toBeNull();
     const retry = root.querySelector<HTMLButtonElement>('[part=retry]')!;
-    expect(retry.textContent!.trim()).toBe('Retry');
+    expect(retry.textContent.trim()).toBe('Retry');
     retry.click();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(root.querySelector('[role=alert]')).not.toBeNull();

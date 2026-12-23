@@ -14,7 +14,7 @@ export function renderLoadFailure(
         ${host.retryText}
       </button>
     </div>`,
-    host.renderRoot as HTMLElement,
+    host.renderRoot,
     { host },
   );
 }
