@@ -2,7 +2,8 @@ import { focus, blur, select, setSelectionRange, getSelection, setRangeText, get
 import { getTextBoxHost } from './text-box-host.js';
 import { blocked, hasPending } from './text-box-validity.js';
 import { inputType } from './text-box-appearance.js';
-import { selectable, write, sync, revertUnlessAccepted, edit, flushPending, cancelPending, getInputAdapter, acceptHint, shape, reject, truncate, commit, step } from './text-box-editing.js';
+import { selectable, write, sync, edit, flushPending, cancelPending, getInputAdapter, acceptHint, shape, reject, truncate, commit, step } from './text-box-editing.js';
+import { setAnswerWatch } from './set-answer-watch.js';
 import { type WarTextBoxInputAdapter } from './text-box-assist.js';
 import { autofillStart, handleInput, compositionEnd, handleKey, rewrites, handleFocus, handlePaste, focusFromArea, handleBlur } from './text-box-events.js';
 import { getWrappedValue, getLineCount, getCaretLine, getVisualRowCount, getSize, setSize, resetSize, measure, scheduleMeasure } from './text-box-sizing.js';
@@ -44,7 +45,7 @@ export class TextBoxApiBase extends TextBoxValueBase {
 
   protected sync(): void { sync(getTextBoxHost(this)); }
 
-  protected revertUnlessAccepted(value: string): () => void { return revertUnlessAccepted(getTextBoxHost(this), value); }
+  protected revertUnlessAccepted(): void { setAnswerWatch(getTextBoxHost(this)); }
 
   protected edit(input: HTMLInputElement): void { edit(getTextBoxHost(this), input); }
 

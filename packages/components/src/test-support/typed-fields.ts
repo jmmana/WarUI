@@ -44,7 +44,7 @@ export type Answer = 'accept' | 'upper' | 'refuse' | 'late';
 export interface MountedField {
   host: HTMLElement;
   /** The value the app holds. */
-  model(): string;
+  model: () => string;
 }
 
 type Mount = (field: TypedField, answer: Answer) => Promise<MountedField>;
@@ -83,8 +83,8 @@ async function open(mount: Mount, field: TypedField, answer: Answer, caret = 2) 
   return { ...mounted, box };
 }
 
-/** Registers the shared cases for one framework. */
-export function runTypedCases(mount: Mount): void {
+/** The cases where the app accepts what is typed. */
+function runTypingCases(mount: Mount): void {
   test.each(TYPED_FIELDS)('$name: typing with a pause and without one keeps every character', async (field) => {
     const { box, model } = await open(mount, field, 'accept');
     insert(box, 'c');
@@ -117,6 +117,10 @@ export function runTypedCases(mount: Mount): void {
     expect(box.value).toBe('abcde');
   });
 
+}
+
+/** The cases where the app answers with something else, or not at all. */
+function runAnswerCases(mount: Mount): void {
   test.each(TYPED_FIELDS)('$name: an app that changes the text wins', async (field) => {
     const { box, model } = await open(mount, field, 'upper');
     insert(box, 'c');
@@ -156,4 +160,10 @@ export function runTypedCases(mount: Mount): void {
     await settle();
     expect(model()).toBe('ab');
   });
+}
+
+/** Registers the shared cases for one framework. */
+export function runTypedCases(mount: Mount): void {
+  runTypingCases(mount);
+  runAnswerCases(mount);
 }

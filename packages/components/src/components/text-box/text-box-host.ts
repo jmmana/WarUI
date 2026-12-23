@@ -61,7 +61,7 @@ export interface TextBoxInternals {
   write(next: string): void;
   sync(): void;
   answerWait: number;
-  revertUnlessAccepted(value: string): () => void;
+  revertUnlessAccepted(): void;
   edit(input: HTMLInputElement): void;
   autofillStart: (event: AnimationEvent) => void;
   shape(input: HTMLInputElement): string;

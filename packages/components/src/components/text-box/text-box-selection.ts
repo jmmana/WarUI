@@ -70,10 +70,9 @@ export function setValue(host: TextBoxHost, next: string, options: { emit?: bool
   }
   host.write(next);
   if (options.emit) {
-    const listen = host.revertUnlessAccepted(next);
     host.emit<WarTextBoxValueDetail>('input', { value: next });
     host.emit<WarTextBoxValueDetail>('value-change', { value: next });
-    listen();
+    host.revertUnlessAccepted();
   } else host.committed = next;
 }
 

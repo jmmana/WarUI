@@ -13,13 +13,13 @@ export interface ControlledAnswerOptions<T> {
    * Milliseconds to wait for the answer. 0: the app answers while its listener
    * runs, or in a microtask queued there; every `value` it sets counts.
    */
-  wait(): number;
+  wait: () => number;
   /** Puts the app's current value back on screen. */
-  revert(): void;
+  revert: () => void;
   /** While true (an input method is composing) nothing is put back. */
-  isComposing?(): boolean;
+  isComposing?: () => boolean;
   /** Compares two values; `Object.is` when left out. */
-  isSame?(first: T, second: T): boolean;
+  isSame?: (first: T, second: T) => boolean;
 }
 
 export interface ControlledAnswer<T> {
