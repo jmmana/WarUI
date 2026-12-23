@@ -7,20 +7,22 @@ const matrix = [
     name: 'React',
     rows: [
       ['Versions', 'React 19 or later is required. Tested with 19.3.1 and Next.js 16.4.6.', 'peer range of @warlockcode/warui-react; apps/samples'],
-      ['Server rendering', 'Next.js pages router renders the element on the server; the adapters import without a DOM.', 'e2e/samples.spec.ts; war-adapters-ssr.test.ts'],
+      ['Events and props', 'Typed event callbacks; controlled and uncontrolled values; a cleared prop gets its default back.', 'war-adapters-controlled.test.ts; war-adapters-prop-reset.test.ts'],
+      ['Server rendering', 'Next.js pages router renders the element on the server; the adapters import without a DOM; server markup hydrates without warnings.', 'e2e/samples.spec.ts; war-adapters-ssr.test.ts; packages/react/src/index.test.ts'],
       ['Forms', 'Native form submit with form-associated elements; useWarField binds a war-form field.', 'e2e/samples.spec.ts; use-war-field.test.ts'],
       ['Render modes', 'Client rendering and Next.js server response.', 'e2e/samples.spec.ts'],
-      ['Not tested', 'App router and server components, streaming, a hydration warning check.', ''],
+      ['Not tested', 'App router and server components, streaming.', ''],
     ],
   },
   {
     name: 'Angular',
     rows: [
       ['Versions', 'Angular 22 is required. Tested with 22.3.0.', 'peer range of @warlockcode/warui-angular; apps/samples'],
+      ['Events and props', 'FormControl round trip, two-way binding, a cleared input gets its default back; the grid works zoneless.', 'angular-wrapper.test.ts; angular-two-way.test.ts; war-grid-change-detection.test.ts'],
       ['Server rendering', 'renderApplication renders the element without a browser.', 'e2e/samples.spec.ts'],
       ['Forms', 'Reactive forms and template forms: errors, blur updates, disable, patch and reset.', 'e2e/samples-angular-forms.spec.ts; war-template-forms.test.ts'],
       ['Render modes', 'Standalone components, client rendering and server rendering.', 'e2e/samples.spec.ts'],
-      ['Not tested', 'Hydration after server rendering, zoneless change detection across the whole set, NgModule apps.', ''],
+      ['Not tested', 'Hydration after server rendering, zoneless change detection beyond the grid, NgModule apps.', ''],
     ],
   },
   {
