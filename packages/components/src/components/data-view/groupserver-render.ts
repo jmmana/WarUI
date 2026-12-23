@@ -2,7 +2,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { registerDataViewFeatures } from './features.js';
 import type { WarDataView } from './war-data-view.js';
-import { idOf, storeOf, type WarDataViewLazyGroupState } from './grouplazysource-headers.js';
+import { idOf, storeOf, type LazyHost, type WarDataViewLazyGroupState } from './grouplazysource-headers.js';
 import {
   collapseLazyGroup,
   expandLazyGroup,
@@ -10,6 +10,9 @@ import {
   loadMoreLabel,
   refreshGroups,
 } from './grouplazysource-pages.js';
+
+/** The part of the list the group loader reads. */
+const lazy = (host: WarDataView): LazyHost => host as unknown as LazyHost;
 
 const observers = new WeakMap<object, IntersectionObserver>();
 
@@ -48,7 +51,7 @@ function header(host: WarDataView, node: WarDataViewLazyGroupState, level: numbe
       <button
         type="button"
         aria-expanded=${String(open)}
-        @click=${() => (open ? collapseLazyGroup : expandLazyGroup)(host, node.keyPath)}
+        @click=${() => (open ? collapseLazyGroup : expandLazyGroup)(lazy(host), node.keyPath)}
       >
         ${node.label} (${node.count.toLocaleString(host.locale || undefined)})${summary ? ` — ${summary}` : ''}
       </button>
@@ -59,11 +62,11 @@ function header(host: WarDataView, node: WarDataViewLazyGroupState, level: numbe
 function body(host: WarDataView, node: WarDataViewLazyGroupState, level: number): unknown {
   // A group kept open across a refetch asks for its contents again.
   if (node.status === 'idle' && !node.items.length && !node.children.length)
-    queueMicrotask(() => expandLazyGroup(host, node.keyPath));
+    queueMicrotask(() => expandLazyGroup(lazy(host), node.keyPath));
   if (node.hasChildren)
     return [
       node.children.map((child) => group(host, child, level + 1)),
-      node.status === 'error' ? retry(() => expandLazyGroup(host, node.keyPath)) : nothing,
+      node.status === 'error' ? retry(() => expandLazyGroup(lazy(host), node.keyPath)) : nothing,
     ];
   const field = host.keyField || 'id';
   return html`${node.items.map((item, at) =>
@@ -74,10 +77,10 @@ function body(host: WarDataView, node: WarDataViewLazyGroupState, level: number)
     ),
   )}
   ${node.status === 'loading' ? line('group-skeleton', 'Loading') : nothing}
-  ${node.status === 'error' ? retry(() => loadMoreGroup(host, node.keyPath)) : nothing}
+  ${node.status === 'error' ? retry(() => loadMoreGroup(lazy(host), node.keyPath)) : nothing}
   ${node.status === 'done' && !node.exhausted
-    ? line('group-more-row', html`<button type="button" part="group-more" @click=${() => loadMoreGroup(host, node.keyPath)}>
-        ${loadMoreLabel(host, node.keyPath)}
+    ? line('group-more-row', html`<button type="button" part="group-more" @click=${() => loadMoreGroup(lazy(host), node.keyPath)}>
+        ${loadMoreLabel(lazy(host), node.keyPath)}
       </button>`)
     : nothing}`;
 }
@@ -96,7 +99,7 @@ export function renderLazyGroups(host: WarDataView): TemplateResult | typeof not
   return html`<div role="presentation" part="lazy-groups">
     ${store.roots.map((node) => group(host, node, 0))}
     ${store.rootsStatus === 'loading' ? line('group-skeleton', 'Loading') : nothing}
-    ${store.rootsStatus === 'error' ? retry(() => refreshGroups(host)) : nothing}
+    ${store.rootsStatus === 'error' ? retry(() => refreshGroups(lazy(host))) : nothing}
   </div>`;
 }
 
