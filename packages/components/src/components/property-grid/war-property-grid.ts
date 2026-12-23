@@ -60,6 +60,8 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{keys: string[]}>} war-property-reset - `reset`, `resetProperty`, `resetAll` or a reset button put values back.
  * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
+ * @fires {CustomEvent<{diagnostics: WarPropertyDescriptorDiagnostic[]}>} war-descriptor-diagnostics - Mistakes were found in the descriptors.
+ * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.
  */
 export class WarPropertyGrid extends PropertyGridOptions {
@@ -196,10 +198,9 @@ export class WarPropertyGrid extends PropertyGridOptions {
 
   /** What the lazy code needs from the element. */
   protected createContext(): Grid.GridContext {
-    const locale = resolveLocale(
-      WarUIConfig.get().locale,
-      closestAttribute(this, 'lang'),
-    );
+    const locale =
+      this.locale ||
+      resolveLocale(WarUIConfig.get().locale, closestAttribute(this, 'lang'));
     return {
       host: this,
       locale,

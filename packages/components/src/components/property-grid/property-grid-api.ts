@@ -3,6 +3,7 @@ import { featureModule, loadFeature } from '../../base/features.js';
 import { WarElement } from '../../base/war-element.js';
 import type * as Grid from './features/grid.js';
 import type {
+  WarPropertyDescriptor,
   WarPropertyError,
   WarPropertyPath,
   WarPropertyResolvedDescriptor,
@@ -74,6 +75,32 @@ export abstract class PropertyGridApi extends WarElement {
       (grid, c) => grid.setCategory(c, category, false),
       undefined,
     );
+  }
+
+  setDescriptors(descriptors: WarPropertyGrid['descriptors']): Promise<void> {
+    return this.#handle((g, c) => g.setDescriptors(c, descriptors), undefined);
+  }
+
+  /** Changes fields of one descriptor; `null` clears a field. */
+  patchDescriptor(key: string, partial: object): Promise<void> {
+    return this.#handle((g, c) => g.applyPatch(c, key, partial), undefined);
+  }
+
+  addDescriptor(key: string, value: WarPropertyDescriptor): Promise<void> {
+    return this.#handle((g, c) => g.applyAddition(c, key, value), undefined);
+  }
+
+  removeDescriptor(key: string): Promise<void> {
+    return this.#handle((g, c) => g.applyDescriptorRemoval(c, key), undefined);
+  }
+
+  /** Holds the descriptor changes until `endUpdate` applies them as one. */
+  beginUpdate(): Promise<void> {
+    return this.#handle((g, c) => g.openUpdate(c), undefined);
+  }
+
+  endUpdate(): Promise<void> {
+    return this.#handle((g, c) => g.closeUpdate(c), undefined);
   }
 
   /** `reset` of one property. */

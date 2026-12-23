@@ -8,6 +8,9 @@ import type {
   WarPropertyCollectionOptions,
   WarPropertyDescriptor,
   WarPropertyDescriptors,
+  WarPropertyDescriptorSource,
+  WarPropertyMergeStrategy,
+  WarPropertySchemaOptions,
   WarPropertyComputed,
   WarPropertyConflict,
   WarPropertyDiagnostic,
@@ -201,8 +204,33 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare showDescriptionTooltips: boolean | undefined;
   /** Merged, field by field, over the descriptor of each key. */
   declare descriptorOverrides: WarPropertyDescriptors | undefined;
-  /** `decorators`: only the decorated fields of the class, unless inferring. */
-  declare descriptorSource: 'decorators' | undefined;
+  /** Reads this source only; without it, all of them are merged. */
+  declare descriptorSource: 'explicit' | 'decorators' | 'schema' | undefined;
+  /** The sources that are read. */
+  declare descriptorSources: readonly WarPropertyDescriptorSource[] | undefined;
+  /** Highest first: `explicit`, `decorators`, `schema`, `inferred`. */
+  declare sourcePrecedence: readonly WarPropertyDescriptorSource[] | undefined;
+  declare mergeStrategy: WarPropertyMergeStrategy | undefined;
+  /** `intersect` keeps the strictest limits of all sources. */
+  declare mergeFieldStrategies:
+    { readonly constraints?: 'override' | 'intersect' } | undefined;
+  /** A JSON Schema of the edited object. */
+  declare schema: unknown;
+  declare schemaOptions: WarPropertySchemaOptions | undefined;
+  declare schemaKeywordMapping: WarPropertySchemaOptions['keywordMapping'];
+  /** `warning` (the default) leaves out `info`; `off` tells nothing. */
+  declare diagnosticsLevel: 'off' | 'error' | 'warning' | 'info' | undefined;
+  declare showDiagnosticsOverlay: boolean | undefined;
+  /** Throws on the first error instead of drawing the rows. */
+  declare strictDescriptors: boolean | undefined;
+  /** Turns `labelKey` and the other keys into text. */
+  declare translateText:
+    | ((key: string, params: object, context: object) => string | undefined)
+    | undefined;
+  /** The language of this grid; else the one of the page. */
+  declare locale: string | undefined;
+  /** Marks, for debugging, the text whose key has no translation. */
+  declare showMissingKeys: boolean | undefined;
 
   constructor() {
     super();
