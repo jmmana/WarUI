@@ -6,6 +6,7 @@ import './rte-editor-document.js';
 /** Propiedades reactivas de valor, esquema, modo editable, historial, normalizadores y formularios de `WarRichTextEditor`. */
 export class RichTextEditorBaseContentProperties extends RichTextEditorBaseApi {
   static override properties: PropertyDeclarations = {
+    answerWait: { attribute: false },
     value: { attribute: false },
     defaultValue: { attribute: false },
     placeholder: { reflect: true },
@@ -46,6 +47,9 @@ export class RichTextEditorBaseContentProperties extends RichTextEditorBaseApi {
     required: { type: Boolean, reflect: true },
     schemaVersion: { type: Number, attribute: 'schema-version' },
   };
+
+  /** Milliseconds a controlled editor waits for the app to answer a change; 0 puts `value` back at once. */
+  declare answerWait: number;
 
   /** Controlled document. When set, the host owns the content and receives changes through onValueChange. */
   declare value: WarRichTextEditorNode | string | undefined;
@@ -123,6 +127,7 @@ export class RichTextEditorBaseContentProperties extends RichTextEditorBaseApi {
   constructor() {
     super();
     this.value = undefined;
+    this.answerWait = 0;
     this.defaultValue = undefined;
     this.placeholder = '';
     this.autoFocus = false;
