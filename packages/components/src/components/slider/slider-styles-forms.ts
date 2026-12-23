@@ -60,25 +60,6 @@ export const sliderFormsStyles = css`
         border-style: dashed;
         border-color: var(--war-color-text-muted, var(--war-color-border));
       }
-      .speed-preview {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        font-size: var(--war-font-size-xs, 0.75rem);
-      }
-      .speed-dot {
-        display: inline-block;
-        inline-size: 8px;
-        block-size: 8px;
-        border-radius: var(--war-radius-full, 9999px);
-        background: var(--war-color-primary);
-        animation: war-slider-pulse var(--_speed-dur, 1s) ease-in-out infinite;
-      }
-      .speed-preview[data-paused] .speed-dot,
-      .speed-preview[data-reduced-motion] .speed-dot {
-        animation: none;
-        opacity: 0.6;
-      }
       @keyframes war-slider-pulse {
         0%,
         100% {
@@ -163,44 +144,6 @@ export const sliderFormsStyles = css`
         font-size: var(--war-font-size-xs, 0.75rem);
         color: var(--war-color-text-muted, var(--war-color-text, currentColor));
         overflow-wrap: anywhere;
-      }
-      .keymap-panel {
-        margin: 0;
-        padding: var(--war-space-xs, 0.4rem) var(--war-space-sm, 0.6rem);
-        border-radius: var(--war-radius-sm, 0.25rem);
-        border: 1px solid var(--war-color-border);
-        background: var(--war-color-surface-subtle, var(--war-color-surface));
-        font-size: var(--war-font-size-xs, 0.75rem);
-      }
-      .keymap-title {
-        margin: 0 0 var(--war-space-xs, 0.25rem) 0;
-        font-weight: 600;
-      }
-      .keymap-list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        display: grid;
-        gap: 2px;
-      }
-      .keymap-item {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: var(--war-space-xs, 0.35rem);
-      }
-      .keymap-key {
-        font-family: var(--war-font-mono, ui-monospace, monospace);
-        padding: 1px 4px;
-        border-radius: var(--war-radius-xs, 2px);
-        border: 1px solid var(--war-color-border);
-        background: var(--war-color-surface);
-      }
-      .keyboard-alternatives {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-xs, 0.35rem);
       }
       .base {
         min-inline-size: 0;

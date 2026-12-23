@@ -228,3 +228,5 @@ export function renderKeyboardAlternatives(
     ${self.showKeymap ? renderKeymapPanel(self, args.keymapEntries) : nothing}
   `;
 }
+
+export { keyboardAlternativesStyles as styles } from '../slider-styles-keyboard-alternatives.js';

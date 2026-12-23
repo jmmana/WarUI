@@ -54,3 +54,5 @@ export function render(host: WarSlider): TemplateResult {
     })}
   </div>`;
 }
+
+export { presetsStyles as styles } from '../slider-styles-presets.js';
