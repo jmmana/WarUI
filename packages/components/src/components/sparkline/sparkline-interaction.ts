@@ -2,14 +2,12 @@ import type { WarSparklinePointDetail } from './sparkline-types.js';
 import type { SparklineHost } from './sparkline-host.js';
 
 /** Executes nearest for WarSparkline. */
-export function nearest(
-  host: SparklineHost,
-  event: { clientX: number; clientY: number },
-): number {
+export function nearest(host: SparklineHost, event: { clientX: number; clientY: number }): number {
   const plot = host.renderRoot.querySelector('[part="plot"]')!;
   const rect = plot.getBoundingClientRect();
   const x = ((event.clientX - rect.left) / (rect.width || 1)) * host.boxWidth;
-  const y = ((event.clientY - rect.top) / (rect.height || 1)) * host.boxHeight;
+  const y =
+    ((event.clientY - rect.top) / (rect.height || 1)) * host.boxHeight;
   let best = -1;
   let distance = Infinity;
   for (const map of host.scene.positions)
@@ -32,10 +30,7 @@ export function engage(host: SparklineHost): void {
 }
 
 /** Executes leave for WarSparkline. */
-export function leave(
-  host: SparklineHost,
-  source: 'pointer' | 'keyboard' | 'touch',
-): void {
+export function leave(host: SparklineHost, source: 'pointer' | 'keyboard' | 'touch'): void {
   host.interacting = false;
   host.setActive(-1, source);
   host.resume();
@@ -45,7 +40,10 @@ export function leave(
 export function onMove(host: SparklineHost, event: PointerEvent): void {
   const touch = event.pointerType === 'touch';
   if (!host.triggers(touch ? 'tap' : 'hover')) return;
-  if (touch && !(event.target as Element).hasPointerCapture?.(event.pointerId))
+  if (
+    touch &&
+    !(event.target as Element).hasPointerCapture?.(event.pointerId)
+  )
     return;
   host.engage();
   host.setActive(host.nearest(event), touch ? 'touch' : 'pointer');
