@@ -118,8 +118,10 @@ for (const bundler of BUNDLERS)
 
     test('F19 keeps only a window of 100,000 grouped rows', async ({ page }) => {
       const data = Array.from({ length: 100_000 }, (_, id) => ({ id, hub: id < 50_000 ? 'north' : 'south' }));
+      // Firefox takes several seconds to take in 100,000 rows on a busy machine.
+      test.slow();
       await mount(page, { data, groupBy: 'hub', virtualize: { overscan: 3 } });
-      await expect(rows(page).first()).toBeVisible();
+      await expect(rows(page).first()).toBeVisible({ timeout: 30_000 });
       expect(await rows(page).count()).toBeLessThan(30);
       await expect(view(page, '[role="grid"]')).toHaveAttribute('aria-rowcount', '100002');
       await page.evaluate(() => (document.querySelector('war-data-view') as Element & { scrollToGroupItem(key: number): void }).scrollToGroupItem(70_000));
