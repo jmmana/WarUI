@@ -39,6 +39,8 @@ function isCanvasRenderer(
   );
 }
 
+export { renderAxes } from './line-chart-axes.js';
+
 /** Maps a category index to its x position; `edge` puts the first and last on the plot edges. */
 function createXScale(
   count: number,

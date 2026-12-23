@@ -6,6 +6,11 @@ const long = Array.from({ length: 40 }, (_, i) => `Department number ${i}`);
 const place = { width: 900, left: 40, plot: 840 };
 
 describe('LINE-A06-F07 category label overflow', () => {
+  it('has nothing to lay out without categories', () => {
+    for (const overflow of ['auto', 'rotate', 'wrap', 'hide'] as const)
+      expect(getCategoryLayout([], place, { overflow }).items).toEqual([]);
+  });
+
   it('keeps short labels as they are', () => {
     const layout = getCategoryLayout(['a', 'b'], place, {});
     expect(layout.rotation).toBe(0);

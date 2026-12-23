@@ -63,6 +63,7 @@ function formatWrappedText(text: string, width: number, most: number) {
 
 /** Every `step`th index, always with the first and the last. */
 function getKeptIndexes(count: number, step: number): number[] {
+  if (count < 1) return [];
   const out: number[] = [];
   for (let i = 0; i < count; i += step) out.push(i);
   const last = count - 1;
