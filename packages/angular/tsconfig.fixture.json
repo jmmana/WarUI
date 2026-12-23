@@ -13,6 +13,7 @@
     "src/generated/WarModal.ts",
     "src/generated/WarComboBox.ts",
     "src/generated/WarChat.ts",
-    "src/generated/WarMultiSelect.ts"
+    "src/generated/WarMultiSelect.ts",
+    "src/generated/WarCheckbox.ts"
   ]
 }

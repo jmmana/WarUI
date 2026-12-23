@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -318,7 +319,9 @@ export class WarSwitch implements ControlValueAccessor {
   readonly readOnly = input<boolean>();
   readonly reason = input<string>();
   readonly showReason = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly invalid = input<boolean>();
   readonly error = input<string>();
   readonly validateOn = input<'change' | 'blur' | 'submit' | 'manual'>();

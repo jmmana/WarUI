@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -118,7 +119,9 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly indeterminate = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly invalid = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly allowIndeterminateAsValid = input<boolean>();
   readonly submitWhenIndeterminate = input<boolean>();
   readonly submitWhenUnchecked = input<boolean>();

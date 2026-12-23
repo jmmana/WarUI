@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -132,7 +133,9 @@ export class WarCheckbox implements ControlValueAccessor {
   readonly label = input<string>();
   readonly labelPosition = input<'start' | 'end'>();
   readonly description = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly hideLabel = input<boolean>();
   readonly ariaLabel = input<string>();
   readonly ariaDescribedBy = input<string>();

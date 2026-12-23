@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -17,7 +18,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   length?: number;
@@ -274,7 +278,9 @@ export class WarPinInput implements ControlValueAccessor {
   readonly label = input<string>();
   readonly name = input<string>();
   readonly value = input<string>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
   readonly resend = output<CustomEvent<{ value: string }>>();
@@ -452,7 +458,8 @@ export class WarPinInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
     // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
       this.formValue.set(value);
       this.onChange(value);
     }

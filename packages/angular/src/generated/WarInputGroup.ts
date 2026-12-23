@@ -3,6 +3,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
   ElementRef,
+  booleanAttribute,
   effect,
   forwardRef,
   inject,
@@ -33,7 +34,10 @@ import {
   NG_VALUE_ACCESSOR,
   type ControlValueAccessor,
 } from '@angular/forms';
-import { createWarFormValidity } from '../war-form-validators.js';
+import {
+  createWarFormValidity,
+  isSameFormValue,
+} from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
   values?: WarInputGroupValues;
@@ -240,7 +244,9 @@ export class WarInputGroup implements ControlValueAccessor {
   readonly noDividers = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
-  readonly required = input<boolean>();
+  readonly required = input<boolean | undefined, unknown>(undefined, {
+    transform: booleanAttribute,
+  });
   readonly disabledReason = input<string>();
   readonly disabledParts = input<readonly string[] | undefined>();
   readonly actionLabel = input<string>();
@@ -542,7 +548,8 @@ export class WarInputGroup implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarInputGroupChangeDetail>;
     const value = this.control()?.nativeElement.value;
     // Kept too, so a later input change does not write an older value back.
-    if (value !== undefined) {
+    // The form's own write also raises this event: it is not a change to report.
+    if (value !== undefined && !isSameFormValue(value, this.formValue())) {
       this.formValue.set(value);
       this.onChange(value);
     }
