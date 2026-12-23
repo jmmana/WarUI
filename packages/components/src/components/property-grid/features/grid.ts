@@ -14,7 +14,13 @@ import {
 } from '../object-path.js';
 import { getRowId, getState } from '../grid-state.js';
 import { createRows, type PropertyRow } from '../property-rows.js';
-import { applyValue, applyDefault, type Outcome } from '../property-commit.js';
+import {
+  applyValue,
+  applyDefault,
+  resolveDescriptor,
+  type Outcome,
+} from '../property-commit.js';
+import { getFlag } from '../row-facts.js';
 import { applyHistory, hasHistory } from '../history.js';
 import type {
   WarPropertyChangeDetail,
@@ -64,6 +70,28 @@ const resolvePath = (
   path: string | WarPropertyPath,
 ): string[] | undefined => parsePath(path, host.pathSyntax);
 
+/** True when the grid, or a descriptor on the way, forbids the write. */
+function isReadOnlyPath(
+  { host }: GridContext,
+  keys: readonly string[],
+): boolean {
+  if (host.readOnly) return true;
+  const { targets } = getState(host);
+  return keys.some((_, end) => {
+    const { readOnly, readOnlyWhen } = resolveDescriptor(
+      host.descriptors,
+      keys.slice(0, end + 1),
+    );
+    return targets.some(
+      (object) =>
+        getFlag(readOnlyWhen, object, false) ||
+        (typeof readOnly === 'function'
+          ? getFlag(readOnly, object, true)
+          : Boolean(readOnly)),
+    );
+  });
+}
+
 /** Writes one value from code. */
 export function setValue(
   context: GridContext,
@@ -71,7 +99,8 @@ export function setValue(
   value: unknown,
 ): Outcome {
   const keys = resolvePath(context, path);
-  return keys ? applyValue(context, keys, value, 'api') : false;
+  if (!keys || isReadOnlyPath(context, keys)) return false;
+  return applyValue(context, keys, value, 'api');
 }
 
 /** Throws when an object on the way to the last key is not there. */
@@ -99,6 +128,7 @@ export function setProperty(
       `war-property-grid: "${String(path)}" is not a valid path.`,
     );
   if (!createMissing) resolveParents(context, keys);
+  if (isReadOnlyPath(context, keys)) return false;
   return applyValue(context, keys, value, 'api');
 }
 
@@ -182,6 +212,21 @@ export function setAllExpanded(context: GridContext, open: boolean): void {
       if (!open) state.closed.add(row.id);
     } else if (open && row.expandable) state.open.add(row.id);
   }
+  context.host.requestUpdate();
+}
+
+/** Opens or closes one category and says so. */
+export function setCategory(
+  context: GridContext,
+  category: string,
+  open: boolean,
+): void {
+  const { closed } = getState(context.host);
+  const id = `category:${category}`;
+  if (open === !closed.has(id)) return;
+  if (open) closed.delete(id);
+  else closed.add(id);
+  context.emit(`category-${open ? 'expanded' : 'collapsed'}`, { category });
   context.host.requestUpdate();
 }
 

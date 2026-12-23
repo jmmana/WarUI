@@ -15,7 +15,9 @@ import type {
   WarPropertyArrayChange,
   WarPropertyArrayOptions,
   WarPropertyBindingMode,
+  WarPropertyCategoryOrder,
   WarPropertyDiscovery,
+  WarPropertySortMode,
   WarPropertyHistoryOptions,
   WarPropertyHistoryState,
   WarPropertyParseError,
@@ -24,10 +26,10 @@ import type {
 /** Reactive options that only the lazy code reads. */
 export abstract class PropertyGridOptions extends PropertyGridApi {
   static override properties: PropertyDeclarations = {
-    // Read by the lazy code only; no attribute. Callbacks and hooks need no
-    // redraw, so they are plain fields.
+    // Read by the lazy code only; no attribute. These three load it; the rest
+    // become reactive when it arrives (`lazy-options.ts`).
     ...Object.fromEntries(
-      'defaultValue onValueChange discovery arrays history targets computed announceComputed autoRefresh refreshIntervalMs conflictPolicy store selector proxyMode notifyVia collections loadTimeoutMs cycles maxDepth diagnostics'
+      'defaultValue targets store'
         .split(' ')
         .map((name) => [name, { attribute: false }]),
     ),
@@ -163,6 +165,18 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   /** @ignore */
   declare onDiagnostic:
     ((diagnostic: WarPropertyDiagnostic) => void) | undefined;
+
+  /** Off shows one flat list. Default true. */
+  declare groupByCategory: boolean | undefined;
+  /** Heading for the properties without a category. */
+  declare defaultCategory: string | undefined;
+  declare categoryOrder: WarPropertyCategoryOrder | undefined;
+  /** How rows are ordered inside their category. Default `order`. */
+  declare sortMode: WarPropertySortMode | undefined;
+  /** Shows the hidden rows, dimmed, for debugging. */
+  declare showHiddenProperties: boolean | undefined;
+  /** With a list of descriptors: also rows for the keys it does not name. */
+  declare inferDescriptors: boolean | undefined;
 
   constructor() {
     super();

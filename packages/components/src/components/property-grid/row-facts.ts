@@ -30,7 +30,7 @@ export function isLocked(
   parent: Parent,
   key: string,
 ): boolean {
-  const { readOnly } = descriptor;
+  const { readOnly, readOnlyWhen } = descriptor;
   return (
     parent.readOnly ||
     parent.values.some((object) => {
@@ -39,6 +39,7 @@ export function isLocked(
       const accessor = resolveAccessor(object, key);
       return (
         (accessor !== undefined && !accessor.set) ||
+        (readOnlyWhen !== undefined && getFlag(readOnlyWhen, object, true)) ||
         (typeof readOnly === 'function'
           ? getFlag(readOnly, object, true)
           : Boolean(readOnly))

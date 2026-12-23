@@ -7,6 +7,7 @@ import { applyHistory, hasHistory } from './history.js';
 import { isLockedRow, toggleRow } from './row-render.js';
 import { getRegion } from './binding.js';
 import { getText } from './editor-render.js';
+import { formatScalar } from './property-infer.js';
 import { loadOptional, type GridContext } from './features/grid.js';
 import type * as Collections from './features/collections.js';
 
@@ -118,6 +119,19 @@ function handleHistory({ context, event }: Press): boolean {
   return true;
 }
 
+/** Ctrl or Cmd with C copies the value of the row, read-only or not. */
+function handleCopy({ row, event }: Press): boolean {
+  if (row.kind !== 'property' || !(event.ctrlKey || event.metaKey))
+    return false;
+  if (event.key.toLowerCase() !== 'c' || String(getSelection())) return false;
+  const text =
+    typeof row.value === 'object' && !(row.value instanceof Date)
+      ? JSON.stringify(row.value)
+      : formatScalar(row.value);
+  void navigator.clipboard?.writeText(text).catch(() => {});
+  return true;
+}
+
 /** The index a vertical key leads to. */
 function getTargetIndex({ rows, row, event }: Press): number {
   const index = rows.indexOf(row);
@@ -147,7 +161,7 @@ const actions: Record<string, (press: Press) => void> = {
 function handleRowKey(press: Press): boolean {
   const { context, rows, row, event } = press;
   const { key } = event;
-  if (handleHistory(press)) return true;
+  if (handleHistory(press) || handleCopy(press)) return true;
   if (event.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
     if (row.kind === 'property' && !context.host.readOnly)
       void loadCollections(context)?.applyMove(

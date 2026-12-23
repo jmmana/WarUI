@@ -10,7 +10,6 @@ import { formatScalar } from './property-infer.js';
 import type {
   WarPropertyChangeSource,
   WarPropertyDescriptor,
-  WarPropertyDescriptors,
 } from './property-grid-types.js';
 import { getRowId, getState, type Edit } from './grid-state.js';
 import { getValueMessage } from './property-validation.js';
@@ -18,7 +17,9 @@ import { applyChanges, createWritten } from './property-write.js';
 import { updateHistory } from './history.js';
 import { applyHook } from './change-hook.js';
 import { applyLoaded } from './lazy-values.js';
+import { getDescriptorSet } from './descriptor-map.js';
 import type { GridContext } from './features/grid.js';
+import type { WarPropertyGrid } from './war-property-grid.js';
 
 export { applyHistory } from './history.js';
 
@@ -27,10 +28,14 @@ export type Outcome = boolean | Promise<boolean>;
 
 /** The descriptor at a path, following nested and item descriptors. */
 export function resolveDescriptor(
-  descriptors: WarPropertyDescriptors | undefined,
+  descriptors: WarPropertyGrid['descriptors'],
   path: readonly string[],
 ): WarPropertyDescriptor {
-  let found: WarPropertyDescriptor = { properties: descriptors };
+  const { map } = getDescriptorSet(descriptors);
+  // A dotted key of a list names its path as a whole.
+  const whole = path.join('.');
+  if (map && Object.hasOwn(map, whole)) return map[whole]!;
+  let found: WarPropertyDescriptor = { properties: map };
   for (const key of path) {
     const { properties, items } = found;
     found =

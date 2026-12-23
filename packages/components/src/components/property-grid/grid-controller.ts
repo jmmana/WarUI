@@ -5,6 +5,7 @@ import { emitReports } from './grid-reports.js';
 import { createRefreshTimer } from './refresh.js';
 import { createSubscription } from './store.js';
 import { closeLoads } from './lazy-values.js';
+import { applyLazyOptions } from './lazy-options.js';
 import type { WarPropertyGrid } from './war-property-grid.js';
 
 /** Text typed before a change of mode is committed under the old one. */
@@ -41,6 +42,7 @@ function createTyping(host: WarPropertyGrid) {
 
 /** One per grid: mode switches, warnings, typing and what flipped. */
 export function createController(host: WarPropertyGrid) {
+  applyLazyOptions(host);
   // Made now, so that the first announcement already has its region.
   getRegion(host);
   const typing = createTyping(host);
@@ -51,6 +53,8 @@ export function createController(host: WarPropertyGrid) {
     host.renderRoot[method]('input', typing.onInput);
     host.renderRoot[method]('focusout', typing.stop);
   };
+  // Rows that change places take the focus with them.
+  let focused: HTMLElement | null = null;
   if (host.isConnected) listen(true);
   return {
     hostConnected(): void {
@@ -69,12 +73,18 @@ export function createController(host: WarPropertyGrid) {
     },
     willUpdate(): void {
       const state = getState(host);
+      focused = (host.renderRoot as ShadowRoot).activeElement as HTMLElement;
       timer.sync();
       subscription.sync();
       handleOwnership(state, host);
       if (state.mode && state.mode !== host.bindingMode) applyTyped(host);
       state.mode = host.bindingMode;
     },
-    updated: () => emitReports(host),
+    updated(): void {
+      const now = (host.renderRoot as ShadowRoot).activeElement;
+      if (!now && focused?.isConnected && !getState(host).pendingFocus)
+        focused.focus();
+      emitReports(host);
+    },
   };
 }

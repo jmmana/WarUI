@@ -28,7 +28,7 @@ export function resolveType(
   value: unknown,
 ): string {
   if (descriptor.type) return descriptor.type;
-  if (descriptor.editor) return 'custom';
+  if (typeof descriptor.editor === 'function') return 'custom';
   if (descriptor.options) return 'select';
   if (descriptor.properties) return 'object';
   if (descriptor.items) return 'array';

@@ -1,0 +1,129 @@
+/** The metadata that describes a property, and the editor contract. */
+import type {
+  WarPropertyBindingMode,
+  WarPropertyConverter,
+} from './property-grid-types.js';
+
+/** The kind of a property, which picks its editor. */
+export type WarPropertyType =
+  | 'text'
+  | 'multiline'
+  | 'number'
+  | 'boolean'
+  | 'select'
+  | 'color'
+  | 'date'
+  | 'object'
+  | 'array'
+  | 'custom'
+  // Other names of `text` and `select`.
+  | 'string'
+  | 'enum';
+
+/** Keys from the root object to a property; array items use their index. */
+export type WarPropertyPath = readonly (string | number)[];
+
+/** One choice of a `select` property. */
+export type WarPropertyOption =
+  | string
+  | number
+  | boolean
+  | { readonly value: unknown; readonly label: string };
+
+/** What a custom editor receives. */
+export interface WarPropertyEditorContext {
+  readonly value: unknown;
+  readonly path: WarPropertyPath;
+  /** Accessible name the editor's control should use. */
+  readonly label: string;
+  readonly readOnly: boolean;
+  /** The descriptor's `editorOptions`, as given. */
+  readonly editorOptions?: unknown;
+  /** True when the selected objects hold different values. */
+  readonly mixed: boolean;
+  /** Writes a new value; false when it was invalid or the change was canceled. */
+  commit(value: unknown): boolean;
+}
+
+/**
+ * A custom editor: returns the node (or Lit template) to show in the value
+ * cell. It is called again only when the value or the read-only state changes.
+ */
+export type WarPropertyEditor = (context: WarPropertyEditorContext) => unknown;
+
+/** Optional metadata of one property. Without it the type comes from the value. */
+export interface WarPropertyDescriptor {
+  readonly label?: string;
+  /** A built-in type, or a name registered in `editors`. */
+  readonly type?: WarPropertyType | (string & {});
+  readonly category?: string;
+  readonly description?: string;
+  /** Lower numbers come first; properties without it keep their order. */
+  readonly order?: number;
+  readonly readOnly?: boolean | ((object: object) => boolean);
+  readonly readOnlyWhen?: (object: object) => boolean;
+  /** Why it cannot be edited; shown as a tooltip and read aloud. */
+  readonly readOnlyReason?: string;
+  readonly hidden?: boolean;
+  /** `false` hides it, whatever `visibleWhen` says. */
+  readonly visible?: boolean;
+  readonly visibleWhen?: (
+    object: object,
+    descriptor: WarPropertyDescriptor,
+  ) => boolean;
+  readonly options?: readonly WarPropertyOption[];
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+  readonly required?: boolean;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+  /** Regular expression the whole text must match. */
+  readonly pattern?: string;
+  /**
+   * Loads the value the first time its row is opened; the signal aborts when
+   * the row closes or the grid leaves the page.
+   */
+  readonly load?: (signal: AbortSignal) => PromiseLike<unknown>;
+  /** Another name for `load`, for a property whose value is a group. */
+  readonly lazyChildren?: (signal: AbortSignal) => PromiseLike<unknown>;
+  /** Returns a message when the value is not valid. */
+  readonly validate?: (
+    value: unknown,
+    object: object,
+  ) => string | null | undefined;
+  /** What "reset" restores; without it, the value the grid was given. */
+  readonly defaultValue?: unknown;
+  /** Descriptors of a nested object. */
+  readonly properties?: WarPropertyDescriptors;
+  /** Descriptor of each element of an array. */
+  readonly items?: WarPropertyDescriptor;
+  /** Creates the element that "add" appends to an array. */
+  readonly newItem?: () => unknown;
+  /** A function, or the name of a built-in or registered editor. */
+  readonly editor?: WarPropertyEditor | string;
+  /** Handed to the editor as it is. */
+  readonly editorOptions?: unknown;
+  /** Translates between the stored value and the text of the editor. */
+  readonly converter?: WarPropertyConverter;
+  /** Overrides the grid's `bindingMode` for this property and its children. */
+  readonly bindingMode?: WarPropertyBindingMode;
+}
+
+/** Descriptors by property key. */
+export type WarPropertyDescriptors = Readonly<
+  Record<string, WarPropertyDescriptor>
+>;
+
+/** A descriptor that names its property, for the list form. */
+export interface WarPropertyDescriptorEntry extends WarPropertyDescriptor {
+  /** A property name, or a dotted path such as `style.width`. */
+  readonly key: string;
+}
+
+/** `order` follows `descriptor.order`; `declaration` leaves the given order. */
+export type WarPropertySortMode = 'order' | 'alphabetical' | 'declaration';
+
+/** Category names first to last, or a number for each name. */
+export type WarPropertyCategoryOrder =
+  readonly string[] | Readonly<Record<string, number>>;

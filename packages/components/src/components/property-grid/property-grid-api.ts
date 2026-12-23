@@ -52,6 +52,39 @@ export abstract class PropertyGridApi extends WarElement {
     return grid ? read(grid, this as unknown as WarPropertyGrid) : fallback;
   }
 
+  /** Another name for `value`. */
+  get selectedObject(): object | undefined {
+    return this.value;
+  }
+
+  set selectedObject(value: object | undefined) {
+    this.value = value;
+  }
+
+  expandCategory(category: string): Promise<void> {
+    return this.#handle(
+      (grid, c) => grid.setCategory(c, category, true),
+      undefined,
+    );
+  }
+
+  collapseCategory(category: string): Promise<void> {
+    return this.#handle(
+      (grid, c) => grid.setCategory(c, category, false),
+      undefined,
+    );
+  }
+
+  /** `reset` of one property. */
+  resetProperty(path: string | WarPropertyPath): Promise<boolean> {
+    return this.reset(path);
+  }
+
+  /** `reset` of every property. */
+  resetAll(): Promise<boolean> {
+    return this.reset();
+  }
+
   /** True when a value differs from the clean copy. */
   get isDirty(): boolean {
     return this.#getFromGrid((grid, host) => grid.isDirty(host), false);

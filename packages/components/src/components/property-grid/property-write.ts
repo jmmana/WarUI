@@ -230,6 +230,9 @@ function emitChange(context: GridContext, written: Written): void {
   context.emit('value-change', {
     value,
     path: first?.path,
+    key: edits[0]?.path.join('.'),
+    oldValue: first?.prev,
+    newValue: first?.next,
     records,
     batchId: first?.batchId,
   });

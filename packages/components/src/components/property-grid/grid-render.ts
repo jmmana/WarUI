@@ -14,6 +14,7 @@ import { loadOptional, getErrors, type GridContext } from './features/grid.js';
 import type * as Toolbar from './features/toolbar.js';
 import type * as Diagnostics from './features/diagnostics.js';
 import { featureModule } from '../../base/features.js';
+import { applyVisibility, type Seen } from './visibility.js';
 import { devWarn } from '../../base/dev-warn.js';
 
 /** The name column width, between 20 and 75 percent. */
@@ -136,6 +137,17 @@ function emitDiscovery(context: GridContext, count: number): void {
   state.discovery = next;
 }
 
+/** `war-sort-mode-change`, when `sortMode` is another one than before. */
+function emitSortMode(context: GridContext): void {
+  const state = getState(context.host);
+  const sortMode = context.host.sortMode ?? 'order';
+  if (state.sortMode === sortMode) return;
+  const first = state.sortMode === undefined;
+  state.sortMode = sortMode;
+  if (first) return;
+  queueMicrotask(() => context.emit('sort-mode-change', { sortMode }));
+}
+
 /** Apply and Discard, while the commit mode is `manual`. */
 function renderPending(context: GridContext) {
   if (context.host.commitMode !== 'manual') return nothing;
@@ -175,7 +187,9 @@ export function render(host: unknown, context: GridContext): TemplateResult {
 
 function renderContent(context: GridContext): TemplateResult {
   const state = getState(context.host);
-  const rows = createRows({ ...context, state });
+  const seen: Seen = new Map();
+  const rows = createRows({ ...context, state, seen });
+  applyVisibility(context, rows, seen);
   const active = getActiveRow(rows, state.active);
   const found = rows.filter(
     (row): row is PropertyRow => row.kind === 'property',
@@ -185,6 +199,7 @@ function renderContent(context: GridContext): TemplateResult {
     : undefined;
   reportValidity(context);
   emitDiscovery(context, found);
+  emitSortMode(context);
   if (context.host.diagnostics?.enabled)
     loadOptional<typeof Diagnostics>(
       context.host,

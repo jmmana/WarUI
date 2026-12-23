@@ -4,7 +4,12 @@ import type { CategoryRow, PropertyRow } from './property-rows.js';
 import { getState } from './grid-state.js';
 import { applyDefault } from './property-commit.js';
 import { getErrorId, renderEditor } from './editor-render.js';
-import { loadOptional, type GridContext } from './features/grid.js';
+import { getLabelId, getReasonId } from './row-ids.js';
+import {
+  loadOptional,
+  setCategory,
+  type GridContext,
+} from './features/grid.js';
 import { closeLoad } from './lazy-values.js';
 import { renderStatusRow } from './lazy-rows.js';
 import { resolveOutsideEdit } from './refresh.js';
@@ -16,10 +21,11 @@ export function toggleRow(
   context: GridContext,
   row: CategoryRow | PropertyRow,
 ): void {
-  const state = getState(context.host);
-  const set = row.kind === 'category' ? state.closed : state.open;
-  if (!set.delete(row.id)) set.add(row.id);
-  else if (set === state.open) closeLoad(context.host, row.id);
+  if (row.kind === 'category')
+    return setCategory(context, row.label, !row.expanded);
+  const { open } = getState(context.host);
+  if (!open.delete(row.id)) open.add(row.id);
+  else closeLoad(context.host, row.id);
   context.host.requestUpdate();
 }
 
@@ -47,7 +53,12 @@ export function renderCategory(
     @dblclick=${() => toggleRow(context, row)}
   >
     <div role="gridcell" aria-colspan="2">
-      ${renderChevron(context, row)}<span dir="auto">${row.label}</span>
+      ${renderChevron(context, row)}<span
+        class="heading"
+        dir="auto"
+        title=${row.label}
+        >${row.label}</span
+      >
       <span class="count">${row.count}</span>
     </div>
   </div>`;
@@ -80,10 +91,15 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
             row,
             row.id === getState(context.host).active ? 0 : -1,
           )
-        : html`<span class="label" dir="auto" title=${row.label}
+        : html`<span
+            class="label"
+            id=${getLabelId(row)}
+            dir="auto"
+            title=${row.label}
             >${row.label}</span
           >`
     }
+    ${renderBadges(context, row)}
     ${
       required
         ? html`<span class="required" aria-hidden="true">*</span
@@ -99,6 +115,21 @@ function renderName(context: GridContext, row: PropertyRow): TemplateResult {
         : nothing
     }
   </div>`;
+}
+
+/** The lock of a property that says why, and the mark of a hidden one. */
+function renderBadges(context: GridContext, row: PropertyRow): unknown {
+  const reason = row.readOnly ? row.descriptor.readOnlyReason : undefined;
+  return html`${
+    reason
+      ? html`<span class="lock" title=${reason} aria-hidden="true">🔒</span
+          ><span class="hidden" id=${getReasonId(row)}>${reason}</span>`
+      : nothing
+  }${
+    row.hidden
+      ? html`<span class="badge">${context.text('propertyGridHidden')}</span>`
+      : nothing
+  }`;
 }
 
 /** The reset button of a changed property, and the buttons of an array. */
@@ -146,6 +177,7 @@ export function renderRow(
   if (row.recomputed) parts.push('recomputed');
   if (row.message) parts.push('invalid');
   if (active) parts.push('active');
+  if (row.hidden) parts.push('hidden');
   return html`<div
     part=${parts.join(' ')}
     role="row"
