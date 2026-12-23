@@ -5,13 +5,6 @@ import { getYLabel } from './line-chart-label-text.js';
 import type { LineChartHost } from './line-chart-host.js';
 import { getAxisPart, type LineScene } from './line-chart-scene.js';
 
-/** The colour of the first visible series of an axis, for `colorLink`. */
-function getLinkedStyle(chart: LineChartHost, axis: 'y' | 'y2') {
-  const options = axis === 'y' ? chart.yAxis : chart.y2Axis;
-  const first = chart.resolved.series.find((s) => s.visible && s.axis === axis);
-  return options?.colorLink && first ? `fill:${first.color}` : nothing;
-}
-
 /** The name of a value axis and its range, as read aloud; nothing for powers, which are read one by one. */
 function getAxisName(chart: LineChartHost, domain: Domain, axis: 'y' | 'y2') {
   if (domain.power || !domain.ticks.length) return nothing;
@@ -28,12 +21,12 @@ function getAxisName(chart: LineChartHost, domain: Domain, axis: 'y' | 'y2') {
     min: write(domain.min),
     max: write(domain.max),
   });
-  // Said when the chart was asked to start away from zero, and does.
-  const isAsked =
+  const isOffZero =
     axis === 'y' &&
     (chart.yAxis?.includeZero === false ||
-      chart.yAxis?.baseline !== undefined);
-  return isAsked && (domain.min > 0 || domain.max < 0)
+      chart.yAxis?.baseline !== undefined) &&
+    (domain.min > 0 || domain.max < 0);
+  return isOffZero
     ? `${name}. ${chart.localize.message('lineChartNotFromZero')}`
     : name;
 }
@@ -46,8 +39,7 @@ function renderTickLabel(
   text: string,
   place: { x: number; y: number; anchor: string; style: unknown },
 ) {
-  const power = domain.power?.(tick);
-  const name = power && chart.localize.message('lineChartPower', power);
+  const name = domain.power?.(tick, chart);
   return svg`<text x=${place.x} y=${place.y} dy="0.35em" text-anchor=${place.anchor} style=${place.style} aria-label=${name ?? nothing}>${text}</text>`;
 }
 
@@ -55,7 +47,7 @@ function renderTickLabel(
 function renderYAxis(scene: LineScene) {
   const { chart, domain, left, top, ph, yAt, yTexts, gaps } = scene;
   if (scene.isFirstUnused) return nothing;
-  const style = getLinkedStyle(chart, 'y');
+  const style = getAxisPart(chart)?.getLinkedStyle(chart, 'y') ?? nothing;
   // Powers have spoken names, so that axis is not hidden.
   const name = getAxisName(chart, domain, 'y');
   return svg`<g class="axis axis-y" part="axis" role=${name === nothing ? nothing : 'img'} aria-label=${name}>
@@ -67,7 +59,7 @@ function renderYAxis(scene: LineScene) {
 function renderSecondYAxis(scene: LineScene) {
   const { chart, domain2, left, top, pw, ph, yAt2, gaps } = scene;
   if (!domain2) return nothing;
-  const style = getLinkedStyle(chart, 'y2');
+  const style = getAxisPart(chart)?.getLinkedStyle(chart, 'y2') ?? nothing;
   const x = left + pw + 6 + gaps.y2;
   const name = getAxisName(chart, domain2, 'y2');
   return svg`<g class="axis axis-y2" part="axis" role=${name === nothing ? nothing : 'img'} aria-label=${name} data-axis="y2">

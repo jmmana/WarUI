@@ -98,9 +98,11 @@ function getLogLabels(
   const { logNotation, showMinorLabels } = axis.labels ?? {};
   const name = base === Math.E ? 'e' : String(getCleanValue(base));
   if (logNotation === 'superscript') {
-    out.power = (value) => {
+    out.power = (value, chart) => {
       const exponent = getExponent(value, base);
-      return exponent === undefined ? undefined : { base: name, exponent };
+      return exponent === undefined
+        ? undefined
+        : chart.localize.message('lineChartPower', { base: name, exponent });
     };
     out.format = (value) => {
       const exponent = getExponent(value, base);

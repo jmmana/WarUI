@@ -57,7 +57,7 @@ async function mount(props: Record<string, unknown>): Promise<WarLineChart> {
 }
 const cells = (chart: WarLineChart) =>
   [...chart.shadowRoot!.querySelectorAll('tbody td')].map((n) =>
-    n.textContent!.trim(),
+    n.textContent.trim(),
   );
 
 describe('second axis values follow their axis', () => {

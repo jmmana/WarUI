@@ -81,6 +81,7 @@ const DECORATION_KEYS = [
   'stripes',
   'zeroLine',
   'title',
+  'colorLink',
 ] as const;
 
 /** True when a value axis option changes where the points go. */
@@ -124,7 +125,7 @@ export function isAxisStyled(chart: LineChartHost): boolean {
 /** True while the scale or the layout is unknown: nothing is drawn that would move. */
 export function isScalePending(chart: LineChartHost): boolean {
   if (lineParts.axis || chart.failedParts.has('axis')) return false;
-  // A server render keeps the plain layout rather than leaving the lines out.
+  // A server render keeps the plain lines.
   return isScaleChanged(chart) || (!isServer && isLayoutChanged(chart));
 }
 

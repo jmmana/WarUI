@@ -5,7 +5,7 @@ import type {
 } from './line-chart-core-types.js';
 import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
-import { getBand, getDomain } from './line-chart-point-data.js';
+import { getBand } from './line-chart-point-data.js';
 
 /** Y label for the line chart. */
 export function getYLabel(

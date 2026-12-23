@@ -97,7 +97,7 @@ export function render(chart: LineChartHost): TemplateResult {
           ></canvas>`
         : nothing
     }
-    ${axis?.renderAxisDescription(chart, domain)}
+    ${axis?.renderAxisDescription(chart)}
     ${axis?.renderAxisError(chart)} ${renderSourceState(chart)} ${tip}
     ${scene.showLegend ? renderLegend(chart) : nothing}
     ${getStylePart(chart)?.renderFlowControl(chart)}

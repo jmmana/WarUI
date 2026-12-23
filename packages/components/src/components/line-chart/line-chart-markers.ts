@@ -137,3 +137,8 @@ export function lineChartRenderMarker(m: RenderMarkerInput): TemplateResult {
   const cross = m.shape === 'cross';
   return svg`<path class=${cls} part="marker" data-kind=${common.kind} data-mode=${common.mode} data-shape=${m.shape} data-series=${common.sid} data-index=${common.idx} data-selected=${common.sel} data-anim=${common.anim} d=${markerPath(m.shape, m.cx, m.cy, m.size / 2)} fill=${cross ? 'none' : m.fill} stroke=${cross ? (m.stroke ?? m.fill) : (m.stroke ?? nothing)} stroke-width=${m.strokeWidth ?? nothing} opacity=${m.opacity ?? nothing}></path>`;
 }
+
+export {
+  lineChartDrawMarkers,
+  lineChartResolveColor,
+} from './line-chart-marker-canvas.js';

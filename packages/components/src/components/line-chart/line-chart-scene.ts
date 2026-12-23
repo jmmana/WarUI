@@ -153,7 +153,7 @@ export function createScene(chart: LineChartHost) {
   );
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
-  // The table and tooltip write their values with the same scale.
+  // For the table and tooltip.
   if (domain2) secondDomains.set(chart, domain2);
   const isFirstUnused = isFirstAxisUnused(chart);
   const visible = chart.resolved.series.filter((s) => s.visible);

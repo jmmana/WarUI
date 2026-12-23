@@ -1,6 +1,5 @@
 /** The text of the axis titles: options, wrapping and what is read aloud. */
 import { html, nothing } from 'lit';
-import type { Domain } from '../line-chart-core-types.js';
 import type { LineChartHost } from '../line-chart-host.js';
 import type { WarLineChartAxisTitle } from '../line-chart-types.js';
 
@@ -81,7 +80,7 @@ function getScaleNotes(chart: LineChartHost): string[] {
 }
 
 /** The axis titles and scales as the description of the drawing. */
-export function renderAxisDescription(chart: LineChartHost, domain: Domain) {
+export function renderAxisDescription(chart: LineChartHost) {
   const id = getAxisDescriptionId(chart);
   if (!id) return nothing;
   const named = [
