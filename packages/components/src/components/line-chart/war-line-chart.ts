@@ -63,6 +63,7 @@ registerMessages('line-chart', 'en', lineChartEnglish);
  * @fires war-render-complete - New data is on screen; detail has `duration` (ms) and `renderer`.
  * @fires war-crossover - A fill between two series; detail has `seriesId`, `targetId` and `positions`.
  * @fires war-series-focus - With `emphasis`, the series in focus changed; detail has `seriesId`, or null.
+ * @fires war-band-hover - Pointer or keyboard moved to another point of a banded series; detail has `seriesId`, `x`, `center`, `low`, `high` and `intervals`.
  * @fires war-legend-toggle - A series was shown or hidden from the legend or `setSeriesVisibility`; detail has `seriesId` and `visible`.
  * @fires war-resize - The size changed; detail has `oldSize` and `size`.
  * @fires war-animation-start - Detail has `duration` (0 when animation is off).

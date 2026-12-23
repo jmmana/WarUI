@@ -1,14 +1,5 @@
 import type { LineChartHost } from '../line-chart-host.js';
 
-export interface LineEmphasis {
-  /** `false` turns the plot hover, the tap and `war-series-focus` off. */
-  enabled?: boolean;
-  /** Opacity of the fills that are not in focus. */
-  dimOpacity?: number;
-  /** Fill opacity of the series in focus. */
-  activeOpacity?: number;
-}
-
 const wired = new WeakSet<LineChartHost>();
 const told = new WeakMap<LineChartHost, string | null>();
 

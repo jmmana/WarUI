@@ -21,6 +21,7 @@ import {
   setCrossings,
 } from '../parts/area-crossover.js';
 import { applyFillEmphasis } from '../parts/area-emphasis.js';
+import { emitBandHover } from '../parts/area-hover.js';
 import { renderFillMotion } from '../parts/area-motion.js';
 import type { LineChartHost } from '../line-chart-host.js';
 
@@ -257,8 +258,10 @@ export function renderFillSwatch(s: ResolvedSeries, color: string) {
 /** After each render: tells the crossings, then moves the fills that changed. */
 export function renderFillEffects(chart: LineChartHost): void {
   emitCrossovers(chart);
+  emitBandHover(chart);
   applyFillEmphasis(chart);
   renderFillMotion(chart);
 }
 
 export { applyDomainValues as domainValues };
+export { getBandText } from '../parts/area-hover.js';

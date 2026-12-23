@@ -1,3 +1,4 @@
+import type { LineBandPayload } from './line-chart-fill-types.js';
 import type {
   LabelOptions,
   LineColorAssignment,
@@ -217,6 +218,10 @@ export interface WarLineChartXAxis {
 
 export interface WarLineChartTooltip {
   mode?: 'shared' | 'none';
+  /** Writes the tooltip, keyboard and table text of a banded series. */
+  bandFormat?: (band: LineBandPayload) => unknown;
+  /** Lists the bounds of every band, not only the first. */
+  showIntervals?: boolean;
   valueFormatter?: (
     value: number,
     point: LinePoint,

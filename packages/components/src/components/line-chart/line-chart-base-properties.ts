@@ -1,4 +1,4 @@
-import type { LineEmphasis } from './parts/area-emphasis.js';
+import type { LineEmphasis } from './line-chart-fill-types.js';
 import type { PropertyDeclarations } from 'lit';
 import { jsonConverter, sizeConverter } from './line-chart-constants.js';
 import type {

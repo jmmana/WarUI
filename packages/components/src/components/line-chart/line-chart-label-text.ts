@@ -5,7 +5,7 @@ import type {
 } from './line-chart-core-types.js';
 import { formatTick } from './line-chart-scale.js';
 import type { LineChartHost } from './line-chart-host.js';
-import { getBand } from './line-chart-point-data.js';
+import { getLinePart } from './line-chart-parts.js';
 
 /** Y label for the line chart. */
 export function getYLabel(
@@ -85,15 +85,10 @@ export function getValueText(
       { ...scale, format: undefined, ticks: [value] },
       labels,
     );
-  if (s.bands.length && !s.format) {
-    const e = getBand(chart, s, s.bands[0]!);
-    const lo = e.low[point.index];
-    const hi = e.high[point.index];
-    const mid = write(point.raw);
-    return lo !== null && lo !== undefined && hi !== null && hi !== undefined
-      ? `${mid} (${write(lo)} – ${write(hi)})`
-      : mid;
-  }
+  // A banded series has its area code: the domain already asked for it.
+  const area =
+    s.bands.length && !s.format ? getLinePart(chart, 'area') : undefined;
+  if (area) return area.getBandText(chart, s, point, write);
   if (s.format) return s.format(point.raw);
   if (s.precision !== undefined || s.unit)
     return `${point.raw.toFixed(s.precision ?? 0)}${s.unit ? ` ${s.unit}` : ''}`;

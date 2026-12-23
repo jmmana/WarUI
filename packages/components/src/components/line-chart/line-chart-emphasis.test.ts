@@ -3,8 +3,8 @@ import './full.js';
 import type { WarLineChart } from './war-line-chart.js';
 
 const data = [
-  { label: 'Jan', a: 3, b: 6 },
-  { label: 'Feb', a: 8, b: 2 },
+  { category: 'Jan', a: 3, b: 6 },
+  { category: 'Feb', a: 8, b: 2 },
 ];
 async function mount(emphasis?: Record<string, unknown>) {
   const chart = document.createElement('war-line-chart');
