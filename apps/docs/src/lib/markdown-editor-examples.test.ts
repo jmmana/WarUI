@@ -37,7 +37,13 @@ it.each(
       target.querySelector('[data-role="state"]')?.textContent,
     ).toBeTruthy();
     for (const button of target.querySelectorAll('button')) button.click();
+    // Clicks start lazy imports (the export code): wait for them before the test ends.
+    await vi.dynamicImportSettled();
     await vi.advanceTimersByTimeAsync(500);
+    if (example.featureId === 'MARK-A10-F20')
+      await vi.waitFor(() =>
+        expect(target.querySelector('[data-role="export"] a')).toBeTruthy(),
+      );
     target.remove();
   },
 );
