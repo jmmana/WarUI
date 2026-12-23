@@ -471,6 +471,11 @@ public partial class WarColorPicker : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["hex-case"] = HexCase,
@@ -507,6 +512,7 @@ public partial class WarColorPicker : IAsyncDisposable
         ["dismiss-on-swipe"] = DismissOnSwipe,
         ["apply-label"] = ApplyLabel,
         ["cancel-label"] = CancelLabel,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -972,6 +978,7 @@ public partial class WarColorPicker : IAsyncDisposable
             ["eyedropperFallbackSource"] = EyedropperFallbackSource,
             ["eyedropperUnsupportedText"] = EyedropperUnsupportedText,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
 
@@ -993,6 +1000,7 @@ public partial class WarColorPicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

@@ -44,6 +44,18 @@ ${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> S
 `;
 }
 
+/** Renders the tie to the form field, for form controls only. */
+function renderFieldValidity({ hasForm }: BlazorContext): string {
+  return hasForm
+    ? `    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
+`
+    : '';
+}
+
 /** Renders the property and attribute plumbing and OnAfterRenderAsync. */
 function renderAfterRender(ctx: BlazorContext): string {
   const { model, bound, properties, events } = ctx;
@@ -62,9 +74,9 @@ function renderAfterRender(ctx: BlazorContext): string {
         `                ["${name}"] = nameof(Receive${callback}),`,
     )
     .join('\n');
-  return `    private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
+  return `${renderFieldValidity(ctx)}    private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
-${attrs}
+${attrs}${ctx.hasForm ? '\n        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),' : ''}
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -87,7 +99,7 @@ ${registrations}
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
 ${values}
-        });
+        });${ctx.hasForm ? '\n        await FieldValidity.WatchAsync(module, element);' : ''}
     }
 
 `;
@@ -112,7 +124,7 @@ ${name === 'WarAlertDialog' ? '        Answer(false);\n' : ''}        try
         }
         finally
         {
-            receiver?.Dispose();
+            receiver?.Dispose();${ctx.hasForm ? '\n            fieldValidity?.Dispose();' : ''}
         }
     }
 }

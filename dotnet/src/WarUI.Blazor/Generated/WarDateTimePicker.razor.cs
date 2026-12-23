@@ -618,6 +618,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["selection-order"] = SelectionOrder,
@@ -865,6 +870,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["display"] = Display,
         ["open"] = Open,
         ["placement"] = Placement,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -1469,6 +1475,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["fallbackPlacements"] = FallbackPlacements,
             ["parsedWith"] = ParsedWith,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -1578,6 +1585,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

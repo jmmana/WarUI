@@ -227,6 +227,11 @@ public partial class WarDropdown : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["placeholder"] = Placeholder,
@@ -353,6 +358,7 @@ public partial class WarDropdown : IAsyncDisposable
         ["lazy-parts"] = LazyParts,
         ["safe-area"] = SafeArea,
         ["safe-area-padding"] = SafeAreaPadding,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -559,6 +565,7 @@ public partial class WarDropdown : IAsyncDisposable
             ["safeAreaPadding"] = SafeAreaPadding,
             ["clock"] = Clock,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -708,6 +715,7 @@ public partial class WarDropdown : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

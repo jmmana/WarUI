@@ -132,6 +132,11 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["length"] = Length,
@@ -211,6 +216,7 @@ public partial class WarPinInput : IAsyncDisposable
         ["required"] = Required,
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -324,6 +330,7 @@ public partial class WarPinInput : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -419,6 +426,7 @@ public partial class WarPinInput : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

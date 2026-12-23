@@ -93,6 +93,11 @@ public partial class WarRichTextEditor : IAsyncDisposable
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["fail-on-missing-migration"] = FailOnMissingMigration,
@@ -122,6 +127,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
         ["labelled-by"] = LabelledBy,
         ["name"] = Name,
         ["required"] = Required,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -210,6 +216,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
             ["required"] = Required,
             ["schemaVersion"] = SchemaVersion,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -302,6 +309,7 @@ public partial class WarRichTextEditor : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

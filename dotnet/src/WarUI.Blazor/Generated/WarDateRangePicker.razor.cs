@@ -47,6 +47,11 @@ public partial class WarDateRangePicker : IAsyncDisposable
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
+    private WarFieldValidity? fieldValidity;
+
+    private WarFieldValidity FieldValidity =>
+        fieldValidity ??= new(() => _ = InvokeAsync(StateHasChanged));
+
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["single-field"] = SingleField,
@@ -60,6 +65,7 @@ public partial class WarDateRangePicker : IAsyncDisposable
         ["disabled"] = Disabled,
         ["required"] = Required,
         ["readonly"] = Readonly,
+        ["class"] = FieldValidity.ClassFor(EditContext, ValueExpression),
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -99,6 +105,7 @@ public partial class WarDateRangePicker : IAsyncDisposable
             ["value"] = Value,
             ["readonly"] = Readonly,
         });
+        await FieldValidity.WatchAsync(module, element);
     }
 
     [JSInvokable]
@@ -140,6 +147,7 @@ public partial class WarDateRangePicker : IAsyncDisposable
         finally
         {
             receiver?.Dispose();
+            fieldValidity?.Dispose();
         }
     }
 }

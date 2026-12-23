@@ -19,6 +19,7 @@ new MutationObserver((records) => {
 
 const subscriptions = new WeakMap();
 const assigned = new WeakMap();
+const watchers = new WeakMap();
 
 export function attach(element, receiver, events, models = {}) {
   detach(element);
@@ -46,6 +47,8 @@ export function detach(element) {
   }
   subscriptions.delete(element);
   assigned.delete(element);
+  watchers.get(element)?.stop();
+  watchers.delete(element);
 }
 
 export function setProperties(element, properties) {
@@ -65,10 +68,62 @@ export function setProperties(element, properties) {
       if (name === 'locale') wantLocale(value);
       element[name] = value;
     }
+    watchers.get(element)?.check();
   };
 
   if (customElements.get(element.localName)) apply();
   else void customElements.whenDefined(element.localName).then(apply);
+}
+
+/** The element's own message while it is invalid, else an empty string. */
+function getElementError(element) {
+  const source = element.validity ? element : element.internals;
+  if (!source?.validity || source.willValidate === false) return '';
+  if (element.matches(':disabled') || source.validity.valid) return '';
+  return source.validationMessage || 'invalid';
+}
+
+/**
+ * Reports the element's validity to `receiver.Report(message, pending)` each
+ * time it changes. Only forms with a WarElementValidator ask for it.
+ */
+export function watchValidity(element, receiver) {
+  const events = ['war-change', 'war-validationend', 'war-invalid'];
+  const pendingNames = ['data-pending', 'data-validating'];
+  let sent;
+  let observer;
+  const check = async () => {
+    await element.updateComplete;
+    if (watchers.get(element) !== watcher || !observer) return;
+    const pending = pendingNames.some((name) => element.hasAttribute(name));
+    const message = pending ? '' : getElementError(element);
+    const state = JSON.stringify([message, pending]);
+    if (state === sent) return;
+    sent = state;
+    await receiver.invokeMethodAsync('Report', message, pending).catch((error) => {
+      if (watchers.get(element) === watcher) console.error(error);
+    });
+  };
+  const watcher = {
+    check: () => void check(),
+    stop: () => {
+      observer?.disconnect();
+      for (const name of events) element.removeEventListener(name, watcher.check);
+    },
+  };
+  watchers.get(element)?.stop();
+  watchers.set(element, watcher);
+  const start = () => {
+    if (watchers.get(element) !== watcher) return;
+    observer = new MutationObserver(watcher.check);
+    observer.observe(element, {
+      attributeFilter: [...pendingNames, 'data-invalid', 'disabled', 'required'],
+    });
+    for (const name of events) element.addEventListener(name, watcher.check);
+    watcher.check();
+  };
+  if (customElements.get(element.localName)) start();
+  else void customElements.whenDefined(element.localName).then(start);
 }
 
 /** Calls a public method of the element, once it is defined. */
