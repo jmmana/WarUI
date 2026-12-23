@@ -1,5 +1,6 @@
 import { formatJoinedValue } from './time-clock.js';
 import { formatIsoDay } from './time-today.js';
+import { getClock } from './time-zone.js';
 import type { TimeFieldController } from './time-field-controller.js';
 
 export interface NowTarget {
@@ -10,7 +11,7 @@ export interface NowTarget {
 /** The current time on the step, as `nowRounding` says; undefined when it cannot be chosen. */
 export function getNowTarget(time: TimeFieldController): NowTarget | undefined {
   const { host, slots } = time;
-  const now = new Date((host.getNow?.() ?? new Date()).getTime());
+  const now = getClock(host);
   const unit = host.showSeconds
     ? Math.max(1, host.secondStep)
     : Math.max(1, host.minuteStep) * 60;

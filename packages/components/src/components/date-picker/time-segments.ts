@@ -9,6 +9,7 @@ import {
   getValueDay,
   getValueSeconds,
 } from './time-clock.js';
+import { formatDigits, parseDigits } from './time-digits.js';
 import { getHourCycle, getPeriodLabels } from './time-text.js';
 import { formatIsoDay } from './time-today.js';
 import type { WarDatePicker } from './war-date-picker.js';
@@ -116,7 +117,7 @@ export class TimeSegments {
       editor.backspace();
       if (editor.empty) host.commit('');
     } else if (key.length === 1) {
-      if (editor.type(key).advanced) this.handleCommit();
+      if (editor.type(parseDigits(key)).advanced) this.handleCommit();
     } else return false;
     return true;
   }
@@ -144,7 +145,7 @@ export class TimeSegments {
     const segment = editor.segments[index]!;
     if (segment.literal || !segment.kind)
       return html`<span aria-hidden="true">${segment.token}</span>`;
-    const text = editor.segmentText(index);
+    const text = formatDigits(host, editor.segmentText(index));
     return html`<span
       part="segment"
       role="spinbutton"

@@ -10,6 +10,8 @@ import {
   getValueSeconds,
   isTwelveHour,
 } from './time-clock.js';
+import { formatDigits } from './time-digits.js';
+import { getWallText } from './time-zone.js';
 import { getNowTarget } from './time-now.js';
 import { getHourCycle, getPeriodLabels } from './time-text.js';
 import type { TimeFieldController } from './time-field-controller.js';
@@ -31,7 +33,7 @@ function getOption(
 ): TimeColumnOption {
   const { host } = view.time;
   return {
-    label,
+    label: formatDigits(host, label),
     selected,
     disabled: at === undefined || !host.isEditable,
     reason:
@@ -188,7 +190,8 @@ function renderBounds(
 ): TemplateResult | typeof nothing {
   const { host } = time;
   const { minTime, maxTime, minDateTime } = host;
-  const first = day && minDateTime?.startsWith(day) ? minDateTime : '';
+  const earliest = minDateTime ? getWallText(host, minDateTime) : '';
+  const first = day && earliest.startsWith(day) ? earliest : '';
   if (!minTime && !maxTime && !first) return nothing;
   return html`<p class="sr" id="time-bounds">
     ${

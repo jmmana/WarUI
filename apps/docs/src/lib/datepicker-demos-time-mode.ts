@@ -182,6 +182,7 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
     attributes: { label: 'Time', mode: 'time', lang: 'de-DE', value: '18:05' },
     actions: {
       'en-US': (picker) => (picker.lang = 'en-US'),
+      'ar-EG, native digits': (picker) => (picker.lang = 'ar-EG'),
       "Format HH'h'mm": (picker) =>
         ((picker as WarDatePicker).timeFormat = "HH'h'mm"),
     },
@@ -190,7 +191,7 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
     title: 'Date-aware minimum and maximum',
     description: 'Bounds with a time limit only their own day.',
     expectedBehavior:
-      'On 15 March nothing before 10:30; on 16 March every time is free.',
+      'On 15 March nothing before 10:30; on 16 March every time is free. Now reads the clock of Tokyo.',
     attributes: {
       label: 'Delivery',
       mode: 'datetime',
@@ -199,6 +200,8 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       'min-date-time': '2024-03-15T10:30',
       'max-date-time': '2024-03-22T17:00',
       value: '2024-03-15T12:00',
+      'time-zone': 'Asia/Tokyo',
+      'show-now-button': true,
     },
   },
   'DATE-A07-F18': {
@@ -245,12 +248,14 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
     description:
       'Each unit is its own list, opened with the chosen entry at the top.',
     expectedBehavior:
-      'Opening shows 08 and 40 first; --war-time-column-height sets the height.',
+      'Opening shows 08 and 40 first; each list goes round with no end.',
     attributes: {
       label: 'Wake up',
       mode: 'time',
       'hour-cycle': 'h23',
       value: '08:40',
+      'wheel-loop': true,
+      'column-height': '200',
     },
   },
 };

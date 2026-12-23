@@ -4,6 +4,7 @@ import {
   toIsoTime,
 } from '@warlockcode/warui-core/datetime/plain-time';
 import { devWarn } from '../../base/dev-warn.js';
+import { getWallText } from './time-zone.js';
 import type { WarDatePicker } from './war-date-picker.js';
 
 export type TimeRefusal = 'minTime' | 'maxTime' | 'disabled';
@@ -41,7 +42,8 @@ function getBoundRefusal(
   seconds: number,
 ): TimeRefusal | undefined {
   const at = `${day}T${toIsoTime(seconds, true)}`;
-  const { minDateTime: min, maxDateTime: max } = host;
+  const min = host.minDateTime && getWallText(host, host.minDateTime);
+  const max = host.maxDateTime && getWallText(host, host.maxDateTime);
   if (min && at < getFullMoment(min, '00:00:00')) return 'minTime';
   if (max && at > getFullMoment(max, '23:59:59')) return 'maxTime';
   return undefined;
