@@ -4,8 +4,8 @@ import type { Tab } from './tabs-types.js';
 import { catalog } from './tabs-constants.js';
 import type { TabsHost } from './tabs-host.js';
 
-/** Executes resolvedLocale for WarTabs. */
-export function resolvedLocale(host: TabsHost): string {
+/** Resolves the locale of the tabs with its calendar and digits. */
+export function resolveLocale(host: TabsHost): string {
   const base =
     host.locale ||
     host.closest?.('[lang]')?.getAttribute('lang') ||
