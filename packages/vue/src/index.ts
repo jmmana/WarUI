@@ -1,5 +1,7 @@
 export const VERSION = '0.0.0';
 export { WarAutocomplete } from './generated/WarAutocomplete.js';
+export { WarGridGroupPanel } from './generated/WarGridGroupPanel.js';
+export { WarKanban } from './generated/WarKanban.js';
 export { WarMultiSelect } from './generated/WarMultiSelect.js';
 export { WarButton } from './generated/WarButton.js';
 export { WarCarousel } from './generated/WarCarousel.js';

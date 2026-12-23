@@ -39,9 +39,13 @@ export default {
   ],
   sources: {
     html: source,
-    react: source,
-    angular: source,
-    vue: source,
+    react: `import { WarGridGroupPanel } from '@warlockcode/warui-react';
+<WarGridGroupPanel grid={grid} />`,
+    angular: `import { WarGridGroupPanel } from '@warlockcode/warui-angular';
+<war-grid-group-panel-angular [grid]="grid" />`,
+    vue: `import { WarGridGroupPanel } from '@warlockcode/warui-vue';
+<WarGridGroupPanel :grid="grid" />`,
+    // The grid engine lives in the browser, so Blazor assigns it from JavaScript.
     blazor: source,
   },
   render(target) {
