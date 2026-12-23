@@ -136,7 +136,7 @@ interface Entry {
   readonly remove: () => void;
 }
 
-/** @internal */
+/** Creates the event hub of one grid; the export options type it, so the declaration must ship. */
 export function createGridEvents(report: (error: unknown) => void) {
   const groups = new Map<keyof GridEventMap, Set<Entry>>();
 
