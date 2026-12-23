@@ -59,6 +59,11 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public string? OutsideClick { get; set; }
     [Parameter] public string? ApplyLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? WheelLoop { get; set; }
+    [Parameter] public JsonElement? ColumnHeight { get; set; }
+    [Parameter] public string? ScrollBehavior { get; set; }
     [Parameter] public string? Min { get; set; }
     [Parameter] public string? Max { get; set; }
     [Parameter] public JsonElement? DisabledDates { get; set; }
@@ -120,6 +125,9 @@ public partial class WarDatePicker : IAsyncDisposable
         ["outside-click"] = OutsideClick,
         ["apply-label"] = ApplyLabel,
         ["cancel-label"] = CancelLabel,
+        ["numbering-system"] = NumberingSystem,
+        ["time-zone"] = TimeZone,
+        ["scroll-behavior"] = ScrollBehavior,
         ["min"] = Min,
         ["max"] = Max,
         ["label"] = Label,
@@ -190,6 +198,11 @@ public partial class WarDatePicker : IAsyncDisposable
             ["outsideClick"] = OutsideClick,
             ["applyLabel"] = ApplyLabel,
             ["cancelLabel"] = CancelLabel,
+            ["numberingSystem"] = NumberingSystem,
+            ["timeZone"] = TimeZone,
+            ["wheelLoop"] = WheelLoop,
+            ["columnHeight"] = ColumnHeight,
+            ["scrollBehavior"] = ScrollBehavior,
             ["min"] = Min,
             ["max"] = Max,
             ["disabledDates"] = DisabledDates,

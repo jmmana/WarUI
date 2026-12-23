@@ -60,6 +60,11 @@ type NativeElement = HTMLElement & {
   outsideClick?: 'cancel' | 'apply' | undefined;
   applyLabel?: string | undefined;
   cancelLabel?: string | undefined;
+  numberingSystem?: string | undefined;
+  timeZone?: string | undefined;
+  wheelLoop?: boolean | undefined;
+  columnHeight?: number | undefined;
+  scrollBehavior?: 'smooth' | 'instant' | undefined;
   min?: string;
   max?: string;
   disabledDates?: readonly string[];
@@ -146,6 +151,11 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly outsideClick = input<'cancel' | 'apply' | undefined>();
   readonly applyLabel = input<string | undefined>();
   readonly cancelLabel = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly wheelLoop = input<boolean | undefined>();
+  readonly columnHeight = input<number | undefined>();
+  readonly scrollBehavior = input<'smooth' | 'instant' | undefined>();
   readonly min = input<string>();
   readonly max = input<string>();
   readonly disabledDates = input<readonly string[]>();
@@ -212,6 +222,11 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'outsideClick', this.outsideClick());
       syncProp(control, 'applyLabel', this.applyLabel());
       syncProp(control, 'cancelLabel', this.cancelLabel());
+      syncProp(control, 'numberingSystem', this.numberingSystem());
+      syncProp(control, 'timeZone', this.timeZone());
+      syncProp(control, 'wheelLoop', this.wheelLoop());
+      syncProp(control, 'columnHeight', this.columnHeight());
+      syncProp(control, 'scrollBehavior', this.scrollBehavior());
       syncProp(control, 'min', this.min());
       syncProp(control, 'max', this.max());
       syncProp(control, 'disabledDates', this.disabledDates());

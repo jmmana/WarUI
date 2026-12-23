@@ -72,7 +72,10 @@ export class TimeScroll {
     // With a loop the copies push the list down, so the place is set each time.
     if (!target || (!moved && !this.host.wheelLoop)) return;
     this.shown.set(column, target);
-    column.scrollTop =
+    const top =
       target.offsetTop - (column.firstElementChild as HTMLElement).offsetTop;
+    // The copies were just put back: move at once, so that no jump is seen.
+    if (this.host.wheelLoop) column.scrollTo({ top, behavior: 'instant' });
+    else column.scrollTop = top;
   }
 }
