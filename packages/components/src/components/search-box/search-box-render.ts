@@ -121,6 +121,14 @@ function renderFieldActions(host: SearchBoxHost) {
   `;
 }
 
+/** Renders the suggestion list, or the empty list the field points at while its code loads. */
+function renderList(host: SearchBoxHost, popupShown: boolean) {
+  const list = host.renderFeature('popup');
+  return list === nothing && popupShown
+    ? html`<ul id="list" role="listbox" hidden></ul>`
+    : list;
+}
+
 /** Executes renderField for WarSearchBox. */
 export function renderField(host: SearchBoxHost) {
   const name =
@@ -144,7 +152,7 @@ export function renderField(host: SearchBoxHost) {
       ${renderFieldActions(host)}
       <slot name="suffix"></slot>
     </div>
-    ${host.renderPopup()} ${host.renderMeta()} ${host.renderFeature('finder')}
+    ${renderList(host, popupShown)} ${host.renderMeta()} ${host.renderFeature('finder')}
     ${host.renderExtras()}
     <div class="sr" role="status" aria-live="polite">${host.status}</div>
   `;

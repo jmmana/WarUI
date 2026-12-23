@@ -1,11 +1,8 @@
 import { loadFeature } from '../../base/features.js';
 import type * as Tools from './features/tools.js';
 import type { WarImageMetadata } from './image-tools.js';
-import {
-  type WarImageChange,
-  textDiff,
-  type WarTextChange,
-} from './compare-tools.js';
+import type { WarImageChange } from './compare-tools.js';
+import { computeTextDiff, type WarTextChange } from './text-diff.js';
 import { getImageComparerHost } from './image-comparer-host.js';
 import { ImageComparerBasePixels } from './image-comparer-base-pixels.js';
 
@@ -85,7 +82,7 @@ export abstract class ImageComparerBaseAnalysis extends ImageComparerBasePixels 
   /** Word changes between `beforeText` and `afterText`. */
   textDiff(): WarTextChange[] {
     const host = getImageComparerHost(this);
-    const out = textDiff(host.beforeText, host.afterText);
+    const out = computeTextDiff(host.beforeText, host.afterText);
     host.textChanges = out;
     return out;
   }

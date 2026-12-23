@@ -11,7 +11,8 @@ import { resolveTokenMap } from './text-area-theme-css.js';
 function getParentAcrossShadow(node: Node): Element | null {
   if (node.parentElement) return node.parentElement;
   const root = node.getRootNode();
-  if (root instanceof ShadowRoot) return root.host;
+  // Plain Node server rendering has no DOM classes.
+  if (typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot) return root.host;
   return null;
 }
 
@@ -20,7 +21,7 @@ function resolveOwnerElement(element: Element): Element | null {
   const ownerId = element.getAttribute('data-theme-owner')?.trim();
   if (!ownerId) return null;
   const root = element.getRootNode();
-  if (root instanceof Document || root instanceof ShadowRoot) {
+  if (typeof ShadowRoot !== 'undefined' && (root instanceof Document || root instanceof ShadowRoot)) {
     const found = root.getElementById(ownerId);
     if (found) return found;
   }

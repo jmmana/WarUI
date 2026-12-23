@@ -37,6 +37,10 @@ export class WarMaskedInput extends MaskedInputBaseBehaviorProperties {
   /** Loaded when its properties are set; `full` loads all. */
   static override features = defineFeatures({
     ...WarTextBox.features,
+    palette: {
+      props: { palette: '' },
+      load: () => import('./features/palette.js'),
+    },
     boxes: {
       props: { layout: '' },
       load: () => import('./features/boxes.js'),

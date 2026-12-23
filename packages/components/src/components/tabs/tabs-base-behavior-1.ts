@@ -7,7 +7,7 @@ import { watchSize } from './tabs-constants.js';
 import { panels, panel, source, tabs, current, find, enabled } from './tabs-model.js';
 import { type WarTabsItem, type WarTabsCause, type WarTabsChangeDetail } from './types.js';
 import { detail, select, choose, commit, apply, reset, back, history, step, next, previous, reachable, complete, focusTab } from './tabs-selection.js';
-import { resolvedLocale, text, pseudo, setMessages, shortLabel, meta } from './tabs-locale.js';
+import { resolveLocale, text, pseudo, setMessages, shortLabel, meta } from './tabs-locale.js';
 import './tabs-forms.js';
 import type { Message } from '@warlockcode/warui-core';
 import { WarElement } from '../../base/war-element.js';
@@ -139,7 +139,7 @@ export class TabsBaseBehavior1 extends WarElement {
 
   protected fire(name: string, detail: unknown, options: { cancelable?: boolean } = {},): boolean { return fire(getTabsHost(this), name, detail, options); }
 
-  protected resolvedLocale(): string { return resolvedLocale(getTabsHost(this)); }
+  protected resolvedLocale(): string { return resolveLocale(getTabsHost(this)); }
 
   protected pseudo(text: string): string { return pseudo(getTabsHost(this), text); }
 
