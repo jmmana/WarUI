@@ -163,18 +163,18 @@ export function cancelEdit(host: DataViewHost): boolean {
   return F.cancelEdit?.(host) ?? false;
 }
 /** Executes selectKeys for WarDataView. */
-export function selectKeys(host: DataViewHost, keys: WarDataViewKey[]): number {
+export function applyKeySelection(host: DataViewHost, keys: WarDataViewKey[]): number {
   return applySelectionCall(host, () => F.selectKeys?.(host as never, keys), 0);
 }
 /** Executes deselectKeys for WarDataView. */
-export function deselectKeys(
+export function applyKeyDeselection(
   host: DataViewHost,
   keys: WarDataViewKey[],
 ): number {
   return applySelectionCall(host, () => F.deselectKeys?.(host as never, keys), 0);
 }
 /** Executes selectWhere for WarDataView. */
-export function selectWhere(
+export function applyMatchSelection(
   host: DataViewHost,
   predicate: (item: WarDataViewItem, key: WarDataViewKey) => boolean,
   options?: { respectFilter?: boolean },
@@ -182,7 +182,7 @@ export function selectWhere(
   return applySelectionCall(host, () => F.selectWhere?.(host as never, predicate as never, options), 0);
 }
 /** Executes invertSelection for WarDataView. */
-export function invertSelection(
+export function applySelectionInversion(
   host: DataViewHost,
   options?: { respectFilter?: boolean },
 ): boolean {
@@ -196,11 +196,11 @@ export function scrollToSelectedKey(
   return F.scrollToSelectedKey?.(host as never, key) ?? Promise.resolve(false);
 }
 /** Executes batchSelection for WarDataView. */
-export function batchSelection(host: DataViewHost, fn: () => void): boolean {
+export function applySelectionBatch(host: DataViewHost, fn: () => void): boolean {
   return applySelectionCall(host, () => F.batchSelection?.(host, fn), false);
 }
 /** Computes selectAllState for WarDataView. */
-export function selectAllState(host: DataViewHost): 'none' | 'mixed' | 'all' {
+export function getSelectAllState(host: DataViewHost): 'none' | 'mixed' | 'all' {
   return applySelectionCall(host, () => F.selectAllState?.(host), 'none');
 }
 /** Executes toggleSelectAll for WarDataView. */
@@ -208,15 +208,15 @@ export function toggleSelectAll(host: DataViewHost): boolean {
   return applySelectionCall(host, () => F.toggleSelectAll?.(host), false);
 }
 /** Executes selectAll for WarDataView. */
-export function selectAll(host: DataViewHost): boolean {
+export function applySelectAll(host: DataViewHost): boolean {
   return applySelectionCall(host, () => F.selectAll?.(host), false);
 }
 /** Executes clearSelection for WarDataView. */
-export function clearSelection(host: DataViewHost): boolean {
+export function applySelectionClear(host: DataViewHost): boolean {
   return applySelectionCall(host, () => F.clearSelection?.(host), false);
 }
 /** Executes selectEntireDataset for WarDataView. */
-export function selectEntireDataset(host: DataViewHost): void {
+export function applyDatasetSelection(host: DataViewHost): void {
   applySelectionCall(host, () => F.selectEntireDataset?.(host), undefined);
 }
 /** Executes getSelectionModel for WarDataView. */

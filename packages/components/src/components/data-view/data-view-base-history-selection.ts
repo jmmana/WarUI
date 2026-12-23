@@ -1,6 +1,6 @@
 import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
-import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, selectKeys, deselectKeys, selectWhere, invertSelection, scrollToSelectedKey, batchSelection, selectAllState, toggleSelectAll, selectAll, clearSelection, selectEntireDataset, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
+import { moveItem, retrySave, itemState, undo, redo, canUndo, canRedo, clearHistory, saveChanges, cancelChanges, getChangeSet, deleteItems, addItem, cancelEdit, applyKeySelection, applyKeyDeselection, applyMatchSelection, applySelectionInversion, scrollToSelectedKey, applySelectionBatch, getSelectAllState, toggleSelectAll, applySelectAll, applySelectionClear, applyDatasetSelection, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
 import { setAnchorKey } from './data-view-render-setters.js';
 import type { WarDataViewKey, WarDataViewItem } from './types.js';
 import type { WarDataViewSelectionModel } from './selection.js';
@@ -73,22 +73,22 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   selectKeys(keys: WarDataViewKey[]): number {
-    return selectKeys(getDataViewHost(this), keys);
+    return applyKeySelection(getDataViewHost(this), keys);
   }
 
   deselectKeys(keys: WarDataViewKey[]): number {
-    return deselectKeys(getDataViewHost(this), keys);
+    return applyKeyDeselection(getDataViewHost(this), keys);
   }
 
   selectWhere(
     predicate: (item: WarDataViewItem, key: WarDataViewKey) => boolean,
     options?: { respectFilter?: boolean },
   ): number {
-    return selectWhere(getDataViewHost(this), predicate, options);
+    return applyMatchSelection(getDataViewHost(this), predicate, options);
   }
 
   invertSelection(options?: { respectFilter?: boolean }): boolean {
-    return invertSelection(getDataViewHost(this), options);
+    return applySelectionInversion(getDataViewHost(this), options);
   }
 
   scrollToSelectedKey(key?: WarDataViewKey): Promise<boolean> {
@@ -97,11 +97,11 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
 
   /** Runs fn and emits a single combined selection change. */
   batchSelection(fn: () => void): boolean {
-    return batchSelection(getDataViewHost(this), fn);
+    return applySelectionBatch(getDataViewHost(this), fn);
   }
 
   get selectAllState(): 'none' | 'mixed' | 'all' {
-    return selectAllState(getDataViewHost(this));
+    return getSelectAllState(getDataViewHost(this));
   }
 
   toggleSelectAll(): boolean {
@@ -109,15 +109,15 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
   }
 
   selectAll(): boolean {
-    return selectAll(getDataViewHost(this));
+    return applySelectAll(getDataViewHost(this));
   }
 
   clearSelection(): boolean {
-    return clearSelection(getDataViewHost(this));
+    return applySelectionClear(getDataViewHost(this));
   }
 
   selectEntireDataset(): void {
-    selectEntireDataset(getDataViewHost(this));
+    applyDatasetSelection(getDataViewHost(this));
   }
 
   getSelectionModel(): WarDataViewSelectionModel | undefined {
