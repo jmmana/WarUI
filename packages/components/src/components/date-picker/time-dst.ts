@@ -1,3 +1,4 @@
+import { getPrecision } from './time-millis.js';
 import { offsetAt, wallToInstant } from '@warlockcode/warui-core/datetime/zone';
 import {
   formatJoinedValue,
@@ -67,7 +68,7 @@ export function getShiftedValue(host: WarDatePicker, value: string): string {
     moved.getUTCMonth(),
     moved.getUTCDate(),
   );
-  return formatJoinedValue(formatIsoDay(local), seconds, host.showSeconds);
+  return formatJoinedValue(formatIsoDay(local), seconds, getPrecision(host));
 }
 
 /** The value as a moment, `…Z`; `overlap` picks one of a repeated time. */

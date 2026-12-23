@@ -1,3 +1,4 @@
+import { getPrecision } from './time-millis.js';
 import { formatJoinedValue, getValueSeconds } from './time-clock.js';
 import { getNowTarget } from './time-now.js';
 import { getSnapped, isOnStep } from './time-steps.js';
@@ -40,8 +41,8 @@ export function handleDayPick(time: TimeFieldController, day: string): void {
   const { host } = time;
   if (host.mode === 'time' || !host.isEditable) return;
   const { wanted, next } = getDayTime(time, day);
-  const from = formatJoinedValue(day, wanted, host.showSeconds);
-  const value = formatJoinedValue(day, next, host.showSeconds);
+  const from = formatJoinedValue(day, wanted, getPrecision(host));
+  const value = formatJoinedValue(day, next, getPrecision(host));
   const moved = host.timeRetention === 'clamp' && next !== wanted;
   if (moved) time.adjusted = { from, to: value };
   const done = time.draft.handleChange(value);

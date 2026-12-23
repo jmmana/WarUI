@@ -14,6 +14,7 @@ import { formatDigits } from './time-digits.js';
 import { getWallText } from './time-zone.js';
 import { getNowTarget } from './time-now.js';
 import { renderOffsets } from './time-offsets.js';
+import { renderMillis } from './time-millis.js';
 import { getHourCycle, getPeriodLabels } from './time-text.js';
 import type { TimeFieldController } from './time-field-controller.js';
 
@@ -110,12 +111,14 @@ function renderMinutes(view: View): TemplateResult {
 function renderSeconds(view: View): TemplateResult {
   const { time, day, chosen, hour } = view;
   const base = hour * 3600 + (Math.floor((chosen ?? 0) / 60) % 60) * 60;
+  const fraction = (chosen ?? 0) % 1;
   const options = time.slots.getSeconds().map((s) => {
-    const at = time.slots.isFree(day, base + s) ? base + s : undefined;
+    const value = base + s + fraction;
+    const at = time.slots.isFree(day, value) ? value : undefined;
     return getOption(
       view,
       formatTwoDigits(s),
-      chosen !== undefined && s === chosen % 60,
+      chosen !== undefined && s === Math.floor(chosen % 60),
       at,
     );
   });
@@ -235,6 +238,7 @@ function renderColumns(view: View): unknown[] {
     renderHours(view),
     time.slots.hasMinutes() ? renderMinutes(view) : nothing,
     host.showSeconds ? renderSeconds(view) : nothing,
+    host.showMilliseconds ? renderMillis(time, view.chosen) : nothing,
   ];
   return isPeriodFirst(host.locale) ? [periods, ...clock] : [...clock, periods];
 }

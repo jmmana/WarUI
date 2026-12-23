@@ -1,3 +1,4 @@
+import { getPrecision } from './time-millis.js';
 import { html, nothing, type TemplateResult } from 'lit';
 import {
   SegmentEditor,
@@ -97,7 +98,7 @@ export class TimeSegments {
     const value = formatJoinedValue(
       date,
       hour * 3600 + minute * 60 + second,
-      host.showSeconds,
+      getPrecision(host),
     );
     this.loaded = value;
     host.commit(value);

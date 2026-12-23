@@ -1,3 +1,4 @@
+import { getPrecision } from './time-millis.js';
 import { parseIsoTime } from '@warlockcode/warui-core/datetime/plain-time';
 import { formatJoinedValue, getValueDay } from './time-clock.js';
 import { formatIsoDay } from './time-today.js';
@@ -18,11 +19,11 @@ export function handleSetTime(
   }
   let day = getValueDay(host.value);
   if (!day && host.mode === 'datetime') day = formatIsoDay(getClock(host));
-  const from = formatJoinedValue(day, seconds, host.showSeconds);
+  const from = formatJoinedValue(day, seconds, getPrecision(host));
   const dated = host.mode === 'datetime' ? day : '';
   if (host.timeRetention === 'clamp' && !slots.isFree(dated, seconds))
     seconds = slots.getNearest(dated, seconds) ?? seconds;
-  const value = formatJoinedValue(day, seconds, host.showSeconds);
+  const value = formatJoinedValue(day, seconds, getPrecision(host));
   if (silent) {
     time.checked = value;
     host.value = value;

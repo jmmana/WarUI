@@ -10,6 +10,8 @@ export abstract class WarTimeModeField extends WarCalendarField {
     minuteStep: { type: Number, attribute: 'minute-step' },
     secondStep: { type: Number, attribute: 'second-step' },
     showSeconds: { type: Boolean, attribute: 'show-seconds' },
+    showMilliseconds: { type: Boolean, attribute: 'show-milliseconds' },
+    millisecondStep: { type: Number, attribute: 'millisecond-step' },
     showMeridiem: { attribute: false },
     meridiemLabels: { attribute: false },
     minTime: { type: String, attribute: 'min-time' },
@@ -57,6 +59,10 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare minuteStep: number;
   declare secondStep: number;
   declare showSeconds: boolean;
+  /** Adds milliseconds, and seconds with them: `HH:mm:ss.SSS`. */
+  declare showMilliseconds: boolean | undefined;
+  /** A divisor of 1000; 1 by default. */
+  declare millisecondStep: number | undefined;
   /** `false` hides the AM/PM column of a 12-hour clock. */
   declare showMeridiem: boolean;
   declare meridiemLabels: { am: string; pm: string } | undefined;
@@ -114,7 +120,9 @@ export abstract class WarTimeModeField extends WarCalendarField {
   declare dstOverlapPolicy: 'earlier' | 'later' | 'ask' | undefined;
   /** Names of the columns instead of the locale's, as in war-date-time-picker. */
   declare columnLabels:
-    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
     | undefined;
   /** The time columns go round with no end. */
   declare wheelLoop: boolean | undefined;

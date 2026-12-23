@@ -1,3 +1,4 @@
+import { getPrecision } from './time-millis.js';
 import { formatJoinedValue } from './time-clock.js';
 import { formatIsoDay } from './time-today.js';
 import { getClock } from './time-zone.js';
@@ -45,6 +46,6 @@ export function handleNow(time: TimeFieldController): void {
   if (!target || !time.host.isEditable) return;
   time.host.handleTimeEvent('now-click');
   time.draft.handleChange(
-    formatJoinedValue(target.day, target.seconds, time.host.showSeconds),
+    formatJoinedValue(target.day, target.seconds, getPrecision(time.host)),
   );
 }

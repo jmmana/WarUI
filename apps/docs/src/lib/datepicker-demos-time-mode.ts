@@ -302,4 +302,18 @@ export const timeModeDemos: Record<string, TimeModeDemo> = {
       },
     },
   },
+  'DATE-A07-F05': {
+    title: 'Milliseconds column',
+    description: 'Milliseconds on a step; typed values off the step are kept.',
+    expectedBehavior:
+      'The field shows 10:04:05.250 and the last list counts by 50.',
+    attributes: {
+      label: 'Filter from',
+      mode: 'time',
+      'hour-cycle': 'h23',
+      'show-milliseconds': true,
+      'millisecond-step': '50',
+      value: '10:04:05.250',
+    },
+  },
 };

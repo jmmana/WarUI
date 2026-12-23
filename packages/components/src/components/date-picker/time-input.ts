@@ -35,10 +35,20 @@ export class TimeInput {
 
   /** `focusColumn()`: the tab stop of one column. */
   handleFocusColumn(column: string): void {
-    const columns = this.host.renderRoot.querySelectorAll('[role=listbox]');
-    const index = ['hours', 'minutes', 'seconds'].indexOf(column);
+    // AM and PM come first in some languages.
+    const period =
+      this.host.columnLabels?.period ?? this.host.text('DayPeriod');
+    const columns = [
+      ...this.host.renderRoot.querySelectorAll('[role=listbox]'),
+    ];
+    const isPeriod = (item: Element) =>
+      item.getAttribute('aria-label') === period;
     const found =
-      column === 'period' ? columns[columns.length - 1] : columns[index];
+      column === 'period'
+        ? columns.find(isPeriod)
+        : columns.filter((item) => !isPeriod(item))[
+            ['hours', 'minutes', 'seconds'].indexOf(column)
+          ];
     found?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }
 

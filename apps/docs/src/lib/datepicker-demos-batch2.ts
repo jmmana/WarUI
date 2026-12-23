@@ -18,18 +18,6 @@ const cmp = {
 };
 
 export const batch2Demos: Record<string, Feature> = {
-  'DATE-A07-F05': {
-    title: 'Milliseconds column',
-    behaviour:
-      'With showMilliseconds and millisecondStep=50 a fourth column lists 000 to 950 and the input shows HH:mm:ss.SSS.',
-    props: timeOnly({
-      showSeconds: true,
-      showMilliseconds: true,
-      millisecondStep: 50,
-      format: 'HH:mm:ss.SSS',
-      defaultValue: '2024-03-15T10:04:05.250',
-    }),
-  },
   'DATE-A04-F15': {
     title: 'Full keyboard navigation across views',
     behaviour:

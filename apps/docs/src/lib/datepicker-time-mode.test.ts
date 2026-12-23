@@ -166,3 +166,11 @@ test('F24 moves the skipped hour and asks which repeated one', async () => {
   await el.updateComplete;
   expect(all('[part=offset]')).toHaveLength(2);
 });
+
+test('F05 lists milliseconds on the step', async () => {
+  const { column, choose, input } = await open('F05');
+  expect(input().value).toBe('10:04:05.250');
+  expect(column('Milliseconds')).toHaveLength(20);
+  await choose('Milliseconds', '300');
+  expect(input().value).toBe('10:04:05.300');
+});

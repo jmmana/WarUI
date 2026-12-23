@@ -72,14 +72,18 @@ export class WarDatePicker extends WarTimeModeField {
     seconds: number;
     milliseconds: number;
   } | null {
-    const found = /(?:^|T)(\d\d):(\d\d)(?::(\d\d))?$/.exec(this.value);
+    const found = /(?:^|T)(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{3}))?)?$/.exec(
+      this.value,
+    );
     if (!found) return null;
-    const [hours, minutes, seconds] = found.slice(1).map((n) => Number(n ?? 0));
+    const [hours, minutes, seconds, milliseconds] = found
+      .slice(1)
+      .map((n) => Number(n ?? 0));
     return {
       hours: hours!,
       minutes: minutes!,
       seconds: seconds!,
-      milliseconds: 0,
+      milliseconds: milliseconds!,
     };
   }
 
@@ -152,7 +156,9 @@ export class WarDatePicker extends WarTimeModeField {
     if (this.mode === 'date') return this.parseDate(text) || undefined;
     if (this.time) return this.time.parseValue(text);
     // Until the time code arrives only ISO text can be read.
-    return /^[\d-]*T?\d\d:\d\d(:\d\d)?$/.test(text) ? text : undefined;
+    return /^[\d-]*T?\d\d:\d\d(:\d\d(\.\d{3})?)?$/.test(text)
+      ? text
+      : undefined;
   }
 
   protected override findProblem(): DateFieldProblem | undefined {
