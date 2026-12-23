@@ -2,7 +2,7 @@ import { setLoadState, key, getItemByKey } from './data-view-masonry-strip-index
 import type { WarDataViewLoadState, WarDataViewItem, WarDataViewKey, WarDataViewQuery, WarDataViewProvider, WarDataViewError, WarDataViewCallback } from './types.js';
 import { getDataViewHost } from './data-view-host.js';
 import { visible, applyAcceptedRows, invalidateCache, remoteQuery } from './data-view-remote-requery.js';
-import { handleFirstPaint, handleGroupingLoad, isGroupingPending } from './data-view-first-paint.js';
+import { handleFirstPaint, handlePartsLoad, getPendingParts } from './data-view-first-paint.js';
 import { willUpdate } from './data-view-will-update.js';
 import type { PropertyValues } from 'lit';
 import { handleRequest, openSrc, fail, cancel, detachSource, notifyChanged, setItemField, batchUpdates } from './data-view-remote-mutations.js';
@@ -177,8 +177,8 @@ export class DataViewRemoteQueryBase extends DataViewLayoutScrollBase {
     }
     if (!this.hasUpdated && (this.persistLayout || this.breakpoints))
       await handleFirstPaint(getDataViewHost(this));
-    if (isGroupingPending(getDataViewHost(this)))
-      await handleGroupingLoad(getDataViewHost(this));
+    const pending = getPendingParts(getDataViewHost(this));
+    if (pending.length) await handlePartsLoad(getDataViewHost(this), pending);
     await super.scheduleUpdate();
   }
 }
