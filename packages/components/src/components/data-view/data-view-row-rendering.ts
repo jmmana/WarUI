@@ -17,10 +17,11 @@ import { setGroups } from './data-view-virtual-groups-detail.js';
 import { rowLabel } from './data-view-flip-media-hooks.js';
 import { getRowContent } from './data-view-local-mutations.js';
 import { getSelectionOptions } from './selection-options.js';
+import { handlePartCall } from './data-view-feature-calls.js';
 
 /** Executes clearPersistedExpansion for WarDataView. */
 export function clearPersistedExpansion(host: DataViewHost): void {
-  F.clearPersistedExpansion?.(host);
+  handlePartCall(host, 'localGroups', 'clearPersistedExpansion', undefined);
 }
 /** Executes expandAll for WarDataView. */
 export function updateExpandAll(host: DataViewHost, level?: number): void {

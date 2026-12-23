@@ -37,11 +37,11 @@ export function handleUrlRestore(host: DataViewHost): void {
 type Method = keyof typeof F;
 
 /**
- * Calls a method of the theme (`look`) or `state` code: now when it is
- * registered, or once it arrives, so the call is not lost. Until then the
+ * Calls a method of the theme (`look`), `state` or grouping, tree and detail
+ * (`localGroups`) code: now when it is registered, or once it arrives, so the call is not lost. Until then the
  * answer is `fallback`.
  */
-export function handlePartCall<T>(host: DataViewHost, part: 'look' | 'state', method: Method, fallback: T, ...args: unknown[]): T {
+export function handlePartCall<T>(host: DataViewHost, part: 'look' | 'state' | 'localGroups', method: Method, fallback: T, ...args: unknown[]): T {
   const run = () => (F[method] as ((...all: unknown[]) => T | undefined) | undefined)?.(host, ...args);
   if (F[method]) return run() ?? fallback;
   void loadFeature(host, part).then(run);

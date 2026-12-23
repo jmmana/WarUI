@@ -39,7 +39,8 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !host.sanitizer &&
     [host.itemTemplate, host.cardTemplate, ...Object.values(host.templates), ...Object.values(host.layoutTemplates)]
       .some((template) => (template?.length ?? 0) > 2),
-  localGroups: (host) => !!host.groupBy && !host.grouped,
+  localGroups: (host) =>
+    !!(host.treeData || host.detail || host.groupOptions || (host.groupBy && !host.grouped)),
   state: (host) => !!host.stateOptions,
   selection: (host) =>
     !!getSelectionOptions(host) ||

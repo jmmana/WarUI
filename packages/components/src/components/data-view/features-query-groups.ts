@@ -13,6 +13,7 @@ import type { stickyFor, watchPinnedGroup } from './groupsticky.js';
 import type { attachAggregates, grandTotalText } from './groupaggs.js';
 import type { renderGroupPanel } from './grouppanel.js';
 import type { renderIndexBar, scrollToIndex } from './groupindex.js';
+import type { renderLazyGroups } from './groupserver-render.js';
 import type { sectionGapFor, sectionStyle } from './groupgrid.js';
 import type { expandToItem, flattenTree, renderTreeToggle, setItemExpanded, treeRowAttributes, treeVisible } from './grouptree.js';
 import type { cancelChildren, loadChildren, reloadChildren } from './grouplazy.js';
@@ -122,6 +123,7 @@ export interface WarDataViewQueryGroupFeatures {
   grandTotalText?: typeof grandTotalText;
   renderGroupPanel?: typeof renderGroupPanel;
   renderIndexBar?: typeof renderIndexBar;
+  renderLazyGroups?: typeof renderLazyGroups;
   scrollToIndex?: typeof scrollToIndex;
   sectionStyle?: typeof sectionStyle;
   sectionGapFor?: typeof sectionGapFor;

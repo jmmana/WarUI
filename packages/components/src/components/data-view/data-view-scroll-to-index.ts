@@ -1,4 +1,5 @@
 import { dataViewFeatures as F } from './features.js';
+import { handlePartCall } from './data-view-feature-calls.js';
 import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewScrollToIndexOptions } from './virtualoffsets.js';
 
@@ -10,7 +11,7 @@ export function scrollToIndex(
 ): boolean | void | Promise<void> {
   if (typeof target === 'number' && options)
     return F.scrollToIndexAligned?.(host, target, options) ?? Promise.resolve();
-  if (typeof target === 'string') return F.scrollToIndex?.(host, target) ?? false;
+  if (typeof target === 'string') return handlePartCall(host, 'localGroups', 'scrollToIndex', false, target);
   const strip = host.stripEl();
   const rows = strip?.querySelectorAll<HTMLElement>('[role="row"]');
   if (!strip || !rows?.length) return;
