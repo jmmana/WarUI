@@ -91,3 +91,25 @@ describe('mapped form texts (F17)', () => {
     expect(el.value).toEqual(['a', 'b']);
   });
 });
+
+describe('invalid entries (F18)', () => {
+  it('keeps the typed text of a rejected entry and flags an orphan value', async () => {
+    const { el, set } = await make((e) => {
+      e.allowCreate = true;
+      e.createPattern = '^[a-z]+$';
+      e.allowOrphans = false;
+      e.validateOn = 'change';
+    });
+    const input =
+      el.shadowRoot!.querySelector<HTMLInputElement>('[part=input]')!;
+    input.value = 'Hello World';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await el.updateComplete;
+    expect(el.value).toEqual([]);
+    expect(input.value).toBe('Hello World');
+    expect(await set(['stale'])).toMatchObject({ patternMismatch: true });
+  });
+});
