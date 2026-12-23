@@ -44,6 +44,8 @@ export async function renderFormDemo(target: HTMLElement, demo: FormDemo): Promi
   const form = createElement(target, 'form', {});
   form.innerHTML = demo.fields;
   element.append(form);
+  // A demo sends nothing: the page must not reload.
+  element.addEventListener('war-form-submit', (event) => event.preventDefault());
   const status = createElement(target, 'p', { role: 'status', 'aria-live': 'polite' });
   const panel = createElement(target, 'pre', { 'aria-label': 'Form state' });
   panel.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;font-size:0.8125rem';
