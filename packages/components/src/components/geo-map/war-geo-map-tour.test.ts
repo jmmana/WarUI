@@ -98,6 +98,22 @@ describe('war-geo-map camera sequence', () => {
     expect(sequence.index).toBe(1);
   });
 
+  it('stays at a step for its hold, leaving the camera alone', async () => {
+    const { map } = await create();
+    const held = await map.createCameraSequence([
+      { type: 'easeTo', zoom: 2, duration: 40, hold: 200 },
+      { type: 'easeTo', zoom: 4, duration: 40 },
+    ]);
+    void held.play();
+    await vi.advanceTimersByTimeAsync(120);
+    expect(held.index).toBe(0);
+    map.setView({ zoom: 3, x: 0, y: 0 });
+    await vi.advanceTimersByTimeAsync(40);
+    expect(map.getView().zoom).toBe(3);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(map.getView().zoom).toBeCloseTo(4);
+  });
+
   it('applies the policy when the user takes over', async () => {
     const { map, sequence, seen } = await create();
     void sequence.play();

@@ -26,15 +26,18 @@ function createMove(
   const isPause = step.type === 'pause';
   let duration = jump ?? step.duration ?? (isPause ? 1000 : 1200);
   if (!isPause && isStill(host)) duration = 0;
+  let hold = step.hold ?? 0;
   let from = host.view;
   let start: number | undefined;
   let elapsed = 0;
+  let isThere = false;
   return {
     frame(now) {
       start ??= now;
       elapsed = now - start;
       const t = duration ? Math.min(1, elapsed / duration) : 1;
-      if (!isPause)
+      // While it only stays there, the camera is left alone.
+      if (!isPause && !isThere)
         setMapView(
           host,
           computeViewAt(
@@ -45,11 +48,13 @@ function createMove(
             step.type === 'flyTo' && !jump,
           ),
         );
-      if (t >= 1) resolve(true);
+      isThere = t >= 1;
+      if (elapsed >= duration + hold) resolve(true);
     },
     // Goes on from the camera as it is now, with the time that was left.
     rebase() {
       from = host.view;
+      hold = Math.max(0, hold - Math.max(0, elapsed - duration));
       duration = Math.max(0, duration - elapsed);
       start = undefined;
       elapsed = 0;

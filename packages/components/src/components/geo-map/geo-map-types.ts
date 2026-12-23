@@ -147,6 +147,8 @@ export interface WarGeoCameraStep {
   bounds?: readonly [number, number, number, number];
   /** Milliseconds; 1200 for a move, 1000 for a pause. */
   duration?: number;
+  /** Milliseconds it stays there before the next step. */
+  hold?: number;
   caption?: string;
   onStart?: (map: HTMLElement) => void;
   onEnd?: (map: HTMLElement) => void;

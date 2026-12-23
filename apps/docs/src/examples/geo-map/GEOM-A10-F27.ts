@@ -53,19 +53,13 @@ const example: Example = {
       heading: 'A tour',
     });
     const wait = Number(values['pause']) || 0;
-    const steps = [0, 2, 4, 6, 8].flatMap((index, at) => [
-      {
-        type: at % 2 ? ('easeTo' as const) : ('flyTo' as const),
-        center: getMiddle(index),
-        zoom: 3,
-        caption: `Stop ${at + 1} of the tour`,
-      },
-      {
-        type: 'pause' as const,
-        duration: wait,
-        caption: `Stop ${at + 1} of the tour`,
-      },
-    ]);
+    const steps = [0, 2, 4, 6, 8].map((index, at) => ({
+      type: at % 2 ? ('easeTo' as const) : ('flyTo' as const),
+      center: getMiddle(index),
+      zoom: 3,
+      hold: wait,
+      caption: `Stop ${at + 1} of the tour`,
+    }));
     await map.createCameraSequence(steps, {
       controls: true,
       onUserInterrupt: values['interrupt'] as 'pause' | 'stop' | 'ignore',
