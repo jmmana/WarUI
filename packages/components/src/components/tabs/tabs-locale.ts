@@ -8,8 +8,8 @@ import type { TabsHost } from './tabs-host.js';
 export function resolvedLocale(host: TabsHost): string {
   const base =
     host.locale ||
-    host.closest('[lang]')?.getAttribute('lang') ||
-    host.ownerDocument.documentElement.lang ||
+    host.closest?.('[lang]')?.getAttribute('lang') ||
+    host.ownerDocument?.documentElement.lang ||
     'en';
   const extensions = [
     host.calendar ? `ca-${host.calendar}` : '',
