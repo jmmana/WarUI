@@ -64,6 +64,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public double? NarrowBreakpoint { get; set; }
     [Parameter] public JsonElement? PreviewUpdate { get; set; }
     [Parameter] public double? PreviewDebounceMs { get; set; }
+    [Parameter] public double? PreviewMaxWaitMs { get; set; }
     [Parameter] public bool? IncrementalPreview { get; set; }
     [Parameter] public bool? Virtualization { get; set; }
     [Parameter] public JsonElement? KeyBindings { get; set; }
@@ -92,7 +93,11 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnOutlinechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFrontmatterchange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPreviewactivate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewschedule { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewstart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPreviewerror { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPreviewrender { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportwarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLinkclick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnEditattempt { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSplitratiochange { get; set; }
@@ -154,6 +159,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
         ["narrow-fallback"] = NarrowFallback,
         ["narrow-breakpoint"] = NarrowBreakpoint,
         ["preview-debounce-ms"] = PreviewDebounceMs,
+        ["preview-max-wait-ms"] = PreviewMaxWaitMs,
         ["incremental-preview"] = IncrementalPreview,
         ["virtualization"] = Virtualization,
         ["shortcuts-enabled"] = ShortcutsEnabled,
@@ -191,7 +197,11 @@ public partial class WarMarkdownEditor : IAsyncDisposable
                 ["war-outlinechange"] = nameof(ReceiveOnOutlinechange),
                 ["war-frontmatterchange"] = nameof(ReceiveOnFrontmatterchange),
                 ["war-previewactivate"] = nameof(ReceiveOnPreviewactivate),
+                ["war-previewschedule"] = nameof(ReceiveOnPreviewschedule),
+                ["war-previewstart"] = nameof(ReceiveOnPreviewstart),
+                ["war-previewerror"] = nameof(ReceiveOnPreviewerror),
                 ["war-previewrender"] = nameof(ReceiveOnPreviewrender),
+                ["war-exportwarning"] = nameof(ReceiveOnExportwarning),
                 ["war-linkclick"] = nameof(ReceiveOnLinkclick),
                 ["war-editattempt"] = nameof(ReceiveOnEditattempt),
                 ["war-splitratiochange"] = nameof(ReceiveOnSplitratiochange),
@@ -262,6 +272,7 @@ public partial class WarMarkdownEditor : IAsyncDisposable
             ["narrowBreakpoint"] = NarrowBreakpoint,
             ["previewUpdate"] = PreviewUpdate,
             ["previewDebounceMs"] = PreviewDebounceMs,
+            ["previewMaxWaitMs"] = PreviewMaxWaitMs,
             ["incrementalPreview"] = IncrementalPreview,
             ["virtualization"] = Virtualization,
             ["keyBindings"] = KeyBindings,
@@ -382,9 +393,33 @@ public partial class WarMarkdownEditor : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnPreviewschedule(JsonElement detail)
+    {
+        await OnPreviewschedule.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewstart(JsonElement detail)
+    {
+        await OnPreviewstart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPreviewerror(JsonElement detail)
+    {
+        await OnPreviewerror.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnPreviewrender(JsonElement detail)
     {
         await OnPreviewrender.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportwarning(JsonElement detail)
+    {
+        await OnExportwarning.InvokeAsync(detail);
     }
 
     [JSInvokable]

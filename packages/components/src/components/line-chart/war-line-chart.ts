@@ -23,6 +23,7 @@ export type {
   WarLineChartGrid,
   WarLineChartYAxis,
   WarLineChartXAxis,
+  WarLineChartTimeUnit,
   WarLineChartLineStyle,
   WarLineChartPadding,
   WarLineChartStripes,

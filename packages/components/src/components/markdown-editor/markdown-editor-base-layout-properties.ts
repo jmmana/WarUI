@@ -1,3 +1,5 @@
+import { featureModule } from '../../base/features.js';
+import type * as ViewsFeature from './features/views.js';
 import type { PropertyDeclarations } from 'lit';
 import {
   getOutline,
@@ -7,10 +9,6 @@ import {
   getHTML,
 } from './markdown-editor-content.js';
 import { getMarkdownEditorHost } from './markdown-editor-host.js';
-import {
-  resolveSourceToPreview,
-  resolvePreviewToSource,
-} from './markdown-editor-scroll.js';
 import type {
   WarMarkdownEditorHeadingNode,
   WarMarkdownEditorSplitOrientation,
@@ -53,6 +51,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     narrowBreakpoint: { type: Number, attribute: 'narrow-breakpoint' },
     previewUpdate: { attribute: 'preview-update' },
     previewDebounceMs: { type: Number, attribute: 'preview-debounce-ms' },
+    previewMaxWaitMs: { type: Number, attribute: 'preview-max-wait-ms' },
     incrementalPreview: { type: Boolean, attribute: 'incremental-preview' },
     virtualization: { type: Boolean },
     keyBindings: { attribute: false },
@@ -118,6 +117,8 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
   declare previewUpdate: WarMarkdownEditorPreviewUpdate;
 
   declare previewDebounceMs: number;
+  /** With a debounced preview, the longest an edit waits to be shown; 0 means no limit. */
+  declare previewMaxWaitMs: number;
 
   declare incrementalPreview: boolean;
 
@@ -198,14 +199,21 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
    * or the closest block before it. Returns null when nothing is rendered.
    */
   sourceToPreview(offset: number): HTMLElement | null {
-    return resolveSourceToPreview(getMarkdownEditorHost(this), offset);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return (
+      views?.resolveSourceToPreview(getMarkdownEditorHost(this), offset) ?? null
+    );
   }
 
   /** The source range of the innermost mapped block that contains an element of the preview. */
   previewToSource(
     element: Element | null,
   ): WarMarkdownEditorSourceRange | null {
-    return resolvePreviewToSource(getMarkdownEditorHost(this), element);
+    const views = featureModule<typeof ViewsFeature>(this, 'views');
+    return (
+      views?.resolvePreviewToSource(getMarkdownEditorHost(this), element) ??
+      null
+    );
   }
 
   /** Alias of getHTML(). */
@@ -249,6 +257,7 @@ export class MarkdownEditorLayoutPropertiesBase extends MarkdownEditorStateBase 
     this.narrowBreakpoint = 560;
     this.previewUpdate = 'immediate';
     this.previewDebounceMs = 150;
+    this.previewMaxWaitMs = 0;
     this.incrementalPreview = true;
     this.virtualization = false;
     this.keyBindings = {};

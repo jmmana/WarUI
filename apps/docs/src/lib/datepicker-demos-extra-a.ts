@@ -1,5 +1,5 @@
 import type { Feature } from './datetime-feature.js';
-import type { Harness } from './datetime-example.js';
+import { check, type Harness } from './datetime-example.js';
 
 const now = () => Date.UTC(2024, 2, 15, 10, 0);
 const watch = (h: Harness, names: readonly string[]) => {
@@ -113,6 +113,59 @@ export const extraDemosA: Record<string, Feature> = {
       options(h, 'popupAnimation', ['fade', 'scale', 'slide']);
       h.button('noAnimation', () => {
         h.el.noAnimation = !h.el.noAnimation;
+      });
+    },
+  },
+  'DATE-A04-F22': {
+    title: 'Continuous vertical scrolling calendar',
+    behaviour:
+      'Months scroll in a 400px list that stops at June 2023 and December 2024, with no paging arrows. The log shows the first and last months on screen after scrolling stops. Names used elsewhere map to: scrollMode "continuous" is scrollMode, scrollHeight is the --war-scroll-height CSS property, onVisibleRangeChange is the war-visible-range-change event.',
+    props: {
+      display: 'inline',
+      scrollMode: true,
+      stickyMonthHeaders: true,
+      min: '2023-06-01',
+      max: '2024-12-31',
+      now,
+    },
+    controls: [
+      check('scrollMode', 'Continuous (off: paged)', true),
+      check('stickyMonthHeaders', 'stickyMonthHeaders', true),
+    ],
+    setup: (h) => {
+      h.el.style.setProperty('--war-scroll-height', '400px');
+      watch(h, ['visible-range-change']);
+    },
+  },
+  'DATE-A04-F23': {
+    title: 'Virtualized continuous scroll with scroll-to-date',
+    behaviour:
+      'Ten years each way, with only the months in view and the overscan in the page. The button scrolls to a day and focuses it. Names used elsewhere map to: virtualization is virtualize, scrollToDate(date, {focus}) is scrollToMonth(day, {focus}); it returns false for a day outside min and max. A list longer than scrollMonths is virtualized even with virtualize off. Find in page cannot reach months that are not in the page.',
+    props: {
+      display: 'inline',
+      scrollMode: true,
+      virtualize: true,
+      overscanMonths: 1,
+      min: '2014-03-01',
+      max: '2034-03-31',
+      now,
+    },
+    controls: [
+      check('virtualize', 'virtualization', true),
+      { name: 'overscanMonths', label: 'overscanMonths', type: 'number', default: 1, min: 0, max: 6 },
+    ],
+    setup: (h) => {
+      h.button('Smooth or instant', () => {
+        h.el.scrollBehavior = h.el.scrollBehavior === 'smooth' ? 'auto' : 'smooth';
+      });
+      h.button('Go to 4 July 2029', () => {
+        h.log(`scrolled: ${h.el.scrollToMonth('2029-07-04', { focus: true })}`);
+      });
+      h.button('Go to 2040 (out of range)', () => {
+        h.log(`scrolled: ${h.el.scrollToMonth('2040-01-01')}`);
+      });
+      h.button('Count months in the page', () => {
+        h.log(`months: ${h.el.shadowRoot!.querySelectorAll('.month').length}`);
       });
     },
   },

@@ -1,3 +1,6 @@
+import type * as ExportFeature from './features/export.js';
+import type { WarMarkdownEditorExportOptions } from './markdown-editor-types.js';
+import { loadFeature } from '../../base/features.js';
 import { isMac } from './markdown-editor-constants.js';
 import { getHTML } from './markdown-editor-content.js';
 import {
@@ -68,10 +71,15 @@ export class MarkdownEditorStateBase extends WarElement {
 
   get currentSplitRatio(): number {
     const host = getMarkdownEditorHost(this);
+    const internals = getMarkdownEditorInternals(this);
+    // A server render has no connection, so nothing has read the default yet.
+    const own = internals.initialised
+      ? internals.splitInternal
+      : (host.defaultSplitRatio ?? internals.splitInternal);
     return mdClamp(
-      host.splitRatio ?? getMarkdownEditorInternals(this).splitInternal,
-      0.05,
-      0.95,
+      host.splitRatio ?? own,
+      0.1,
+      0.9,
     );
   }
 
@@ -205,6 +213,12 @@ export class MarkdownEditorStateBase extends WarElement {
     return setScrollState(getMarkdownEditorHost(this), state);
   }
 
+  /** True while the preview is being rendered. */
+  isRendering(): boolean {
+    const views = this.feature<typeof ViewsFeature>('views');
+    return !!views?.isRendering(getMarkdownEditorHost(this));
+  }
+
   /** Renders the preview now, whatever the update strategy. */
   refreshPreview(): WarMarkdownEditorPreviewStats | undefined {
     const host = this.previewElement;
@@ -224,6 +238,15 @@ export class MarkdownEditorStateBase extends WarElement {
    */
   toggleTask(line: number): boolean | undefined {
     return toggleTask(getMarkdownEditorHost(this), line);
+  }
+
+  /** The preview as HTML to take elsewhere: a fragment, or a whole page with `standalone`. */
+  async getPreviewHtml(
+    options?: WarMarkdownEditorExportOptions,
+  ): Promise<string> {
+    const module = await loadFeature<typeof ExportFeature>(this, 'export');
+    if (!module) throw new Error('The export did not load. Try again.');
+    return module.getPreviewHtml(getMarkdownEditorHost(this), options);
   }
 
   /** The sanitised HTML the preview shows for the current value. */

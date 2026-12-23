@@ -32,6 +32,7 @@ export {
   type WarMarkdownEditorLayout,
   type WarMarkdownEditorMode,
   type WarMarkdownEditorPreviewStats,
+  type WarMarkdownEditorExportOptions,
   type WarMarkdownEditorPreviewUpdate,
   type WarMarkdownEditorScrollState,
   type WarMarkdownEditorSelection,

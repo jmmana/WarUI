@@ -1,3 +1,4 @@
+import type { LineScene } from './line-chart-scene.js';
 import type { LineChartHost } from './line-chart-host.js';
 type LineArea = import('./features/line-chart-area.js').LineArea;
 type LineBand = import('./features/line-chart-area.js').LineBand;
@@ -276,4 +277,13 @@ export interface LabelOptions {
 export interface GradientStop {
   offset: number;
   color: string;
+}
+
+/** What the scene asks of a time axis. */
+export interface TimeScale {
+  /** The position of a category index. */
+  xAt: (index: number) => number;
+  /** The positions of the ticks. */
+  grid: number[];
+  render: (scene: LineScene) => unknown;
 }

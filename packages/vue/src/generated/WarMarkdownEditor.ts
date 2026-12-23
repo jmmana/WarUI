@@ -71,6 +71,7 @@ type NativeElement = HTMLElement & {
   narrowBreakpoint?: number;
   previewUpdate?: WarMarkdownEditorPreviewUpdate;
   previewDebounceMs?: number;
+  previewMaxWaitMs?: number;
   incrementalPreview?: boolean;
   virtualization?: boolean;
   keyBindings?: WarMarkdownEditorKeyBindings;
@@ -181,6 +182,7 @@ export const WarMarkdownEditor = defineComponent({
       type: null as unknown as PropType<WarMarkdownEditorPreviewUpdate>,
     },
     previewDebounceMs: Number,
+    previewMaxWaitMs: Number,
     incrementalPreview: { type: Boolean, default: undefined },
     virtualization: { type: Boolean, default: undefined },
     keyBindings: {
@@ -221,7 +223,11 @@ export const WarMarkdownEditor = defineComponent({
     outlinechange: (event: CustomEvent) => event instanceof CustomEvent,
     frontmatterchange: (event: CustomEvent) => event instanceof CustomEvent,
     previewactivate: (event: CustomEvent) => event instanceof CustomEvent,
+    previewschedule: (event: CustomEvent) => event instanceof CustomEvent,
+    previewstart: (event: CustomEvent) => event instanceof CustomEvent,
+    previewerror: (event: CustomEvent) => event instanceof CustomEvent,
     previewrender: (event: CustomEvent) => event instanceof CustomEvent,
+    exportwarning: (event: CustomEvent) => event instanceof CustomEvent,
     linkclick: (event: CustomEvent) => event instanceof CustomEvent,
     editattempt: (event: CustomEvent) => event instanceof CustomEvent,
     splitratiochange: (event: CustomEvent) => event instanceof CustomEvent,
@@ -298,6 +304,7 @@ export const WarMarkdownEditor = defineComponent({
         syncProp(node, 'narrowBreakpoint', props.narrowBreakpoint);
         syncProp(node, 'previewUpdate', props.previewUpdate);
         syncProp(node, 'previewDebounceMs', props.previewDebounceMs);
+        syncProp(node, 'previewMaxWaitMs', props.previewMaxWaitMs);
         syncProp(node, 'incrementalPreview', props.incrementalPreview);
         syncProp(node, 'virtualization', props.virtualization);
         syncProp(node, 'keyBindings', props.keyBindings);
@@ -370,8 +377,20 @@ export const WarMarkdownEditor = defineComponent({
           'on:war-previewactivate': (event: CustomEvent) => {
             emit('previewactivate', event);
           },
+          'on:war-previewschedule': (event: CustomEvent) => {
+            emit('previewschedule', event);
+          },
+          'on:war-previewstart': (event: CustomEvent) => {
+            emit('previewstart', event);
+          },
+          'on:war-previewerror': (event: CustomEvent) => {
+            emit('previewerror', event);
+          },
           'on:war-previewrender': (event: CustomEvent) => {
             emit('previewrender', event);
+          },
+          'on:war-exportwarning': (event: CustomEvent) => {
+            emit('exportwarning', event);
           },
           'on:war-linkclick': (event: CustomEvent) => {
             emit('linkclick', event);

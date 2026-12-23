@@ -14,7 +14,8 @@ import {
   resolvePlotBox,
   resolveSecondAxis,
 } from './line-chart-plot.js';
-import { getLinePart } from './line-chart-parts.js';
+import { getLinePart, getTimePart } from './line-chart-parts.js';
+import type { TimeScale } from './line-chart-core-types.js';
 import { isAxisStyled, isScalePending } from './line-chart-records.js';
 
 /** Geometry and series lists shared by the parts of one line chart render. */
@@ -145,12 +146,13 @@ export function createScene(chart: LineChartHost) {
   const cats = chart.resolved.categories;
   const { domain, plot } = measureSizedPlot(chart, width, height);
   const { left, top, pw, ph } = plot;
-  const xAt = createXScale(
-    cats.length,
-    chart.xAxis?.placement === 'edge',
+  const time: TimeScale | undefined = getTimePart(chart)?.createTimeScale(
+    chart,
     left,
     pw,
   );
+  const isEdge = chart.xAxis?.placement === 'edge';
+  const xAt = time?.xAt ?? createXScale(cats.length, isEdge, left, pw);
   const yAt = createValueScale(domain, top, ph);
   const { domain2, yAt2 } = resolveSecondAxis(chart, { top, ph, yAt });
   // For the table and tooltip.
@@ -176,6 +178,7 @@ export function createScene(chart: LineChartHost) {
     domain2,
     isFirstUnused,
     cats,
+    time,
     xAt,
     yAt,
     yAt2,
@@ -210,7 +213,7 @@ export function renderGrids(scene: LineScene): {
     ? renderGridLines(
         chart,
         'x',
-        cats.map((_, i) => xAt(i)),
+        scene.time?.grid ?? cats.map((_, i) => xAt(i)),
         xGrid,
         chart.plot,
       )

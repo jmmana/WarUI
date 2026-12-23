@@ -1,11 +1,29 @@
 /** Every view but the plain source one: preview, split divider and rich mode. */
 import type { MarkdownEditorHost } from '../markdown-editor-host.js';
+import { applyPaneTabs } from '../markdown-editor-pane-tabs.js';
 import { renderDivider, renderPreviewPane } from '../markdown-editor-view-preview-pane.js';
 import { renderRichPane } from '../markdown-editor-view-rich-pane.js';
+import { renderPreview as updatePreview } from '../markdown-editor-view-preview-update.js';
 
-export { renderPreview, renderPreviewNow } from '../markdown-editor-view-preview-update.js';
+export {
+  renderPreviewNow,
+  isRendering,
+} from '../markdown-editor-view-preview-update.js';
 export { syncFrom } from '../markdown-editor-scroll-sync.js';
 export { renderRich } from '../markdown-editor-view-rich.js';
+export {
+  resolveSourceToPreview,
+  resolvePreviewToSource,
+} from '../markdown-editor-source-map.js';
+
+/** Brings the preview and the split panes up to date after an update. */
+export function renderPreview(
+  editor: MarkdownEditorHost,
+  changed: Map<PropertyKey, unknown>,
+): void {
+  applyPaneTabs(editor);
+  updatePreview(editor, changed);
+}
 
 /** Renders one of the panes of these views. */
 export function render(

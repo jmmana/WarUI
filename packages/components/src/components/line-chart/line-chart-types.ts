@@ -150,7 +150,38 @@ export type WarLineChartValueGrid = WarLineChartGrid & {
   emphasizeStyle?: WarLineChartLineStyle;
 };
 
+export type WarLineChartTimeUnit =
+  | 'millisecond'
+  | 'second'
+  | 'minute'
+  | 'hour'
+  | 'day'
+  | 'week'
+  | 'month'
+  | 'quarter'
+  | 'year';
+
 export interface WarLineChartXAxis {
+  /** `time` spaces points by their instant; x values are Dates, ISO texts or epoch milliseconds. */
+  type?: 'category' | 'time';
+  /** Reads an x value of a time axis; `undefined` leaves the record out. */
+  parse?: (value: unknown) => Date | number | string | undefined;
+  /** IANA zone, `local` or `UTC` (default) the ticks and labels are written in. */
+  timeZone?: string;
+  /** The unit of the ticks (default `auto`). */
+  timeUnit?: WarLineChartTimeUnit | 'auto';
+  minUnit?: WarLineChartTimeUnit;
+  maxUnit?: WarLineChartTimeUnit;
+  /** Smallest distance between two ticks of a time axis, in pixels (default 60). */
+  minTickSpacing?: number;
+  /** A fixed calendar step, such as every 2 weeks. */
+  tickInterval?: { unit: WarLineChartTimeUnit; step: number };
+  /** First day of a week, 0 for Sunday (default: of the locale). */
+  weekStart?: number;
+  /** Month the fiscal year starts in, 1 to 12; the year is named after the one it ends in. */
+  fiscalYearStart?: number;
+  /** How the two readings of a repeated hour are told apart (default `offset`). */
+  dstLabelPolicy?: 'offset' | 'suffix' | 'none';
   title?: string | WarLineChartAxisTitle;
   /** Length of the tick marks in pixels (default none). */
   tickSize?: number;
@@ -164,6 +195,12 @@ export interface WarLineChartXAxis {
   reverse?: boolean;
   labels?: {
     formatter?: (category: string, index: number) => unknown;
+    /** Time axis: a template such as `{MMM} {d}` or `FY{fy} Q{Q}`, or a function. */
+    format?: string | ((date: Date) => string);
+    /** Time axis: write the offset of the zone. */
+    showTimeZone?: boolean;
+    /** Time axis: `false` leaves a repeated hour unmarked. */
+    showOffsetOnAmbiguous?: boolean;
     /** Degrees; negative leans left, so the end of the label sits at its tick. */
     rotation?: number;
     /** What labels that do not fit do; `auto` turns, then wraps, then skips. */
@@ -202,7 +239,7 @@ export interface WarLineChartAccessibility {
 
 export interface WarLineChartAxis {
   id: string;
-  type: 'linear' | 'category';
+  type: 'linear' | 'category' | 'time';
   getDomain(): [number, number] | string[];
 }
 

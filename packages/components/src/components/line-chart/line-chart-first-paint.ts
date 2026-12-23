@@ -29,6 +29,7 @@ function getDrawnParts(chart: LineChartHost): (keyof LineChartParts)[] {
     ['curves', chart.curve !== 'linear' || list.some((s) => s.curve)],
     ['area', list.some((s) => s.area || s.band)],
     ['axis', isAxisStyled(chart)],
+    ['time', chart.xAxis?.type === 'time'],
     ['stroke', strokes.some((st) => RICH_KEYS.some((key) => st?.[key]))],
     [
       'style',

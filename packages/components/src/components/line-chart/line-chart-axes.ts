@@ -70,6 +70,7 @@ function renderSecondYAxis(scene: LineScene) {
 /** Bottom category axis, skipping labels that would overlap. */
 function renderXAxis(scene: LineScene) {
   const { cats, rot, xLen, xTexts, left, top, pw, ph, xAt } = scene;
+  if (scene.time) return scene.time.render(scene);
   const slot = cats.length ? pw / cats.length : pw;
   const skip = rot === 0 ? Math.max(1, Math.ceil((xLen * 6.4 + 8) / slot)) : 1;
   const base = top + ph;

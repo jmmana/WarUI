@@ -1,0 +1,149 @@
+import type { MarkdownSpec } from './markdown-editor-specs.js';
+
+/** Shows the exported HTML under the editor, with a link to download it. */
+async function showExport(
+  editor: HTMLElement,
+  options: Record<string, boolean>,
+): Promise<void> {
+  const run = (
+    editor as unknown as { getPreviewHtml(o: object): Promise<string> }
+  ).getPreviewHtml(options);
+  const html = await run;
+  const doc = editor.ownerDocument;
+  const box = doc.createElement('div');
+  box.dataset['role'] = 'export';
+  const code = doc.createElement('pre');
+  code.style.cssText = 'max-block-size: 16rem; overflow: auto';
+  code.tabIndex = 0;
+  code.textContent = html;
+  const link = doc.createElement('a');
+  link.download = 'preview.html';
+  link.href = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+  link.textContent = 'Download preview.html';
+  box.append(link, code);
+  editor.parentElement?.querySelector('[data-role="export"]')?.remove();
+  editor.after(box);
+}
+
+export const markdownSpecsA10: Record<string, MarkdownSpec> = {
+  'MARK-A10-F03': [
+    'Incremental Block-Level Rendering',
+    'With `incrementalPreview` only the blocks that changed are built again, also after an insertion. `war-previewrender` lists them in `changedBlocks`.',
+    {
+      value: '# Title\n\nFirst paragraph.\n\nSecond paragraph.\n',
+      attributes: [['mode', 'split']],
+      actions: {
+        'Insert a block at the top': (e) => {
+          e.setValue(`New paragraph.\n\n${e.getValue()}`);
+        },
+        'Edit the last block': (e) => {
+          e.setValue(e.getValue().replace('Second', 'Last'));
+        },
+        'Full or incremental': (e) => {
+          e['incrementalPreview'] = !e['incrementalPreview'];
+        },
+      },
+      events: ['war-previewrender'],
+    },
+  ],
+  'MARK-A10-F05': [
+    'Preview Layout Modes',
+    'Split, source and preview modes. With the tabs fallback a narrow editor shows one pane at a time under two tabs (arrow keys move between them), and widening it brings both back. `war-layoutchange` and `war-modechange` give the `reason`.',
+    {
+      attributes: [
+        ['mode', 'split'],
+        ['narrow-fallback', 'tabs'],
+      ],
+      actions: {
+        'Narrow or wide': (e) => {
+          e.style.width = e.style.width ? '' : '360px';
+        },
+        'Side by side or stacked': (e) => {
+          e['splitOrientation'] =
+            e['splitOrientation'] === 'vertical' ? 'auto' : 'vertical';
+        },
+        'Source only': (e) => {
+          e.setMode('source');
+        },
+        'Preview only': (e) => {
+          e.setMode('preview');
+        },
+        Split: (e) => {
+          e.setMode('split');
+        },
+      },
+      events: ['war-layoutchange', 'war-modechange', 'war-splitratiochange'],
+    },
+  ],
+  'MARK-A10-F02': [
+    'Debounced Rendering',
+    'With a debounced preview the render waits for a pause in the typing, and `previewMaxWaitMs` caps how long an edit waits. A pause of 0 renders once a frame. `refreshPreview()` renders now.',
+    {
+      value: '# Draft\n',
+      attributes: [
+        ['mode', 'split'],
+        ['preview-update', 'debounce'],
+        ['preview-debounce-ms', '600'],
+        ['preview-max-wait-ms', '1500'],
+      ],
+      actions: {
+        'Typing burst': (e) => {
+          let count = 0;
+          const timer = setInterval(() => {
+            e.setValue(`${e.getValue()}word `);
+            if (++count === 20 || !e.isConnected) clearInterval(timer);
+          }, 150);
+        },
+        'Render now': (e) => {
+          e.refreshPreview();
+        },
+        'No pause, once a frame': (e) => {
+          e['previewDebounceMs'] = 0;
+        },
+      },
+      events: ['war-previewschedule', 'war-previewrender'],
+    },
+  ],
+  'MARK-A10-F04': [
+    'Render Lifecycle Events',
+    'Each render reports `war-previewstart` and then `war-previewrender` with its duration. A render that fails reports `war-previewerror` and keeps the last good preview; `isRendering()` is true only in between.',
+    {
+      value: '# Title\n\nText.\n',
+      attributes: [['mode', 'split']],
+      actions: {
+        'Make a block fail': (e) => {
+          e['extensions'] = { containers: true };
+          (e['registerContainer'] as (n: string, r: () => never) => void).call(
+            e,
+            'boom',
+            () => {
+              throw new Error('This block cannot be drawn.');
+            },
+          );
+          e.setValue(`${e.getValue()}\n:::boom\n:::\n`);
+        },
+        Repair: (e) => {
+          e.setValue('# Title\n\nFixed.\n');
+        },
+      },
+      events: ['war-previewstart', 'war-previewrender', 'war-previewerror'],
+    },
+  ],
+  'MARK-A10-F20': [
+    'Export Preview as HTML',
+    '`getPreviewHtml()` gives the preview as a fragment, or as a whole page with `standalone`, sanitised like the preview. `includeSourceMap` keeps the source attributes and `embedImages` writes the pictures into it.',
+    {
+      value: '# Release notes\n\n- [x] Done\n\n| Name | Count |\n| --- | ---: |\n| One | 1 |\n',
+      attributes: [['mode', 'split']],
+      actions: {
+        Fragment: (e) => void showExport(e, {}),
+        'Whole page': (e) => void showExport(e, { standalone: true }),
+        'With source map': (e) =>
+          void showExport(e, { includeSourceMap: true }),
+        'Embed pictures': (e) => void showExport(e, { embedImages: true }),
+        'Without styles': (e) =>
+          void showExport(e, { standalone: true, inlineStyles: false }),
+      },
+    },
+  ],
+};

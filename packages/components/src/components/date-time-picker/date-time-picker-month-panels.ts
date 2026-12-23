@@ -10,15 +10,25 @@ import { getPeriodOptions } from './date-time-picker-periods.js';
 import { handleClampWall } from './date-time-picker-time-limits.js';
 
 /** Executes scrollToMonth for WarDateTimePicker. */
-export function handleScrollToMonth(host: DateTimePickerHost, target: number | string): boolean {
+export function handleScrollToMonth(host: DateTimePickerHost, target: number | string, options: { focus?: boolean } = {}): boolean {
   const el = host.renderRoot.querySelector<HTMLElement>(
     '.months[data-scroll]',
   );
   if (!host.scrollMode) return false;
   if (!el)
-    return handlePanelCall(host, () => handleScrollToMonth(host, target));
+    return handlePanelCall(host, () => handleScrollToMonth(host, target, options));
   let index = target;
   const extend = host.mode === 'date';
+  if (extend && typeof target === 'string') {
+    const day = dayWall(target);
+    // A day outside min and max is refused.
+    if (day === undefined || host.blocked(day, day + 86_399_999)) return false;
+    if (options.focus) {
+      host.cursor = day;
+      host.pendingFocus = true;
+      host.requestUpdate();
+    }
+  }
   if (typeof target === 'string') {
     const base_ = host.scrollBase ?? host.cursor;
     const base = wallParts(base_);

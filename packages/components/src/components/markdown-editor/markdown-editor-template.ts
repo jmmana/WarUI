@@ -28,6 +28,23 @@ aria-live="polite"
 `;
 }
 
+/** How the two panes share the room: `splitRatio` is the pane at the start. */
+function getPaneShares(editor: MarkdownEditorHost): string {
+  const ratio = editor.currentSplitRatio;
+  const [source, preview] =
+    editor.previewPosition === 'start'
+      ? [1 - ratio, ratio]
+      : [ratio, 1 - ratio];
+  return `--_source-grow:${source * 2};--_preview-grow:${preview * 2}`;
+}
+
+/** The divider, or its room until the views that draw it have loaded. */
+function renderDividerSpace(editor: MarkdownEditorHost, empty: boolean) {
+  const divider = editor.renderFeature('views', 'divider', empty);
+  if (divider !== nothing) return divider;
+  return html`<div class="divider" style="visibility:hidden"></div>`;
+}
+
 /** Render for the markdown editor. */
 export function render(editor: MarkdownEditorHost) {
   const internals = getMarkdownEditorInternals(editor);
@@ -64,11 +81,12 @@ ${mode === 'split' && editor.layout === 'tabs' ? renderPaneTabs(editor, labels) 
 class="panes"
 data-layout=${editor.layout}
 data-preview-position=${editor.previewPosition}
+style=${split ? getPaneShares(editor) : nothing}
 @keydown=${internals.onKeyDown}
 >
 ${showSource ? renderSourcePane(editor, highlight) : nothing}
 ${showRich ? renderViewPane(editor, 'rich', empty) : nothing}
-${split && editor.resizable !== undefined ? editor.renderFeature('views', 'divider', empty) : nothing}
+${split && editor.resizable !== undefined ? renderDividerSpace(editor, empty) : nothing}
 ${showPreview ? renderViewPane(editor, 'preview', empty) : nothing}
 </div>
 ${renderFooter(editor, internals)}
