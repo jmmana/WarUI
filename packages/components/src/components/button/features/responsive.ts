@@ -40,6 +40,9 @@ const LAYOUT: [
 /** True when an ancestor container exists for `responsive="container"`; warns when not. */
 export function hasContainer(host: WarButton): boolean {
   if (host.responsive !== 'container') return false;
+  // A server has no ancestors to look at: keep the author's container rules, so the
+  // first picture matches the browser's when the container is there.
+  if (typeof ShadowRoot === 'undefined') return true;
   const found = Boolean(getContainerAncestor(host, host.containerName));
   if (!found && host.isConnected)
     emitDevWarning(
