@@ -6,10 +6,9 @@ import {
   createCopy,
   getKey,
   getPath as resolvePath,
+  isBlockedKey,
   isEditableObject,
   isEqual as isSameContent,
-  isSafeKey,
-  parseKeys,
   setPath as writePath,
 } from '../../base/object-path.js';
 import {
@@ -26,9 +25,9 @@ export {
   createCopy,
   createSnapshot,
   getKey,
+  isBlockedKey,
   isEditableObject,
   isObjectLike,
-  isSafeKey,
 } from '../../base/object-path.js';
 
 const SYMBOL = '\u0000symbol:';
@@ -53,6 +52,9 @@ export function resolveKey(key: string): string | symbol {
 // Symbols and Map keys work at run time in the shared reader and writer.
 const parseSegments = (path: readonly string[]) =>
   path.map(resolveKey) as string[];
+
+// The empty key is an ordinary property here; only prototype names are not.
+const isWritableKey = (key: string): boolean => !isBlockedKey(key);
 
 const getEntryKey = (target: unknown, key: string): unknown => {
   const entry = getEntry(target, key);
@@ -100,6 +102,7 @@ export const setPath = (
 ): object =>
   writePath(root, parseSegments(path), value, mutate, getEntryKey, undefined, {
     copy: createNodeCopy,
+    allows: isWritableKey,
     write: (target, key, next) => {
       if (setEntry(target, key, next)) return;
       if (define) setDefinedValue(target, key, next);
@@ -124,19 +127,20 @@ const parsePointer = (path: string): string[] =>
         .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'))
     : [];
 
+const toTextKey = (key: WarPropertyKey): string => {
+  if (typeof key === 'symbol') return createToken(key);
+  return typeof key === 'object' ? createMapToken(key.mapKey) : String(key);
+};
+
 /** A path from text in either syntax or from a list of keys; undefined when unsafe. */
 export function parsePath(
   path: string | WarPropertyPath | readonly WarPropertyKey[],
   syntax: 'dot' | 'jsonPointer' = 'dot',
 ): string[] | undefined {
-  if (typeof path !== 'string') {
-    const keys = path.map((key) => {
-      if (typeof key === 'symbol') return createToken(key);
-      return typeof key === 'object' ? createMapToken(key.mapKey) : String(key);
-    });
-    return keys.length && keys.every(isSafeKey) ? keys : undefined;
-  }
-  return parseKeys(syntax === 'dot' ? parseDots(path) : parsePointer(path));
+  let keys: string[];
+  if (typeof path !== 'string') keys = path.map(toTextKey);
+  else keys = syntax === 'dot' ? parseDots(path) : parsePointer(path);
+  return keys.length && keys.every(isWritableKey) ? keys : undefined;
 }
 
 /** The keys of a path as hosts know them: array positions are numbers. */

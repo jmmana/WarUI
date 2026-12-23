@@ -1,5 +1,5 @@
 /** Which keys of an object become rows, and in what order. */
-import { createToken, isSafeKey, resolveKey } from './object-path.js';
+import { createToken, isBlockedKey, resolveKey } from './object-path.js';
 import type {
   WarPropertyDescriptors,
   WarPropertyDiscovery,
@@ -43,9 +43,11 @@ function getFoundKeys(target: object, options: WarPropertyDiscovery): string[] {
     for (const key of Reflect.ownKeys(owner)) {
       if (found.has(key)) continue;
       if (typeof key === 'symbol' && !options.includeSymbols) continue;
-      if (key === 'constructor' || !isSafeKey(key as string)) continue;
       const field = Object.getOwnPropertyDescriptor(owner, key);
       if (!field || !isDiscovered(field, owner === target, options)) continue;
+      // Prototype names are shown only as own data, in a locked row.
+      const blocked = isBlockedKey(key as string);
+      if (blocked && !(owner === target && field.enumerable)) continue;
       if (options.filter && !options.filter(key, field, owner)) continue;
       found.set(key, typeof key === 'symbol' ? createToken(key) : key);
     }
@@ -78,7 +80,7 @@ export function getKeys(
 ): string[] {
   const own = getFoundKeys(target, options);
   const declared = Object.keys(descriptors ?? {}).filter(
-    (key) => !own.includes(key) && isSafeKey(key),
+    (key) => !own.includes(key) && !isBlockedKey(key),
   );
   return getSortedKeys([...own, ...declared], options.order);
 }
