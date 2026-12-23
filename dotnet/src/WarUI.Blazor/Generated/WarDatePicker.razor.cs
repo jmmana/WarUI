@@ -30,6 +30,11 @@ public partial class WarDatePicker : IAsyncDisposable
     [Parameter] public double? MinuteStep { get; set; }
     [Parameter] public double? SecondStep { get; set; }
     [Parameter] public bool? ShowSeconds { get; set; }
+    [Parameter] public string? TimePresentation { get; set; }
+    [Parameter] public JsonElement? ClockAutoAdvance { get; set; }
+    [Parameter] public JsonElement? ClockInnerRing { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public JsonElement? MillisecondStep { get; set; }
     [Parameter] public bool? ShowMeridiem { get; set; }
     [Parameter] public JsonElement? MeridiemLabels { get; set; }
     [Parameter] public string? MinTime { get; set; }
@@ -107,6 +112,7 @@ public partial class WarDatePicker : IAsyncDisposable
         ["minute-step"] = MinuteStep,
         ["second-step"] = SecondStep,
         ["show-seconds"] = ShowSeconds,
+        ["time-presentation"] = TimePresentation,
         ["min-time"] = MinTime,
         ["max-time"] = MaxTime,
         ["disabled-reason"] = DisabledReason,
@@ -174,6 +180,11 @@ public partial class WarDatePicker : IAsyncDisposable
             ["minuteStep"] = MinuteStep,
             ["secondStep"] = SecondStep,
             ["showSeconds"] = ShowSeconds,
+            ["timePresentation"] = TimePresentation,
+            ["clockAutoAdvance"] = ClockAutoAdvance,
+            ["clockInnerRing"] = ClockInnerRing,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
             ["showMeridiem"] = ShowMeridiem,
             ["meridiemLabels"] = MeridiemLabels,
             ["minTime"] = MinTime,

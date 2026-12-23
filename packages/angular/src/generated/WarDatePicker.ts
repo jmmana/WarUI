@@ -30,6 +30,11 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -65,7 +70,9 @@ type NativeElement = HTMLElement & {
   dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
   dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
   columnLabels?:
-    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
     | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
@@ -125,6 +132,11 @@ export class WarDatePicker implements ControlValueAccessor {
   readonly minuteStep = input<number>();
   readonly secondStep = input<number>();
   readonly showSeconds = input<boolean>();
+  readonly timePresentation = input<'list' | 'clock' | undefined>();
+  readonly clockAutoAdvance = input<boolean | undefined>();
+  readonly clockInnerRing = input<boolean | undefined>();
+  readonly showMilliseconds = input<boolean | undefined>();
+  readonly millisecondStep = input<number | undefined>();
   readonly showMeridiem = input<boolean>();
   readonly meridiemLabels = input<{ am: string; pm: string } | undefined>();
   readonly minTime = input<string>();
@@ -163,7 +175,10 @@ export class WarDatePicker implements ControlValueAccessor {
   >();
   readonly dstOverlapPolicy = input<'earlier' | 'later' | 'ask' | undefined>();
   readonly columnLabels = input<
-    Partial<Record<'hour' | 'minute' | 'second' | 'period', string>> | undefined
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
+    | undefined
   >();
   readonly wheelLoop = input<boolean | undefined>();
   readonly columnHeight = input<number | undefined>();
@@ -205,6 +220,11 @@ export class WarDatePicker implements ControlValueAccessor {
       syncProp(control, 'minuteStep', this.minuteStep());
       syncProp(control, 'secondStep', this.secondStep());
       syncProp(control, 'showSeconds', this.showSeconds());
+      syncProp(control, 'timePresentation', this.timePresentation());
+      syncProp(control, 'clockAutoAdvance', this.clockAutoAdvance());
+      syncProp(control, 'clockInnerRing', this.clockInnerRing());
+      syncProp(control, 'showMilliseconds', this.showMilliseconds());
+      syncProp(control, 'millisecondStep', this.millisecondStep());
       syncProp(control, 'showMeridiem', this.showMeridiem());
       syncProp(control, 'meridiemLabels', this.meridiemLabels());
       syncProp(control, 'minTime', this.minTime());

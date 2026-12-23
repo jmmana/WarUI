@@ -15,6 +15,11 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -50,7 +55,9 @@ type NativeElement = HTMLElement & {
   dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
   dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
   columnLabels?:
-    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
     | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
@@ -85,6 +92,17 @@ export const WarDatePicker = defineComponent({
     minuteStep: Number,
     secondStep: Number,
     showSeconds: { type: Boolean, default: undefined },
+    timePresentation: {
+      type: null as unknown as PropType<'list' | 'clock' | undefined>,
+    },
+    clockAutoAdvance: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    clockInnerRing: { type: null as unknown as PropType<boolean | undefined> },
+    showMilliseconds: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    millisecondStep: { type: null as unknown as PropType<number | undefined> },
     showMeridiem: { type: Boolean, default: undefined },
     meridiemLabels: {
       type: null as unknown as PropType<{ am: string; pm: string } | undefined>,
@@ -156,7 +174,12 @@ export const WarDatePicker = defineComponent({
     },
     columnLabels: {
       type: null as unknown as PropType<
-        | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+        | Partial<
+            Record<
+              'hour' | 'minute' | 'second' | 'millisecond' | 'period',
+              string
+            >
+          >
         | undefined
       >,
     },
@@ -212,6 +235,11 @@ export const WarDatePicker = defineComponent({
         syncProp(node, 'minuteStep', props.minuteStep);
         syncProp(node, 'secondStep', props.secondStep);
         syncProp(node, 'showSeconds', props.showSeconds);
+        syncProp(node, 'timePresentation', props.timePresentation);
+        syncProp(node, 'clockAutoAdvance', props.clockAutoAdvance);
+        syncProp(node, 'clockInnerRing', props.clockInnerRing);
+        syncProp(node, 'showMilliseconds', props.showMilliseconds);
+        syncProp(node, 'millisecondStep', props.millisecondStep);
         syncProp(node, 'showMeridiem', props.showMeridiem);
         syncProp(node, 'meridiemLabels', props.meridiemLabels);
         syncProp(node, 'minTime', props.minTime);

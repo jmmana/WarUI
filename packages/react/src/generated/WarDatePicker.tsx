@@ -19,6 +19,11 @@ type NativeElement = HTMLElement & {
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -54,7 +59,9 @@ type NativeElement = HTMLElement & {
   dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
   dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
   columnLabels?:
-    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
     | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
@@ -83,6 +90,11 @@ export interface WarDatePickerProps extends Omit<
   | 'minuteStep'
   | 'secondStep'
   | 'showSeconds'
+  | 'timePresentation'
+  | 'clockAutoAdvance'
+  | 'clockInnerRing'
+  | 'showMilliseconds'
+  | 'millisecondStep'
   | 'showMeridiem'
   | 'meridiemLabels'
   | 'minTime'
@@ -149,6 +161,11 @@ export interface WarDatePickerProps extends Omit<
   minuteStep?: number;
   secondStep?: number;
   showSeconds?: boolean;
+  timePresentation?: 'list' | 'clock' | undefined;
+  clockAutoAdvance?: boolean | undefined;
+  clockInnerRing?: boolean | undefined;
+  showMilliseconds?: boolean | undefined;
+  millisecondStep?: number | undefined;
   showMeridiem?: boolean;
   meridiemLabels?: { am: string; pm: string } | undefined;
   minTime?: string;
@@ -184,7 +201,9 @@ export interface WarDatePickerProps extends Omit<
   dstGapPolicy?: 'forward' | 'backward' | 'disable' | undefined;
   dstOverlapPolicy?: 'earlier' | 'later' | 'ask' | undefined;
   columnLabels?:
-    | Partial<Record<'hour' | 'minute' | 'second' | 'period', string>>
+    | Partial<
+        Record<'hour' | 'minute' | 'second' | 'millisecond' | 'period', string>
+      >
     | undefined;
   wheelLoop?: boolean | undefined;
   columnHeight?: number | undefined;
@@ -222,6 +241,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       minuteStep,
       secondStep,
       showSeconds,
+      timePresentation,
+      clockAutoAdvance,
+      clockInnerRing,
+      showMilliseconds,
+      millisecondStep,
       showMeridiem,
       meridiemLabels,
       minTime,
@@ -298,6 +322,11 @@ export const WarDatePicker = forwardRef<HTMLElement, WarDatePickerProps>(
       syncProp(node, 'minuteStep', minuteStep);
       syncProp(node, 'secondStep', secondStep);
       syncProp(node, 'showSeconds', showSeconds);
+      syncProp(node, 'timePresentation', timePresentation);
+      syncProp(node, 'clockAutoAdvance', clockAutoAdvance);
+      syncProp(node, 'clockInnerRing', clockInnerRing);
+      syncProp(node, 'showMilliseconds', showMilliseconds);
+      syncProp(node, 'millisecondStep', millisecondStep);
       syncProp(node, 'showMeridiem', showMeridiem);
       syncProp(node, 'meridiemLabels', meridiemLabels);
       syncProp(node, 'minTime', minTime);
