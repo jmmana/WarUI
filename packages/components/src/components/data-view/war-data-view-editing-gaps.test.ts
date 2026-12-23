@@ -95,6 +95,45 @@ describe('editing against the whole list of the specification', () => {
     expect((item(element, 2) as Item & { code?: string }).code).toBe('Now');
   });
 
+  it('holds a batch save for promise rules and for asyncValidator', async () => {
+    let isTaken = false;
+    const late = () => Promise.resolve(isTaken ? 'Taken meanwhile' : undefined);
+    for (const rules of [{ validators: { name: { validate: late } } }, { asyncValidator: late }]) {
+      isTaken = false;
+      const batchSave = vi.fn();
+      const element = await make({ ...rules, batchEdit: true, batchSave });
+      element.beginEdit(1, 'name');
+      await element.updateComplete;
+      type(element, '[part="editor-input"]', 'Renamed');
+      element.commitEdit();
+      await vi.waitFor(() => expect(item(element, 1).name).toBe('Renamed'));
+      isTaken = true;
+      expect(await element.saveChanges()).toBe(false);
+      expect(batchSave).not.toHaveBeenCalled();
+      isTaken = false;
+      expect(await element.saveChanges()).toBe(true);
+      expect(batchSave).toHaveBeenCalledTimes(1);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('answers the flat selection and tells when the selection code is here', async () => {
+    const element = await make({}, { selectionMode: 'multi' });
+    await element.loadSelection();
+    expect(element.selectKeys([1, 2])).toBe(2);
+    expect(element.getSelection({ flat: true })).toEqual([1, 2]);
+    expect(element.getSelection()?.ids).toEqual([1, 2]);
+  });
+
+  it('tells a cursor loader the direction in the words of the specification too', async () => {
+    const loadCursor = vi.fn(() => Promise.resolve({ items: [{ id: 9, name: 'More' }], nextCursor: null }));
+    const element = document.createElement('war-data-view') as WarDataView;
+    Object.assign(element, { keyField: 'id', fieldMap: { title: 'name' }, paging: { mode: 'infinite', loadCursor } });
+    document.body.append(element);
+    await vi.waitFor(() => expect(loadCursor).toHaveBeenCalled(), { timeout: 5000 });
+    expect((loadCursor.mock.calls[0] as unknown[])[0]).toMatchObject({ direction: 'forward', towards: 'after' });
+  });
+
   it('counts an equal date as no change only with compareByValue', async () => {
     for (const compareByValue of [false, true]) {
       const element = await make({

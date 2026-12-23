@@ -104,6 +104,8 @@ export interface WarDataViewPageInfo {
 export interface WarDataViewCursorParams {
   cursor: string | null;
   direction: 'forward' | 'backward';
+  /** The same direction as seen in the list: `'after'` or `'before'` what is loaded. */
+  towards?: 'after' | 'before';
   limit: number;
 }
 

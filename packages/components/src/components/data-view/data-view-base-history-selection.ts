@@ -1,5 +1,6 @@
 import { getA11yIssues, getResolvedRole } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
+import { loadFeature } from '../../base/features.js';
 import { applyFeatureCall } from './data-view-feature-calls.js';
 import { dataViewFeatures as F } from './features.js';
 import { applyKeySelection, applyKeyDeselection, applyMatchSelection, applySelectionInversion, handleScrollToSelected, applySelectionBatch, getSelectAllState, toggleSelectAll, applySelectAll, applySelectionClear, applyDatasetSelection, getSelectionModel, isSelected, getAnchorKey, focusIndex } from './data-view-lazy-groups-view-state.js';
@@ -76,6 +77,14 @@ export class DataViewHistorySelectionBase extends DataViewThemeLocaleBase {
 
   cancelEdit(): boolean {
     return F.cancelEdit?.(getDataViewHost(this)) ?? false;
+  }
+
+  /**
+   * Resolves once the selection code is here. Before that, the selection calls
+   * answer `0` or `false` and are applied on arrival; after it they answer at once.
+   */
+  loadSelection(): Promise<void> {
+    return loadFeature(getDataViewHost(this), 'selection').then(() => undefined);
   }
 
   selectKeys(keys: WarDataViewKey[]): number {

@@ -97,20 +97,53 @@ export function getChangeSet(host: BatchHost): WarDataViewBatchChanges {
 const total = (set: WarDataViewBatchChanges): number =>
   set.created.length + set.updated.length + set.deleted.length;
 
+const getBatchItems = (set: WarDataViewBatchChanges): Item[] => [...set.created, ...set.updated.map((u) => u.item)];
+
+const getItemErrors = (host: BatchHost, item: Item, errors: { field: string; message: string }[]): State['errors'] =>
+  errors.map((error) => ({ key: item[host.keyField] as Key, ...error }));
+
+/** The errors the synchronous rules give now, and whether some rule answers later. */
+function getBatchErrors(host: BatchHost, set: WarDataViewBatchChanges, fields: string[]) {
+  let isLater = !!host.editing?.asyncValidator;
+  const errors = getBatchItems(set).flatMap((item) => {
+    const own = getItemErrors(host, item, dataViewFeatures.validateValues?.(host, item, fields) ?? []);
+    isLater ||= !!dataViewFeatures.hasAsyncRule?.(host);
+    return own;
+  });
+  return { errors, isLater };
+}
+
+/** The same with promise rules and `asyncValidator` waited for; null when a newer check started. */
+async function loadBatchErrors(host: BatchHost, set: WarDataViewBatchChanges, fields: string[]): Promise<State['errors'] | null> {
+  const state = stateOf(host);
+  const found: State['errors'] = [];
+  state.saving = true;
+  try {
+    for (const item of getBatchItems(set)) {
+      const errors = await dataViewFeatures.validateAll?.(host, item, fields);
+      if (!errors) return null;
+      found.push(...getItemErrors(host, item, errors));
+    }
+    return found;
+  } finally {
+    state.saving = false;
+  }
+}
+
 /** Validates, then sends the change set once. Resolves true on success. */
-export async function saveChanges(host: BatchHost): Promise<boolean> {
+async function handleSaveChanges(host: BatchHost): Promise<boolean> {
   const state = stateOf(host);
   if (state.saving) return false;
   host.cancelEdit();
   const set = getChangeSet(host);
   if (!total(set)) return true;
   const fields = host.editing?.editableFields ?? [];
-  state.errors = [];
-  for (const item of [...set.created, ...set.updated.map((u) => u.item)]) {
-    const errors = dataViewFeatures.validateValues?.(host, item, fields) ?? [];
-    for (const error of errors)
-      state.errors.push({ key: item[host.keyField] as Key, ...error });
-  }
+  const now = getBatchErrors(host, set, fields);
+  // Only rules that answer later are waited for: the others save in the same turn, as before.
+  const found = now.isLater ? await loadBatchErrors(host, set, fields) : now.errors;
+  // Null: an edit started a newer check, so nothing is sent on a stale answer.
+  if (!found) return false;
+  state.errors = found;
   if (state.errors.length) {
     const first = state.errors[0]!;
     host.announcement = `${state.errors.length} validation errors`;
@@ -221,7 +254,7 @@ export function renderBatchBar(
       part="batch-save"
       ?disabled=${off}
       aria-disabled=${String(off)}
-      @click=${() => void saveChanges(host)}
+      @click=${() => void handleSaveChanges(host)}
     >
       Save all
     </button>
@@ -247,9 +280,11 @@ export function renderBatchBar(
 }
 
 registerDataViewFeatures({
-  saveChanges: saveChanges,
+  saveChanges: handleSaveChanges,
   cancelChanges: cancelChanges,
   getChangeSet: getChangeSet,
   isBatchSaving: isBatchSaving,
   renderBatchBar: renderBatchBar,
 });
+
+export { handleSaveChanges as saveChanges };
