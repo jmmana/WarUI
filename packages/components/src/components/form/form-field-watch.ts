@@ -58,6 +58,8 @@ export function getFieldSubscription(
       checks.errors[path] ?? [],
     )[0],
     invalid: Object.hasOwn(checks.errors, path),
+    valid: !Object.hasOwn(checks.errors, path),
+    validated: checks.checked.has(path),
     pending: checks.remote.isPending(path),
     validationRunId: checks.remote.getRunId(path),
     activeRules: Object.keys(getActiveRules(form, path) ?? {}),

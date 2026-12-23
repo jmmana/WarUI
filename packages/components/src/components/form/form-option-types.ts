@@ -36,6 +36,10 @@ export interface WarFormFieldSubscription {
   touched: boolean;
   /** The first message shown for the field. */
   error: string | undefined;
+  /** False while the field has an error. */
+  valid?: boolean;
+  /** True once the field has been checked. */
+  validated?: boolean;
   /** The rules that are on now, past their `when`. */
   activeRules?: readonly string[];
   /** True while an async check of the field is on its way. */
@@ -251,4 +255,21 @@ export interface WarFormSummaryItem {
   message: string;
   label?: string | undefined;
   severity: 'error' | 'warning';
+}
+
+/** What is true of the form, of one field or of one group. */
+export interface WarFormStateFlags {
+  readonly valid: boolean;
+  readonly invalid: boolean;
+  readonly pending: boolean;
+  readonly touched: boolean;
+  readonly dirty: boolean;
+  /** True once it has been checked. */
+  readonly validated: boolean;
+}
+
+/** `form.state`; `war-form-validation-state-change` carries two of them. */
+export interface WarFormValidationState extends WarFormStateFlags {
+  readonly fields: Readonly<Record<string, WarFormStateFlags>>;
+  readonly groups: Readonly<Record<string, WarFormStateFlags>>;
 }

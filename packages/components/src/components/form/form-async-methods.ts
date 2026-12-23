@@ -5,6 +5,7 @@
 import { getGroupState } from './form-field-groups.js';
 import type { FormController } from './form-controller.js';
 import { parseCanonicalPath } from './form-path.js';
+import { getValidationState } from './form-validation-state.js';
 
 /** Adds the async methods and the form-level errors to the element. */
 export function setAsyncMethods(form: FormController): void {
@@ -13,6 +14,10 @@ export function setAsyncMethods(form: FormController): void {
   Object.defineProperty(form.host, 'errors', {
     configurable: true,
     get: () => form.checks.errors[''] ?? [],
+  });
+  Object.defineProperty(form.host, 'state', {
+    configurable: true,
+    get: () => getValidationState(form),
   });
   Object.assign(form.host, {
     getGroupState: (name: string) => getGroupState(form, name),

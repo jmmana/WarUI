@@ -84,4 +84,13 @@ describe('FORM-A03 state examples', () => {
     await wait();
     expect(paths()).not.toContain('city');
   });
+
+  it('F24 logs the changes of state it was asked for', async () => {
+    const target = await render('FORM-A03-F24', { log: true, selector: true });
+    await type(target, 'email', 'x');
+    await wait();
+    const log = target.querySelector('[data-log]')!.textContent;
+    expect(log).toContain('valid true -> false');
+    expect(log).toContain('email: ');
+  });
 });

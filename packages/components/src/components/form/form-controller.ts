@@ -1,4 +1,5 @@
 /** Binds the fields of a war-form to its values, events and state. */
+import { handleStateTick } from './form-validation-state.js';
 import { createFormText, getFormLocale } from './form-locale.js';
 import type { ReactiveController } from 'lit';
 import { devWarn } from '../../base/dev-warn.js';
@@ -18,7 +19,7 @@ import { isFieldReady } from './form-ready.js';
 import { FormExtras } from './form-extras.js';
 import { FieldWatchers } from './form-field-watch.js';
 import { getTypedValue, renderFormatted, UNREAD } from './form-format.js';
-import { createStateCopy, getFormFlags } from './form-state.js';
+import { createStateCopy, getFormFlags, getHostFlags } from './form-state.js';
 import { updateGoneFields } from './form-unmount.js';
 import type { FormText } from './form-field-rules.js';
 import {
@@ -262,16 +263,12 @@ export class FormController implements ReactiveController {
   syncState(): void {
     if (this.subscriptions.depth) return;
     this.extras.align();
-    const flags = {
-      dirty: this.values.isDirty,
-      invalid: Object.keys(this.checks.errors).length > 0,
-      validating: this.checks.pending > 0,
-      submitting: this.submission.isSubmitting,
-    };
+    const flags = getHostFlags(this);
     for (const [name, isOn] of Object.entries(flags))
       this.host.toggleAttribute(name, isOn);
     this.subscriptions.commit();
     this.watchers.commit();
+    handleStateTick(this);
     const key = Object.values(flags).join();
     if (key === this.#stateKey) return;
     const isFirst = !this.#stateKey;

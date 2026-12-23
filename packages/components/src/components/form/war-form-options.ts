@@ -18,6 +18,7 @@ import type { WarFormSeverity } from './form-rule-types.js';
 import { WarFormApi } from './war-form-api.js';
 import type {
   WarFormSummaryItem,
+  WarFormValidationState,
   WarFormArrayChanges,
   WarFormArrayDirtyMode,
   WarFormComparator,
@@ -135,6 +136,8 @@ export abstract class WarFormOptions<
   declare readonly submitting: boolean;
   /** The lines of the error summary. There once there has been a message. */
   declare readonly summary?: readonly WarFormSummaryItem[];
+  /** Valid, pending, touched, dirty and validated, of all. There once checked. */
+  declare readonly state?: WarFormValidationState;
   /** Sends disabled fields too. */
   declare submitDisabled?: boolean;
   /** Checks disabled fields too. */

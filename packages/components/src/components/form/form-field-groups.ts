@@ -2,6 +2,9 @@
  * Groups of fields checked together. A group keeps its messages under the path
  * `@name`, so it goes through the same checks as a field.
  */
+import { setFrozen } from './form-context.js';
+import type { WarFormStateFlags } from './form-option-types.js';
+import { getGroupFlags } from './form-validation-state.js';
 import type { FormController } from './form-controller.js';
 import { getFormPathValue, parseCanonicalPath } from './form-path.js';
 import type { WarFormAsyncValidator } from './form-async-types.js';
@@ -25,11 +28,9 @@ export interface WarFormGroupOptions {
   markMembers?: boolean;
 }
 
-export interface WarFormGroupState {
-  errors: readonly string[];
-  /** False while the group, a member or a child group has an error. */
-  valid: boolean;
-  pending: boolean;
+export interface WarFormGroupState extends WarFormStateFlags {
+  /** The messages of the group's own checks. */
+  readonly errors: readonly string[];
 }
 
 export const GROUP = '@';
@@ -117,16 +118,6 @@ export function getGroupState(
   form: FormController,
   name: string,
 ): WarFormGroupState {
-  const { errors, remote } = form.checks;
-  const options = form.host.groups?.[name];
-  const own = errors[GROUP + name] ?? [];
-  const isValid =
-    !own.length &&
-    getMembers(form, name).every((path) => !Object.hasOwn(errors, path)) &&
-    (options?.groups ?? []).every((child) => getGroupState(form, child).valid);
-  return {
-    errors: own,
-    valid: isValid,
-    pending: remote.isPending(GROUP + name),
-  };
+  const errors = [...(form.checks.errors[GROUP + name] ?? [])];
+  return setFrozen({ errors, ...getGroupFlags(form, name) });
 }

@@ -191,8 +191,7 @@ export class WarForm<TValues = Untyped> extends WarFormOptions<TValues> {
 
   /** The `<form>` inside the war-form, else the one around it. */
   get formElement(): HTMLFormElement | null {
-    const inner = this.querySelector('form');
-    return inner ?? this.closest('form');
+    return this.querySelector('form') ?? this.closest('form');
   }
 
   override connectedCallback(): void {

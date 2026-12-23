@@ -1,4 +1,6 @@
 /** What the methods of war-form do once the form code is here: the element only holds their names. */
+import { setFrozen } from './form-context.js';
+import { createSharedData } from './form-state.js';
 import type { FormController } from './form-controller.js';
 import { isSameBranch } from './form-writes.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -201,7 +203,13 @@ function createFieldCalls(form: FormController) {
   const { values } = form;
   return {
     getFieldState: (path: string) =>
-      getFieldSubscription(form, parseCanonicalPath(path) ?? path),
+      // A frozen copy: what was read does not change under the reader.
+      setFrozen(
+        createSharedData(
+          undefined,
+          getFieldSubscription(form, parseCanonicalPath(path) ?? path),
+        ),
+      ),
     getValue: (path: WarFormPath) => {
       const at = parseCanonicalPath(path);
       return at && createFormCopy(getFormPathValue(values.current, at));
