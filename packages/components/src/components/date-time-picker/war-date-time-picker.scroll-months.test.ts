@@ -191,3 +191,15 @@ describe('continuous mode', () => {
     );
   });
 });
+
+describe('a removed picker in scroll mode', () => {
+  it('reports no visible range after removal', async () => {
+    const { picker, root } = await create();
+    const seen = vi.fn();
+    picker.addEventListener('war-visible-range-change', seen);
+    root.querySelector('.months')!.dispatchEvent(new Event('scroll'));
+    picker.remove();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(seen).not.toHaveBeenCalled();
+  });
+});
