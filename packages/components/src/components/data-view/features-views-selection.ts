@@ -21,6 +21,7 @@ import type { getColumnCount } from './a11ynav.js';
 import type { getResolvedLocale, setLocale } from './i18n.js';
 import type { syncRelative } from './i18nformat.js';
 import type { resolveDir } from './i18ndir.js';
+import type { syncLook } from './themelook.js';
 import type { listViews, saveView } from './statesaved.js';
 import type { createDataBus, syncBus } from './statebus.js';
 import type { applyShareLink, getShareLink, syncShareLink } from './statelink.js';
@@ -59,6 +60,7 @@ export interface WarDataViewViewSelectionFeatures {
   getTokenValue?: typeof getTokenValue;
   resolveDir?: typeof resolveDir;
   syncRelative?: typeof syncRelative;
+  syncLook?: typeof syncLook;
   setLocale?: typeof setLocale;
   getResolvedLocale?: typeof getResolvedLocale;
   openShortcutHelp?: typeof openShortcutHelp;

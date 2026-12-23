@@ -61,19 +61,7 @@ export class WarDataView extends DataViewRenderBase {
       },
       load: () => import('./features/query.js'),
     },
-    theme: {
-      props: { theme: undefined, density: 'standard' },
-      load: () => import('./features/theme.js'),
-    },
-    locale: {
-      props: {
-        locale: undefined,
-        messages: undefined,
-        formatting: undefined,
-        indexBar: undefined,
-      },
-      load: () => import('./features/locale.js'),
-    },
+    look: { props: [], load: () => import('./features/look.js') },
     selection: {
       props: { selectionOptions: undefined, selectionMode: 'multi' },
       load: () => import('./features/selection.js'),

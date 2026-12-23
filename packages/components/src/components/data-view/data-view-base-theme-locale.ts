@@ -1,4 +1,6 @@
-import { adoptStyles, mountOverlay, setTheme, setDensity, getRowProps, getCellProps, getHeaderProps, auditLayers, refreshStyles, getResolvedTheme, getTokenValue, getMessage, setLocale, resolvedLocale, formatMessage, cellValue, resolvedDir } from './data-view-styles-theme-locale.js';
+import { dataViewFeatures as F } from './features.js';
+import { applyThemeCall, loadFeatureAnswer } from './data-view-feature-calls.js';
+import { display } from './data-view-constants.js';
 import { parseValue, getMessageKeys, openShortcutHelp, getActiveItem, applyAnnouncement, getColumnCount } from './data-view-lazy-groups-view-state.js';
 import { getDataViewHost } from './data-view-host.js';
 import type {
@@ -11,76 +13,84 @@ import { DataViewEditingExportBase } from './data-view-base-editing-export.js';
 /** Holds the styles, theme, density, row props, locale, message and announcement handling of the data view. */
 export class DataViewThemeLocaleBase extends DataViewEditingExportBase {
   adoptStyles(target: ShadowRoot): number {
-    return adoptStyles(getDataViewHost(this), target);
+    return F.adoptStyles?.(getDataViewHost(this), target) ?? 0;
   }
 
   mountOverlay(overlay: HTMLElement): HTMLElement {
-    return mountOverlay(getDataViewHost(this), overlay);
+    return F.portalTarget?.(getDataViewHost(this), overlay) ?? overlay;
   }
 
   setTheme(
     mode: 'light' | 'dark' | 'auto' | 'high-contrast',
     options?: { persist?: boolean },
   ): void {
-    setTheme(getDataViewHost(this), mode, options);
+    applyThemeCall(getDataViewHost(this), 'setTheme', mode, options);
   }
 
   setDensity(density: 'compact' | 'standard' | 'comfortable'): void {
-    setDensity(getDataViewHost(this), density);
+    applyThemeCall(getDataViewHost(this), 'setDensity', density);
   }
 
   getRowProps(key: WarDataViewKey, user?: Record<string, unknown>) {
-    return getRowProps(getDataViewHost(this), key, user);
+    return F.getRowProps?.(getDataViewHost(this), key, user) ?? {};
   }
 
   getCellProps(column: string, user?: Record<string, unknown>) {
-    return getCellProps(getDataViewHost(this), column, user);
+    return F.getCellProps?.(getDataViewHost(this), column, user) ?? {};
   }
 
   getHeaderProps(column: string, user?: Record<string, unknown>) {
-    return getHeaderProps(getDataViewHost(this), column, user);
+    return F.getHeaderProps?.(getDataViewHost(this), column, user) ?? {};
   }
 
   auditLayers(): { styles: number; unlayered: number; important: number } {
-    return auditLayers(getDataViewHost(this));
+    return F.auditLayers?.(getDataViewHost(this)) ?? { styles: 0, unlayered: 0, important: 0 };
   }
 
   refreshStyles(): void {
-    refreshStyles(getDataViewHost(this));
+    applyThemeCall(getDataViewHost(this), 'refreshStyles');
   }
 
   getResolvedTheme(): string {
-    return getResolvedTheme(getDataViewHost(this));
+    return F.resolveTheme?.(getDataViewHost(this)) ?? 'light';
   }
 
   getTokenValue(name: string): string {
-    return getTokenValue(getDataViewHost(this), name);
+    return F.getTokenValue?.(getDataViewHost(this), name) ?? '';
   }
 
   getMessage(key: string, params?: Record<string, unknown>): string {
-    return getMessage(getDataViewHost(this), key, params);
+    return F.getMessage?.(getDataViewHost(this) as never, key, params) ?? key;
   }
 
   setLocale(tag: string): Promise<string> {
-    return setLocale(getDataViewHost(this), tag);
+    const host = getDataViewHost(this);
+    const run = () => F.setLocale?.(host as never, tag);
+    return run() ?? loadFeatureAnswer(host, 'look', run, tag);
   }
 
   get resolvedLocale(): string {
-    return resolvedLocale(getDataViewHost(this));
+    return F.getResolvedLocale?.(getDataViewHost(this) as never) ?? 'en-US';
   }
 
   formatMessage(template: string, params?: Record<string, unknown>): string {
-    return formatMessage(getDataViewHost(this), template, params);
+    return F.formatMessage?.(template, params, this.resolvedLocale) ?? template;
   }
 
   /** Display text of one cell, locale-formatted when the column asks for it. */
   cellValue(item: WarDataViewItem, column: WarDataViewRowColumn): unknown {
-    return cellValue(getDataViewHost(this), item, column);
+    const host = getDataViewHost(this);
+    if (host.a11y && host.a11y.bidiIsolation !== false && F.bidiCell)
+      return F.bidiCell(host, item, column);
+    const plain = column.format
+      ? F.formatValue?.(host as never, item, column)
+      : undefined;
+    return plain ?? display(item[column.field]);
   }
 
   /** Direction in use: dir, or for dir="auto" the resolved locale direction. */
   get resolvedDir(): 'ltr' | 'rtl' {
-    return resolvedDir(getDataViewHost(this));
+    return F.resolveDir?.(getDataViewHost(this)) ?? 'ltr';
   }
 
   /** Parses locale-formatted facet input; failures fire war-validation-error. */

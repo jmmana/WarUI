@@ -83,9 +83,9 @@ describe('theming with the component entry', () => {
     expect(el.style.getPropertyValue('--war-dv-easing-base')).toBeTruthy();
   });
   it('DATA-A11-F01 tokens reach the host and getTokenValue', async () => {
-    const el = await mount({ theme: { tokens: { 'header-bg': 'rgb(1, 2, 3)' } } });
-    expect(el.style.getPropertyValue('--war-dv-header-bg')).toBe('rgb(1, 2, 3)');
-    expect(el.getTokenValue('header-bg')).toBe('rgb(1, 2, 3)');
+    const el = await mount({ theme: { tokens: { 'cell-padding-inline': '7px' } } });
+    expect(el.style.getPropertyValue('--war-dv-cell-padding-inline')).toBe('7px');
+    expect(el.getTokenValue('cell-padding-inline')).toBe('7px');
   });
   it('DATA-A11-F12 row styles from the data, and refreshStyles', async () => {
     let name = 'overdue';

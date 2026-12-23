@@ -27,14 +27,10 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     !!host.fuzzy?.enabled ||
     !!host.searchSensitivity ||
     (!!host.urlSync && host.urlSync.enabled !== false),
-  theme: (host) => !!host.theme || host.density !== 'standard',
-  locale: (host) =>
-    !!host.locale ||
-    !!host.messages ||
-    !!host.formatting ||
-    !!host.indexBar ||
-    !!host.a11y ||
+  look: (host) =>
+    host.density !== 'standard' ||
     host.hasAttribute('dir') ||
+    !!(host.theme || host.locale || host.messages || host.formatting || host.indexBar || host.a11y) ||
     host.rowColumns.some((column) => !!column.format),
   localGroups: (host) => !!host.groupBy && !host.grouped,
   selection: (host) =>

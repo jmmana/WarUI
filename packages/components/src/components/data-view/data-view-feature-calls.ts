@@ -24,6 +24,13 @@ export function getFeatureState<T>(host: DataViewHost, name: string, read: () =>
   return featureModule(host, name) ? (read() ?? fallback) : fallback;
 }
 
+/** Runs a theme call now when its code is registered, else once it has arrived. */
+export function applyThemeCall(host: DataViewHost, name: 'setTheme' | 'setDensity' | 'refreshStyles' | 'printView', ...args: unknown[]): void {
+  const run = (): void => (F[name] as ((...all: unknown[]) => void) | undefined)?.(host, ...args);
+  if (F[name]) run();
+  else void loadFeature(host, 'look').then(run);
+}
+
 /** Applies the query kept in the URL, now or when the code that reads it arrives. */
 export function handleUrlRestore(host: DataViewHost): void {
   const restore = (): void => {

@@ -2,7 +2,7 @@ import type { DataViewHost } from './data-view-host.js';
 import type { WarDataViewPageInfo } from './paging.js';
 import { dataViewFeatures as F } from './features.js';
 import { applySelectionCall } from './data-view-selection-calls.js';
-import { applyFeatureCall } from './data-view-feature-calls.js';
+import { applyFeatureCall, applyThemeCall } from './data-view-feature-calls.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewScrollToItemOptions } from './scrolltokey.js';
 import type { WarDataViewScrollState } from './scrollrestore.js';
@@ -246,11 +246,7 @@ export function applyShareLink(
   return F.applyShareLink?.(host, link, options) ?? Promise.resolve(false);
 }
 /** Executes print for WarDataView. */
-export function print(
-  host: DataViewHost,
-  options?: WarDataViewPrintOptions,
-): void {
-  const run = () => F.printView?.(host, options);
-  if (F.printView) run();
-  else applyFeatureCall(host, 'theme', run, undefined);
+function handlePrint(host: DataViewHost, options?: WarDataViewPrintOptions): void {
+  applyThemeCall(host, 'printView', options);
 }
+export { handlePrint as print };
