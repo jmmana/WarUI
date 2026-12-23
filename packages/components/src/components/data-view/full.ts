@@ -11,6 +11,7 @@ import * as presets from './features/presets.js';
 import * as a11y from './features/a11y.js';
 import * as query from './features/query.js';
 import * as paging from './features/paging.js';
+import * as htmlFeature from './features/html.js';
 import * as look from './features/look.js';
 import * as selection from './features/selection.js';
 import * as editing from './features/editing.js';
@@ -35,6 +36,7 @@ provideFeatures(WarDataView, {
   a11y,
   query,
   paging,
+  html: htmlFeature,
   look,
   selection,
   editing,

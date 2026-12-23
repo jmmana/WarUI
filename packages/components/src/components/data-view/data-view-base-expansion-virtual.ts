@@ -1,7 +1,9 @@
 import { toggleLocalGroup, updateExpandGroup, updateCollapseGroup } from './data-view-virtual-groups-detail.js';
 import { getDataViewHost } from './data-view-host.js';
+import { dataViewFeatures as F } from './features.js';
+import { applyFeatureCall, loadFeatureAnswer } from './data-view-feature-calls.js';
 import { openDetail, closeDetail, expandItem, collapseItem, reloadChildren, expandToItem, visibleKeys, applyGroupSelection, applyGroupDeselection, getSelection } from './data-view-virtual-groups-detail.js';
-import { getPageInfo, scrollToItemKey, getScrollState, restoreScrollState, remeasure, measureVirtualItem, getItemOffset, resetItemSizes, getVisibleRange, hasMoreBefore, hasMoreAfter } from './data-view-scroll-state-export.js';
+import { getPageInfo, getScrollState, remeasure, measureVirtualItem, getItemOffset, resetItemSizes, getVisibleRange, hasMoreBefore, hasMoreAfter } from './data-view-scroll-state-export.js';
 import type { WarDataViewKey } from './types.js';
 import type { WarDataViewGroupSelection } from './groupselect.js';
 import type { WarDataViewPageInfo } from './paging.js';
@@ -73,7 +75,14 @@ export class DataViewExpansionVirtualBase extends DataViewHooksVirtualBase {
     key: WarDataViewKey,
     options?: WarDataViewScrollToItemOptions,
   ): Promise<void> {
-    return scrollToItemKey(getDataViewHost(this), key, options);
+    const host = getDataViewHost(this);
+    return loadFeatureAnswer(host, 'paging', () => F.scrollToItemKey?.(host as never, key, options), undefined);
+  }
+
+  /** Turns to the page that holds the item and scrolls to it; false when it is not there. */
+  scrollToKey(key: WarDataViewKey): Promise<boolean> {
+    const host = getDataViewHost(this);
+    return loadFeatureAnswer(host, 'paging', () => F.scrollToKey?.(host as never, key), false);
   }
 
   getScrollState(): WarDataViewScrollState | undefined {
@@ -81,7 +90,8 @@ export class DataViewExpansionVirtualBase extends DataViewHooksVirtualBase {
   }
 
   restoreScrollState(state: WarDataViewScrollState): boolean {
-    return restoreScrollState(getDataViewHost(this), state);
+    const host = getDataViewHost(this);
+    return applyFeatureCall(host, 'paging', () => F.restoreScrollState?.(host, state), false);
   }
 
   remeasure(): void {

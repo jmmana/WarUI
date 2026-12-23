@@ -34,6 +34,11 @@ const DRAWN: Readonly<Record<string, (host: DataViewHost) => boolean>> = {
     host.rowColumns.some((column) => !!column.format),
   editing: (host) => !!host.editing || !!host.reorderable,
   paging: (host) => !!host.paging,
+  // A template that takes the context may render HTML with it.
+  html: (host) =>
+    !host.sanitizer &&
+    [host.itemTemplate, host.cardTemplate, ...Object.values(host.templates), ...Object.values(host.layoutTemplates)]
+      .some((template) => (template?.length ?? 0) > 2),
   localGroups: (host) => !!host.groupBy && !host.grouped,
   state: (host) => !!host.stateOptions,
   selection: (host) =>

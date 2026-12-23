@@ -176,11 +176,11 @@ export function retryBatch(host: DataViewHost): void {
 }
 /** Executes loadNextCursor for WarDataView. */
 export function loadNextCursor(host: DataViewHost): void {
-  applyFeatureCall(host, 'paging', () => F.loadNextCursor?.(host as never), undefined);
+  F.loadNextCursor?.(host as never);
 }
 /** Executes loadMore for WarDataView. */
 export function loadMore(host: DataViewHost): void {
-  applyFeatureCall(host, 'paging', () => F.loadMore?.(host as never), undefined);
+  F.loadMore?.(host as never);
 }
 /** Computes hasMore for WarDataView. */
 export function hasMore(host: DataViewHost): boolean {
@@ -188,7 +188,7 @@ export function hasMore(host: DataViewHost): boolean {
 }
 /** Executes refreshPage for WarDataView. */
 export function refreshPage(host: DataViewHost): void {
-  applyFeatureCall(host, 'paging', () => F.refreshPaging?.(host as never), undefined);
+  F.refreshPaging?.(host as never);
 }
 /** Executes setPagerContainerWidth for WarDataView. */
 export function setPagerContainerWidth(
@@ -199,11 +199,11 @@ export function setPagerContainerWidth(
 }
 /** Executes setPageSize for WarDataView. */
 export function setPageSize(host: DataViewHost, size: number | 'all'): void {
-  applyFeatureCall(host, 'paging', () => F.setPageSize?.(host as never, size), undefined);
+  F.setPageSize?.(host as never, size);
 }
 /** Executes goToPagerPage for WarDataView. */
 export function goToPagerPage(host: DataViewHost, page: number): void {
-  applyFeatureCall(host, 'paging', () => F.goToPagerPage?.(host as never, page, 'api'), undefined);
+  F.goToPagerPage?.(host as never, page, 'api');
 }
 
 // The editing calls stay importable from this path (deep imports of `./components/*`).
