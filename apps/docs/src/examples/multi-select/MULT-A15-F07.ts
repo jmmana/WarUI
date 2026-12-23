@@ -1,38 +1,24 @@
-import { warMultiSelectExample } from '../../lib/multi-select-example.js';
+import { formExample } from '../../lib/multi-select-form-example.js';
 
-export default warMultiSelectExample(
-  'MULT-A15-F07',
-  'Touched, Dirty and Pristine State',
-  'touched, dirty and pristine are exposed as properties, data attributes and a statechange event; dirtiness ignores order.',
-  [],
-  {
-    setup: (f) => {
-      f.value = ['Japan', 'Brazil'];
-      f.markAsPristine();
-    },
-    actions: [
-      [
-        'Add Canada',
-        async (f) => {
-          f.select('Canada');
-          await f.updateComplete;
-          return { dirty: f.dirty, touched: f.touched };
-        },
-      ],
-      [
-        'Mark touched',
-        async (f) => {
-          f.markAsTouched();
-          return { touched: f.touched };
-        },
-      ],
-      [
-        'Mark pristine',
-        async (f) => {
-          f.markAsPristine();
-          return { dirty: f.dirty };
-        },
-      ],
-    ],
+export default formExample({
+  id: 'MULT-A15-F07',
+  title: 'Touched, Dirty and Pristine State',
+  expected:
+    'Leaving the field sets touched; adding a value sets dirty and removing it clears it again. statechange carries the previous and next state.',
+  markup: [['dirty-compare', 'set']],
+  setup({ form, field, button, select, show }) {
+    const letters = field('Letters', ['a', 'b', 'c', 'd']);
+    letters.value = ['a', 'b'];
+    const state = (previous?: unknown) =>
+      show({ touched: letters.touched, dirty: letters.dirty, pristine: letters.pristine, previous });
+    letters.addEventListener('war-statechange', (event) =>
+      state((event as CustomEvent<{ previous: unknown }>).detail.previous),
+    );
+    button('Mark touched', () => letters.markAsTouched());
+    button('Mark pristine', () => letters.markAsPristine());
+    button('Reset', () => letters.reset());
+    select('dirtyCompare', ['set', 'order'], (v) => (letters.dirtyCompare = v as 'set' | 'order'));
+    button('Reorder', () => (letters.value = [...letters.value].reverse()));
+    form.append(letters);
   },
-);
+});

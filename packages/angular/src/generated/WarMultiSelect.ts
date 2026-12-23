@@ -21,6 +21,7 @@ import type {
   MultiSelectCommand,
   MultiSelectDataSource,
   MultiSelectDuplicatePolicy,
+  MultiSelectErrorDetail,
   MultiSelectExpandTrigger,
   MultiSelectGroupDef,
   MultiSelectGroupHeaderContext,
@@ -36,6 +37,7 @@ import type {
   MultiSelectPasteSummary,
   MultiSelectPointerContext,
   MultiSelectResolveValues,
+  MultiSelectSchemaAdapter,
   MultiSelectSelectedSort,
   MultiSelectSlotState,
   MultiSelectSlotValue,
@@ -59,6 +61,18 @@ import {
 } from '../war-form-validators.js';
 
 type NativeElement = HTMLElement & {
+  schemaAdapter?: MultiSelectSchemaAdapter | undefined;
+  dirtyCompare?: 'set' | 'order' | undefined;
+  resetValue?: readonly unknown[] | undefined;
+  showAllErrors?: boolean | undefined;
+  showCounter?: boolean | undefined;
+  invalid?: boolean | undefined;
+  submitFormat?: 'repeat' | 'delimited' | 'json' | undefined;
+  submitDelimiter?: string;
+  creatable?: boolean;
+  createPattern?: string | undefined;
+  createMaxLength?: number | undefined;
+  labelField?: string | undefined;
   tagColorOf?: ((value: unknown) => string | undefined) | undefined;
   clearable?: boolean;
   reorderable?: boolean;
@@ -358,7 +372,11 @@ type NativeElement = HTMLElement & {
   showErrors?: boolean;
   errorPlacement?: 'below' | 'tooltip' | 'none';
   errorTemplate?:
-    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined;
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined;
   maxBehavior?: 'block' | 'flag' | undefined;
   asyncDebounce?: number;
   serverErrorClearOn?: 'change' | 'submit' | 'manual';
@@ -436,6 +454,18 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarMultiSelect implements ControlValueAccessor {
+  readonly schemaAdapter = input<MultiSelectSchemaAdapter | undefined>();
+  readonly dirtyCompare = input<'set' | 'order' | undefined>();
+  readonly resetValue = input<readonly unknown[] | undefined>();
+  readonly showAllErrors = input<boolean | undefined>();
+  readonly showCounter = input<boolean | undefined>();
+  readonly invalid = input<boolean | undefined>();
+  readonly submitFormat = input<'repeat' | 'delimited' | 'json' | undefined>();
+  readonly submitDelimiter = input<string>();
+  readonly creatable = input<boolean>();
+  readonly createPattern = input<string | undefined>();
+  readonly createMaxLength = input<number | undefined>();
+  readonly labelField = input<string | undefined>();
   readonly tagColorOf = input<
     ((value: unknown) => string | undefined) | undefined
   >();
@@ -794,7 +824,11 @@ export class WarMultiSelect implements ControlValueAccessor {
   readonly showErrors = input<boolean>();
   readonly errorPlacement = input<'below' | 'tooltip' | 'none'>();
   readonly errorTemplate = input<
-    ((issues: readonly MultiSelectIssue[]) => unknown) | undefined
+    | ((
+        issues: readonly MultiSelectIssue[],
+        detail?: MultiSelectErrorDetail,
+      ) => unknown)
+    | undefined
   >();
   readonly maxBehavior = input<'block' | 'flag' | undefined>();
   readonly asyncDebounce = input<number>();
@@ -871,6 +905,18 @@ export class WarMultiSelect implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      syncProp(control, 'schemaAdapter', this.schemaAdapter());
+      syncProp(control, 'dirtyCompare', this.dirtyCompare());
+      syncProp(control, 'resetValue', this.resetValue());
+      syncProp(control, 'showAllErrors', this.showAllErrors());
+      syncProp(control, 'showCounter', this.showCounter());
+      syncProp(control, 'invalid', this.invalid());
+      syncProp(control, 'submitFormat', this.submitFormat());
+      syncProp(control, 'submitDelimiter', this.submitDelimiter());
+      syncProp(control, 'creatable', this.creatable());
+      syncProp(control, 'createPattern', this.createPattern());
+      syncProp(control, 'createMaxLength', this.createMaxLength());
+      syncProp(control, 'labelField', this.labelField());
       syncProp(control, 'tagColorOf', this.tagColorOf());
       syncProp(control, 'clearable', this.clearable());
       syncProp(control, 'reorderable', this.reorderable());

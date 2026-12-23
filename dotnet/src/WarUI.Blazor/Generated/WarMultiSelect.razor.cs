@@ -23,6 +23,18 @@ public partial class WarMultiSelect : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? SchemaAdapter { get; set; }
+    [Parameter] public string? DirtyCompare { get; set; }
+    [Parameter] public JsonElement? ResetValue { get; set; }
+    [Parameter] public JsonElement? ShowAllErrors { get; set; }
+    [Parameter] public JsonElement? ShowCounter { get; set; }
+    [Parameter] public JsonElement? Invalid { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public string? SubmitDelimiter { get; set; }
+    [Parameter] public bool? Creatable { get; set; }
+    [Parameter] public string? CreatePattern { get; set; }
+    [Parameter] public JsonElement? CreateMaxLength { get; set; }
+    [Parameter] public string? LabelField { get; set; }
     [Parameter] public JsonElement? TagColorOf { get; set; }
     [Parameter] public bool? Clearable { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
@@ -355,6 +367,12 @@ public partial class WarMultiSelect : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["dirty-compare"] = DirtyCompare,
+        ["submit-format"] = SubmitFormat,
+        ["submit-delimiter"] = SubmitDelimiter,
+        ["creatable"] = Creatable,
+        ["create-pattern"] = CreatePattern,
+        ["label-field"] = LabelField,
         ["clearable"] = Clearable,
         ["reorderable"] = Reorderable,
         ["collapsible-groups"] = CollapsibleGroups,
@@ -583,6 +601,18 @@ public partial class WarMultiSelect : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["schemaAdapter"] = SchemaAdapter,
+            ["dirtyCompare"] = DirtyCompare,
+            ["resetValue"] = ResetValue,
+            ["showAllErrors"] = ShowAllErrors,
+            ["showCounter"] = ShowCounter,
+            ["invalid"] = Invalid,
+            ["submitFormat"] = SubmitFormat,
+            ["submitDelimiter"] = SubmitDelimiter,
+            ["creatable"] = Creatable,
+            ["createPattern"] = CreatePattern,
+            ["createMaxLength"] = CreateMaxLength,
+            ["labelField"] = LabelField,
             ["tagColorOf"] = TagColorOf,
             ["clearable"] = Clearable,
             ["reorderable"] = Reorderable,
