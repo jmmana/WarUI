@@ -13,6 +13,7 @@ import type { WarPropertyEditor } from '../property-grid-types.js';
 
 import { renderCombo, renderRadio, renderSegmented } from '../choice-inputs.js';
 
+export { renderProvided } from '../async-options.js';
 export { editorStyles as styles } from '../editor-styles.js';
 
 const getValue = (event: Event) => (event.target as HTMLInputElement).value;

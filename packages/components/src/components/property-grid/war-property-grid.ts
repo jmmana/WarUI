@@ -61,6 +61,7 @@ export type * from './property-grid-types.js';
  * @fires {CustomEvent<{key: string, valid: boolean, messages: string[]}>} war-validation-change - A value was checked.
  * @fires {CustomEvent<{descriptors: WarPropertyResolvedDescriptor[]}>} war-descriptors-resolved - With `inferDescriptors`, the rows changed.
  * @fires {CustomEvent<{diagnostics: WarPropertyDescriptorDiagnostic[]}>} war-descriptor-diagnostics - Mistakes were found in the descriptors.
+ * @fires {CustomEvent<{error: unknown}>} war-descriptor-load-error - A provider failed.
  * @fires {CustomEvent<{keys: string[]}>} war-metadata-recomputed - Descriptor functions ran again.
  * @fires {CustomEvent<{locale: string}>} war-locale-change - `locale` changed.
  * @fires {CustomEvent<{nameWidth: number}>} war-name-width-change - The user resized the name column.

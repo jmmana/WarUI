@@ -75,3 +75,4 @@ export {
   type WarPropertyProvenance,
   type WarPropertyProvenanceValue,
 } from './provenance.js';
+export { invalidateOptions } from './async-options.js';

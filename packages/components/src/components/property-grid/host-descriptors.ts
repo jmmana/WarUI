@@ -13,6 +13,7 @@ import { getSchemaDescriptors } from './schema-descriptors.js';
 import { validateDescriptors } from './validate-descriptors.js';
 import { getLocalized } from './localize.js';
 import { getDerived } from './derive.js';
+import { getJoined, getProvided } from './async-sources.js';
 import { getState } from './grid-state.js';
 import { getPath } from './object-path.js';
 import type {
@@ -81,7 +82,10 @@ export function getSources(
   const only = host.descriptorSource;
   const found: WarPropertyDescriptorDiagnostic[] = [];
   const sources: Sources = {};
-  const explicit = !only || only === 'explicit' ? host.descriptors : undefined;
+  let explicit = !only || only === 'explicit' ? host.descriptors : undefined;
+  const provided = !only || only === 'explicit' ? getProvided(host) : undefined;
+  // What is written on the grid wins over what arrived.
+  if (provided) explicit = getJoined([provided, explicit]);
   if (explicit) {
     sources.explicit = getSourceMap(explicit);
     found.push(...getMistakesOf(host, explicit, 'explicit'));
@@ -150,6 +154,7 @@ export function getHostDescriptors(host: WarPropertyGrid): Resolution {
     host.schemaKeywordMapping,
     host.editors,
     getLocale(host),
+    getProvided(host),
     host.sourcePrecedence || host.mergeStrategy === 'intersection'
       ? target
       : undefined,

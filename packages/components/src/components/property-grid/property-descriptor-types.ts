@@ -132,6 +132,16 @@ export interface WarPropertyDescriptor<Meta = Record<string, unknown>> {
     descriptor: WarPropertyDescriptor,
   ) => boolean;
   readonly options?: readonly WarPropertyOption[];
+  /**
+   * Loads the options when the editor gets the focus, and again for what is
+   * typed in a combo.
+   */
+  readonly optionsProvider?: (
+    search: string,
+    signal: AbortSignal,
+  ) => PromiseLike<readonly WarPropertyOption[]>;
+  /** False asks the provider every time. */
+  readonly cacheOptions?: boolean;
   /** Accepts a value that is not one of the `options`. */
   readonly allowCustomValue?: boolean;
   /** Limits, or a function of the object that returns them. */

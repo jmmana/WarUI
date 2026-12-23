@@ -284,11 +284,14 @@ export function renderEditor(
 ): unknown {
   const props = createProps(context, row, tab);
   const { name, custom } = getEditorChoice(context, row);
+  const provided = !custom && row.descriptor.optionsProvider;
   if (!custom && (row.descriptor.converter || row.value instanceof RegExp))
     return renderConverted(props);
-  if (!custom && Object.hasOwn(basic, name)) return basic[name]!(props);
+  if (!custom && !provided && Object.hasOwn(basic, name))
+    return basic[name]!(props);
   const editors = loadOptional<typeof Editors>(context.host, 'editors');
-  return editors
-    ? editors.renderExtra(props, name, custom)
-    : renderSummary(props);
+  if (!editors) return renderSummary(props);
+  return provided
+    ? editors.renderProvided(props, name)
+    : editors.renderExtra(props, name, custom);
 }

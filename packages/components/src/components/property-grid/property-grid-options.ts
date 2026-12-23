@@ -208,6 +208,20 @@ export abstract class PropertyGridOptions extends PropertyGridApi {
   declare descriptorSource: 'explicit' | 'decorators' | 'schema' | undefined;
   /** The sources that are read. */
   declare descriptorSources: readonly WarPropertyDescriptorSource[] | undefined;
+  /**
+   * Functions that load descriptors; they are asked again for a new object.
+   * `descriptors` wins over what they answer.
+   */
+  declare descriptorProviders:
+    | readonly ((
+        signal: AbortSignal,
+        object: object | undefined,
+      ) => PromiseLike<WarPropertyDescriptors>)[]
+    | undefined;
+  /** Uses each answer as it arrives, not all of them at the end. */
+  declare progressiveDescriptors: boolean | undefined;
+  /** What is shown while the providers have not answered. */
+  declare loadingTemplate: (() => unknown) | undefined;
   /** Highest first: `explicit`, `decorators`, `schema`, `inferred`. */
   declare sourcePrecedence: readonly WarPropertyDescriptorSource[] | undefined;
   declare mergeStrategy: WarPropertyMergeStrategy | undefined;

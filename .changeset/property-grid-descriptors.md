@@ -21,3 +21,5 @@ Descriptor sources: a JSON Schema (`schema`, `getSchemaDescriptors`), merged wit
 `exportDescriptors`, `exportAsJsonSchema` and `importDescriptors`, and `getDescriptorProvenance` with an inspector; both are separate imports.
 
 `constraints` and `defaultValue` as functions of the object, with `dependsOn` and `war-metadata-recomputed`.
+
+Metadata that arrives later: `descriptorProviders` with `progressiveDescriptors`, `loadingTemplate` and `retryDescriptorLoad`, and `descriptor.optionsProvider` with `cacheOptions` and `invalidateOptions`; a failure fires `war-descriptor-load-error`.
