@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadFeature } from '../../base/features.js';
 import { multiSelectSchemaAdapter } from './ms-schema.js';
+import { multiSelectRhfProps } from './ms-validation.js';
 import { WarMultiSelect } from './war-multi-select.js';
 
 afterEach(() => {
@@ -148,5 +149,16 @@ describe('schema adapter (F25)', () => {
     el.value = ['a', 'b'];
     await el.updateComplete;
     await vi.waitFor(() => expect(el.errors).toEqual([]));
+  });
+});
+
+describe('react-hook-form props (F21)', () => {
+  it('passes a plain array and drops the write-back of the value it already holds', () => {
+    const onChange = vi.fn();
+    const props = multiSelectRhfProps({ name: 'x', value: ['a'], onChange, onBlur: () => {} });
+    props.onChange({ detail: { value: ['a'], reason: 'api' } });
+    expect(onChange).not.toHaveBeenCalled();
+    props.onChange({ detail: { value: [], reason: 'api' } });
+    expect(onChange).toHaveBeenCalledWith([]);
   });
 });

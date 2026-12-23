@@ -41,6 +41,8 @@ export async function mountReactiveForms({ doc, form, select, button, show }: Fo
   function makeGroup(updateOn: 'change' | 'blur' | 'submit') {
     return new forms.FormGroup({
       tags: new forms.FormControl<string[]>([], { validators: forms.Validators.required, updateOn }),
+      // A second control shows that a disabled one leaves `value` but stays in `getRawValue()`.
+      owner: new forms.FormControl('Ana'),
     });
   }
   class Demo {
